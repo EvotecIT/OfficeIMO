@@ -46,13 +46,15 @@ public sealed partial class RtfSection {
     public RtfTextDirection? Direction { get; set; }
 
     /// <summary>Sets vertical text alignment for pages in the section.</summary>
-    public RtfSection SetVerticalAlignment(RtfSectionVerticalAlignment? alignment) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfSection SetVerticalAlignment(RtfSectionVerticalAlignment? alignment) {
         VerticalAlignment = alignment;
         return this;
     }
 
     /// <summary>Sets the section text direction.</summary>
-    public RtfSection SetDirection(RtfTextDirection? direction) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfSection SetDirection(RtfTextDirection? direction) {
         Direction = direction;
         return this;
     }

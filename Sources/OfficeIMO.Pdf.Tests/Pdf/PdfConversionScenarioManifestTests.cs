@@ -2235,18 +2235,18 @@ public sealed class PdfConversionScenarioManifestTests {
         document.Properties.Author = "OfficeIMO";
         document.Properties.Subject = "RTF PDF semantic proof";
         document.Properties.Keywords = "rtf,pdf,roundtrip";
-        document.PageSetup.SetPaperSize(7200, 7200);
-        document.PageSetup.SetMargins(leftTwips: 720, rightTwips: 720, topTwips: 720, bottomTwips: 720);
+        document.PageSetup.PaperSize(7200, 7200);
+        document.PageSetup.Margins(leftTwips: 720, rightTwips: 720, topTwips: 720, bottomTwips: 720);
 
         int accentColor = document.AddColor(68, 114, 196);
-        document.AddParagraph("RTF PDF Roundtrip Gate").SetStyle(1);
+        document.AddParagraph("RTF PDF Roundtrip Gate").Style(1);
 
         RtfParagraph rich = document.AddParagraph();
         rich.AddText("Rich run marker ");
-        rich.AddText("bold").SetBold().SetForegroundColor(accentColor);
+        rich.AddText("bold").Bold().ForegroundColor(accentColor);
         rich.AddText(" and plain text.");
 
-        document.AddParagraph("Review bullet").SetList(kind: RtfListKind.Bullet).SetIndentation(leftTwips: 720, firstLineTwips: -360);
+        document.AddParagraph("Review bullet").List(kind: RtfListKind.Bullet).Indentation(leftTwips: 720, firstLineTwips: -360);
 
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].RepeatHeader = true;

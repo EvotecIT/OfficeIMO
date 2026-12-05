@@ -45,7 +45,7 @@ public class RtfHtmlCharacterFormatTests {
         RtfDocument document = RtfDocument.Create();
         int dark = document.AddColor(12, 34, 56);
         document.AddParagraph().AddText("Flag")
-            .SetCharacterBorder(RtfParagraphBorderStyle.Double, width: 40, colorIndex: dark);
+            .CharacterBorder(RtfParagraphBorderStyle.Double, width: 40, colorIndex: dark);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
@@ -87,8 +87,8 @@ public class RtfHtmlCharacterFormatTests {
         RtfDocument document = RtfDocument.Create();
         int dark = document.AddColor(12, 34, 56);
         document.AddParagraph().AddText("Flag")
-            .SetUnderline(RtfUnderlineStyle.ThickDashDotDot)
-            .SetUnderlineColor(dark);
+            .Underline(RtfUnderlineStyle.ThickDashDotDot)
+            .UnderlineColor(dark);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
@@ -125,7 +125,7 @@ public class RtfHtmlCharacterFormatTests {
     [Fact]
     public void RtfDocument_ToHtml_Renders_Double_Strike() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph().AddText("Double").SetDoubleStrikethrough();
+        document.AddParagraph().AddText("Double").DoubleStrikethrough();
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
@@ -161,8 +161,8 @@ public class RtfHtmlCharacterFormatTests {
     public void RtfDocument_ToHtml_Renders_Caps_And_SmallCaps() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("Caps").SetCapsStyle(RtfCapsStyle.Caps);
-        paragraph.AddText(" Small").SetCapsStyle(RtfCapsStyle.SmallCaps);
+        paragraph.AddText("Caps").CapsStyle(RtfCapsStyle.Caps);
+        paragraph.AddText(" Small").CapsStyle(RtfCapsStyle.SmallCaps);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
@@ -212,10 +212,10 @@ public class RtfHtmlCharacterFormatTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Raised")
-            .SetCharacterSpacingTwips(40)
-            .SetCharacterScale(80)
-            .SetCharacterOffsetHalfPoints(6);
-        paragraph.AddText(" Lowered").SetCharacterOffsetHalfPoints(-4);
+            .CharacterSpacingTwips(40)
+            .CharacterScale(80)
+            .CharacterOffsetHalfPoints(6);
+        paragraph.AddText(" Lowered").CharacterOffsetHalfPoints(-4);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
@@ -263,11 +263,11 @@ public class RtfHtmlCharacterFormatTests {
     public void RtfDocument_ToHtml_Renders_Character_Effects() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("Hidden").SetHidden();
-        paragraph.AddText(" Outline").SetOutline();
-        paragraph.AddText(" Shadow").SetShadow();
-        paragraph.AddText(" Emboss").SetEmboss();
-        paragraph.AddText(" Imprint").SetImprint();
+        paragraph.AddText("Hidden").Hidden();
+        paragraph.AddText(" Outline").Outline();
+        paragraph.AddText(" Shadow").Shadow();
+        paragraph.AddText(" Emboss").Emboss();
+        paragraph.AddText(" Imprint").Imprint();
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
@@ -316,11 +316,11 @@ public class RtfHtmlCharacterFormatTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("RTL")
-            .SetDirection(RtfTextDirection.RightToLeft)
-            .SetLanguage(1025);
+            .Direction(RtfTextDirection.RightToLeft)
+            .Language(1025);
         paragraph.AddText(" Polish")
-            .SetDirection(RtfTextDirection.LeftToRight)
-            .SetLanguage(1045);
+            .Direction(RtfTextDirection.LeftToRight)
+            .Language(1045);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 

@@ -33,7 +33,7 @@ public partial class RtfDocumentRichFeatureTests {
     public void Write_And_Read_Word95_Legacy_Numbering_Destination() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph("Legacy");
-        paragraph.SetLegacyNumbering(numbering => {
+        paragraph.LegacyNumbering(numbering => {
             numbering.LevelKind = RtfLegacyNumberingLevelKind.Body;
             numbering.NumberStyle = RtfLegacyNumberingStyle.Decimal;
             numbering.FontId = 1;
@@ -57,7 +57,7 @@ public partial class RtfDocumentRichFeatureTests {
             numbering.HangingIndent = true;
             numbering.RestartAfterSection = false;
         });
-        paragraph.SetIndentation(leftTwips: 720, firstLineTwips: -360);
+        paragraph.Indentation(leftTwips: 720, firstLineTwips: -360);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);
@@ -118,7 +118,7 @@ public partial class RtfDocumentRichFeatureTests {
         RtfStyle style = document.AddStyle(1, "Numbered Heading");
         style.LeftIndentTwips = 720;
         style.FirstLineIndentTwips = -360;
-        style.SetLegacyNumbering(numbering => {
+        style.LegacyNumbering(numbering => {
             numbering.LevelKind = RtfLegacyNumberingLevelKind.Body;
             numbering.NumberStyle = RtfLegacyNumberingStyle.UpperRoman;
             numbering.StartAt = 4;
@@ -128,7 +128,7 @@ public partial class RtfDocumentRichFeatureTests {
             numbering.TextBefore = "Chapter";
             numbering.TextAfter = ".";
         });
-        document.AddParagraph("Heading").SetStyle(1);
+        document.AddParagraph("Heading").Style(1);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);
@@ -165,8 +165,8 @@ public partial class RtfDocumentRichFeatureTests {
     public void Write_And_Read_Word97_ListText_Marker() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph("Item");
-        paragraph.SetList(listId: 3, level: 0, kind: RtfListKind.Decimal);
-        paragraph.SetListText(marker => marker.AddText("1.\t").FontId = 0);
+        paragraph.List(listId: 3, level: 0, kind: RtfListKind.Decimal);
+        paragraph.ListText(marker => marker.AddText("1.\t").FontId = 0);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);

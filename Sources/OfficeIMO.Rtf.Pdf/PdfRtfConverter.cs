@@ -214,7 +214,7 @@ internal static class PdfRtfConverter {
 
     private static RtfParagraph AddImageParagraph(RtfDocument document, PageImage image) {
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.SetParagraphSpacing(afterTwips: 120);
+        paragraph.ParagraphSpacing(afterTwips: 120);
         RtfImage picture = paragraph.AddImage(image.Format, image.Bytes);
         picture.DesiredWidthTwips = Math.Max(1, PointsToTwips(image.Width));
         picture.DesiredHeightTwips = Math.Max(1, PointsToTwips(image.Height));
@@ -267,13 +267,13 @@ internal static class PdfRtfConverter {
         RunStyleCatalog runStyles) {
         int level = Math.Max(1, Math.Min(3, heading.Level));
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.SetStyle(HeadingStyleBaseId + level - 1);
-        paragraph.SetOutlineLevel(level - 1);
-        paragraph.SetParagraphSpacing(afterTwips: 120);
-        paragraph.SetPagination(keepWithNext: true);
+        paragraph.Style(HeadingStyleBaseId + level - 1);
+        paragraph.OutlineLevel(level - 1);
+        paragraph.ParagraphSpacing(afterTwips: 120);
+        paragraph.Pagination(keepWithNext: true);
 
         AppendStyledLine(paragraph, heading.Line, runStyles);
-        foreach (RtfRun run in paragraph.Runs) run.SetBold();
+        foreach (RtfRun run in paragraph.Runs) run.Bold();
 
         return paragraph;
     }
@@ -290,16 +290,16 @@ internal static class PdfRtfConverter {
         RtfParagraph paragraph = document.AddParagraph();
         AppendStyledRuns(paragraph, item.Runs, item.Text, runStyles);
         if (item.IsContentsEntry && !string.IsNullOrEmpty(item.TargetPageLabel)) paragraph.AddText(" \u2014 " + item.TargetPageLabel);
-        paragraph.SetParagraphSpacing(afterTwips: 120);
-        paragraph.SetList(listId, level, kind);
-        paragraph.SetListText(GetListMarkerText(item.Marker, kind));
-        paragraph.SetIndentation(leftTwips: 720 + (level * 360), firstLineTwips: -360);
+        paragraph.ParagraphSpacing(afterTwips: 120);
+        paragraph.List(listId, level, kind);
+        paragraph.ListText(GetListMarkerText(item.Marker, kind));
+        paragraph.Indentation(leftTwips: 720 + (level * 360), firstLineTwips: -360);
         return paragraph;
     }
 
     private static RtfParagraph AddParagraph(RtfDocument document, string text) {
         RtfParagraph paragraph = document.AddParagraph(text);
-        paragraph.SetParagraphSpacing(afterTwips: 120);
+        paragraph.ParagraphSpacing(afterTwips: 120);
         return paragraph;
     }
 
@@ -312,7 +312,7 @@ internal static class PdfRtfConverter {
             if (lineIndex > 0) paragraph.AddText(" ");
             AppendStyledLine(paragraph, source.Lines[lineIndex], runStyles);
         }
-        paragraph.SetParagraphSpacing(afterTwips: 120);
+        paragraph.ParagraphSpacing(afterTwips: 120);
         return paragraph;
     }
 
@@ -322,7 +322,7 @@ internal static class PdfRtfConverter {
         RunStyleCatalog runStyles) {
         RtfParagraph paragraph = document.AddParagraph();
         AppendStyledLine(paragraph, block, runStyles);
-        paragraph.SetParagraphSpacing(afterTwips: 120);
+        paragraph.ParagraphSpacing(afterTwips: 120);
         return paragraph;
     }
 
@@ -346,11 +346,11 @@ internal static class PdfRtfConverter {
         for (int i = 0; i < runs.Count; i++) {
             PdfCore.PdfLogicalTextRun source = runs[i];
             RtfRun run = paragraph.AddText(source.Text);
-            if (source.IsBold) run.SetBold();
-            if (source.IsItalic) run.SetItalic();
-            if (source.FontSize > 0D) run.SetFontSize(source.FontSize);
+            if (source.IsBold) run.Bold();
+            if (source.IsItalic) run.Italic();
+            if (source.FontSize > 0D) run.FontSize(source.FontSize);
             if (source.Color.HasValue && source.Color.Value.A > 0) {
-                run.SetForegroundColor(runStyles.GetColorIndex(source.Color.Value));
+                run.ForegroundColor(runStyles.GetColorIndex(source.Color.Value));
             }
         }
     }
@@ -366,7 +366,7 @@ internal static class PdfRtfConverter {
         int widthTwips = PointsToTwips(page.Width);
         int heightTwips = PointsToTwips(page.Height);
         if (widthTwips > 0 && heightTwips > 0) {
-            document.PageSetup.SetPaperSize(widthTwips, heightTwips);
+            document.PageSetup.PaperSize(widthTwips, heightTwips);
         }
     }
 

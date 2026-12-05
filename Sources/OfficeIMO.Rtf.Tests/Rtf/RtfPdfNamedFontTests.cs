@@ -18,7 +18,7 @@ public sealed class RtfPdfNamedFontTests {
     [InlineData("explicit-default")]
     public void CallerNamedRegistrationAndSubstitutionKeepTheirMeasuredGlyphs(string scenario) {
         RtfDocument document = CreateDocument(out int sourceId);
-        if (scenario is "planned-default" or "explicit-default") document.Settings.SetDefaultFont(sourceId);
+        if (scenario is "planned-default" or "explicit-default") document.Settings.DefaultFont(sourceId);
         RtfRun run = document.AddParagraph().AddText("AB");
         if (scenario != "planned-default") run.FontId = sourceId;
         run.FontSize = 10;
@@ -63,7 +63,7 @@ public sealed class RtfPdfNamedFontTests {
             _ => throw new ArgumentOutOfRangeException(nameof(scenario))
         };
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultFont(document.AddFont("Helvetica"));
+        document.Settings.DefaultFont(document.AddFont("Helvetica"));
         RtfRun run = document.AddParagraph().AddText("AAAA");
         run.FontId = document.AddFont(familyName);
         run.FontSize = 12;
@@ -157,10 +157,10 @@ public sealed class RtfPdfNamedFontTests {
             case "field": paragraph = document.AddParagraph().AddField("MERGEFIELD sample").Result; break;
             default: paragraph = document.AddParagraph(); break;
         }
-        paragraph.SetStyle(7);
+        paragraph.Style(7);
         if (owner == "inherited") {
             document.AddStyle(8, "Child portable").BasedOnStyleId = 7;
-            paragraph.SetStyle(8);
+            paragraph.Style(8);
         }
         if (owner == "control-only") {
             paragraph.AddTabStop(720, RtfTabAlignment.Left, RtfTabLeader.Dots);
@@ -192,10 +192,10 @@ public sealed class RtfPdfNamedFontTests {
     [InlineData(true)]
     public void DocumentDefaultFontAlsoReachesGeneratedMarkersListsAndNoteLabels(bool explicitDefault) {
         RtfDocument document = CreateDocument(out int sourceId);
-        document.Settings.SetDefaultFont(sourceId);
+        document.Settings.DefaultFont(sourceId);
         document.AddParagraph("AB");
         document.AddParagraph().AddPageNumber("CD");
-        document.AddParagraph("EF").SetList(listId: 3, level: 0, kind: RtfListKind.Decimal).SetListText("7.\t");
+        document.AddParagraph("EF").List(listId: 3, level: 0, kind: RtfListKind.Decimal).ListText("7.\t");
         var note = new RtfNote(RtfNoteKind.Footnote);
         note.AddParagraph("GH");
         document.AddParagraph("IJ ").AddNoteReference(note, "5");
@@ -229,7 +229,7 @@ public sealed class RtfPdfNamedFontTests {
     [InlineData(true, "literal-comma")]
     public void UnresolvedSecondaryFamilyUsesTheConfiguredDocumentDefault(bool explicitDefault, string scenario) {
         RtfDocument document = CreateDocument(out int sourceId);
-        document.Settings.SetDefaultFont(sourceId);
+        document.Settings.DefaultFont(sourceId);
         RtfRun run = document.AddParagraph().AddText("AB");
         string unavailableFamily = scenario == "literal-comma" ? "Unavailable, Courier" : "Unavailable Secondary";
         run.FontId = document.AddFont(unavailableFamily);
@@ -258,7 +258,7 @@ public sealed class RtfPdfNamedFontTests {
     [InlineData(Source, "Portable, Substitute", true)]
     public void CallerLiteralNamedFamiliesRemainSingleFamilies(string sourceName, string targetName, bool substitute) {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultFont(document.AddFont("Helvetica"));
+        document.Settings.DefaultFont(document.AddFont("Helvetica"));
         RtfRun run = document.AddParagraph().AddText("AB");
         run.FontId = document.AddFont(sourceName);
         run.FontSize = 10;
@@ -276,7 +276,7 @@ public sealed class RtfPdfNamedFontTests {
 
     private static RtfDocument CreateDocument(out int sourceId) {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultFont(document.AddFont("Helvetica"));
+        document.Settings.DefaultFont(document.AddFont("Helvetica"));
         sourceId = document.AddFont(Source);
         return document;
     }

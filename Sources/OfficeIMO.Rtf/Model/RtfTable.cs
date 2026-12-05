@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// RTF table block composed of rows and cells.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfTable : IRtfBlock {
     private List<RtfTableRow> _rows = new List<RtfTableRow>();
 

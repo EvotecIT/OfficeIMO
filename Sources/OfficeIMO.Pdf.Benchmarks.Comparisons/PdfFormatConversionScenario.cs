@@ -225,7 +225,7 @@ internal sealed record PdfFormatConversionScenario(
 
     private static byte[] CreateRtf() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph(Heading).SetStyle(1);
+        document.AddParagraph(Heading).Style(1);
         for (int index = 1; index <= PdfFormatConversionRecordManifest.RecordCount; index++) {
             document.AddParagraph(PdfFormatConversionRecordManifest.RecordLine(index));
         }

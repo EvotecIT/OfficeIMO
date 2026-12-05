@@ -37,9 +37,9 @@ public class RtfHtmlParagraphFormatTests {
         int dark = document.AddColor(12, 34, 56);
         int red = document.AddColor(255, 0, 0);
         document.AddParagraph("Boxed")
-            .SetBorder(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 20, colorIndex: dark)
-            .SetBorder(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 40, colorIndex: red)
-            .SetBorder(RtfParagraphBorderSide.Bottom, RtfParagraphBorderStyle.Dotted);
+            .Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 20, colorIndex: dark)
+            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 40, colorIndex: red)
+            .Border(RtfParagraphBorderSide.Bottom, RtfParagraphBorderStyle.Dotted);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
@@ -85,10 +85,10 @@ public class RtfHtmlParagraphFormatTests {
     public void RtfDocument_ToHtml_Renders_Document_And_Paragraph_Language_Direction() {
         RtfDocument document = RtfDocument.Create();
         document.Settings
-            .SetDefaultLanguage(1025)
-            .SetDirection(RtfTextDirection.RightToLeft);
+            .DefaultLanguage(1025)
+            .Direction(RtfTextDirection.RightToLeft);
         document.AddParagraph("LTR")
-            .SetDirection(RtfTextDirection.LeftToRight);
+            .Direction(RtfTextDirection.LeftToRight);
         document.AddParagraph("Default");
 
         string html = document.ToHtml(new RtfHtmlExportOptions {

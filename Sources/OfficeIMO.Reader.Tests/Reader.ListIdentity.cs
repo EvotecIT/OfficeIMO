@@ -28,9 +28,9 @@ public sealed class ReaderListIdentityTests {
     [Fact]
     public void RtfListItemsFromDifferentListsGetDifferentIdentities() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("a").SetList(listId: 1);
-        document.AddParagraph("b").SetList(listId: 1);
-        document.AddParagraph("c").SetList(listId: 2);
+        document.AddParagraph("a").List(listId: 1);
+        document.AddParagraph("b").List(listId: 1);
+        document.AddParagraph("c").List(listId: 2);
 
         OfficeDocumentReadResult result = RtfReaderAdapter.ReadDocument(document, "lists.rtf");
 

@@ -12,7 +12,7 @@ public class RtfHtmlAutomaticNoteReferenceTests {
         RtfParagraph paragraph = document.AddParagraph("Value");
         var note = new RtfNote(RtfNoteKind.Footnote);
         RtfParagraph noteParagraph = note.AddParagraph("Footnote ");
-        noteParagraph.AddText("text").SetItalic();
+        noteParagraph.AddText("text").Italic();
         paragraph.AddNoteReference(note);
 
         string html = document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());

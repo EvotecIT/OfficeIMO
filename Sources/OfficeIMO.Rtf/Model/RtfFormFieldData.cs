@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Word form-field metadata stored in an RTF <c>\ffdata</c> destination.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfFormFieldData {
     private List<RtfFormFieldDataControl> _controls = new List<RtfFormFieldDataControl>();
     private List<string> _dropDownItems = new List<string>();

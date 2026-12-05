@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Level inside an RTF list definition.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfListLevel {
     /// <summary>Creates a list level.</summary>
     public RtfListLevel(int levelIndex, RtfListKind kind = RtfListKind.Decimal) {

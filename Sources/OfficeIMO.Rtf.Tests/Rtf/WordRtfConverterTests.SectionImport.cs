@@ -11,26 +11,26 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Rtf_To_Word_Bridge_Applies_PageSetup_Headers_And_Footers() {
         RtfDocument rtfDocument = RtfDocument.Create();
-        rtfDocument.PageSetup.SetPaperSize(16838, 11906)
-            .SetMargins(leftTwips: 1440, rightTwips: 720, topTwips: 1080, bottomTwips: 1080)
-            .SetGutter(180, rtlGutter: true)
-            .SetHeaderFooterDistance(headerDistanceTwips: 360, footerDistanceTwips: 540)
-            .SetPageNumbering(start: 5, restart: true, format: RtfPageNumberFormat.LowerRoman)
-            .SetLandscape()
-            .SetDifferentFirstPageHeaderFooter();
+        rtfDocument.PageSetup.PaperSize(16838, 11906)
+            .Margins(leftTwips: 1440, rightTwips: 720, topTwips: 1080, bottomTwips: 1080)
+            .Gutter(180, rtlGutter: true)
+            .HeaderFooterDistance(headerDistanceTwips: 360, footerDistanceTwips: 540)
+            .PageNumbering(start: 5, restart: true, format: RtfPageNumberFormat.LowerRoman)
+            .Landscape()
+            .DifferentFirstPageHeaderFooter();
         int red = rtfDocument.AddColor(255, 0, 0);
         int blue = rtfDocument.AddColor(0, 0, 255);
-        rtfDocument.PageSetup.PageBorders.SetDisplayOptions(RtfPageBorderScope.AllExceptFirstPageInSection, displayBehindText: false, RtfPageBorderOffset.PageEdge);
-        rtfDocument.PageSetup.PageBorders.Top.Set(RtfPageBorderStyle.Single, width: 30, space: 24, colorIndex: red);
-        rtfDocument.PageSetup.PageBorders.Bottom.Set(RtfPageBorderStyle.Double, width: 45, space: 30, colorIndex: blue);
+        rtfDocument.PageSetup.PageBorders.DisplayOptions(RtfPageBorderScope.AllExceptFirstPageInSection, displayBehindText: false, RtfPageBorderOffset.PageEdge);
+        rtfDocument.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(30).Space(24).ColorIndex(red);
+        rtfDocument.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(45).Space(30).ColorIndex(blue);
         rtfDocument.NoteSettings
-            .SetFootnoteNumbering(start: 5, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerRoman)
-            .SetFootnotePlacement(RtfFootnotePlacement.BeneathText)
-            .SetEndnoteNumbering(start: 7, restart: RtfNoteNumberRestart.Continuous, format: RtfNoteNumberFormat.Arabic)
-            .SetEndnotePlacement(RtfEndnotePlacement.DocumentEnd);
+            .FootnoteNumbering(start: 5, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerRoman)
+            .FootnotePlacement(RtfFootnotePlacement.BeneathText)
+            .EndnoteNumbering(start: 7, restart: RtfNoteNumberRestart.Continuous, format: RtfNoteNumberFormat.Arabic)
+            .EndnotePlacement(RtfEndnotePlacement.DocumentEnd);
         rtfDocument.Settings.FacingPages = true;
         rtfDocument.Settings.MirrorMargins = true;
-        rtfDocument.AddHeader().AddParagraph("Header ").AddText("bold").SetBold();
+        rtfDocument.AddHeader().AddParagraph("Header ").AddText("bold").Bold();
         rtfDocument.AddHeader(RtfHeaderFooterKind.FirstHeader).AddParagraph("First header");
         rtfDocument.AddHeader(RtfHeaderFooterKind.LeftHeader).AddParagraph("Even header");
         rtfDocument.AddFooter().AddParagraph("Footer text");
@@ -245,22 +245,22 @@ public partial class WordRtfConverterTests {
     public void Rtf_To_Word_Bridge_Preserves_Sections_Columns_And_Section_PageSetup() {
         RtfDocument rtfDocument = RtfDocument.Create();
         RtfSection first = rtfDocument.AddSection();
-        first.PageSetup.SetPaperSize(16838, 11906)
-            .SetMargins(leftTwips: 1440, rightTwips: 720, topTwips: 1080, bottomTwips: 1080)
-            .SetGutter(240, rtlGutter: true)
-            .SetHeaderFooterDistance(headerDistanceTwips: 300, footerDistanceTwips: 420)
-            .SetPageNumbering(start: 3, restart: true, format: RtfPageNumberFormat.UpperRoman)
-            .SetLandscape()
-            .SetDifferentFirstPageHeaderFooter();
-        first.PageSetup.PageBorders.SetDisplayOptions(RtfPageBorderScope.FirstPageInSection, displayBehindText: true, RtfPageBorderOffset.PageEdge);
-        first.PageSetup.PageBorders.Left.Set(RtfPageBorderStyle.Dotted, width: 20, space: 12);
-        first.PageSetup.PageBorders.Right.Set(RtfPageBorderStyle.Dashed, width: 25, space: 14);
+        first.PageSetup.PaperSize(16838, 11906)
+            .Margins(leftTwips: 1440, rightTwips: 720, topTwips: 1080, bottomTwips: 1080)
+            .Gutter(240, rtlGutter: true)
+            .HeaderFooterDistance(headerDistanceTwips: 300, footerDistanceTwips: 420)
+            .PageNumbering(start: 3, restart: true, format: RtfPageNumberFormat.UpperRoman)
+            .Landscape()
+            .DifferentFirstPageHeaderFooter();
+        first.PageSetup.PageBorders.DisplayOptions(RtfPageBorderScope.FirstPageInSection, displayBehindText: true, RtfPageBorderOffset.PageEdge);
+        first.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(20).Space(12);
+        first.PageSetup.PageBorders.Right.Style(RtfPageBorderStyle.Dashed).Width(25).Space(14);
         first.NoteSettings
-            .SetFootnoteNumbering(start: 3, restart: RtfNoteNumberRestart.EachPage, format: RtfNoteNumberFormat.UpperLetter)
-            .SetFootnotePlacement(RtfFootnotePlacement.PageBottom)
-            .SetEndnoteNumbering(start: 9, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerLetter)
-            .SetEndnotePlacement(RtfEndnotePlacement.SectionEnd);
-        first.LineNumbering.Set(countBy: 2, distanceFromTextTwips: 360, startNumber: 10, restart: RtfLineNumberRestart.EachPage);
+            .FootnoteNumbering(start: 3, restart: RtfNoteNumberRestart.EachPage, format: RtfNoteNumberFormat.UpperLetter)
+            .FootnotePlacement(RtfFootnotePlacement.PageBottom)
+            .EndnoteNumbering(start: 9, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerLetter)
+            .EndnotePlacement(RtfEndnotePlacement.SectionEnd);
+        first.LineNumbering.CountBy(2).DistanceFromTextTwips(360).StartNumber(10).Restart(RtfLineNumberRestart.EachPage);
         first.VerticalAlignment = RtfSectionVerticalAlignment.Justified;
         first.ColumnCount = 2;
         first.ColumnSpaceTwips = 720;

@@ -6,7 +6,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root document paper size controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetPageSize(int? widthTwips, int? heightTwips) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetPageSize(int? widthTwips, int? heightTwips) {
         ValidatePositive(widthTwips, nameof(widthTwips), "Paper width must be greater than zero.");
         ValidatePositive(heightTwips, nameof(heightTwips), "Paper height must be greater than zero.");
 
@@ -18,7 +19,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root printer paper metadata controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetPrinterPaper(int? paperSize = null, int? firstPageSource = null, int? otherPagesSource = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetPrinterPaper(int? paperSize = null, int? firstPageSource = null, int? otherPagesSource = null) {
         ValidateNonNegative(paperSize, nameof(paperSize));
         ValidateNonNegative(firstPageSource, nameof(firstPageSource));
         ValidateNonNegative(otherPagesSource, nameof(otherPagesSource));
@@ -32,7 +34,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root document margin controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetMargins(int? leftTwips = null, int? rightTwips = null, int? topTwips = null, int? bottomTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetMargins(int? leftTwips = null, int? rightTwips = null, int? topTwips = null, int? bottomTwips = null) {
         ValidateNonNegative(leftTwips, nameof(leftTwips));
         ValidateNonNegative(rightTwips, nameof(rightTwips));
         ValidateNonNegative(topTwips, nameof(topTwips));
@@ -48,7 +51,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes the root document gutter width while preserving untouched RTF syntax.
     /// </summary>
-    public void SetGutterWidth(int? gutterWidthTwips) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetGutterWidth(int? gutterWidthTwips) {
         ValidateNonNegative(gutterWidthTwips, nameof(gutterWidthTwips));
 
         RtfGroup root = SetRootControl(_syntaxTree.Root, "gutter", gutterWidthTwips, SingleControlName("gutter"));
@@ -58,7 +62,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root header and footer distance controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetHeaderFooterDistance(int? headerDistanceTwips = null, int? footerDistanceTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetHeaderFooterDistance(int? headerDistanceTwips = null, int? footerDistanceTwips = null) {
         ValidateNonNegative(headerDistanceTwips, nameof(headerDistanceTwips));
         ValidateNonNegative(footerDistanceTwips, nameof(footerDistanceTwips));
 
@@ -70,7 +75,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds or removes the root landscape orientation control while preserving untouched RTF syntax.
     /// </summary>
-    public void SetLandscape(bool enabled = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetLandscape(bool enabled = true) {
         RtfGroup root = SetRootToggleControl(_syntaxTree.Root, "landscape", enabled);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
@@ -78,7 +84,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds or removes the root different-first-page header/footer control while preserving untouched RTF syntax.
     /// </summary>
-    public void SetDifferentFirstPageHeaderFooter(bool enabled = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDifferentFirstPageHeaderFooter(bool enabled = true) {
         RtfGroup root = SetRootToggleControl(_syntaxTree.Root, "titlepg", enabled);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
@@ -86,7 +93,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds or removes the root right-to-left gutter control while preserving untouched RTF syntax.
     /// </summary>
-    public void SetRtlGutter(bool enabled = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetRtlGutter(bool enabled = true) {
         RtfGroup root = SetRootToggleControl(_syntaxTree.Root, "rtlgutter", enabled);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }

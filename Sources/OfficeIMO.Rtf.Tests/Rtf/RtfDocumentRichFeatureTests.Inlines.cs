@@ -9,9 +9,9 @@ public partial class RtfDocumentRichFeatureTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("2");
-        paragraph.AddText("nd").SetSuperscript();
+        paragraph.AddText("nd").Superscript();
         paragraph.AddText(" H");
-        paragraph.AddText("2").SetSubscript();
+        paragraph.AddText("2").Subscript();
         paragraph.AddText("O");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -30,7 +30,7 @@ public partial class RtfDocumentRichFeatureTests {
     public void Write_And_Read_Hidden_Text_Runs() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph("Visible ");
-        paragraph.AddText("Hidden").SetHidden();
+        paragraph.AddText("Hidden").Hidden();
         paragraph.AddText(" shown");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -48,7 +48,7 @@ public partial class RtfDocumentRichFeatureTests {
         RtfDocument document = RtfDocument.Create();
         int yellow = document.AddColor(255, 255, 0);
         RtfParagraph paragraph = document.AddParagraph("Normal ");
-        paragraph.AddText("highlight").SetHighlightColor(yellow);
+        paragraph.AddText("highlight").HighlightColor(yellow);
         paragraph.AddText(" done");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -68,9 +68,9 @@ public partial class RtfDocumentRichFeatureTests {
         int bob = document.AddRevisionAuthor("Bob");
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Base ");
-        paragraph.AddText("Inserted").SetInsertedRevision(alice, 123);
+        paragraph.AddText("Inserted").InsertedRevision(alice, 123);
         paragraph.AddText(" ");
-        paragraph.AddText("Removed").SetDeletedRevision(bob);
+        paragraph.AddText("Removed").DeletedRevision(bob);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);
@@ -89,14 +89,14 @@ public partial class RtfDocumentRichFeatureTests {
     [Fact]
     public void Write_And_Read_Revision_Save_Id_Table() {
         RtfDocument document = RtfDocument.Create();
-        document.SetRevisionRootSaveId(7)
+        document.RevisionRootSaveId(7)
             .AddRevisionSaveId(15)
             .AddRevisionSaveId(1024)
             .AddRevisionSaveId(65535);
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.SetRevisionSaveId(20);
+        paragraph.RevisionSaveId(20);
         paragraph.AddText("Base ");
-        paragraph.AddText("Revised").SetRevisionSaveIds(character: 30, insertion: 40, deletion: 50);
+        paragraph.AddText("Revised").RevisionSaveIds(character: 30, insertion: 40, deletion: 50);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);
@@ -124,7 +124,7 @@ public partial class RtfDocumentRichFeatureTests {
             Created = new DateTime(2026, 1, 2, 3, 4, 5)
         };
         note.AddParagraph("Review note");
-        run.SetNote(note);
+        run.Note(note);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);

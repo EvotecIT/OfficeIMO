@@ -61,7 +61,7 @@ public class RtfHtmlMetadataTests {
     public void RtfDocument_ToHtml_Renders_Header_Footer_Metadata_And_RoundTrips() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph header = document.AddHeader(RtfHeaderFooterKind.Header).AddParagraph("Header ");
-        header.AddText("bold").SetBold();
+        header.AddText("bold").Bold();
         document.AddFooter(RtfHeaderFooterKind.Footer).AddParagraph("Footer");
         document.AddParagraph("Body");
 

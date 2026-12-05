@@ -9,7 +9,7 @@ public class RtfSemanticCloneRegressionTests {
         RtfDocument source = RtfDocument.Create();
         source.AddFileReference("file:///C:/Documents/source.docx");
         RtfObject original = source.AddObject(RtfObjectKind.Embedded, new byte[] { 1, 2, 3 });
-        original.Result.AddText("Fallback").SetBold();
+        original.Result.AddText("Fallback").Bold();
         source.Fonts[0].Embedding = new RtfFontEmbedding { Data = new byte[] { 7, 8 } };
         source.Properties.Title = "Original";
 

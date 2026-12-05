@@ -10,19 +10,19 @@ public class RtfHtmlRevisionTableTests {
         RtfDocument document = RtfDocument.Create();
         int alice = document.AddRevisionAuthor("Alice");
         int bob = document.AddRevisionAuthor("Bob");
-        document.SetRevisionRootSaveId(7)
+        document.RevisionRootSaveId(7)
             .AddRevisionSaveId(15)
             .AddRevisionSaveId(1024)
             .AddRevisionSaveId(65535);
         RtfParagraph paragraph = document.AddParagraph("Base ");
-        paragraph.SetRevisionSaveId(20);
+        paragraph.RevisionSaveId(20);
         paragraph.AddText("Inserted")
-            .SetInsertedRevision(alice, 123)
-            .SetRevisionSaveIds(character: 30, insertion: 40);
+            .InsertedRevision(alice, 123)
+            .RevisionSaveIds(character: 30, insertion: 40);
         paragraph.AddText(" ");
         paragraph.AddText("Removed")
-            .SetDeletedRevision(bob)
-            .SetRevisionSaveIds(deletion: 50);
+            .DeletedRevision(bob)
+            .RevisionSaveIds(deletion: 50);
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,

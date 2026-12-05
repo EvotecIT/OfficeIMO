@@ -22,7 +22,7 @@ public sealed class RtfPdfFontAdmissionTests {
     public void UnpaintedStyledContentDoesNotAdmitItsFont(string scenario) {
         RtfDocument document = RtfDocument.Create();
         int bodyFont = document.AddFont("Helvetica");
-        document.Settings.SetDefaultFont(bodyFont);
+        document.Settings.DefaultFont(bodyFont);
         int excludedFont = document.AddFont(ExcludedFamily);
         RtfParagraph body = document.AddParagraph("VISIBLE AB");
         var note = new RtfNote(RtfNoteKind.Footnote);
@@ -92,7 +92,7 @@ public sealed class RtfPdfFontAdmissionTests {
     [InlineData("field")]
     public void IncludedReferencedNoteBodiesRetainRealFontLoss(string reference) {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultFont(document.AddFont("Helvetica"));
+        document.Settings.DefaultFont(document.AddFont("Helvetica"));
         var note = new RtfNote(RtfNoteKind.Footnote);
         note.AddParagraph().AddText("NOTEONLY").FontId = document.AddFont(ExcludedFamily);
         RtfParagraph body = document.AddParagraph("BODY");
@@ -120,7 +120,7 @@ public sealed class RtfPdfFontAdmissionTests {
     public void ExplicitRunsDoNotAdmitUnusedParagraphDefaults(string scenario) {
         RtfDocument document = RtfDocument.Create();
         int visible = document.AddFont("Helvetica");
-        document.Settings.SetDefaultFont(visible);
+        document.Settings.DefaultFont(visible);
         RtfStyle unused = document.AddStyle(7, "Unused paragraph font");
         unused.FontId = document.AddFont(ExcludedFamily);
         unused.FontSize = 12;
@@ -131,7 +131,7 @@ public sealed class RtfPdfFontAdmissionTests {
             _ => document.AddParagraph()
         };
         if (scenario == "header") document.AddParagraph("BODY");
-        paragraph.SetStyle(7);
+        paragraph.Style(7);
         if (scenario != "field-empty") {
             RtfRun run = paragraph.AddText(scenario == "styled-tab" ? "\t" : "VISIBLE");
             run.FontId = visible;
@@ -156,9 +156,9 @@ public sealed class RtfPdfFontAdmissionTests {
     public void RealParagraphStrutsRetainTheirFontLoss(string scenario) {
         RtfDocument document = RtfDocument.Create();
         int visible = document.AddFont("Helvetica");
-        document.Settings.SetDefaultFont(visible);
+        document.Settings.DefaultFont(visible);
         document.AddStyle(7, "Real paragraph font").FontId = document.AddFont(ExcludedFamily);
-        RtfParagraph paragraph = document.AddParagraph().SetStyle(7);
+        RtfParagraph paragraph = document.AddParagraph().Style(7);
         if (scenario == "empty-before-page-break") {
             paragraph.AddPageBreak();
             paragraph.AddText("BODY").FontId = visible;
@@ -185,14 +185,14 @@ public sealed class RtfPdfFontAdmissionTests {
     [InlineData("plain-story")]
     public void RunningImageFontAdmissionMatchesItsActualInlineProjection(string scenario) {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultFont(document.AddFont("Helvetica"));
+        document.Settings.DefaultFont(document.AddFont("Helvetica"));
         document.AddParagraph("BODY");
         RtfStyle unused = document.AddStyle(7, "Image-only paragraph");
         unused.FontId = document.AddFont(ExcludedFamily);
         unused.FontSize = 12;
         RtfParagraph paragraph = (scenario == "footer" ? document.AddFooter() : document.AddHeader())
-            .AddParagraph().SetStyle(7);
-        if (scenario == "field") paragraph = paragraph.AddField("MERGEFIELD picture").Result.SetStyle(7);
+            .AddParagraph().Style(7);
+        if (scenario == "field") paragraph = paragraph.AddField("MERGEFIELD picture").Result.Style(7);
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(12, 8, OfficeColor.Red));
         bool converted = scenario is "converted" or "failed-conversion";
         int imageCount = scenario == "converted" ? 2 : 1;

@@ -39,11 +39,11 @@ public class RtfParagraphFormattingTests {
         int topColor = document.AddColor(0x44, 0x72, 0xC4);
         int leftColor = document.AddColor(0x00, 0xAA, 0x55);
         RtfParagraph boxed = document.AddParagraph("Boxed");
-        boxed.SetBackgroundColor(fill)
-            .SetBorder(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 12, colorIndex: topColor)
-            .SetBorder(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 8, colorIndex: leftColor)
-            .SetBorder(RtfParagraphBorderSide.Bottom, RtfParagraphBorderStyle.Dotted)
-            .SetBorder(RtfParagraphBorderSide.Right, RtfParagraphBorderStyle.Dashed);
+        boxed.BackgroundColor(fill)
+            .Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 12, colorIndex: topColor)
+            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 8, colorIndex: leftColor)
+            .Border(RtfParagraphBorderSide.Bottom, RtfParagraphBorderStyle.Dotted)
+            .Border(RtfParagraphBorderSide.Right, RtfParagraphBorderStyle.Dashed);
         document.AddParagraph("Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -80,7 +80,7 @@ public class RtfParagraphFormattingTests {
         int fill = document.AddColor(0xE6, 0xF2, 0xFF);
         int foreground = document.AddColor(0x44, 0x72, 0xC4);
         RtfParagraph shaded = document.AddParagraph("Pattern");
-        shaded.SetShading(fill, foregroundColorIndex: foreground, patternPercent: 3750, pattern: RtfShadingPattern.DarkForwardDiagonal);
+        shaded.Shading(fill, foregroundColorIndex: foreground, patternPercent: 3750, pattern: RtfShadingPattern.DarkForwardDiagonal);
         document.AddParagraph("Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -160,9 +160,9 @@ public class RtfParagraphFormattingTests {
         int topColor = document.AddColor(0x44, 0x72, 0xC4);
         int leftColor = document.AddColor(0x00, 0xAA, 0x55);
         RtfParagraph paragraph = document.AddParagraph("Boxed");
-        paragraph.SetBackgroundColor(fill)
-            .SetBorder(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 30, colorIndex: topColor)
-            .SetBorder(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 20, colorIndex: leftColor);
+        paragraph.BackgroundColor(fill)
+            .Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 30, colorIndex: topColor)
+            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 20, colorIndex: leftColor);
 
         using WordDocument word = document.ToWord();
 
@@ -207,7 +207,7 @@ public class RtfParagraphFormattingTests {
         int fill = document.AddColor(0xE6, 0xF2, 0xFF);
         int foreground = document.AddColor(0x44, 0x72, 0xC4);
         RtfParagraph paragraph = document.AddParagraph("Pattern");
-        paragraph.SetShading(fill, foregroundColorIndex: foreground, pattern: RtfShadingPattern.DarkForwardDiagonal);
+        paragraph.Shading(fill, foregroundColorIndex: foreground, pattern: RtfShadingPattern.DarkForwardDiagonal);
 
         using WordDocument word = document.ToWord();
 

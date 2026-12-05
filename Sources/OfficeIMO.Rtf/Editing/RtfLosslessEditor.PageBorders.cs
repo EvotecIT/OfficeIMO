@@ -6,7 +6,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root page-border option controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetPageBorderOptions(
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetPageBorderOptions(
         bool? includeHeader = null,
         bool? includeFooter = null,
         bool? snapToPageBorder = null,
@@ -26,7 +27,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes one root page-border side while preserving untouched RTF syntax.
     /// </summary>
-    public void SetPageBorder(
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetPageBorder(
         RtfPageBorderSide side,
         RtfPageBorderStyle style,
         int? width = null,

@@ -113,11 +113,11 @@ public static partial class HtmlRtfConverterExtensions {
             int nativeHeight = ToBoundedFrameSize(
                 region.Height, twipsPerCssPixel, out bool heightSimplified);
             paragraph.Frame
-                .SetSize(
+                .Size(
                     nativeWidth,
                     -nativeHeight)
-                .SetAnchors(RtfParagraphFrameHorizontalAnchor.Page, RtfParagraphFrameVerticalAnchor.Page)
-                .SetPosition(
+                .Anchors(RtfParagraphFrameHorizontalAnchor.Page, RtfParagraphFrameVerticalAnchor.Page)
+                .Position(
                     horizontalPosition < 0
                         ? RtfParagraphFrameHorizontalPosition.NegativeAbsolute
                         : RtfParagraphFrameHorizontalPosition.Absolute,
@@ -126,7 +126,7 @@ public static partial class HtmlRtfConverterExtensions {
                         ? RtfParagraphFrameVerticalPosition.NegativeAbsolute
                         : RtfParagraphFrameVerticalPosition.Absolute,
                     verticalPosition)
-                .SetWrapping(
+                .Wrapping(
                     noWrap: region.RegionKind == HtmlRenderLayoutRegionKind.Positioned,
                     overlayText: region.RegionKind == HtmlRenderLayoutRegionKind.Positioned,
                     noOverlap: region.RegionKind == HtmlRenderLayoutRegionKind.Floating);
@@ -137,7 +137,7 @@ public static partial class HtmlRtfConverterExtensions {
                     action: RtfConversionAction.Substituted);
             }
             if (region.BackgroundColor.HasValue) {
-                paragraph.SetBackgroundColor(document.AddColor(
+                paragraph.BackgroundColor(document.AddColor(
                     region.BackgroundColor.Value.R,
                     region.BackgroundColor.Value.G,
                     region.BackgroundColor.Value.B));

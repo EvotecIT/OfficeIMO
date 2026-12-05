@@ -49,7 +49,7 @@ public class RtfMergeResourceRegressionTests {
         destination.AddColor(0, 0, 255);
         destination.AddListDefinition(100).AddLevel().StartAt = 90;
         destination.AddListOverride(3, 100);
-        destination.AddParagraph("Destination").SetList(3);
+        destination.AddParagraph("Destination").List(3);
 
         RtfDocument source = RtfDocument.Create();
         int font = source.AddFont("Consolas");
@@ -69,7 +69,7 @@ public class RtfMergeResourceRegressionTests {
         level.StartAt = 4;
         level.NumberFormat = 1;
         source.AddListOverride(3, 100);
-        RtfParagraph paragraph = source.AddParagraph("Imported").SetList(3);
+        RtfParagraph paragraph = source.AddParagraph("Imported").List(3);
         paragraph.StyleId = 6;
         paragraph.Runs[0].StyleId = 5;
         source.AddParagraph("Source default");

@@ -81,13 +81,13 @@ public class RtfHtmlTableRowMetadataTests {
         RtfTableRow row = table.Rows[0];
         row.KeepTogether = true;
         row.KeepWithNext = true;
-        row.SetAutoFit(false)
-            .SetCellGap(240)
-            .SetLeftIndent(720)
-            .SetSpacing(topTwips: 10, leftTwips: 20, bottomTwips: 30, rightTwips: 40)
-            .SetPositionAnchors(RtfTableHorizontalAnchor.Margin, RtfTableVerticalAnchor.Page)
-            .SetPosition(RtfTableHorizontalPosition.Center, null, RtfTableVerticalPosition.Bottom, null)
-            .SetTextWrapDistances(leftTwips: 187, rightTwips: 188, topTwips: 189, bottomTwips: 190);
+        row.AutoFit(false)
+            .CellGap(240)
+            .LeftIndent(720)
+            .Spacing(topTwips: 10, leftTwips: 20, bottomTwips: 30, rightTwips: 40)
+            .PositionAnchors(RtfTableHorizontalAnchor.Margin, RtfTableVerticalAnchor.Page)
+            .Position(RtfTableHorizontalPosition.Center, null, RtfTableVerticalPosition.Bottom, null)
+            .TextWrapDistances(leftTwips: 187, rightTwips: 188, topTwips: 189, bottomTwips: 190);
         row.NoOverlap = true;
         row.TopBorder.Style = RtfTableCellBorderStyle.Single;
         row.TopBorder.Width = 12;

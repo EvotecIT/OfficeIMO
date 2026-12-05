@@ -6,7 +6,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes the root generator metadata group while preserving the rest of the RTF stream.
     /// </summary>
-    public void SetGenerator(string? value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetGenerator(string? value) {
         RtfGroup root = SetGenerator(_syntaxTree.Root, value);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
@@ -14,7 +15,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes a document information field while preserving the rest of the RTF stream.
     /// </summary>
-    public void SetInfo(RtfDocumentInfoField field, string? value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetInfo(RtfDocumentInfoField field, string? value) {
         string destination = GetInfoDestination(field);
         RtfGroup root = SetInfo(_syntaxTree.Root, destination, value);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
@@ -23,7 +25,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes a document information timestamp while preserving the rest of the RTF stream.
     /// </summary>
-    public void SetInfoTimestamp(RtfDocumentInfoTimestampField field, DateTime? value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetInfoTimestamp(RtfDocumentInfoTimestampField field, DateTime? value) {
         string destination = GetInfoTimestampDestination(field);
         RtfGroup root = SetInfoTimestamp(_syntaxTree.Root, destination, value);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
@@ -32,7 +35,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes a numeric document information field while preserving the rest of the RTF stream.
     /// </summary>
-    public void SetInfoNumber(RtfDocumentInfoNumberField field, int? value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetInfoNumber(RtfDocumentInfoNumberField field, int? value) {
         string controlName = GetInfoNumberControlName(field);
         RtfGroup root = SetInfoNumber(_syntaxTree.Root, controlName, value);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);

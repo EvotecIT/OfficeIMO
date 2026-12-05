@@ -8,12 +8,12 @@ public class RtfHtmlParagraphFrameTests {
     [Fact]
     public void RtfDocument_ToHtml_RoundTrips_Paragraph_Frame_Metadata() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Framed").SetFrame(frame => {
-            frame.SetSize(widthTwips: 3600, heightTwips: 0)
-                .SetAnchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
-                .SetPosition(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalTwips: -180, RtfParagraphFrameVerticalPosition.Absolute, verticalTwips: 720)
-                .SetWrapping(noWrap: true, allDirectionsTwips: 120, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: true)
-                .SetDropCap(2, RtfDropCapKind.InText);
+        document.AddParagraph("Framed").Frame(frame => {
+            frame.Size(widthTwips: 3600, heightTwips: 0)
+                .Anchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
+                .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalTwips: -180, RtfParagraphFrameVerticalPosition.Absolute, verticalTwips: 720)
+                .Wrapping(noWrap: true, allDirectionsTwips: 120, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: true)
+                .DropCap(2, RtfDropCapKind.InText);
             frame.AnchorLocked = true;
         });
         document.AddParagraph("Plain");
@@ -56,15 +56,15 @@ public class RtfHtmlParagraphFrameTests {
     public void RtfDocument_ToHtml_RoundTrips_Stylesheet_Frame_Metadata() {
         RtfDocument document = RtfDocument.Create();
         RtfStyle style = document.AddStyle(12, "Framed Block");
-        style.SetFrame(frame => {
-            frame.SetSize(widthTwips: 5040, heightTwips: -720)
-                .SetAnchors(RtfParagraphFrameHorizontalAnchor.Page, RtfParagraphFrameVerticalAnchor.Page)
-                .SetPosition(RtfParagraphFrameHorizontalPosition.Center, null, RtfParagraphFrameVerticalPosition.Top, null)
-                .SetWrapping(noWrap: true, allDirectionsTwips: 173, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: false)
-                .SetDropCap(3, RtfDropCapKind.Margin);
+        style.Frame(frame => {
+            frame.Size(widthTwips: 5040, heightTwips: -720)
+                .Anchors(RtfParagraphFrameHorizontalAnchor.Page, RtfParagraphFrameVerticalAnchor.Page)
+                .Position(RtfParagraphFrameHorizontalPosition.Center, null, RtfParagraphFrameVerticalPosition.Top, null)
+                .Wrapping(noWrap: true, allDirectionsTwips: 173, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: false)
+                .DropCap(3, RtfDropCapKind.Margin);
             frame.AnchorLocked = true;
         });
-        document.AddParagraph("Styled").SetStyle(style.Id);
+        document.AddParagraph("Styled").Style(style.Id);
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,

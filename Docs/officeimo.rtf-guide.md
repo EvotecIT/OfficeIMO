@@ -9,7 +9,7 @@ This guide covers the `OfficeIMO.Rtf` API beyond the [package README](../Sources
 using OfficeIMO.Rtf;
 
 RtfDocument document = RtfDocument.Create();
-document.AddParagraph().AddText("Quarterly report").SetBold();
+document.AddParagraph().AddText("Quarterly report").Bold();
 document.AddParagraph("Prepared by OfficeIMO");
 
 string rtf = document.ToRtf();
@@ -69,7 +69,7 @@ RTF editing restrictions are exposed through `RtfDocumentSettings.HasEditingProt
 | Nonzero, with `LineSpacingMultiple = true` | Multiple | A line multiple in 240ths: `240` is single spacing and `360` is 1.5 lines. |
 | Zero | Automatic | Uses the renderer's natural line spacing. |
 
-For example, `SetLineSpacing(480, false)` requests at least 24 points, while `SetLineSpacing(-480, false)` requests exactly 24 points. The Word and PDF adapters preserve this distinction.
+For example, `LineSpacing(480, false)` requests at least 24 points, while `LineSpacing(-480, false)` requests exactly 24 points. The Word and PDF adapters preserve this distinction.
 
 Parsed paragraphs retain the RTF stream's active line-spacing and tab-stop state. An omitted line-spacing control resolves to single spacing; a stylesheet reference does not replace that state or restore a tab stop absent from the active stream. After source styles resolve, an absent before/after gap uses zero unless its automatic-spacing flag is true. The source model retains its nullable controls. For paragraphs created through the API, omitted spacing and an empty direct tab-stop list inherit from the selected paragraph style instead. `ResolveParagraphFormatting(...)` exposes the effective values without changing the source paragraph. Writing implicit parsed single spacing and zero non-auto gaps does not report a loss of style inheritance; materializing actual style-supplied values still does.
 
@@ -201,7 +201,7 @@ An appended document starts with its own header/footer stories and page defaults
 RtfLosslessEditor editor = RtfDocument.LoadResult("input.rtf").EditLossless();
 
 editor.ReplaceText("Old text", "New text");
-editor.SetInfo(RtfDocumentInfoField.Title, "Updated title");
+editor.Info(RtfDocumentInfoField.Title, "Updated title");
 editor.InsertRootParagraph(editor.RootNodeCount, "Appended note");
 editor.ReplaceImage(0, replacementImage);
 editor.ReplaceDestinationContent("header", @"\pard Updated header\par");
