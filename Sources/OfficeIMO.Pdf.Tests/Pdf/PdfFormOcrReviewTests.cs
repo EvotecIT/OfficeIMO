@@ -81,7 +81,7 @@ public sealed class PdfFormOcrReviewTests {
     [InlineData(1, false)]
     [InlineData(2, true)]
     public async Task CertificationPlanningRemainsTheAuthorityForReviewedFormValues(int permission, bool allowed) {
-        byte[] original = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(permissionLevel: permission);
+        byte[] original = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(permissionLevel: permission);
         var source = PdfDocument.Load(original);
         var field = source.Inspect().FormFields.Single(item => item.Name == "Name");
         var widget = field.Widgets.Single();

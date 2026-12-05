@@ -234,7 +234,7 @@ public class PdfUsageRightsFormFillTests {
     [InlineData(2)]
     [InlineData(3)]
     public void CertifiedHybridForms_PreserveXfaAndRefuseItsRemoval(int permissionLevel) {
-        byte[] original = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(permissionLevel, includeXfa: true);
+        byte[] original = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(permissionLevel, includeXfa: true);
         PdfDocument document = PdfDocument.Load(original);
         Assert.NotNull(document.Inspect().AcroFormXfa);
         var values = new Dictionary<string, PdfFormFieldValue> { ["Name"] = PdfFormFieldValue.From("Grace") };

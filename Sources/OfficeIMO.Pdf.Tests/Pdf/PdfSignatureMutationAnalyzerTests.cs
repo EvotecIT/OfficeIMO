@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests.Pdf;
 public class PdfSignatureMutationAnalyzerTests {
     [Fact]
     public void Analyze_ProvesPermittedDocMdpFormRevisionPreservesExistingSignature() {
-        byte[] source = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(permissionLevel: 2);
+        byte[] source = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(permissionLevel: 2);
         var values = new Dictionary<string, string> { ["Name"] = "Grace" };
         byte[] updated = PdfIncrementalUpdater.UpdateFormFields(
             source,

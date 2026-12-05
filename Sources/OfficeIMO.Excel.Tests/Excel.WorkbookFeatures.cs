@@ -13,8 +13,8 @@ namespace OfficeIMO.Tests
     public partial class Excel
     {
         [Fact]
-        public void Test_ClosedXmlGap_ObjectModel_RichText_Sort_Table_And_Clear() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ObjectModel.xlsx");
+        public void Test_WorkbookFeature_ObjectModel_RichText_Sort_Table_And_Clear() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ObjectModel.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
@@ -63,8 +63,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_MergeRange_DuplicateCallKeepsSingleMerge() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.MergeDuplicate.xlsx");
+        public void Test_WorkbookFeature_MergeRange_DuplicateCallKeepsSingleMerge() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.MergeDuplicate.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Merge");
@@ -92,8 +92,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_RangeFormatting_ReusesStylesAndValidates() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.RangeFormatting.xlsx");
+        public void Test_WorkbookFeature_RangeFormatting_ReusesStylesAndValidates() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.RangeFormatting.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
@@ -145,8 +145,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_GradientFills_AreReusableCellAndRangeStyles() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.GradientFills.xlsx");
+        public void Test_WorkbookFeature_GradientFills_AreReusableCellAndRangeStyles() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.GradientFills.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
@@ -198,8 +198,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_HeaderColumnRanges_TargetWorksheetAndTableDataColumns() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.HeaderColumnRanges.xlsx");
+        public void Test_WorkbookFeature_HeaderColumnRanges_TargetWorksheetAndTableDataColumns() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.HeaderColumnRanges.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
@@ -228,8 +228,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculationPolicy_EvaluatesSupportedFormulasBeforeSave() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.Calculation.xlsx");
+        public void Test_WorkbookFeature_CalculationPolicy_EvaluatesSupportedFormulasBeforeSave() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.Calculation.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
@@ -256,8 +256,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculateFacade_EvaluatesSupportedFormulaCaches() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculateFacade.xlsx");
+        public void Test_WorkbookFeature_CalculateFacade_EvaluatesSupportedFormulaCaches() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculateFacade.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
@@ -286,8 +286,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculateFacade_EvaluatesSameSheetFormulaDependencies() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculateDependencies.xlsx");
+        public void Test_WorkbookFeature_CalculateFacade_EvaluatesSameSheetFormulaDependencies() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculateDependencies.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
@@ -320,8 +320,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculateFacade_EvaluatesCrossSheetNumericReferences() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculateCrossSheetReferences.xlsx");
+        public void Test_WorkbookFeature_CalculateFacade_EvaluatesCrossSheetNumericReferences() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculateCrossSheetReferences.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet calc = document.AddSheet("Calc");
@@ -370,8 +370,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculateFacade_EvaluatesCrossSheetFormulaDependencies() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculateCrossSheetFormulaDependencies.xlsx");
+        public void Test_WorkbookFeature_CalculateFacade_EvaluatesCrossSheetFormulaDependencies() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculateCrossSheetFormulaDependencies.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet calc = document.AddSheet("Calc");
@@ -399,8 +399,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculateFacade_EvaluatesNamedRangeReferences() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculateNamedRanges.xlsx");
+        public void Test_WorkbookFeature_CalculateFacade_EvaluatesNamedRangeReferences() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculateNamedRanges.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet calc = document.AddSheet("Calc");
@@ -439,8 +439,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculateFacade_EvaluatesTableReferences() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculateTableReferences.xlsx");
+        public void Test_WorkbookFeature_CalculateFacade_EvaluatesTableReferences() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculateTableReferences.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet calc = document.AddSheet("Calc");
@@ -488,8 +488,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculateFacade_EvaluatesCrossSheetTableFormulaDependencies() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculateTableFormulaDependencies.xlsx");
+        public void Test_WorkbookFeature_CalculateFacade_EvaluatesCrossSheetTableFormulaDependencies() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculateTableFormulaDependencies.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet calc = document.AddSheet("Calc");
@@ -524,8 +524,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculateFacade_EvaluatesTextHelpersAndLookupReturns() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculateTextHelpers.xlsx");
+        public void Test_WorkbookFeature_CalculateFacade_EvaluatesTextHelpersAndLookupReturns() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculateTextHelpers.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Text");
@@ -582,8 +582,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculateFacade_LeavesCircularFormulaDependenciesUncached() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculateCircularDependencies.xlsx");
+        public void Test_WorkbookFeature_CalculateFacade_LeavesCircularFormulaDependenciesUncached() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculateCircularDependencies.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
@@ -601,8 +601,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculateFacade_LeavesTextFormulasWithUnresolvedDependenciesUncached() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculateUnresolvedTextDependencies.xlsx");
+        public void Test_WorkbookFeature_CalculateFacade_LeavesTextFormulasWithUnresolvedDependenciesUncached() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculateUnresolvedTextDependencies.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
@@ -622,8 +622,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_SaveOptions_CanEvaluateFormulasForSingleSave() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculationSaveOptions.xlsx");
+        public void Test_WorkbookFeature_SaveOptions_CanEvaluateFormulasForSingleSave() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculationSaveOptions.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
@@ -654,8 +654,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_FormulaInspection_ReportsSpecificUnsupportedReasons() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.FormulaUnsupportedReasons.xlsx");
+        public void Test_WorkbookFeature_FormulaInspection_ReportsSpecificUnsupportedReasons() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.FormulaUnsupportedReasons.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Diagnostics");
@@ -681,8 +681,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_FormulaInspection_ReportsSupportAndCacheStatus() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.FormulaInspection.xlsx");
+        public void Test_WorkbookFeature_FormulaInspection_ReportsSupportAndCacheStatus() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.FormulaInspection.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
@@ -951,9 +951,9 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_FeatureReport_SummarizesEditablePartialAndPreservedFeatures()
+        public void Test_WorkbookFeature_FeatureReport_SummarizesEditablePartialAndPreservedFeatures()
         {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.FeatureReport.xlsx");
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.FeatureReport.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath))
             {
                 ExcelSheet sheet = document.AddSheet("Sales");
@@ -1010,8 +1010,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_FeatureReport_IncludesPreservationDetails() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.FeatureReportDetails.xlsx");
+        public void Test_WorkbookFeature_FeatureReport_IncludesPreservationDetails() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.FeatureReportDetails.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
@@ -1140,8 +1140,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_RoundTrip_PreservesSlicerAndTimelinePackageParts() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.PreserveSlicerTimelineParts.xlsx");
+        public void Test_WorkbookFeature_RoundTrip_PreservesSlicerAndTimelinePackageParts() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.PreserveSlicerTimelineParts.xlsx");
             byte[] slicerBytes = Encoding.UTF8.GetBytes("<slicerCacheDefinition xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" name=\"Region\"/>");
             byte[] timelineBytes = Encoding.UTF8.GetBytes("<timelineCacheDefinition xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2011/1/main\" name=\"OrderDate\"/>");
 
@@ -1207,8 +1207,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_RoundTrip_PreservesConnectionAndQueryTablePackageParts() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.PreserveConnectionQueryParts.xlsx");
+        public void Test_WorkbookFeature_RoundTrip_PreservesConnectionAndQueryTablePackageParts() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.PreserveConnectionQueryParts.xlsx");
             byte[] connectionBytes = Encoding.UTF8.GetBytes("<connections xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"1\"><connection id=\"1\" name=\"SalesConnection\" type=\"5\" refreshedVersion=\"7\"/></connections>");
             byte[] queryTableBytes = Encoding.UTF8.GetBytes("<queryTable xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" name=\"SalesQuery\" connectionId=\"1\"/>");
 
@@ -1275,8 +1275,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_RoundTrip_PreservesThreadedCommentsAndReportsDetails() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.PreserveThreadedComments.xlsx");
+        public void Test_WorkbookFeature_RoundTrip_PreservesThreadedCommentsAndReportsDetails() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.PreserveThreadedComments.xlsx");
             const string personId = "{11111111-1111-1111-1111-111111111111}";
             const string commentId = "{22222222-2222-2222-2222-222222222222}";
 
@@ -1343,8 +1343,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_RoundTrip_PreservesOleObjectAndFormControlMarkers() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.PreserveOleFormControls.xlsx");
+        public void Test_WorkbookFeature_RoundTrip_PreservesOleObjectAndFormControlMarkers() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.PreserveOleFormControls.xlsx");
             const string oleObjectsXml = "<x:oleObjects xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><x:oleObject progId=\"Package\" shapeId=\"1025\" r:id=\"rIdOlePackage\" /></x:oleObjects>";
             const string controlsXml = "<x:controls xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><x:control shapeId=\"1026\" name=\"ApproveButton\" r:id=\"rIdControl1\" /></x:controls>";
 
@@ -1388,8 +1388,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_FeatureReport_FailsFastForBlockedFeatures() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.FeatureReportFailFast.xlsx");
+        public void Test_WorkbookFeature_FeatureReport_FailsFastForBlockedFeatures() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.FeatureReportFailFast.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
@@ -1419,8 +1419,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_RoundTrip_PreservesExternalLinksAndCustomXml() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.PreserveExternalLinksCustomXml.xlsx");
+        public void Test_WorkbookFeature_RoundTrip_PreservesExternalLinksAndCustomXml() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.PreserveExternalLinksCustomXml.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
@@ -1458,8 +1458,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_RoundTrip_PreservesMacroAndEmbeddedPackageParts() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.PreserveMacroEmbeddedPackage.xlsx");
+        public void Test_WorkbookFeature_RoundTrip_PreservesMacroAndEmbeddedPackageParts() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.PreserveMacroEmbeddedPackage.xlsx");
             byte[] vbaBytes = Encoding.ASCII.GetBytes("OfficeIMO macro project placeholder");
             byte[] embeddedBytes = Encoding.ASCII.GetBytes("OfficeIMO embedded workbook placeholder");
 
@@ -1516,8 +1516,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_RoundTrip_PreservesDigitalSignatureMetadataParts() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.PreserveDigitalSignatureMetadata.xlsx");
+        public void Test_WorkbookFeature_RoundTrip_PreservesDigitalSignatureMetadataParts() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.PreserveDigitalSignatureMetadata.xlsx");
             byte[] signatureBytes = Encoding.UTF8.GetBytes(
                 "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"><SignedInfo /></Signature>");
 
@@ -1581,8 +1581,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculationPolicy_IgnoresUnsupportedOrOversizedFormulas() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculationUnsupported.xlsx");
+        public void Test_WorkbookFeature_CalculationPolicy_IgnoresUnsupportedOrOversizedFormulas() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculationUnsupported.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
@@ -1605,8 +1605,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_Sort_UsesNumericFormulaCachesAndKeepsMetadata() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.SortFormulaCaches.xlsx");
+        public void Test_WorkbookFeature_Sort_UsesNumericFormulaCachesAndKeepsMetadata() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.SortFormulaCaches.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sort");
@@ -1636,7 +1636,7 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_Sort_KeepsRichInlineStringsAfterReopen() {
+        public void Test_WorkbookFeature_Sort_KeepsRichInlineStringsAfterReopen() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Sort");
             sheet.Cell(1, 1).Value(2);
@@ -1658,8 +1658,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_Sort_SplitsNonContiguousHyperlinkRemaps() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.SortHyperlinkRemap.xlsx");
+        public void Test_WorkbookFeature_Sort_SplitsNonContiguousHyperlinkRemaps() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.SortHyperlinkRemap.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sort");
@@ -1704,8 +1704,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_WorkbookAndWorksheetProtection_PreserveLegacyHashes() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.Protection.xlsx");
+        public void Test_WorkbookFeature_WorkbookAndWorksheetProtection_PreserveLegacyHashes() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.Protection.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Protected");
@@ -1723,7 +1723,7 @@ namespace OfficeIMO.Tests
                 document.Save();
             }
 
-            using (ExcelDocument document = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ClosedXmlGap.InvalidProtectionHash.xlsx"))) {
+            using (ExcelDocument document = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "WorkbookFeature.InvalidProtectionHash.xlsx"))) {
                 Assert.Throws<ArgumentException>(() => document.ProtectWorkbook(new ExcelWorkbookProtectionOptions {
                     LegacyPasswordHash = "NOPE"
                 }));
@@ -1750,8 +1750,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_CalculationProperties_AreInsertedBeforeLaterWorkbookNodes() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculationOrder.xlsx");
+        public void Test_WorkbookFeature_CalculationProperties_AreInsertedBeforeLaterWorkbookNodes() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculationOrder.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 document.AddSheet("Calc");
@@ -1782,8 +1782,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_FullCalculationOnOpen_PreservesManualCalculationMode() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.CalculationMode.xlsx");
+        public void Test_WorkbookFeature_FullCalculationOnOpen_PreservesManualCalculationMode() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.CalculationMode.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 document.AddSheet("Manual");
@@ -1811,8 +1811,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_Range_AcceptsSingleCellAddress() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.SingleCellRange.xlsx");
+        public void Test_WorkbookFeature_Range_AcceptsSingleCellAddress() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.SingleCellRange.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Range");
@@ -1837,8 +1837,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_RangeCreateTable_ReturnsResolvedTableName() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ResolvedTableName.xlsx");
+        public void Test_WorkbookFeature_RangeCreateTable_ReturnsResolvedTableName() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ResolvedTableName.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Table");
@@ -1860,8 +1860,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_Inspection_HonorsSheetProtectionDefaults() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ProtectionDefaults.xlsx");
+        public void Test_WorkbookFeature_Inspection_HonorsSheetProtectionDefaults() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ProtectionDefaults.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 document.AddSheet("Defaults");
@@ -1888,8 +1888,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_GetRichText_DoesNotMaterializeMissingCells() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.RichTextReadMissingCell.xlsx");
+        public void Test_WorkbookFeature_GetRichText_DoesNotMaterializeMissingCells() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.RichTextReadMissingCell.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("RichText");
@@ -1910,8 +1910,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_ClearHyperlinks_PreservesNonOverlappingRangeSegments() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ClearHyperlinkSegments.xlsx");
+        public void Test_WorkbookFeature_ClearHyperlinks_PreservesNonOverlappingRangeSegments() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ClearHyperlinkSegments.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
@@ -1951,8 +1951,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_ClearHyperlinks_NoOverlapDoesNotSplitReferenceList() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ClearHyperlinkNoOverlap.xlsx");
+        public void Test_WorkbookFeature_ClearHyperlinks_NoOverlapDoesNotSplitReferenceList() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ClearHyperlinkNoOverlap.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
@@ -1986,8 +1986,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_Sort_RewritesRelativeFormulaRows() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.SortFormulaRows.xlsx");
+        public void Test_WorkbookFeature_Sort_RewritesRelativeFormulaRows() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.SortFormulaRows.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sort");
@@ -2018,8 +2018,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_Sort_DoesNotMaterializeSparseBlankCells() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.SortSparse.xlsx");
+        public void Test_WorkbookFeature_Sort_DoesNotMaterializeSparseBlankCells() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.SortSparse.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sparse");
@@ -2048,8 +2048,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_WorkbookProtection_IsInsertedBeforeBookViews() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ProtectionBookViews.xlsx");
+        public void Test_WorkbookFeature_WorkbookProtection_IsInsertedBeforeBookViews() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ProtectionBookViews.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 document.AddSheet("Protected");
@@ -2086,8 +2086,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_ClearRange_None_DoesNotMaterializeCells() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ClearNone.xlsx");
+        public void Test_WorkbookFeature_ClearRange_None_DoesNotMaterializeCells() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ClearNone.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Clear");
@@ -2102,8 +2102,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_ClearRange_Values_DoesNotMaterializeSparseBlankCells() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ClearSparseValues.xlsx");
+        public void Test_WorkbookFeature_ClearRange_Values_DoesNotMaterializeSparseBlankCells() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ClearSparseValues.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Clear");
@@ -2130,8 +2130,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_ClearRange_CellFields_ScansExistingSparseCellsOnly() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ClearSparseCellFields.xlsx");
+        public void Test_WorkbookFeature_ClearRange_CellFields_ScansExistingSparseCellsOnly() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ClearSparseCellFields.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Clear");
@@ -2165,8 +2165,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_ClearRange_Comments_RemovesOnlyShapesInsideSparseRange() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ClearSparseComments.xlsx");
+        public void Test_WorkbookFeature_ClearRange_Comments_RemovesOnlyShapesInsideSparseRange() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ClearSparseComments.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Clear");
@@ -2209,8 +2209,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_ClearRange_Comments_NoOverlapPreservesArtifacts() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ClearCommentsNoOverlap.xlsx");
+        public void Test_WorkbookFeature_ClearRange_Comments_NoOverlapPreservesArtifacts() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ClearCommentsNoOverlap.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Clear");
@@ -2246,8 +2246,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_ClearComment_MissingCellPreservesOtherCommentArtifacts() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ClearMissingComment.xlsx");
+        public void Test_WorkbookFeature_ClearComment_MissingCellPreservesOtherCommentArtifacts() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ClearMissingComment.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Clear");
@@ -2283,8 +2283,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_ClearArrayFormula_ClearsEntireSpillRange() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.ClearArraySpill.xlsx");
+        public void Test_WorkbookFeature_ClearArrayFormula_ClearsEntireSpillRange() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.ClearArraySpill.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Array");
@@ -2324,8 +2324,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_FormulaReadApis_DoNotMaterializeMissingCells() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.FormulaReadMissingCell.xlsx");
+        public void Test_WorkbookFeature_FormulaReadApis_DoNotMaterializeMissingCells() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.FormulaReadMissingCell.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Formula");
@@ -2348,8 +2348,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_ConditionalFormattingAndDataValidation_Management() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.Rules.xlsx");
+        public void Test_WorkbookFeature_ConditionalFormattingAndDataValidation_Management() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.Rules.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Rules");
@@ -2405,8 +2405,8 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void Test_ClosedXmlGap_RangeMetadata_NoOverlapClearPreservesReferenceLists() {
-            string filePath = Path.Combine(_directoryWithFiles, "ClosedXmlGap.RulesNoOverlap.xlsx");
+        public void Test_WorkbookFeature_RangeMetadata_NoOverlapClearPreservesReferenceLists() {
+            string filePath = Path.Combine(_directoryWithFiles, "WorkbookFeature.RulesNoOverlap.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Rules");

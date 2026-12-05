@@ -377,7 +377,7 @@ public class PdfSignatureProfileTests {
     [InlineData(2)]
     [InlineData(3)]
     public void CertificationWithPermittedChangesAllowsAdditionalSignaturePreparation(int permissionLevel) {
-        byte[] certified = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(permissionLevel);
+        byte[] certified = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(permissionLevel);
 
         PdfExternalSignaturePreparation preparation = PdfIncrementalUpdater.PrepareExternalSignature(
             certified,
@@ -391,7 +391,7 @@ public class PdfSignatureProfileTests {
 
     [Fact]
     public void AdditionalSignaturePreparationBlocksAFieldIncludedBySignatureLock() {
-        byte[] certified = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(
+        byte[] certified = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(
             permissionLevel: 2,
             lockDictionary: "<< /Type /SigFieldLock /Action /Include /Fields [(Second)] >>");
         var options = new PdfExternalSignatureOptions { FieldName = "Second", ReservedSignatureContentsBytes = 512 };
@@ -408,7 +408,7 @@ public class PdfSignatureProfileTests {
 
     [Fact]
     public void AdditionalSignaturePreparationAllowsAFieldOutsideSignatureLock() {
-        byte[] certified = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(
+        byte[] certified = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(
             permissionLevel: 2,
             lockDictionary: "<< /Type /SigFieldLock /Action /Include /Fields [(Name)] >>");
 
@@ -426,7 +426,7 @@ public class PdfSignatureProfileTests {
     public void CertificationProfileRequiresTheFirstSignedRevision(bool existingCertification) {
         byte[] signed;
         if (existingCertification) {
-            signed = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(permissionLevel: 2);
+            signed = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(permissionLevel: 2);
         } else {
             byte[] source = PdfDocument.Create()
                 .Paragraph(paragraph => paragraph.AddText("Approval source"))
@@ -487,7 +487,7 @@ public class PdfSignatureProfileTests {
 
     [Fact]
     public void SignedFieldMdpBlocksAFieldWithoutMutableSignatureLock() {
-        byte[] certified = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(
+        byte[] certified = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(
             permissionLevel: 2,
             fieldMdpTransformParameters: "<< /Type /TransformParams /V /1.2 /Action /Include /Fields [(Second)] >>");
         var options = new PdfExternalSignatureOptions { FieldName = "Second", ReservedSignatureContentsBytes = 512 };
@@ -504,7 +504,7 @@ public class PdfSignatureProfileTests {
 
     [Fact]
     public void SignedFieldMdpOverridesDivergentMutableSignatureLock() {
-        byte[] certified = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(
+        byte[] certified = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(
             permissionLevel: 2,
             lockDictionary: "<< /Type /SigFieldLock /Action /Include /Fields [(Name)] >>",
             fieldMdpTransformParameters: "<< /Type /TransformParams /V /1.2 /Action /Include /Fields [(Second)] >>");
@@ -519,7 +519,7 @@ public class PdfSignatureProfileTests {
 
     [Fact]
     public void SignedFieldMdpAllowsAFieldDespiteDivergentMutableSignatureLock() {
-        byte[] certified = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(
+        byte[] certified = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(
             permissionLevel: 2,
             lockDictionary: "<< /Type /SigFieldLock /Action /Include /Fields [(Second)] >>",
             fieldMdpTransformParameters: "<< /Type /TransformParams /V /1.2 /Action /Include /Fields [(Name)] >>");
@@ -537,7 +537,7 @@ public class PdfSignatureProfileTests {
     [InlineData("[10 0 R]")]
     [InlineData("[<< /TransformMethod /FieldMDP /TransformParams << /Action /Include /Fields [(Second) 42] >> >>]")]
     public void MalformedSignedFieldMdpFailsClosed(string signatureReference) {
-        byte[] signed = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(
+        byte[] signed = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(
             permissionLevel: 2,
             signatureReference: signatureReference,
             includeDocMdpPermissions: false);
