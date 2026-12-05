@@ -182,7 +182,7 @@ public sealed partial class CrystalReportProgramTests {
         int reportHeaderColorRef = -1, bool reportFooterAreaBreak = false, bool reportFooterSectionBreak = false,
         int detailSpacer = 0, int? reportHeaderVisibility = null, bool hidePageFooter = false, int? underlayReportHeader = null,
         (int Ordinal, int ColorRef)? underlayBackground = null, string? underlaidHeaderName = null,
-        (byte[] Tail, byte[]? DetailReferences)? legacySectionData = null) {
+        (byte[] Tail, byte[]? DetailReferences)? legacySectionData = null, string detailFont = "Arial", bool growDetail = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -228,7 +228,8 @@ public sealed partial class CrystalReportProgramTests {
                 .. nextBand ?? [], .. Record(0x008b)];
         }
         byte[] Text(string field, byte pool, int ordinal, bool numeric = false, (string Group, string Decimal)? separators = null,
-            byte[]? conditions = null, (int Color, byte[] Sides)? border = null, bool grows = false, int? height = null) => [
+            byte[]? conditions = null, (int Color, byte[] Sides)? border = null, bool grows = false, int? height = null,
+            string fontName = "Arial") => [
             .. Record(0x009f, Record(0x009e, Dword(5000), Dword(height ?? (conditions is null ? 250 : 400)), new byte[8], Name(string.Empty), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty)), Reference(field, pool, ordinal), new byte[6], Word(ordinal), [pool]),
             .. Record(0x00be, Word(0), Word(0)),
@@ -237,7 +238,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x00ed, Record(0x00ec, border?.Sides ?? new byte[4], new byte[6], Dword(border?.Color ?? 0), Dword(-1),
                 [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), Unset(11)),
             .. Record(0x0101, Record(0x0100, Dword(0)), Unset(6)),
-            .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)),
+            .. Record(0x0008, Name(fontName), new byte[11], Word(400), Dword(200)),
             .. Record(0x0102), .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
             .. Record(0x00f9),
             .. (numeric ? Record(0x00f9, Record(0x00f8, Word(0), [1], Word(separators.HasValue ? 1 : 0), Word(1), Word(2),
@@ -292,7 +293,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Area(4, 0x0095, detailHeight, detailObject ?? (displayedDetail is { } display
                 ? Text(display.Name, 1, display.Ordinal, display.Numeric, conditions: display.Conditions)
-                : Text("Items.Label", 0, 1, border: detailBorder)), conditionalDetail, extraObjects: detailExtras,
+                : Text("Items.Label", 0, 1, border: detailBorder, grows: growDetail, fontName: detailFont)), conditionalDetail, extraObjects: detailExtras,
                 nextBand: linkedDetail?.Section ?? (secondDetail is { } next ? Band(4, 0x0095, next.Height,
                     Text(next.Name, next.Pool, next.Ordinal, numeric: true), next.Conditional)
                     : detailSpacer > 0 ? Band(4, 0x0095, detailSpacer, [], false) : null), areaFormat: linkedDetail?.Format),

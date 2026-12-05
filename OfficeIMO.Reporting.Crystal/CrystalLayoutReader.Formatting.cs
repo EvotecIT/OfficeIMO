@@ -78,7 +78,8 @@ internal sealed partial class CrystalLayoutReader {
     private readonly record struct PrintFont(string Name, double Size, bool Bold, bool Underline, bool Italic, int Color,
         CrystalPrintCondition? ColorCondition);
 
-    private PrintFont ReadFont(CrystalRecordReader records, bool conditionalField = false, bool allowImpactTitle = false) {
+    private PrintFont ReadFont(CrystalRecordReader records, bool conditionalField = false, bool allowImpactTitle = false,
+        bool allowCalibriDetail = false) {
         var wrapper = records.ReadRecord(0x0101, Schema);
         var color = wrapper.ReadRecord(0x0100, Schema);
         int colorRef = color.ReadSignedInt32();
@@ -89,7 +90,8 @@ internal sealed partial class CrystalLayoutReader {
         Require(wrapper.Remaining == 0, "Extra conditional font properties");
         var font = records.ReadRecord(0x0008, Schema);
         string name = ReadString(font);
-        Require(name is "Arial" or "Helvetica" or "Verdana" or "Tahoma" || (allowImpactTitle && name == "Impact"),
+        Require(name is "Arial" or "Helvetica" or "Verdana" or "Tahoma" || (allowImpactTitle && name == "Impact")
+            || (allowCalibriDetail && name == "Calibri"),
             "Standard sans-serif font substitution");
         for (int i = 0; i < 3; i++) font.ReadNarrow();
         font.Skip(2); // The twip size retains the fractional part of the size in points.
