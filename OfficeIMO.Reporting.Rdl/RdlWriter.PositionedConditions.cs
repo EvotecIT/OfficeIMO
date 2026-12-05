@@ -20,7 +20,7 @@ internal sealed partial class RdlWriter {
     };
 
     private XElement WriteSectionVisibility(ReportPositionedBandItem band, PositionedBinding binding, PositionedScope scope,
-        string location) {
+        string location, string? blank = null) {
         string fallback = band.SectionSuppressedByDefault ? "True" : "False";
         string hidden = band.SectionSuppression switch {
             null => band.SectionSuppressedByDefault ? "true" : "false",
@@ -33,6 +33,13 @@ internal sealed partial class RdlWriter {
                 WriteScopedSectionCondition(condition, binding, scope, location, fallback),
             _ => throw UnsupportedSectionVisibility(location)
         };
+        if (blank is not null) {
+            hidden = (hidden, blank) switch {
+                ("true", _) or (_, "True") => "true",
+                ("false", _) => "=" + blank,
+                _ => $"=({hidden.Substring(1)}) OrElse ({blank})"
+            };
+        }
         return new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", LimitSectionVisibilityExpression(hidden, location)));
     }
 

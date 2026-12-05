@@ -166,7 +166,7 @@ internal sealed partial class RdlWriter {
         var tablix = matrix is not null && pageBands.Header.Count == 0 && binding.GroupName is null
             ? WritePositionedMatrix(matrix, width, section.BodyHeight, headerHeight, binding)
             : WritePositionedTablix(bodyBands, usePhysicalHeader ? Array.Empty<ReportItem>() : pageBands.Header,
-                width, headerHeight, binding);
+                width, headerHeight, binding, firstPageRecord);
         var bodyItems = new XElement(_ns + "ReportItems", prologue, tablix.Element);
         double bodyHeight = headerHeight + tablix.Height;
         bool headerIsPartOfTablix = !usePhysicalHeader && pageBands.Header.Count != 0;
@@ -257,11 +257,12 @@ internal sealed partial class RdlWriter {
             new XElement(_ns + "PrintOnLastPage", true), WriteOptionalReportItems(WriteBandStack(bands, width, binding, scope)));
 
     private (XElement Element, double Height) WritePositionedTablix(IReadOnlyList<ReportItem> body,
-        IReadOnlyList<ReportItem> pageHeaders, double width, double top, PositionedBinding binding) {
+        IReadOnlyList<ReportItem> pageHeaders, double width, double top, PositionedBinding binding, bool firstPageRecord) {
         const string location = "Crystal bands";
         var rows = new List<XElement>();
         var members = new List<XElement>();
         var pageSources = WritePageRecordSources(binding).ToArray();
+        bool allDetailsCanHide = true;
         double height = 0;
         foreach (var header in pageHeaders) {
             AddRow(header, PositionedScope.Report, StaticMember("After", repeat: true), members);
@@ -294,13 +295,10 @@ internal sealed partial class RdlWriter {
             AddRow(body[index], PositionedScope.Report, StaticMember("Before"), members);
         }
 
-        if (pageSources.Length != 0 && (body[0] switch {
-            ReportPositionedBandItem singleBand => MaySuppressSection(singleBand),
-            ReportPositionedDetails repeatedBands => repeatedBands.Bands.All(MaySuppressSection),
-            _ => false
-        })) {
+        if (pageSources.Length != 0 && allDetailsCanHide) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_RECORD_SUPPRESSION", OfficeDiagnosticSeverity.Warning,
-                "A fully suppressed record supplies no RDL page fields. Crystal can use a suppressed selected row for the first page header and can use a suppressed single detail for the last-record footer.",
+                "A fully hidden record supplies no RDL page fields. Crystal can use the first selected row for the first page header even when its detail is hidden. " +
+                "Crystal can also use a suppressed single detail for the last-record footer when the band keeps its record.",
                 location, lossKind: OfficeConversionLossKind.Omission));
         }
 
@@ -343,10 +341,16 @@ internal sealed partial class RdlWriter {
             var band = RequireBand(item, scope);
             double bandHeight = BandHeight(band);
             string bandName = AnonymousName("Band");
-            if (scope == PositionedScope.Detail && band.HasSectionSuppression) {
-                member.Add(WriteSectionVisibility(band, binding, scope, bandName));
+            var blankObjects = scope == PositionedScope.Detail && NeedsBlankDetailCondition(band)
+                ? new List<string>(band.Items.Count) : null;
+            var items = WriteBandItems(band, 0, width, binding, scope, blankObjects: blankObjects);
+            if (scope == PositionedScope.Detail) {
+                string? blank = blankObjects is null ? null : WriteBlankDetailCondition(blankObjects, bandName);
+                allDetailsCanHide &= MaySuppressSection(band) || (firstPageRecord && blank is not null);
+                if (band.HasSectionSuppression || blank is not null) {
+                    member.Add(WriteSectionVisibility(band, binding, scope, bandName, blank));
+                }
             }
-            var items = WriteBandItems(band, 0, width, binding, scope);
             if (scope == PositionedScope.Detail && includePageRecordSources) {
                 foreach (var (name, value) in pageSources) items.Add(WritePageRecordSource(name, value));
             }
@@ -471,7 +475,7 @@ internal sealed partial class RdlWriter {
         if (item is not ReportPositionedBandItem band ||
             (scope is not (PositionedScope.Detail or PositionedScope.ReportLastRecord) && !IsPositionedPageScope(scope) && band.HasSectionSuppression) ||
             band.UsesLastRecord != (scope == PositionedScope.ReportLastRecord) ||
-            (band.SuppressesIfBlank && !mapsBlankPageSection && !band.Items.Any(child => child is ReportFilledBox) &&
+            (scope != PositionedScope.Detail && band.SuppressesIfBlank && !mapsBlankPageSection && !band.Items.Any(child => child is ReportFilledBox) &&
                 !band.Items.OfType<ReportTextItem>().Any(text =>
                 !text.HasTextConditions && text.Runs.All(run => !run.DependsOnPage) &&
                 text.Runs.Any(run => run.Definition is ReportExpressionDefinition.Literal { Text.Length: > 0 }))) ||

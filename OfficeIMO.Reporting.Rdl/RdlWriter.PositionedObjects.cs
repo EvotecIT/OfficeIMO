@@ -12,7 +12,7 @@ internal sealed partial class RdlWriter {
     private bool _positionedCalculatesNumbers;
 
     private List<XElement> WriteBandItems(ReportPositionedBandItem band, double top, double width,
-        PositionedBinding binding, PositionedScope scope, int firstZIndex = 0) {
+        PositionedBinding binding, PositionedScope scope, int firstZIndex = 0, List<string>? blankObjects = null) {
         var items = new List<XElement>(band.Items.Count);
         foreach (var item in band.Items) {
             _token.ThrowIfCancellationRequested();
@@ -24,7 +24,7 @@ internal sealed partial class RdlWriter {
             rectangle = rectangle with { Top = rectangle.Top + top };
             var positioned = item switch {
                 ReportTextItem text => WritePositionedText(text, rectangle, binding, scope,
-                    allowGrowth: scope == PositionedScope.ReportLastRecord && band.Items.Count == 1),
+                    allowGrowth: scope == PositionedScope.ReportLastRecord && band.Items.Count == 1, blankObjects),
                 ReportHorizontalRule rule => WritePositionedRule(rule, rectangle),
                 ReportFilledBox box => WritePositionedBox(box, rectangle),
                 ReportImageItem picture => WritePositionedImage(picture, rectangle),
@@ -37,7 +37,7 @@ internal sealed partial class RdlWriter {
     }
 
     private XElement WritePositionedText(ReportTextItem text, ReportRectangle rectangle, PositionedBinding binding,
-        PositionedScope scope, bool allowGrowth) {
+        PositionedScope scope, bool allowGrowth, List<string>? blankObjects) {
         string name = AnonymousName("Textbox");
         if (text.DisplayText is not null) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_DISPLAY_STRING", name, "The Crystal display formula has no qualified RDL translation.");
@@ -68,14 +68,18 @@ internal sealed partial class RdlWriter {
         }
         var values = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name, grows)).ToArray();
         var visibility = PositionedTextVisibility(text, values, binding, scope, name);
+        string? isZero = null;
         string? zeroDisplayFormat = null;
         if (text.SuppressZeroDisplay) {
             if (text.FormatForRun(0).Pattern is not { } numberFormat) throw UnsupportedTextCondition(name);
-            string isZero = PositionedIsZero(text, values, binding, name);
+            isZero = PositionedIsZero(text, values, binding, name);
             zeroDisplayFormat = $"=If({isZero}, \"0;0;''\", {VbString(numberFormat)})";
         }
         var (foreground, background) = PositionedColors(text, values, binding, scope, name);
         foreground = PositionedConditionalColor(text, foreground, binding, scope, name);
+        if (blankObjects is not null) {
+            blankObjects.Add(WriteBlankTextCondition(text, values, visibility, isZero, background, name));
+        }
         bool normalizeLineBreaks = text.Grows || (scope == PositionedScope.ReportLastRecord && text.TruncateWrappedLines);
         var runs = values.Select((value, index) => {
             bool isLiteralRun = values.Length > 1 && text.Runs[index].Definition is ReportExpressionDefinition.Literal;

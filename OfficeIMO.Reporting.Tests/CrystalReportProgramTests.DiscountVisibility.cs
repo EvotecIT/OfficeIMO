@@ -133,12 +133,12 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] DiscountVisibilityField(string name, int ordinal, int condition, bool numeric, int left, int width = 1500,
-        byte pool = 1) => [
+        byte pool = 1, bool suppressZeroDisplay = false) => [
         .. Record(0x009f, NativeTextGeometry(width, 400), Reference(name, pool, ordinal), new byte[6], Word(ordinal), [pool]),
         .. NativeTextProperties(visible: false, Reference("@Object_Visibility", 1, condition), left, top: 0), .. NativeTextFont(),
         .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), Reference(string.Empty, 0, 0xffff)),
         .. Record(0x00f9), .. (numeric
-            ? Record(0x00f9, Record(0x00f8, Word(0), [1], Word(0), Word(1), Word(2), [9, 0], Word(0), [0],
+            ? Record(0x00f9, Record(0x00f8, Word(suppressZeroDisplay ? 1 : 0), [1], Word(0), Word(1), Word(2), [9, 0], Word(0), [0],
                 Name(","), Name("."), Name(string.Empty), new byte[6], Name("<Default Format>")), UnsetTextReferences(14))
             : Record(0x00f9)),
         .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
