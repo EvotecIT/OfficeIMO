@@ -23,6 +23,94 @@ public sealed class CrystalSavedIndexTests {
     private const string AbsentDateWithPayload =
         "uevdWC13nsJJjHnwvu9kCDbNyoivbLVH1SnUFxe888jUnpMyCSIorH4KyY2Ny9sGAPCn63fFzV+U5oiMvpCPRK/yVlmk+GnFgQmb";
 
+    // Two 25-byte rows with a compacted string and a trailing duplicate of the visible Currency slot.
+    private const string MirroredCurrencyBatch = "Sj/PzA0/W6gQIcN9Nk/spSoEiYaH9IfmmCw2NNt0nUpeRNJZBDX6i3X4RM3Wl0/BDQ==";
+    private const string DivergentCurrencyBatch = "Sj/PzA0/W6gQIcN9Nk/spSoEiYaH9IfmmCw2NNt0nUpeRNJZBDXmHiJ522vXbUMaeFxy";
+    private const string AbsentMirrorWithPayload = "Sj/PzA0/W6gQIcN9Nk/spSoEiYaH9IfmmCw2NNvMlFhnlP9NhVpysrtgOEKtM1B0ag==";
+    private const string MirrorWithUnexpectedFlag = "Sj/PzA0/W6gQIcN9Nk/spSoEiYaH9IfmmCw2NNvMVAaK2LJLasf8BwCqKB6XkocNNbg=";
+    private const string MirrorWithoutPresentCurrency = "Sj/PzA0/W6gQIcN9Nk/spSoEiYaH9IfmmCw2NNvMVA/TjYqW9W+KgVdRyxle8JTz/A==";
+    private const string OrdinaryCurrencyWithPadding = "Sj/PzA0/W6gQIcN9Nk/sZXcqBTFUJ2rFLjOCFbjLX45gGehWrPhduBTZqLvEosGq";
+    private const string MirrorAfterOrdinaryRow = "Sj/PzA0/W6gQIcN9Nk/sZXcqBTFUJ2rFLjOCFchYxJIK611U+6A/r/2yJdMJ7EKRGw==";
+    private const string CurrencyMirrorWithTwoStrings = "LvhgQCs5VkeGET8wnujaKRTjEEkt7fY6E9uVQ+L9qLlGKdmUMsBpo9OUzDmg8wmMq7vVJdc3GVo=";
+
+    [Theory]
+    [InlineData(MirroredCurrencyBatch)]
+    [InlineData(OrdinaryCurrencyWithPadding)]
+    public void ReadsSavedCurrencyWithAMirrorOrOrdinaryPaddingWithoutExposingAnExtraColumn(string encoded) {
+        using var stream = new MemoryStream(Convert.FromBase64String(encoded));
+        var limits = new OfficeLegacyImportLimits();
+        var catalog = CreateCurrencyMirrorCatalog((int)stream.Length, limits, declareProjection: true);
+        using var rows = CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default);
+
+        Assert.Equal(2, rows.Columns.Count);
+        Assert.Equal(typeof(decimal), rows.Columns["Table.Amount"]!.DataType);
+        Assert.Equal(2, rows.Rows.Count);
+        Assert.Equal((2294.55m, "AL"), ((decimal)rows.Rows[0][0], (string)rows.Rows[0][1]));
+        Assert.Equal((-49.49m, "BE"), ((decimal)rows.Rows[1][0], (string)rows.Rows[1][1]));
+    }
+
+    [Theory]
+    [InlineData(MirroredCurrencyBatch, false, "field-presence bitmap")]
+    [InlineData(DivergentCurrencyBatch, true, "Currency mirror")]
+    [InlineData(AbsentMirrorWithPayload, true, "Currency mirror")]
+    [InlineData(MirrorWithUnexpectedFlag, true, "field-presence bitmap")]
+    [InlineData(MirrorWithoutPresentCurrency, true, "Currency mirror")]
+    [InlineData(MirrorAfterOrdinaryRow, true, "Currency mirror")]
+    public void RejectsSavedCurrencyMirrorsWithUnqualifiedBindingsOrRowValues(string encoded, bool declareProjection, string reason) {
+        using var stream = new MemoryStream(Convert.FromBase64String(encoded));
+        var limits = new OfficeLegacyImportLimits();
+        var catalog = CreateCurrencyMirrorCatalog((int)stream.Length, limits, declareProjection);
+        var error = Assert.Throws<NotSupportedException>(() => CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default));
+        Assert.Contains(reason, error.Message);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SavedCurrencyMirrorRequiresTheDeclaredStringBoundariesAndSuffixes(bool inconsistentDirectory) {
+        using var stream = new MemoryStream(Convert.FromBase64String(CurrencyMirrorWithTwoStrings));
+        var limits = new OfficeLegacyImportLimits();
+        var catalog = CreateCurrencyMirrorCatalog((int)stream.Length, limits, declareProjection: true, additionalString: true,
+            inconsistentDirectory: inconsistentDirectory);
+        if (inconsistentDirectory) {
+            var error = Assert.Throws<NotSupportedException>(() => CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default));
+            Assert.Contains("Currency mirror string directory", error.Message);
+        } else {
+            using var rows = CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default);
+            Assert.Equal(new[] { "CAT", "CAT" }, rows.Rows.Cast<System.Data.DataRow>().Select(row => Assert.IsType<string>(row["Table.Category"])));
+        }
+    }
+
+    private static CrystalSavedIndexCatalog CreateCurrencyMirrorCatalog(int compressedLength, OfficeLegacyImportLimits limits, bool declareProjection,
+        bool additionalString = false, bool inconsistentDirectory = false) {
+        byte[] definition = [
+            .. Frame(0x73, 0x0700, Frame(0x72, 0x0700, Frame(0x71, 0x0700, Name("Amount"), [7]))),
+            .. StringDeclaration("Region"),
+            .. additionalString ? StringDeclaration("Category") : [],
+            .. declareProjection ? Frame(0x81, 0x0700, Frame(0x71, 0x0700, Name("Projected amount"),
+                [7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), Name("`Table`.`Amount`"), new byte[4]) : []
+        ];
+        int recordWidth = additionalString ? 33 : 27;
+        int packedWidth = recordWidth - 2;
+        int[] columns = !additionalString ? [15, 12, 13]
+            : inconsistentDirectory ? [13, 18, 13, 21, 12, 19] : [15, 18, 13, 19, 12, 19];
+        byte[] batch = Frame(0x6d, 0x0800, Int32(2), Int32(packedWidth), Int32(0), Int32(compressedLength), UInt16(columns.Length),
+            columns.SelectMany(Int32).ToArray());
+        byte[] catalog = [
+            .. FieldReference("Table.Amount", 0, 1), .. FieldReference("Table.Region", 1, 9),
+            .. additionalString ? FieldReference("Table.Category", 2, 15) : [],
+            .. Frame(0x2d, 0x0701, UInt16(recordWidth), new byte[4], Int32(2), new byte[12], Int32(0),
+                new byte[26], Int32(compressedLength), new byte[32], UInt16(1), new byte[6], batch)
+        ];
+        return CrystalSavedIndexCatalog.Read(definition, catalog, limits, default);
+
+        static byte[] StringDeclaration(string field) => Frame(0x73, 0x0700, Frame(0x72, 0x0700, Frame(0x71, 0x0700,
+            Name(field), [11, .. UInt16(3), 0, 0, 0, 1, 0, 0, 0, .. UInt16(6)])));
+
+        static byte[] FieldReference(string field, int ordinal, int offset) => Frame(0x07, 0x0701,
+            Frame(0x41, 0x0701, Frame(0x40, 0x0701, Name(field), [0], UInt16(ordinal), UInt16(ordinal)), [0, 0], UInt16(offset)));
+    }
+
     [Fact]
     public void ReadsSecondPresenceByteNullsAndPreservesSignedIntegers() {
         var limits = new OfficeLegacyImportLimits();

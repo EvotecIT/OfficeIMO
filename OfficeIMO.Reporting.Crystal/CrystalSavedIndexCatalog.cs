@@ -3,15 +3,18 @@ namespace OfficeIMO.Reporting.Crystal;
 /// <summary>Reads the inline field references and index batches declared by DataSourceManager.</summary>
 internal sealed class CrystalSavedIndexCatalog {
     private const ushort CatalogSchema = 0x0701;
+    internal const int CurrencyMirrorTailWidth = sizeof(double) + sizeof(int);
+    private readonly byte[]? _currencyMirrorDefinition;
 
     private CrystalSavedIndexCatalog(List<Field> fields, int streamId, int recordWidth, int recordCount, int presenceBytes,
-        Batch[] batches) {
+        Batch[] batches, byte[]? currencyMirrorDefinition) {
         Fields = fields;
         StreamId = streamId;
         RecordWidth = recordWidth;
         RecordCount = recordCount;
         PresenceBytes = presenceBytes;
         Batches = batches;
+        _currencyMirrorDefinition = currencyMirrorDefinition;
     }
 
     internal IReadOnlyList<Field> Fields { get; }
@@ -20,6 +23,7 @@ internal sealed class CrystalSavedIndexCatalog {
     internal int RecordCount { get; }
     internal int PresenceBytes { get; }
     internal IReadOnlyList<Batch> Batches { get; }
+    internal bool CanContainCurrencyMirror => _currencyMirrorDefinition is not null;
 
     internal static CrystalSavedIndexCatalog Read(byte[] definition, byte[] catalog, OfficeLegacyImportLimits limits,
         CancellationToken cancellationToken) {
@@ -52,7 +56,7 @@ internal sealed class CrystalSavedIndexCatalog {
         if (structure == null || fields.Count == 0) {
             throw new InvalidDataException("The Crystal saved-data index has no directory or inline fields.");
         }
-        return ReadBatches(structure, fields, limits, cancellationToken);
+        return ReadBatches(structure, fields, definition, limits, cancellationToken);
     }
 
     private static Field ReadField(CrystalRecordReader record, IReadOnlyList<CrystalDatabaseField> definitions,
@@ -151,7 +155,7 @@ internal sealed class CrystalSavedIndexCatalog {
         }
     }
 
-    private static CrystalSavedIndexCatalog ReadBatches(CrystalRecordReader structure, List<Field> fields,
+    private static CrystalSavedIndexCatalog ReadBatches(CrystalRecordReader structure, List<Field> fields, byte[] definition,
         OfficeLegacyImportLimits limits, CancellationToken cancellationToken) {
         int width = structure.ReadUInt16();
         structure.Skip(4);
@@ -219,7 +223,49 @@ internal sealed class CrystalSavedIndexCatalog {
         if (unqualifiedColumnLayout) {
             throw new NotSupportedException("The Crystal wide saved index uses an unqualified packed column metadata layout.");
         }
-        return new CrystalSavedIndexCatalog(fields, streamId, width, count, presenceBytes, batches);
+        return new CrystalSavedIndexCatalog(fields, streamId, width, count, presenceBytes, batches,
+            HasCurrencyMirrorTail(fields, width) ? definition : null);
+    }
+
+    private static bool HasCurrencyMirrorTail(List<Field> fields, int recordWidth) {
+        // The extra projection uses the next bit in the existing one-byte presence field. Its eight bytes
+        // precede the four-byte row suffix and do not have a database field entry in the catalog.
+        if (fields.Count >= 8 || fields[0].Offset != 1) return false;
+        var last = fields[fields.Count - 1];
+        int lastWidth = last.Type switch {
+            CrystalSavedFieldType.String => last.FixedStringWidth,
+            CrystalSavedFieldType.Int16 => sizeof(short),
+            CrystalSavedFieldType.Int32 => sizeof(int),
+            CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.DateTime => sizeof(double),
+            _ => 0
+        };
+        return lastWidth > 0 && last.Offset + lastWidth + CurrencyMirrorTailWidth == recordWidth;
+    }
+
+    internal int? FindMirroredCurrencyField(OfficeLegacyImportLimits limits, CancellationToken token) {
+        if (_currencyMirrorDefinition is not { } definition) return null;
+        int remainingCharacters = limits.MaxTextCharacters;
+        string? source = null;
+        var reader = new CrystalRecordReader(definition);
+        while (reader.Remaining != 0) {
+            token.ThrowIfCancellationRequested();
+            var record = reader.ReadRecord(out ushort tag, out ushort? schema);
+            if (tag != CrystalSqlExpressionDeclaration.Tag) continue;
+            if (schema != 0x0700) return null;
+            string? projected;
+            try {
+                projected = CrystalSqlExpressionDeclaration.ReadProjection(record, limits.MaxTextCharacters, ref remainingCharacters);
+            } catch (NotSupportedException) {
+                return null;
+            }
+            if (projected is null) continue;
+            if (source is not null && source != projected) return null;
+            source = projected;
+        }
+        for (int i = 0; i < Fields.Count; i++) {
+            if (Fields[i].Type == CrystalSavedFieldType.Currency && Fields[i].Name == source) return i;
+        }
+        return null;
     }
 
     private static int[]? ReadSparseStringDirectory(CrystalRecordReader record, List<Field> fields, int width,

@@ -35,6 +35,9 @@ internal static class CrystalSavedIndex {
             foreach (var field in catalog.Fields) table.Columns.Add(field.Name, field.ClrType);
             int remainingBytes = limits.MaxResourceBytes - bytesAlreadyDecoded;
             int remainingCharacters = limits.MaxTextCharacters - catalog.Fields.Sum(field => field.Name.Length);
+            int lastPresenceByte = catalog.PresenceBytes - 1;
+            int usedBitsInLastByte = catalog.Fields.Count - lastPresenceByte * 8;
+            int? mirroredCurrencyField = null;
             for (int batchOrdinal = 0; batchOrdinal < catalog.Batches.Count; batchOrdinal++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 var batch = catalog.Batches[batchOrdinal];
@@ -57,14 +60,31 @@ internal static class CrystalSavedIndex {
                     || ReadInt32(logical, 6) != catalog.RecordWidth || ReadInt32(logical, 10) != RowsPerBatch) {
                     throw new InvalidDataException("The Crystal saved index batch header disagrees with its directory.");
                 }
-                var layout = GetLayout(catalog, batch);
-                int lastPresenceByte = catalog.PresenceBytes - 1;
-                int usedBitsInLastByte = layout.Length - lastPresenceByte * 8;
+                if (batchOrdinal == 0 && (logical[headerLength + lastPresenceByte] >> usedBitsInLastByte) == 1) {
+                    mirroredCurrencyField = catalog.FindMirroredCurrencyField(limits, cancellationToken);
+                    if (mirroredCurrencyField is null) {
+                        throw new NotSupportedException("The Crystal saved record has an unqualified field-presence bitmap.");
+                    }
+                }
+                int expectedExtraPresence = mirroredCurrencyField.HasValue ? 1 : 0;
+                var layout = GetLayout(catalog, batch, mirroredCurrencyField.HasValue);
                 for (int row = 0; row < batch.Rows; row++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     int start = headerLength + row * batch.Width;
-                    if ((logical[start + lastPresenceByte] >> usedBitsInLastByte) != 0) {
-                        throw new NotSupportedException("The Crystal saved record has an unqualified field-presence bitmap.");
+                    int extraPresence = logical[start + lastPresenceByte] >> usedBitsInLastByte;
+                    if (extraPresence != expectedExtraPresence) {
+                        throw new NotSupportedException(extraPresence <= 1 && catalog.CanContainCurrencyMirror
+                            ? "The Crystal saved field-presence bitmap changes Currency mirror mode between rows."
+                            : "The Crystal saved record has an unqualified field-presence bitmap.");
+                    }
+                    if (mirroredCurrencyField is int mirroredField) {
+                        int sourceOffset = start + layout[mirroredField].Offset;
+                        int mirrorOffset = start + batch.Width - CrystalSavedIndexCatalog.CurrencyMirrorTailWidth;
+                        if ((logical[start] & (1 << mirroredField)) == 0
+                            || ReadInt32(logical, sourceOffset) != ReadInt32(logical, mirrorOffset)
+                            || ReadInt32(logical, sourceOffset + sizeof(int)) != ReadInt32(logical, mirrorOffset + sizeof(int))) {
+                            throw new NotSupportedException("The Crystal saved Currency mirror does not match its projected field.");
+                        }
                     }
                     var values = new object[layout.Length];
                     for (int column = 0; column < layout.Length; column++) {
@@ -92,7 +112,8 @@ internal static class CrystalSavedIndex {
     private static OfficeInspectionResourceLimitException ResourceLimit(int maximum) =>
         new("crystal-saved-data", nameof(OfficeLegacyImportLimits.MaxResourceBytes), maximum);
 
-    private static (CrystalSavedFieldType Type, int Offset, int Width)[] GetLayout(CrystalSavedIndexCatalog catalog, CrystalSavedIndexCatalog.Batch batch) {
+    private static (CrystalSavedFieldType Type, int Offset, int Width)[] GetLayout(CrystalSavedIndexCatalog catalog,
+        CrystalSavedIndexCatalog.Batch batch, bool hasCurrencyMirror) {
         var layout = new (CrystalSavedFieldType, int, int)[catalog.Fields.Count];
         int priorEnd = catalog.PresenceBytes;
         int compactedBytes = 0;
@@ -103,6 +124,10 @@ internal static class CrystalSavedIndex {
             int end;
             if (field.Type == CrystalSavedFieldType.String) {
                 int uncompressedBoundary = batch.Columns[triple];
+                if (hasCurrencyMirror && (field.FixedStringWidth == 0 || uncompressedBoundary != start + field.FixedStringWidth
+                    || batch.Columns[triple + 1] != catalog.RecordWidth - compactedBytes - uncompressedBoundary)) {
+                    throw new NotSupportedException("The Crystal saved Currency mirror string directory disagrees with its declared field boundaries.");
+                }
                 end = batch.Columns[triple + 2];
                 triple += 3;
                 if (uncompressedBoundary < end || uncompressedBoundary > catalog.RecordWidth - compactedBytes
@@ -125,6 +150,9 @@ internal static class CrystalSavedIndex {
         }
         if (catalog.RecordWidth - compactedBytes != batch.Width) {
             throw new InvalidDataException("The compacted Crystal field widths disagree with the saved batch stride.");
+        }
+        if (hasCurrencyMirror && priorEnd + CrystalSavedIndexCatalog.CurrencyMirrorTailWidth != batch.Width) {
+            throw new NotSupportedException("The Crystal saved Currency mirror has an unqualified packed offset.");
         }
         return layout;
     }

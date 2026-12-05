@@ -103,7 +103,7 @@ internal sealed partial class CrystalReportProgram {
                 case 0x0080:
                     ReadRunningSum(record);
                     break;
-                case 0x0081:
+                case CrystalSqlExpressionDeclaration.Tag:
                     ReadSqlExpressionDeclaration(record);
                     break;
                 case 0x0079:
@@ -489,25 +489,10 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private void ReadSqlExpressionDeclaration(CrystalRecordReader record) {
-        var metadata = record.ReadRecord(0x0071, Schema);
-        Require(ReadString(metadata).Length != 0, "SQL expression name");
-        string source = ReadString(record);
-        Require(record.Matches([0, 0, 0, 0]), "SQL expression dependencies");
-        if (source.Length == 0) {
-            Require(metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]), "Empty SQL expression metadata");
-            return;
-        }
-
-        Require(metadata.Matches([7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), "SQL expression type metadata");
         // A declaration can be present without an expression reference. Only the observed direct projection is inert here.
         // A formula or field that uses a SQL expression still requires an executable binding.
-        int tableEnd = source.IndexOf('`', 1);
-        int columnStart = tableEnd + 3;
-        int last = source.Length - 1;
-        Require(source[0] == '`' && tableEnd > 1 && columnStart < last && source[tableEnd + 1] == '.' && source[tableEnd + 2] == '`'
-            && source.IndexOf('`', columnStart) == last && source.IndexOf('.', 1, tableEnd - 1) < 0
-            && source.IndexOf('.', columnStart, last - columnStart) < 0, "SQL expression projection");
-        string fieldName = source.Substring(1, tableEnd - 1) + "." + source.Substring(columnStart, last - columnStart);
+        string? fieldName = CrystalSqlExpressionDeclaration.ReadProjection(record, _limits.MaxTextCharacters, ref _remainingCharacters);
+        if (fieldName is null) return;
         _sqlCurrencyFields ??= new HashSet<string>(
             _fields.Where(field => field.Type == CrystalSavedFieldType.Currency).Select(field => field.Name), StringComparer.Ordinal);
         Require(_sqlCurrencyFields.Contains(fieldName), "SQL expression projection");
