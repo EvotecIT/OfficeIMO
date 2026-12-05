@@ -1043,6 +1043,13 @@ public sealed partial class PdfLogicalPage {
         return line.FontSize >= largest * 0.95D && line.FontSize >= median * 1.15D;
     }
 
+    private static PdfUnderstandingSemanticElement SelectBestSemanticElement(HashSet<PdfUnderstandingSemanticElement> matches) {
+        if (matches.Count == 1) {
+            foreach (PdfUnderstandingSemanticElement only in matches) return only;
+        }
+        return SelectBestSemanticElement(matches.ToArray());
+    }
+
     private static PdfUnderstandingSemanticElement SelectBestSemanticElement(
         IReadOnlyList<PdfUnderstandingSemanticElement> matches) => matches
             .OrderByDescending(HasExplicitStructuralEvidence)
@@ -1086,10 +1093,15 @@ public sealed partial class PdfLogicalPage {
 
     private sealed class LogicalTableSourceIndex {
         private readonly HashSet<PdfTextSpan> _sourceRuns;
-        private readonly HashSet<(PdfLogicalContentSourceKind SourceKind, long Baseline, long XStart, string Text)> _sourceLines = new();
+        private readonly HashSet<(PdfLogicalContentSourceKind SourceKind, long Baseline, long XStart, string Text)> _sourceLines;
 
-        private LogicalTableSourceIndex(HashSet<PdfTextSpan> sourceRuns) {
+        private LogicalTableSourceIndex(HashSet<PdfTextSpan> sourceRuns, int sourceLineCount) {
             _sourceRuns = sourceRuns;
+#if NET5_0_OR_GREATER
+            _sourceLines = new(sourceLineCount);
+#else
+            _sourceLines = new();
+#endif
         }
 
         internal static LogicalTableSourceIndex Create(
@@ -1097,7 +1109,11 @@ public sealed partial class PdfLogicalPage {
             IReadOnlyList<PdfUnderstandingTableCandidate>? candidates,
             HashSet<PdfTextSpan>? projectedSourceRuns) {
             // The analyzed path already collected candidate runs while splitting mixed lines.
-            var index = new LogicalTableSourceIndex(projectedSourceRuns ?? new HashSet<PdfTextSpan>());
+            int sourceLineCount = 0;
+            if (candidates is not null) {
+                for (int tableIndex = 0; tableIndex < candidates.Count; tableIndex++) sourceLineCount += candidates[tableIndex].SourceLines.Count;
+            }
+            var index = new LogicalTableSourceIndex(projectedSourceRuns ?? new HashSet<PdfTextSpan>(), sourceLineCount);
             if (projectedSourceRuns is null && structuredTables is not null) {
                 for (int tableIndex = 0; tableIndex < structuredTables.Count; tableIndex++) {
                     IReadOnlyList<PdfTextSpan> runs = structuredTables[tableIndex].SourceRuns;
@@ -1138,34 +1154,56 @@ public sealed partial class PdfLogicalPage {
     }
 
     private sealed class SemanticElementIndex {
-        private readonly Dictionary<(long BaselineBucket, long XBucket, string Text), List<SemanticLineBinding>> _byGeometry;
+        // Lines by geometry bucket and text: each key holds a chain through _bindings, linked by _nextBinding.
+        private readonly Dictionary<(long BaselineBucket, long XBucket, string Text), (int First, int Last)> _byGeometry;
+        private readonly List<SemanticLineBinding> _bindings;
+        private readonly List<int> _nextBinding;
         private readonly Dictionary<(long BaselineY, long XStart, string Text), PdfUnderstandingSemanticElement> _byExactGeometry;
-        private readonly Dictionary<string, HashSet<PdfUnderstandingSemanticElement>> _byText;
+        private readonly Dictionary<string, TextElements> _byText;
         private readonly PdfSourceRunIndex<PdfUnderstandingSemanticElement> _bySourceRun;
 
+        /// <summary>The first element with a line of some text, and whether another element has one too.</summary>
+        private readonly struct TextElements {
+            internal TextElements(PdfUnderstandingSemanticElement first, bool shared) {
+                First = first;
+                Shared = shared;
+            }
+
+            internal PdfUnderstandingSemanticElement First { get; }
+            internal bool Shared { get; }
+        }
+
         private SemanticElementIndex(
-            Dictionary<(long BaselineBucket, long XBucket, string Text), List<SemanticLineBinding>> byGeometry,
+            Dictionary<(long BaselineBucket, long XBucket, string Text), (int First, int Last)> byGeometry,
+            List<SemanticLineBinding> bindings,
+            List<int> nextBinding,
             Dictionary<(long BaselineY, long XStart, string Text), PdfUnderstandingSemanticElement> byExactGeometry,
-            Dictionary<string, HashSet<PdfUnderstandingSemanticElement>> byText,
+            Dictionary<string, TextElements> byText,
             PdfSourceRunIndex<PdfUnderstandingSemanticElement> bySourceRun) {
             _byGeometry = byGeometry;
+            _bindings = bindings;
+            _nextBinding = nextBinding;
             _byExactGeometry = byExactGeometry;
             _byText = byText;
             _bySourceRun = bySourceRun;
         }
 
         internal static SemanticElementIndex Create(IReadOnlyList<PdfUnderstandingSemanticElement> elements) {
-            var byGeometry = new Dictionary<(long BaselineBucket, long XBucket, string Text), List<SemanticLineBinding>>();
-            var byExactGeometry = new Dictionary<(long BaselineY, long XStart, string Text), PdfUnderstandingSemanticElement>();
-            var byText = new Dictionary<string, HashSet<PdfUnderstandingSemanticElement>>(StringComparer.Ordinal);
             int runCount = 0;
+            int lineCount = 0;
             for (int elementIndex = 0; elementIndex < elements.Count; elementIndex++) {
                 IReadOnlyList<PdfUnderstandingLine> lines = elements[elementIndex].Region.Lines;
+                lineCount += lines.Count;
                 for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
                     IReadOnlyList<PdfUnderstandingWord> words = lines[lineIndex].Words;
                     for (int wordIndex = 0; wordIndex < words.Count; wordIndex++) runCount += words[wordIndex].SourceRuns.Count;
                 }
             }
+            var byGeometry = new Dictionary<(long BaselineBucket, long XBucket, string Text), (int First, int Last)>(lineCount);
+            var bindings = new List<SemanticLineBinding>(lineCount);
+            var nextBinding = new List<int>(lineCount);
+            var byExactGeometry = new Dictionary<(long BaselineY, long XStart, string Text), PdfUnderstandingSemanticElement>(lineCount);
+            var byText = new Dictionary<string, TextElements>(lineCount, StringComparer.Ordinal);
             var bySourceRun = new PdfSourceRunIndex<PdfUnderstandingSemanticElement>(runCount);
             for (int elementIndex = 0; elementIndex < elements.Count; elementIndex++) {
                 PdfUnderstandingSemanticElement element = elements[elementIndex];
@@ -1173,21 +1211,25 @@ public sealed partial class PdfLogicalPage {
                     PdfUnderstandingLine line = element.Region.Lines[lineIndex];
                     string text = NormalizeForKindComparison(line.Text);
                     var key = (GetSemanticBucket(line.BaselineY, 0.25D), GetSemanticBucket(line.XStart, 0.5D), text);
-                    if (!byGeometry.TryGetValue(key, out List<SemanticLineBinding>? bindings)) {
-                        bindings = new List<SemanticLineBinding>();
-                        byGeometry.Add(key, bindings);
-                    }
+                    int binding = bindings.Count;
                     bindings.Add(new SemanticLineBinding(element, line.BaselineY, line.XStart));
+                    nextBinding.Add(-1);
+                    if (byGeometry.TryGetValue(key, out (int First, int Last) chain)) {
+                        nextBinding[chain.Last] = binding;
+                        byGeometry[key] = (chain.First, binding);
+                    } else {
+                        byGeometry.Add(key, (binding, binding));
+                    }
                     var exactKey = (BitConverter.DoubleToInt64Bits(line.BaselineY), BitConverter.DoubleToInt64Bits(line.XStart), text);
                     if (!byExactGeometry.TryGetValue(exactKey, out PdfUnderstandingSemanticElement? currentBest) ||
                         IsBetterSemanticElement(element, currentBest)) {
                         byExactGeometry[exactKey] = element;
                     }
-                    if (!byText.TryGetValue(text, out HashSet<PdfUnderstandingSemanticElement>? textElements)) {
-                        textElements = new HashSet<PdfUnderstandingSemanticElement>();
-                        byText.Add(text, textElements);
+                    if (!byText.TryGetValue(text, out TextElements textElements)) {
+                        byText.Add(text, new TextElements(element, shared: false));
+                    } else if (!textElements.Shared && !ReferenceEquals(textElements.First, element)) {
+                        byText[text] = new TextElements(textElements.First, shared: true);
                     }
-                    textElements.Add(element);
                     for (int wordIndex = 0; wordIndex < line.Words.Count; wordIndex++) {
                         IReadOnlyList<PdfTextSpan> sourceRuns = line.Words[wordIndex].SourceRuns;
                         for (int runIndex = 0; runIndex < sourceRuns.Count; runIndex++) {
@@ -1196,7 +1238,7 @@ public sealed partial class PdfLogicalPage {
                     }
                 }
             }
-            return new SemanticElementIndex(byGeometry, byExactGeometry, byText, bySourceRun);
+            return new SemanticElementIndex(byGeometry, bindings, nextBinding, byExactGeometry, byText, bySourceRun);
         }
 
         internal PdfUnderstandingSemanticElement? Find(
@@ -1209,22 +1251,22 @@ public sealed partial class PdfLogicalPage {
             if (_byExactGeometry.TryGetValue(exactKey, out PdfUnderstandingSemanticElement? exactElement)) return exactElement;
             long baselineBucket = GetSemanticBucket(baselineY, 0.25D);
             long xBucket = GetSemanticBucket(xStart, 0.5D);
-            var exact = new HashSet<PdfUnderstandingSemanticElement>();
+            HashSet<PdfUnderstandingSemanticElement>? exact = null;
             for (long baselineOffset = -1; baselineOffset <= 1; baselineOffset++) {
                 for (long xOffset = -1; xOffset <= 1; xOffset++) {
                     if (!_byGeometry.TryGetValue(
                             (baselineBucket + baselineOffset, xBucket + xOffset, normalized),
-                            out List<SemanticLineBinding>? bindings)) continue;
-                    for (int bindingIndex = 0; bindingIndex < bindings.Count; bindingIndex++) {
-                        SemanticLineBinding binding = bindings[bindingIndex];
+                            out (int First, int Last) chain)) continue;
+                    for (int bindingIndex = chain.First; bindingIndex >= 0; bindingIndex = _nextBinding[bindingIndex]) {
+                        SemanticLineBinding binding = _bindings[bindingIndex];
                         if (Math.Abs(binding.BaselineY - baselineY) <= 0.25D &&
                             Math.Abs(binding.XStart - xStart) <= 0.5D) {
-                            exact.Add(binding.Element);
+                            (exact ??= new HashSet<PdfUnderstandingSemanticElement>()).Add(binding.Element);
                         }
                     }
                 }
             }
-            if (exact.Count > 0) return SelectBestSemanticElement(exact.ToArray());
+            if (exact is not null) return SelectBestSemanticElement(exact);
             if (sourceRuns is not null && sourceRuns.Count > 0) {
                 var sourceMatches = new HashSet<PdfUnderstandingSemanticElement>();
                 for (int runIndex = 0; runIndex < sourceRuns.Count; runIndex++) {
@@ -1234,10 +1276,10 @@ public sealed partial class PdfLogicalPage {
                         else sourceMatches.Add(runElement!);
                     }
                 }
-                if (sourceMatches.Count > 0) return SelectBestSemanticElement(sourceMatches.ToArray());
+                if (sourceMatches.Count > 0) return SelectBestSemanticElement(sourceMatches);
             }
-            return _byText.TryGetValue(normalized, out HashSet<PdfUnderstandingSemanticElement>? textMatches) && textMatches.Count == 1
-                ? textMatches.First()
+            return _byText.TryGetValue(normalized, out TextElements textMatches) && !textMatches.Shared
+                ? textMatches.First
                 : null;
         }
 
@@ -1324,15 +1366,18 @@ public sealed partial class PdfLogicalPage {
         while (firstWhiteSpace < text.Length && !char.IsWhiteSpace(text[firstWhiteSpace])) firstWhiteSpace++;
         if (firstWhiteSpace == text.Length) return text;
 
-        var builder = new System.Text.StringBuilder(text.Length);
-        builder.Append(text, 0, firstWhiteSpace);
-        for (int i = firstWhiteSpace; i < text.Length; i++) {
-            if (!char.IsWhiteSpace(text[i])) {
-                builder.Append(text[i]);
+        // The text without its white space, built in a pooled buffer.
+        char[] buffer = System.Buffers.ArrayPool<char>.Shared.Rent(text.Length);
+        try {
+            text.CopyTo(0, buffer, 0, firstWhiteSpace);
+            int length = firstWhiteSpace;
+            for (int i = firstWhiteSpace; i < text.Length; i++) {
+                if (!char.IsWhiteSpace(text[i])) buffer[length++] = text[i];
             }
+            return new string(buffer, 0, length);
+        } finally {
+            System.Buffers.ArrayPool<char>.Shared.Return(buffer);
         }
-
-        return builder.ToString();
     }
 
     internal static IReadOnlyList<PdfImagePlacement> MatchImagePlacements(PdfExtractedImage image, IReadOnlyList<PdfImagePlacement> placements) {
