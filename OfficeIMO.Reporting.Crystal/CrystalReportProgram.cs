@@ -103,7 +103,7 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x00e5:
                     Require(_group is null, "Multiple groups");
-                    _group = ReadGroup(record);
+                    _group = ReadGroup(record, records, token);
                     break;
                 case 0x0077:
                     ReadFormula(record, _formulaOrdinal++, isLegacyTen);
@@ -183,9 +183,11 @@ internal sealed partial class CrystalReportProgram {
         Require((_parameters.Count != 0) == (_promptStreamLength is > 0), "Unmatched report parameter declarations");
         Require(_parameterLinks is null || _parameters.Count == _parameterLinks.Count, "Unmatched subreport parameter links");
         Require(!HasReportVariables || _declaredVariables is not null, "Unmatched report variable directory");
-        Require(groupName == (_group is not null), "Unmatched group name metadata");
+        Require(groupName == (_group is not null) && (!_deferredReportGroupName || _group?.NamedCurrency is not null),
+            "Unmatched group name metadata");
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
             : _orderGuard == (_group.Field, _groupOrderOrdinal), "Conditional group order or unresolved summary scope");
+        BindNamedGroupOrder();
         BindTopGroups();
         var runningSums = BindDeclarativeFormulas(token);
         ValidateVariableDirectory();
@@ -223,8 +225,9 @@ internal sealed partial class CrystalReportProgram {
         _sorts.Add(new ReportRecordSort(field.Name, direction == 1, comparison, orderKey));
     }
 
-    private ReportRecordGroup ReadGroup(CrystalRecordReader record) {
+    private ReportRecordGroup ReadGroup(CrystalRecordReader record, CrystalRecordReader records, CancellationToken token) {
         var field = Resolve(ReadReference(record));
+        if (field.Type == CrystalSavedFieldType.Currency) return ReadNamedCurrencyGroup(field.Name, record, records, token);
         Require(field.Type == CrystalSavedFieldType.String && record.ReadNarrow() == 0,
             "Non-text group or group intervals");
         int direction = record.ReadNarrow();
@@ -233,17 +236,20 @@ internal sealed partial class CrystalReportProgram {
         _topGroupCount = record.ReadUInt16();
         Require(record.ReadUInt16() == 1, "Top N group selection");
         ReadString(record);
-        var name = ReadReference(record);
-        Require(name == ("Group #1 Name", 4, 0), "Nonstandard group name reference");
-        var (orderName, orderPool, orderOrdinal) = ReadReference(record);
-        Require(orderName == "@Group #1 Order" && orderPool == 1, "Unqualified group direction reference");
-        _groupOrderOrdinal = orderOrdinal;
+        ReadReportGroupReferences(record);
         ReadGroupOptions(record, _topGroupCount);
         // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
         // Group identity continues to use the original text.
         return new ReportRecordGroup(field.Name, GroupComparer, WordOrderKey) {
             IgnoresSortPunctuation = true
         };
+    }
+
+    private void ReadReportGroupReferences(CrystalRecordReader record) {
+        Require(ReadReference(record) == ("Group #1 Name", 4, 0), "Nonstandard group name reference");
+        var (orderName, orderPool, orderOrdinal) = ReadReference(record);
+        Require(orderName == "@Group #1 Order" && orderPool == 1, "Unqualified group direction reference");
+        _groupOrderOrdinal = orderOrdinal;
     }
 
     private static string WordOrderKey(string value) => value.Replace("'", "").Replace("-", "");
@@ -355,7 +361,11 @@ internal sealed partial class CrystalReportProgram {
         Require(references == 1, "Formula dependencies");
         var field = Resolve(dependencies[0]);
         if (kind == 5) {
-            Require(source == "if IsNull ({" + field.Name + "})\r\nthen 2\r\nelse 2", "Dynamic group direction");
+            if (!crossTabOrder && field.Type == CrystalSavedFieldType.Currency) {
+                _namedGroupOrder = source;
+            } else {
+                Require(source == "if IsNull ({" + field.Name + "})\r\nthen 2\r\nelse 2", "Dynamic group direction");
+            }
             if (crossTabOrder) {
                 Require(!_crossTabOrder.ContainsKey(name), "Duplicate cross-tab order formula");
                 _crossTabOrder.Add(name, (field, ordinal));

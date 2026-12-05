@@ -16,7 +16,7 @@ internal sealed partial class RdlWriter {
         }
 
         var (field, group, sorting) = CrossTabAxis(binding, chart.CrossTab.ColumnField);
-        return WriteColumnChart(chart, bounds, location, chart.CrossTab.Dataset, field, group, sorting,
+        return WriteColumnChart(chart, bounds, location, chart.CrossTab.Dataset, ChartFieldLabel(field), group, sorting,
             CrossTabSum(binding, chart.CrossTab));
     }
 
@@ -31,15 +31,19 @@ internal sealed partial class RdlWriter {
         }
 
         var (group, sorting) = WriteGroupAndSorts(chart.Group, AnonymousName("ChartGroup"), binding);
-        return WriteColumnChart(chart, bounds, location, chart.Dataset, FieldValue(binding, chart.Group.Field), group, sorting,
+        string label = chart.Group.NamedCurrency is not null ? "=" + PositionedGroupLabel(chart.Group, binding)
+            : ChartFieldLabel(FieldValue(binding, chart.Group.Field));
+        return WriteColumnChart(chart, bounds, location, chart.Dataset, label, group, sorting,
             PositionedCurrencySum(binding, chart.Summary.Field));
     }
 
+    private static string ChartFieldLabel(string field) => $"=If(IsNothing({field}), {VbString(string.Empty)}, CStr({field}))";
+
     private XElement WriteColumnChart(ReportColumnChartItem chart, ReportRectangle bounds, string location, string dataset,
-        string field, XElement group, XElement sorting, string value) {
+        string label, XElement group, XElement sorting, string value) {
         var grouped = chart as ReportGroupedChartItem;
         var category = new XElement(_ns + "ChartMember", group, sorting,
-            new XElement(_ns + "Label", $"=If(IsNothing({field}), {VbString(string.Empty)}, CStr({field}))"));
+            new XElement(_ns + "Label", label));
         var series = new XElement(_ns + "ChartMember", Caption("Label", chart.ValueTitle));
         var point = new XElement(_ns + "ChartDataPoint", new XElement(_ns + "ChartDataPointValues",
             new XElement(_ns + "Y", value)));

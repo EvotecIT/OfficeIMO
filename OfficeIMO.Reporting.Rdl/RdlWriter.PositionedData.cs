@@ -153,9 +153,11 @@ internal sealed partial class RdlWriter {
                 "The RDL Top N filter retains all groups tied at the cutoff. The report can contain more groups than the original limit.",
                 group.Field, lossKind: OfficeConversionLossKind.Omission));
         }
-        _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_GROUP_ORDER", OfficeDiagnosticSeverity.Information,
-            "The RDL renderer applies its own culture-sensitive ordering before the ordinal group tie-breaker.",
-            group.Field, lossKind: OfficeConversionLossKind.Approximation));
+        if (group.NamedCurrency is null) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_GROUP_ORDER", OfficeDiagnosticSeverity.Information,
+                "The RDL renderer applies its own culture-sensitive ordering before the ordinal group tie-breaker.",
+                group.Field, lossKind: OfficeConversionLossKind.Approximation));
+        }
         if (layout.KeepTogether) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_KEEP_GROUP_TOGETHER", OfficeDiagnosticSeverity.Warning,
                 "The RDL renderer controls group placement. It may split a group or start it on a different page than the original report.",
@@ -177,10 +179,12 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_GROUP", group.Field, "The Crystal group sort operation has no qualified RDL translation.");
         }
         string text = $"CStr({field})";
-        string ordinal = PositionedOrdinalTextKey(field);
-        string primary = group.IgnoresSortPunctuation ? $"Replace(Replace({text}, \"'\", \"\"), \"-\", \"\")" : text;
+        bool namedCurrency = group.NamedCurrency is not null;
+        string identity = namedCurrency ? PositionedNamedCurrencyIndex(group, binding) : PositionedOrdinalTextKey(field);
+        string primary = namedCurrency ? identity
+            : group.IgnoresSortPunctuation ? $"Replace(Replace({text}, \"'\", \"\"), \"-\", \"\")" : text;
         var groupElement = new XElement(_ns + "Group", new XAttribute("Name", name),
-            new XElement(_ns + "GroupExpressions", new XElement(_ns + "GroupExpression", "=" + ordinal)));
+            new XElement(_ns + "GroupExpressions", new XElement(_ns + "GroupExpression", "=" + identity)));
         if (betweenGroups != ReportPageBreak.None) {
             groupElement.Add(new XElement(_ns + "PageBreak", new XElement(_ns + "BreakLocation", "Between"),
                 betweenGroups == ReportPageBreak.BeforeBandAndRestartNumbering
@@ -199,7 +203,7 @@ internal sealed partial class RdlWriter {
         }
         return (groupElement, new XElement(_ns + "SortExpressions",
             ranking, new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + primary)),
-            new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + ordinal))));
+            namedCurrency ? null : new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + identity))));
     }
 
     private static string PositionedCurrencySum(PositionedBinding binding, string field) {

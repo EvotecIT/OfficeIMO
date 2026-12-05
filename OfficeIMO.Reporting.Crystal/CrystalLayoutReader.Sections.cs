@@ -35,8 +35,16 @@ internal sealed partial class CrystalLayoutReader {
         ReadArea(records, header);
         ReadArea(records, emptyFooter ? null : footer);
         if (grouped) {
-            Require(records.ReadRecord(0x00e5, Schema).Remaining != 0 && records.ReadRecord(0x00e6, Schema).Remaining == 0,
-                "Missing group definition");
+            Require(records.ReadRecord(0x00e5, Schema).Remaining != 0, "Missing group definition");
+            if (_dataset.Execution?.Group?.NamedCurrency is { } named) {
+                // The data compiler already validated the labels and predicates in this packet.
+                int count = CrystalNamedGroupRecords.ReadCount(records);
+                Require(count == named.Rules.Count, "Named group count");
+                for (int i = 0; i < count; i++) CrystalNamedGroupRecords.ReadRule(records);
+                CrystalNamedGroupRecords.ReadEnd(records);
+            } else {
+                Require(records.ReadRecord(0x00e6, Schema).Remaining == 0, "Missing group definition");
+            }
         }
         Require(records.ReadRecord(pairEnd, Schema).Remaining == 0, "Area end record");
     }

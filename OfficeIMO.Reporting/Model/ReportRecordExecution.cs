@@ -5,6 +5,7 @@ namespace OfficeIMO.Reporting.Model;
 internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, Func<string, string>? OrderKey = null) {
     internal bool IgnoresSortPunctuation { get; init; }
     internal ReportTopGroups? TopGroups { get; init; }
+    internal ReportNamedCurrencyGroups? NamedCurrency { get; init; }
 }
 internal sealed record ReportTopGroups(string SummaryField, int Count);
 internal abstract record ReportRecordSelection(string Field) {
@@ -87,32 +88,17 @@ internal sealed class ReportRecordExecution {
             var groups = new List<ReportGroupResult>();
             IReadOnlyList<DataRow>? preRankRows = null;
             if (_group is { } group) {
-                var grouped = ordered.GroupBy(row => {
-                    token.ThrowIfCancellationRequested();
-                    scope.SpendWork(1);
-                    return ReportScope.Field(row, group.Field) as string
-                        ?? throw new ReportException("REPORT_GROUP_KEY", group.Field, "The report requires a non-null text group key.");
-                }, StringComparer.Ordinal).ToArray();
-                SpendGroupSort(grouped.Length, scope);
-                var displayGroups = OrderGroupsByText(grouped, group, scope, token);
-                if (group.TopGroups is { } top) {
-                    var textOrderedGroups = displayGroups.ToArray();
-                    scope.SpendWork(ordered.Count);
-                    preRankRows = textOrderedGroups.SelectMany(grouping => grouping).ToArray();
-                    SpendGroupSort(grouped.Length, scope);
-                    displayGroups = textOrderedGroups.OrderByDescending(g => {
-                        scope.SpendWork(g.Count() + 1L);
-                        return (decimal)SumValues(g, top.SummaryField, floating: false, token);
-                    }).Take(top.Count);
-                }
-                foreach (var grouping in displayGroups) {
+                var displayGroups = group.NamedCurrency is { } named ? named.OrderRows(ordered, group.Field, scope, token)
+                    : OrderGroupsByText(ordered, group, scope, token, out preRankRows)
+                        .Select(grouping => (grouping.Key, Rows: (IEnumerable<DataRow>)grouping));
+                foreach (var (key, sourceRows) in displayGroups) {
                     token.ThrowIfCancellationRequested();
                     var rows = new List<DataRow>();
-                    foreach (var row in grouping) {
+                    foreach (var row in sourceRows) {
                         token.ThrowIfCancellationRequested();
                         rows.Add(ImportSelected(row));
                     }
-                    groups.Add(new ReportGroupResult(grouping.Key, rows,
+                    groups.Add(new ReportGroupResult(key, rows,
                         Sum(_groupSums, rows, input.Columns, scope, token, percentageTotals: percentageTotals)));
                 }
             } else {
@@ -152,9 +138,27 @@ internal sealed class ReportRecordExecution {
         }
     }
 
-    private static IEnumerable<IGrouping<string, DataRow>> OrderGroupsByText(IGrouping<string, DataRow>[] grouped,
-        ReportRecordGroup group, ReportScope scope, CancellationToken token) {
-        return grouped.OrderBy(TextOrderKey, group.Comparer).ThenBy(g => g.Key, StringComparer.Ordinal);
+    private static IEnumerable<IGrouping<string, DataRow>> OrderGroupsByText(IReadOnlyList<DataRow> ordered,
+        ReportRecordGroup group, ReportScope scope, CancellationToken token, out IReadOnlyList<DataRow>? preRankRows) {
+        var grouped = ordered.GroupBy(row => {
+            token.ThrowIfCancellationRequested();
+            scope.SpendWork(1);
+            return ReportScope.Field(row, group.Field) as string
+                ?? throw new ReportException("REPORT_GROUP_KEY", group.Field, "The report requires a non-null text group key.");
+        }, StringComparer.Ordinal).ToArray();
+        SpendGroupSort(grouped.Length, scope);
+        var displayGroups = grouped.OrderBy(TextOrderKey, group.Comparer).ThenBy(g => g.Key, StringComparer.Ordinal);
+        preRankRows = null;
+        if (group.TopGroups is not { } top) return displayGroups;
+
+        var textOrderedGroups = displayGroups.ToArray();
+        scope.SpendWork(ordered.Count);
+        preRankRows = textOrderedGroups.SelectMany(grouping => grouping).ToArray();
+        SpendGroupSort(grouped.Length, scope);
+        return textOrderedGroups.OrderByDescending(g => {
+            scope.SpendWork(g.Count() + 1L);
+            return (decimal)SumValues(g, top.SummaryField, floating: false, token);
+        }).Take(top.Count);
 
         string TextOrderKey(IGrouping<string, DataRow> grouping) {
             token.ThrowIfCancellationRequested();

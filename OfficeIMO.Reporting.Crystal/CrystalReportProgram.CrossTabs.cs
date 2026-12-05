@@ -23,12 +23,14 @@ internal sealed partial class CrystalReportProgram {
         int storage = metadata.ReadNarrow();
         int storageWidth = metadata.ReadUInt16();
         bool fixedWidth = storage == 0 && storageWidth == 2 * length;
-        bool deferredWidth = scope != 0 && storage == 1 && length == 255 && storageWidth == 0xfffe;
+        bool deferredWidth = storage == 1 && length == 255 && storageWidth == 0xfffe;
         Require((fixedWidth || deferredWidth) && metadata.Remaining == 0
             && record.Matches([0, 0, 0, 0, 1, 0]), "Group name metadata");
         if (scope == 0) {
             Require(!groupName, "Multiple group names");
             groupName = true;
+            _deferredReportGroupName = deferredWidth;
+            _reportGroupNameLength = length;
             return;
         }
 

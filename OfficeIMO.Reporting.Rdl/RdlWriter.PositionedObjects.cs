@@ -392,7 +392,7 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.ScaledNumber scaled when scope == PositionedScope.Detail => PositionedScale(scaled, binding),
             ReportExpressionDefinition.CharacterCount count when scope == PositionedScope.Detail => PositionedCharacterCount(count, binding),
             ReportExpressionDefinition.GroupKey when scope == PositionedScope.Group && binding.Dataset.Execution?.Group is { } group =>
-                $"First({FieldValue(binding, group.Field)}, {VbString(binding.GroupName!)})",
+                PositionedGroupLabel(group, binding, binding.GroupName),
             ReportExpressionDefinition.PageNumber page when IsPositionedPageScope(scope) => page.IncludeTotal
                 ? "\"Page \" & Globals!PageNumber & \" of \" & Globals!TotalPages" : "Globals!PageNumber",
             ReportExpressionDefinition.PrintDate date => date.AsText
