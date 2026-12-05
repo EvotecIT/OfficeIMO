@@ -14,6 +14,7 @@
     <PeachPdfBenchmarkVersion>0.9.25</PeachPdfBenchmarkVersion>
     <PdfPeckerBenchmarkVersion>1.22.0</PdfPeckerBenchmarkVersion>
     <KillerPdfBenchmarkVersion>1.9.2</KillerPdfBenchmarkVersion>
+    <MiPdfBenchmarkVersion>1.7.2</MiPdfBenchmarkVersion>
     <QuestPdfBenchmarkVersion Condition="'$(QuestPdfBenchmarkVersion)' == ''">2026.5.0</QuestPdfBenchmarkVersion>
     <QuestPdfInternalAuthorization Condition="'$(QuestPdfInternalAuthorization)' == ''">false</QuestPdfInternalAuthorization>
     <HtmlTinkerXProjectPath Condition="'$(HtmlTinkerXProjectPath)' == '' and '$(HTMLTINKERX_PROJECT_PATH)' != ''">$(HTMLTINKERX_PROJECT_PATH)</HtmlTinkerXProjectPath>
@@ -88,6 +89,16 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <PackageReference Include="KillerPdf.Engine" Version="$(KillerPdfBenchmarkVersion)" />
     <AssemblyMetadata Include="KillerPdfBenchmarkVersion" Value="$(KillerPdfBenchmarkVersion)" />
+  </ItemGroup>
+
+  <!--
+    miPDFlib (Apache-2.0) is the managed reader, layout, generation and rendering comparison. It is a benchmark-only
+    dependency; keep both packages pinned to the same reviewed version.
+  -->
+  <ItemGroup Condition="'$(TargetFramework)' != 'net472'">
+    <PackageReference Include="miPDFlib" Version="$(MiPdfBenchmarkVersion)" />
+    <PackageReference Include="miPDFlib.Rendering" Version="$(MiPdfBenchmarkVersion)" />
+    <AssemblyMetadata Include="MiPdfBenchmarkVersion" Value="$(MiPdfBenchmarkVersion)" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' != 'net472'">

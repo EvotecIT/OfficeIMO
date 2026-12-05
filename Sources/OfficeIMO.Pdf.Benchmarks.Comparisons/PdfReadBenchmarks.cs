@@ -33,6 +33,9 @@ public class PdfReadBenchmarks {
         Validate(nameof(OfficeIMO), OfficeIMO());
         Validate(nameof(PdfPig), PdfPig());
         Validate(nameof(IText), IText());
+#if !NETFRAMEWORK
+        Validate(nameof(MiPdf), MiPdf());
+#endif
 #if NET10_0_OR_GREATER
         Validate(nameof(OnePdf), OnePdf());
         Validate(nameof(OnePdfParallel), OnePdfParallel());
@@ -50,6 +53,13 @@ public class PdfReadBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:iText", "case:Default")]
     public PdfReadObservation IText() => PdfDocumentReaders.Read(PdfReaderEngine.IText, _pdf);
+
+#if !NETFRAMEWORK
+    /// <summary>miPDFlib's whole-document extraction with its default reading-order and column detection.</summary>
+    [Benchmark]
+    [BenchmarkCategory("library:miPDFlib", "case:Default")]
+    public PdfReadObservation MiPdf() => PdfDocumentReaders.Read(PdfReaderEngine.MiPdf, _pdf);
+#endif
 
 #if NET10_0_OR_GREATER
     [Benchmark]

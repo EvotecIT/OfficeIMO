@@ -8,7 +8,10 @@ namespace OfficeIMO.Pdf.Benchmarks.Comparisons;
 internal enum PdfReaderEngine {
     OfficeIMO,
     PdfPig,
-    IText
+    IText,
+#if !NETFRAMEWORK
+    MiPdf
+#endif
 }
 
 internal static class PdfDocumentReaders {
@@ -16,6 +19,9 @@ internal static class PdfDocumentReaders {
         PdfReaderEngine.OfficeIMO => ReadWithOfficeImo(pdf),
         PdfReaderEngine.PdfPig => PdfBenchmarkValidation.ReadWithPdfPig(pdf),
         PdfReaderEngine.IText => ReadWithIText(pdf),
+#if !NETFRAMEWORK
+        PdfReaderEngine.MiPdf => MiPdfComparisonEngines.Read(pdf),
+#endif
         _ => throw new ArgumentOutOfRangeException(nameof(engine))
     };
 
@@ -23,6 +29,9 @@ internal static class PdfDocumentReaders {
         PdfReaderEngine.OfficeIMO => string.Join("\n", ExtractOfficeImoTextByPage(pdf)),
         PdfReaderEngine.PdfPig => ExtractTextWithPdfPig(pdf),
         PdfReaderEngine.IText => ExtractTextWithIText(pdf),
+#if !NETFRAMEWORK
+        PdfReaderEngine.MiPdf => MiPdfComparisonEngines.ExtractText(pdf),
+#endif
         _ => throw new ArgumentOutOfRangeException(nameof(engine))
     };
 

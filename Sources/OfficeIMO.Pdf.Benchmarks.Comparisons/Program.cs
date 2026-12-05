@@ -11,6 +11,10 @@ if (args.Length > 0 && string.Equals(args[0], "page-render", StringComparison.Or
     return PdfPageRenderComparisonRunner.Run(args);
 }
 
+if (args.Length > 0 && string.Equals(args[0], "markdown-structure", StringComparison.OrdinalIgnoreCase)) {
+    return PdfMarkdownEngines.RunStructureReport(args);
+}
+
 if (args.Length > 0 && string.Equals(args[0], "text-quality", StringComparison.OrdinalIgnoreCase)) {
     return PdfTextQualityRunner.Run(args[1..]);
 }

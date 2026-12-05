@@ -22,6 +22,9 @@ public class PdfGenerationBenchmarks {
         Validate(nameof(QuestPDF), QuestPDF());
         Validate(nameof(MigraDoc), MigraDoc());
         Validate(nameof(IText), IText());
+#if !NETFRAMEWORK
+        Validate(nameof(MiPdf), MiPdf());
+#endif
 #if NET10_0_OR_GREATER
         Validate(nameof(OnePdfLayout), OnePdfLayout());
 #endif
@@ -42,6 +45,13 @@ public class PdfGenerationBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:iText", "case:Default")]
     public byte[] IText() => ITextPdfGenerator.Generate(_scenario);
+
+#if !NETFRAMEWORK
+    /// <summary>miPDFlib's flow layout with the embedded Carlito font; the heading is tagged only in tagged documents.</summary>
+    [Benchmark]
+    [BenchmarkCategory("library:miPDFlib", "case:Default")]
+    public byte[] MiPdf() => MiPdfComparisonEngines.Generate(_scenario);
+#endif
 
 #if NET10_0_OR_GREATER
     /// <summary>OnePDF.Layout writes a tagged PDF by default; the other lanes write untagged or lightly tagged output.</summary>
