@@ -11,7 +11,7 @@ internal sealed partial class CrystalDeclarativeFormula {
     private sealed partial class Parser {
         internal Operand ReadPrintResult(CrystalPrintProperty property) {
             Operand result = property switch {
-                CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility => ReadSuppression(),
+                CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility => ReadBoolean(),
                 CrystalPrintProperty.FontColor => ReadTextColor(),
                 CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(),
                 _ => throw _tokens.Unsupported(_current.Offset, "The condition requires an unsupported print property.")
@@ -76,7 +76,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             return value;
         }
 
-        private Operand ReadSuppression() {
+        private Operand ReadBoolean() {
             var test = ReadCondition(0);
             return new Operand(CrystalSavedFieldType.Boolean, test.RequiresDetailRows,
                 (scope, token) => test.Evaluate(scope, token), test.Depth, test.PageUsage, Definition: test.Definition);

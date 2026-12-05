@@ -46,19 +46,24 @@ internal sealed partial class CrystalReportProgram {
         if (first.Kind == TokenKind.Field) {
             var following = tokens.Read();
             alias = following.Kind == TokenKind.End;
-            declarativeValue = following is { Kind: TokenKind.Symbol, Text: "+" or "-" };
+            declarativeValue = following is { Kind: TokenKind.Symbol, Text: "+" or "-" or "=" or "<>" or "<" or "<=" or ">" or ">=" }
+                || IsWord(following, "And") || IsWord(following, "Or");
         }
         declarativeValue |= first.Kind is TokenKind.String or TokenKind.Integer or TokenKind.Decimal
             || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" }
             || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
-            || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "CurrentDate");
+            || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "CurrentDate")
+            || IsWord(first, "True") || IsWord(first, "False");
         if (alias || declarativeValue) {
             var type = ReadDeclarativeType(metadata);
             bool dateParameterAlias = alias && type == CrystalSavedFieldType.Date && references.Length == 1 && references[0].Pool == 5;
             bool usesRunningSum = references.Any(reference => reference.Pool == 9);
             Require(!usesRunningSum || (!alias && type == CrystalSavedFieldType.Number), "Running sum formula result type");
-            Require(ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type == CrystalSavedFieldType.Date, usesRunningSum,
-                out bool usesPrintPhase, out bool usesCurrentDate), "Declarative formula attributes");
+            bool usesPrintPhase = false;
+            bool usesCurrentDate = false;
+            Require(type == CrystalSavedFieldType.Boolean ? formula.Matches(new byte[19])
+                : ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type == CrystalSavedFieldType.Date, usesRunningSum,
+                    out usesPrintPhase, out usesCurrentDate), "Declarative formula attributes");
             string? unlistedAlias = alias && references.Length == 0 &&
                 !first.Text.StartsWith("@", StringComparison.Ordinal) && !first.Text.StartsWith("?", StringComparison.Ordinal)
                 ? first.Text : null;
@@ -125,6 +130,7 @@ internal sealed partial class CrystalReportProgram {
         Require(metadata.Remaining == 0 && (type switch {
             CrystalSavedFieldType.String => IsTextFormulaWidth(width, bytes, stringLength),
             CrystalSavedFieldType.Date => width == 4 && bytes == 4,
+            CrystalSavedFieldType.Boolean => width == 2 && bytes == 2,
             CrystalSavedFieldType.Number or CrystalSavedFieldType.DateTime => width == 8 && bytes == 8,
             _ => false
         }), "Declarative formula value width");
@@ -368,7 +374,8 @@ internal sealed partial class CrystalReportProgram {
                         Definition: new ReportExpressionDefinition.DateParameter(parameter.Name));
                 }
                 return parameter.ValueType == typeof(double)
-                    ? new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => scope.Parameter<double>(parameter.Name))
+                    ? new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => scope.Parameter<double>(parameter.Name),
+                        Definition: new ReportExpressionDefinition.NumberParameter(parameter.Name))
                     : new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, false, (scope, _) => scope.Parameter<string>(parameter.Name));
             default:
                 throw Unsupported("Declarative formula reference pool");

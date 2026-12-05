@@ -352,6 +352,7 @@ internal sealed partial class CrystalLayoutReader {
                 if (calculation.Expression is not { } expression) {
                     throw Unsupported(calculation.UnavailableReason ?? "Unqualified or empty calculated field.");
                 }
+                Require(calculation.Type != CrystalSavedFieldType.Boolean, "Native Boolean field display");
                 if (expression.Definition is not ReportExpressionDefinition.Literal &&
                     expression is not CrystalDeclarativeFormula { RequiresDetailRows: false } && !BindRecordScope(bandType)) {
                     throw Unsupported("Unqualified calculated field or scope.");

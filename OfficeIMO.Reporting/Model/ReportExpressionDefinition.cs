@@ -6,9 +6,12 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record Field(string Name) : ReportExpressionDefinition;
     internal sealed record FormulaField(string Name) : ReportExpressionDefinition;
     internal sealed record DateParameter(string Name) : ReportExpressionDefinition;
+    internal sealed record NumberParameter(string Name) : ReportExpressionDefinition;
     internal sealed record CalendarDate(DateTime Value) : ReportExpressionDefinition;
+    internal sealed record IntegerLiteral(int Value) : ReportExpressionDefinition;
+    internal sealed record BooleanLiteral(bool Value) : ReportExpressionDefinition;
     internal sealed record Comparison(ReportExpressionDefinition Left, ReportExpressionDefinition Right,
-        ReportComparisonOperator Operator, bool IsOrdinalText) : ReportExpressionDefinition;
+        ReportComparisonOperator Operator, ReportComparisonKind Kind) : ReportExpressionDefinition;
     internal sealed record ConditionalColor(Comparison Condition, int TrueRgb, int FalseRgb) : ReportExpressionDefinition;
     internal sealed record ColorLiteral(int Rgb) : ReportExpressionDefinition;
     internal sealed record RecordNumberColor(int Divisor, int Remainder, bool Negate, int TrueRgb, int FalseRgb)
@@ -25,3 +28,4 @@ internal abstract record ReportExpressionDefinition {
 }
 
 internal enum ReportComparisonOperator { Equal, NotEqual, LessThan, LessThanOrEqual, GreaterThan, GreaterThanOrEqual }
+internal enum ReportComparisonKind { Date, OrdinalText, Number, Boolean }

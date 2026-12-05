@@ -1,0 +1,92 @@
+using System.Data;
+using System.Globalization;
+using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
+using PdfDocument = OfficeIMO.Pdf.PdfDocument;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData("=", 13, 17)]
+    [InlineData("<>", 17, 13)]
+    public void NativeBooleanFormulaControlsVisibilityInPdfAndRdl(string operation, int shown, int hidden) {
+        using var source = BooleanReport(operation);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var plan = definition.Compile(ReportOutputs.Pdf);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.DueDate", typeof(DateTime));
+        rows.Columns.Add("Items.DisplayDate", typeof(DateTime));
+        rows.Rows.Add((short)7, "Marker", new DateTime(2026, 12, 4), new DateTime(2026, 12, 8));
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.Parameters.Set("LanguageCode", 9);
+        options.Parameters.Set("ObjectId@", shown);
+
+        var visible = plan.Prepare(options).Run();
+        options.Parameters.Set("ObjectId@", hidden);
+        var suppressed = plan.Prepare(options).Run();
+
+        Assert.Equal("12/8/2026", Assert.Single(Assert.Single(visible.Pages).Items.OfType<PlacedReportText>()).Value);
+        Assert.Empty(Assert.Single(suppressed.Pages).Items);
+        using var pdf = new MemoryStream();
+        visible.SaveAsPdf(pdf);
+        pdf.Position = 0;
+        using var rendered = PdfDocument.Load(pdf);
+        Assert.Contains("12/8/2026", rendered.ExtractText());
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var xml = XDocument.Load(rdl);
+        var ns = xml.Root!.Name.Namespace;
+        var parameter = Assert.Single(xml.Descendants(ns + "ReportParameter"), item =>
+            (string?)item.Attribute("Name") == "ObjectId_");
+        Assert.Equal("Float", (string?)parameter.Element(ns + "DataType"));
+        var expression = Assert.Single(xml.Descendants(ns + "Textbox")).Element(ns + "Visibility")?.Element(ns + "Hidden");
+        Assert.Equal($"=If((CDbl(Parameters!ObjectId_.Value) {operation} CDbl(13)) = False, True, False)", expression?.Value);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_BINDING");
+    }
+
+    [Theory]
+    [InlineData("{?ObjectId@} + 13", false, "unexpected operand")]
+    [InlineData("{?ObjectId@} = 13", true, "Declarative formula attributes")]
+    public void NativeBooleanRejectsNumericResultsOrUnknownAttributes(string expression, bool badFlags, string reason) {
+        using var source = BooleanReport("=", result: expression, badFlags: badFlags);
+        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
+
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.StartsWith("IsInvoice", error.Location);
+        Assert.Contains(reason, error.Message);
+    }
+
+    [Fact]
+    public void NativeBooleanDisplayStillDiagnosesTheUnqualifiedTextStyle() {
+        using var source = BooleanReport("=", showBooleanField: true);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+
+        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+        Assert.Contains("Native Boolean field display", failure.Message);
+    }
+
+    private static MemoryStream BooleanReport(string operation, string? result = null, bool badFlags = false, bool showBooleanField = false) {
+        byte[] Boolean(string name, string expression, byte[] input, bool invalid = false) => Record(0x0077,
+            Record(0x0076, Record(0x0071, Name(name), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
+                Word(1), input, FormulaSource(expression), [0], invalid ? [1, .. new byte[18]] : new byte[19]), new byte[4]);
+        byte[] formulas = [.. Boolean("IsInvoice", result ?? "{?ObjectId@}" + operation + "13", Reference("?ObjectId@", 5, 1), badFlags),
+            .. Boolean("InvoiceAlias", "{@IsInvoice}", Reference("@IsInvoice", 1, 7)),
+            .. PrintCondition("Object_Visibility", 22, "{@InvoiceAlias} = false", [Reference("@InvoiceAlias", 1, 8)])];
+        byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: LanguageParameter("ObjectId@", 1, command: true),
+                extraFields: [.. Field("DueDate", CrystalSavedFieldType.DateTime), .. Field("DisplayDate", CrystalSavedFieldType.DateTime)]),
+            .. Sort("Items.DueDate", 2), .. (showBooleanField ? Sort("Items.DisplayDate", 3) : []),
+            .. ConditionalDetailLayout(9, -1, displayedField: showBooleanField ? ("@InvoiceAlias", 1, 8) : null)];
+        return new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(source)), new OfficeCompoundStream("PromptManager", new byte[16])
+        ]));
+    }
+}

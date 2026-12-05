@@ -54,7 +54,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         internal Operand Compile(CrystalSavedFieldType type, bool declaresCurrentDate) {
-            var value = ReadValue(0);
+            var value = type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
             Require(value.Type == type && _current.Kind == TokenKind.End, "The formula result or trailing syntax is unsupported.");
             Require(declaresCurrentDate == _usesCurrentDate, "The CurrentDate operand differs from the native formula attributes.");
             Require(value.Depth <= MaximumEvaluationDepth, "The formula exceeds the evaluation depth limit.");
@@ -117,6 +117,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         private Operand ReadPrimary(int depth) {
+            if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
+            if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
             if (Take(TokenKind.Word, "Switch")) return ReadSwitch(depth);
             if (Take(TokenKind.Word, "If")) return ReadIf(depth);
             if (Take(TokenKind.Word, "DateDiff")) return ReadDateDifference(depth);
@@ -298,10 +300,21 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 return grouped;
             }
             var left = ReadValue(depth);
+            if (left.Type == CrystalSavedFieldType.Boolean && (_current.Kind != TokenKind.Symbol || _current.Text == ")")) {
+                var test = left.Definition switch {
+                    ReportExpressionDefinition.Comparison predicate => predicate,
+                    { } operand => new ReportExpressionDefinition.Comparison(operand, new ReportExpressionDefinition.BooleanLiteral(true),
+                        ReportComparisonOperator.Equal, ReportComparisonKind.Boolean),
+                    _ => null
+                };
+                return new Condition(left.RequiresDetailRows, (scope, token) => (bool?)left.Value(scope, token),
+                    left.Depth, left.PageUsage, test);
+            }
             string operation = Read(TokenKind.Symbol);
-            Require(left.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number || IsDateType(left.Type),
-                "A comparison requires a text, numeric or date operand.");
-            Require(operation is "=" or "<>" || (left.Type != CrystalSavedFieldType.String && operation is ("<" or "<=" or ">" or ">=")),
+            Require(left.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number or CrystalSavedFieldType.Boolean || IsDateType(left.Type),
+                "A comparison requires a text, numeric, Boolean or date operand.");
+            Require(operation is "=" or "<>" || (left.Type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Boolean)
+                && operation is ("<" or "<=" or ">" or ">=")),
                 "The comparison operator is unsupported for this operand type.");
             var right = ReadValue(depth);
             Require(left.Type == right.Type || (_allowDateTimeBeforeDate && operation == "<" &&
@@ -316,10 +329,13 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 ">=" => ReportComparisonOperator.GreaterThanOrEqual,
                 _ => throw new InvalidOperationException("The compiled Crystal comparison has an unknown operator.")
             };
-            var definition = left.Definition is { } leftValue && right.Definition is { } rightValue &&
-                (left.Type == CrystalSavedFieldType.String || IsDateType(left.Type))
-                ? new ReportExpressionDefinition.Comparison(leftValue, rightValue, comparison,
-                    IsOrdinalText: left.Type == CrystalSavedFieldType.String)
+            var definition = left.Definition is { } leftValue && right.Definition is { } rightValue
+                ? new ReportExpressionDefinition.Comparison(leftValue, rightValue, comparison, left.Type switch {
+                    CrystalSavedFieldType.String => ReportComparisonKind.OrdinalText,
+                    CrystalSavedFieldType.Number => ReportComparisonKind.Number,
+                    CrystalSavedFieldType.Boolean => ReportComparisonKind.Boolean,
+                    _ => ReportComparisonKind.Date
+                })
                 : null;
             return new Condition(left.RequiresDetailRows || right.RequiresDetailRows,
                 (scope, token) => EvaluateComparison(left, right, comparison, scope, token), Math.Max(left.Depth, right.Depth),
@@ -366,12 +382,13 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private static Operand Constant(CrystalSavedFieldType type, object value) => new(type, false, (_, _) => value,
             Definition: value switch {
                 string text => new ReportExpressionDefinition.Literal(text),
+                bool boolean => new ReportExpressionDefinition.BooleanLiteral(boolean),
                 DateTime date when type == CrystalSavedFieldType.Date => new ReportExpressionDefinition.CalendarDate(date),
                 _ => null
             });
 
         private static Operand IntegerConstant(int value) => new(CrystalSavedFieldType.Number, false, (_, _) => (double)value,
-            IsInteger: true);
+            IsInteger: true, Definition: new ReportExpressionDefinition.IntegerLiteral(value));
 
         private Operand ReadReference() {
             var reference = _resolve(Read(TokenKind.Field), false);

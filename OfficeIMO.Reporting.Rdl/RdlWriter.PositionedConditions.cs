@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Reporting.Model;
 
@@ -67,44 +68,69 @@ internal sealed partial class RdlWriter {
 
     private string WritePositionedComparison(ReportExpressionDefinition.Comparison comparison, PositionedBinding binding,
         PositionedScope scope, string location, string fallback, string whenTrue, string whenFalse) {
-        var (left, nullableLeft) = PositionedComparisonValue(comparison.Left, comparison.IsOrdinalText, binding, scope, location);
-        var (right, nullableRight) = PositionedComparisonValue(comparison.Right, comparison.IsOrdinalText, binding, scope, location);
-        string operation = comparison.Operator switch {
-            ReportComparisonOperator.Equal => "=",
-            ReportComparisonOperator.NotEqual => "<>",
-            ReportComparisonOperator.LessThan => "<",
-            ReportComparisonOperator.LessThanOrEqual => "<=",
-            ReportComparisonOperator.GreaterThan => ">",
-            ReportComparisonOperator.GreaterThanOrEqual => ">=",
-            _ => throw UnsupportedTextCondition(location)
-        };
-        string predicate = comparison.IsOrdinalText
-            ? $"System.String.CompareOrdinal(CStr({left}), CStr({right})) {operation} 0"
-            : $"CDate({left}) {operation} CDate({right})";
+        int remainingComparisons = 128;
+        var nullableFields = new List<string>();
+        string predicate = WritePredicate(comparison);
         string expression = $"If({predicate}, {whenTrue}, {whenFalse})";
-        if (nullableRight) expression = $"If(IsNothing({right}), {fallback}, {expression})";
-        if (nullableLeft) expression = $"If(IsNothing({left}), {fallback}, {expression})";
+        for (int i = nullableFields.Count - 1; i >= 0; i--) {
+            expression = $"If(IsNothing({nullableFields[i]}), {fallback}, {expression})";
+        }
         return expression;
-    }
 
-    private (string Value, bool IsNullable) PositionedComparisonValue(ReportExpressionDefinition operand, bool isOrdinalText,
-        PositionedBinding binding, PositionedScope scope, string location) {
-        switch (operand) {
-            case ReportExpressionDefinition.FormulaField field when scope == PositionedScope.Detail:
-                Type expected = isOrdinalText ? typeof(string) : typeof(DateTime);
-                if (binding.Dataset.FieldTypes?.TryGetValue(field.Name, out Type? actual) != true || actual != expected) {
+        string WritePredicate(ReportExpressionDefinition.Comparison condition) {
+            _token.ThrowIfCancellationRequested();
+            if (remainingComparisons-- == 0) {
+                throw new ReportException("RDL_EXPORT_LIMIT", location, "The Crystal condition exceeds the RDL expression limit.");
+            }
+            string left = WriteOperand(condition.Left, condition.Kind);
+            string right = WriteOperand(condition.Right, condition.Kind);
+            string operation = condition.Operator switch {
+                ReportComparisonOperator.Equal => "=",
+                ReportComparisonOperator.NotEqual => "<>",
+                ReportComparisonOperator.LessThan => "<",
+                ReportComparisonOperator.LessThanOrEqual => "<=",
+                ReportComparisonOperator.GreaterThan => ">",
+                ReportComparisonOperator.GreaterThanOrEqual => ">=",
+                _ => throw UnsupportedTextCondition(location)
+            };
+            return condition.Kind switch {
+                ReportComparisonKind.OrdinalText => $"System.String.CompareOrdinal(CStr({left}), CStr({right})) {operation} 0",
+                ReportComparisonKind.Date => $"CDate({left}) {operation} CDate({right})",
+                ReportComparisonKind.Number => $"CDbl({left}) {operation} CDbl({right})",
+                ReportComparisonKind.Boolean => $"{left} {operation} {right}",
+                _ => throw UnsupportedTextCondition(location)
+            };
+        }
+
+        string WriteOperand(ReportExpressionDefinition operand, ReportComparisonKind kind) {
+            switch (operand) {
+                case ReportExpressionDefinition.FormulaField field when scope == PositionedScope.Detail
+                        && kind is ReportComparisonKind.OrdinalText or ReportComparisonKind.Date:
+                    Type expected = kind == ReportComparisonKind.OrdinalText ? typeof(string) : typeof(DateTime);
+                    if (binding.Dataset.FieldTypes?.TryGetValue(field.Name, out Type? actual) != true || actual != expected) {
+                        throw UnsupportedTextCondition(location);
+                    }
+                    _positionedHasTextLengthLimit |= kind == ReportComparisonKind.OrdinalText;
+                    string value = FieldValue(binding, field.Name);
+                    nullableFields.Add(value);
+                    return value;
+                case ReportExpressionDefinition.Literal text when kind == ReportComparisonKind.OrdinalText:
+                    return VbString(text.Text);
+                case ReportExpressionDefinition.DateParameter parameter when kind == ReportComparisonKind.Date:
+                    return PositionedDateParameter(binding, parameter.Name);
+                case ReportExpressionDefinition.CalendarDate date when kind == ReportComparisonKind.Date:
+                    return PositionedCalendarDate(date.Value);
+                case ReportExpressionDefinition.NumberParameter parameter when kind == ReportComparisonKind.Number:
+                    return ParameterValue(binding, parameter.Name);
+                case ReportExpressionDefinition.IntegerLiteral number when kind == ReportComparisonKind.Number:
+                    return number.Value.ToString(CultureInfo.InvariantCulture);
+                case ReportExpressionDefinition.BooleanLiteral boolean when kind == ReportComparisonKind.Boolean:
+                    return boolean.Value ? "True" : "False";
+                case ReportExpressionDefinition.Comparison nested when kind == ReportComparisonKind.Boolean:
+                    return "(" + WritePredicate(nested) + ")";
+                default:
                     throw UnsupportedTextCondition(location);
-                }
-                _positionedHasTextLengthLimit |= isOrdinalText;
-                return (FieldValue(binding, field.Name), true);
-            case ReportExpressionDefinition.Literal text when isOrdinalText:
-                return (VbString(text.Text), false);
-            case ReportExpressionDefinition.DateParameter parameter when !isOrdinalText:
-                return (PositionedDateParameter(binding, parameter.Name), false);
-            case ReportExpressionDefinition.CalendarDate date when !isOrdinalText:
-                return (PositionedCalendarDate(date.Value), false);
-            default:
-                throw UnsupportedTextCondition(location);
+            }
         }
     }
 
