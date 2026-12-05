@@ -10,10 +10,10 @@ public class TomlLoadingTests {
     [InlineData("a.b.c.d.e = 1\n", nameof(TomlLoadOptions.MaxDepth))]
     [InlineData("[a.b.c.d.e]\n", nameof(TomlLoadOptions.MaxDepth))]
     [InlineData("a = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]\n", nameof(TomlLoadOptions.MaxNodes))]
-    [InlineData("a = \"0123456789\"\n", nameof(TomlLoadOptions.MaxStringLength))]
+    [InlineData("a = \"0123456789\"\n", nameof(TomlLoadOptions.MaxScalarLength))]
     [InlineData("a = 1\nb = 2\nc = 3\n", nameof(TomlLoadOptions.MaxInputBytes))]
     public void LimitsStopLoadingWithTheirName(string toml, string limit) {
-        var options = new TomlLoadOptions { MaxDepth = 4, MaxNodes = 8, MaxStringLength = 8, MaxInputBytes = limit == nameof(TomlLoadOptions.MaxInputBytes) ? 16 : null };
+        var options = new TomlLoadOptions { MaxDepth = 4, MaxNodes = 8, MaxScalarLength = 8, MaxInputBytes = limit == nameof(TomlLoadOptions.MaxInputBytes) ? 16 : null };
         TomlLimitExceededException ex = Assert.Throws<TomlLimitExceededException>(() => TomlDocument.Load(new MemoryStream(Encoding.UTF8.GetBytes(toml)), options));
         Assert.Equal(limit, ex.LimitName);
         Assert.Equal(TomlErrorCodes.LimitExceeded, ex.Code);

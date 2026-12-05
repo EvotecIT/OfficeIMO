@@ -43,7 +43,7 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 ///   <code>Merge-OfficeDocument -Document $proposal -Path ./scope.docx, ./pricing.docx -OutputPath ./proposal.docx</code>
 /// </example>
 [Cmdlet("Merge", "OfficeDocument", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
-[OutputType(typeof(FileInfo), typeof(OfficeIMO.Word.WordDocument), typeof(OfficeIMO.Excel.ExcelDocument), typeof(OfficeIMO.Pdf.PdfMergeReport), typeof(OfficeIMO.Yaml.OfficeEditReport), typeof(OfficeIMO.Toml.OfficeEditReport))]
+[OutputType(typeof(FileInfo), typeof(OfficeIMO.Word.WordDocument), typeof(OfficeIMO.Excel.ExcelDocument), typeof(OfficeIMO.Pdf.PdfMergeReport), typeof(OfficeIMO.OfficeEditReport))]
 public sealed class MergeOfficeDocumentCommand : PSCmdlet {
     private readonly List<string> _inputs = new();
     private object? _document;

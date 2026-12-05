@@ -18,6 +18,7 @@ public sealed class TomlSerializerOptions {
     private OfficeNamingPolicy? _namingPolicy;
     private OfficeIgnoreCondition _defaultIgnoreCondition;
     private TomlNullHandling _nullHandling;
+    private TomlReaderOptions? _readerOptions;
     private TomlLoadOptions? _loadOptions;
     private TomlWriterOptions? _writerOptions;
     private ITomlTypeInfoResolver? _resolver;
@@ -85,13 +86,14 @@ public sealed class TomlSerializerOptions {
 
     /// <summary>
     /// Gets or sets the limits for overloads that read text, streams or text readers, or null for the defaults. Use
-    /// <see cref="TomlLoadOptions.UntrustedDefaults"/> for input from outside.
+    /// <see cref="TomlReaderOptions.UntrustedDefaults"/> for input from outside.
     /// </summary>
-    public TomlLoadOptions? LoadOptions {
-        get => _loadOptions;
+    public TomlReaderOptions? ReaderOptions {
+        get => _readerOptions;
         set {
             CheckWritable();
-            _loadOptions = value;
+            _readerOptions = value;
+            _loadOptions = value is null ? null : new TomlLoadOptions(value);
         }
     }
 

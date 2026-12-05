@@ -83,7 +83,7 @@ internal sealed class TomlPatch {
     }
 
     private static TomlDocument LoadCopy(TomlDocument document, string source) {
-        var options = new TomlLoadOptions { MaxDepth = int.MaxValue, MaxNodes = int.MaxValue, MaxStringLength = int.MaxValue };
+        var options = new TomlLoadOptions { MaxDepth = int.MaxValue, MaxNodes = int.MaxValue, MaxScalarLength = int.MaxValue };
         TomlDocument copy = TomlDocument.Parse(source, options);
         AddEmptyTableArrays(document.Root, copy.Root);
         return copy;

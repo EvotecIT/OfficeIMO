@@ -6,7 +6,22 @@ namespace OfficeIMO.Toml;
 /// </summary>
 public sealed class TomlReaderOptions {
     private int _maxDepth = 256;
-    private int _maxStringLength = 16 * 1024 * 1024;
+    private int _maxNodes = 1_000_000;
+    private int _maxScalarLength = 16 * 1024 * 1024;
+
+    /// <summary>Gets the default options. The returned instance is shared and must not be modified.</summary>
+    internal static TomlReaderOptions Default { get; } = new TomlReaderOptions();
+
+    /// <summary>
+    /// Gets new options with tighter limits for input from outside: 16 MiB of input, nesting depth 64, 200,000 nodes and
+    /// 1 MiB per string. Each call returns a new instance that can be adjusted.
+    /// </summary>
+    public static TomlReaderOptions UntrustedDefaults => new TomlReaderOptions {
+        MaxInputBytes = 16L * 1024 * 1024,
+        MaxDepth = 64,
+        MaxNodes = 200_000,
+        MaxScalarLength = 1024 * 1024
+    };
 
     /// <summary>Gets or sets whether <see cref="TomlReader.Read"/> stops on comments. Defaults to <see langword="false"/>.</summary>
     public bool IncludeComments { get; set; }
@@ -15,7 +30,17 @@ public sealed class TomlReaderOptions {
     /// <exception cref="ArgumentOutOfRangeException">The value is less than 1.</exception>
     public int MaxDepth {
         get => _maxDepth;
-        set => _maxDepth = value >= 1 ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "MaxDepth must be at least 1.");
+        set => _maxDepth = value >= 1 ? value : throw new ArgumentOutOfRangeException(nameof(MaxDepth), value, "The limit must be positive.");
+    }
+
+    /// <summary>
+    /// Gets or sets the maximum number of tables, arrays and values a document load or deserialization builds. The pull
+    /// reader itself does not count them. Defaults to 1,000,000.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is less than 1.</exception>
+    public int MaxNodes {
+        get => _maxNodes;
+        set => _maxNodes = value >= 1 ? value : throw new ArgumentOutOfRangeException(nameof(MaxNodes), value, "The limit must be positive.");
     }
 
     /// <summary>
@@ -23,19 +48,19 @@ public sealed class TomlReaderOptions {
     /// quotes. Defaults to 16 MiB of characters.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is less than 1.</exception>
-    public int MaxStringLength {
-        get => _maxStringLength;
-        set => _maxStringLength = value >= 1 ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "MaxStringLength must be at least 1.");
+    public int MaxScalarLength {
+        get => _maxScalarLength;
+        set => _maxScalarLength = value >= 1 ? value : throw new ArgumentOutOfRangeException(nameof(MaxScalarLength), value, "The limit must be positive.");
     }
 
     /// <summary>
     /// Gets or sets the maximum input size, or <see langword="null"/> (the default) for no limit. Stream input counts
     /// bytes; text and <see cref="TextReader"/> input count UTF-16 code units.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The value is zero or negative.</exception>
     public long? MaxInputBytes {
         get => _maxInputBytes;
-        set => _maxInputBytes = value is null or >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "MaxInputBytes cannot be negative.");
+        set => _maxInputBytes = value is null or > 0 ? value : throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), value, "The limit must be positive.");
     }
 
     private long? _maxInputBytes;

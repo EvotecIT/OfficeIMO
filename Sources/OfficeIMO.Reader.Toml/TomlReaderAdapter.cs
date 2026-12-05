@@ -54,7 +54,7 @@ internal static class TomlReaderAdapter {
             cancellationToken.ThrowIfCancellationRequested();
             document = TomlDocument.Load(parseStream, loadOptions);
         } catch (TomlLimitExceededException ex) {
-            throw new ReaderResourceLimitException(ReaderLimitName(ex.LimitName), ex.Limit, ex);
+            throw new ReaderResourceLimitException(ex.LimitName, ex.Limit, ex);
         } catch (TomlException ex) {
             parseError = "TOML parse error (" + ex.Code + "): " + ex.Message;
         } finally {
@@ -157,7 +157,7 @@ internal static class TomlReaderAdapter {
 
             if (readOptions.MaxDepth is int maxDepth) options.MaxDepth = maxDepth;
             if (readOptions.MaxNodes is int maxNodes) options.MaxNodes = maxNodes;
-            if (readOptions.MaxScalarLength is int maxScalarLength) options.MaxStringLength = maxScalarLength;
+            if (readOptions.MaxScalarLength is int maxScalarLength) options.MaxScalarLength = maxScalarLength;
         }
 
         if (maxInputBytes is > 0 && (options.MaxInputBytes is null || options.MaxInputBytes > maxInputBytes)) {
@@ -167,17 +167,13 @@ internal static class TomlReaderAdapter {
         return options;
     }
 
-    // The engine names its string limit MaxStringLength; Reader callers configure it as MaxScalarLength.
-    private static string ReaderLimitName(string engineLimitName) =>
-        engineLimitName == nameof(TomlLoadOptions.MaxStringLength) ? nameof(TomlReadOptions.MaxScalarLength) : engineLimitName;
-
     internal static TomlLoadOptions? CopyLoadOptions(TomlLoadOptions? options) {
         if (options == null) return null;
 
         return new TomlLoadOptions {
             MaxDepth = options.MaxDepth,
             MaxNodes = options.MaxNodes,
-            MaxStringLength = options.MaxStringLength,
+            MaxScalarLength = options.MaxScalarLength,
             MaxInputBytes = options.MaxInputBytes
         };
     }

@@ -110,7 +110,7 @@ internal static class TomlMutationRun {
                     outcome.Limited = true;
                 } catch (TomlException) {
                 }
-                var options = new TomlReaderOptions { IncludeComments = true, MaxDepth = 64, MaxStringLength = 1024 * 1024, MaxInputBytes = 16L * 1024 * 1024 };
+                var options = new TomlReaderOptions { IncludeComments = true, MaxDepth = 64, MaxScalarLength = 1024 * 1024, MaxInputBytes = 16L * 1024 * 1024 };
                 using var reader = new TomlReader(new MemoryStream(mutant), options, cancellation.Token);
                 try {
                     while (reader.Read()) { }
