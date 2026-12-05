@@ -23,10 +23,8 @@ OfficeIMO keeps Word, Excel, and PowerPoint as the source document models. Small
 
 | Package | Responsibility |
 |---|---|
-| `OfficeIMO.GoogleWorkspace` | Session, credential contract, scopes, transport, retries, diagnostics, fidelity preflight |
-| `OfficeIMO.GoogleWorkspace.Drive` | Files, folders, shared drives, conversion, media, permissions, comments, revisions, change tokens |
+| `OfficeIMO.GoogleWorkspace` | Session, credential contract, scopes, transport, retries, diagnostics, fidelity preflight; Drive files, folders, shared drives, conversion, media, permissions, comments, revisions, change tokens; change-feed consumption, minimal checkpoints, dry-run/approval/apply outcomes |
 | `OfficeIMO.GoogleWorkspace.Auth.GoogleApis` | Optional adapters for `Google.Apis.Auth`, PKCE, and application-owned encrypted token storage |
-| `OfficeIMO.GoogleWorkspace.Sync` | Change-feed consumption, minimal checkpoints, dry-run/approval/apply outcomes |
 | `OfficeIMO.Word.GoogleDocs` | Bidirectional Word and Google Docs translation |
 | `OfficeIMO.Excel.GoogleSheets` | Bidirectional Excel and Google Sheets translation |
 | `OfficeIMO.PowerPoint.GoogleSlides` | Bidirectional PowerPoint and Google Slides translation |

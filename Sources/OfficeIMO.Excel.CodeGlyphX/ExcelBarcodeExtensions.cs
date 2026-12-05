@@ -1,5 +1,5 @@
 using global::CodeGlyphX;
-using OfficeIMO.Drawing.CodeGlyphX;
+using OfficeIMO.CodeGlyphX;
 
 namespace OfficeIMO.Excel;
 

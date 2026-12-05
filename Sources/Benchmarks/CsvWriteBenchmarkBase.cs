@@ -4,7 +4,7 @@ using System.Text;
 using BenchmarkDotNet.Attributes;
 using OfficeIMO.Benchmarks;
 
-namespace OfficeIMO.CSV.Benchmarks;
+namespace OfficeIMO.Csv.Benchmarks;
 
 /// <summary>
 /// Shared shapes, sinks, OfficeIMO lanes and validation of the CSV write comparisons. Every library is
@@ -40,7 +40,7 @@ public abstract class CsvWriteBenchmarkBase {
         PrepareCompetitors();
         _stream = new MemoryStream();
         byte[] reference = Capture(nameof(OfficeIMO_DataReaderUtf8), OfficeIMO_DataReaderUtf8);
-        string referenceDetail = $"Shape={Shape}; OfficeIMO.CSV and Sylvan.Data.Csv read back all {Source.Rows.Length} rows x {Source.Headers.Length} values";
+        string referenceDetail = $"Shape={Shape}; OfficeIMO.Csv and Sylvan.Data.Csv read back all {Source.Rows.Length} rows x {Source.Headers.Length} values";
         CsvBenchmarkOutputValidator.Record(nameof(OfficeIMO_DataReaderUtf8), referenceDetail, () => {
             CsvBenchmarkOutputValidator.Validate(nameof(OfficeIMO_DataReaderUtf8), Utf8NoBom.GetString(reference),
                 Source.Headers, Source.Rows.Length, expectedTextRows: null, expectedObjectRows: Source.Rows);

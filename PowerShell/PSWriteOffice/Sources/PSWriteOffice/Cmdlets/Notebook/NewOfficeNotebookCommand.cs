@@ -1,5 +1,5 @@
 using System.Management.Automation;
-using OfficeIMO.Notebook;
+using OfficeIMO.Jupyter;
 using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Notebook;
@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// $notebook | Close-OfficeNotebook
 /// </code></example>
 [Cmdlet(VerbsCommon.New, "OfficeNotebook")]
-[OutputType(typeof(NotebookDocument))]
+[OutputType(typeof(JupyterDocument))]
 public sealed class NewOfficeNotebookCommand : OfficeCmdlet {
     /// <summary>Associates a default .ipynb save destination without writing it.</summary>
     [Parameter(Position = 0), ValidateNotNullOrEmpty]
@@ -21,13 +21,13 @@ public sealed class NewOfficeNotebookCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        NotebookDocument notebook;
+        JupyterDocument notebook;
         if (Path == null) {
-            notebook = NotebookDocument.Create();
+            notebook = JupyterDocument.Create();
         } else {
             string destination = ResolveOutputPath(Path);
             NotebookCmdletPaths.RequireJupyterDestination(destination);
-            notebook = NotebookDocument.Create(destination);
+            notebook = JupyterDocument.Create(destination);
         }
         try { WriteObject(notebook); }
         catch { notebook.Dispose(); throw; }

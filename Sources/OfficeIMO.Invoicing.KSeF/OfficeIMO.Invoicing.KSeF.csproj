@@ -9,7 +9,7 @@
     <IsPublishable>true</IsPublishable><GenerateDocumentationFile>true</GenerateDocumentationFile><LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../OfficeIMO.Invoicing.Validation/OfficeIMO.Invoicing.Validation.csproj" />
+    <ProjectReference Include="../OfficeIMO.Invoicing/OfficeIMO.Invoicing.csproj" />
     <None Include="README.md" Pack="true" PackagePath="/" /><None Include="ThirdPartyNotices.txt" Pack="true" PackagePath="/" />
     <None Include="../../Assets/OfficeIMO.png" Pack="true" PackagePath="/" />
     <EmbeddedResource Include="Schemas/*.xsd" />

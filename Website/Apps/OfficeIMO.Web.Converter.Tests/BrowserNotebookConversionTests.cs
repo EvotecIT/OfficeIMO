@@ -8,7 +8,7 @@ using Xunit;
 namespace OfficeIMO.Web.Converter.Tests;
 
 public sealed class BrowserNotebookConversionTests {
-    private static readonly ConversionRoute NotebookPdf = ConversionRouteCatalog.Find("notebook-pdf");
+    private static readonly ConversionRoute JupyterPdf = ConversionRouteCatalog.Find("notebook-pdf");
     private readonly BrowserConversionService _service = new();
 
     [Fact]
@@ -21,7 +21,7 @@ public sealed class BrowserNotebookConversionTests {
             ]}
             """u8.ToArray());
 
-        ConversionResult result = _service.ConvertFile(NotebookPdf, notebook, limitExcelRows: false);
+        ConversionResult result = _service.ConvertFile(JupyterPdf, notebook, limitExcelRows: false);
         Assert.Contains(result.StructuredWarnings, warning => warning.Code == "math-unsupported"
             && warning.Source.Contains(privateMarker, StringComparison.Ordinal));
 
@@ -49,7 +49,7 @@ public sealed class BrowserNotebookConversionTests {
             """u8.ToArray());
         var settings = new BrowserNotebookSettings(true, false, customTitle, string.Empty);
 
-        ConversionResult baseline = _service.ConvertFile(NotebookPdf, notebook, limitExcelRows: false);
+        ConversionResult baseline = _service.ConvertFile(JupyterPdf, notebook, limitExcelRows: false);
         ConversionResult changed = ConvertWith(settings);
         ConversionResult repeated = ConvertWith(settings);
 
@@ -71,7 +71,7 @@ public sealed class BrowserNotebookConversionTests {
             && asset.GetProperty("sha256").GetString() == "f2b83c763e8afd21709333370bed4774337fae82267937e2b5aea7e2fbd922c1");
 
         ConversionResult ConvertWith(BrowserNotebookSettings options) => _service.ConvertUpload(
-            NotebookPdf, notebook, limitExcelRows: false, profile: null, generateDebugOverlay: false,
+            JupyterPdf, notebook, limitExcelRows: false, profile: null, generateDebugOverlay: false,
             powerPointImportProfileId: null, notebookSettings: options);
     }
 

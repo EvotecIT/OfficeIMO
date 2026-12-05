@@ -1,3 +1,0 @@
-[
-  {"title":"Track Google Drive Changes","url":"/docs/google-workspace/sync/","summary":"Read Google Drive change feeds for the user and shared drives with checkpoints, and apply sync plans with dry runs, approvals, and conflict reporting.","kind":"guide","targets":["OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions","OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadResult","OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeTracker","OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions","OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint","OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncExecutor","OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem","OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceTrackedChange"]}
-]

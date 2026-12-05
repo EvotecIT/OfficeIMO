@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("OfficeIMO.CSV")]
+[assembly: InternalsVisibleTo("OfficeIMO.Csv")]
 [assembly: InternalsVisibleTo("OfficeIMO.AsciiDoc")]
 [assembly: InternalsVisibleTo("OfficeIMO.Bibliography")]
 [assembly: InternalsVisibleTo("OfficeIMO.Drawing.Tests")]

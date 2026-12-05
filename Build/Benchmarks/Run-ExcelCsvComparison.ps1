@@ -31,9 +31,9 @@ $OutputRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromP
 $FixtureRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($FixtureRoot)
 
 $excelProject = Join-Path $repositoryRoot 'Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj'
-$csvProject = Join-Path $repositoryRoot 'Sources/OfficeIMO.CSV.Benchmarks/OfficeIMO.CSV.Benchmarks.csproj'
+$csvProject = Join-Path $repositoryRoot 'Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj'
 # CsvHelper 34 replaced the APIs of the main CSV project, so its lanes run in the Modern project.
-$csvModernProject = Join-Path $repositoryRoot 'Sources/OfficeIMO.CSV.Benchmarks.Modern/OfficeIMO.CSV.Benchmarks.Modern.csproj'
+$csvModernProject = Join-Path $repositoryRoot 'Sources/OfficeIMO.Csv.Benchmarks.Modern/OfficeIMO.Csv.Benchmarks.Modern.csproj'
 $lanes = [ordered]@{
     # 65K sales workbook: OfficeIMO default and single-pass reading against each library's primary reader.
     Xlsx65K = @{ Project = 'Excel'; Filters = @('OfficeIMO', 'OfficeIMO_SinglePass', 'ExcelReaderNet', 'Sylvan', 'ExcelDataReader',

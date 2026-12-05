@@ -12,8 +12,6 @@
 
   <ItemGroup Condition="'$(EnableOfficeIMOGooglePackageSmoke)' == 'true'">
     <PackageReference Include="OfficeIMO.GoogleWorkspace" Version="[$(OfficeIMOGooglePackageVersion)]" />
-    <PackageReference Include="OfficeIMO.GoogleWorkspace.Drive" Version="[$(OfficeIMOGooglePackageVersion)]" />
-    <PackageReference Include="OfficeIMO.GoogleWorkspace.Sync" Version="[$(OfficeIMOGooglePackageVersion)]" />
     <PackageReference Include="OfficeIMO.GoogleWorkspace.Auth.GoogleApis" Version="[$(OfficeIMOGooglePackageVersion)]" />
   </ItemGroup>
 

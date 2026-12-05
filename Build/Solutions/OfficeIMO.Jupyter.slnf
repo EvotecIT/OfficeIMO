@@ -1,0 +1,18 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Jupyter\\OfficeIMO.Jupyter.csproj",
+      "Sources\\OfficeIMO.Jupyter.Excel\\OfficeIMO.Jupyter.Excel.csproj",
+      "Sources\\OfficeIMO.Jupyter.Html\\OfficeIMO.Jupyter.Html.csproj",
+      "Sources\\OfficeIMO.Jupyter.Import\\OfficeIMO.Jupyter.Import.csproj",
+      "Sources\\OfficeIMO.Jupyter.Markdown\\OfficeIMO.Jupyter.Markdown.csproj",
+      "Sources\\OfficeIMO.Jupyter.Pdf\\OfficeIMO.Jupyter.Pdf.csproj",
+      "Sources\\OfficeIMO.Jupyter.PowerShell\\OfficeIMO.Jupyter.PowerShell.csproj",
+      "Sources\\OfficeIMO.Jupyter.Tests\\OfficeIMO.Jupyter.Tests.csproj",
+      "Sources\\OfficeIMO.Jupyter.Word\\OfficeIMO.Jupyter.Word.csproj",
+      "Sources\\OfficeIMO.Reader.Jupyter\\OfficeIMO.Reader.Jupyter.csproj"
+    ]
+  }
+}

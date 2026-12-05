@@ -63,7 +63,7 @@ public sealed class ReaderAllOptions {
     public Markdown.ReaderMarkdownOptions? Markdown { get; set; }
 
     /// <summary>Gets or sets Jupyter Notebook adapter options.</summary>
-    public Notebook.ReaderNotebookOptions? Notebook { get; set; }
+    public Jupyter.ReaderJupyterOptions? Jupyter { get; set; }
 
     /// <summary>
     /// Gets or sets offline OneNote adapter options. When omitted, the all-formats preset does not follow sibling

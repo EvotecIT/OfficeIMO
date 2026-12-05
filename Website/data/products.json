@@ -85,9 +85,9 @@
     "install": "dotnet add package OfficeIMO.IWork", "url": "/products/iwork/", "secondary_url": "/docs/iwork/", "secondary_label": "Guide", "highlights": ["Pages + Numbers + Keynote", "Office adapters", "Native creation"], "family": "formats", "color": "#db2777"
   },
   {
-    "id": "csv", "title": "OfficeIMO.CSV", "tagline": "Typed CSV workflows with schema validation, forward-only readers, and no third-party dependencies.",
+    "id": "csv", "title": "OfficeIMO.Csv", "tagline": "Typed CSV workflows with schema validation, forward-only readers, and no third-party dependencies.",
     "icon_svg": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 9h18M3 14h18M9 4v16'/></svg>",
-    "install": "dotnet add package OfficeIMO.CSV", "url": "/products/csv/", "secondary_url": "/docs/csv/", "secondary_label": "Guide", "highlights": ["CSV / TSV", "Schemas", "Streaming"], "family": "formats", "color": "#0e7490"
+    "install": "dotnet add package OfficeIMO.Csv", "url": "/products/csv/", "secondary_url": "/docs/csv/", "secondary_label": "Guide", "highlights": ["CSV / TSV", "Schemas", "Streaming"], "family": "formats", "color": "#0e7490"
   },
   {
     "id": "invoicing", "title": "OfficeIMO.Invoicing", "tagline": "Create, convert and validate Factur-X, XRechnung, Peppol and FA(3) e-invoices from one typed model.",

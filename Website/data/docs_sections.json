@@ -3,7 +3,7 @@
   "sections": {
     "access": ["OfficeIMO.Access"],
     "archives": ["OfficeIMO.Archives"],
-    "csv": ["OfficeIMO.CSV"],
+    "csv": ["OfficeIMO.Csv"],
     "data-conversions": ["OfficeIMO.Data.Conversions"],
     "email": ["OfficeIMO.Email"],
     "epub": ["OfficeIMO.Epub"],

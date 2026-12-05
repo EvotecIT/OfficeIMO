@@ -39,7 +39,7 @@ jobs:
           - OfficeIMO.Markdown.Tests
           - OfficeIMO.Drawing.Tests
           - OfficeIMO.Excel.Tests
-          - OfficeIMO.CSV.Tests
+          - OfficeIMO.Csv.Tests
           - OfficeIMO.Data.Conversions.Tests
           - OfficeIMO.Email.Tests
           - OfficeIMO.Project.Tests

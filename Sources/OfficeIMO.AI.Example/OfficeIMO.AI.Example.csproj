@@ -10,7 +10,7 @@
     <ProjectReference Include="../OfficeIMO.AI.IntelligenceX/OfficeIMO.AI.IntelligenceX.csproj" />
     <ProjectReference Include="../OfficeIMO.Reader.Pdf/OfficeIMO.Reader.Pdf.csproj" />
     <ProjectReference Include="../OfficeIMO.Reader.Image/OfficeIMO.Reader.Image.csproj" />
-    <ProjectReference Include="../OfficeIMO.CSV/OfficeIMO.CSV.csproj" />
+    <ProjectReference Include="../OfficeIMO.Csv/OfficeIMO.Csv.csproj" />
     <ProjectReference Include="../OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -2,7 +2,7 @@ name: "OfficeIMO production CodeQL config"
 
 paths:
   - Sources/OfficeIMO.Adf
-  - Sources/OfficeIMO.CSV
+  - Sources/OfficeIMO.Csv
   - Sources/OfficeIMO.Confluence
   - Sources/OfficeIMO.Email
   - Sources/OfficeIMO.Email.Image

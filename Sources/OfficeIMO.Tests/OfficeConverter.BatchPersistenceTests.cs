@@ -33,7 +33,7 @@ public sealed class OfficeConverterBatchPersistenceTests {
             """);
         OfficeBatchOptions batch = files.Settings() with {
             InputPaths = [source],
-            ConversionOptions = new OfficeConversionOptions { NotebookPdf = new() { IncludeCode = false } }
+            ConversionOptions = new OfficeConversionOptions { JupyterPdf = new() { IncludeCode = false } }
         };
         string jobPath = Path.Combine(files.Root, "notebook-job.json");
         batch.Save(jobPath);

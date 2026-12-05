@@ -464,9 +464,9 @@ dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReade
 ## Optional CSV and Arrow builds
 
 Set `OfficeIMOBenchmarkCsv=true` to include the CSV classes, Sylvan.Data.Csv 1.4.4,
-Sep 0.17.1 (MIT), and the matching OfficeIMO.CSV source, package, or saved assembly. XLSX-only saved
+Sep 0.17.1 (MIT), and the matching OfficeIMO.Csv source, package, or saved assembly. XLSX-only saved
 builds continue to require only Excel and Core. The CSV saved lane additionally
-requires `OfficeIMO.CSV.dll` in the selected directory. Borrowed UTF-8 API cases
+requires `OfficeIMO.Csv.dll` in the selected directory. Borrowed UTF-8 API cases
 also require `OfficeIMOBenchmarkNewApis=true`; materialized and ordinary typed
 CSV cases compile against the older published-package selector without that flag.
 The decoded-text parallel date methods also require the current-API flag:

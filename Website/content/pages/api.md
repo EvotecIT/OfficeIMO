@@ -25,7 +25,7 @@ layout: api-home
     <a class="imo-api-catalog-card" href="/api/email/"><strong>OfficeIMO.Email</strong><span>Email, Outlook items, mailbox stores, calendars, and contacts</span><small>Open reference →</small></a>
     <a class="imo-api-catalog-card" href="/api/open-document/"><strong>OfficeIMO.OpenDocument</strong><span>ODT, ODS, and ODP document models</span><small>Open reference →</small></a>
     <a class="imo-api-catalog-card" href="/api/markdown/"><strong>OfficeIMO.Markdown</strong><span>Typed Markdown AST, parser, builder, transforms, and rendering</span><small>Open reference →</small></a>
-    <a class="imo-api-catalog-card" href="/api/csv/"><strong>OfficeIMO.CSV</strong><span>CSV schemas, validation, typed mapping, and streaming</span><small>Open reference →</small></a>
+    <a class="imo-api-catalog-card" href="/api/csv/"><strong>OfficeIMO.Csv</strong><span>CSV schemas, validation, typed mapping, and streaming</span><small>Open reference →</small></a>
     <a class="imo-api-catalog-card" href="/api/visio/"><strong>OfficeIMO.Visio</strong><span>VSDX pages, shapes, connectors, masters, and metadata</span><small>Open reference →</small></a>
   </div></section>
 
@@ -35,10 +35,8 @@ layout: api-home
   </div></section>
 
   <section class="imo-api-family" aria-labelledby="api-cloud"><div class="imo-api-family__heading"><p>Cloud workflows</p><h2 id="api-cloud">Connect Office and Google Workspace</h2></div><div class="imo-api-catalog-grid">
-    <a class="imo-api-catalog-card" href="/api/google-workspace/"><strong>OfficeIMO.GoogleWorkspace</strong><span>Sessions, scopes, transport, retries, diagnostics, and fidelity planning</span><small>Open core reference →</small></a>
-    <a class="imo-api-catalog-card" href="/api/google-workspace-drive/"><strong>GoogleWorkspace.Drive</strong><span>Files, folders, shared drives, permissions, revisions, and change feeds</span><small>Open Drive reference →</small></a>
+    <a class="imo-api-catalog-card" href="/api/google-workspace/"><strong>OfficeIMO.GoogleWorkspace</strong><span>Sessions, scopes, transport, retries, diagnostics, fidelity planning, Drive files, and change-feed synchronization</span><small>Open core reference →</small></a>
     <a class="imo-api-catalog-card" href="/api/google-workspace-auth/"><strong>GoogleWorkspace.Auth</strong><span>Google APIs authentication adapters, PKCE, and token-storage boundaries</span><small>Open auth reference →</small></a>
-    <a class="imo-api-catalog-card" href="/api/google-workspace-sync/"><strong>GoogleWorkspace.Sync</strong><span>Checkpoints, dry-run plans, approvals, apply outcomes, and synchronization</span><small>Open sync reference →</small></a>
   </div></section>
 
 </section>

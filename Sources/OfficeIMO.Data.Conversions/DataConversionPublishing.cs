@@ -31,12 +31,12 @@ internal static class DataConversionPublishing {
     public static OfficeConversionReport SaveCsv(ReaderFactory open, long? documents, DataFormat source, string path, DataConversionOptions? options, bool tsv) =>
         DataConversionEngine.SaveToPath(path, stream => SaveCsv(open, documents, source, stream, options, tsv));
 
-    public static OfficeIMO.CSV.CsvDocument ToCsv(ReaderFactory open, long? documents, DataFormat source, DataConversionOptions? options,
+    public static OfficeIMO.Csv.CsvDocument ToCsv(ReaderFactory open, long? documents, DataFormat source, DataConversionOptions? options,
         out OfficeConversionReport report) {
         using var buffer = new MemoryStream();
         report = SaveCsv(open, documents, source, buffer, options, tsv: false);
         buffer.Position = 0;
-        return OfficeIMO.CSV.CsvDocument.Load(buffer);
+        return OfficeIMO.Csv.CsvDocument.Load(buffer);
     }
 
     public static OfficeIMO.Toml.TomlDocument ToToml(ReaderFactory open, long? documents, DataFormat source, DataConversionOptions? options,

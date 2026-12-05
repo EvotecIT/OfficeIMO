@@ -106,7 +106,7 @@ _Dependency footprint:_ `OfficeIMO.Core` and Apache.Arrow; Excel and CSV remain 
 - [x] Rows of JSON, YAML and XML as a public `DbDataReader` (`StructuredDataReader`) for bulk copy, Arrow and other ADO.NET consumers
 - [x] One documented XML convention and canonical-only CSV type inference
 
-_Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Yaml` and `OfficeIMO.CSV`; `System.Text.Json` on netstandard2.0 and net472 only.
+_Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Yaml` and `OfficeIMO.Csv`; `System.Text.Json` on netstandard2.0 and net472 only.
 
 #### [OfficeIMO.Data.Conversions.Excel](../Sources/OfficeIMO.Data.Conversions.Excel/README.md)
 
@@ -137,7 +137,7 @@ _Dependency footprint:_ only `OfficeIMO.Core` and the installed Apple ImageIO, C
 
 _Dependency footprint:_ `OfficeIMO.Core`, HarfBuzzSharp, and its platform-native runtime assets.
 
-#### [OfficeIMO.Drawing.CodeGlyphX](../Sources/OfficeIMO.Drawing.CodeGlyphX/README.md)
+#### [OfficeIMO.CodeGlyphX](../Sources/OfficeIMO.CodeGlyphX/README.md)
 
 - [x] Optional typed bridge from CodeGlyphX QR, matrix, and linear barcode symbols to reusable `OfficeDrawing` scenes
 - [x] Neutral SVG handoff without making either core package depend on the other
@@ -154,7 +154,7 @@ _Dependency footprint:_ only `OfficeIMO.Core` and CodeGlyphX 3.1 or later; both 
 - [x] [`OfficeIMO.Pdf.CodeGlyphX`](../Sources/OfficeIMO.Pdf.CodeGlyphX/README.md): vector codes in the content flow or at page coordinates
 - [x] Every CodeGlyphX symbology through one `SymbolFormat` argument, with alternative text from the payload by default
 
-_Dependency footprint:_ each adapter adds only its format engine, `OfficeIMO.Drawing.CodeGlyphX` and CodeGlyphX.
+_Dependency footprint:_ each adapter adds only its format engine, `OfficeIMO.CodeGlyphX` and CodeGlyphX.
 
 #### [OfficeIMO.ChartForgeX](../Sources/OfficeIMO.ChartForgeX/README.md)
 
@@ -262,7 +262,7 @@ conversion. One decimal calculation owns quantities, adjustments, VAT and payabl
 totals. Unsupported source data is reported before rewriting. The core has no
 external runtime dependencies.
 
-[OfficeIMO.Invoicing.Validation](../Sources/OfficeIMO.Invoicing.Validation/README.md) adds
+[Standards validation](../Sources/OfficeIMO.Invoicing/README.md#validate-against-xsd-and-schematron) adds
 hash-pinned XSD and Schematron releases for all five Factur-X 1.09.2 profiles,
 EN 16931, XRechnung and UBL Peppol BIS, plus pinned independent corpus evidence.
 Business-rule execution uses an explicitly configured local Java/Saxon runtime.
@@ -553,7 +553,7 @@ _Dependency footprint:_ only the matching coordinated `OfficeIMO.Core` release; 
 
 _Dependency footprint:_ only `OfficeIMO.Core`; external schemas are identified but not downloaded at runtime.
 
-#### [OfficeIMO.CSV](../Sources/OfficeIMO.CSV/README.md)
+#### [OfficeIMO.Csv](../Sources/OfficeIMO.Csv/README.md)
 
 - [x] First-class headers/rows document model with file, stream, text, in-memory, and forward-only streaming lifecycles
 - [x] Single- and multi-character delimiters, culture, encoding, newline, quote, escape, whitespace, comment, and null-token controls
@@ -665,18 +665,18 @@ _Dependency footprint:_ `System.Text.Encoding.CodePages` plus first-party Office
 
 _Dependency footprint:_ only first-party `OfficeIMO.Core`; zero third-party runtime dependencies and no Microsoft Graph, GraphEssentialsX, COM, installed OneNote, or commercial SDK.
 
-#### [OfficeIMO.Notebook](../Sources/OfficeIMO.Notebook/README.md)
+#### [OfficeIMO.Jupyter](../Sources/OfficeIMO.Jupyter/README.md)
 
 - [x] Create, read, edit and save Jupyter `.ipynb` with a typed cell and saved-output model
 - [x] Preserve unknown v4 JSON structurally and open v3 notebooks with worksheet normalization diagnostics
-- [x] Read notebook text through [OfficeIMO.Reader.Notebook](../Sources/OfficeIMO.Reader.Notebook/README.md)
-- [x] Export with the focused [PDF](../Sources/OfficeIMO.Notebook.Pdf/README.md), [Word](../Sources/OfficeIMO.Notebook.Word/README.md), [HTML](../Sources/OfficeIMO.Notebook.Html/README.md), [Markdown](../Sources/OfficeIMO.Notebook.Markdown/README.md) and [Spreadsheet](../Sources/OfficeIMO.Notebook.Spreadsheet/README.md) packages
+- [x] Read notebook text through [OfficeIMO.Reader.Jupyter](../Sources/OfficeIMO.Reader.Jupyter/README.md)
+- [x] Export with the focused [PDF](../Sources/OfficeIMO.Jupyter.Pdf/README.md), [Word](../Sources/OfficeIMO.Jupyter.Word/README.md), [HTML](../Sources/OfficeIMO.Jupyter.Html/README.md), [Markdown](../Sources/OfficeIMO.Jupyter.Markdown/README.md) and [Excel](../Sources/OfficeIMO.Jupyter.Excel/README.md) packages
 
-The [notebook support matrix](../Sources/OfficeIMO.Notebook/SUPPORT.md) specifies the supported notebook versions and saved output types.
+The [notebook support matrix](../Sources/OfficeIMO.Jupyter/SUPPORT.md) specifies the supported notebook versions and saved output types.
 
-#### [OfficeIMO.Notebook.Import](../Sources/OfficeIMO.Notebook.Import/README.md)
+#### [OfficeIMO.Jupyter.Import](../Sources/OfficeIMO.Jupyter.Import/README.md)
 
-- [x] Import explicitly selected Polyglot, Jupytext, Quarto, MyST, R Markdown, R Notebook HTML, Deepnote, and Zeppelin profiles into `NotebookDocument`
+- [x] Import explicitly selected Polyglot, Jupytext, Quarto, MyST, R Markdown, R Notebook HTML, Deepnote, and Zeppelin profiles into `JupyterDocument`
 - [x] Pair saved Jupyter results with Jupytext cells after checking source, order, and available identity
 - [x] Retain supported saved results and report omissions and approximations with source locations
 
@@ -715,16 +715,14 @@ _Dependency footprint:_ only first-party OfficeIMO EPUB, HTML, and Drawing packa
 - [x] Shared session, safety-aware retry, timeout, diagnostics, scopes, normalized errors, and failure classification
 - [x] Drive folder, shared-drive, and existing-file targeting contracts
 - [x] Fidelity preflight and translation reports shared by Docs, Sheets, and Slides translators
-
-_Dependency footprint:_ `System.Text.Json` and platform HTTP/cryptography; no Google client SDK.
-
-#### [OfficeIMO.GoogleWorkspace.Drive](../Sources/OfficeIMO.GoogleWorkspace.Drive/README.md)
-
 - [x] Typed files, folders, metadata, capabilities, shared drives, copy/move/delete, and permissions
 - [x] Import/export discovery, download/export, multipart/resumable upload, progress, and cancellation
 - [x] Comments/replies, revisions, change tokens, and temporary public-content leases with cleanup reporting
+- [x] User and per-shared-drive change-feed consumption with independent checkpoint advancement
+- [x] Minimal cursors and stable identity/version evidence without document-content storage
+- [x] Dry-run, lossy approval, conflicts, cancellation, and item-level partial-failure outcomes
 
-_Dependency footprint:_ only OfficeIMO GoogleWorkspace plus `System.Text.Json` on compatibility targets.
+_Dependency footprint:_ `System.Text.Json` and platform HTTP/cryptography; no Google client SDK.
 
 #### [OfficeIMO.GoogleWorkspace.Auth.GoogleApis](../Sources/OfficeIMO.GoogleWorkspace.Auth.GoogleApis/README.md)
 
@@ -733,14 +731,6 @@ _Dependency footprint:_ only OfficeIMO GoogleWorkspace plus `System.Text.Json` o
 - [x] Application-owned token-store boundary; no default plaintext refresh-token persistence
 
 _Dependency footprint:_ Google authentication libraries plus OfficeIMO GoogleWorkspace; not required by the core packages.
-
-#### [OfficeIMO.GoogleWorkspace.Sync](../Sources/OfficeIMO.GoogleWorkspace.Sync/README.md)
-
-- [x] User and per-shared-drive change-feed consumption with independent checkpoint advancement
-- [x] Minimal cursors and stable identity/version evidence without document-content storage
-- [x] Dry-run, lossy approval, conflicts, cancellation, and item-level partial-failure outcomes
-
-_Dependency footprint:_ only OfficeIMO GoogleWorkspace and Drive.
 
 ### Conversion and cloud bridges
 
@@ -1201,7 +1191,7 @@ _Dependency footprint:_ `System.Text.Json` plus `OfficeIMO.Reader.Core`.
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core`, LaTeX, and LaTeX.Markdown.
 
-#### [OfficeIMO.Reader.Notebook](../Sources/OfficeIMO.Reader.Notebook/README.md)
+#### [OfficeIMO.Reader.Jupyter](../Sources/OfficeIMO.Reader.Jupyter/README.md)
 
 - [x] Bounded Jupyter `.ipynb` Markdown, raw, and code-cell projection
 - [x] Text, Markdown, stream, and error outputs with explicit count and character limits

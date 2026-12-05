@@ -4,7 +4,7 @@
     "url": "/docs/csv/",
     "kind": "guide",
     "targets": [
-      "OfficeIMO.CSV.CsvDocument"
+      "OfficeIMO.Csv.CsvDocument"
     ]
   }
 ]

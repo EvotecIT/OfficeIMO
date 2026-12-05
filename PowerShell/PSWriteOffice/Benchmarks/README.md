@@ -220,14 +220,14 @@ and correct, not a narrow parser trick. They measure the CSV reader and writer
 paths used by PSWriteOffice, including streaming, compression, typed values, and
 round-trip validation.
 
-| Capability | Current PSWriteOffice / OfficeIMO.CSV support | Benchmark visibility |
+| Capability | Current PSWriteOffice / OfficeIMO.Csv support | Benchmark visibility |
 | --- | --- | --- |
 | Streaming reads | `Import-OfficeCsv` streams rows by default; `-As DataTable` materializes one table when the next hop is tabular | Object read lanes and DataTable read lanes |
 | Streaming writes | `Export-OfficeCsv` accepts objects, `DataTable`, `DataView`, and `IDataReader` input | Object/DataTable write lanes; DbaClientX export benchmark covers direct `IDataReader` SQL export |
-| Compression | `Export-OfficeCsv` / `Import-OfficeCsv` expose `-CompressionType`; OfficeIMO.CSV supports none, auto, GZip, Deflate, and runtime-supported Brotli/ZLib | GZip write/read DataTable lanes |
-| Cancellation | OfficeIMO.CSV accepts a cancellation token; PSWriteOffice cancels it from `StopProcessing`, so Ctrl+C can stop long reads | Contract coverage, not timed by default |
-| Progress | OfficeIMO.CSV exposes progress callbacks; PSWriteOffice exposes `-ProgressInterval` and writes PowerShell progress records | Contract coverage, not timed by default |
-| Schema and typed tables | OfficeIMO.CSV supports explicit/inferred schema, `DataTable`, and `IDataReader` schema tables; PSWriteOffice exposes `Import-OfficeCsv -As DataTable -InferSchema` and `Import-OfficeCsv -As DataReader -ColumnType` | DataTable read lanes; DbaClientX round-trip uses schema-aware reader handoff |
+| Compression | `Export-OfficeCsv` / `Import-OfficeCsv` expose `-CompressionType`; OfficeIMO.Csv supports none, auto, GZip, Deflate, and runtime-supported Brotli/ZLib | GZip write/read DataTable lanes |
+| Cancellation | OfficeIMO.Csv accepts a cancellation token; PSWriteOffice cancels it from `StopProcessing`, so Ctrl+C can stop long reads | Contract coverage, not timed by default |
+| Progress | OfficeIMO.Csv exposes progress callbacks; PSWriteOffice exposes `-ProgressInterval` and writes PowerShell progress records | Contract coverage, not timed by default |
+| Schema and typed tables | OfficeIMO.Csv supports explicit/inferred schema, `DataTable`, and `IDataReader` schema tables; PSWriteOffice exposes `Import-OfficeCsv -As DataTable -InferSchema` and `Import-OfficeCsv -As DataReader -ColumnType` | DataTable read lanes; DbaClientX round-trip uses schema-aware reader handoff |
 | CSV dialects | Culture/list separator, delimiter detection, multi-character delimiters, no-header/custom headers, comments, W3C headers, null values, date formats, quote modes, and selected quote fields | Default benchmark dialect plus focused command tests |
 | Robust parsing | Duplicate-header policy, row-length mismatch policy, strict/lenient quotes, parse-error collection/skip-row, max field length, decompression limits, smart-quote normalization, and string interning | Command/core tests; timed lanes stay on clean generated files |
 | Platform shape | PSWriteOffice targets Windows PowerShell/.NET Framework and PowerShell 7/.NET; Brotli/ZLib depend on runtime support, and comparison tools such as `bcp`/FastBCP/dbatools must be installed locally | Benchmarks skip unavailable optional engines |
@@ -471,7 +471,7 @@ The warm and cold lanes can include PowerShellNotebook 3.0.0 by passing
 checks the version and MIT license. Both engines receive identical inputs
 and validate the same cell or export contract. PowerShellNotebook requires
 PowerShell 6.2 or later. The OfficeIMO SDK's Markdown and PDF performance has
-separate [notebook benchmarks](../../../Sources/OfficeIMO.Notebook.Benchmarks/README.md).
+separate [notebook benchmarks](../../../Sources/OfficeIMO.Jupyter.Benchmarks/README.md).
 
 ```powershell
 $peerRoot = Join-Path ([IO.Path]::GetTempPath()) 'pswriteoffice-benchmark-peer'

@@ -1,6 +1,6 @@
 #if OFFICEIMO_BENCHMARK_NEW_APIS
 using BenchmarkDotNet.Attributes;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using Sylvan.Data.Csv;
 using System.Buffers;
 using System.Data.Common;

@@ -14,7 +14,7 @@ OfficeIMO is designed for COM-free document automation and does **not** require 
 | OfficeIMO.Excel | Yes | Yes | Yes | Yes (Windows build) |
 | OfficeIMO.PowerPoint | Yes | Yes | Yes | Yes (Windows build) |
 | OfficeIMO.Markdown | Yes | Yes | Yes | Yes (Windows build) |
-| OfficeIMO.CSV | Yes | Yes | Yes | Yes |
+| OfficeIMO.Csv | Yes | Yes | Yes | Yes |
 | OfficeIMO.Reader | Yes | Yes | Yes | Yes (Windows build) |
 | OfficeIMO.Visio | Yes | Yes | Yes | Yes (Windows build) |
 | OfficeIMO.Word.Html | Yes | Yes | Yes | Yes (Windows build) |

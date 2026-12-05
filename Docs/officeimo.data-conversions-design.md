@@ -69,7 +69,7 @@ Each buffer is bounded by a limit and reported in the README:
 
 | Package | Depends on | Owns |
 |---|---|---|
-| `OfficeIMO.Data.Conversions` | `OfficeIMO.Core`, `OfficeIMO.Yaml`, `OfficeIMO.Toml`, `OfficeIMO.CSV`; `System.Text.Json` on netstandard2.0/net472 only (in the box on net8.0+); `System.Xml` (in the box) | Event contract, every source and sink except Excel, tree ⇄ table mapping, `DataConversionOptions`, `To{Target}`/`SaveAs{Target}` extensions on `YamlDocument`, `TomlDocument`, `CsvDocument`, `JsonNode` and `XDocument` |
+| `OfficeIMO.Data.Conversions` | `OfficeIMO.Core`, `OfficeIMO.Yaml`, `OfficeIMO.Toml`, `OfficeIMO.Csv`; `System.Text.Json` on netstandard2.0/net472 only (in the box on net8.0+); `System.Xml` (in the box) | Event contract, every source and sink except Excel, tree ⇄ table mapping, `DataConversionOptions`, `To{Target}`/`SaveAs{Target}` extensions on `YamlDocument`, `TomlDocument`, `CsvDocument`, `JsonNode` and `XDocument` |
 | `OfficeIMO.Data.Conversions.Excel` | The hub, `OfficeIMO.Excel` | Worksheet and workbook sources and sinks; `ToJson`/`ToYaml`/`ToToml`/`ToXml` and `SaveAs…` on `ExcelSheet`/`ExcelDocument`; `ToExcel`/`SaveAsExcel` on the tree sources |
 | `OfficeIMO` (front door) | Adds both packages | Registers the routes as built-ins, so `OfficeConverter.Convert("a.yaml", "a.json")` works with one package reference |
 
@@ -295,7 +295,7 @@ One type, because the routes share one mapping. Each property exists for a named
 - Writer defaults: JSON is indented with 2 spaces and uses the relaxed encoder, so non-ASCII text stays readable. The output is a JSON file, not HTML. YAML, TOML and CSV use their engines' defaults, including YAML's 1.1-safe quoting.
 - Key order is preserved, except that TOML output writes a table's values before its sub-tables (`key-order-changed`).
 - TOML output: objects become `[table]` sections and non-empty arrays whose items are all objects become `[[array]]` sections; other arrays and objects inside arrays stay on their key's line as arrays and inline tables. A table holding only sub-tables gets no header of its own. Multi-document sources become an array of tables under `RootName`.
-- TSV uses `CsvProfile.Tsv` from `OfficeIMO.CSV` for reading and writing unless `CsvReader` or `CsvSave` is set; a `.tsv` or `.tab` path selects it for `SaveAsCsv` and `OfficeConverter`. CSV to TSV is a dialect change, not a data conversion: load with `CsvDocument` and save with the TSV profile.
+- TSV uses `CsvProfile.Tsv` from `OfficeIMO.Csv` for reading and writing unless `CsvReader` or `CsvSave` is set; a `.tsv` or `.tab` path selects it for `SaveAsCsv` and `OfficeConverter`. CSV to TSV is a dialect change, not a data conversion: load with `CsvDocument` and save with the TSV profile.
 
 ### PowerShell
 
@@ -358,7 +358,7 @@ Windows, Linux and macOS evidence, as for the YAML engine.
 | D3 | JSON → YAML, CSV/Excel ⇄ YAML (done: the YAML sink writes through `YamlWriter`) | Y3 `YamlWriter` | S–M |
 | D4 | XML ⇄ JSON/YAML/tables | – (can run in parallel with D3) | M |
 | D5 | TOML ⇄ everything, toml-test oracle (done) | `OfficeIMO.Toml` reader and writer | S–M |
-| D6 | TSV routes (done) | The strict TSV profile in `OfficeIMO.CSV` | S |
+| D6 | TSV routes (done) | The strict TSV profile in `OfficeIMO.Csv` | S |
 | D7 | Front-door registration, PSWriteOffice `Convert-OfficeDocument` routes and `ConvertFrom/To-OfficeToml`, READMEs, `MIGRATION.md`, three-OS benchmark evidence | D1–D6 | M |
 
 **Out of scope:**

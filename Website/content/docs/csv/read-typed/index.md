@@ -1,9 +1,9 @@
 ---
 title: Read CSV into Typed Objects
-description: "Map CSV rows to .NET objects, read typed values through a forward-only data reader, and infer column types with OfficeIMO.CSV and PowerShell."
+description: "Map CSV rows to .NET objects, read typed values through a forward-only data reader, and infer column types with OfficeIMO.Csv and PowerShell."
 order: 51
 packages:
-  - OfficeIMO.CSV
+  - OfficeIMO.Csv
 cmdlets:
   - Import-OfficeCsv
 limits: "Input-size, field-length, and decompression limits are on `CsvLoadOptions` and `CsvReaderOptions`."
@@ -25,7 +25,7 @@ Choose the read path by what happens next. Load a `CsvDocument` when you will ed
 ### C#
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 List<Person> people = CsvDocument.Load("people.csv")
     .RowsAs<Person>()
@@ -56,7 +56,7 @@ The forward-only reader never loads the whole file. `RowsAs<T>` works on it too,
 ### C#
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Data;
 
 using CsvDataReader reader = CsvDocument.OpenReader("events.csv");
@@ -78,7 +78,7 @@ With `InferSchema`, the reader samples the first rows and returns typed values (
 ### C#
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 using CsvDataReader reader = CsvDocument.OpenReader("orders.csv",
     new CsvReaderOptions { InferSchema = true, SchemaSampleRows = 1000 });

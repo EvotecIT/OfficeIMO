@@ -1,5 +1,5 @@
 using System.Management.Automation;
-using OfficeIMO.Notebook;
+using OfficeIMO.Jupyter;
 
 namespace PSWriteOffice.Cmdlets.Notebook;
 
@@ -10,11 +10,11 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb
 /// </code></example>
 [Cmdlet(VerbsCommon.Clear, "OfficeNotebookOutput", SupportsShouldProcess = true)]
-[OutputType(typeof(NotebookCell))]
+[OutputType(typeof(JupyterCell))]
 public sealed class ClearOfficeNotebookOutputCommand : PSCmdlet {
     /// <summary>Code cell containing the saved outputs.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
-    public NotebookCell Cell { get; set; } = null!;
+    public JupyterCell Cell { get; set; } = null!;
 
     /// <summary>Also clear the code cell's saved execution count.</summary>
     [Parameter]

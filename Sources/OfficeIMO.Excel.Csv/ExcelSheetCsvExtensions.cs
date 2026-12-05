@@ -2,12 +2,12 @@ using System.Data;
 using System.Data.Common;
 using System.Globalization;
 using OfficeIMO.Core.Internal;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 
 namespace OfficeIMO.Excel.Csv;
 
-/// <summary>Imports and exports worksheet data through the shared OfficeIMO.CSV pipeline.</summary>
+/// <summary>Imports and exports worksheet data through the shared OfficeIMO.Csv pipeline.</summary>
 public static class ExcelSheetCsvExtensions {
     /// <summary>Imports a loaded CSV document into an existing worksheet.</summary>
     public static ExcelCsvImportResult ImportCsv(

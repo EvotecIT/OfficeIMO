@@ -1,9 +1,9 @@
 ---
 title: "Manage Google Drive Files"
-description: "List, upload, download, copy, and share Google Drive files with the typed GoogleDriveClient from OfficeIMO.GoogleWorkspace.Drive."
+description: "List, upload, download, copy, and share Google Drive files with the typed GoogleDriveClient from OfficeIMO.GoogleWorkspace."
 order: 50
 packages:
-  - OfficeIMO.GoogleWorkspace.Drive
+  - OfficeIMO.GoogleWorkspace
   - OfficeIMO.GoogleWorkspace
 limits: "Multipart uploads are limited to 5 MiB; use UploadResumableAsync for larger files."
 search_terms:

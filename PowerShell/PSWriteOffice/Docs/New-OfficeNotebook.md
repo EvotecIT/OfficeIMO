@@ -56,7 +56,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Notebook.NotebookDocument`
+- `OfficeIMO.Jupyter.JupyterDocument`
 
 ## RELATED LINKS
 

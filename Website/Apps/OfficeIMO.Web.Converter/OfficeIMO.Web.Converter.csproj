@@ -18,7 +18,7 @@
 
   <!-- Link unused optional workflows and invoice dependencies out of the browser app. -->
   <ItemGroup>
-    <TrimmableAssembly Include="OfficeIMO.Workflows;OfficeIMO.Invoicing;OfficeIMO.Invoicing.Pdf;OfficeIMO.Invoicing.Validation" />
+    <TrimmableAssembly Include="OfficeIMO.Workflows;OfficeIMO.Invoicing;OfficeIMO.Invoicing.Pdf" />
     <!-- Resource-only: found by name at run time (BrowserFallbackFonts), so nothing references it statically. -->
     <TrimmerRootAssembly Include="OfficeIMO.Web.Fonts.Fallback" />
   </ItemGroup>
@@ -38,7 +38,7 @@
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Excel.Pdf\OfficeIMO.Excel.Pdf.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.PowerPoint.Pdf\OfficeIMO.PowerPoint.Pdf.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Publisher.Pdf\OfficeIMO.Publisher.Pdf.csproj" />
-    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Notebook.Pdf\OfficeIMO.Notebook.Pdf.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Jupyter.Pdf\OfficeIMO.Jupyter.Pdf.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Markdown.Html\OfficeIMO.Markdown.Html.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.MarkdownRenderer\OfficeIMO.MarkdownRenderer.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Word.Markdown\OfficeIMO.Word.Markdown.csproj" />
@@ -108,9 +108,9 @@
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Excel.Pdf.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.PowerPoint.Pdf.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Publisher.Pdf.wasm" />
-    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Notebook.wasm" />
-    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Notebook.Markdown.wasm" />
-    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Notebook.Pdf.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Jupyter.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Jupyter.Markdown.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Jupyter.Pdf.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Markdown.Pdf.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Web.Fonts.Notebook.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Html.Pdf.wasm" />

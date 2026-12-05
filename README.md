@@ -140,7 +140,7 @@ Each format has its own package. Most conversions live in an adapter named `Offi
 | Email and mail stores | [OfficeIMO.Email](Sources/OfficeIMO.Email/README.md) | |
 | EPUB | [OfficeIMO.Epub](Sources/OfficeIMO.Epub/README.md) | `EpubDocument` |
 | RTF | [OfficeIMO.Rtf](Sources/OfficeIMO.Rtf/README.md) | `RtfDocument` |
-| CSV, YAML, TOML | [OfficeIMO.CSV](Sources/OfficeIMO.CSV/README.md), [OfficeIMO.Yaml](Sources/OfficeIMO.Yaml/README.md), [OfficeIMO.Toml](Sources/OfficeIMO.Toml/README.md) | |
+| CSV, YAML, TOML | [OfficeIMO.Csv](Sources/OfficeIMO.Csv/README.md), [OfficeIMO.Yaml](Sources/OfficeIMO.Yaml/README.md), [OfficeIMO.Toml](Sources/OfficeIMO.Toml/README.md) | |
 | Archives (ZIP, 7z, CAB, MSI, TAR, gzip) | [OfficeIMO.Archives](Sources/OfficeIMO.Archives/README.md) | |
 | File and folder conversion, printing | [OfficeIMO](Sources/OfficeIMO/README.md), [OfficeIMO.Workflows](Sources/OfficeIMO.Workflows/README.md) | `OfficeConverter` |
 

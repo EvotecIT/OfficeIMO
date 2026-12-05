@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Typed electronic invoices, CII/UBL authoring, parsing, conversion, and model validation for .NET.</Description>
+    <Description>Typed electronic invoices, CII/UBL authoring, parsing, conversion, model validation, and pinned schema and Schematron validation for .NET.</Description>
     <VersionPrefix>3.6.2</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">$(TargetFrameworks);net472</TargetFrameworks>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
-    <PackageTags>invoice;einvoice;factur-x;zugferd;cii;ubl;en16931</PackageTags>
+    <PackageTags>invoice;einvoice;factur-x;zugferd;cii;ubl;en16931;validation;schematron;xrechnung;peppol</PackageTags>
     <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
     <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -24,8 +24,15 @@
     <Using Include="OfficeIMO.Internal.Invoicing" />
     <None Include="README.md" Pack="true" PackagePath="/" />
     <None Include="../../Assets/OfficeIMO.png" Pack="true" PackagePath="/" />
+    <None Include="ThirdPartyNotices.txt" Pack="true" PackagePath="/" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.Tests" />
-    <InternalsVisibleTo Include="OfficeIMO.Invoicing.Validation" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.KSeF" />
+  </ItemGroup>
+  <!-- Schema and Schematron validation needs .NET 10 (process trees, temporary directories, Saxon runner). -->
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0'">
+    <Compile Remove="Standards/**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <EmbeddedResource Include="Standards/Compiler/*.xsl" LogicalName="OfficeIMO.Invoicing.Validation.Compiler.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

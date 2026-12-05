@@ -221,7 +221,7 @@ Describe 'Notebook command workflows' {
             Invoke-OfficeNotebook -CellIndex 2, 0 -StreamOutput -OutputPath $destination -NoClobber -ErrorAction Stop)
         $report = $items[-1]
         try {
-            $items[0].GetType().Name | Should -Be 'NotebookExecutionEvent'
+            $items[0].GetType().Name | Should -Be 'JupyterExecutionEvent'
             $report.Cells.Count | Should -Be 2
             $saved = Get-Content -LiteralPath $destination -Raw | ConvertFrom-Json
             $saved.cells[0].execution_count | Should -Be 1

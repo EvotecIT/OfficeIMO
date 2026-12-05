@@ -94,7 +94,7 @@ class HtmlWitness(HTMLParser):
 def markers(notebook):
     for kind, source in notebook_sources(notebook):
         if kind == "markdown":
-            yield re.search(r"NotebookCell\d+", source).group()
+            yield re.search(r"JupyterCell\d+", source).group()
         elif kind == "code":
             yield re.search(r"CodeBegin\d+", source).group()
             yield re.search(r"CodeEnd\d+", source).group()

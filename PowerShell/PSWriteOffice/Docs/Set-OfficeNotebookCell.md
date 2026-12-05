@@ -11,7 +11,7 @@ Updates cell text or a saved code-cell execution count without running code.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Set-OfficeNotebookCell -Cell <NotebookCell> [-Source <string>] [-ExecutionCount <Int32>] [-PassThru] [<CommonParameters>]
+Set-OfficeNotebookCell -Cell <JupyterCell> [-Source <string>] [-ExecutionCount <Int32>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -32,7 +32,7 @@ The second cell must be a code cell.
 Cell to edit. Keep its notebook open until the edit is complete.
 
 ```yaml
-Type: NotebookCell
+Type: JupyterCell
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -97,11 +97,11 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Notebook.NotebookCell`
+- `OfficeIMO.Jupyter.JupyterCell`
 
 ## OUTPUTS
 
-- `OfficeIMO.Notebook.NotebookCell`
+- `OfficeIMO.Jupyter.JupyterCell`
 
 ## RELATED LINKS
 

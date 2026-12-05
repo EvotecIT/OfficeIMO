@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             List<Assembly> assemblies = new List<Assembly> { typeof(ExcelDocument).Assembly, Assembly.Load("OfficeIMO.Core"),
                 typeof(ExcelReader.Core.Reader.Excel).Assembly, typeof(Sylvan.Data.Excel.ExcelDataReader).Assembly };
 #if OFFICEIMO_BENCHMARK_CSV
-            assemblies.Add(typeof(OfficeIMO.CSV.CsvDocument).Assembly);
+            assemblies.Add(typeof(OfficeIMO.Csv.CsvDocument).Assembly);
             assemblies.Add(typeof(global::Sylvan.Data.Csv.CsvDataReader).Assembly);
 #endif
 #if OFFICEIMO_BENCHMARK_ARROW
@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
                 string name = assembly.GetName().Name!;
                 string version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
                 string hash = Hash(assembly.Location);
-                if (!string.IsNullOrEmpty(directory) && name is "OfficeIMO.Excel" or "OfficeIMO.Core" or "OfficeIMO.CSV" or "OfficeIMO.Data.Arrow") {
+                if (!string.IsNullOrEmpty(directory) && name is "OfficeIMO.Excel" or "OfficeIMO.Core" or "OfficeIMO.Csv" or "OfficeIMO.Data.Arrow") {
                     if (hash != Hash(Path.Combine(directory, name + ".dll")))
                         throw new InvalidDataException($"The loaded {name} assembly differs from the saved input.");
                 }

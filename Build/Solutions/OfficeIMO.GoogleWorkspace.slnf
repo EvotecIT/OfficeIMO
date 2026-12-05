@@ -6,8 +6,6 @@
       "Sources\\OfficeIMO.Excel.GoogleSheets\\OfficeIMO.Excel.GoogleSheets.csproj",
       "Sources\\OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
       "Sources\\OfficeIMO.GoogleWorkspace.Auth.GoogleApis\\OfficeIMO.GoogleWorkspace.Auth.GoogleApis.csproj",
-      "Sources\\OfficeIMO.GoogleWorkspace.Drive\\OfficeIMO.GoogleWorkspace.Drive.csproj",
-      "Sources\\OfficeIMO.GoogleWorkspace.Sync\\OfficeIMO.GoogleWorkspace.Sync.csproj",
       "Sources\\OfficeIMO.GoogleWorkspace.Tests\\OfficeIMO.GoogleWorkspace.Tests.csproj",
       "Sources\\OfficeIMO.GoogleWorkspace\\OfficeIMO.GoogleWorkspace.csproj",
       "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",

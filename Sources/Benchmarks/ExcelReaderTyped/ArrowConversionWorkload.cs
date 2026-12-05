@@ -4,7 +4,7 @@ using Apache.Arrow.Types;
 using ExcelReader.Arrow;
 using ExcelReader.Core.Reader;
 using ExcelReader.Core.Reader.Schema;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Data.Arrow;
 using ArrowReadOptions = OfficeIMO.Data.Arrow.ArrowReadOptions;
 using System.Data.Common;

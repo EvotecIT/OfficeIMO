@@ -1,7 +1,7 @@
 # OfficeIMO.Data.Arrow
 
 `OfficeIMO.Data.Arrow` converts any forward-only `DbDataReader`—including readers from
-`OfficeIMO.Excel` and `OfficeIMO.CSV`—into bounded Apache Arrow record batches.
+`OfficeIMO.Excel` and `OfficeIMO.Csv`—into bounded Apache Arrow record batches.
 
 ```powershell
 dotnet add package OfficeIMO.Data.Arrow

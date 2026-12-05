@@ -14,7 +14,7 @@ on:
       - 'Sources/OfficeIMO.Email/Store/Reading/**'
       - 'Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj'
       - 'Sources/OfficeIMO.Email.Tests/Store/Pst/PstMutationTransactionTests.cs'
-      - 'Sources/OfficeIMO.GoogleWorkspace.Drive/**'
+      - 'Sources/OfficeIMO.GoogleWorkspace/**'
       - 'Sources/OfficeIMO.Shared.Tests/PathIdentityContracts.cs'
       - 'Sources/OfficeIMO.Shared.Tests/PathIdentityPublicationContracts.cs'
       - 'Sources/OfficeIMO.Shared.Tests/UnixPublicationRaceContracts.cs'

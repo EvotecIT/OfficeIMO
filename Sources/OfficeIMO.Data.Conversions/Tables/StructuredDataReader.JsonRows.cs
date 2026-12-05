@@ -1,5 +1,5 @@
 #if NET8_0_OR_GREATER
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 namespace OfficeIMO.Data.Conversions;
 

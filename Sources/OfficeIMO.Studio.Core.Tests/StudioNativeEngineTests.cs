@@ -895,9 +895,9 @@ public sealed class StudioNativeEngineTests : IDisposable {
             presentation.Save();
         }
         string notebook = Path.Combine(_root, "lab.ipynb");
-        using (var document = OfficeIMO.Notebook.NotebookDocument.Create()) {
+        using (var document = OfficeIMO.Jupyter.JupyterDocument.Create()) {
             document.AddCodeCell("print('results')").AddOutput(
-                OfficeIMO.Notebook.NotebookOutput.CreateStream("stdout", "Quarterly notebook results\n"));
+                OfficeIMO.Jupyter.JupyterOutput.CreateStream("stdout", "Quarterly notebook results\n"));
             document.Save(notebook);
         }
 

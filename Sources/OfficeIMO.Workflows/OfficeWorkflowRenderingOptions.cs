@@ -36,13 +36,13 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
     /// <summary>Existing Markdown renderer settings.</summary>
     public MarkdownPdfExportOptions? Markdown { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Notebook.Pdf.NotebookPdfExportOptions? NotebookPdf { get; set; }
+    public Jupyter.Pdf.JupyterPdfExportOptions? JupyterPdf { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Notebook.Html.NotebookHtmlExportOptions? NotebookHtml { get; set; }
+    public Jupyter.Html.JupyterHtmlExportOptions? JupyterHtml { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Notebook.Word.NotebookWordExportOptions? NotebookWord { get; set; }
+    public Jupyter.Word.JupyterWordExportOptions? JupyterWord { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Notebook.Markdown.NotebookMarkdownExportOptions? NotebookMarkdown { get; set; }
+    public Jupyter.Markdown.JupyterMarkdownExportOptions? JupyterMarkdown { get; set; }
     /// <summary>Existing RTF renderer settings.</summary>
     public RtfPdfExportOptions? Rtf { get; set; }
     /// <summary>Draw page projection and PDF settings for ODG/FODG input.</summary>
@@ -87,10 +87,10 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         copy.PowerPoint = PowerPoint?.Clone();
         copy.Html = Html?.ClonePdf();
         copy.Markdown = Markdown?.Clone();
-        copy.NotebookPdf = NotebookPdf?.Clone();
-        copy.NotebookHtml = NotebookHtml?.Clone();
-        copy.NotebookWord = NotebookWord?.Clone();
-        copy.NotebookMarkdown = NotebookMarkdown?.Clone();
+        copy.JupyterPdf = JupyterPdf?.Clone();
+        copy.JupyterHtml = JupyterHtml?.Clone();
+        copy.JupyterWord = JupyterWord?.Clone();
+        copy.JupyterMarkdown = JupyterMarkdown?.Clone();
         copy.Rtf = Rtf?.Clone();
         copy.Draw = Draw?.Clone();
         copy.Visio = Visio?.Clone();
@@ -120,10 +120,10 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         if (!UsesHtmlPdfSettings(route)) copy.Html = null;
         if (routeId is not "chm-pdf" and not "chm-markdown" and not "chm-epub") copy.Chm = null;
         if (routeId != "markdown-pdf") copy.Markdown = null;
-        if (routeId is not ("notebook-pdf" or "notebook-source-pdf")) copy.NotebookPdf = null;
-        if (routeId != "notebook-html") copy.NotebookHtml = null;
-        if (routeId != "notebook-docx") copy.NotebookWord = null;
-        if (routeId != "notebook-markdown") copy.NotebookMarkdown = null;
+        if (routeId is not ("notebook-pdf" or "notebook-source-pdf")) copy.JupyterPdf = null;
+        if (routeId != "notebook-html") copy.JupyterHtml = null;
+        if (routeId != "notebook-docx") copy.JupyterWord = null;
+        if (routeId != "notebook-markdown") copy.JupyterMarkdown = null;
         if (routeId != "rtf-pdf") copy.Rtf = null;
         if (routeId != "odg-pdf") copy.Draw = null;
         if (routeId != "visio-pdf") copy.Visio = null;
@@ -154,7 +154,7 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         if ((copy.Word != null && route.Id is not "doc-pdf" and not "docx-pdf") ||
             (copy.Excel != null && route.Id != "xlsx-pdf") || (copy.PowerPoint != null && route.Id != "pptx-pdf") ||
             (copy.Html != null && !UsesHtmlPdfSettings(route)) || (copy.Markdown != null && route.Id != "markdown-pdf") ||
-            (copy.NotebookPdf != null && route.Id is not ("notebook-pdf" or "notebook-source-pdf")) ||
+            (copy.JupyterPdf != null && route.Id is not ("notebook-pdf" or "notebook-source-pdf")) ||
             (copy.Rtf != null && route.Id != "rtf-pdf") || (copy.Draw != null && route.Id != "odg-pdf") ||
             (copy.Visio != null && route.Id != "visio-pdf") || (copy.Xps != null && route.Id != "xps-pdf") || (copy.DjVu != null && route.Id != "djvu-pdf") ||
             ((copy.PublisherRead != null || copy.PublisherPdf != null) && route.Id != "publisher-pdf"))
@@ -201,7 +201,7 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         (route.TargetExtension == ".pdf" && OfficeWorkflow.IsImportedEbookRoute(route.Id));
 
     internal PdfCreateOptions? GetOutputPdfOptions() => Word?.PdfOptions ?? Excel?.PdfOptions ?? PowerPoint?.PdfOptions
-        ?? Html?.PdfOptions ?? Markdown?.PdfOptions ?? NotebookPdf?.MarkdownOptions.PdfOptions
+        ?? Html?.PdfOptions ?? Markdown?.PdfOptions ?? JupyterPdf?.MarkdownOptions.PdfOptions
         ?? Rtf?.PdfOptions ?? Draw?.PdfOptions ?? Visio?.PdfOptions ?? PlainText?.PdfOptions ?? Xps?.PdfOptions ?? DjVu?.PdfOptions ?? PublisherPdf;
 
     internal PdfLoadOptions? CreateReadOptions() => (PageRanges == null || string.IsNullOrWhiteSpace(PageRanges)) ? null

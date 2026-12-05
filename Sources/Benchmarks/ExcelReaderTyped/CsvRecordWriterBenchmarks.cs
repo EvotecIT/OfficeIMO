@@ -1,7 +1,7 @@
 using BenchmarkDotNet.Attributes;
 using ExcelReader.Core.Writer;
 using ExcelReader.Core.Writer.Csv;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using Sylvan.Data.Csv;
 using System.Data.Common;
 using System.Globalization;

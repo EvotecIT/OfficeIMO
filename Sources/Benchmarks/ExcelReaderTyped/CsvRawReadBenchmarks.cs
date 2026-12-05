@@ -1,8 +1,8 @@
 using BenchmarkDotNet.Attributes;
 using ExcelReader.Core.Reader;
 using ExcelReader.Core.Reader.Csv;
-using OfficeIMO.CSV;
-using CsvReaderOptions = OfficeIMO.CSV.CsvReaderOptions;
+using OfficeIMO.Csv;
+using CsvReaderOptions = OfficeIMO.Csv.CsvReaderOptions;
 using OfficeIMO.Data;
 using System.Buffers.Text;
 using System.Data.Common;

@@ -52,10 +52,11 @@ foreach ($project in $projects) {
             "-bl:$DiagnosticsDirectory/$name-test-{}.binlog"
         )
         $steps.Add($test)
-        if ($test.exit_code -eq 0 -and $path -eq 'Sources/OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj') {
-            foreach ($adapter in @('Drawing', 'Word', 'Excel', 'PowerPoint', 'Pdf')) {
+        if ($test.exit_code -eq 0 -and $path -eq 'Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj') {
+            foreach ($adapter in @('CodeGlyphX', 'Word', 'Excel', 'PowerPoint', 'Pdf')) {
+                $package = if ($adapter -eq 'CodeGlyphX') { 'OfficeIMO.CodeGlyphX' } else { "OfficeIMO.$adapter.CodeGlyphX" }
                 $steps.Add((Invoke-DotnetStep "$name / pack $adapter" @(
-                    'pack', "Sources/OfficeIMO.$adapter.CodeGlyphX/OfficeIMO.$adapter.CodeGlyphX.csproj",
+                    'pack', "Sources/$package/$package.csproj",
                     '--configuration', $configuration, '--no-restore', '--output', 'artifacts/codeglyphx-packages',
                     "-bl:$DiagnosticsDirectory/$name-pack-$adapter-{}.binlog"
                 )))

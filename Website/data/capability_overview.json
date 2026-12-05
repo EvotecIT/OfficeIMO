@@ -10,13 +10,13 @@
     "Website/data/format_map.json"
   ],
   "summary": {
-    "packageCount": 172,
-    "commandCount": 535,
-    "cliCount": 18,
-    "toolCount": 21,
+    "packageCount": 169,
+    "commandCount": 540,
+    "cliCount": 22,
+    "toolCount": 22,
     "skillCount": 2,
-    "studioFeatures": 55,
-    "routeCount": 349
+    "studioFeatures": 56,
+    "routeCount": 361
   },
   "surfaces": [
     {
@@ -356,7 +356,7 @@
       "cells": {
         "dotnet": {
           "guide": "/compatibility/",
-          "extra": "349 conversion routes",
+          "extra": "361 conversion routes",
           "items": [
             {
               "label": "OfficeIMO.Workflows",
@@ -378,7 +378,7 @@
         },
         "powershell": {
           "guide": "/docs/pswriteoffice/automation-patterns/",
-          "extra": "92 conversion routes",
+          "extra": "102 conversion routes",
           "items": [
             {
               "label": "Convert-OfficeDocument",
@@ -396,7 +396,7 @@
         },
         "agents": {
           "guide": "/cli/",
-          "extra": "79 routes in the CLI",
+          "extra": "93 routes in the CLI",
           "items": [
             {
               "label": "officeimo convert",
@@ -1055,7 +1055,7 @@
               "url": "/docs/security/"
             },
             {
-              "label": "OfficeIMO.Invoicing.Validation",
+              "label": "OfficeIMO.Invoicing",
               "url": "/docs/invoicing/"
             },
             {

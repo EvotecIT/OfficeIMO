@@ -78,7 +78,7 @@ using (imported.Presentation) {
 
 An observed revision is required for an existing presentation. A stale revision fails before mutation. `OverwriteLatest` is an explicit last-writer-wins escape hatch and intentionally omits the Slides write guard.
 
-Set `TemplatePresentationId` to copy a template before authoring. Template copy, target folder placement, shared-drive options, and metadata are handled through `OfficeIMO.GoogleWorkspace.Drive`.
+Set `TemplatePresentationId` to copy a template before authoring. Template copy, target folder placement, shared-drive options, and metadata are handled through the Drive client in `OfficeIMO.GoogleWorkspace`.
 
 ## Import modes
 

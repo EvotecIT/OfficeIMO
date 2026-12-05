@@ -49,7 +49,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472' Or '$(TargetFramework)' == 'netstandard2.0'">
-    <!-- Match the compatibility package version used by OfficeIMO.CSV. -->
+    <!-- Match the compatibility package version used by OfficeIMO.Csv. -->
     <PackageReference Include="System.Memory" Version="4.6.3" />
   </ItemGroup>
 
@@ -114,5 +114,5 @@
     <InternalsVisibleTo Include="OfficeIMO.Studio" />
     <InternalsVisibleTo Include="PSWriteOffice" />
   </ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Notebook.Pdf" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Jupyter.Pdf" /></ItemGroup>
 </Project>

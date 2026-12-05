@@ -1,5 +1,5 @@
 param(
-    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.CSV/bin/Release/net10.0'),
+    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Csv/bin/Release/net10.0'),
     [string] $OutputRoot = (Join-Path $PSScriptRoot '../../Ignore/Benchmarks/CsvSustainedRead'),
     [string] $ModulePath = 'PSPublishModule',
     [int[]] $Rows = @(100000, 1000000),

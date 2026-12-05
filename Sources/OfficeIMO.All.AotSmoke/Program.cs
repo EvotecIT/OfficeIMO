@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Apache.Arrow;
 using OfficeIMO.Adf;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Data;
 using OfficeIMO.Data.Arrow;
 using OfficeIMO.Data.Conversions;

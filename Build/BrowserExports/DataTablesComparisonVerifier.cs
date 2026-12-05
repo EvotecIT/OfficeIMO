@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Xml;
 using System.Xml.Linq;
 using System.Text;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 /// <summary>Every-value streaming validation of the common plain export contract.</summary>
 internal static class DataTablesComparisonVerifier {

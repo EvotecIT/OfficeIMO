@@ -109,13 +109,13 @@ public sealed class DataConversionOptions {
     /// CSV and TSV parsing settings, used as given for both. Null uses the strict profile with a header row for CSV and
     /// the TSV profile (<c>CsvProfile.Tsv</c>) for TSV.
     /// </summary>
-    public OfficeIMO.CSV.CsvReaderOptions? CsvReader { get; set; }
+    public OfficeIMO.Csv.CsvReaderOptions? CsvReader { get; set; }
 
     /// <summary>
     /// CSV and TSV output settings, used as given for both. Null writes comma-separated UTF-8 with a header row and LF line
     /// endings for CSV, and the TSV profile (tab-separated, no quoting, LF) for TSV.
     /// </summary>
-    public OfficeIMO.CSV.CsvSaveOptions? CsvSave { get; set; }
+    public OfficeIMO.Csv.CsvSaveOptions? CsvSave { get; set; }
 
     /// <summary>XML parsing settings. DTD processing stays prohibited whatever this sets.</summary>
     public XmlReaderSettings? XmlReader { get; set; }

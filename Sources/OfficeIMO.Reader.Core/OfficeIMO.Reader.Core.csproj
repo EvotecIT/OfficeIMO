@@ -129,7 +129,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Reader.Publisher" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Image" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Json" />
-    <InternalsVisibleTo Include="OfficeIMO.Reader.Notebook" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Jupyter" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.OpenDocument" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.OneNote" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Pdf" />

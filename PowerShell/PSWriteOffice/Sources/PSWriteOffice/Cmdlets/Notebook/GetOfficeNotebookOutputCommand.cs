@@ -1,5 +1,5 @@
 using System.Management.Automation;
-using OfficeIMO.Notebook;
+using OfficeIMO.Jupyter;
 
 namespace PSWriteOffice.Cmdlets.Notebook;
 
@@ -8,11 +8,11 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// $notebook | Get-OfficeNotebookCell -Index 1 | Get-OfficeNotebookOutput -Index 0
 /// </code></example>
 [Cmdlet(VerbsCommon.Get, "OfficeNotebookOutput")]
-[OutputType(typeof(NotebookOutput))]
+[OutputType(typeof(JupyterOutput))]
 public sealed class GetOfficeNotebookOutputCommand : PSCmdlet {
     /// <summary>Cell containing the saved results.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
-    public NotebookCell Cell { get; set; } = null!;
+    public JupyterCell Cell { get; set; } = null!;
 
     /// <summary>Zero-based saved output position. Omit to enumerate the available outputs.</summary>
     [Parameter, ValidateRange(0, int.MaxValue)]
@@ -24,6 +24,6 @@ public sealed class GetOfficeNotebookOutputCommand : PSCmdlet {
             WriteObject(Cell.Outputs[index]);
             return;
         }
-        foreach (NotebookOutput output in Cell.Outputs) WriteObject(output);
+        foreach (JupyterOutput output in Cell.Outputs) WriteObject(output);
     }
 }

@@ -1,4 +1,4 @@
-namespace OfficeIMO.CSV.Benchmarks;
+namespace OfficeIMO.Csv.Benchmarks;
 
 public readonly record struct CsvReadObservation(
     int Rows,

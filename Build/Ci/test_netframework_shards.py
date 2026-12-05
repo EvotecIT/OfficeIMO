@@ -85,7 +85,7 @@ class FakeDotnet {
                 env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ["PATH"],
                            CALL_LOG=str(root / "calls.jsonl"), FAIL_STEP=failure)
                 rows = [contract("Fail"), contract("After"),
-                        {"name": "Bridge", "project": "Sources/OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"}]
+                        {"name": "Bridge", "project": "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj"}]
                 result = subprocess.run([pwsh, "-NoProfile", "-File", str(runner), "-ProjectsJson", json.dumps(rows),
                                          "-EvidenceDirectory", str(root / "evidence"), "-DiagnosticsDirectory", str(root / "logs")],
                                         cwd=root, env=env, capture_output=True, text=True)
@@ -119,9 +119,9 @@ class EvidenceTests(unittest.TestCase):
         (directory / "environment.json").write_text(json.dumps({"source": "same-revision", "sdk": "10.0.100",
                                                                 "image": "same-image", "arch": "X64"}))
         steps = [{"name": f'{row["name"]} / {name}', "exit_code": 0, "seconds": 10} for name in ("restore", "net472")]
-        if row["project"] == "Sources/OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj":
+        if row["project"] == "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj":
             steps += [{"name": f'{row["name"]} / pack {p}', "exit_code": 0, "seconds": 10}
-                      for p in ("Drawing", "Word", "Excel", "PowerPoint", "Pdf")]
+                      for p in ("CodeGlyphX", "Word", "Excel", "PowerPoint", "Pdf")]
         (directory / "execution.json").write_text(json.dumps([dict(row, steps=steps)]))
         assembly = Path(row["project"]).stem
         (directory / "tests.trx").write_text(f'''<TestRun xmlns="{evidence.NS['t']}">
@@ -136,7 +136,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual([20, 20], [r["command_seconds"] for r in report])
 
     def test_forged_contract_name_cannot_hide_required_pack_records(self):
-        row = {"name": "Drawing-CodeGlyphX", "project": "Sources/OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"}
+        row = {"name": "CodeGlyphX", "project": "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj"}
         self.fixture("baseline", row=row)
         directory = self.fixture("sharded", row=row)
         path = directory / "execution.json"
@@ -157,14 +157,14 @@ class EvidenceTests(unittest.TestCase):
             evidence.compare(self.root, [self.row], rounds=1)
 
     def test_configured_display_name_change_retains_project_pack_requirements(self):
-        row = {"name": "Bridge", "project": "Sources/OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"}
+        row = {"name": "Bridge", "project": "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj"}
         self.fixture("baseline", row=row)
         self.fixture("sharded", row=row)
         report = evidence.compare(self.root, [row], rounds=1)
         self.assertEqual([70, 70], [r["command_seconds"] for r in report])
 
     def test_missing_codeglyphx_pack_record_fails_the_canonical_contract(self):
-        row = {"name": "Drawing-CodeGlyphX", "project": "Sources/OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"}
+        row = {"name": "CodeGlyphX", "project": "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj"}
         self.fixture("baseline", row=row)
         directory = self.fixture("sharded", row=row)
         path = directory / "execution.json"

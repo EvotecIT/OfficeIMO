@@ -119,18 +119,18 @@ $nonNativeValidated = @(
         evidence = 'Static Mermaid Word/PDF/HTML/PowerPoint integration, packed .NET 8 and 10 consumers and .NET Framework 4.7.2 cross-compilation are validated; complete adapter NativeAOT qualification is separate.'
     }
     [ordered]@{
-        name = 'OfficeIMO.Notebook.PowerShell'
+        name = 'OfficeIMO.Jupyter.PowerShell'
         classification = 'managed-cross-platform'
         evidence = 'Explicit execution uses a managed host and an installed PowerShell process. Runtime coverage is provided by managed notebook and packaged PowerShell contracts.'
     }
     foreach ($name in @(
-        'OfficeIMO.Notebook'
-        'OfficeIMO.Notebook.Html'
-        'OfficeIMO.Notebook.Import'
-        'OfficeIMO.Notebook.Markdown'
-        'OfficeIMO.Notebook.Pdf'
-        'OfficeIMO.Notebook.Spreadsheet'
-        'OfficeIMO.Notebook.Word'
+        'OfficeIMO.Jupyter'
+        'OfficeIMO.Jupyter.Html'
+        'OfficeIMO.Jupyter.Import'
+        'OfficeIMO.Jupyter.Markdown'
+        'OfficeIMO.Jupyter.Pdf'
+        'OfficeIMO.Jupyter.Excel'
+        'OfficeIMO.Jupyter.Word'
     )) {
         [ordered]@{
             name = $name

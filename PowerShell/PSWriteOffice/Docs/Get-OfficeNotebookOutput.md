@@ -11,7 +11,7 @@ Returns saved notebook outputs in cell order without running any code.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Get-OfficeNotebookOutput -Cell <NotebookCell> [-Index <Int32>] [<CommonParameters>]
+Get-OfficeNotebookOutput -Cell <JupyterCell> [-Index <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +31,7 @@ $notebook | Get-OfficeNotebookCell -Index 1 | Get-OfficeNotebookOutput -Index 0
 Cell containing the saved results.
 
 ```yaml
-Type: NotebookCell
+Type: JupyterCell
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -64,11 +64,11 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Notebook.NotebookCell`
+- `OfficeIMO.Jupyter.JupyterCell`
 
 ## OUTPUTS
 
-- `OfficeIMO.Notebook.NotebookOutput`
+- `OfficeIMO.Jupyter.JupyterOutput`
 
 ## RELATED LINKS
 

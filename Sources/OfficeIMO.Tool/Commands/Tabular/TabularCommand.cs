@@ -1,5 +1,5 @@
 using System.Data.Common;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Csv;
 
@@ -29,7 +29,7 @@ Usage:
 
 Workbook input formats: XLSX, XLSM, XLTX, XLTM, XLAM, XLSB, and XLS.
 Workbook output formats: XLSX, XLSB, and XLS.
-CSV and TSV conversion uses the OfficeIMO.CSV streaming reader and writer.
+CSV and TSV conversion uses the OfficeIMO.Csv streaming reader and writer.
 --delimiter controls delimited input; --output-delimiter controls delimited output.
 Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uXXXX.
 """;

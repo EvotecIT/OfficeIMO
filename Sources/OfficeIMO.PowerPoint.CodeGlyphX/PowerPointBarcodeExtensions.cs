@@ -1,6 +1,6 @@
 using global::CodeGlyphX;
 using OfficeIMO.Drawing;
-using OfficeIMO.Drawing.CodeGlyphX;
+using OfficeIMO.CodeGlyphX;
 
 namespace OfficeIMO.PowerPoint;
 

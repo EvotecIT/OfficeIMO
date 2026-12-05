@@ -2,20 +2,23 @@
   "schemaVersion": 1,
   "format": "officeimo.documentation-catalog",
   "repository": {
-    "projectCount": 407,
-    "productionComponentCount": 184,
-    "testProjectCount": 75,
+    "projectCount": 404,
+    "productionComponentCount": 181,
+    "testProjectCount": 74,
     "benchmarkProjectCount": 50,
-    "validationProjectCount": 100,
-    "apiReferenceCount": 129,
+    "validationProjectCount": 101,
+    "apiReferenceCount": 126,
     "conceptualPageCount": 213,
-    "conceptualWordCount": 123824
+    "conceptualWordCount": 124202
   },
   "categories": [
     {
       "name": "Extraction and ingestion",
       "componentCount": 36,
       "componentIndexes": [
+        115,
+        116,
+        117,
         118,
         119,
         120,
@@ -48,10 +51,7 @@
         147,
         148,
         149,
-        150,
-        151,
-        152,
-        153
+        150
       ]
     },
     {
@@ -64,21 +64,24 @@
         14,
         15,
         16,
-        17,
-        20,
-        25,
+        18,
+        21,
         26,
         27,
+        28,
         31,
         32,
         33,
         34,
         35,
         44,
-        60,
-        75,
-        76,
-        77,
+        57,
+        80,
+        81,
+        82,
+        87,
+        88,
+        89,
         90,
         91,
         92,
@@ -86,53 +89,47 @@
         94,
         95,
         96,
-        97,
-        98,
-        99,
+        111,
+        113,
         114,
-        116,
-        117,
-        161,
+        158,
+        159,
+        160,
         162,
         163,
-        165,
-        166,
+        175,
+        176,
+        177,
         178,
-        179,
-        180,
-        181,
-        182
+        179
       ]
     },
     {
       "name": "Foundations and integrations",
-      "componentCount": 15,
+      "componentCount": 14,
       "componentIndexes": [
         2,
         6,
-        18,
-        28,
+        19,
         29,
         30,
-        71,
-        72,
-        73,
-        74,
-        86,
-        87,
-        88,
-        115,
-        157
+        76,
+        77,
+        78,
+        79,
+        83,
+        84,
+        85,
+        112,
+        154
       ]
     },
     {
       "name": "Google Workspace",
-      "componentCount": 4,
+      "componentCount": 2,
       "componentIndexes": [
         45,
-        46,
-        47,
-        48
+        46
       ]
     },
     {
@@ -147,38 +144,40 @@
         41,
         42,
         43,
+        104,
+        105,
+        106,
         107,
         108,
         109,
         110,
-        111,
-        112,
-        113,
+        164,
+        165,
+        166,
         167,
         168,
         169,
         170,
         171,
-        172,
-        173,
-        174,
-        175
+        172
       ]
     },
     {
       "name": "PowerShell automation",
       "componentCount": 1,
       "componentIndexes": [
-        183
+        180
       ]
     },
     {
       "name": "Publishing and conversion",
-      "componentCount": 30,
+      "componentCount": 29,
       "componentIndexes": [
         7,
         8,
         9,
+        47,
+        48,
         49,
         50,
         51,
@@ -187,39 +186,36 @@
         54,
         55,
         56,
-        57,
-        58,
-        59,
-        62,
-        63,
-        64,
-        65,
-        66,
         67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        97,
+        98,
+        99,
         100,
         101,
         102,
         103,
-        104,
-        105,
-        106,
-        154,
-        155,
-        156
+        151,
+        152,
+        153
       ]
     },
     {
       "name": "Rendering surfaces",
       "componentCount": 3,
       "componentIndexes": [
-        68,
-        69,
-        70
+        73,
+        74,
+        75
       ]
     },
     {
       "name": "Specialized components",
-      "componentCount": 27,
+      "componentCount": 28,
       "componentIndexes": [
         0,
         3,
@@ -227,27 +223,28 @@
         5,
         11,
         12,
-        19,
-        21,
+        17,
+        20,
         22,
         23,
         24,
+        25,
+        58,
+        59,
+        60,
         61,
-        78,
-        79,
-        80,
-        81,
-        82,
-        83,
-        84,
-        85,
-        89,
-        158,
-        159,
-        160,
-        164,
-        176,
-        177
+        62,
+        63,
+        64,
+        65,
+        66,
+        86,
+        155,
+        156,
+        157,
+        161,
+        173,
+        174
       ]
     }
   ],
@@ -259,14 +256,13 @@
       "description": "Document conversion and resumable batches over the OfficeIMO format libraries.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO/OfficeIMO.csproj",
-      "sourceFileCount": 75,
+      "sourceFileCount": 76,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": null,
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -285,7 +281,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Access",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -304,7 +299,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Adf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -364,14 +358,13 @@
       "description": "Managed inspection, verification and extraction for ZIP, 7z, RAR5, CAB, MSI, ar, cpio, TAR, gzip, Zstandard, xz, lzip, LZ4 and bzip2. Deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 creation, with ZIP AES support and ZIP editing.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Archives/OfficeIMO.Archives.csproj",
-      "sourceFileCount": 183,
+      "sourceFileCount": 194,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/archives/",
       "apiUrl": "/api/archives/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Archives",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -390,7 +383,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.AsciiDoc",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -409,7 +401,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.AsciiDoc.Markdown",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -428,7 +419,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.AsciiDoc.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -447,7 +437,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Bibliography",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -459,14 +448,13 @@
       "description": "Optional typed bridge from ChartForgeX visual artifacts to OfficeIMO Word, Excel, PowerPoint, PDF, drawing, and editable Visio surfaces.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.ChartForgeX/OfficeIMO.ChartForgeX.csproj",
-      "sourceFileCount": 29,
-      "referencingTestProjectCount": 1,
+      "sourceFileCount": 31,
+      "referencingTestProjectCount": 2,
       "docsUrl": "/docs/foundations/",
       "apiUrl": "/api/chart-forge-x/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.ChartForgeX",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -475,17 +463,16 @@
       "name": "OfficeIMO.ChartForgeX.Markdown",
       "packageId": "OfficeIMO.ChartForgeX.Markdown",
       "category": "Specialized components",
-      "description": "Optional static Mermaid rendering for OfficeIMO Markdown document and HTML pipelines.",
+      "description": "Optional static draw.io and Mermaid rendering for OfficeIMO Markdown document and HTML pipelines.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.ChartForgeX.Markdown/OfficeIMO.ChartForgeX.Markdown.csproj",
-      "sourceFileCount": 1,
+      "sourceFileCount": 3,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/foundations/",
       "apiUrl": null,
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.ChartForgeX.Markdown",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -504,7 +491,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Chm",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -523,7 +509,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Chm.Epub",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -542,7 +527,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Chm.Markdown",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -561,7 +545,24 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Chm.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.CodeGlyphX",
+      "packageId": "OfficeIMO.CodeGlyphX",
+      "category": "Specialized components",
+      "description": "Optional CodeGlyphX bridge: QR code and barcode rendering shared by the OfficeIMO Word, Excel, PowerPoint and PDF adapters, and typed conversion of CodeGlyphX symbols to OfficeIMO.Drawing scenes.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.CodeGlyphX/OfficeIMO.CodeGlyphX.csproj",
+      "sourceFileCount": 3,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": "/api/code-glyph-x/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.CodeGlyphX",
+      "targetFrameworks": [
+        "netstandard2.0",
         "net10.0",
         "net472"
       ]
@@ -580,7 +581,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Comic",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -599,7 +599,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Confluence",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -611,33 +610,31 @@
       "description": "Shared zero-dependency document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1517,
+      "sourceFileCount": 1522,
       "referencingTestProjectCount": 13,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Core",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
     },
     {
-      "name": "OfficeIMO.CSV",
-      "packageId": "OfficeIMO.CSV",
+      "name": "OfficeIMO.Csv",
+      "packageId": "OfficeIMO.Csv",
       "category": "Formats and interoperability",
       "description": "A fluent, strongly-typed CSV document model for OfficeIMO.",
       "kind": "package",
-      "projectPath": "Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj",
+      "projectPath": "Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj",
       "sourceFileCount": 148,
       "referencingTestProjectCount": 4,
       "docsUrl": "/docs/csv/",
       "apiUrl": "/api/csv/",
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.CSV",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Csv",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -655,7 +652,6 @@
       "apiUrl": "/api/data-arrow/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Data.Arrow",
       "targetFrameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -673,7 +669,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Data.Conversions",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -692,7 +687,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Data.Conversions.Excel",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -727,7 +721,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.DjVu",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -746,7 +739,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.DjVu.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -765,26 +757,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.DocBook",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Drawing.CodeGlyphX",
-      "packageId": "OfficeIMO.Drawing.CodeGlyphX",
-      "category": "Foundations and integrations",
-      "description": "Optional CodeGlyphX bridge: QR code and barcode rendering shared by the OfficeIMO Word, Excel, PowerPoint and PDF adapters, and typed conversion of CodeGlyphX symbols to OfficeIMO.Drawing scenes.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Drawing.CodeGlyphX/OfficeIMO.Drawing.CodeGlyphX.csproj",
-      "sourceFileCount": 3,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": "/api/drawing-code-glyph-x/",
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Drawing.CodeGlyphX",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -803,7 +775,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Drawing.HarfBuzz",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -821,7 +792,6 @@
       "apiUrl": null,
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Drawing.ImageIO",
       "targetFrameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -832,14 +802,13 @@
       "description": "Managed email and Outlook data engine for EML, MSG/OFT, TNEF, ICS, vCard, Mbox, PST/OST, OLM, EMLX, Maildir, and Offline Address Book artifacts.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Email/OfficeIMO.Email.csproj",
-      "sourceFileCount": 485,
+      "sourceFileCount": 509,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/email/",
       "apiUrl": "/api/email/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Email",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -858,7 +827,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Email.Html",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -877,7 +845,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Email.Image",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -889,14 +856,13 @@
       "description": "Bounded EPUB 2/3 reading, authoring, editing and package preservation for OfficeIMO.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Epub/OfficeIMO.Epub.csproj",
-      "sourceFileCount": 133,
+      "sourceFileCount": 141,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/epub/",
       "apiUrl": "/api/epub/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Epub",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -915,7 +881,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Epub.Image",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -927,14 +892,13 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Excel XLS, XLSX, XLSB, XLSM, and XLTX workbooks without Microsoft Office; legacy XLT templates are supported for classification and import.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj",
-      "sourceFileCount": 1596,
+      "sourceFileCount": 1600,
       "referencingTestProjectCount": 13,
       "docsUrl": "/docs/excel/",
       "apiUrl": "/api/excel/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -953,7 +917,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel.CodeGlyphX",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -962,7 +925,7 @@
       "name": "OfficeIMO.Excel.Csv",
       "packageId": "OfficeIMO.Excel.Csv",
       "category": "Office documents",
-      "description": "Bidirectional CSV and Excel conversion adapter using the native OfficeIMO.CSV and OfficeIMO.Excel engines.",
+      "description": "Bidirectional CSV and Excel conversion adapter using the native OfficeIMO.Csv and OfficeIMO.Excel engines.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Excel.Csv/OfficeIMO.Excel.Csv.csproj",
       "sourceFileCount": 5,
@@ -972,7 +935,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel.Csv",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -991,7 +953,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel.GoogleSheets",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1010,7 +971,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel.Html",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1022,14 +982,13 @@
       "description": "Opt-in Apple Numbers to OfficeIMO Excel conversion adapter with bounded source and loss reports.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Excel.IWork/OfficeIMO.Excel.IWork.csproj",
-      "sourceFileCount": 11,
+      "sourceFileCount": 13,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/iwork/",
       "apiUrl": "/api/excel-iwork/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel.IWork",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1048,7 +1007,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel.OpenDocument",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1060,14 +1018,13 @@
       "description": "PDF converter for OfficeIMO.Excel - Export Excel workbooks to PDF using the first-party OfficeIMO.Pdf engine.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Excel.Pdf/OfficeIMO.Excel.Pdf.csproj",
-      "sourceFileCount": 37,
+      "sourceFileCount": 41,
       "referencingTestProjectCount": 5,
       "docsUrl": "/docs/excel/",
       "apiUrl": "/api/excel-pdf/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1086,7 +1043,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Fb2",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1095,17 +1051,16 @@
       "name": "OfficeIMO.GoogleWorkspace",
       "packageId": "OfficeIMO.GoogleWorkspace",
       "category": "Google Workspace",
-      "description": "Shared Google Workspace abstractions for OfficeIMO extension packages.",
+      "description": "Google Workspace sessions, the typed Google Drive client, and change tracking and plan/apply synchronization for OfficeIMO.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.csproj",
-      "sourceFileCount": 18,
+      "sourceFileCount": 31,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/google-workspace/",
       "apiUrl": "/api/google-workspace/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.GoogleWorkspace",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1124,45 +1079,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.GoogleWorkspace.Auth.GoogleApis",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.GoogleWorkspace.Drive",
-      "packageId": "OfficeIMO.GoogleWorkspace.Drive",
-      "category": "Google Workspace",
-      "description": "Typed Google Drive API client, shared-drive support, conversion, media transfer, collaboration, and change tracking for OfficeIMO.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.GoogleWorkspace.Drive/OfficeIMO.GoogleWorkspace.Drive.csproj",
-      "sourceFileCount": 9,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/google-workspace/",
-      "apiUrl": "/api/google-workspace-drive/",
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.GoogleWorkspace.Drive",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.GoogleWorkspace.Sync",
-      "packageId": "OfficeIMO.GoogleWorkspace.Sync",
-      "category": "Google Workspace",
-      "description": "Google Drive change tracking and explicit plan/apply synchronization workflows for OfficeIMO Google Workspace libraries.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.GoogleWorkspace.Sync/OfficeIMO.GoogleWorkspace.Sync.csproj",
-      "sourceFileCount": 4,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/google-workspace/",
-      "apiUrl": "/api/google-workspace-sync/",
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.GoogleWorkspace.Sync",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1181,7 +1097,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Html",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1200,7 +1115,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Html.AngleSharp",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1219,7 +1133,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Html.Core",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1238,7 +1151,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Html.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1256,7 +1168,6 @@
       "apiUrl": "/api/html-pdf-browser/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Html.Pdf.Browser",
       "targetFrameworks": [
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1274,7 +1185,7 @@
       "apiUrl": null,
       "packageUrl": null,
       "targetFrameworks": [
-        "net8.0"
+        "net10.0"
       ]
     },
     {
@@ -1291,7 +1202,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Html.Rtf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1300,17 +1210,16 @@
       "name": "OfficeIMO.Invoicing",
       "packageId": "OfficeIMO.Invoicing",
       "category": "Publishing and conversion",
-      "description": "Typed electronic invoices, CII/UBL authoring, parsing, conversion, and model validation for .NET.",
+      "description": "Typed electronic invoices, CII/UBL authoring, parsing, conversion, model validation, and pinned schema and Schematron validation for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Invoicing/OfficeIMO.Invoicing.csproj",
-      "sourceFileCount": 57,
+      "sourceFileCount": 66,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/invoicing/",
       "apiUrl": "/api/invoicing/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Invoicing",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1328,7 +1237,6 @@
       "apiUrl": "/api/invoicing-ksef/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Invoicing.KSeF",
       "targetFrameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -1346,26 +1254,8 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Invoicing.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Invoicing.Validation",
-      "packageId": "OfficeIMO.Invoicing.Validation",
-      "category": "Publishing and conversion",
-      "description": "Pinned schema and Schematron validation for OfficeIMO electronic invoices.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Invoicing.Validation/OfficeIMO.Invoicing.Validation.csproj",
-      "sourceFileCount": 9,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/invoicing/",
-      "apiUrl": "/api/invoicing-validation/",
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Invoicing.Validation",
-      "targetFrameworks": [
-        "net8.0",
-        "net10.0"
       ]
     },
     {
@@ -1375,14 +1265,13 @@
       "description": "Bounded Apple iWork package inspection, source projections, template-free native Pages, Numbers and Keynote creation, and preservation-aware native saving.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.IWork/OfficeIMO.IWork.csproj",
-      "sourceFileCount": 212,
+      "sourceFileCount": 222,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/iwork/",
       "apiUrl": "/api/iwork/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.IWork",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1401,7 +1290,150 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.JavaScript.Assets",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter",
+      "packageId": "OfficeIMO.Jupyter",
+      "category": "Specialized components",
+      "description": "Managed Jupyter Notebook document model, reader, and writer.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter/OfficeIMO.Jupyter.csproj",
+      "sourceFileCount": 17,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Excel",
+      "packageId": "OfficeIMO.Jupyter.Excel",
+      "category": "Specialized components",
+      "description": "CSV and Excel export of structured Jupyter notebook output.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Excel/OfficeIMO.Jupyter.Excel.csproj",
+      "sourceFileCount": 2,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Excel",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Html",
+      "packageId": "OfficeIMO.Jupyter.Html",
+      "category": "Specialized components",
+      "description": "Offline HTML export for Jupyter notebooks.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Html/OfficeIMO.Jupyter.Html.csproj",
+      "sourceFileCount": 8,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Html",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Import",
+      "packageId": "OfficeIMO.Jupyter.Import",
+      "category": "Specialized components",
+      "description": "Bounded offline import of notebook scripts, publishing formats, Deepnote and Zeppelin into OfficeIMO.Jupyter.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Import/OfficeIMO.Jupyter.Import.csproj",
+      "sourceFileCount": 26,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Import",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Markdown",
+      "packageId": "OfficeIMO.Jupyter.Markdown",
+      "category": "Specialized components",
+      "description": "Projects Jupyter notebooks into typed OfficeIMO Markdown documents.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Markdown/OfficeIMO.Jupyter.Markdown.csproj",
+      "sourceFileCount": 26,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Markdown",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Pdf",
+      "packageId": "OfficeIMO.Jupyter.Pdf",
+      "category": "Specialized components",
+      "description": "Offline PDF export for Jupyter notebooks.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Pdf/OfficeIMO.Jupyter.Pdf.csproj",
+      "sourceFileCount": 3,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Pdf",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.PowerShell",
+      "packageId": "OfficeIMO.Jupyter.PowerShell",
+      "category": "Specialized components",
+      "description": "Run PowerShell cells in an explicitly started Jupyter notebook session.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.PowerShell/OfficeIMO.Jupyter.PowerShell.csproj",
+      "sourceFileCount": 8,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.PowerShell",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Word",
+      "packageId": "OfficeIMO.Jupyter.Word",
+      "category": "Specialized components",
+      "description": "Editable Word reports from saved Jupyter notebooks.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Word/OfficeIMO.Jupyter.Word.csproj",
+      "sourceFileCount": 2,
+      "referencingTestProjectCount": 0,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Word",
+      "targetFrameworks": [
+        "netstandard2.0",
         "net10.0",
         "net472"
       ]
@@ -1420,7 +1452,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Latex",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1439,7 +1470,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Latex.Markdown",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1458,7 +1488,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Latex.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1470,14 +1499,13 @@
       "description": "Markdown builder, typed reader/AST, and HTML renderer for .NET with GitHub-like output and an optional portable reader profile.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Markdown/OfficeIMO.Markdown.csproj",
-      "sourceFileCount": 399,
+      "sourceFileCount": 400,
       "referencingTestProjectCount": 7,
       "docsUrl": "/docs/markdown/",
       "apiUrl": "/api/markdown/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Markdown",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1496,7 +1524,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Markdown.Html",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1515,7 +1542,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Markdown.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1534,7 +1560,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.MarkdownRenderer",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1553,7 +1578,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.MarkdownRenderer.IntelligenceX",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1571,10 +1595,8 @@
       "apiUrl": "/api/markdown-renderer-wpf/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.MarkdownRenderer.Wpf",
       "targetFrameworks": [
-        "net8.0",
         "net10.0",
         "net472",
-        "net8.0-windows",
         "net10.0-windows"
       ]
     },
@@ -1592,7 +1614,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Markup",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1611,7 +1632,6 @@
       "packageUrl": null,
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1630,7 +1650,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Markup.PowerPoint",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1649,7 +1668,6 @@
       "packageUrl": null,
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1668,7 +1686,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Mhtml",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1687,7 +1704,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Mhtml.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1696,169 +1712,16 @@
       "name": "OfficeIMO.Mobi",
       "packageId": "OfficeIMO.Mobi",
       "category": "Formats and interoperability",
-      "description": "Read unencrypted PalmDOC, Mobipocket and Kindle Format 8 ebooks with bounded EPUB conversion.",
+      "description": "Read unencrypted PalmDOC, Mobipocket and Kindle Format 8 ebooks and write standalone AZW3 from EPUB.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Mobi/OfficeIMO.Mobi.csproj",
-      "sourceFileCount": 10,
+      "sourceFileCount": 25,
       "referencingTestProjectCount": 1,
       "docsUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Mobi/README.md",
       "apiUrl": null,
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Mobi",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook",
-      "packageId": "OfficeIMO.Notebook",
-      "category": "Specialized components",
-      "description": "Managed Jupyter Notebook document model, reader, and writer.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook/OfficeIMO.Notebook.csproj",
-      "sourceFileCount": 17,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.Html",
-      "packageId": "OfficeIMO.Notebook.Html",
-      "category": "Specialized components",
-      "description": "Offline HTML export for Jupyter notebooks.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.Html/OfficeIMO.Notebook.Html.csproj",
-      "sourceFileCount": 8,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.Html",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.Import",
-      "packageId": "OfficeIMO.Notebook.Import",
-      "category": "Specialized components",
-      "description": "Bounded offline import of notebook scripts, publishing formats, Deepnote and Zeppelin into OfficeIMO.Notebook.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.Import/OfficeIMO.Notebook.Import.csproj",
-      "sourceFileCount": 26,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.Import",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.Markdown",
-      "packageId": "OfficeIMO.Notebook.Markdown",
-      "category": "Specialized components",
-      "description": "Projects Jupyter notebooks into typed OfficeIMO Markdown documents.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.Markdown/OfficeIMO.Notebook.Markdown.csproj",
-      "sourceFileCount": 26,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.Markdown",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.Pdf",
-      "packageId": "OfficeIMO.Notebook.Pdf",
-      "category": "Specialized components",
-      "description": "Offline PDF export for Jupyter notebooks.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.Pdf/OfficeIMO.Notebook.Pdf.csproj",
-      "sourceFileCount": 3,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.Pdf",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.PowerShell",
-      "packageId": "OfficeIMO.Notebook.PowerShell",
-      "category": "Specialized components",
-      "description": "Run PowerShell cells in an explicitly started Jupyter notebook session.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.PowerShell/OfficeIMO.Notebook.PowerShell.csproj",
-      "sourceFileCount": 8,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Notebook.PowerShell/README.md",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.PowerShell",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.Spreadsheet",
-      "packageId": "OfficeIMO.Notebook.Spreadsheet",
-      "category": "Specialized components",
-      "description": "CSV and Excel export of structured Jupyter notebook output.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.Spreadsheet/OfficeIMO.Notebook.Spreadsheet.csproj",
-      "sourceFileCount": 2,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.Spreadsheet",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.Word",
-      "packageId": "OfficeIMO.Notebook.Word",
-      "category": "Specialized components",
-      "description": "Editable Word reports from saved Jupyter notebooks.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.Word/OfficeIMO.Notebook.Word.csproj",
-      "sourceFileCount": 2,
-      "referencingTestProjectCount": 0,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.Word",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1877,7 +1740,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Ocr",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1896,7 +1758,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Ocr.Process",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1915,7 +1776,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Ocr.Tesseract",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1943,14 +1803,13 @@
       "description": "Managed, cross-platform Microsoft OneNote file-format engine for .one, .onetoc2, and .onepkg artifacts.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.OneNote/OfficeIMO.OneNote.csproj",
-      "sourceFileCount": 96,
+      "sourceFileCount": 103,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/onenote/",
       "apiUrl": "/api/onenote/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.OneNote",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1969,7 +1828,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.OneNote.Html",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -1981,14 +1839,13 @@
       "description": "Semantic offline OneNote to Markdown conversion for OfficeIMO.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.OneNote.Markdown/OfficeIMO.OneNote.Markdown.csproj",
-      "sourceFileCount": 7,
+      "sourceFileCount": 9,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/onenote/",
       "apiUrl": "/api/one-note-markdown/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.OneNote.Markdown",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2007,7 +1864,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.OneNote.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2026,7 +1882,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.OpenDocument",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2045,7 +1900,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.OpenDocument.Odg.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2064,7 +1918,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.OpenDocument.Odp.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2083,7 +1936,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.OpenDocument.Ods.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2102,7 +1954,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.OpenDocument.Odt.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2121,7 +1972,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Opml",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2133,14 +1983,13 @@
       "description": "First-party PDF builder, reader, editor, renderer, and signature workflow for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
-      "sourceFileCount": 1831,
+      "sourceFileCount": 1834,
       "referencingTestProjectCount": 15,
       "docsUrl": "/docs/pdf/",
       "apiUrl": "/api/pdf/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2159,7 +2008,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Pdf.CodeGlyphX",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2178,7 +2026,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Pdf.Excel",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2197,7 +2044,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Pdf.Ocr",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2216,7 +2062,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Pdf.PowerPoint",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2235,7 +2080,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Pdf.Testing",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2254,7 +2098,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Pdf.Word",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2266,14 +2109,13 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft PowerPoint PPT, PPTX, PPTM, POT, PPS, and related presentations without Microsoft Office.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj",
-      "sourceFileCount": 667,
+      "sourceFileCount": 671,
       "referencingTestProjectCount": 9,
       "docsUrl": "/docs/powerpoint/",
       "apiUrl": "/api/powerpoint/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.PowerPoint",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2292,7 +2134,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.PowerPoint.CodeGlyphX",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2311,7 +2152,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.PowerPoint.GoogleSlides",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2330,7 +2170,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.PowerPoint.Html",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2349,7 +2188,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.PowerPoint.IWork",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2368,7 +2206,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.PowerPoint.OpenDocument",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2387,7 +2224,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.PowerPoint.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2406,7 +2242,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Project",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2425,7 +2260,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Provenance.C2pa",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2444,7 +2278,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Publisher",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2463,7 +2296,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Publisher.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2482,7 +2314,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.All",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2501,7 +2332,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Archives",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2520,7 +2350,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.AsciiDoc",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2539,7 +2368,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Chm",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2551,14 +2379,13 @@
       "description": "Dependency-light contracts, routing, processing, and normalized document models for modular OfficeIMO readers.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj",
-      "sourceFileCount": 157,
+      "sourceFileCount": 161,
       "referencingTestProjectCount": 5,
       "docsUrl": "/docs/reader/",
       "apiUrl": "/api/reader/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Core",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2577,7 +2404,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Csv",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2596,7 +2422,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Dbf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2615,7 +2440,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.DjVu",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2634,7 +2458,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.DocBook",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2652,7 +2475,6 @@
       "apiUrl": null,
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.DocumentExtraction",
       "targetFrameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -2670,7 +2492,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Email",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2689,7 +2510,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Epub",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2708,7 +2528,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Excel",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2727,7 +2546,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Html",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2746,7 +2564,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Image",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2765,7 +2582,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.IWork",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2784,7 +2600,24 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Json",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Reader.Jupyter",
+      "packageId": "OfficeIMO.Reader.Jupyter",
+      "category": "Extraction and ingestion",
+      "description": "Bounded Jupyter Notebook adapter for OfficeIMO.Reader.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Reader.Jupyter/OfficeIMO.Reader.Jupyter.csproj",
+      "sourceFileCount": 3,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/reader/",
+      "apiUrl": "/api/reader-jupyter/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Jupyter",
+      "targetFrameworks": [
+        "netstandard2.0",
         "net10.0",
         "net472"
       ]
@@ -2803,7 +2636,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Latex",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2822,26 +2654,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Markdown",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Reader.Notebook",
-      "packageId": "OfficeIMO.Reader.Notebook",
-      "category": "Extraction and ingestion",
-      "description": "Bounded Jupyter Notebook adapter for OfficeIMO.Reader.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Reader.Notebook/OfficeIMO.Reader.Notebook.csproj",
-      "sourceFileCount": 3,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/reader/",
-      "apiUrl": "/api/reader-notebook/",
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Notebook",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2860,7 +2672,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Ocr",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2879,7 +2690,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.OneNote",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2898,7 +2708,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.OpenDocument",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2917,7 +2726,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Opml",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2929,14 +2737,13 @@
       "description": "PDF reader and normalized PDF projection bridge for OfficeIMO.Reader.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Reader.Pdf/OfficeIMO.Reader.Pdf.csproj",
-      "sourceFileCount": 22,
+      "sourceFileCount": 23,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/reader/",
       "apiUrl": "/api/reader-pdf/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2955,7 +2762,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.PowerPoint",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2974,7 +2780,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Publisher",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -2993,7 +2798,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Rtf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3012,7 +2816,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Subtitles",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3031,7 +2834,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Toml",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3050,7 +2852,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Visio",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3069,7 +2870,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Web",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3081,14 +2881,13 @@
       "description": "Word document adapter for OfficeIMO.Reader.Core.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Reader.Word/OfficeIMO.Reader.Word.csproj",
-      "sourceFileCount": 10,
+      "sourceFileCount": 11,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/reader/",
       "apiUrl": "/api/reader-word/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Word",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3107,7 +2906,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Xml",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3126,7 +2924,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Xps",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3145,7 +2942,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Yaml",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3164,7 +2960,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Rtf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3183,7 +2978,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Rtf.Markdown",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3202,7 +2996,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Rtf.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3221,7 +3014,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Security",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3249,7 +3041,7 @@
       "description": "UI-independent document sessions, editing, storage and recovery for OfficeIMO Studio hosts.",
       "kind": "library",
       "projectPath": "Sources/OfficeIMO.Studio.Core/OfficeIMO.Studio.Core.csproj",
-      "sourceFileCount": 73,
+      "sourceFileCount": 74,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": null,
@@ -3288,7 +3080,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Toml",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3307,7 +3098,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Toml.Configuration",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3335,7 +3125,7 @@
       "description": "Unified command-line interface for OfficeIMO document conversion, extraction, markup, provenance, output, intake, and capability discovery.",
       "kind": "tool",
       "projectPath": "Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj",
-      "sourceFileCount": 94,
+      "sourceFileCount": 105,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/cli/",
       "apiUrl": null,
@@ -3358,7 +3148,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Visio",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3377,7 +3166,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Visio.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3389,14 +3177,13 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Word DOC, DOCX, DOCM, DOT, DOTX, and DOTM documents without Microsoft Office.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Word/OfficeIMO.Word.csproj",
-      "sourceFileCount": 789,
-      "referencingTestProjectCount": 14,
+      "sourceFileCount": 791,
+      "referencingTestProjectCount": 15,
       "docsUrl": "/docs/word/",
       "apiUrl": "/api/word/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Word",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3415,7 +3202,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Word.CodeGlyphX",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3434,7 +3220,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Word.GoogleDocs",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3446,14 +3231,13 @@
       "description": "HTML converter for OfficeIMO.Word - Convert Word documents to/from HTML using AngleSharp",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj",
-      "sourceFileCount": 93,
+      "sourceFileCount": 91,
       "referencingTestProjectCount": 5,
       "docsUrl": "/docs/word/",
       "apiUrl": "/api/word-html/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Word.Html",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3465,14 +3249,13 @@
       "description": "Opt-in Apple Pages to OfficeIMO Word conversion adapter with bounded source and loss reports.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Word.IWork/OfficeIMO.Word.IWork.csproj",
-      "sourceFileCount": 11,
+      "sourceFileCount": 13,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/iwork/",
       "apiUrl": "/api/word-iwork/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Word.IWork",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3491,7 +3274,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Word.Markdown",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3510,7 +3292,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Word.OpenDocument",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3522,14 +3303,13 @@
       "description": "PDF converter for OfficeIMO.Word - Export Word documents to PDF using the first-party OfficeIMO.Pdf engine.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
-      "sourceFileCount": 135,
+      "sourceFileCount": 138,
       "referencingTestProjectCount": 9,
       "docsUrl": "/docs/word/",
       "apiUrl": "/api/word-pdf/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Word.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3548,7 +3328,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Word.Rtf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3560,14 +3339,13 @@
       "description": "Typed local document workflows that compose first-party OfficeIMO conversion, PDF, and provenance capabilities.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj",
-      "sourceFileCount": 256,
+      "sourceFileCount": 273,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/workflows/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Workflows",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3579,14 +3357,13 @@
       "description": "Opt-in Pages, Numbers, and Keynote conversion routes for OfficeIMO Workflows.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Workflows.IWork/OfficeIMO.Workflows.IWork.csproj",
-      "sourceFileCount": 5,
+      "sourceFileCount": 6,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": null,
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Workflows.IWork",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3605,7 +3382,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Xps",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3624,7 +3400,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Xps.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3643,7 +3418,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Yaml",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3662,7 +3436,6 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Yaml.Configuration",
       "targetFrameworks": [
         "netstandard2.0",
-        "net8.0",
         "net10.0",
         "net472"
       ]
@@ -3690,13 +3463,13 @@
       "description": "PSWriteOffice is a focused component in the OfficeIMO managed document platform.",
       "kind": "library",
       "projectPath": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj",
-      "sourceFileCount": 823,
+      "sourceFileCount": 827,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/pswriteoffice/",
       "apiUrl": null,
       "packageUrl": null,
       "targetFrameworks": [
-        "net8.0",
+        "net10.0",
         "net472"
       ]
     }

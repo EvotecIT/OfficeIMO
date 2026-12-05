@@ -16,7 +16,7 @@ using OfficeIMO.Reader.Image;
 using OfficeIMO.Reader.Json;
 using OfficeIMO.Reader.Latex;
 using OfficeIMO.Reader.Markdown;
-using OfficeIMO.Reader.Notebook;
+using OfficeIMO.Reader.Jupyter;
 using OfficeIMO.Reader.OneNote;
 using OfficeIMO.Reader.Opml;
 using OfficeIMO.Reader.OpenDocument;
@@ -98,7 +98,7 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
                 ReaderInputKind.Mobi, MobiReader.MaximumInputBytes, MobiReader.Import, MobiReader.Probe))
             .AddFallbackHandler(EpubReaderAdapter.CreateImportHandler("palmdoc", new[] { ".pdb" },
                 ReaderInputKind.Mobi, MobiReader.MaximumInputBytes, MobiReader.Import, MobiReader.Probe))
-            .AddNotebookHandler(configured.Notebook)
+            .AddJupyterHandler(configured.Jupyter)
             .AddOneNoteHandler(oneNoteOptions)
             .AddOpmlHandler(configured.Opml)
             .AddOpenDocumentHandler(configured.OpenDocument)

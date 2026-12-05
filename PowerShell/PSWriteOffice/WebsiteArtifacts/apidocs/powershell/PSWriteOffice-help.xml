@@ -20322,9 +20322,9 @@
           <maml:description>
             <maml:para>Live notebook to extend.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookDocument</maml:name>
+            <maml:name>JupyterDocument</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -20334,14 +20334,14 @@
           <maml:description>
             <maml:para>Kind of cell to append. The cmdlet accepts only Markdown, Code, and Raw. Unknown identifies unsupported kinds read from a notebook.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookCellKind</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterCellKind</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Markdown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Code</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Raw</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>NotebookCellKind</maml:name>
+            <maml:name>JupyterCellKind</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -20390,9 +20390,9 @@
         <maml:description>
           <maml:para>Live notebook to extend.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookDocument</maml:name>
+          <maml:name>JupyterDocument</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -20402,14 +20402,14 @@
         <maml:description>
           <maml:para>Kind of cell to append. The cmdlet accepts only Markdown, Code, and Raw. Unknown identifies unsupported kinds read from a notebook.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookCellKind</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterCellKind</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Markdown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Code</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Raw</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>NotebookCellKind</maml:name>
+          <maml:name>JupyterCellKind</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -20454,14 +20454,14 @@
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookCell</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterCell</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -20501,9 +20501,9 @@
           <maml:description>
             <maml:para>Code cell to extend.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookCell</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterCell</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookCell</maml:name>
+            <maml:name>JupyterCell</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -20556,9 +20556,9 @@
           <maml:description>
             <maml:para>Code cell to extend.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookCell</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterCell</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookCell</maml:name>
+            <maml:name>JupyterCell</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -20568,9 +20568,9 @@
           <maml:description>
             <maml:para>Existing saved output to copy to the cell.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookOutput</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterOutput</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookOutput</maml:name>
+            <maml:name>JupyterOutput</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -20595,9 +20595,9 @@
         <maml:description>
           <maml:para>Code cell to extend.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookCell</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterCell</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookCell</maml:name>
+          <maml:name>JupyterCell</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -20607,9 +20607,9 @@
         <maml:description>
           <maml:para>Existing saved output to copy to the cell.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookOutput</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterOutput</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookOutput</maml:name>
+          <maml:name>JupyterOutput</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -20658,14 +20658,14 @@
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookCell</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterCell</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookCell</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterCell</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -63786,9 +63786,9 @@ cells. This keeps existing-document editing simple without forcing callers back 
           <maml:description>
             <maml:para>Code cell containing the saved outputs.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookCell</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterCell</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookCell</maml:name>
+            <maml:name>JupyterCell</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -63847,9 +63847,9 @@ cells. This keeps existing-document editing simple without forcing callers back 
         <maml:description>
           <maml:para>Code cell containing the saved outputs.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookCell</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterCell</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookCell</maml:name>
+          <maml:name>JupyterCell</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -63882,14 +63882,14 @@ cells. This keeps existing-document editing simple without forcing callers back 
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookCell</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterCell</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookCell</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterCell</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -64219,9 +64219,9 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <maml:description>
             <maml:para>Live notebook to close.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookDocument</maml:name>
+            <maml:name>JupyterDocument</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -64234,9 +64234,9 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <maml:description>
           <maml:para>Live notebook to close.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookDocument</maml:name>
+          <maml:name>JupyterDocument</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -64245,7 +64245,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
@@ -71510,7 +71510,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
       </command:returnValue>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.CSV.CsvDocument</maml:name>
+          <maml:name>OfficeIMO.Csv.CsvDocument</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -72594,7 +72594,7 @@ nesting accepted (the engine default is 256).</maml:para>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.CSV.CsvDocument</maml:name>
+          <maml:name>OfficeIMO.Csv.CsvDocument</maml:name>
         </dev:type>
       </command:inputType>
       <command:inputType>
@@ -79587,7 +79587,7 @@ list the regular files explicitly.</maml:para>
       </command:inputType>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.CSV.CsvDocument</maml:name>
+          <maml:name>OfficeIMO.Csv.CsvDocument</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
@@ -87585,9 +87585,9 @@ list the regular files explicitly.</maml:para>
           <maml:description>
             <maml:para>Live notebook to export to a document or a PowerShell script.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookDocument</maml:name>
+            <maml:name>JupyterDocument</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -87754,9 +87754,9 @@ list the regular files explicitly.</maml:para>
           <maml:description>
             <maml:para>Selected saved output containing an inline structured data resource.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookOutput</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterOutput</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookOutput</maml:name>
+            <maml:name>JupyterOutput</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -87815,9 +87815,9 @@ list the regular files explicitly.</maml:para>
         <maml:description>
           <maml:para>Live notebook to export to a document or a PowerShell script.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookDocument</maml:name>
+          <maml:name>JupyterDocument</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -87911,9 +87911,9 @@ list the regular files explicitly.</maml:para>
         <maml:description>
           <maml:para>Selected saved output containing an inline structured data resource.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookOutput</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterOutput</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookOutput</maml:name>
+          <maml:name>JupyterOutput</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -87958,12 +87958,12 @@ list the regular files explicitly.</maml:para>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
       </command:inputType>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookOutput</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterOutput</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
@@ -102083,9 +102083,9 @@ PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF files.
           <maml:description>
             <maml:para>Live notebook containing the cells.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookDocument</maml:name>
+            <maml:name>JupyterDocument</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -102107,7 +102107,7 @@ PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF files.
           <maml:description>
             <maml:para>Optional cell-kind filter.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">NotebookCellKind</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">JupyterCellKind</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Markdown</command:parameterValue>
@@ -102115,7 +102115,7 @@ PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF files.
             <command:parameterValue required="false" variableLength="false">Raw</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>NotebookCellKind</maml:name>
+            <maml:name>JupyterCellKind</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -102128,9 +102128,9 @@ PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF files.
         <maml:description>
           <maml:para>Live notebook containing the cells.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookDocument</maml:name>
+          <maml:name>JupyterDocument</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -102152,7 +102152,7 @@ PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF files.
         <maml:description>
           <maml:para>Optional cell-kind filter.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">NotebookCellKind</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">JupyterCellKind</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Markdown</command:parameterValue>
@@ -102160,7 +102160,7 @@ PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF files.
           <command:parameterValue required="false" variableLength="false">Raw</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>NotebookCellKind</maml:name>
+          <maml:name>JupyterCellKind</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -102169,14 +102169,14 @@ PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF files.
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookCell</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterCell</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -102216,9 +102216,9 @@ PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF files.
           <maml:description>
             <maml:para>Cell containing the saved results.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookCell</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterCell</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookCell</maml:name>
+            <maml:name>JupyterCell</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -102243,9 +102243,9 @@ PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF files.
         <maml:description>
           <maml:para>Cell containing the saved results.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookCell</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterCell</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookCell</maml:name>
+          <maml:name>JupyterCell</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -102266,14 +102266,14 @@ PowerPoint, Visio, OpenDocument, EPUB, PDF, JPEG, PNG, WebP, GIF and TIFF files.
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookCell</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterCell</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookOutput</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterOutput</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -120003,7 +120003,7 @@ whole file into memory default to 256 MiB.</maml:para>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.CSV.CsvDocument</maml:name>
+          <maml:name>OfficeIMO.Csv.CsvDocument</maml:name>
         </dev:type>
       </command:inputType>
       <command:inputType>
@@ -126036,13 +126036,13 @@ A timeout ends the notebook session. A cell blocked in a call that PowerShell ca
 Process starts a separate PowerShell. A timeout or Ctrl+C requests its termination, with best-effort cleanup of child processes.&#xD;
 Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PowerShellJupyterIsolation</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Process</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Runspace</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>PowerShellNotebookIsolation</maml:name>
+            <maml:name>PowerShellJupyterIsolation</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -126212,13 +126212,13 @@ A timeout ends the notebook session. A cell blocked in a call that PowerShell ca
 Process starts a separate PowerShell. A timeout or Ctrl+C requests its termination, with best-effort cleanup of child processes.&#xD;
 Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PowerShellJupyterIsolation</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Process</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Runspace</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>PowerShellNotebookIsolation</maml:name>
+            <maml:name>PowerShellJupyterIsolation</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -126373,9 +126373,9 @@ Choose Process for cells that change process-wide state or can block in calls Po
           <maml:description>
             <maml:para>Live notebook to update with the execution results.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookDocument</maml:name>
+            <maml:name>JupyterDocument</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -126400,13 +126400,13 @@ A timeout ends the notebook session. A cell blocked in a call that PowerShell ca
 Process starts a separate PowerShell. A timeout or Ctrl+C requests its termination, with best-effort cleanup of child processes.&#xD;
 Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PowerShellJupyterIsolation</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Process</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Runspace</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>PowerShellNotebookIsolation</maml:name>
+            <maml:name>PowerShellJupyterIsolation</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -126549,9 +126549,9 @@ Choose Process for cells that change process-wide state or can block in calls Po
         <maml:description>
           <maml:para>Live notebook to update with the execution results.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookDocument</maml:name>
+          <maml:name>JupyterDocument</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -126576,13 +126576,13 @@ A timeout ends the notebook session. A cell blocked in a call that PowerShell ca
 Process starts a separate PowerShell. A timeout or Ctrl+C requests its termination, with best-effort cleanup of child processes.&#xD;
 Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">PowerShellNotebookIsolation</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">PowerShellJupyterIsolation</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Process</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Runspace</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>PowerShellNotebookIsolation</maml:name>
+          <maml:name>PowerShellJupyterIsolation</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -126703,7 +126703,7 @@ Choose Process for cells that change process-wide state or can block in calls Po
       </command:inputType>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
         <maml:description>
           <maml:para>An open notebook binds to Document.</maml:para>
@@ -126713,12 +126713,12 @@ Choose Process for cells that change process-wide state or can block in calls Po
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.PowerShell.NotebookExecutionReport</maml:name>
+          <maml:name>OfficeIMO.Jupyter.PowerShell.JupyterExecutionReport</maml:name>
         </dev:type>
       </command:returnValue>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.PowerShell.NotebookExecutionEvent</maml:name>
+          <maml:name>OfficeIMO.Jupyter.PowerShell.JupyterExecutionEvent</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -128617,9 +128617,9 @@ and require an explicit save. The result reports the actual copied rows and colu
           <maml:description>
             <maml:para>Live notebook containing the cell.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookDocument</maml:name>
+            <maml:name>JupyterDocument</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -128668,9 +128668,9 @@ and require an explicit save. The result reports the actual copied rows and colu
         <maml:description>
           <maml:para>Live notebook containing the cell.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookDocument</maml:name>
+          <maml:name>JupyterDocument</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -128703,14 +128703,14 @@ and require an explicit save. The result reports the actual copied rows and colu
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -143925,7 +143925,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -166796,7 +166796,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <maml:description>
             <maml:para>Explicit import profile for ambiguous source extensions. Omission uses native .ipynb or an unambiguous import extension.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">NotebookImportFormat</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">JupyterImportFormat</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">PolyglotDib</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">JupytextPercent</command:parameterValue>
@@ -166809,7 +166809,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
             <command:parameterValue required="false" variableLength="false">PowerShellScript</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>NotebookImportFormat</maml:name>
+            <maml:name>JupyterImportFormat</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -166819,9 +166819,9 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <maml:description>
             <maml:para>Resource limits for the input and companion files. Accepts a hashtable. RequireValidStructure checks native and companion notebook structure for nbformat 4 only.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">NotebookLoadOptions</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">JupyterLoadOptions</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookLoadOptions</maml:name>
+            <maml:name>JupyterLoadOptions</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -166894,7 +166894,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <maml:description>
             <maml:para>Explicit import profile for ambiguous source extensions. Omission uses native .ipynb or an unambiguous import extension.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">NotebookImportFormat</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">JupyterImportFormat</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">PolyglotDib</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">JupytextPercent</command:parameterValue>
@@ -166907,7 +166907,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
             <command:parameterValue required="false" variableLength="false">PowerShellScript</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>NotebookImportFormat</maml:name>
+            <maml:name>JupyterImportFormat</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -166929,9 +166929,9 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <maml:description>
             <maml:para>Resource limits for the input and companion files. Accepts a hashtable. RequireValidStructure checks native and companion notebook structure for nbformat 4 only.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">NotebookLoadOptions</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">JupyterLoadOptions</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookLoadOptions</maml:name>
+            <maml:name>JupyterLoadOptions</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -166992,7 +166992,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <maml:description>
           <maml:para>Explicit import profile for ambiguous source extensions. Omission uses native .ipynb or an unambiguous import extension.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">NotebookImportFormat</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">JupyterImportFormat</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">PolyglotDib</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">JupytextPercent</command:parameterValue>
@@ -167005,7 +167005,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <command:parameterValue required="false" variableLength="false">PowerShellScript</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>NotebookImportFormat</maml:name>
+          <maml:name>JupyterImportFormat</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -167027,9 +167027,9 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <maml:description>
           <maml:para>Resource limits for the input and companion files. Accepts a hashtable. RequireValidStructure checks native and companion notebook structure for nbformat 4 only.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">NotebookLoadOptions</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">JupyterLoadOptions</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookLoadOptions</maml:name>
+          <maml:name>JupyterLoadOptions</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -167080,7 +167080,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -177391,9 +177391,9 @@ are always refused.</maml:para>
           <maml:description>
             <maml:para>Live notebook containing the cell.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookDocument</maml:name>
+            <maml:name>JupyterDocument</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -177452,9 +177452,9 @@ are always refused.</maml:para>
         <maml:description>
           <maml:para>Live notebook containing the cell.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookDocument</maml:name>
+          <maml:name>JupyterDocument</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -177487,14 +177487,14 @@ are always refused.</maml:para>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -185479,9 +185479,9 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
           <maml:description>
             <maml:para>Live notebook to save.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookDocument</maml:name>
+            <maml:name>JupyterDocument</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -185576,9 +185576,9 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
         <maml:description>
           <maml:para>Live notebook to save.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookDocument</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterDocument</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookDocument</maml:name>
+          <maml:name>JupyterDocument</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -185635,7 +185635,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookDocument</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterDocument</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
@@ -201014,9 +201014,9 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
           <maml:description>
             <maml:para>Cell to edit. Keep its notebook open until the edit is complete.</maml:para>
           </maml:description>
-          <command:parameterValue required="true" variableLength="false">NotebookCell</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">JupyterCell</command:parameterValue>
           <dev:type>
-            <maml:name>NotebookCell</maml:name>
+            <maml:name>JupyterCell</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -201065,9 +201065,9 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
         <maml:description>
           <maml:para>Cell to edit. Keep its notebook open until the edit is complete.</maml:para>
         </maml:description>
-        <command:parameterValue required="true" variableLength="false">NotebookCell</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">JupyterCell</command:parameterValue>
         <dev:type>
-          <maml:name>NotebookCell</maml:name>
+          <maml:name>JupyterCell</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -201112,14 +201112,14 @@ Set both frozen dimensions to zero to unfreeze the sheet.</maml:para>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookCell</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterCell</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Notebook.NotebookCell</maml:name>
+          <maml:name>OfficeIMO.Jupyter.JupyterCell</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>

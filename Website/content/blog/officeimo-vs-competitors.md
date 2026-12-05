@@ -30,7 +30,7 @@ The repo includes purpose-built packages such as:
 - `OfficeIMO.Excel`
 - `OfficeIMO.PowerPoint`
 - `OfficeIMO.Markdown`
-- `OfficeIMO.CSV`
+- `OfficeIMO.Csv`
 - `OfficeIMO.Reader`
 
 That package model works well when you want to adopt only the part of the ecosystem you actually need.

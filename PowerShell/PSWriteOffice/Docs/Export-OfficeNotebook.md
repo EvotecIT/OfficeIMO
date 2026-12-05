@@ -11,12 +11,12 @@ Exports a live notebook or a selected saved structured output, returning the con
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Export-OfficeNotebook [-Path] <string> -Document <NotebookDocument> [-IncludeCode] [-IncludeOutputs] [-IncludeExecutionCounts] [-PreserveMarkdownSource] [-IncludeInteractiveWidgets] [-IncludeInteractiveCharts] [-Title <string>] [-Author <string>] [-FailOnLoss] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeNotebook [-Path] <string> -Document <JupyterDocument> [-IncludeCode] [-IncludeOutputs] [-IncludeExecutionCounts] [-PreserveMarkdownSource] [-IncludeInteractiveWidgets] [-IncludeInteractiveCharts] [-Title <string>] [-Author <string>] [-FailOnLoss] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### SavedTable
 ```powershell
-Export-OfficeNotebook [-Path] <string> -Output <NotebookOutput> [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeNotebook [-Path] <string> -Output <JupyterOutput> [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -83,7 +83,7 @@ Accept wildcard characters: False
 Live notebook to export to a document or a PowerShell script.
 
 ```yaml
-Type: NotebookDocument
+Type: JupyterDocument
 Parameter Sets: Document
 Aliases: None
 Possible values:
@@ -211,7 +211,7 @@ Accept wildcard characters: False
 Selected saved output containing an inline structured data resource.
 
 ```yaml
-Type: NotebookOutput
+Type: JupyterOutput
 Parameter Sets: SavedTable
 Aliases: None
 Possible values:
@@ -276,8 +276,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Notebook.NotebookDocument`
-- `OfficeIMO.Notebook.NotebookOutput`
+- `OfficeIMO.Jupyter.JupyterDocument`
+- `OfficeIMO.Jupyter.JupyterOutput`
 
 ## OUTPUTS
 

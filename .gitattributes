@@ -185,12 +185,12 @@ Website/data/pdf_corpus_report.json -text -diff
 #*.RTF   diff=astextplain
 
 # Preserve unmodified upstream invoice fixtures and Schematron compiler bytes.
-Sources/OfficeIMO.Invoicing.Validation/Compiler/*.xsl -text -diff
+Sources/OfficeIMO.Invoicing/Standards/Compiler/*.xsl -text -diff
 Sources/OfficeIMO.Invoicing.Tests/Fixtures/KoSIT/*.xml -text -diff
 Sources/OfficeIMO.Invoicing.Tests/Fixtures/KoSIT/LICENSE.txt -text -diff
 # Official FA(3) XML and imported XSDs are pinned byte-level authority evidence.
 Sources/OfficeIMO.Invoicing.Tests/Fixtures/FA3/*.xml -text -diff
-Sources/OfficeIMO.Invoicing.Validation.Tests/Fixtures/FA3/Schemas/*.xsd -text -diff
+Sources/OfficeIMO.Invoicing.Tests/Fixtures/FA3/Schemas/*.xsd -text -diff
 Sources/OfficeIMO.Invoicing.KSeF/Schemas/*.xsd -text -diff
 Sources/OfficeIMO.Invoicing.KSeF/Schemas/LICENSE.txt -text -diff
 Sources/OfficeIMO.Invoicing.KSeF.Tests/Fixtures/*.xml -text -diff

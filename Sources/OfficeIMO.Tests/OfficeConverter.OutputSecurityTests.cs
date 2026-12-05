@@ -1,6 +1,6 @@
 using System.Text;
 using OfficeIMO.Excel;
-using OfficeIMO.Notebook.Pdf;
+using OfficeIMO.Jupyter.Pdf;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Word;
@@ -98,7 +98,7 @@ public sealed class OfficeConverterOutputSecurityTests {
                 Word = new WordPdfExportOptions {
                     PdfOptions = new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("different-route-password"))
                 },
-                NotebookPdf = new NotebookPdfExportOptions {
+                JupyterPdf = new JupyterPdfExportOptions {
                     MarkdownOptions = new() {
                         PdfOptions = new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions(password))
                     }

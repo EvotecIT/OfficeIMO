@@ -20,17 +20,17 @@ class SelectionTests(unittest.TestCase):
         self.project("OfficeIMO.Core")
         self.project("OfficeIMO.Word", "OfficeIMO.Core")
         self.project("OfficeIMO.Word.Tests", "OfficeIMO.Word")
-        self.project("OfficeIMO.CSV")
-        self.project("OfficeIMO.CSV.Tests", "OfficeIMO.CSV")
+        self.project("OfficeIMO.Csv")
+        self.project("OfficeIMO.Csv.Tests", "OfficeIMO.Csv")
         config = {
             "website_inputs": ["Website/**", "Sources/OfficeIMO.JavaScript/**", "PowerShell/PSWriteOffice/**", "Docs/ROADMAP.md"],
-            "suites": {"word": ["OfficeIMO.Word.Tests"], "csv": ["OfficeIMO.CSV.Tests"],
+            "suites": {"word": ["OfficeIMO.Word.Tests"], "csv": ["OfficeIMO.Csv.Tests"],
                        "browser-exports": [], "website": [], "powershell": []},
-            "partitions": {"word-rtf-html": ["OfficeIMO.Word.Tests"], "other-projects": ["OfficeIMO.CSV.Tests"]},
+            "partitions": {"word-rtf-html": ["OfficeIMO.Word.Tests"], "other-projects": ["OfficeIMO.Csv.Tests"]},
             "shared_inputs": [".github/**", "global.json"],
             "path_suites": {"studio-apple": ["Apple/**"]},
             "windows": [{"name": "Word", "project": "Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj"},
-                        {"name": "CSV", "project": "Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"}],
+                        {"name": "CSV", "project": "Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj"}],
         }
         path = self.root / "Build/Ci/pr-suites.json"
         path.parent.mkdir(parents=True)
@@ -109,7 +109,7 @@ class SelectionTests(unittest.TestCase):
                 self.assertTrue(result["suites"]["csv"])
 
     def test_linked_compile_and_resource_consumers_run(self):
-        path = self.root / "Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"
+        path = self.root / "Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj"
         for kind in ["Compile", "None", "EmbeddedResource", "Content", "AdditionalFiles"]:
             with self.subTest(kind=kind):
                 path.write_text(f'<Project><ItemGroup><{kind} Include="../OfficeIMO.Word/Shared*.*" /></ItemGroup></Project>')
@@ -185,7 +185,7 @@ class SelectionTests(unittest.TestCase):
                 self.assertFalse(result["managed"])
 
     def test_linked_powershell_asset_still_selects_its_managed_consumer(self):
-        path = self.root / "Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"
+        path = self.root / "Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj"
         path.write_text('<Project><ItemGroup><Content Include="../../PowerShell/PSWriteOffice/*.ps1" /></ItemGroup></Project>')
         result = self.choose("PowerShell/PSWriteOffice/PSWriteOffice.Tests.ps1")
         self.assertTrue(result["suites"]["powershell"])
@@ -226,8 +226,8 @@ class SelectionTests(unittest.TestCase):
 
     def test_conditional_references_are_not_lost_on_another_os(self):
         path = self.root / "Sources/OfficeIMO.Word/OfficeIMO.Word.csproj"
-        path.write_text('<Project><ItemGroup Condition="false"><ProjectReference Include="../OfficeIMO.CSV/OfficeIMO.CSV.csproj" /></ItemGroup></Project>')
-        result = self.choose("Sources/OfficeIMO.CSV/Read.cs")
+        path.write_text('<Project><ItemGroup Condition="false"><ProjectReference Include="../OfficeIMO.Csv/OfficeIMO.Csv.csproj" /></ItemGroup></Project>')
+        result = self.choose("Sources/OfficeIMO.Csv/Read.cs")
         self.assertTrue(result["suites"]["word"])
         self.assertTrue(result["suites"]["csv"])
 

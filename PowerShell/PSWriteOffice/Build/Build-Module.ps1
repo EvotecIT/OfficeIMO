@@ -134,7 +134,7 @@ Build-Module -ModuleName 'PSWriteOffice' -Path "$PSScriptRoot/../.." -RunMode $R
         NETProjectPath                    = 'Sources\PSWriteOffice\PSWriteOffice.csproj'
         NETAssemblyLoadContext            = $true
         NETAssemblyTypeAcceleratorMode    = 'Assembly'
-        NETAssemblyTypeAcceleratorAssemblies = @('OfficeIMO.Core', 'OfficeIMO.Word', 'OfficeIMO.Excel', 'OfficeIMO.PowerPoint', 'OfficeIMO.Pdf', 'OfficeIMO.Notebook', 'OfficeIMO.Notebook.Import')
+        NETAssemblyTypeAcceleratorAssemblies = @('OfficeIMO.Core', 'OfficeIMO.Word', 'OfficeIMO.Excel', 'OfficeIMO.PowerPoint', 'OfficeIMO.Pdf', 'OfficeIMO.Jupyter', 'OfficeIMO.Jupyter.Import')
         NETDevelopmentBinaries            = $true
         NETDevelopmentBinariesMode        = 'Auto'
         NETDevelopmentSourceBootstrapperMode = 'ReplaceSingleFile'
