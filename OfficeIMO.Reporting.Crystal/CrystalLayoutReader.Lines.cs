@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -24,7 +25,10 @@ internal sealed partial class CrystalLayoutReader {
             conditionCount: vertical ? 11 : 14) == 0 && !canGrow, "Drawing line options");
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
-        Require(border.Consume(vertical ? [1, 0, 0, 0] : [0, 0, 1, 0]) && border.Consume([0, 0, 0, 0, 0, 0]),
+        byte[] edges = border.ReadBytes(4);
+        bool supportedStyle = vertical ? edges.SequenceEqual(new byte[] { 1, 0, 0, 0 })
+            : edges[0] == 0 && edges[1] == 0 && edges[2] is (1 or 4) && edges[3] == 0;
+        Require(supportedStyle && border.Consume([0, 0, 0, 0, 0, 0]),
             "Customized drawing line");
         int color = border.ReadSignedInt32();
         Require(color is >= 0 and <= 0xffffff && (!vertical || color == 0)
@@ -38,6 +42,7 @@ internal sealed partial class CrystalLayoutReader {
             _pageVerticalLines.Add(new ReportPageVerticalLine(0x0091, 0x0095, 0x008f, left, top, bottom, Points(stroke)));
             return null;
         }
-        return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke), ToRgb(color));
+        var dashStyle = edges[2] == 4 ? OfficeStrokeDashStyle.Dot : OfficeStrokeDashStyle.Solid;
+        return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke), ToRgb(color), dashStyle);
     }
 }

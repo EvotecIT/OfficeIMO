@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Reporting.Model;
 
@@ -63,6 +64,7 @@ internal sealed record PlacedReportImage(ReportRectangle Rectangle, byte[] Bytes
 
 internal sealed record PlacedReportRule(ReportRectangle Rectangle, double Thickness) : PlacedReportItem(Rectangle) {
     internal int StrokeRgb { get; init; }
+    internal OfficeStrokeDashStyle DashStyle { get; init; }
 }
 
 internal enum ReportPageBreak { None, BeforeBand, BeforeBandAndRestartNumbering }

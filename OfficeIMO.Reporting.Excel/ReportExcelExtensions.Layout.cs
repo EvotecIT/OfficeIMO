@@ -202,7 +202,7 @@ public static partial class ReportExcelExtensions {
         try {
             sheet.AddAbsoluteLine(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
                 OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height), OfficeLength.Points(rule.Thickness),
-                Rgb(rule.StrokeRgb));
+                Rgb(rule.StrokeRgb), rule.DashStyle);
         } catch (ArgumentOutOfRangeException ex) {
             throw new ReportException("REPORT_XLSX_LAYOUT", location, "A rule's geometry exceeds the worksheet drawing range.", ex);
         }

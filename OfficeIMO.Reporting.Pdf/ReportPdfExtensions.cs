@@ -58,7 +58,7 @@ public static partial class ReportPdfExtensions {
                         foreach (var placed in page.Items) {
                             cancellationToken.ThrowIfCancellationRequested();
                             if (placed is PlacedReportRule rule) {
-                                PaintRule(canvas, rule.Rectangle, rule.Rectangle.Top, rule.Thickness, rule.Rectangle.Height, rule.StrokeRgb);
+                                PaintRule(canvas, rule.Rectangle, rule.Rectangle.Top, rule.Thickness, rule.Rectangle.Height, rule.StrokeRgb, rule.DashStyle);
                                 continue;
                             }
                             if (placed is PlacedReportFilledBox box) {
@@ -292,10 +292,12 @@ public static partial class ReportPdfExtensions {
     }
 
     private static void PaintRule(PdfPageCanvas canvas, ReportRectangle bounds, double top, double thickness, double height = 0,
-        int strokeRgb = 0) {
+        int strokeRgb = 0, OfficeStrokeDashStyle dashStyle = OfficeStrokeDashStyle.Solid) {
         var line = OfficeShape.Line(0, 0, bounds.Width, height);
         line.StrokeColor = Color(strokeRgb);
         line.StrokeWidth = thickness;
+        line.StrokeDashStyle = dashStyle;
+        line.StrokeLineCap = OfficeStrokeLineCap.Butt;
         canvas.Shape(line, OfficeLength.Points(bounds.Left), OfficeLength.Points(top));
     }
 

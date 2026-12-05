@@ -1,9 +1,12 @@
 using System.Data;
 using System.IO.Compression;
 using System.Xml.Linq;
+using OfficeIMO.Drawing;
+using OfficeIMO.Pdf;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Reporting.Rdl;
 
 namespace OfficeIMO.Reporting.Tests;
@@ -76,8 +79,43 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(45.65, rule.Rectangle.Top, 4);
     }
 
+    [Fact]
+    public void CrystalDottedRuleSurvivesPreparedPagesAndExportFormats() {
+        var (definition, fields) = ReadHorizontalRules(false, headerStyle: 4);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        rows.Rows.Add(1d, "Item");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var rendered = PdfDocument.Load(pdf.ToArray());
+        var page = rendered.Render.Drawing(1);
+        var dotted = Assert.Single(page.Shapes, item => item.Shape.StrokeDashArray is { Count: > 0 });
+        Assert.Equal(new[] { 1d, 1.5d }, dotted.Shape.StrokeDashArray);
+        Assert.Equal(OfficeStrokeLineCap.Butt, dotted.Shape.StrokeLineCap);
+
+        using var workbook = new MemoryStream();
+        result.SaveAsLayoutXlsx(workbook);
+        workbook.Position = 0;
+        using var zip = new ZipArchive(workbook, ZipArchiveMode.Read);
+        using var drawing = zip.GetEntry("xl/drawings/drawing1.xml")!.Open();
+        XNamespace graphics = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        Assert.Equal("dot", (string?)Assert.Single(XDocument.Load(drawing).Descendants(graphics + "prstDash")).Attribute("val"));
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var document = XDocument.Load(rdl);
+        var ns = document.Root!.Name.Namespace;
+        Assert.Single(document.Descendants(ns + "Line"), line => line.Element(ns + "Style")?.Element(ns + "Border")
+            ?.Element(ns + "Style")?.Value == "Dotted");
+    }
+
     private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadHorizontalRules(
-        bool suppressFirstHeader, int headerEnd = 2, int headerTop = 180, int headerWidth = 1800, int headerHeight = 280) {
+        bool suppressFirstHeader, int headerEnd = 2, int headerTop = 180, int headerWidth = 1800, int headerHeight = 280,
+        byte headerStyle = 1) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool visible = true) => Record(0x00ff,
@@ -91,14 +129,14 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x008a, Dword(0), Word(bands.Length)), .. Record(0x009c), .. Format(area),
             .. bands.SelectMany(item => item), .. Record(0x008b)
         ];
-        byte[] Line(int end, int top, int width, int bgr = 0) => [
+        byte[] Line(int end, int top, int width, int bgr = 0, byte style = 1) => [
             .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(width), Dword(0), new byte[8], Name("Rule"), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0], Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
                 Word(end), Word(400 + width), Word(top), Word(0)), Word(1)),
             .. Record(0x00be, Word(400), Word(top)),
             .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
                 Word(0), Name(string.Empty)), Unset(14)),
-            .. Record(0x00ed, Record(0x00ec, [0, 0, 1, 0], new byte[6], Dword(bgr), Dword(-1), Dword(20),
+            .. Record(0x00ed, Record(0x00ec, [0, 0, style, 0], new byte[6], Dword(bgr), Dword(-1), Dword(20),
                 [1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), Unset(11)),
             .. Record(0x00ab)
         ];
@@ -107,7 +145,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x018e, Dword(4000), Dword(2400), Unset(4), Word(1)),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
             .. Area(1, Band(0x0091, 1, 200, visible: !suppressFirstHeader),
-                Band(0x0091, 1, headerHeight, Line(headerEnd, headerTop, headerWidth, 0x123456))),
+                Band(0x0091, 1, headerHeight, Line(headerEnd, headerTop, headerWidth, 0x123456, headerStyle))),
             .. Area(1, Band(0x0093, 1, 200, Line(5, 60, 1900))), .. Record(0x0085),
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
             .. Area(2, Band(0x008d, 2, 200)), .. Area(2, Band(0x008f, 2, 200, Line(4, 80, 1600))), .. Record(0x0083),

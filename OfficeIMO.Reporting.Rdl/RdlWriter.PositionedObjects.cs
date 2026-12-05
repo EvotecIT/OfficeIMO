@@ -169,9 +169,16 @@ internal sealed partial class RdlWriter {
         if (!(rule.Thickness >= 0.25 && rule.Thickness <= 20)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LINE", name, "The Crystal stroke width is outside the RDL border range.");
         }
-        return new XElement(_ns + "Line", new XAttribute("Name", name), WriteRectangle(rectangle, name),
-            new XElement(_ns + "Style", Border("Border", ReportLineStyle.Single, rule.Thickness,
-                rule.StrokeRgb == 0 ? "Black" : Color(rule.StrokeRgb))));
+        string lineStyle = rule.DashStyle switch {
+            OfficeStrokeDashStyle.Solid => "Solid",
+            OfficeStrokeDashStyle.Dot => "Dotted",
+            OfficeStrokeDashStyle.Dash => "Dashed",
+            _ => throw new ReportException("RDL_EXPORT_CRYSTAL_LINE", name, "The line dash style is unsupported for an RDL Line.")
+        };
+        var border = new XElement(_ns + "Border", new XElement(_ns + "Style", lineStyle),
+            new XElement(_ns + "Color", rule.StrokeRgb == 0 ? "Black" : Color(rule.StrokeRgb)),
+            Size("Width", rule.Thickness, "Border", positive: true));
+        return new XElement(_ns + "Line", new XAttribute("Name", name), WriteRectangle(rectangle, name), new XElement(_ns + "Style", border));
     }
 
     private XElement Border(string element, ReportLineStyle style, double width, string color = "Black") =>

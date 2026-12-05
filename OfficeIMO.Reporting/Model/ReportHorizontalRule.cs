@@ -1,14 +1,19 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Reporting.Model;
 
 /// <summary>A fixed horizontal rule inside a positioned report band.</summary>
 internal sealed class ReportHorizontalRule : ReportItem {
-    internal ReportHorizontalRule(ReportRectangle rectangle, double thickness, int strokeRgb = 0) : base(rectangle) {
+    internal ReportHorizontalRule(ReportRectangle rectangle, double thickness, int strokeRgb = 0,
+        OfficeStrokeDashStyle dashStyle = OfficeStrokeDashStyle.Solid) : base(rectangle) {
         Thickness = thickness;
         StrokeRgb = strokeRgb;
+        DashStyle = dashStyle;
     }
 
     internal double Thickness { get; }
     internal int StrokeRgb { get; }
+    internal OfficeStrokeDashStyle DashStyle { get; }
 
     internal bool FitsBandHeight(double remainingBandHeight) =>
         Rectangle.Top + .001 >= Thickness / 2 && remainingBandHeight + .001 >= Thickness / 2;
@@ -22,6 +27,7 @@ internal sealed class ReportHorizontalRule : ReportItem {
         }
         yield return new ReportBand(0, new[] { new PlacedReportRule(Rectangle with { Top = 0 }, Thickness) {
             StrokeRgb = StrokeRgb,
+            DashStyle = DashStyle,
             RepeatOnHorizontalPages = RepeatOnHorizontalPages
         } });
     }

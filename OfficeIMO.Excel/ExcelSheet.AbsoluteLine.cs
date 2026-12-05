@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
@@ -7,7 +8,7 @@ namespace OfficeIMO.Excel;
 
 public partial class ExcelSheet {
     internal void AddAbsoluteLine(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, OfficeLength stroke,
-        OfficeColor strokeColor) {
+        OfficeColor strokeColor, OfficeStrokeDashStyle dashStyle = OfficeStrokeDashStyle.Solid) {
         const long maximumDrawingLineWidth = 20116800;
         long startX = x.ToEmus();
         long startY = y.ToEmus();
@@ -31,6 +32,10 @@ public partial class ExcelSheet {
             OfficeXmlNode geometry = properties.New(A, "prstGeom").Attr("prst", "line");
             OfficeXmlNode line = properties.New(A, "ln").Attr("w", strokeEmu).Attr("cap", "flat");
             OfficeXmlNode fill = line.New(A, "solidFill");
+            line.Append(fill.With(fill.New(A, "srgbClr").Attr("val", strokeColor.ToRgbHex())));
+            if (dashStyle != OfficeStrokeDashStyle.Solid) {
+                line.Append(line.NewVal(A, "prstDash", MapDashStyle(dashStyle)));
+            }
             drawing.Append(anchor.With(
                 anchor.New(Xdr, "pos").Attr("x", startX).Attr("y", startY),
                 anchor.New(Xdr, "ext").Attr("cx", widthEmu).Attr("cy", heightEmu),
@@ -42,7 +47,7 @@ public partial class ExcelSheet {
                         transform.With(transform.New(A, "off").Attr("x", startX).Attr("y", startY),
                             transform.New(A, "ext").Attr("cx", widthEmu).Attr("cy", heightEmu)),
                         geometry.With(geometry.New(A, "avLst")),
-                        line.With(fill.With(fill.New(A, "srgbClr").Attr("val", strokeColor.ToRgbHex()))))),
+                        line)),
                 anchor.New(Xdr, "clientData")));
             part.SaveRoot();
             ExcelPartRef.SaveWorksheetElement(this);
