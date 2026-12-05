@@ -161,6 +161,11 @@ internal sealed partial class RdlWriter {
                 "The RDL renderer controls group placement. It may split a group or start it on a different page than the original report.",
                 group.Field, lossKind: OfficeConversionLossKind.Approximation));
         }
+        if (layout.RepeatHeadersOnNewPage && layout.Headers.Count != 0 && layout.Details.Count != 0) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_REPEAT_GROUP_HEADER", OfficeDiagnosticSeverity.Information,
+                "The RDL renderer repeats group headers alongside complete detail instances and may place the group's first detail on a different page.",
+                group.Field, lossKind: OfficeConversionLossKind.Approximation));
+        }
         return new XElement(_ns + "TablixMember", groupElement, sorting,
             layout.KeepTogether ? new XElement(_ns + "KeepTogether", true) : null, new XElement(_ns + "TablixMembers", children));
     }

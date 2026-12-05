@@ -16,6 +16,7 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
     internal IReadOnlyList<ReportPositionedBandItem> Footers => _footers;
     internal ReportPageBreak BetweenGroups => _betweenGroups;
     internal bool KeepTogether { get; init; }
+    internal bool RepeatHeadersOnNewPage { get; init; }
 
     internal ReportPositionedGroupItem(string dataset, IReadOnlyList<ReportPositionedBandItem> headers,
         ReportPositionedBandItem detail, IReadOnlyList<ReportPositionedBandItem> footers,
@@ -50,9 +51,11 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
 
         IEnumerable<ReportBand> MeasureGroup(ReportGroupResult group, ReportPageBreak pageBreak) {
             var groupScope = scope.ForGroup(group);
+            List<ReportBand>? repeatedHeaders = RepeatHeadersOnNewPage && _details.Count != 0 ? new() : null;
             foreach (var header in _headers) {
                 var band = header.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
                 if (band.Height == 0) continue;
+                repeatedHeaders?.Add(band);
                 yield return band with {
                     PageBreak = pageBreak != ReportPageBreak.None ? pageBreak : band.PageBreak,
                     Record = group.Rows.FirstOrDefault()
@@ -65,7 +68,10 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
                 foreach (var detail in _details) {
                     var band = detail.MeasureOnce(rowScope, availableWidth, availableBandHeight, cancellationToken);
                     if (skipEmptySections && band.Height == 0 && band.Items.Count == 0) continue;
-                    yield return band with { PageBreak = pageBreak, Record = row };
+                    yield return band with {
+                        PageBreak = pageBreak, Record = row,
+                        RepeatedGroupHeaders = band.Height > 0 && repeatedHeaders is { Count: > 0 } ? repeatedHeaders : null
+                    };
                     pageBreak = ReportPageBreak.None;
                 }
             }

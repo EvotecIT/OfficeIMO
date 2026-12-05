@@ -78,6 +78,8 @@ internal sealed partial class ReportRtfWriter {
         if (source.Footer is { } footer) WriteItems(footer.Items, paragraph, losses);
         if (source.RepeatsPageBands) AddLoss(losses, "REPEATED_BANDS", "Page headers and footers appear once per report section.",
             OfficeConversionLossKind.Approximation);
+        if (source.RepeatsGroupHeaders) AddLoss(losses, "REPEATED_GROUP_HEADERS", "Group headers appear once per group.",
+            OfficeConversionLossKind.Approximation);
         if (losses.Geometry) AddLoss(losses, "DECORATION", "Drawn rules, boxes, frames and shadows are omitted.", OfficeConversionLossKind.Omission);
         if (losses.PageFields) AddLoss(losses, "PAGE_FIELDS", "Page-dependent text, including page numbers and page totals, is omitted.",
             OfficeConversionLossKind.Omission);

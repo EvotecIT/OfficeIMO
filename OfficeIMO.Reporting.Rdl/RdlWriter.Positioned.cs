@@ -327,7 +327,9 @@ internal sealed partial class RdlWriter {
         if (body[0] is ReportPositionedGroupItem grouped && binding.GroupName is { } groupName &&
             grouped.Dataset == binding.Dataset.Name && binding.Dataset.Execution?.Group is { } group) {
             var children = new List<XElement>();
-            foreach (var header in grouped.Headers) AddRow(header, PositionedScope.Group, GroupFurnitureMember("After"), children);
+            foreach (var header in grouped.Headers) {
+                AddRow(header, PositionedScope.Group, GroupFurnitureMember("After", grouped.RepeatHeadersOnNewPage), children);
+            }
             AddDetails(grouped.Details, children);
             foreach (var footer in grouped.Footers) AddRow(footer, PositionedScope.Group, GroupFurnitureMember("Before"), children);
             if (children.Count != 0) members.Add(WritePositionedGroup(grouped, group, groupName, children, binding));
@@ -361,8 +363,8 @@ internal sealed partial class RdlWriter {
             Hierarchy("TablixRowHierarchy", members), new XElement(_ns + "DataSetName", binding.Dataset.Name),
             Size("Top", top, name), Size("Width", width, name, positive: true), Size("Height", height, name, positive: true)), height);
 
-        XElement GroupFurnitureMember(string keepWithGroup) =>
-            hasDetails ? StaticMember(keepWithGroup) : new XElement(_ns + "TablixMember");
+        XElement GroupFurnitureMember(string keepWithGroup, bool repeat = false) =>
+            hasDetails ? StaticMember(keepWithGroup, repeat) : new XElement(_ns + "TablixMember");
 
         void AddDetails(IReadOnlyList<ReportPositionedBandItem> bands, List<XElement> hierarchy) {
             if (bands.Count == 0) return;

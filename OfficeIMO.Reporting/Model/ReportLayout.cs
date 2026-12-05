@@ -102,12 +102,14 @@ internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem>
     internal ReportFlowTableRow? FlowRow { get; init; }
     internal DataRow? Record { get; init; }
     internal ReportBandContinuation? Continuation { get; init; }
+    internal IReadOnlyList<ReportBand>? RepeatedGroupHeaders { get; init; }
     internal bool RestartPageNumberAfter { get; init; }
     internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());
 
     // A logical table row already owns its content through its cells.
-    internal ReportBand ForFlow() => FlowRow is null && Continuation is null ? this : this with {
-        Items = FlowRow is null ? Items : Array.Empty<PlacedReportItem>(), Continuation = null
+    internal ReportBand ForFlow() => FlowRow is null && Continuation is null && RepeatedGroupHeaders is null ? this : this with {
+        Items = FlowRow is null ? Items : Array.Empty<PlacedReportItem>(), Continuation = null,
+        RepeatedGroupHeaders = null
     };
 }
 

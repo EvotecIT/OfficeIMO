@@ -17,6 +17,10 @@ internal sealed class ReportFlowHtmlProjection {
                 "Page headers and footers appear once per report section.",
                 lossKind: OfficeConversionLossKind.Approximation));
         }
+        if (sections.Any(section => section.RepeatsGroupHeaders)) {
+            _diagnostics.Add(new OfficeDiagnostic("REPORT_FLOW_REPEATED_GROUP_HEADERS", OfficeDiagnosticSeverity.Information,
+                "Group headers appear once per group in the reading view.", lossKind: OfficeConversionLossKind.Approximation));
+        }
 
         for (int index = 0; index < sections.Count; index++) {
             token.ThrowIfCancellationRequested();

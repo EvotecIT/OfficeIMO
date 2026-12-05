@@ -115,7 +115,8 @@ internal static partial class ReportPaginator {
             items.Clear();
         }
 
-        void StartPage(int horizontal = 1, bool restartNumbering = false, DataRow? record = null) {
+        void StartPage(int horizontal = 1, bool restartNumbering = false, DataRow? record = null,
+            IReadOnlyList<ReportBand>? repeatedGroupHeaders = null) {
             EndPage();
             RequirePageAvailable();
             horizontalPage = horizontal;
@@ -146,7 +147,14 @@ internal static partial class ReportPaginator {
             Append(items, nextHeader, section, 0, scope, repeat: true);
             pageLines?.Record(nextHeader, 0);
             used = headerBottom = nextHeader.Height;
-
+            if (repeatedGroupHeaders is not null) {
+                foreach (var groupHeader in repeatedGroupHeaders) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    scope.SpendWork(1);
+                    Append(items, groupHeader, section, used, scope, repeat: true);
+                    used += groupHeader.Height;
+                }
+            }
         }
 
         void Place(ReportBand band, bool printAtPageBottom = false, ReportPositionedBandItem? pageScopedBand = null) {
@@ -158,7 +166,8 @@ internal static partial class ReportPaginator {
                     && used <= headerBottom + .001 && band.Height > bodyCapacity + .001
                     && (!firstPageMayHaveLessSpace || parts.Cuts[0].Height + parts.TopOffset <= remaining + .001);
                 if (!alreadyOnEmptyPage) {
-                    StartPage(restartNumbering: band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering, record: band.Record);
+                    StartPage(restartNumbering: band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering, record: band.Record,
+                        repeatedGroupHeaders: band.RepeatedGroupHeaders);
                 }
                 if (band.Continuation is { } continuation && used + band.Height > bodyBottom + .001) {
                     PlaceContinuation(band, continuation);
@@ -211,7 +220,7 @@ internal static partial class ReportPaginator {
                 }
                 var cut = continuation.Cuts[cutIndex - 1];
                 PaintPortion(cut.Height + continuation.TopOffset, cut.ItemCount);
-                StartPage(record: band.Record);
+                StartPage(record: band.Record, repeatedGroupHeaders: band.RepeatedGroupHeaders);
             }
             PaintPortion(band.Height, band.Items.Count);
 
@@ -230,7 +239,7 @@ internal static partial class ReportPaginator {
         }
 
         void EnsureBandFitsBody(double bandHeight) {
-            if (bandHeight > bodyCapacity + 0.001) {
+            if (used + bandHeight > bodyBottom + 0.001) {
                 throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
             }
         }
