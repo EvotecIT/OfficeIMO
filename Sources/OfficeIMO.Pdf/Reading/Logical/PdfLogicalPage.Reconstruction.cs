@@ -183,7 +183,12 @@ public sealed partial class PdfLogicalPage {
             : null;
         Func<CancellationToken, IReadOnlyList<PdfLogicalVectorFigure>>? vectorFiguresSource = null;
         if (includeImages && identityPrimitives.HasResult) {
-            PdfLogicalVisualPrimitiveCounts counts = visualCountsSource!(cancellationToken);
+            // Count the primitives table styling already parsed, where they match the counts pass.
+            IReadOnlyList<PdfPageVisualPrimitive>? parsedPrimitives = identityPrimitives.PrimitivesForVisibleCounts;
+            PdfLogicalVisualPrimitiveCounts counts = parsedPrimitives is null
+                ? visualCountsSource!(cancellationToken)
+                : ReadVisualPrimitiveCounts(page, detectedTables, recoverDecodableText, textDecodingDiagnostics,
+                    cancellationToken, parsedPrimitives);
             visualCountsSource = _ => counts;
             if (counts.Unrepresented >= 6) {
                 IReadOnlyList<PdfLogicalVectorFigure> figures = PdfLogicalVectorFigureAnalysis.Detect(
@@ -237,10 +242,11 @@ public sealed partial class PdfLogicalPage {
         IReadOnlyList<PdfStructuredTable> detectedTables,
         bool recoverDecodableText,
         IReadOnlyList<PdfFontInspectionDiagnostic> textDecodingDiagnostics,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        IReadOnlyList<PdfPageVisualPrimitive>? parsedPrimitives = null) {
         cancellationToken.ThrowIfCancellationRequested();
         try {
-            (int total, int unrepresented) = page.GetVisibleVisualPrimitiveCounts(detectedTables);
+            (int total, int unrepresented) = page.GetVisibleVisualPrimitiveCounts(detectedTables, parsedPrimitives);
             return new PdfLogicalVisualPrimitiveCounts(total, unrepresented, available: true);
         } catch (PdfUnsupportedTextMappingException) when (recoverDecodableText &&
             textDecodingDiagnostics.Any(static diagnostic => diagnostic.Code == PdfFontInspectionDiagnosticCode.UnmappableText)) {

@@ -86,7 +86,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                 case "'":
                     if (_args.Count >= 1) {
                         MoveToNextTextLine();
-                        ShowText(_args[_args.Count - 1]);
+                        ShowTextOperand(_args.Count - 1);
                     }
 
                     break;
@@ -95,13 +95,13 @@ internal static partial class PdfPageXObjectInvocationParser {
                         _textWordSpacing = NumberAt(_args.Count - 3);
                         _textCharSpacing = NumberAt(_args.Count - 2);
                         MoveToNextTextLine();
-                        ShowText(_args[_args.Count - 1]);
+                        ShowTextOperand(_args.Count - 1);
                     }
 
                     break;
                 case "Tj":
                     if (_args.Count >= 1) {
-                        ShowText(_args[_args.Count - 1]);
+                        ShowTextOperand(_args.Count - 1);
                     }
 
                     break;

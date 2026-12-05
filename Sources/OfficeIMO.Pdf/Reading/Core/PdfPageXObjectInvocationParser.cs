@@ -696,6 +696,12 @@ internal static partial class PdfPageXObjectInvocationParser {
         }
 
         // Shown text is measured synchronously and never retained, so strings of one length share a buffer.
+        // Reads a shown string through the scratch buffers, as TJ arrays do, instead of copying it into a new array.
+        private void ShowTextOperand(int index) {
+            if (!_inText) return;
+            ShowText(_args.IsString(index) ? ReadScratchString(_args, index) : _args[index]);
+        }
+
         private byte[] ReadScratchString(PdfContentOperands operands, int index) {
             int length = operands.StringLength(index);
             byte[] bytes;
