@@ -5,11 +5,15 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
-    private string WritePositionedTextFormula(ReportExpressionDefinition expression, PositionedBinding binding,
-        PositionedScope scope, string location) {
+    private string WritePositionedScalarFormula(ReportExpressionDefinition expression, PositionedBinding binding,
+        PositionedScope scope, string location, string? visibilityFallback = null) {
         int remaining = 256;
         int nextVariable = 0;
-        return WriteText(expression);
+        if (visibilityFallback is not null) {
+            return WithValue(WriteCondition(expression), "Boolean", predicate => $"CBool({predicate})", visibilityFallback);
+        }
+        return expression is ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
+            ? WriteNumber(expression) : WriteText(expression);
 
         string WriteText(ReportExpressionDefinition value) {
             SpendNode();
@@ -25,6 +29,21 @@ internal sealed partial class RdlWriter {
 
         string WriteConcat(ReportExpressionDefinition.TextConcatenation text) =>
             CaptureArguments(text.Terms.Select(WriteText), "System.String.Concat(DirectCast(captured.ToArray(GetType(String)), String()))");
+
+        string WriteNumber(ReportExpressionDefinition value) {
+            SpendNode();
+            return value switch {
+                ReportExpressionDefinition.IntegerLiteral number => number.Value.ToString(CultureInfo.InvariantCulture) + "R",
+                ReportExpressionDefinition.NumberLiteral number => RdlNumber(number.Value) + "R",
+                ReportExpressionDefinition.NumberParameter parameter => ParameterValue(binding, parameter.Name),
+                ReportExpressionDefinition.Field field => WithValue(ReadField(field.Name, typeof(short), typeof(int)), "Object",
+                    number => $"CObj(CDbl({number}))"),
+                ReportExpressionDefinition.FormulaNumberField field => ReadNumberField(field.Name),
+                ReportExpressionDefinition.ConditionalNumber conditional => WithValue(WriteCondition(conditional.Test), "Object",
+                    predicate => $"If(CBool({predicate}), CObj({WriteNumber(conditional.WhenTrue)}), CObj({WriteNumber(conditional.WhenFalse)}))"),
+                _ => throw Unsupported()
+            };
+        }
 
         string WriteSwitch(ReportExpressionDefinition.TextSwitch choice) {
             if (choice.Cases.Count == 0) return WriteText(choice.Fallback);
@@ -70,13 +89,19 @@ internal sealed partial class RdlWriter {
             switch (predicate) {
                 case ReportExpressionDefinition.BooleanLiteral literal:
                     return literal.Value ? "CObj(True)" : "CObj(False)";
+                case ReportExpressionDefinition.IsNull check:
+                    return $"CObj(IsNothing({NullCheckField(check.Operand)}))";
                 case ReportExpressionDefinition.Comparison comparison:
                     return selector is null
                         ? WithValue(WriteOperand(comparison.Left, comparison.Kind), "Object", CompareRight)
                         : CompareRight(selector);
 
-                    string CompareRight(string left) => WithValue(WriteOperand(comparison.Right, comparison.Kind), "Object",
-                        right => $"CObj({FormatPositionedComparison(comparison, left, right) ?? throw Unsupported()})");
+                    string CompareRight(string left) => WithValue(WriteOperand(comparison.Right, comparison.Kind), "Object", right => {
+                        bool boolean = comparison.Kind == ReportComparisonKind.Boolean;
+                        string predicate = FormatPositionedComparison(comparison,
+                            boolean ? $"CBool({left})" : left, boolean ? $"CBool({right})" : right) ?? throw Unsupported();
+                        return $"CObj({predicate})";
+                    });
                 case ReportExpressionDefinition.LogicalCondition group:
                     string result = WriteCondition(group.Terms[group.Terms.Count - 1]);
                     string stop = group.StopOn ? "CObj(True)" : "CObj(False)";
@@ -93,29 +118,47 @@ internal sealed partial class RdlWriter {
         string WriteOperand(ReportExpressionDefinition operand, ReportComparisonKind kind) {
             if (kind == ReportComparisonKind.OrdinalText) return WriteText(operand);
             if (kind == ReportComparisonKind.Boolean) return WriteCondition(operand);
+            if (kind == ReportComparisonKind.Number) return WriteNumber(operand);
             SpendNode();
-            return kind == ReportComparisonKind.Number ? operand switch {
-                ReportExpressionDefinition.IntegerLiteral number => number.Value.ToString(CultureInfo.InvariantCulture),
-                ReportExpressionDefinition.NumberParameter parameter => ParameterValue(binding, parameter.Name),
-                ReportExpressionDefinition.Field field => ReadField(field.Name, typeof(short), typeof(int)),
+            return kind == ReportComparisonKind.Date ? operand switch {
+                ReportExpressionDefinition.FormulaField field => ReadField(field.Name, typeof(DateTime)),
+                ReportExpressionDefinition.DateParameter parameter => PositionedDateParameter(binding, parameter.Name),
+                ReportExpressionDefinition.CalendarDate date => PositionedCalendarDate(date.Value),
                 _ => throw Unsupported()
             } : throw Unsupported();
+        }
+
+        string NullCheckField(ReportExpressionDefinition operand) {
+            SpendNode();
+            string field = operand switch {
+                ReportExpressionDefinition.Field input => input.Name,
+                ReportExpressionDefinition.FormulaField input => input.Name,
+                ReportExpressionDefinition.FormulaNumberField input => input.Name,
+                _ => throw Unsupported()
+            };
+            return ReadScopedField(field);
+        }
+
+        string ReadNumberField(string field) {
+            _positionedCalculatesNumbers = true;
+            return ReadField(field, typeof(double));
         }
 
         string ReadField(string field, params Type[] accepted) {
             if (binding.Dataset.FieldTypes?.TryGetValue(field, out Type? type) != true || !accepted.Contains(type)) throw Unsupported();
             _positionedHasTextLengthLimit |= type == typeof(string);
-            return scope == PositionedScope.ReportLastRecord ? PositionedReportFooterField(binding, field) : FieldValue(binding, field);
+            return ReadScopedField(field);
         }
 
-        string WithValue(string argument, string resultType, Func<string, string> continuation) {
+        string ReadScopedField(string field) => scope == PositionedScope.ReportLastRecord
+            ? PositionedReportFooterField(binding, field) : FieldValue(binding, field);
+
+        string WithValue(string argument, string resultType, Func<string, string> continuation, string? whenNull = null) {
             string variable = NextVariable();
-            return BindNonNull(variable, argument, resultType, continuation(variable));
+            string fallback = whenNull ?? $"CType(Nothing, {resultType})";
+            return CheckLength($"(Function({variable} As Object) If(IsNothing({variable}), {fallback}, " +
+                $"{continuation(variable)}))(CObj({argument}))");
         }
-
-        string BindNonNull(string variable, string argument, string resultType, string continuation) =>
-            CheckLength($"(Function({variable} As Object) If(IsNothing({variable}), CType(Nothing, {resultType}), " +
-                $"{continuation}))(CObj({argument}))");
 
         string NextVariable() => "operand" + (++nextVariable).ToString(CultureInfo.InvariantCulture);
 
@@ -125,15 +168,17 @@ internal sealed partial class RdlWriter {
         }
 
         string CheckLength(string code) => code.Length <= MaxPositionedExpressionLength ? code : throw Limit();
-        ReportException Limit() => new("RDL_EXPORT_LIMIT", location, "The Crystal text formula exceeds the RDL expression limit.");
-        ReportException Unsupported() => new("RDL_EXPORT_CRYSTAL_EXPRESSION", location,
-            "The Crystal text formula contains an operand without a qualified RDL translation in this band.");
+        ReportException Limit() => new("RDL_EXPORT_LIMIT", location, "The Crystal scalar formula exceeds the RDL expression limit.");
+        ReportException Unsupported() => visibilityFallback is not null ? UnsupportedTextCondition(location)
+            : new("RDL_EXPORT_CRYSTAL_EXPRESSION", location,
+                "The Crystal scalar formula contains an operand without a qualified RDL translation in this band.");
     }
 
     private static bool SameSelector(ReportExpressionDefinition left, ReportExpressionDefinition right) =>
         ReferenceEquals(left, right) || (left, right) switch {
             (ReportExpressionDefinition.Field first, ReportExpressionDefinition.Field second) => first.Name == second.Name,
             (ReportExpressionDefinition.FormulaField first, ReportExpressionDefinition.FormulaField second) => first.Name == second.Name,
+            (ReportExpressionDefinition.FormulaNumberField first, ReportExpressionDefinition.FormulaNumberField second) => first.Name == second.Name,
             (ReportExpressionDefinition.NumberParameter first, ReportExpressionDefinition.NumberParameter second) => first.Name == second.Name,
             _ => false
         };

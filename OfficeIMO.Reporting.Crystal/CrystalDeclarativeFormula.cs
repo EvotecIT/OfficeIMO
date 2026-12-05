@@ -178,13 +178,18 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             var positive = ReadValue(depth + 1);
             var negative = Take(TokenKind.Word, "Else") ? ReadValue(depth + 1) : DefaultConditionalResult(positive.Type);
             Require(positive.Type == negative.Type, "The conditional branches have different types.");
+            var definition = positive.Type == CrystalSavedFieldType.Number && test.Definition is { } predicate &&
+                positive.Definition is { } whenTrue && negative.Definition is { } whenFalse
+                ? new ReportExpressionDefinition.ConditionalNumber(predicate, whenTrue, whenFalse)
+                : null;
             return new Operand(positive.Type, test.RequiresDetailRows || positive.RequiresDetailRows || negative.RequiresDetailRows,
                 (scope, token) => test.Evaluate(scope, token) switch {
                     true => positive.Value(scope, token),
                     false => negative.Value(scope, token),
                     null => null
                 }, 1 + Math.Max(test.Depth, Math.Max(positive.Depth, negative.Depth)),
-                test.PrintUsage | positive.PrintUsage | negative.PrintUsage, IsInteger: positive.IsInteger && negative.IsInteger);
+                test.PrintUsage | positive.PrintUsage | negative.PrintUsage, IsInteger: positive.IsInteger && negative.IsInteger,
+                Definition: definition);
         }
 
         private Operand ReadNullCheck() {
@@ -192,7 +197,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             var input = _resolve(Read(TokenKind.Field), ReferenceKind.Field);
             Require(input.IsDatabaseField, "The null check requires a bound database field.");
             Expect(TokenKind.Symbol, ")");
-            return new Operand(CrystalSavedFieldType.Boolean, true, (scope, token) => input.Value(scope, token) is null, 1 + input.Depth);
+            return new Operand(CrystalSavedFieldType.Boolean, true, (scope, token) => input.Value(scope, token) is null, 1 + input.Depth,
+                Definition: input.Definition is { } field ? new ReportExpressionDefinition.IsNull(field) : null);
         }
 
         private Operand ReadAdjacentRecord(int offset, bool checkNull) {
@@ -450,6 +456,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Definition: value switch {
                 string text => new ReportExpressionDefinition.Literal(text),
                 bool boolean => new ReportExpressionDefinition.BooleanLiteral(boolean),
+                double number when type == CrystalSavedFieldType.Number => new ReportExpressionDefinition.NumberLiteral(number),
                 DateTime date when type == CrystalSavedFieldType.Date => new ReportExpressionDefinition.CalendarDate(date),
                 _ => null
             });

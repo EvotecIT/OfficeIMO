@@ -9,6 +9,49 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void RdlFooterVisibilityRetainsDateConditionsInBooleanAliases() {
+        byte[] dateMatch = Record(0x0077, Record(0x0076,
+            Record(0x0071, Name("SameTime"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
+            Word(2), Reference("Items.Start", 0, 2), Reference("Items.End", 0, 3),
+            FormulaSource("{Items.Start} = {Items.End}"), [0], new byte[19]), new byte[4]);
+        byte[] source = [.. DeclarativeDefinition(extraFields: [.. Field("Start", CrystalSavedFieldType.DateTime),
+                .. Field("End", CrystalSavedFieldType.DateTime)], extraFormulas: [.. dateMatch,
+                .. TextFormula("ClosingCaption", "'Closing'", "Closing".Length),
+                .. PrintCondition("Object_Visibility", 22, "{@SameTime} = True", [Reference("@SameTime", 1, 7)], 1, 9)]),
+            .. RecordScopedPageLayout(includePageHeader: false, pageHeight: 2800,
+                reportFooterObject: DiscountVisibilityField("@ClosingCaption", 8, 9, numeric: false, left: 0))];
+        using var native = BlankSectionReport(source);
+        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Start", typeof(DateTime));
+        rows.Columns.Add("Items.End", typeof(DateTime));
+        var timestamp = new DateTime(2026, 8, 15, 11, 30, 0);
+        rows.Rows.Add((short)1, "Detail", timestamp, timestamp);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.Parameters.Set("LanguageCode", 9d);
+        var plan = definition.Compile(ReportOutputs.Pdf);
+        Assert.Equal(new[] { "Detail" }, ReadTexts());
+        rows.Rows[0]["Items.End"] = timestamp.AddMinutes(1);
+        Assert.Equal(new[] { "Detail", "Closing" }, ReadTexts());
+
+        using var output = new MemoryStream();
+        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var report = XDocument.Load(output);
+        XNamespace ns = report.Root!.Name.Namespace;
+        var footer = report.Descendants(ns + "Tablix").Last();
+        var caption = Assert.Single(footer.Descendants(ns + "Textbox"));
+        string hidden = caption.Element(ns + "Visibility")!.Element(ns + "Hidden")!.Value;
+        Assert.Contains("CDate(", hidden);
+        Assert.Contains("Last(Fields!Items_Start.Value,", hidden);
+        Assert.Contains("Last(Fields!Items_End.Value,", hidden);
+
+        IEnumerable<string> ReadTexts() => plan.Prepare(options).Run().Pages.SelectMany(page => page.Items.OfType<PlacedReportText>())
+            .Select(item => item.Value);
+    }
+
     [Theory]
     [InlineData(0, 0xff0000, 0x0000ff, "Arial")]
     [InlineData(1, unchecked((int)0xff1f3a5f), 0x5f3a1f, "Tahoma")]

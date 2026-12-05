@@ -101,9 +101,14 @@ internal sealed partial class RdlWriter {
                         ? RdlNumber(number) : ParameterText((string)choice.Value)),
                         new XElement(_ns + "Label", ParameterText(choice.Label)))))));
             }
-            if (parameter.Minimum is not null || parameter.Maximum is not null || parameter.MaxLength is not null) {
+            bool hasBounds = parameter.Minimum is not null || parameter.Maximum is not null || parameter.MaxLength is not null;
+            bool numeric = type == "Float";
+            if (hasBounds || (numeric && parameter.Choices.Count == 0)) {
+                string requirement = numeric
+                    ? hasBounds ? "Supply a finite value within the original Crystal bounds." : "Supply a finite numeric value."
+                    : "Supply a value within the original Crystal bounds.";
                 _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PARAMETER_LIMITS", OfficeDiagnosticSeverity.Warning,
-                    "Supply a value within the original Crystal bounds. The RDL parameter omits those bounds.",
+                    requirement + " The RDL parameter omits these constraints.",
                     parameter.Name, lossKind: OfficeConversionLossKind.Omission));
             }
             if (parameter.SavedValue is not null) {

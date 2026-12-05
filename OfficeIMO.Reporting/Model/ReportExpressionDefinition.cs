@@ -5,15 +5,20 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record Literal(string Text) : ReportExpressionDefinition;
     internal sealed record Field(string Name) : ReportExpressionDefinition;
     internal sealed record FormulaField(string Name) : ReportExpressionDefinition;
+    internal sealed record FormulaNumberField(string Name) : ReportExpressionDefinition;
     internal sealed record DateParameter(string Name) : ReportExpressionDefinition;
     internal sealed record NumberParameter(string Name) : ReportExpressionDefinition;
     internal sealed record CalendarDate(DateTime Value) : ReportExpressionDefinition;
     internal sealed record IntegerLiteral(int Value) : ReportExpressionDefinition;
+    internal sealed record NumberLiteral(double Value) : ReportExpressionDefinition;
     internal sealed record BooleanLiteral(bool Value) : ReportExpressionDefinition;
     internal sealed record Comparison(ReportExpressionDefinition Left, ReportExpressionDefinition Right,
         ReportComparisonOperator Operator, ReportComparisonKind Kind) : ReportExpressionDefinition;
     internal sealed record LogicalCondition(IReadOnlyList<ReportExpressionDefinition> Terms, bool StopOn)
         : ReportExpressionDefinition;
+    internal sealed record IsNull(ReportExpressionDefinition Operand) : ReportExpressionDefinition;
+    internal sealed record ConditionalNumber(ReportExpressionDefinition Test, ReportExpressionDefinition WhenTrue,
+        ReportExpressionDefinition WhenFalse) : ReportExpressionDefinition;
     internal sealed record TextConcatenation(IReadOnlyList<ReportExpressionDefinition> Terms) : ReportExpressionDefinition;
     internal sealed record TextSwitch(IReadOnlyList<(ReportExpressionDefinition Test, ReportExpressionDefinition Value)> Cases,
         ReportExpressionDefinition Fallback) : ReportExpressionDefinition;
