@@ -25,7 +25,7 @@ public static partial class ReportExcelExtensions {
         return conversion!;
     }
 
-    /// <summary>Writes positioned text, section backgrounds, rules and images from prepared pages to a caller-owned Excel stream.</summary>
+    /// <summary>Writes positioned text, rectangular fills, rules and images from prepared pages to a caller-owned Excel stream.</summary>
     /// <remarks>Each page has its own worksheet. Textbox edges are rounded to the worksheet grid.</remarks>
     /// <exception cref="ReportException">The prepared output or a representable worksheet layout is unavailable.</exception>
     public static void SaveAsLayoutXlsx(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) {
@@ -36,6 +36,7 @@ public static partial class ReportExcelExtensions {
     /// <remarks>
     /// Allow permits measured adjustments to textbox widths and font sizes to give overlapping values distinct cells.
     /// The conversion report identifies adjusted boxes and any font substitution.
+    /// Allow also permits rectangular cell fills with square corners for rounded boxes whose paint order can be preserved.
     /// Visible framed shadows are preserved as worksheet drawings. Incompatible cell values or
     /// overlaps that cannot be separated stop the export. An I/O failure during workbook emission can leave partial stream output.
     /// </remarks>
@@ -67,6 +68,7 @@ public static partial class ReportExcelExtensions {
             string name = "Page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture);
             ExcelSheet sheet = workbook.AddSheet(name);
             var page = report.Pages[pageIndex];
+            ReportBoxRounding(page, name, lossPolicy, diagnostics, cancellationToken);
             var layout = new ReportExcelTextLayout(page, name, textMeasurer, lossPolicy, diagnostics, verdanaFaces, cancellationToken);
             page = layout.AdjustPage(ref work, cancellationToken);
             WritePage(sheet, page, name, report.Culture, layout, imageFormats, ref work, cancellationToken);
@@ -76,12 +78,27 @@ public static partial class ReportExcelExtensions {
         return new OfficeConversionReport("Prepared report", "XLSX layout", path, report.Pages.Count, timer.Elapsed, diagnostics);
     }
 
+    private static void ReportBoxRounding(ReportPage page, string pageName, OfficeConversionLossPolicy lossPolicy,
+        List<OfficeDiagnostic> diagnostics, CancellationToken token) {
+        for (int index = 0; index < page.Items.Count; index++) {
+            token.ThrowIfCancellationRequested();
+            if (page.Items[index] is not PlacedReportFilledBox { CornerRadius: > 0 }) continue;
+            string location = pageName + " item " + (index + 1).ToString(CultureInfo.InvariantCulture);
+            if (lossPolicy == OfficeConversionLossPolicy.Block) {
+                throw LayoutError(location, "The worksheet layout cannot represent a positioned box fill with rounded corners.");
+            }
+            diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_BOX_ROUNDING", OfficeDiagnosticSeverity.Warning,
+                "The worksheet uses a rectangular cell fill with square corners for the rounded box.",
+                location, lossKind: OfficeConversionLossKind.Omission));
+        }
+    }
+
     private static void WritePage(ExcelSheet sheet, ReportPage page, string location, CultureInfo culture,
         ReportExcelTextLayout textLayout, Dictionary<byte[], OfficeImageInfo> imageFormats, ref long remainingWork,
         CancellationToken token) {
         var grid = ReportExcelPageGrid.Create(sheet, page, location, token);
         ReportExcelPaintOrder.Validate(page, location, token);
-        ReportExcelPaintOrder.ValidateSectionBackgrounds(page, location, ref remainingWork, token);
+        ReportExcelPaintOrder.ValidateCellFills(page, location, ref remainingWork, token);
         sheet.View.ShowGridlines = false;
         grid.ApplyDimensions(sheet, token);
         ConfigurePrint(sheet.PageSetup, grid.PrintArea(sheet), page);
@@ -97,11 +114,9 @@ public static partial class ReportExcelExtensions {
                 case PlacedReportRule rule:
                     WriteRule(sheet, rule, location);
                     break;
-                case PlacedReportFilledBox { IsSectionBackground: true, CornerRadius: 0 } background:
-                    WriteFill(sheet, grid.GetCells(background.Rectangle), background.FillRgb, location, ref remainingWork, token);
+                case PlacedReportFilledBox box:
+                    WriteFill(sheet, grid.GetCells(box.Rectangle), box.FillRgb, location, ref remainingWork, token);
                     break;
-                case PlacedReportFilledBox:
-                    throw LayoutError(location, "The worksheet layout cannot represent a positioned box fill.");
                 default:
                     throw LayoutError(location, "This page contains a drawing that has no qualified worksheet representation.");
             }

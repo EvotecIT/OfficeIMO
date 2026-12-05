@@ -25,13 +25,13 @@ internal sealed class ReportExcelPageGrid {
             token.ThrowIfCancellationRequested();
             ReportRectangle bounds = item.Rectangle;
             ValidateItemBounds(item, page, location);
-            if (item is not (PlacedReportText or PlacedReportFilledBox { IsSectionBackground: true, CornerRadius: 0 })) continue;
+            if (item is not (PlacedReportText or PlacedReportFilledBox)) continue;
 
             var edges = GetEdges(bounds);
             if (edges.Left == edges.Right || edges.Top == edges.Bottom || edges.Right > width || edges.Bottom > height) {
                 throw ReportExcelExtensions.LayoutError(location, item is PlacedReportText
                     ? "A textbox is smaller than the worksheet coordinate grid."
-                    : "A section background is smaller than the worksheet coordinate grid.");
+                    : "A positioned fill is smaller than the worksheet coordinate grid.");
             }
             columns.Add(edges.Left);
             columns.Add(edges.Right);

@@ -5,13 +5,13 @@ namespace OfficeIMO.Reporting.Excel;
 internal static class ReportExcelPaintOrder {
     private const double GeometryTolerance = .001;
 
-    internal static void ValidateSectionBackgrounds(ReportPage page, string location, ref long remainingWork, CancellationToken token) {
+    internal static void ValidateCellFills(ReportPage page, string location, ref long remainingWork, CancellationToken token) {
         for (int index = 0; index < page.Items.Count; index++) {
             token.ThrowIfCancellationRequested();
-            if (page.Items[index] is not PlacedReportFilledBox { IsSectionBackground: true, CornerRadius: 0 } background) continue;
+            if (page.Items[index] is not PlacedReportFilledBox box) continue;
             ReportExcelExtensions.SpendLayoutWork(ref remainingWork, page.Items.Count, location);
-            var sourceFill = PaintBounds.From(background.Rectangle);
-            var cellFill = PaintBounds.FromGrid(background.Rectangle);
+            var sourceFill = PaintBounds.From(box.Rectangle);
+            var cellFill = PaintBounds.FromGrid(box.Rectangle);
             for (int peerIndex = 0; peerIndex < page.Items.Count; peerIndex++) {
                 token.ThrowIfCancellationRequested();
                 var peer = page.Items[peerIndex];
@@ -21,13 +21,13 @@ internal static class ReportExcelPaintOrder {
                     if ((sourceFill.Intersects(sourceText, GeometryTolerance) || cellFill.Intersects(cellText))
                         && (peerIndex < index || !sourceFill.Contains(sourceText, GeometryTolerance) || !cellFill.Contains(cellText))) {
                         throw ReportExcelExtensions.LayoutError(location,
-                            "A section background covers previously painted text or crosses an editable cell range.");
+                            "A positioned fill covers previously painted text or crosses an editable cell range.");
                     }
                 } else if (peerIndex < index && peer is (PlacedReportImage or PlacedReportRule)) {
                     var drawing = PaintBounds.From(peer.Rectangle, peer is PlacedReportRule rule ? rule.Thickness / 2 : 0);
-                    var snappedFill = PaintBounds.From(ReportExcelPageGrid.Snap(background.Rectangle));
+                    var snappedFill = PaintBounds.From(ReportExcelPageGrid.Snap(box.Rectangle));
                     if (sourceFill.Intersects(drawing, GeometryTolerance) || snappedFill.Intersects(drawing, GeometryTolerance)) {
-                        throw ReportExcelExtensions.LayoutError(location, "A section background would move behind a drawing it covers.");
+                        throw ReportExcelExtensions.LayoutError(location, "A positioned fill would move behind a drawing it covers.");
                     }
                 }
             }

@@ -152,6 +152,62 @@ public sealed class ReportExcelLayoutTests {
             .Descendants(Xlsx + "fgColor").SingleOrDefault()?.Attribute("rgb");
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void PositionedBoxFillsKeepTypedCellsEditable(int radius) {
+        var fill = new ReportFilledBox(new ReportRectangle(0, 0, 96, 24), 0x123456, radius);
+        var result = Prepare(Section(fill, Text(6, 3, 54, 12, 72.5m, "F2"), Text(6, 24, 54, 12, "Below")));
+        const string cornerLoss = "REPORT_XLSX_BOX_ROUNDING";
+        if (radius > 0) {
+            string path = Path.GetTempFileName();
+            try {
+                byte[] existing = [1, 2, 3];
+                File.WriteAllBytes(path, existing);
+                var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(path));
+                Assert.Contains("rounded corners", failure.Message);
+                Assert.Equal(existing, File.ReadAllBytes(path));
+            } finally {
+                File.Delete(path);
+            }
+        }
+
+        using var output = new MemoryStream();
+        var report = result.SaveAsLayoutXlsx(output, radius == 0 ? OfficeConversionLossPolicy.Block : OfficeConversionLossPolicy.Allow, default);
+        if (radius > 0) {
+            Assert.Single(report.Diagnostics, item => item.Code == cornerLoss && item.LossKind == OfficeConversionLossKind.Omission);
+        } else {
+            Assert.DoesNotContain(report.Diagnostics, item => item.Code == cornerLoss);
+        }
+        Assert.Equal(radius, Assert.IsType<PlacedReportFilledBox>(result.Pages[0].Items[0]).CornerRadius);
+
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        XElement sheet = Read(workbook, "xl/worksheets/sheet1.xml");
+        XElement styles = Read(workbook, "xl/styles.xml");
+        XElement amount = Cell(sheet, "C3");
+        AssertNumber(amount, 72.5m, styles, "0.00");
+        Assert.Equal("FF123456", FillColor(amount, styles));
+        Assert.Equal("FF123456", FillColor(Cell(sheet, "D3"), styles));
+        Assert.Null(FillColor(Cell(sheet, "C5"), styles));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PositionedBoxCannotCrossACellOrUncoverEarlierText(bool boxCoversText) {
+        var fill = new ReportFilledBox(new ReportRectangle(0, 0, 66, 24), 0x123456, 3);
+        var text = Text(boxCoversText ? 6 : 36, 3, 54, 12, "Label");
+        var result = Prepare(boxCoversText ? Section(text, fill) : Section(fill, text));
+        using var output = new MemoryStream();
+
+        var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+
+        Assert.Equal("REPORT_XLSX_LAYOUT", failure.Code);
+        Assert.Contains("covers previously painted text or crosses an editable cell range", failure.Message);
+        Assert.Empty(output.ToArray());
+    }
+
     [Fact]
     public void SectionColorCannotMoveBehindAnEarlierDrawingItCovers() {
         var line = new PlacedReportRule(new ReportRectangle(4, 6, 60, 0), .75);
