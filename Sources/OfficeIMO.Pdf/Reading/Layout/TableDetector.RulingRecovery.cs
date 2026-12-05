@@ -71,49 +71,64 @@ internal static partial class TableDetector {
 
     private static List<PdfTableRuling> MergeRulingSegments(IReadOnlyList<PdfTableRuling> rulings,
         bool horizontal, PdfUnderstandingPageContext context) {
-        var input = new List<PdfTableRuling>();
-        foreach (PdfTableRuling line in rulings) {
-            context.ConsumeWork();
-            if (line.Horizontal == horizontal) input.Add(line);
-        }
-        PdfTableRuling[] sorted = PdfAdvancedUnderstandingStages.CopyAndSort(context, input, (a, b) => {
-            int axis = (horizontal ? a.Top : a.Left).CompareTo(horizontal ? b.Top : b.Left);
-            return axis != 0 ? axis : (horizontal ? a.Left : a.Bottom).CompareTo(horizontal ? b.Left : b.Bottom);
-        });
-        var result = new List<PdfTableRuling>();
-        if (sorted.Length == 0) return result;
-        for (int groupStart = 0; groupStart < sorted.Length;) {
-            double coordinate = horizontal ? sorted[groupStart].Top : sorted[groupStart].Left;
-            int groupEnd = groupStart + 1;
-            while (groupEnd < sorted.Length && Near(horizontal ? sorted[groupEnd].Top : sorted[groupEnd].Left, coordinate)) {
+        PdfTableRuling[] sorted = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(Math.Max(1, rulings.Count));
+        try {
+            int count = 0;
+            foreach (PdfTableRuling line in rulings) {
                 context.ConsumeWork();
-                groupEnd++;
+                if (line.Horizontal == horizontal) sorted[count++] = line;
             }
-            // Nearby axes can arrive in the opposite interval order. Sort within
-            // one axis group before joining; never bridge a disconnected interval.
-            PdfTableRuling[] intervals = PdfAdvancedUnderstandingStages.CopyAndSort(context,
-                sorted.Skip(groupStart).Take(groupEnd - groupStart).ToArray(),
-                (a, b) => (horizontal ? a.Left : a.Bottom).CompareTo(horizontal ? b.Left : b.Bottom));
-            double start = horizontal ? intervals[0].Left : intervals[0].Bottom;
-            double end = horizontal ? intervals[0].Right : intervals[0].Top;
-            for (int index = 1; index < intervals.Length; index++) {
-                context.ConsumeWork();
-                PdfTableRuling line = intervals[index];
-                double from = horizontal ? line.Left : line.Bottom, to = horizontal ? line.Right : line.Top;
-                if (from <= end + RulingTolerance) end = Math.Max(end, to);
-                else {
-                    Add();
-                    start = from; end = to;
+            // Charges the copy a separate sorted array would make.
+            if (count > 0) context.ConsumeWork(count);
+            PdfAdvancedUnderstandingStages.SortInPlace(context, sorted, 0, count,
+                horizontal ? s_horizontalSegmentOrder : s_verticalSegmentOrder);
+            var result = new List<PdfTableRuling>(count);
+            for (int groupStart = 0; groupStart < count;) {
+                double coordinate = horizontal ? sorted[groupStart].Top : sorted[groupStart].Left;
+                int groupEnd = groupStart + 1;
+                while (groupEnd < count && Near(horizontal ? sorted[groupEnd].Top : sorted[groupEnd].Left, coordinate)) {
+                    context.ConsumeWork();
+                    groupEnd++;
                 }
+                // Nearby axes can arrive in the opposite interval order. Sort within
+                // one axis group before joining; never bridge a disconnected interval.
+                context.ConsumeWork(groupEnd - groupStart);
+                PdfAdvancedUnderstandingStages.SortInPlace(context, sorted, groupStart, groupEnd - groupStart,
+                    horizontal ? s_horizontalIntervalOrder : s_verticalIntervalOrder);
+                double start = horizontal ? sorted[groupStart].Left : sorted[groupStart].Bottom;
+                double end = horizontal ? sorted[groupStart].Right : sorted[groupStart].Top;
+                for (int index = groupStart + 1; index < groupEnd; index++) {
+                    context.ConsumeWork();
+                    PdfTableRuling line = sorted[index];
+                    double from = horizontal ? line.Left : line.Bottom, to = horizontal ? line.Right : line.Top;
+                    if (from <= end + RulingTolerance) end = Math.Max(end, to);
+                    else {
+                        result.Add(CreateSegment(horizontal, coordinate, start, end));
+                        start = from; end = to;
+                    }
+                }
+                result.Add(CreateSegment(horizontal, coordinate, start, end));
+                groupStart = groupEnd;
             }
-            Add();
-            groupStart = groupEnd;
-
-            void Add() => result.Add(horizontal ? new PdfTableRuling(start, coordinate, end, coordinate)
-                : new PdfTableRuling(coordinate, start, coordinate, end));
+            return result;
+        } finally {
+            System.Buffers.ArrayPool<PdfTableRuling>.Shared.Return(sorted);
         }
-        return result;
     }
+
+    private static PdfTableRuling CreateSegment(bool horizontal, double coordinate, double start, double end) =>
+        horizontal ? new PdfTableRuling(start, coordinate, end, coordinate) : new PdfTableRuling(coordinate, start, coordinate, end);
+
+    private static readonly Comparison<PdfTableRuling> s_horizontalSegmentOrder = static (a, b) => {
+        int axis = a.Top.CompareTo(b.Top);
+        return axis != 0 ? axis : a.Left.CompareTo(b.Left);
+    };
+    private static readonly Comparison<PdfTableRuling> s_verticalSegmentOrder = static (a, b) => {
+        int axis = a.Left.CompareTo(b.Left);
+        return axis != 0 ? axis : a.Bottom.CompareTo(b.Bottom);
+    };
+    private static readonly Comparison<PdfTableRuling> s_horizontalIntervalOrder = static (a, b) => a.Left.CompareTo(b.Left);
+    private static readonly Comparison<PdfTableRuling> s_verticalIntervalOrder = static (a, b) => a.Bottom.CompareTo(b.Bottom);
 
     // string.Join(" ", lines.Select(line => line.Text)) without the iterator.
     private static string JoinLineText(List<TextLayoutEngine.TextLine> lines) {

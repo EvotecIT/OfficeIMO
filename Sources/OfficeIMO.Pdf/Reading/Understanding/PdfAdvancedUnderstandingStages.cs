@@ -79,6 +79,42 @@ internal static partial class PdfAdvancedUnderstandingStages {
         }
     }
 
+    /// <summary>
+    /// Sorts a range of <paramref name="values"/> in place in the order <see cref="CopyAndSort{T}(PdfUnderstandingPageContext, IReadOnlyList{T}, Comparison{T})"/>
+    /// gives, charging one work unit per comparison. The caller charges the copy CopyAndSort would make.
+    /// </summary>
+    internal static void SortInPlace<T>(PdfUnderstandingPageContext context, T[] values, int start, int length, Comparison<T> comparison) {
+        if (length < 2) return;
+        T[] source = System.Buffers.ArrayPool<T>.Shared.Rent(length);
+        T[] target = System.Buffers.ArrayPool<T>.Shared.Rent(length);
+        T[] first = source, second = target;
+        try {
+            Array.Copy(values, start, source, 0, length);
+            for (int width = 1; width < length;) {
+                for (int left = 0; left < length; left += width * 2) {
+                    int middle = Math.Min(left + width, length);
+                    int right = Math.Min(left + (width * 2), length);
+                    int a = left, b = middle, output = left;
+                    while (a < middle && b < right) {
+                        context.ConsumeWork();
+                        target[output++] = comparison(source[a], source[b]) <= 0 ? source[a++] : source[b++];
+                    }
+                    while (a < middle) target[output++] = source[a++];
+                    while (b < right) target[output++] = source[b++];
+                }
+                T[] swap = source;
+                source = target;
+                target = swap;
+                if (width > length / 2) break;
+                width *= 2;
+            }
+            Array.Copy(source, 0, values, start, length);
+        } finally {
+            System.Buffers.ArrayPool<T>.Shared.Return(first, clearArray: true);
+            System.Buffers.ArrayPool<T>.Shared.Return(second, clearArray: true);
+        }
+    }
+
     internal static PdfUnderstandingLine CreateLineSubset(
         PdfUnderstandingPageContext context,
         PdfUnderstandingLine source,
