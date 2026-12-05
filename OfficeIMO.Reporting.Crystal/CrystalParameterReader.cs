@@ -138,9 +138,11 @@ internal static class CrystalParameterReader {
         return choice;
     }
 
-    internal static void ReadPromptDirectory(CrystalRecordReader record, long promptStreamLength) {
-        if (promptStreamLength == 0) {
-            Require(record.Matches(new byte[32]), "Unexpected prompt metadata");
+    internal static void ReadPromptDirectory(CrystalRecordReader record, long? promptStreamLength, bool isVersionEleven) {
+        if (promptStreamLength is null or 0) {
+            // Crystal XI can omit the two text directory fields when there are no prompts.
+            int emptyDirectoryBytes = isVersionEleven && promptStreamLength is null && record.Remaining == 24 ? 24 : 32;
+            Require(record.Matches(new byte[emptyDirectoryBytes]), "Unexpected prompt metadata");
             return;
         }
 

@@ -36,7 +36,7 @@ internal sealed partial class RdlWriter {
             { DependsOnPage: false, Definition: { } condition } when
                 scope is PositionedScope.Report or PositionedScope.Detail or PositionedScope.ReportLastRecord
                     or PositionedScope.Page or PositionedScope.PageFirstRecord
-                    && HasLogicalNegation(condition, location) =>
+                    && RequiresScalarCondition(condition, location) =>
                 "=" + WritePositionedScalarFormula(condition, binding, scope, location, fallback),
             { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison comparison } =>
                 "=" + WritePositionedComparison(comparison, binding, scope, location, fallback,
@@ -56,7 +56,7 @@ internal sealed partial class RdlWriter {
         return new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", LimitSectionVisibilityExpression(hidden, location)));
     }
 
-    private bool HasLogicalNegation(ReportExpressionDefinition condition, string location) {
+    private bool RequiresScalarCondition(ReportExpressionDefinition condition, string location) {
         var visited = new HashSet<ReportExpressionDefinition>(OfficeReferenceEqualityComparer<ReportExpressionDefinition>.Instance);
         return Visit(condition);
 
@@ -64,7 +64,8 @@ internal sealed partial class RdlWriter {
             _token.ThrowIfCancellationRequested();
             if (!visited.Add(node)) return false;
             if (visited.Count > MaxPositionedScalarNodes) throw ConditionLimit(location);
-            return node is ReportExpressionDefinition.LogicalNegation || PositionedScalarChildren(node).Any(Visit);
+            return node is ReportExpressionDefinition.LogicalNegation or ReportExpressionDefinition.ConditionalBoolean
+                or ReportExpressionDefinition.SelectCase || PositionedScalarChildren(node).Any(Visit);
         }
     }
 
@@ -197,7 +198,7 @@ internal sealed partial class RdlWriter {
             throw UnsupportedTextCondition(location);
         }
         string fallback = foreground ?? "#000000";
-        return "=" + (color.Condition is ReportExpressionDefinition.Comparison comparison && !HasLogicalNegation(comparison, location)
+        return "=" + (color.Condition is ReportExpressionDefinition.Comparison comparison && !RequiresScalarCondition(comparison, location)
             ? WritePositionedComparison(comparison, binding, scope, location,
                 VbString(fallback), VbString(Color(color.TrueRgb)), VbString(Color(color.FalseRgb)))
             : WritePositionedScalarFormula(color, binding, scope, location, colorFallback: fallback));
@@ -278,8 +279,11 @@ internal sealed partial class RdlWriter {
             : UnsupportedTextCondition(location);
     }
 
-    private static string? FormatPositionedComparison(ReportExpressionDefinition.Comparison comparison, string left, string right) {
-        string? operation = comparison.Operator switch {
+    private static string? FormatPositionedComparison(ReportExpressionDefinition.Comparison comparison, string left, string right) =>
+        FormatPositionedComparison(comparison.Operator, comparison.Kind, left, right);
+
+    private static string? FormatPositionedComparison(ReportComparisonOperator comparison, ReportComparisonKind kind, string left, string right) {
+        string? operation = comparison switch {
             ReportComparisonOperator.Equal => "=",
             ReportComparisonOperator.NotEqual => "<>",
             ReportComparisonOperator.LessThan => "<",
@@ -288,7 +292,7 @@ internal sealed partial class RdlWriter {
             ReportComparisonOperator.GreaterThanOrEqual => ">=",
             _ => null
         };
-        return operation is null ? null : comparison.Kind switch {
+        return operation is null ? null : kind switch {
             ReportComparisonKind.OrdinalText => $"System.String.CompareOrdinal(CStr({left}), CStr({right})) {operation} 0",
             ReportComparisonKind.Date => $"CDate({left}) {operation} CDate({right})",
             ReportComparisonKind.Number => $"CDbl({left}) {operation} CDbl({right})",

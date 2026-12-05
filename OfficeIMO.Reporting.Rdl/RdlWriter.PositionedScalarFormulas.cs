@@ -18,6 +18,7 @@ internal sealed partial class RdlWriter {
         string formula = visibilityFallback is not null
             ? WithValue(WriteCondition(expression), "Boolean", predicate => $"CBool({predicate})", visibilityFallback)
             : datasetSummand || expression is ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
+                or ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number }
                 ? WriteNumber(expression) : WriteText(expression);
         // Declarations are collected after their dependencies so each initializer can capture the earlier values.
         const string lazyText = "System.Lazy(Of String)";
@@ -57,6 +58,7 @@ internal sealed partial class RdlWriter {
                         predicate => $"If(CBool({predicate}), {VbString(Color(color.TrueRgb))}, {VbString(Color(color.FalseRgb))})",
                         VbString(colorFallback)),
                 ReportExpressionDefinition.TextSwitch choice => WriteSwitch(choice),
+                ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.OrdinalText } choice => WriteSelectCase(choice, "String", WriteText),
                 ReportExpressionDefinition.DefaultNumberText number => WriteNumberText(number),
                 ReportExpressionDefinition.IntegerNumberText number => WriteIntegerText(number),
                 _ => throw Unsupported()
@@ -113,6 +115,7 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.CalculatedSum sum when !datasetSummand => PositionedCalculatedSum(sum, binding, location),
                 ReportExpressionDefinition.ConditionalNumber conditional => WithValue(WriteCondition(conditional.Test), "Object",
                     predicate => $"If(CBool({predicate}), CObj({WriteNumber(conditional.WhenTrue)}), CObj({WriteNumber(conditional.WhenFalse)}))"),
+                ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number } choice => WriteSelectCase(choice, "Object", WriteNumber),
                 ReportExpressionDefinition.NumberArithmetic arithmetic => WriteArithmetic(arithmetic),
                 ReportExpressionDefinition.PageCounter counter when IsPositionedPageScope(scope) => counter.Total
                     ? "CDbl(Globals!TotalPages)" : "CDbl(Globals!PageNumber)",
@@ -131,6 +134,32 @@ internal sealed partial class RdlWriter {
             }
             return result;
         }
+
+        string WriteSelectCase(ReportExpressionDefinition.SelectCase choice, string resultType, Func<ReportExpressionDefinition, string> writeValue) =>
+            WithValue(WriteOperand(choice.Selector, choice.Kind), resultType, selector => {
+                string result = WriteResult(choice.Fallback);
+                for (int i = choice.Cases.Count - 1; i >= 0; i--) {
+                    var arm = choice.Cases[i];
+                    string test = "CObj(False)";
+                    for (int j = arm.Matches.Count - 1; j >= 0; j--) {
+                        SpendNode();
+                        var match = arm.Matches[j];
+                        string comparison = WriteComparison(selector, match.Value, match.Operator, choice.Kind);
+                        if (match.UpperBound is { } upper) {
+                            comparison = WithValue(comparison, "Object", matches =>
+                                $"If(CBool({matches}), {WriteComparison(selector, upper, ReportComparisonOperator.LessThanOrEqual, choice.Kind)}, CObj(False))");
+                        }
+                        test = WithValue(comparison, "Object", matches => $"If(CBool({matches}), CObj(True), {test})");
+                    }
+                    result = WithValue(test, resultType, matches => $"If(CBool({matches}), {WriteResult(arm.Value)}, {result})");
+                }
+                return result;
+
+                string WriteResult(ReportExpressionDefinition value) {
+                    string expression = writeValue(value);
+                    return resultType == "Object" ? $"CObj({expression})" : expression;
+                }
+            });
 
         string WriteSwitch(ReportExpressionDefinition.TextSwitch choice) {
             if (choice.Cases.Count == 0) return WriteText(choice.Fallback);
@@ -211,17 +240,16 @@ internal sealed partial class RdlWriter {
                     return $"CObj(IsNothing({NullCheckField(check.Operand)}))";
                 case ReportExpressionDefinition.LogicalNegation negation:
                     return WithValue(WriteCondition(negation.Operand), "Object", value => $"CObj(Not CBool({value}))");
+                case ReportExpressionDefinition.ConditionalBoolean conditional:
+                    return WithValue(WriteCondition(conditional.Test), "Object",
+                        match => $"If(CBool({match}), {WriteCondition(conditional.WhenTrue)}, {WriteCondition(conditional.WhenFalse)})");
+                case ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Boolean } choice:
+                    return WriteSelectCase(choice, "Object", value => WriteCondition(value));
                 case ReportExpressionDefinition.Comparison comparison:
                     return selector is null
-                        ? WithValue(WriteOperand(comparison.Left, comparison.Kind), "Object", CompareRight)
-                        : CompareRight(selector);
-
-                    string CompareRight(string left) => WithValue(WriteOperand(comparison.Right, comparison.Kind), "Object", right => {
-                        bool boolean = comparison.Kind == ReportComparisonKind.Boolean;
-                        string predicate = FormatPositionedComparison(comparison,
-                            boolean ? $"CBool({left})" : left, boolean ? $"CBool({right})" : right) ?? throw Unsupported();
-                        return $"CObj({predicate})";
-                    });
+                        ? WithValue(WriteOperand(comparison.Left, comparison.Kind), "Object",
+                            left => WriteComparison(left, comparison.Right, comparison.Operator, comparison.Kind))
+                        : WriteComparison(selector, comparison.Right, comparison.Operator, comparison.Kind);
                 case ReportExpressionDefinition.LogicalCondition group:
                     string result = WriteCondition(group.Terms[group.Terms.Count - 1]);
                     string stop = group.StopOn ? "CObj(True)" : "CObj(False)";
@@ -234,6 +262,14 @@ internal sealed partial class RdlWriter {
                     throw Unsupported();
             }
         }
+
+        string WriteComparison(string left, ReportExpressionDefinition operand, ReportComparisonOperator operation, ReportComparisonKind kind) =>
+            WithValue(WriteOperand(operand, kind), "Object", right => {
+                bool boolean = kind == ReportComparisonKind.Boolean;
+                string predicate = FormatPositionedComparison(operation, kind,
+                    boolean ? $"CBool({left})" : left, boolean ? $"CBool({right})" : right) ?? throw Unsupported();
+                return $"CObj({predicate})";
+            });
 
         string WriteOperand(ReportExpressionDefinition operand, ReportComparisonKind kind) {
             if (kind == ReportComparisonKind.OrdinalText) return WriteText(operand);

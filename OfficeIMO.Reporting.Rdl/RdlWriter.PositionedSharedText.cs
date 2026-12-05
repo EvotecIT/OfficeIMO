@@ -19,7 +19,8 @@ internal sealed partial class RdlWriter {
             if (!seen.Add(node)) {
                 if (!repeated.Add(node)) return true;
                 if (node is ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or ReportExpressionDefinition.ConditionalText or
-                    ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText) {
+                    ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText
+                    or ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.OrdinalText }) {
                     shared.Add(node);
                     return true;
                 }
@@ -39,15 +40,23 @@ internal sealed partial class RdlWriter {
         ReportExpressionDefinition.ConditionalColor color => [color.Condition],
         ReportExpressionDefinition.TextSwitch choice when LiteralLookupSelector(choice) is { } lookup => [lookup.Left],
         ReportExpressionDefinition.TextSwitch choice => choice.Cases.SelectMany(item => new[] { item.Test, item.Value }).Append(choice.Fallback),
+        ReportExpressionDefinition.SelectCase choice => choice.Cases.SelectMany(arm => arm.Matches.SelectMany(SelectOperands).Append(arm.Value))
+            .Prepend(choice.Selector).Append(choice.Fallback),
         ReportExpressionDefinition.DefaultNumberText number => [number.Input],
         ReportExpressionDefinition.IntegerNumberText number => [number.Input],
         ReportExpressionDefinition.ConditionalNumber number => [number.Test, number.WhenTrue, number.WhenFalse],
+        ReportExpressionDefinition.ConditionalBoolean boolean => [boolean.Test, boolean.WhenTrue, boolean.WhenFalse],
         ReportExpressionDefinition.NumberArithmetic arithmetic => arithmetic.Terms.Select(term => term.Value),
         ReportExpressionDefinition.Comparison comparison => [comparison.Left, comparison.Right],
         ReportExpressionDefinition.LogicalCondition condition => condition.Terms,
         ReportExpressionDefinition.LogicalNegation negation => [negation.Operand],
         _ => []
     };
+
+    private static IEnumerable<ReportExpressionDefinition> SelectOperands(ReportExpressionDefinition.SelectMatch match) {
+        yield return match.Value;
+        if (match.UpperBound is { } upper) yield return upper;
+    }
 
     private static ReportExpressionDefinition.Comparison? LiteralLookupSelector(ReportExpressionDefinition.TextSwitch choice) {
         if (choice.Cases.Count is < 2 or > MaxPositionedScalarNodes || choice.Fallback is not ReportExpressionDefinition.Literal ||

@@ -2,9 +2,9 @@ using System.Text;
 
 namespace OfficeIMO.Reporting.Crystal;
 
-/// <summary>Tokenizes the supported Crystal syntax while keeping comments and field delimiters out of execution.</summary>
-internal sealed class CrystalFormulaTokens(string source, string name) {
-    internal enum TokenKind { End, Word, Integer, Decimal, Field, String, Symbol }
+/// <summary>Tokenizes Crystal report formulas and preserves statement boundaries in Basic syntax.</summary>
+internal sealed class CrystalFormulaTokens(string source, string name, bool basicSyntax = false) {
+    internal enum TokenKind { End, Word, Integer, Decimal, Field, String, Symbol, Separator }
     internal readonly record struct Token(TokenKind Kind, string Text, int Offset);
 
     private const int MaxTokens = 2048;
@@ -20,6 +20,7 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
     };
     private int _position;
     private int _count;
+    private bool _statementStart = true;
 
     internal Token Read() {
         SkipTrivia();
@@ -27,6 +28,12 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
         if (start == source.Length) return new Token(TokenKind.End, string.Empty, start);
         if (++_count > MaxTokens) throw Unsupported(start, "The formula exceeds the token limit.");
         char ch = source[_position++];
+        if (basicSyntax && ch is '\r' or '\n' or ':') {
+            if (ch == '\r' && _position < source.Length && source[_position] == '\n') _position++;
+            _statementStart = true;
+            return new Token(TokenKind.Separator, ch == ':' ? ":" : "\n", start);
+        }
+        _statementStart = false;
         if (char.IsLetter(ch) || ch == '_') {
             while (_position < source.Length && (char.IsLetterOrDigit(source[_position]) || source[_position] == '_')) {
                 _position++;
@@ -35,7 +42,7 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
             return FromSource(TokenKind.Word, start);
         }
         if (IsDigit(ch) || (ch == '.' && AtDigit())) return ReadNumber(ch, start);
-        if (ch is '"' or '\'') return ReadStringLiteral(ch, start);
+        if (ch == '"' || (!basicSyntax && ch == '\'')) return ReadStringLiteral(ch, start);
         if (ch == '{') {
             int finish = source.IndexOf('}', _position);
             if (finish < 0) throw Unsupported(start, "A field reference is incomplete.");
@@ -44,7 +51,7 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
             _position = finish + 1;
             return new Token(TokenKind.Field, value, start);
         }
-        if (ch == ':' && _position < source.Length && source[_position] == '=') {
+        if (!basicSyntax && ch == ':' && _position < source.Length && source[_position] == '=') {
             _position++;
             return FromSource(TokenKind.Symbol, start);
         }
@@ -107,14 +114,33 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
 
     private void SkipTrivia() {
         while (_position < source.Length) {
-            if (char.IsWhiteSpace(source[_position])) {
+            char current = source[_position];
+            if (char.IsWhiteSpace(current) && (!basicSyntax || current is not ('\r' or '\n'))) {
                 _position++;
-            } else if (source[_position] == '/' && _position + 1 < source.Length && source[_position + 1] == '/') {
+            } else if (basicSyntax && (current == '\'' || (_statementStart && StartsBasicRem()))) {
+                while (_position < source.Length && source[_position] is not ('\r' or '\n')) _position++;
+            } else if (basicSyntax && current == '_' && ConsumeBasicContinuation()) {
+                continue;
+            } else if (!basicSyntax && current == '/' && _position + 1 < source.Length && source[_position + 1] == '/') {
                 _position += 2;
                 while (_position < source.Length && source[_position] is not ('\r' or '\n')) _position++;
             } else {
                 break;
             }
         }
+    }
+
+    private bool StartsBasicRem() => source.Length - _position >= 3
+        && string.Compare(source, _position, "Rem", 0, 3, StringComparison.OrdinalIgnoreCase) == 0
+        && (_position + 3 == source.Length || char.IsWhiteSpace(source[_position + 3]));
+
+    private bool ConsumeBasicContinuation() {
+        if (_position == 0 || source[_position - 1] is not (' ' or '\t')) return false;
+        int next = _position + 1;
+        while (next < source.Length && source[next] is ' ' or '\t') next++;
+        if (next == source.Length || source[next] is not ('\r' or '\n')) return false;
+        if (source[next++] == '\r' && next < source.Length && source[next] == '\n') next++;
+        _position = next;
+        return true;
     }
 }

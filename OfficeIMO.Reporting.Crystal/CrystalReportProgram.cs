@@ -135,7 +135,7 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x016d:
                     Require(!promptOptions, "Duplicate prompt metadata");
-                    CrystalParameterReader.ReadPromptDirectory(record, _promptStreamLength.GetValueOrDefault());
+                    CrystalParameterReader.ReadPromptDirectory(record, _promptStreamLength, isVersionEleven);
                     promptOptions = true;
                     break;
                 case 0x007a when schema == 0x0701:
@@ -426,6 +426,10 @@ internal sealed partial class CrystalReportProgram {
             Require(metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
                 && formula.Matches(new byte[19]), "Empty calculated field attributes");
             _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, null));
+            return;
+        }
+        if (formula.Remaining == 19 && formula.PeekByte(15) == 1) {
+            ReadBasicCalculatedField(ordinal, name, originalSource, references, metadata, formula);
             return;
         }
         var tokens = new CrystalFormulaTokens(originalSource, name);

@@ -464,8 +464,14 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] Calculated(string name, string expression, CrystalSavedFieldType type, bool hasFormula, bool hasField,
         byte[][] references, bool printCounter = false, bool longText = false, bool fieldEvaluation = false, bool printPhase = false,
-        int? textBytes = null, bool currentDate = false, bool runningSum = false, bool recurringGlobal = false) {
-        int width = longText ? 255 : type == CrystalSavedFieldType.String ? (textBytes ?? 40) / 2 : type == CrystalSavedFieldType.Date ? 4 : 8;
+        int? textBytes = null, bool currentDate = false, bool runningSum = false, bool recurringGlobal = false,
+        bool basicSyntax = false) {
+        int width = type switch {
+            CrystalSavedFieldType.String => longText ? 255 : (textBytes ?? 40) / 2,
+            CrystalSavedFieldType.Date => 4,
+            CrystalSavedFieldType.Boolean => 2,
+            _ => 8
+        };
         int size = textBytes ?? (longText ? 0x1fffe : type == CrystalSavedFieldType.String ? 2 * width : width);
         var flags = new byte[19];
         if (hasField) flags[2] = 1;
@@ -475,6 +481,7 @@ public sealed partial class CrystalReportProgramTests {
         if (printPhase) flags[6] = 1;
         if (currentDate) flags[8] = 1;
         if (runningSum) flags[14] = 1;
+        if (basicSyntax) flags[15] = 1;
         if (fieldEvaluation) flags[16] = 1;
         return Record(0x0077, Record(0x0076,
             Record(0x0071, Name(name), [(byte)type], Word(width), Dword(1), [0], Dword(size)),

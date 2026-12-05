@@ -68,6 +68,12 @@ internal sealed class CrystalRecordReader {
         return result;
     }
 
+    internal byte PeekByte(int offset) {
+        if (offset < 0) throw new ArgumentOutOfRangeException(nameof(offset));
+        EnsureAvailable(checked(offset + 1));
+        return (byte)(_bytes[_position + offset] ^ _mask);
+    }
+
     internal bool Matches(byte[] expected) {
         return Remaining == expected.Length && Consume(expected);
     }

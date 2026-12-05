@@ -7,7 +7,7 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalReportProgram {
     private sealed record DeclarativeSource(string Name, string Source, CrystalSavedFieldType Type,
         (string Name, int Pool, int Index)[] References, string? UnlistedDatabaseAlias, bool UsesPrintPhase, bool UsesCurrentDate,
-        string? ReportSumInput = null, string? ReadPassVariable = null, bool CapturesPrintNumber = false);
+        string? ReportSumInput = null, string? ReadPassVariable = null, bool CapturesPrintNumber = false, bool IsBasicSyntax = false);
 
     private readonly Dictionary<int, DeclarativeSource> _declarativeFormulas = new();
     private readonly HashSet<string> _readPassVariables = new(StringComparer.OrdinalIgnoreCase);
@@ -115,8 +115,19 @@ internal sealed partial class CrystalReportProgram {
         return false;
     }
 
+    private void ReadBasicCalculatedField(int ordinal, string name, string source,
+        (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula) {
+        var type = ReadDeclarativeType(metadata);
+        bool usesRunningSum = references.Any(reference => reference.Pool == 9);
+        Require((!usesRunningSum || type == CrystalSavedFieldType.Number)
+            && ReadDeclarativeAttributes(formula, alias: false, returnsDate: type == CrystalSavedFieldType.Date, usesRunningSum,
+                out _, out _, out _, basicSyntax: true), "Basic calculated field attributes");
+        _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, type, references, null,
+            UsesPrintPhase: false, UsesCurrentDate: false, IsBasicSyntax: true));
+    }
+
     private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias, bool returnsDate, bool usesRunningSum,
-        out bool usesPrintPhase, out bool usesCurrentDate, out bool capturesPrintNumber) {
+        out bool usesPrintPhase, out bool usesCurrentDate, out bool capturesPrintNumber, bool basicSyntax = false) {
         usesPrintPhase = usesCurrentDate = capturesPrintNumber = false;
         if (!formula.Consume([0, 0])) return false;
         int field = formula.ReadNarrow();
@@ -131,8 +142,9 @@ internal sealed partial class CrystalReportProgram {
         int dependency = formula.ReadNarrow();
         if (dependency is not (0 or 1) || formula.ReadNarrow() != 0) return false;
         int variable = formula.ReadNarrow();
-        if (variable is not (0 or 1) || !formula.Consume([0, usesRunningSum ? (byte)1 : (byte)0, 0])) return false;
+        if (variable is not (0 or 1) || !formula.Consume([0, usesRunningSum ? (byte)1 : (byte)0, basicSyntax ? (byte)1 : (byte)0])) return false;
         capturesPrintNumber = variable == 1;
+        if (basicSyntax && (usesPrintPhase || capturesPrintNumber || usesCurrentDate)) return false;
         if (capturesPrintNumber && (alias || field != 1 || !usesPrintPhase || dependency != 1 || usesRunningSum)) return false;
         int fieldEvaluation = formula.ReadNarrow();
         return fieldEvaluation is 0 or 1 && (!usesRunningSum || (field == 1 && printPhase == 0 && fieldEvaluation == 1))
@@ -353,7 +365,7 @@ internal sealed partial class CrystalReportProgram {
                 }
                 operands.Add(symbol, operand);
                 return operand;
-            }, pending.UsesCurrentDate, pending.CapturesPrintNumber ? BindNumberCapture : null);
+            }, pending.UsesCurrentDate, pending.CapturesPrintNumber ? BindNumberCapture : null, basicSyntax: pending.IsBasicSyntax);
             Require(references.Count == 0 || references.Count == operands.Count, "Unused declarative formula dependency");
             Require(!pending.CapturesPrintNumber || boundCapture, "Missing declared print number capture");
             // Placement binds any required record scope for a print-time expression.

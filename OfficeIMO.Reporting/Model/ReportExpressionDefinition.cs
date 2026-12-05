@@ -25,6 +25,8 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record IsNull(ReportExpressionDefinition Operand) : ReportExpressionDefinition;
     internal sealed record ConditionalNumber(ReportExpressionDefinition Test, ReportExpressionDefinition WhenTrue,
         ReportExpressionDefinition WhenFalse) : ReportExpressionDefinition;
+    internal sealed record ConditionalBoolean(ReportExpressionDefinition Test, ReportExpressionDefinition WhenTrue,
+        ReportExpressionDefinition WhenFalse) : ReportExpressionDefinition;
     internal sealed record NumberArithmetic(IReadOnlyList<(ReportExpressionDefinition Value, bool Subtract)> Terms)
         : ReportExpressionDefinition;
     internal sealed record DefaultNumberText(ReportExpressionDefinition Input) : ReportExpressionDefinition;
@@ -34,6 +36,12 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record TextConcatenation(IReadOnlyList<ReportExpressionDefinition> Terms) : ReportExpressionDefinition;
     internal sealed record TextSwitch(IReadOnlyList<(ReportExpressionDefinition Test, ReportExpressionDefinition Value)> Cases,
         ReportExpressionDefinition Fallback) : ReportExpressionDefinition;
+    internal sealed record SelectCase(ReportExpressionDefinition Selector, ReportComparisonKind Kind,
+        IReadOnlyList<SelectArm> Cases, ReportExpressionDefinition Fallback, ReportComparisonKind ResultKind)
+        : ReportExpressionDefinition;
+    internal sealed record SelectArm(IReadOnlyList<SelectMatch> Matches, ReportExpressionDefinition Value);
+    internal sealed record SelectMatch(ReportExpressionDefinition Value, ReportComparisonOperator Operator,
+        ReportExpressionDefinition? UpperBound);
     internal sealed record ConditionalColor(ReportExpressionDefinition Condition, int TrueRgb, int FalseRgb) : ReportExpressionDefinition;
     internal sealed record ColorLiteral(int Rgb) : ReportExpressionDefinition;
     internal sealed record RecordNumberColor(int Divisor, int Remainder, bool Negate, int TrueRgb, int FalseRgb)

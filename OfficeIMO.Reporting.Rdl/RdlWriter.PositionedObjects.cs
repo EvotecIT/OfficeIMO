@@ -369,7 +369,8 @@ internal sealed partial class RdlWriter {
             definition = new ReportExpressionDefinition.Field(source.Name);
         }
         if (growingText && definition is not (ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or
-            ReportExpressionDefinition.ConditionalText or ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText) &&
+            ReportExpressionDefinition.ConditionalText or ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText
+            or ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.OrdinalText }) &&
             (definition is not ReportExpressionDefinition.Field growingField ||
                 binding.Dataset.FieldTypes?.TryGetValue(growingField.Name, out var growingType) != true || growingType != typeof(string))) {
             throw UnsupportedGrowingText(location);
@@ -402,7 +403,8 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.DetailRecordNumber when scope == PositionedScope.Detail => "RowNumber(Nothing)",
             ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or ReportExpressionDefinition.ConditionalText or
                 ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText or ReportExpressionDefinition.TextParameter or
-                ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
+                ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField or
+                ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number or ReportComparisonKind.OrdinalText }
                 when scope is PositionedScope.Detail or PositionedScope.Report or PositionedScope.ReportLastRecord || IsPositionedPageScope(scope) =>
                 WritePositionedScalarFormula(definition, binding, scope, location),
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_EXPRESSION", location,

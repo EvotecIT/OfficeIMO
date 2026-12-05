@@ -99,8 +99,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             return value;
         }
 
-        private Operand ReadBoolean() {
-            var test = ReadCondition(0);
+        private Operand ReadBoolean(int depth = 0) {
+            var test = ReadCondition(depth);
             return new Operand(CrystalSavedFieldType.Boolean, test.RequiresDetailRows,
                 (scope, token) => test.Evaluate(scope, token), test.Depth, test.PrintUsage, Definition: test.Definition);
         }
