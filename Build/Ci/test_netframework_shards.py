@@ -121,7 +121,7 @@ class EvidenceTests(unittest.TestCase):
         steps = [{"name": f'{row["name"]} / {name}', "exit_code": 0, "seconds": 10} for name in ("restore", "net472")]
         if row["project"] == "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj":
             steps += [{"name": f'{row["name"]} / pack {p}', "exit_code": 0, "seconds": 10}
-                      for p in ("Drawing", "Word", "Excel", "PowerPoint", "Pdf")]
+                      for p in ("CodeGlyphX", "Word", "Excel", "PowerPoint", "Pdf")]
         (directory / "execution.json").write_text(json.dumps([dict(row, steps=steps)]))
         assembly = Path(row["project"]).stem
         (directory / "tests.trx").write_text(f'''<TestRun xmlns="{evidence.NS['t']}">

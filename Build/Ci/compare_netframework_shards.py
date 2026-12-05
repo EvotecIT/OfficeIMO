@@ -25,7 +25,7 @@ def read_layout(directory, contracts):
         names = [step["name"] for step in row["steps"]]
         obligations = [f"{name} / restore", f"{name} / net472"]
         if row["project"] == CODEGLYPH_TEST_PROJECT:
-            obligations += [f'{name} / pack {p}' for p in ("Drawing", "Word", "Excel", "PowerPoint", "Pdf")]
+            obligations += [f'{name} / pack {p}' for p in ("CodeGlyphX", "Word", "Excel", "PowerPoint", "Pdf")]
         if names != obligations or any(s["exit_code"] != 0 for s in row["steps"]):
             raise ValueError(f'Failed or missing execution obligations: {row["project"]}')
     results = {Path(p).stem: Counter() for p in projects}
