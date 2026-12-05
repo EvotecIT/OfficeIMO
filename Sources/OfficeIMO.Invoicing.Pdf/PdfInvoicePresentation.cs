@@ -106,7 +106,7 @@ public static class PdfInvoicePresentation {
 
     private static PdfInvoicePresentationStatus CompareValue(PdfInvoicePresentationField field, string? expected,
         string actual, string currency, CultureInfo culture) {
-        if (string.IsNullOrWhiteSpace(expected) || string.IsNullOrWhiteSpace(actual)) return PdfInvoicePresentationStatus.Unresolved;
+        if (expected is null || string.IsNullOrWhiteSpace(expected) || string.IsNullOrWhiteSpace(actual)) return PdfInvoicePresentationStatus.Unresolved;
         bool equal;
         switch (field) {
             case PdfInvoicePresentationField.IssueDate:
