@@ -90,6 +90,19 @@ namespace OfficeIMO.Excel {
 
             internal override string? ResolveRichValueError(string? fallback) => _sheet.ResolveRichValueError(Cell, fallback);
 
+            /// <summary>
+            /// Adds the markup a recalculation writes into this cell when it has none yet: the value element and its
+            /// text, the value type and the formula's calculate flag.
+            /// </summary>
+            internal void CountCachedResultMarkup(OfficeXmlTree tree, ref int nodes, ref int attributes) {
+                OfficeXmlNode cell = Cell.Markup;
+                if (cell.Tree != tree) return;
+                if (cell.Child(OfficeXmlNamespaces.SpreadsheetML, "v").IsNone) nodes += 2;
+                if (!cell.HasAttribute("t")) attributes += tree.AttributeSlotsForAppend(cell.Node);
+                OfficeXmlNode formula = FormulaMarkup;
+                if (formula.Exists && !formula.HasAttribute("ca")) attributes += tree.AttributeSlotsForAppend(formula.Node);
+            }
+
             internal override void SetCalculateCell(bool? calculate) {
                 if (Formula is not ExcelGridFormula formula) return;
                 bool? current = formula.CalculateCell;

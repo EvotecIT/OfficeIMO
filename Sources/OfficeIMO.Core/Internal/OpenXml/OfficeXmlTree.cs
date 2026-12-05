@@ -948,6 +948,16 @@ internal sealed partial class OfficeXmlTree {
         }
     }
 
+    /// <summary>
+    /// At most how many attribute slots adding one attribute to <paramref name="node"/> takes from the array: none while
+    /// its block has room, otherwise a moved block with room to grow. Callers size <see cref="EnsureCapacity"/> with it.
+    /// </summary>
+    internal int AttributeSlotsForAppend(int node) {
+        ref Node record = ref _nodes[node];
+        if (record.AttrCount < record.AttrCapacity) return 0;
+        return record.AttrCount == 0 ? 1 : record.AttrCapacity * 2;
+    }
+
     /// <summary>Makes room for nodes and attributes about to be added, so a large batch of edits grows storage once.</summary>
     internal void EnsureCapacity(int additionalNodes, int additionalAttributes) {
         if (additionalNodes > 0 && _nodeCount + additionalNodes > _nodes.Length) Grow(ref _nodes, _nodeCount + additionalNodes);
