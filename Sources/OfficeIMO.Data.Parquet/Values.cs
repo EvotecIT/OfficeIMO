@@ -1,0 +1,201 @@
+using System.Globalization;
+using System.Numerics;
+
+namespace OfficeIMO.Data.Parquet;
+
+internal static class Values {
+    private static readonly DateTime Epoch = new(1970, 1, 1);
+
+#if NET10_0_OR_GREATER
+    [return: System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties |
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields)]
+#endif
+    internal static Type ClrType(ParquetField field, bool temporalAsInteger) => field.IsRepeated ? typeof(IReadOnlyList<object>)
+        : IsWideTimestamp(field) ? typeof(BigInteger)
+        : temporalAsInteger && IsTemporalInteger(field) ? field.Physical == 1 ? typeof(int) : typeof(long)
+        : field.Type switch {
+        ParquetType.Boolean => typeof(bool),
+        ParquetType.Int8 => typeof(sbyte), ParquetType.Int16 => typeof(short), ParquetType.Int32 => typeof(int),
+        ParquetType.Int64 or ParquetType.TimeNanos or ParquetType.TimestampNanos => typeof(long),
+        ParquetType.UInt8 => typeof(byte), ParquetType.UInt16 => typeof(ushort), ParquetType.UInt32 => typeof(uint), ParquetType.UInt64 => typeof(ulong),
+        ParquetType.Single => typeof(float), ParquetType.Double => typeof(double), ParquetType.String => typeof(string),
+        ParquetType.Binary or ParquetType.FixedBinary => typeof(byte[]),
+        ParquetType.Date or ParquetType.TimestampMillis or ParquetType.TimestampMicros => typeof(DateTime),
+        ParquetType.TimeMillis or ParquetType.TimeMicros => typeof(TimeSpan), ParquetType.Uuid => typeof(Guid),
+        ParquetType.Decimal => field.Precision > 28 ? typeof(ParquetDecimal) : typeof(decimal),
+        ParquetType.List => typeof(IReadOnlyList<object>),
+        ParquetType.Map => typeof(IReadOnlyList<KeyValuePair<object, object?>>),
+        ParquetType.Struct => typeof(IReadOnlyDictionary<string, object>),
+        _ => throw new NotSupportedException()
+    };
+
+    internal static ParquetField Infer(string name, Type type) {
+        type = Nullable.GetUnderlyingType(type) ?? type;
+        if (type.IsEnum) throw new NotSupportedException($"Parquet schema inference does not support enum {type}.");
+        if (type == typeof(decimal)) return ParquetField.Primitive(name, ParquetType.Decimal, precision: 56, scale: 28);
+        if (type == typeof(Guid)) return ParquetField.Primitive(name, ParquetType.Uuid);
+        if (type == typeof(byte[])) return ParquetField.Primitive(name, ParquetType.Binary);
+        if (type == typeof(DateTime)) return ParquetField.Primitive(name, ParquetType.TimestampMicros);
+        if (type == typeof(DateTimeOffset)) return ParquetField.Primitive(name, ParquetType.TimestampMicros, adjustedToUtc: true);
+        if (type == typeof(TimeSpan)) return ParquetField.Primitive(name, ParquetType.TimeMicros);
+#if NET10_0_OR_GREATER
+        if (type == typeof(DateOnly)) return ParquetField.Primitive(name, ParquetType.Date);
+        if (type == typeof(TimeOnly)) return ParquetField.Primitive(name, ParquetType.TimeMicros);
+#endif
+        var parquet = System.Type.GetTypeCode(type) switch {
+            TypeCode.Boolean => ParquetType.Boolean,
+            TypeCode.SByte => ParquetType.Int8, TypeCode.Int16 => ParquetType.Int16, TypeCode.Int32 => ParquetType.Int32,
+            TypeCode.Int64 => ParquetType.Int64, TypeCode.Byte => ParquetType.UInt8, TypeCode.UInt16 => ParquetType.UInt16,
+            TypeCode.UInt32 => ParquetType.UInt32, TypeCode.UInt64 => ParquetType.UInt64, TypeCode.Single => ParquetType.Single,
+            TypeCode.Double => ParquetType.Double, TypeCode.String => ParquetType.String,
+            _ => throw new NotSupportedException($"Parquet schema inference does not support {type}. Supply an explicit schema.")
+        };
+        return ParquetField.Primitive(name, parquet);
+    }
+
+    private static bool IsTemporalInteger(ParquetField field) =>
+        field.Type is >= ParquetType.Date and <= ParquetType.TimestampNanos && field.Physical is 1 or 2;
+
+    internal static bool IsWideTimestamp(ParquetField field) =>
+        field.Physical == 7 && field.Type is >= ParquetType.TimestampMillis and <= ParquetType.TimestampNanos;
+
+    internal static object FromPhysical(ParquetField field, object value, bool temporalAsInteger) {
+        if (temporalAsInteger && IsTemporalInteger(field)) return value;
+        if (IsWideTimestamp(field)) return new BigInteger((byte[])value);
+        if (field.Physical == 3) {
+            var bytes = (byte[])value;
+            using var stream = Wire.View(bytes, 0, bytes.Length);
+            long nanos = (long)Wire.ReadUInt(stream, 8);
+            long day = (long)Wire.ReadUInt(stream, 4) - 2440588;
+            return DateTime.SpecifyKind(Epoch.AddTicks(checked(day * TimeSpan.TicksPerDay + nanos / 100)), DateTimeKind.Utc);
+        }
+        if (field.Type == ParquetType.Decimal) {
+            BigInteger integer = value switch {
+                int n => new BigInteger(n), long n => new BigInteger(n), byte[] b => new BigInteger(b.Reverse().ToArray()),
+                _ => throw Wire.Invalid("Invalid decimal physical value.")
+            };
+            if (field.Precision > 28) return new ParquetDecimal(integer, field.Scale);
+            decimal result = (decimal)integer;
+            for (int i = 0; i < field.Scale; i++) result /= 10m;
+            return result;
+        }
+        return field.Type switch {
+            ParquetType.Int8 => checked((sbyte)(int)value),
+            ParquetType.Int16 => checked((short)(int)value),
+            ParquetType.UInt8 => checked((byte)(int)value),
+            ParquetType.UInt16 => checked((ushort)(int)value),
+            ParquetType.UInt32 => unchecked((uint)(int)value),
+            ParquetType.UInt64 => unchecked((ulong)(long)value),
+            ParquetType.Date => Epoch.AddDays((int)value),
+            ParquetType.TimeMillis => TimeSpan.FromTicks((long)(int)value * TimeSpan.TicksPerMillisecond),
+            ParquetType.TimeMicros => TimeSpan.FromTicks(checked((long)value * 10)),
+            ParquetType.TimestampMillis => Timestamp(field, checked((long)value * TimeSpan.TicksPerMillisecond)),
+            ParquetType.TimestampMicros => Timestamp(field, checked((long)value * 10)),
+            ParquetType.String => Wire.Utf8.GetString((byte[])value),
+            ParquetType.Binary or ParquetType.FixedBinary => ((byte[])value).Clone(),
+            ParquetType.Uuid => new Guid(GuidBytes((byte[])value)),
+            _ => value
+        };
+    }
+
+    internal static object ToPhysical(ParquetField field, object value) {
+        if (IsTemporalInteger(field) && (field.Physical == 1 ? value is int : value is long)) return value;
+        if (IsWideTimestamp(field)) {
+            var number = (BigInteger)value;
+            var bytes = number.ToByteArray();
+            if (bytes.Length > 12) throw new ArgumentOutOfRangeException(nameof(value), "Timestamp exceeds the 96-bit carrier.");
+            var fixedBytes = new byte[12];
+            if (number.Sign < 0)
+                for (int i = bytes.Length; i < fixedBytes.Length; i++) fixedBytes[i] = 255;
+            Buffer.BlockCopy(bytes, 0, fixedBytes, 0, bytes.Length);
+            return fixedBytes;
+        }
+        if (field.Physical == 3) throw new NotSupportedException("Writing deprecated INT96 is unsupported.");
+        return field.Type switch {
+            ParquetType.Int8 => (int)(sbyte)value, ParquetType.Int16 => (int)(short)value,
+            ParquetType.UInt8 => (int)(byte)value, ParquetType.UInt16 => (int)(ushort)value,
+            ParquetType.UInt32 => unchecked((int)(uint)value),
+            ParquetType.UInt64 => unchecked((long)(ulong)value),
+            ParquetType.Decimal => EncodeDecimal(field, value),
+            ParquetType.String => Wire.Utf8.GetBytes((string)value),
+            ParquetType.Binary or ParquetType.FixedBinary => ((byte[])value).Clone(),
+            ParquetType.Uuid => GuidBytes(((Guid)value).ToByteArray()),
+            ParquetType.Date => checked((int)((DateValue(value).Date.Ticks - Epoch.Ticks) / TimeSpan.TicksPerDay)),
+            ParquetType.TimeMillis => (int)(TimeTicks(value) / TimeSpan.TicksPerMillisecond),
+            ParquetType.TimeMicros => TimeTicks(value) / 10,
+            ParquetType.TimestampMillis => FloorDivide(TimestampTicks(field, value), TimeSpan.TicksPerMillisecond),
+            ParquetType.TimestampMicros => FloorDivide(TimestampTicks(field, value), 10),
+            _ => value
+        };
+    }
+
+    private static DateTime Timestamp(ParquetField field, long ticks) =>
+        DateTime.SpecifyKind(Epoch.AddTicks(ticks), field.IsAdjustedToUtc ? DateTimeKind.Utc : DateTimeKind.Unspecified);
+
+    private static DateTime DateValue(object value) {
+#if NET10_0_OR_GREATER
+        if (value is DateOnly date) return date.ToDateTime(TimeOnly.MinValue);
+#endif
+        return (DateTime)value;
+    }
+
+    private static long TimestampTicks(ParquetField field, object value) {
+        DateTime date = value is DateTimeOffset offset ? offset.UtcDateTime : (DateTime)value;
+        if (field.IsAdjustedToUtc && date.Kind == DateTimeKind.Local) date = date.ToUniversalTime();
+        return date.Ticks - Epoch.Ticks;
+    }
+
+    private static long FloorDivide(long value, long divisor) => value / divisor - (value % divisor < 0 ? 1 : 0);
+
+    private static long TimeTicks(object value) {
+#if NET10_0_OR_GREATER
+        if (value is TimeOnly time) return time.Ticks;
+#endif
+        long ticks = ((TimeSpan)value).Ticks;
+        if (ticks < 0 || ticks >= TimeSpan.TicksPerDay) throw new ArgumentOutOfRangeException(nameof(value), "Expected a time of day.");
+        return ticks;
+    }
+
+    private static byte[] GuidBytes(byte[] input) {
+        var copy = (byte[])input.Clone();
+        Array.Reverse(copy, 0, 4);
+        Array.Reverse(copy, 4, 2);
+        Array.Reverse(copy, 6, 2);
+        return copy;
+    }
+
+    private static object EncodeDecimal(ParquetField field, object value) {
+        BigInteger number;
+        int scale;
+        if (value is ParquetDecimal exact) {
+            number = exact.UnscaledValue;
+            scale = exact.Scale;
+        } else {
+            var bits = decimal.GetBits((decimal)value);
+            number = (BigInteger)(uint)bits[0] | ((BigInteger)(uint)bits[1] << 32) | ((BigInteger)(uint)bits[2] << 64);
+            if (bits[3] < 0) number = -number;
+            scale = (bits[3] >> 16) & 255;
+        }
+
+        if (Math.Abs((long)field.Scale - scale) > 1024) throw new ArgumentException("Decimal scale difference exceeds 1024.");
+        if (scale < field.Scale) number *= BigInteger.Pow(10, field.Scale - scale);
+        if (scale > field.Scale) {
+            number = BigInteger.DivRem(number, BigInteger.Pow(10, scale - field.Scale), out BigInteger rest);
+            if (!rest.IsZero) throw new ArgumentException("Decimal value cannot be represented at the declared scale.");
+        }
+        if (BigInteger.Abs(number).ToString(CultureInfo.InvariantCulture).Length > field.Precision)
+            throw new ArgumentException("Decimal value exceeds the declared precision.");
+        if (field.Physical == 1) return (int)number;
+        if (field.Physical == 2) return (long)number;
+        var bytes = number.ToByteArray();
+        Array.Reverse(bytes);
+        if (field.Physical != 7) return bytes;
+        if (bytes.Length > field.Length) throw new ArgumentException("Decimal value exceeds the declared byte width.");
+        var fixedBytes = new byte[field.Length];
+        if (number.Sign < 0)
+            for (int i = 0; i < fixedBytes.Length - bytes.Length; i++) fixedBytes[i] = 255;
+        Buffer.BlockCopy(bytes, 0, fixedBytes, fixedBytes.Length - bytes.Length, bytes.Length);
+        return fixedBytes;
+    }
+}

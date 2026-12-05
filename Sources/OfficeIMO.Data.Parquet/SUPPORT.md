@@ -1,0 +1,42 @@
+# Parquet support
+
+| Feature | Read | Write |
+| --- | --- | --- |
+| File and row groups | Footer, key/value metadata, schema, column projection, row-group selection | Footer, configurable row-group row count, column chunk min/max and null count |
+| Pages | Data page v1 and v2, dictionary pages, page CRC when present | Data page v1 and optional dictionary pages |
+| Plain | PLAIN | PLAIN |
+| Levels and dictionary | RLE/bit-packed hybrid, legacy BIT_PACKED levels, RLE_DICTIONARY, PLAIN_DICTIONARY | RLE levels and RLE_DICTIONARY indices |
+| Delta | DELTA_BINARY_PACKED, DELTA_LENGTH_BYTE_ARRAY, DELTA_BYTE_ARRAY | |
+| Byte stream split | INT32, INT64, FLOAT, DOUBLE and FIXED_LEN_BYTE_ARRAY | |
+| Compression | UNCOMPRESSED, SNAPPY, GZIP, ZSTD, LZ4_RAW | UNCOMPRESSED, SNAPPY, GZIP, ZSTD |
+| Scalars | Boolean, signed and unsigned 8/16/32/64-bit integers, single, double, UTF-8 string and variable/fixed binary | Same |
+| Logical values | Decimal, date, time and timestamp at millis/micros/nanos precision, UUID | Same |
+| Nested values | Struct, LIST, MAP and repeated fields | Struct, LIST, MAP and repeated fields with an explicit schema |
+
+Struct values use `IReadOnlyDictionary<string, object?>`. LIST values use
+`IReadOnlyList<object?>` and MAP values preserve entry order as
+`IReadOnlyList<KeyValuePair<object, object?>>`. For writing, pass a sequence for
+a LIST and a sequence of object key/value pairs for a MAP. Null and empty
+containers are distinct when the schema allows nulls.
+
+Dates and millisecond/microsecond timestamps use `DateTime`; UTC timestamps set
+`DateTimeKind.Utc`. Millisecond/microsecond times use `TimeSpan`. Nanosecond
+values use exact `long` counts. Set `TemporalAsInteger` to read dates, times and
+timestamps as their stored `int` or `long` values, including dates outside
+.NET’s temporal range. The writer also accepts the corresponding stored
+integer type for an explicit temporal field. Timestamps with a 12-byte
+carrier use exact `BigInteger` counts. Decimals with precision up to 28 use
+`decimal`. Larger declarations use `ParquetDecimal` with a
+`BigInteger` coefficient and scale. UUID uses `Guid`. Deprecated INT96 is
+read as a UTC `DateTime` at .NET tick precision.
+
+The reader buffers one selected row group and applies default limits to the
+footer bytes and metadata items, row-group count, rows per group, compressed/uncompressed page size,
+buffered data and cumulative decompressed bytes. The writer buffers one row
+group and retains metadata for the footer. The writer also enforces footer byte and metadata item limits. For especially wide or large values,
+set the row-group size and limits explicitly. Statistics omit NaNs from
+min/max and omit byte-array bounds above 4 KiB.
+
+Brotli, LZO, deprecated Hadoop LZ4 framing, encryption, external column
+chunks, page-index filtering and Bloom filters are unsupported. Indexes and
+Bloom filters are unnecessary for sequential decoding.

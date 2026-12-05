@@ -1085,6 +1085,10 @@ Acceptance: every adopted baseline criterion has decisive evidence, no validated
 - [ ] Finish the [structured-data conversion](officeimo.data-conversions-design.md) routes. JSON, JSON Lines, YAML, TOML, XML, CSV, TSV and worksheet conversions ship in `OfficeIMO.Data.Conversions`; remaining: Windows and Linux benchmark evidence alongside macOS.
 - [ ] Collect full `yaml` comparison runs on Windows, Linux and macOS (`./Build/Run-LibraryComparisonBenchmarks.ps1 -Workload yamlparse,yamlload,yamlloadsave,yamledit,yamlemit,yamlserialize,yamldeserialize -Profile full -Publish`), merge them into the catalog, and replace the design's dated [measured results](officeimo.yaml-engine-design.md#measured-results) with a link to the YAML benchmark page.
 
+## Parquet
+
+- [ ] Add a Parquet route to [structured-data conversion](officeimo.data-conversions-design.md). The [Parquet package](../Sources/OfficeIMO.Data.Parquet/SUPPORT.md) reads and writes through ADO.NET.
+
 ## TOML engine
 
 `OfficeIMO.Toml` reads, edits and writes TOML 1.1 losslessly and passes the whole toml-test 2.2.0 suite for TOML 1.1; `OfficeIMO.Reader.Toml` ingests TOML files. The [TOML engine design](officeimo.toml-engine-design.md) owns the architecture. Open work:

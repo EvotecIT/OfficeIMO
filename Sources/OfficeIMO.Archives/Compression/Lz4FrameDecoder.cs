@@ -108,7 +108,9 @@ internal sealed class Lz4FrameDecoder {
                 long remaining = _settings.MaximumOutput - _total;
                 if (frame.ContentSize is long size) remaining = Math.Min(remaining, size - (_total - initial));
                 EnsureDecodedBuffer((int)Math.Min(frame.BlockSize, remaining), history);
-                produced = DecodeBlock(packedLength, packedOffset, history, frame, initial);
+                produced = DecodeBlock(_packed, packedLength, packedOffset, _decoded, WindowSize, history,
+                    (offset, count, input) => CheckOutput(offset, count, frame, initial, input),
+                    count => Charge(0, count), _token);
             }
 
             int keep = frame.Independent ? 0 : Math.Min(WindowSize, history + produced);
@@ -157,18 +159,29 @@ internal sealed class Lz4FrameDecoder {
         return new Frame(blockSize, (flags & 32) != 0, (flags & 16) != 0, (flags & 4) != 0, contentSize);
     }
 
-    private int DecodeBlock(int packedLength, long packedOffset, int history, Frame frame, long initial) {
+    internal static byte[] DecodeRaw(byte[] packed, int expectedSize, CancellationToken token) {
+        var decoded = new byte[expectedSize];
+        int produced = DecodeBlock(packed, packed.Length, 0, decoded, 0, 0,
+            (offset, count, input) => {
+                if (count > expectedSize - offset) throw Corrupt(input, "output within the declared block size");
+            }, null, token);
+        if (produced != expectedSize) throw Corrupt(packed.Length, "the declared block size");
+        return decoded;
+    }
+
+    private static int DecodeBlock(byte[] packed, int packedLength, long packedOffset, byte[] decoded, int destination,
+        int history, Action<int, int, long> checkOutput, Action<int>? charge, CancellationToken token) {
         int input = 0, produced = 0;
         int lastMatchStart = -1;
         while (input < packedLength) {
-            _token.ThrowIfCancellationRequested();
+            token.ThrowIfCancellationRequested();
             long sequenceOffset = packedOffset + input;
-            int token = _packed[input++];
-            int literals = ReadLength(token >> 4, ref input, packedLength, packedOffset);
+            int tag = packed[input++];
+            int literals = ReadLength(tag >> 4, ref input, packedLength, packedOffset, packed, token);
             if (literals > packedLength - input) throw Corrupt(packedOffset + input, "the sequence's literal bytes");
-            CheckOutput(produced, literals, frame, initial, sequenceOffset);
-            Charge(0, literals);
-            Buffer.BlockCopy(_packed, input, _decoded, WindowSize + produced, literals);
+            checkOutput(produced, literals, sequenceOffset);
+            charge?.Invoke(literals);
+            Buffer.BlockCopy(packed, input, decoded, destination + produced, literals);
             input += literals;
             produced += literals;
 
@@ -180,40 +193,41 @@ internal sealed class Lz4FrameDecoder {
 
             long distanceOffset = packedOffset + input;
             if (packedLength - input < 2) throw Corrupt(distanceOffset, "a two-byte match distance");
-            int distance = ArchiveLittleEndian.Read16(_packed, input);
+            int distance = ArchiveLittleEndian.Read16(packed, input);
             if (distance == 0 || distance > history + produced)
                 throw Corrupt(distanceOffset, "a nonzero match distance within the available history");
             input += 2;
-            int match = 4 + ReadLength(token & 15, ref input, packedLength, packedOffset);
-            CheckOutput(produced, match, frame, initial, sequenceOffset);
-            Charge(0, match);
-            CopyMatch(WindowSize + produced, distance, match);
+            int match = 4 + ReadLength(tag & 15, ref input, packedLength, packedOffset, packed, token);
+            checkOutput(produced, match, sequenceOffset);
+            charge?.Invoke(match);
+            CopyMatch(decoded, destination + produced, distance, match, token);
             lastMatchStart = produced;
             produced += match;
         }
         throw Corrupt(packedOffset + input, "a final literal-only sequence");
     }
 
-    private int ReadLength(int length, ref int input, int packedLength, long packedOffset) {
+    private static int ReadLength(int length, ref int input, int packedLength, long packedOffset, byte[] packed, CancellationToken token) {
         if (length != 15) return length;
         int next;
         do {
             if (input == packedLength) throw Corrupt(packedOffset + input, "a terminating length byte");
-            if ((input & (WindowSize - 1)) == 0) _token.ThrowIfCancellationRequested();
-            next = _packed[input++];
+            if ((input & (WindowSize - 1)) == 0) token.ThrowIfCancellationRequested();
+            next = packed[input++];
+            if (next > int.MaxValue - length - 4) throw Corrupt(packedOffset + input, "a bounded sequence length");
             length += next;
         } while (next == 255);
         return length;
     }
 
-    private void CopyMatch(int destination, int distance, int count) {
+    private static void CopyMatch(byte[] decoded, int destination, int distance, int count, CancellationToken token) {
         int copied = Math.Min(distance, count);
-        Buffer.BlockCopy(_decoded, destination - distance, _decoded, destination, copied);
+        Buffer.BlockCopy(decoded, destination - distance, decoded, destination, copied);
         // The seed establishes the period; double the available prefix until the overlap is complete.
         while (copied < count) {
-            _token.ThrowIfCancellationRequested();
+            token.ThrowIfCancellationRequested();
             int take = Math.Min(copied, count - copied);
-            Buffer.BlockCopy(_decoded, destination, _decoded, destination + copied, take);
+            Buffer.BlockCopy(decoded, destination, decoded, destination + copied, take);
             copied += take;
         }
     }

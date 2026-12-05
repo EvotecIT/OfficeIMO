@@ -7,6 +7,8 @@
       "Sources\\OfficeIMO.Csv.Benchmarks\\OfficeIMO.Csv.Benchmarks.csproj",
       "Sources\\OfficeIMO.Csv\\OfficeIMO.Csv.csproj",
       "Sources\\OfficeIMO.Data.Arrow\\OfficeIMO.Data.Arrow.csproj",
+      "Sources\\OfficeIMO.Data.Parquet\\OfficeIMO.Data.Parquet.csproj",
+      "Sources\\OfficeIMO.Data.Parquet.Benchmarks\\OfficeIMO.Data.Parquet.Benchmarks.csproj",
       "Sources\\OfficeIMO.Drawing.Benchmarks\\OfficeIMO.Drawing.Benchmarks.csproj",
       "Sources\\OfficeIMO.CodeGlyphX.Benchmarks\\OfficeIMO.CodeGlyphX.Benchmarks.csproj",
       "Sources\\OfficeIMO.Email.Html\\OfficeIMO.Email.Html.csproj",

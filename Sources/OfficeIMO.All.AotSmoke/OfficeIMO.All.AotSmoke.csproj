@@ -29,6 +29,7 @@
     <ProjectReference Include="..\OfficeIMO.Csv\OfficeIMO.Csv.csproj" />
     <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
     <ProjectReference Include="..\OfficeIMO.Data.Arrow\OfficeIMO.Data.Arrow.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Data.Parquet\OfficeIMO.Data.Parquet.csproj" />
     <ProjectReference Include="..\OfficeIMO.Data.Conversions\OfficeIMO.Data.Conversions.csproj" />
     <ProjectReference Include="..\OfficeIMO.Data.Conversions.Excel\OfficeIMO.Data.Conversions.Excel.csproj" />
     <ProjectReference Include="..\OfficeIMO.Data.Generators\OfficeIMO.Data.Generators.csproj"
@@ -180,6 +181,7 @@
     <TrimmerRootAssembly Include="OfficeIMO.Csv" />
     <TrimmerRootAssembly Include="OfficeIMO.Core" />
     <TrimmerRootAssembly Include="OfficeIMO.Data.Arrow" />
+    <TrimmerRootAssembly Include="OfficeIMO.Data.Parquet" />
     <TrimmerRootAssembly Include="OfficeIMO.Data.Conversions" />
     <TrimmerRootAssembly Include="OfficeIMO.Data.Conversions.Excel" />
     <TrimmerRootAssembly Include="OfficeIMO.DjVu" />
