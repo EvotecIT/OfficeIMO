@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     internal Func<double, double, OfficeColor> CreateContourPaint(IReadOnlyList<IReadOnlyList<OfficePoint>> contours,
         OfficeColor color, OfficeLinearGradient? linear, OfficeRadialGradient? radial) {
         if (linear == null && radial == null) return SolidPaint(color);

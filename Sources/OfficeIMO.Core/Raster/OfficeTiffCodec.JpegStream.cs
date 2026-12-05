@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     // TIFF owns component order and color interpretation. APP metadata must not
     // override its orientation, CMYK polarity or photometric tags.
     private static bool TryNormalizeTiffJpeg(byte[] data, bool tablesOnly, int width, int height,

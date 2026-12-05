@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private const int MaxShapedTextCacheEntries = 4096;
     private const int MaximumTextOutlinePointsPerRun = 1_000_000;
 

@@ -4,7 +4,7 @@ namespace OfficeIMO.Drawing;
 /// Reusable final codec in a raster pipeline: it delegates formats not handled by Drawing to an
 /// optional codec, then emits a visible placeholder and diagnostic instead of silently dropping content.
 /// </summary>
-public sealed class OfficeRasterImageFallbackCodec : IOfficeRasterImageCodec {
+internal sealed class OfficeRasterImageFallbackCodec : IOfficeRasterImageCodec {
     private readonly IOfficeRasterImageCodec? _innerCodec;
     private readonly ICollection<OfficeImageExportDiagnostic>? _diagnostics;
     private readonly string? _source;

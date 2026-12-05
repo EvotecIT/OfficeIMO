@@ -110,7 +110,7 @@ public sealed class OfficeTextIntegrityReport {
 }
 
 /// <summary>Inspects exact Unicode controls without inferring AI authorship.</summary>
-public static class OfficeTextIntegrityInspector {
+internal static class OfficeTextIntegrityInspector {
     private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
 
     /// <summary>Inspects a BOM-aware UTF-8, UTF-16, or UTF-32 text file.</summary>

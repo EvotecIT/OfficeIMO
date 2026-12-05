@@ -10,7 +10,7 @@ namespace OfficeIMO.Drawing;
 /// Decoding supports bounded VP8 keyframes with optional raw or lossless-compressed alpha and lossless VP8L;
 /// animation remains a caller-codec responsibility.
 /// </remarks>
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     private const int LiteralHeaderBitCount = 1239;
 
     /// <summary>Returns whether the payload is a RIFF WebP container.</summary>

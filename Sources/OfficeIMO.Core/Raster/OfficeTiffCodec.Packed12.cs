@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     // TIFF packs twelve-bit samples most-significant bit first, independently of
     // IFD byte order. Rows restart on byte boundaries; expanded words retain the
     // native 0..4095 range until alpha and color conversion.

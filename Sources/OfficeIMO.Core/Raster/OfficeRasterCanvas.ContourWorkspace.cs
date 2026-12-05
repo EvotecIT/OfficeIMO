@@ -4,7 +4,7 @@ using System.Buffers;
 
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     // Retain one small workspace per canvas. Complex paths can still use larger
     // transient buffers, but do not keep them alive with a long-lived canvas.
     private const int MaximumRetainedContourWorkspaceCapacity = 8192;

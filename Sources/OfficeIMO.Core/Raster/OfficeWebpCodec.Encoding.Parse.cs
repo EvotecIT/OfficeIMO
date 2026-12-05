@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     // Inside a match at least this long, the next pixel reuses it (one shorter) instead of searching.
     private const int Vp8lReuseMatchLength = 32;
     // A copy is tried at every length up to this, and at its full length.

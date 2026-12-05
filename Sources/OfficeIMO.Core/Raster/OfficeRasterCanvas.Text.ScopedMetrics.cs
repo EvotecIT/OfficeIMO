@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     // A measurement-only canvas shares the positioned paint path without loading installed
     // faces or allocating a raster surface. Font selection remains owned by the caller.
     private OfficeRasterCanvas(OfficeFontFaceCollection fonts, CancellationToken cancellationToken) {

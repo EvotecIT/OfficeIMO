@@ -5,7 +5,7 @@ using System.Runtime.Intrinsics;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficePngReader {
+internal static partial class OfficePngReader {
     // Cross-platform form of the RGBA8 filters for hosts without SSSE3 (for example
     // Arm64). Each pixel is one 32-bit word; byte lanes never carry into each other.
     private static void UnfilterRgba8Portable(Span<byte> current, ReadOnlySpan<byte> previous, int filter,

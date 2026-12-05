@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private Dictionary<TextMeasurementKey, (double Left, double Top, double Right, double Bottom, bool HasInk)>? _textLineInkBoundsCache;
 
     // Actual DrawTextLine ink relative to its left/top, without a nominal em box

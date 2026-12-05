@@ -815,7 +815,7 @@
         "visualPages": 11,
         "validatorEvidence": [
           "HtmlRenderDocument",
-          "OfficeDrawingRasterRenderer",
+          "OfficeDrawing.ToRasterImage",
           "OfficeDrawingSvgExporter",
           "PdfInspector",
           "PdfReadDocument",

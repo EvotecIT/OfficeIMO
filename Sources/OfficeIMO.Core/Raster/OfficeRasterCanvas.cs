@@ -7,7 +7,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Dependency-free drawing canvas for an <see cref="OfficeRasterImage"/>.
 /// </summary>
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private const int AntiAliasSamples = 3;
     private const int MaximumContourCoverageTileWidth = 8192;
     private const double MinimumDashSegmentAdvance = 1E-9D;

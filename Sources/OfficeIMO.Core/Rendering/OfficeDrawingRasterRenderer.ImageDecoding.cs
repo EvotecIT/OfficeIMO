@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingRasterRenderer {
+internal static partial class OfficeDrawingRasterRenderer {
     // The fallback travels with the codec through nested scenes. Built-in decoding still happens
     // once in TryDecodeImage; only unsupported inputs reach this required-decoding boundary.
     internal sealed class RequiredImageCodec : IOfficeRasterImageCodec {

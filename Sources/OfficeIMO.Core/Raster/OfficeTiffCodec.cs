@@ -56,7 +56,7 @@ public sealed class OfficeTiffEncodeOptions {
 /// <summary>
 /// Dependency-free classic TIFF encoder for single-page RGBA images.
 /// </summary>
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     private const int BaseEntryCount = 15;
     private const int MaximumIfdCount = 65535;
 

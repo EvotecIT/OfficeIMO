@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextLayoutEngine {
+internal static partial class OfficeTextLayoutEngine {
     private static OfficeRichTextLine TrimRichTextLineToWidthWithEllipsis(OfficeRichTextLine line, double maxWidth, OfficeRichTextMeasurement measure) {
         if (line.Segments.Count == 0) {
             return line;

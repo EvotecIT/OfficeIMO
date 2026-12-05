@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private OfficeFontFaceDescriptor? _textFace;
 
     /// <summary>Measures text using exact face attributes and the same fallback plan as painting.</summary>

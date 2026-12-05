@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private bool TryClipLineToCanvas(
         ref OfficePoint start,
         ref OfficePoint end,

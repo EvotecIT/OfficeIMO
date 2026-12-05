@@ -19,6 +19,19 @@
   - `OfficeIMO.Markdown` and `OfficeIMO.MarkdownRenderer`: the IntelligenceX legacy-migration transforms and adapter, and `IntelligenceXVisualFenceSchemas`.
   - Also the AsciiDoc attribute substitutors, `OutlookEntryIdCodec`, `OneNoteFileProbe` and `OneNotePageRenderer`.
 
+- **Image codecs and format helpers are internal.** Use the format entry point instead:
+  - `OfficePngReader`, `OfficeJpegCodec`, `OfficeWebpCodec` and `OfficeTiffCodec`: `OfficeRasterImageDecoder.Decode(...)` or `DecodeFrames(...)` to read, and `OfficeRasterImageEncoder.Encode(...)` or `EncodeTo(...)` to write. Format settings go in `OfficeRasterEncodingOptions.Png`, `Jpeg`, `Tiff` and `Webp`; a TIFF page is `OfficeRasterDecodeOptions.FrameIndex`.
+  - `OfficeTiffCodec.EncodePages(...)` and `OfficeIconEncoder.Encode(...)`: `OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Tiff or Icon, options)`.
+  - `OfficeDrawingRasterRenderer.Render(drawing, ...)`: `drawing.ToRasterImage(options)`. `ToPng(...)`: `drawing.ToImage(OfficeImageExportFormat.Png).Bytes`.
+  - `OfficeRasterCanvas`, `OfficeRasterRenderTarget`, `OfficeTextBlockRenderer`, `OfficeBorderBoxRenderer`, `OfficeCalloutRenderer`, `OfficeConditionalIconRenderer` and `OfficeTextLayoutEngine`: build an `OfficeDrawing` with `AddText`, `AddRichText` or `AddBorderBox` and export it. `OfficeTextBlockRenderPlan` and `OfficeTextBlockBackgroundBounds` go with them. `OfficeBidiTextResolver` and `OfficeBidiTextRun` run automatically during layout.
+  - `OfficeXmpInspector.Inspect(...)` and `OfficeIccProfileInspector.Inspect(...)`: `OfficeImageMetadata.InspectXmpProfile(...)` and `OfficeImageMetadata.InspectIccProfile(...)`.
+  - `OfficeRasterExportPlanner` and `OfficeRasterExportPlan`: set `OfficeImageExportOptions.MaximumRasterPixels` and `RasterOverflowBehavior`. `OfficeRasterImageFallbackCodec`: implement `IOfficeRasterImageCodec` and set `OfficeImageExportOptions.ImageCodec`.
+  - `OfficeTextCaseTransformer`: the format's own text-case method, such as `ExcelRange.TransformTextCase(...)` or `OfficeRichTextRun.WithTextCase(...)`.
+  - `OfficeTextIntegrityInspector.Inspect(...)`: `OfficeTextIntegrityReview.Inspect(...).Report`.
+  - `HtmlCssTokenizer.Tokenize(...)`: `HtmlCssSyntaxParser.ParseStyleSheet(...).Tokens`. `LatexTokenizer.Tokenize(...)`: `LatexDocument.Parse(...).Tokens`.
+  - `MarkdownTranscriptPreparation`: `MarkdownRendererPresets.CreateIntelligenceXTranscript(...)` or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`.
+  - `OneNotePageTraversal.Flatten(...)`: `notebook.GetPageReferences()` or `section.GetPageReferences()`.
+
 - **Word package access.** Replace `WordDocument.OpenXmlDocument` with the Word object model for live edits. Use `document.AddParagraphFromXml(xml)` to insert a WordprocessingML paragraph or `document.ExportFlatOpc()` to inspect the package XML. For operations that still require an SDK package, save with `document.ToBytes()`, open those bytes independently with `WordprocessingDocument.Open`, and load the edited result as a new `WordDocument`.
 
 - **`WordDocument.ValidateDocument(...)`.** Move schema checks to your test or build project. Save the document, reopen the saved package with `WordprocessingDocument.Open`, and pass it to the SDK's `OpenXmlValidator` for the Office version you target.

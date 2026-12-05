@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     private static bool TryDecodeVp8(byte[]? encodedBytes, CancellationToken cancellationToken,
         long retainedManagedBytes, out OfficeRasterImage? image) {
         image = null;

@@ -2,7 +2,7 @@ using System.Xml;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextBlockRenderer {
+internal static partial class OfficeTextBlockRenderer {
     /// <summary>
     /// Writes an SVG text block using one <c>text</c> element with measured-line <c>tspan</c> children.
     /// </summary>

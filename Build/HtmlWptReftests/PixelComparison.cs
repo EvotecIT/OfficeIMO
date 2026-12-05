@@ -27,7 +27,7 @@ internal static class PixelComparison {
     }
 
     private static byte[] Decode(byte[] png) =>
-        OfficePngReader.TryDecode(png, out OfficeRasterImage? image) && image != null
+        OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? image) && image != null
             ? image.GetPixels()
             : throw new InvalidDataException("Could not decode the OfficeIMO PNG.");
 

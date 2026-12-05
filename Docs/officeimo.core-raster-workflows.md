@@ -38,7 +38,7 @@ JPEG and TIFF decoding normally apply EXIF display orientation. Set `ApplyExifOr
 
 ## Edit images and frames
 
-`OfficeRasterImage.FromRgba32` copies tightly packed top-to-bottom RGBA samples. `Clone` and the image filters return separately owned buffers. Geometric transforms return new images; `OfficeRasterCanvas` and `OfficeRasterText.Draw` deliberately draw into an existing image.
+`OfficeRasterImage.FromRgba32` copies tightly packed top-to-bottom RGBA samples. `Clone` and the image filters return separately owned buffers. Geometric transforms return new images; `OfficeRasterText.Draw` deliberately draws into an existing image.
 
 ```csharp
 OfficeRasterImage original = grayscale[0].Image;

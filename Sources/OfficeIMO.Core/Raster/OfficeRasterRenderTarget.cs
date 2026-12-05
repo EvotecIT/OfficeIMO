@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Supersampled RGBA render target used by dependency-free raster renderers.
 /// </summary>
-public sealed class OfficeRasterRenderTarget {
+internal sealed class OfficeRasterRenderTarget {
     private readonly byte[] _pixels;
 
     /// <summary>

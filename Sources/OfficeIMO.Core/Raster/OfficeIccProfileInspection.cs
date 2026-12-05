@@ -50,7 +50,7 @@ public sealed class OfficeIccProfileInspection {
 }
 
 /// <summary>Inspects embedded or standalone ICC bytes without applying a color transformation.</summary>
-public static class OfficeIccProfileInspector {
+internal static class OfficeIccProfileInspector {
     /// <summary>Returns bounded header and tag-table evidence using the shared ICC validator and conversion parser.</summary>
     public static OfficeIccProfileInspection Inspect(byte[] profile, OfficeImageMetadataInspectionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(profile);

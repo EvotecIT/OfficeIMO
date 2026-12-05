@@ -4,7 +4,7 @@ using System.Buffers;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     private const int LzwClearCode = 256;
     private const int LzwEndCode = 257;
     private const int LzwFirstCode = 258;

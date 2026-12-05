@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     private const int Vp8lCompressionMaximumPixels = 4_000_000;
     private static readonly int[] Vp8lPredictorModes = { 11, 12, 13, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0 };
 

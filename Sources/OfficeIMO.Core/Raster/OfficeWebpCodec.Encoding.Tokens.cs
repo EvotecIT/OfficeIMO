@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     // Distance codes end at prefix 39 (1,048,576), so a copy reaches at most this far back.
     private const int Vp8lMaximumCopyDistance = (1 << 20) - 120;
     private const int Vp8lMaximumCopyLength = 4096;

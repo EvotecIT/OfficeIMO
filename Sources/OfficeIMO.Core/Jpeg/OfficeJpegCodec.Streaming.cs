@@ -4,7 +4,7 @@ using System.Buffers;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeJpegCodec {
+internal static partial class OfficeJpegCodec {
     /// <summary>Encodes an RGBA image directly to a caller-owned writable stream.</summary>
     /// <remarks>The destination remains open after encoding.</remarks>
     public static void EncodeTo(

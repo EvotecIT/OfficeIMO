@@ -5,7 +5,7 @@ using System.Runtime.Intrinsics.X86;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficePngReader {
+internal static partial class OfficePngReader {
     private static void ExpandScanline(
         byte[] current,
         int width,

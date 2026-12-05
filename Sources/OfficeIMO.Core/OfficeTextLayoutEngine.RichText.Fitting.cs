@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextLayoutEngine {
+internal static partial class OfficeTextLayoutEngine {
     // Drawing frames require height-aware fitting, including wrapped text and hard lines.
     // The public rich-text layout overloads retain their existing width-only shrink policy.
     private static IReadOnlyList<OfficeRichTextRun> FitRichTextRunsToFrame(

@@ -5,7 +5,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     /// <summary>Encodes a single RGBA image directly to a caller-owned writable stream.</summary>
     /// <remarks>The destination remains open after encoding.</remarks>
     public static void EncodeTo(

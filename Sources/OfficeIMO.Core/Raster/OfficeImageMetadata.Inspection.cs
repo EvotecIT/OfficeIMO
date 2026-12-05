@@ -100,6 +100,14 @@ public sealed partial class OfficeImageMetadata {
         return CompleteInspection(OfficeImageFormat.Unknown, null, fields, new List<OfficeXmpProperty>(), null, issues, cancellationToken);
     }
 
+    /// <summary>Inspects a standalone XMP packet, such as an <c>.xmp</c> sidecar file, without resolving external XML or RDF resources.</summary>
+    public static OfficeXmpInspection InspectXmpProfile(byte[] packet, OfficeImageMetadataInspectionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeXmpInspector.Inspect(packet, options, cancellationToken);
+
+    /// <summary>Inspects a standalone ICC profile, such as an <c>.icc</c> file, without applying a color transformation.</summary>
+    public static OfficeIccProfileInspection InspectIccProfile(byte[] profile, OfficeImageMetadataInspectionOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeIccProfileInspector.Inspect(profile, options, cancellationToken);
+
     private static void InspectExif(byte[] bytes, bool imageTiff, string source, OfficeImageMetadataInspectionOptions policy,
         List<OfficeExifFieldEvidence> fields, List<string> issues, CancellationToken token) {
         token.ThrowIfCancellationRequested();

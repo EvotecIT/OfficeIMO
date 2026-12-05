@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextLayoutEngine {
+internal static partial class OfficeTextLayoutEngine {
     /// <summary>
     /// Lays out text as upright stacked text elements for vertical cell and shape renderers.
     /// </summary>

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingRasterRenderer {
+internal static partial class OfficeDrawingRasterRenderer {
     // Only trim trailing transparent storage on the existing source texel grid.
     // Drawing dimensions/elements, layer placement, opacity and the public scene stay unchanged.
     private static bool TryResolveFilledPrimitiveEffectPixelBounds(

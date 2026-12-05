@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     private const int Vp8lLengthPrefixCount = 24;
     private const int Vp8lDistancePrefixCount = 40;
     private const int Vp8lMaximumCacheBits = 10;

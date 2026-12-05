@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     /// <summary>
     /// Draws a filled and/or stroked ellipse using a shared Office stroke dash style.
     /// </summary>

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private bool TryStrokeDeviceHairline(IReadOnlyList<OfficeFlattenedPathContour> contours,
         OfficeStrokeLineCap cap, OfficeStrokeLineJoin join, double miterLimit, IReadOnlyList<double>? pattern,
         double offset, OfficeTransform transform, Func<double, double, OfficeColor> paint, bool fillDisjointGroups = false) {

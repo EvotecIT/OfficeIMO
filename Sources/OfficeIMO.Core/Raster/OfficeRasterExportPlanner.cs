@@ -3,7 +3,7 @@ using System.Globalization;
 namespace OfficeIMO.Drawing;
 
 /// <summary>Resolved raster allocation plan shared by document image exporters.</summary>
-public readonly struct OfficeRasterExportPlan {
+internal readonly struct OfficeRasterExportPlan {
     private readonly OfficeRasterEncodingOptions? _encodingOptions;
 
     internal OfficeRasterExportPlan(
@@ -39,7 +39,7 @@ public readonly struct OfficeRasterExportPlan {
 }
 
 /// <summary>Creates overflow-safe raster allocation plans before any image surface is allocated.</summary>
-public static class OfficeRasterExportPlanner {
+internal static class OfficeRasterExportPlanner {
     /// <summary>
     /// Resolves a raster plan from shared export options and the selected encoder's limits.
     /// </summary>

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextLayoutEngine {
+internal static partial class OfficeTextLayoutEngine {
     private static OfficeTextTabPlacement? FindNativeTab(IReadOnlyList<OfficeTextTabPlacement>? tabs, int sourceEnd) {
         int left = 0, right = (tabs?.Count ?? 0) - 1;
         while (left <= right) {

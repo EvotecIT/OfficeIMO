@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextLayoutEngine {
+internal static partial class OfficeTextLayoutEngine {
     /// <summary>
     /// Lays out styled rich text runs into a bounded text block with optional wrapping and height clipping.
     /// </summary>

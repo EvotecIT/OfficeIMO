@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private const int ContourSubScanlines = 8;
     private const long MaximumContourCrossingWork = 512_000_000L;
     private const long MaximumContourRowCrossingWork = 16_000_000L;

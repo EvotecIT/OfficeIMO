@@ -181,7 +181,7 @@ namespace OfficeIMO.Verification.PowerPoint {
                     return false;
                 }
                 byte[] bytes = File.ReadAllBytes(path);
-                if (!OfficePngReader.TryDecode(bytes, out OfficeRasterImage? image)
+                if (!OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image)
                     || image == null || image.Width <= 0 || image.Height <= 0) {
                     message = "PowerPoint Desktop created an invalid PNG slide image: " + path;
                     return false;
@@ -218,7 +218,7 @@ namespace OfficeIMO.Verification.PowerPoint {
             if (HasVisibleOmittedContent(presentation, slide, rendered.Diagnostics)) {
                 return true;
             }
-            return OfficePngReader.TryDecode(rendered.Bytes,
+            return OfficeRasterImageDecoder.TryDecode(rendered.Bytes,
                        out OfficeRasterImage? image)
                    && image != null
                    && HasMeaningfulNonWhiteContent(image);

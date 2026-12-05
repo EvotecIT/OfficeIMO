@@ -138,15 +138,15 @@ internal static class BundleVerifier {
             "-singlefile", "-r", dpi.ToString(CultureInfo.InvariantCulture), "-png", pdf, Path.ChangeExtension(png, null) }, cancellationToken: token);
 
     private static OfficeRasterImage Decode(byte[] bytes, string format) {
-        OfficeRasterImage? image;
-        bool success = format switch {
-            "Png" => OfficePngReader.TryDecode(bytes, out image),
-            "Jpeg" => OfficeJpegCodec.TryDecode(bytes, out image),
-            "Tiff" => OfficeTiffCodec.TryDecode(bytes, out image),
-            "Webp" => OfficeWebpCodec.TryDecode(bytes, out image),
+        OfficeImageFormat expected = format switch {
+            "Png" => OfficeImageFormat.Png,
+            "Jpeg" => OfficeImageFormat.Jpeg,
+            "Tiff" => OfficeImageFormat.Tiff,
+            "Webp" => OfficeImageFormat.Webp,
             _ => throw new InvalidDataException("Unsupported raster format: " + format)
         };
-        return success && image != null ? image : throw new InvalidDataException("Cannot decode " + format);
+        bool success = OfficeRasterImageDecoder.TryDecode(bytes, null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info);
+        return success && image != null && info.Format == expected ? image : throw new InvalidDataException("Cannot decode " + format);
     }
 
     private static void CheckText(string route, string actual, PageExpectation expected, List<string> errors) {

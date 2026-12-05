@@ -1,5 +1,5 @@
 namespace OfficeIMO.Drawing {
-    public sealed partial class OfficeRasterCanvas {
+    internal sealed partial class OfficeRasterCanvas {
         // Raster layers can sample the two local axes independently. Layout and
         // contour construction retain their nominal units; only painting, clipping
         // and image projection cross this device-coordinate boundary.

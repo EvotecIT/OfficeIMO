@@ -1,5 +1,5 @@
 namespace OfficeIMO.Drawing {
-    public sealed partial class OfficeRasterCanvas {
+    internal sealed partial class OfficeRasterCanvas {
         // Published document assemblies call this exact fifteen-argument, five-value
         // signature. Keep buffer bounds separate from the extended ink-inspection result.
         internal (double Left, double Top, double Right, double Bottom, bool HasInk) MeasurePositionedTextBounds(

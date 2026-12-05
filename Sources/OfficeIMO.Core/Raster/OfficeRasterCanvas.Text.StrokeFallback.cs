@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private void DrawFallbackText(
         string text, double x, double y, double width, double height, OfficeColor color,
         double size, OfficeTextAlignment alignment, OfficeFontStyle style,

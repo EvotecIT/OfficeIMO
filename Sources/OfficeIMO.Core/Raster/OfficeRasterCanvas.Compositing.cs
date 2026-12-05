@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     /// <summary>Draws an affine image with managed opacity and blend-mode compositing.</summary>
     /// <remarks>Pixel area coverage at the image boundary combines with source alpha and the supplied opacity.</remarks>
     public void DrawAffineImage(OfficeRasterImage image, OfficeTransform transform, double opacity, OfficeBlendMode blendMode) =>

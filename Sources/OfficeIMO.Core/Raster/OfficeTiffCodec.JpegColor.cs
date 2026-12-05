@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     private static int ReadTiffJpegSample(byte[] pixels, int sample, int sampleBytes, bool littleEndian) =>
         sampleBytes == 1 ? pixels[sample] : ReadUInt16(pixels, sample * 2, littleEndian);
 

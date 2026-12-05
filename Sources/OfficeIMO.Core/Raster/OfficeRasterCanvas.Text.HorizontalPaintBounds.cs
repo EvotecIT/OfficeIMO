@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     // Retain advances for the horizontal envelope contract, while sharing the
     // actual selected-font ink owner with placed raster segment bounds.
     internal (double Left, double Right) MeasureTextLineHorizontalPaintBounds(

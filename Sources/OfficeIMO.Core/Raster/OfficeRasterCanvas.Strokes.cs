@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     /// <summary>Builds the stroke in local coordinates before applying an affine transform to its outline.</summary>
     internal void StrokeTransformedContours(IReadOnlyList<OfficeFlattenedPathContour> contours, double width,
         OfficeStrokeLineCap cap, OfficeStrokeLineJoin join, double miterLimit, IReadOnlyList<double>? pattern,

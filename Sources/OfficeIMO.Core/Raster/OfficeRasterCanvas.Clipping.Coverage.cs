@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private readonly struct ClipContourSource {
         internal ClipContourSource(IReadOnlyList<IReadOnlyList<OfficePoint>> contours, OfficeFillRule rule) {
             Contours = contours; Rule = rule;

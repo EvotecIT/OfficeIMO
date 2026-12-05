@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingRasterRenderer {
+internal static partial class OfficeDrawingRasterRenderer {
     private readonly struct EffectTextLayerPlan {
         internal EffectTextLayerPlan(OfficeDrawing drawing, double left, double scaleX, double scaleY,
             bool interpolate, IReadOnlyList<(double Left, double Top, double Right, double Bottom)> paragraphInk) {

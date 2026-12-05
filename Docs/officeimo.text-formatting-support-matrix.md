@@ -4,7 +4,7 @@ OfficeIMO keeps text formatting in the package that owns each document format an
 
 ## Shared contracts
 
-- `OfficeTextCaseTransformer` applies culture-aware `Uppercase`, `Lowercase`, `TitleCase`, `SentenceCase`, and `ToggleCase` transformations to stored text. Format-specific helpers preserve the surrounding run, paragraph, hyperlink, or shape formatting.
+- Text-case transforms apply culture-aware `Uppercase`, `Lowercase`, `TitleCase`, `SentenceCase`, and `ToggleCase` changes to stored text through each format's own method, such as `ExcelRange.TransformTextCase(...)`, `OfficeRichTextRun.WithTextCase(...)` and `OneNoteTextRun.TransformTextCase(...)`. These methods preserve the surrounding run, paragraph, hyperlink, or shape formatting.
 - `OfficeTextDecorationStyle` provides `Single`, `Double`, `Dotted`, `Dashed`, and `Wavy` underline or strikethrough patterns for Drawing, SVG, raster images, and PDF.
 - `OfficeTextBaseline` provides normal, superscript, and subscript measurement and rendering. Script text uses a reduced effective size and participates in wrapping, fitting, backgrounds, rotation, and bounds calculations.
 - Compatibility Boolean properties such as `Underline` and `Strikethrough` continue to map to a single solid line. The typed style properties are the source of truth when a caller selects another pattern.

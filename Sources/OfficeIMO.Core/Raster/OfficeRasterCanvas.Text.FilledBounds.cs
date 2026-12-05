@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     // The painter and analytical inspection use the same coincident-crossing tolerance.
     private const double ContourCrossingTolerance = 1E-9D;
 

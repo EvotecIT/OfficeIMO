@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private double _fontMetricScale = 1D;
     internal double FontMetricScale {
         get => _fontMetricScale;

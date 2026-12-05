@@ -92,7 +92,7 @@ The [OfficeIMO MCP server](/agents/) offers `officeimo_inspect_hidden_data` and 
 
 ## Hidden characters in text
 
-Text can carry invisible characters too: zero-width spaces, direction overrides that make part of a line read backwards, such as a file name that hides its real extension, and Unicode tags. [Find hidden characters in text](/browser/hidden-characters/) checks pasted text or a UTF-8 file, or a UTF-16/32 file with a byte-order mark, up to 1 MiB and 512 findings. Nothing is selected for you, because language joiners, emoji selectors and typographic spaces are often intentional, and no finding proves AI authorship. The copy keeps the original encoding, byte-order mark and line endings. Reports use the `officeimo.text-integrity.result.v1` schema; in .NET, use `OfficeTextIntegrityInspector` and `OfficeTextIntegrityCleaner`.
+Text can carry invisible characters too: zero-width spaces, direction overrides that make part of a line read backwards, such as a file name that hides its real extension, and Unicode tags. [Find hidden characters in text](/browser/hidden-characters/) checks pasted text or a UTF-8 file, or a UTF-16/32 file with a byte-order mark, up to 1 MiB and 512 findings. Nothing is selected for you, because language joiners, emoji selectors and typographic spaces are often intentional, and no finding proves AI authorship. The copy keeps the original encoding, byte-order mark and line endings. Reports use the `officeimo.text-integrity.result.v1` schema; in .NET, use `OfficeTextIntegrityReview` and `OfficeTextIntegrityCleaner`.
 
 ## Reference
 

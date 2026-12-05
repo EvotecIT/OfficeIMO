@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingRasterRenderer {
+internal static partial class OfficeDrawingRasterRenderer {
     internal static void RenderImage(
         OfficeRasterCanvas canvas,
         OfficeDrawingImage drawingImage,

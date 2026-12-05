@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextLayoutEngine {
+internal static partial class OfficeTextLayoutEngine {
     // Measurements include every styled run in the following field, including delimiters
     // split across run boundaries. Each tab starts a new kerning/measurement context.
     private static double ResolveTabAdvance(OfficeTextTabStops tabs, double current,
