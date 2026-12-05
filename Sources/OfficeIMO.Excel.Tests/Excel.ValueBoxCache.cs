@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -11,8 +10,8 @@ public sealed class ExcelValueBoxCacheTests {
         try {
             Assert.Same(cache.Box(42d), cache.Box(42d));
             // Equal under == but not the same value: each keeps its own box.
-            Assert.Equal("0", ((double)cache.Box(0d)).ToString(CultureInfo.InvariantCulture));
-            Assert.Equal("-0", ((double)cache.Box(-0d)).ToString(CultureInfo.InvariantCulture));
+            Assert.Equal(BitConverter.DoubleToInt64Bits(0d), BitConverter.DoubleToInt64Bits((double)cache.Box(0d)));
+            Assert.Equal(BitConverter.DoubleToInt64Bits(-0d), BitConverter.DoubleToInt64Bits((double)cache.Box(-0d)));
 
             var day = new DateTime(2024, 2, 29, 0, 0, 0, DateTimeKind.Unspecified);
             Assert.Same(cache.Box(day), cache.Box(day));
