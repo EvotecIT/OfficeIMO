@@ -852,6 +852,32 @@ namespace OfficeIMO.Excel {
             if (reader is XlsbTabularDataReader xlsb) return xlsb.GetString(ordinal);
             return reader.GetString(ordinal);
         }
+        /// <summary>
+        /// Returns the field's text as the workbook stores it, without number formats, culture or type conversion.
+        /// </summary>
+        /// <remarks>
+        /// Worksheet XML (XLSX, XLSM, XLTX, XLTM, XLAM) returns shared-string and inline text, and the raw value text
+        /// of numbers, dates (their serial number, such as <c>45279</c>), booleans (<c>1</c> or <c>0</c>), errors
+        /// and cached formula results. A formula without a cached result, and a blank or missing cell, return an empty
+        /// string. XLSB and XLS store numbers and dates as binary values, so those return round-trip invariant text.
+        /// Rows the reader holds as converted values, the rows replayed after schema inference and short
+        /// <see cref="ExcelReaderOptions.A1Range"/> reads, return the converted value in that same invariant form,
+        /// which matches the stored text whenever the file stores numbers in their shortest form, as Excel does;
+        /// a formula without a cached result returns its formula text there.
+        /// Unlike <see cref="GetString(int)"/>, this never parses or formats a number or date, so it allocates
+        /// only the returned text.
+        /// </remarks>
+        /// <param name="ordinal">The zero-based field ordinal.</param>
+        /// <returns>The stored text, or an empty string when the cell stores no value.</returns>
+        /// <exception cref="IndexOutOfRangeException">The ordinal is outside the reader's fields.</exception>
+        /// <exception cref="InvalidOperationException">The reader is closed or is not positioned on a row.</exception>
+        public string GetStoredText(int ordinal) {
+            ThrowIfClosed();
+            return CurrentReader is IExcelStoredTextSource source
+                ? source.GetStoredText(ordinal)
+                : throw new NotSupportedException("The worksheet reader does not expose stored text.");
+        }
+
         /// <inheritdoc />
         public override object GetValue(int ordinal) {
             DbDataReader reader = CurrentReader;

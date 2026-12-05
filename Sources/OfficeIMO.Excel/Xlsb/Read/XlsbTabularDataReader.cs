@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
     /// Forward-only BIFF12 worksheet reader that keeps one row of primitive values and never
     /// creates editable cells or an Open XML workbook projection.
     /// </summary>
-    internal sealed partial class XlsbTabularDataReader : DbDataReader, IExcelStoredCellValues {
+    internal sealed partial class XlsbTabularDataReader : DbDataReader, IExcelStoredCellValues, IExcelStoredTextSource {
         private const int BrtRowHdr = 0;
         private const int BrtCellBlank = 1;
         private const int BrtCellRk = 2;

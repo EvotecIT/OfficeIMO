@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Excel {
     internal sealed partial class ExcelSheetReader {
-        private sealed partial class ExcelXmlRangeDataReader {
+        private sealed partial class ExcelXmlRangeDataReader : IExcelStoredTextSource {
             /// <summary>
             /// Loads qualified indexed text into the ordinary current-value cache
             /// without dispatching through numeric, date, or formula conversions.
@@ -27,6 +27,31 @@ namespace OfficeIMO.Excel {
                 GetValidatedOrdinalSlot(_currentValues, ordinal) = value;
                 loaded = true;
                 return true;
+            }
+
+            /// <inheritdoc />
+            public string GetStoredText(int ordinal) {
+                EnsureOpenRow();
+                if ((uint)ordinal >= (uint)_fieldCount) {
+                    throw new IndexOutOfRangeException(ordinal.ToString(CultureInfo.InvariantCulture));
+                }
+
+                ThrowIfXmlTextBufferingFailed();
+                if (_currentRowIsBlank || _currentRow == null) return string.Empty;
+                if (_utf8Source != null && IsCurrentStreamingRow
+                    && _utf8Source.TryGetStoredText(ordinal + _utf8SourceOrdinalOffset, out string stored)) {
+                    return stored;
+                }
+
+                EnsureCurrentValue(ordinal);
+                if (IsCurrentStreamingRow && IsCurrentDateSerial(ordinal)) {
+                    return ExcelStoredText.FromNumber(_currentDoubleValues[ordinal]);
+                }
+
+                object? value = MaterializeCurrentValue(ordinal);
+                return value is ExcelDataReaderDateSerial dateSerial
+                    ? ExcelStoredText.FromNumber(dateSerial.Serial)
+                    : ExcelStoredText.FromValue(value, _owner._dateSystem);
             }
         }
 

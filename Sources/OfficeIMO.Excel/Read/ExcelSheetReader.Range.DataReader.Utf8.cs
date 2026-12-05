@@ -490,6 +490,7 @@ namespace OfficeIMO.Excel {
                 ReturnRowArray(ref _formulaLengths);
                 ReturnImplicitCellTagCache();
                 ReturnDecodedValues();
+                ReturnStoredTextCache();
                 if (_stringCache != null) {
                     ArrayPool<Utf8StringCacheEntry>.Shared.Return(_stringCache, clearArray: true);
                     _stringCache = null;

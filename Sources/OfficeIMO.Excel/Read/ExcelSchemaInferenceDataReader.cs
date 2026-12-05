@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Adds bounded schema inference and sampled-row replay to a forward-only Excel reader.
     /// </summary>
-    internal sealed partial class ExcelSchemaInferenceDataReader : DbDataReader {
+    internal sealed partial class ExcelSchemaInferenceDataReader : DbDataReader, IExcelStoredTextSource {
         private readonly DbDataReader _inner;
         private readonly List<object[]> _sampledRows;
         private readonly Type[] _columnTypes;
@@ -191,6 +191,23 @@ namespace OfficeIMO.Excel {
         public override string GetString(int ordinal) => IsSampledRow
             ? ExcelCellValueText.Format(GetNonDbNullValue(ordinal), _culture)
             : _inner.GetString(ordinal);
+
+        /// <summary>
+        /// Replayed sample rows hold converted values, so their numbers return round-trip invariant text and their dates
+        /// the serial number; later rows come from the worksheet reader's stored text.
+        /// </summary>
+        public string GetStoredText(int ordinal) {
+            if (!IsSampledRow) {
+                return _inner is IExcelStoredTextSource source
+                    ? source.GetStoredText(ordinal)
+                    : throw new NotSupportedException("The worksheet reader does not expose stored text.");
+            }
+
+            object value = _sampledCurrentRow![ordinal];
+            return value is DataReaderMappingValue serial
+                ? ExcelStoredText.FromValue(serial.Numeric, _dateSystem)
+                : ExcelStoredText.FromValue(value, _dateSystem);
+        }
 
         public override object GetValue(int ordinal) => IsSampledRow
             ? MaterializeSampleValue(_sampledCurrentRow![ordinal])
