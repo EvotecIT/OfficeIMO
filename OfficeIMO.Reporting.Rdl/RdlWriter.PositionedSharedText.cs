@@ -35,6 +35,7 @@ internal sealed partial class RdlWriter {
 
     private static IEnumerable<ReportExpressionDefinition> PositionedScalarChildren(ReportExpressionDefinition node) => node switch {
         ReportExpressionDefinition.TextConcatenation text => text.Terms,
+        ReportExpressionDefinition.TextSwitch choice when LiteralLookupSelector(choice) is { } lookup => [lookup.Left],
         ReportExpressionDefinition.TextSwitch choice => choice.Cases.SelectMany(item => new[] { item.Test, item.Value }).Append(choice.Fallback),
         ReportExpressionDefinition.DefaultNumberText number => [number.Input],
         ReportExpressionDefinition.ConditionalNumber number => [number.Test, number.WhenTrue, number.WhenFalse],
@@ -43,4 +44,17 @@ internal sealed partial class RdlWriter {
         ReportExpressionDefinition.LogicalCondition condition => condition.Terms,
         _ => []
     };
+
+    private static ReportExpressionDefinition.Comparison? LiteralLookupSelector(ReportExpressionDefinition.TextSwitch choice) {
+        if (choice.Cases.Count is < 2 or > MaxPositionedScalarNodes || choice.Fallback is not ReportExpressionDefinition.Literal ||
+            choice.Cases[0].Test is not ReportExpressionDefinition.Comparison {
+                Kind: ReportComparisonKind.OrdinalText or ReportComparisonKind.Number, Operator: ReportComparisonOperator.Equal } first) {
+            return null;
+        }
+        return choice.Cases.All(item => item.Value is ReportExpressionDefinition.Literal &&
+            item.Test is ReportExpressionDefinition.Comparison { Operator: ReportComparisonOperator.Equal } test &&
+            test.Kind == first.Kind && SameSelector(test.Left, first.Left) &&
+            (first.Kind == ReportComparisonKind.OrdinalText ? test.Right is ReportExpressionDefinition.Literal
+                : test.Right is ReportExpressionDefinition.IntegerLiteral or ReportExpressionDefinition.NumberLiteral)) ? first : null;
+    }
 }

@@ -95,6 +95,7 @@ internal sealed partial class RdlWriter {
 
         string WriteSwitch(ReportExpressionDefinition.TextSwitch choice) {
             if (choice.Cases.Count == 0) return WriteText(choice.Fallback);
+            if (LiteralLookupSelector(choice) is { } lookup) return WriteLiteralLookup(choice, lookup);
             if (choice.Cases[0].Test is ReportExpressionDefinition.Comparison first && choice.Cases.All(item =>
                 item.Test is ReportExpressionDefinition.Comparison test && test.Kind == first.Kind && SameSelector(test.Left, first.Left))) {
                 // Language and caption tables share a selector. Bind it once, including when it is itself a Switch.
@@ -113,6 +114,36 @@ internal sealed partial class RdlWriter {
                 yield return "True";
                 yield return WriteText(choice.Fallback);
             }
+        }
+
+        string WriteLiteralLookup(ReportExpressionDefinition.TextSwitch choice, ReportExpressionDefinition.Comparison lookup) {
+            var keys = new StringBuilder();
+            var labels = new StringBuilder();
+            string separator = "";
+            foreach (var (test, value) in choice.Cases) {
+                SpendNode();
+                string key = ((ReportExpressionDefinition.Comparison)test).Right switch {
+                    ReportExpressionDefinition.Literal text => $"CStr({VbString(text.Text)})",
+                    ReportExpressionDefinition.IntegerLiteral integer => integer.Value.ToString(CultureInfo.InvariantCulture) + "R",
+                    ReportExpressionDefinition.NumberLiteral number => RdlNumber(number.Value) + "R",
+                    _ => throw Unsupported()
+                };
+                string label = $"CStr({VbString(((ReportExpressionDefinition.Literal)value).Text)})";
+                if (keys.Length + labels.Length + key.Length + label.Length + 2 * separator.Length > MaxPositionedExpressionLength) {
+                    throw Limit();
+                }
+                keys.Append(separator).Append(key);
+                labels.Append(separator).Append(label);
+                separator = ", ";
+            }
+            bool ordinalText = lookup.Kind == ReportComparisonKind.OrdinalText;
+            string type = ordinalText ? "String" : "Double";
+            string convert = ordinalText ? "CStr" : "CDbl";
+            string fallback = WriteText(choice.Fallback);
+            // Literal branches cannot contribute a null or fail during eager evaluation. The typed search keeps the first equal key.
+            return WithValue(WriteOperand(lookup.Left, lookup.Kind), "String", selector =>
+                $"(Function(index As Integer) If(index < 0, {fallback}, (New String() {{{labels}}})(index)))" +
+                $"(System.Array.IndexOf(Of {type})(New {type}() {{{keys}}}, {convert}({selector})))");
         }
 
         string CaptureArguments(IEnumerable<string> arguments, string result) {
