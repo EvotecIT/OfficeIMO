@@ -48,6 +48,12 @@ public sealed class OfficeTableReadRequest {
 
     /// <summary>Gets or sets whether the first row holds the field names. Defaults to <see langword="true"/>.</summary>
     public bool HasHeaderRow { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets whether column types are inferred from the cells, so a column of numbers reads as a number type
+    /// rather than <see cref="object"/>. Defaults to <see langword="false"/>.
+    /// </summary>
+    public bool InferTypes { get; set; }
 }
 
 /// <summary>One table handed to <see cref="OfficeTableFormat.Write"/>.</summary>

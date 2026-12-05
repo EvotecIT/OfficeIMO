@@ -59,20 +59,29 @@ internal static class DataFormats {
         ? "OfficeIMO.Excel.OpenDocument: add OdsDataFormats.Provider to DataConversionOptions.Formats"
         : "OfficeIMO.Data.Conversions.Excel: add ExcelDataFormats.Provider to DataConversionOptions.Formats";
 
-    public static DataFormat? FromExtension(string? path) => Path.GetExtension(path)?.ToLowerInvariant() switch {
-        ".json" => DataFormat.Json,
-        ".jsonl" or ".ndjson" => DataFormat.JsonLines,
-        ".yaml" or ".yml" => DataFormat.Yaml,
-        ".xml" => DataFormat.Xml,
-        ".csv" => DataFormat.Csv,
-        ".tsv" or ".tab" => DataFormat.Tsv,
-        ".toml" => DataFormat.Toml,
-        ".xlsx" or ".xlsm" or ".xltx" or ".xltm" or ".xlam" => DataFormat.Xlsx,
-        ".xlsb" => DataFormat.Xlsb,
-        ".xls" => DataFormat.Xls,
-        ".ods" => DataFormat.Ods,
-        _ => null
+    /// <summary>Every extension a format is known by, in the order formats are listed.</summary>
+    public static readonly IReadOnlyList<KeyValuePair<string, DataFormat>> Extensions = new KeyValuePair<string, DataFormat>[] {
+        new(".json", DataFormat.Json), new(".jsonl", DataFormat.JsonLines), new(".ndjson", DataFormat.JsonLines),
+        new(".yaml", DataFormat.Yaml), new(".yml", DataFormat.Yaml), new(".xml", DataFormat.Xml),
+        new(".csv", DataFormat.Csv), new(".tsv", DataFormat.Tsv), new(".tab", DataFormat.Tsv), new(".toml", DataFormat.Toml),
+        new(".xlsx", DataFormat.Xlsx), new(".xlsm", DataFormat.Xlsx), new(".xltx", DataFormat.Xlsx), new(".xltm", DataFormat.Xlsx),
+        new(".xlam", DataFormat.Xlsx), new(".xlsb", DataFormat.Xlsb), new(".xls", DataFormat.Xls), new(".ods", DataFormat.Ods)
     };
+
+    /// <summary>Extensions read as XLSX but not written: a macro-enabled workbook, template or add-in needs its own content.</summary>
+    public static bool IsInputOnly(string extension) =>
+        extension.Equals(".xlsm", StringComparison.OrdinalIgnoreCase) || extension.Equals(".xltx", StringComparison.OrdinalIgnoreCase)
+        || extension.Equals(".xltm", StringComparison.OrdinalIgnoreCase) || extension.Equals(".xlam", StringComparison.OrdinalIgnoreCase);
+
+    public static DataFormat? FromExtension(string? path) {
+        string? extension = Path.GetExtension(path);
+        if (string.IsNullOrEmpty(extension)) return null;
+        foreach (KeyValuePair<string, DataFormat> known in Extensions) {
+            if (string.Equals(known.Key, extension, StringComparison.OrdinalIgnoreCase)) return known.Value;
+        }
+
+        return null;
+    }
 
     public static bool IsTable(DataFormat format) => format is DataFormat.Csv or DataFormat.Tsv;
 

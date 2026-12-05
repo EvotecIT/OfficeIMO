@@ -31,7 +31,7 @@ public static class ExcelDataFormats {
             if (request.Range != null && !ExcelA1.TryParseRange(request.Range, out _, out _, out _, out _))
                 throw ExcelDataConversions.RequestInvalid("Range '" + request.Range + "' is not an A1 range such as A1:C20.", "Data");
             return ExcelDocument.OpenReader(input, new ExcelReaderOptions {
-                SheetName = request.Table, A1Range = request.Range, HasHeaderRow = request.HasHeaderRow, CancellationToken = cancellationToken
+                SheetName = request.Table, A1Range = request.Range, HasHeaderRow = request.HasHeaderRow, InferSchema = request.InferTypes, CancellationToken = cancellationToken
             });
         }
 

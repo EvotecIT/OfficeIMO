@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Text;
 using OfficeIMO.Csv;
 using OfficeIMO.Excel;
@@ -115,6 +116,42 @@ public class WorkbookConversionTests {
             OfficeConversionReport report = DataConversion.Convert(xlsb, tsv, WithProviders());
             Assert.Equal(Path.GetFullPath(tsv), report.OutputPath);
             Assert.Equal("Name\tQty\nAlpha\t1\n", File.ReadAllText(tsv));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SupportedExtensionsFollowTheProvidersAndSheetsOpenThroughThem() {
+        IReadOnlyList<string> textOnly = DataConversion.SupportedExtensions();
+        Assert.Contains(".json", textOnly);
+        Assert.DoesNotContain(".ods", textOnly);
+        Assert.False(DataConversion.IsSupported(DataFormat.Xlsx));
+
+        IReadOnlyList<string> output = DataConversion.SupportedExtensions(WithProviders(), output: true);
+        Assert.Contains(".ods", output);
+        Assert.DoesNotContain(".xlsm", output);
+        Assert.Contains(".xlsm", DataConversion.SupportedExtensions(WithProviders()));
+
+        byte[] book = Run(Text("{\"First\":[{\"Qty\":1}],\"Second\":[{\"Qty\":2}]}"), DataFormat.Json, DataFormat.Ods);
+        Assert.Equal(new[] { "First", "Second" }, DataConversion.ReadSheetNames(new MemoryStream(book), DataFormat.Ods, WithProviders()));
+        using DbDataReader rows = DataConversion.OpenSheet(new MemoryStream(book), DataFormat.Ods,
+            WithProviders(new DataConversionOptions { Sheet = "second", InferTypes = true }));
+        Assert.Equal("Qty", rows.GetName(0));
+        Assert.NotEqual(typeof(object), rows.GetFieldType(0));
+        Assert.True(rows.Read());
+        Assert.Equal(2d, System.Convert.ToDouble(rows.GetValue(0), System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void FileConversionRefusesToWriteAMacroOrTemplateExtension() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-workbook-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string csv = Path.Combine(directory, "in.csv"), xlsm = Path.Combine(directory, "out.xlsm");
+            File.WriteAllText(csv, "Name\r\nAlpha\r\n");
+            Assert.Throws<NotSupportedException>(() => DataConversion.Convert(csv, xlsm, WithProviders()));
+            Assert.False(File.Exists(xlsm));
         } finally {
             Directory.Delete(directory, recursive: true);
         }
