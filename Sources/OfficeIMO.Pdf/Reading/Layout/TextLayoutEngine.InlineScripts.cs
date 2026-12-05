@@ -74,13 +74,13 @@ internal static partial class TextLayoutEngine {
             cancellationCheck?.Invoke();
             // Groups change below while these orders are still read, so each is its own list.
             orderedSpans[index] = new List<PdfTextSpan>(OrderAlongBaseline(groups[index].Spans, coordinates));
-            AddInlineScriptRuns(runs, index, orderedSpans[index], coordinates, direction, explicitDirection, consumeWork, cancellationCheck);
+            AddInlineScriptRuns(runs, index, orderedSpans[index], coordinates, direction, explicitDirection,
+                maximumNormalEm * 0.9D, consumeWork, cancellationCheck);
         }
 
         var attachments = new List<(InlineScriptRun Run, int GroupIndex, PdfTextSpan Anchor)>();
         foreach (InlineScriptRun run in runs) {
             cancellationCheck?.Invoke();
-            if (run.NormalEm > maximumNormalEm * 0.9D) continue;
             int first = FirstBaselineAtOrBelow(groups, run.MaximumNormal + maximumNormalEm * MaximumInlineScriptBaselineOffsetInEm,
                 consumeWork, cancellationCheck);
             int selected = -1;
@@ -128,10 +128,11 @@ internal static partial class TextLayoutEngine {
         }
     }
 
+    // Only runs no taller than the script limit can attach to another baseline, so taller runs are charged but not kept.
     private static void AddInlineScriptRuns(List<InlineScriptRun> runs, int groupIndex,
         List<PdfTextSpan> spans, PdfTextBaselineCoordinates coordinates, PdfReadingDirection direction,
-        bool explicitDirection, Action<long>? consumeWork, Action? cancellationCheck) {
-        var current = new List<PdfTextSpan> { spans[0] };
+        bool explicitDirection, double maximumScriptNormalEm, Action<long>? consumeWork, Action? cancellationCheck) {
+        int start = 0;
         for (int index = 1; index < spans.Count; index++) {
             cancellationCheck?.Invoke();
             consumeWork?.Invoke(1L);
@@ -141,12 +142,22 @@ internal static partial class TextLayoutEngine {
             TryGetInlineScriptEm(span, out double alongEm, out _);
             double threshold = Math.Max(0.5D, Math.Min(previousAlongEm, alongEm) * 0.25D);
             if (gap > threshold || InlineScriptBoundaryHasBreak(previous, span, direction, explicitDirection)) {
-                runs.Add(new InlineScriptRun(groupIndex, current, coordinates, consumeWork, cancellationCheck));
-                current = new List<PdfTextSpan>();
+                AddRun(start, index);
+                start = index;
             }
-            current.Add(span);
         }
-        runs.Add(new InlineScriptRun(groupIndex, current, coordinates, consumeWork, cancellationCheck));
+        AddRun(start, spans.Count);
+
+        void AddRun(int from, int to) {
+            for (int index = from; index < to; index++) {
+                TryGetInlineScriptEm(spans[index], out _, out double normalEm);
+                if (normalEm > maximumScriptNormalEm) {
+                    consumeWork?.Invoke(to - from);
+                    return;
+                }
+            }
+            runs.Add(new InlineScriptRun(groupIndex, spans.GetRange(from, to - from), coordinates, consumeWork, cancellationCheck));
+        }
     }
 
     private static int FirstBaselineAtOrBelow(List<BaselineSpanGroup> groups, double normal,
