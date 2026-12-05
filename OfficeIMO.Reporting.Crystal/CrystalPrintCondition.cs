@@ -6,7 +6,8 @@ internal enum CrystalPrintProperty {
     NewPageBefore = 22,
     ObjectVisibility,
     SectionVisibility,
-    SectionBackgroundColor
+    SectionBackgroundColor,
+    DisplayString
 }
 
 /// <summary>Source text and wire identity for a formula attached to a print property.</summary>
@@ -15,5 +16,6 @@ internal sealed record CrystalPrintCondition(string Name, CrystalPrintProperty P
     internal CrystalDeclarativeFormula? Formula { get; init; }
     internal bool IsEmpty { get; init; }
     internal bool SuppressesZero { get; init; }
+    internal CrystalSavedFieldType? DisplayFieldType { get; init; }
     internal string? BindingError { get; init; }
 }

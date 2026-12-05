@@ -53,7 +53,7 @@ internal sealed partial class CrystalReportProgram {
             || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" }
             || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
             || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "CurrentDate")
-            || IsWord(first, "True") || IsWord(first, "False");
+            || IsWord(first, "True") || IsWord(first, "False") || IsWord(first, "IsNull");
         if (alias || declarativeValue) {
             var type = ReadDeclarativeType(metadata);
             bool dateParameterAlias = alias && type == CrystalSavedFieldType.Date && references.Length == 1 && references[0].Pool == 5;
@@ -340,7 +340,7 @@ internal sealed partial class CrystalReportProgram {
                         CrystalSavedFieldType.String or CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime =>
                             new ReportExpressionDefinition.FormulaField(field.Name),
                         _ => null
-                    });
+                    }, IsDatabaseField: true);
             case 1:
                 var calculated = bindFormula(reference.Index);
                 Require(reference.Name == "@" + calculated.Name, "Unresolved declarative calculated field");

@@ -13,6 +13,7 @@ internal sealed partial class CrystalReportProgram {
             (22, "New_Page_Before") => CrystalPrintProperty.NewPageBefore,
             (22, "Object_Visibility") => CrystalPrintProperty.ObjectVisibility,
             (22, "Section_Visibility") => CrystalPrintProperty.SectionVisibility,
+            (23, "Display_String") => CrystalPrintProperty.DisplayString,
             _ => throw Unsupported($"Print condition '{name}'")
         };
         Require(wrapper.Matches([0, 0, 0, 0]) && body.Remaining == 18, "Print condition record shape");
@@ -44,6 +45,16 @@ internal sealed partial class CrystalReportProgram {
                         || (property == CrystalPrintProperty.SectionVisibility && IsAttributes(1, 15))),
                     "Conditional object visibility attributes");
                 break;
+            case CrystalPrintProperty.DisplayString:
+                bool stringField = IsAttributes(1, 9);
+                Require(references.Length == 2 && source.Length != 0 && (stringField
+                    ? metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
+                    : IsAttributes(1) && metadata.Matches([11, 0, 152, 0, 0, 0, 1, 0, 0, 0, 1, 48])),
+                    "Conditional display string attributes");
+                condition = condition with {
+                    DisplayFieldType = stringField ? CrystalSavedFieldType.String : CrystalSavedFieldType.Number
+                };
+                break;
         }
         _printConditions.Add(ordinal, condition);
     }
@@ -53,7 +64,7 @@ internal sealed partial class CrystalReportProgram {
             token.ThrowIfCancellationRequested();
             var condition = _printConditions[ordinal];
             if (condition.Property is not (CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility
-                or CrystalPrintProperty.FontColor or CrystalPrintProperty.SectionBackgroundColor)) continue;
+                or CrystalPrintProperty.FontColor or CrystalPrintProperty.SectionBackgroundColor or CrystalPrintProperty.DisplayString)) continue;
             try {
                 _printConditions[ordinal] = BindPrintCondition(condition);
             } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED") {

@@ -70,8 +70,16 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("evaluation depth limit", failure.Message);
     }
 
-    private static byte[] CalculatedRunningReport(bool cycle = false, int movementAliases = 0) {
-        byte[] balance = Calculated("Balance", "{@Opening} + {#RTotal0}", CrystalSavedFieldType.Number, false, true,
+    [Fact]
+    public void CrystalNullCheckRejectsABoundRunningTotal() {
+        var failure = Assert.Throws<ReportException>(() => Compile(
+            CalculatedRunningReport(balanceFormula: "If IsNull({#RTotal0}) Then {@Opening} Else {#RTotal0}"), promptLength: 16));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
+        Assert.Contains("bound database field", failure.Message);
+    }
+
+    private static byte[] CalculatedRunningReport(bool cycle = false, int movementAliases = 0, string balanceFormula = "{@Opening} + {#RTotal0}") {
+        byte[] balance = Calculated("Balance", balanceFormula, CrystalSavedFieldType.Number, false, true,
             [Reference("@Opening", 1, 9), Reference("#RTotal0", 9, 0)], fieldEvaluation: true, runningSum: true);
         byte[] movement = cycle
             ? Calculated("Movement", "{@Balance}", CrystalSavedFieldType.Number, false, true, [Reference("@Balance", 1, 7)])

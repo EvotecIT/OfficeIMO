@@ -74,12 +74,42 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Native Boolean field display", failure.Message);
     }
 
+    [Theory]
+    [InlineData(13, "Invoice")]
+    [InlineData(17, "Purchase order")]
+    [InlineData(23, "Purchase order")]
+    [InlineData(19, "Due date")]
+    public void NativeSwitchAcceptsBooleanFormulaPredicates(int objectId, string expected) {
+        var objectIdReference = Reference("?ObjectId@", 5, 1);
+        byte[] formulas = [
+            .. BooleanFormula("IsInvoice", "{?ObjectId@} = 13", objectIdReference),
+            .. BooleanFormula("IsPurchaseOrder", "{?ObjectId@} = 17", objectIdReference),
+            .. BooleanFormula("IsPurchaseRequest", "{?ObjectId@} = 23", objectIdReference),
+            .. Calculated("DueDateCaption", "Switch({@IsInvoice}, 'Invoice', {@IsPurchaseOrder} Or {@IsPurchaseRequest}, 'Purchase order', True, 'Due date')",
+                CrystalSavedFieldType.String, hasFormula: true, hasField: false,
+                [Reference("@IsInvoice", 1, 7), Reference("@IsPurchaseOrder", 1, 8), Reference("@IsPurchaseRequest", 1, 9)])
+        ];
+        byte[] content = [.. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: LanguageParameter("ObjectId@", 1, command: true)),
+            .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false, displayedDetail: ("@DueDateCaption", 10, false, null))];
+        using var source = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(content)), new OfficeCompoundStream("PromptManager", new byte[16])
+        ]));
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Rows.Add((short)7, "Marker");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 9);
+        options.Parameters.Set("ObjectId@", objectId);
+
+        var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal(expected, Assert.Single(Assert.Single(output.Pages).Items.OfType<PlacedReportText>()).Value);
+    }
+
     private static MemoryStream BooleanReport(string operation, string? result = null, bool badFlags = false, bool showBooleanField = false) {
-        byte[] Boolean(string name, string expression, byte[] input, bool invalid = false) => Record(0x0077,
-            Record(0x0076, Record(0x0071, Name(name), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
-                Word(1), input, FormulaSource(expression), [0], invalid ? [1, .. new byte[18]] : new byte[19]), new byte[4]);
-        byte[] formulas = [.. Boolean("IsInvoice", result ?? "{?ObjectId@}" + operation + "13", Reference("?ObjectId@", 5, 1), badFlags),
-            .. Boolean("InvoiceAlias", "{@IsInvoice}", Reference("@IsInvoice", 1, 7)),
+        byte[] formulas = [.. BooleanFormula("IsInvoice", result ?? "{?ObjectId@}" + operation + "13", Reference("?ObjectId@", 5, 1), badFlags),
+            .. BooleanFormula("InvoiceAlias", "{@IsInvoice}", Reference("@IsInvoice", 1, 7)),
             .. PrintCondition("Object_Visibility", 22, "{@InvoiceAlias} = false", [Reference("@InvoiceAlias", 1, 8)])];
         byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: LanguageParameter("ObjectId@", 1, command: true),
                 extraFields: [.. Field("DueDate", CrystalSavedFieldType.DateTime), .. Field("DisplayDate", CrystalSavedFieldType.DateTime)]),
@@ -89,4 +119,8 @@ public sealed partial class CrystalReportProgramTests {
             new OfficeCompoundStream("Contents", DefinitionStream(source)), new OfficeCompoundStream("PromptManager", new byte[16])
         ]));
     }
+
+    private static byte[] BooleanFormula(string name, string expression, byte[] input, bool invalid = false) => Record(0x0077,
+        Record(0x0076, Record(0x0071, Name(name), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
+            Word(1), input, FormulaSource(expression), [0], invalid ? [1, .. new byte[18]] : new byte[19]), new byte[4]);
 }

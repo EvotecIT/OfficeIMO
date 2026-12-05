@@ -21,7 +21,7 @@ internal sealed partial class CrystalLayoutReader {
         var (left, top) = ReadObjectPosition(records);
         Require(width > 0 && height > 0, "Object geometry");
         int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true,
-            validateGrowthOptions: tag == 0x009f);
+            validateGrowthOptions: tag == 0x009f, supportsDisplayString: tag == 0x009f && bandType == 0x0095);
         var alignment = TextAlignment(alignmentCode);
         var border = ReadTextBorder(records);
 
@@ -92,6 +92,11 @@ internal sealed partial class CrystalLayoutReader {
             Require(conditions?.SuppressIfZero != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
             formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: field is ("Page Number", 3, 17),
                 dataRefresh: dataRefresh);
+            if (visibility.DisplayString is { } display) {
+                Require(display.DisplayFieldType == fieldType && field.Pool is 0 or 1
+                    && !(field.Pool == 1 && field.Index == _printCounterOrdinal) && !expression.DependsOnPage
+                    && !formatting.SuppressZero && conditions?.SuppressIfZero != true, "Conditional display string field");
+            }
             if (dataRefresh != DataRefreshField.None) {
                 if (visibility is { Suppressed: true, Condition: null }) {
                     // Keep the hidden object's layout without binding a value the report never reads.
@@ -126,6 +131,7 @@ internal sealed partial class CrystalLayoutReader {
                 NumberCulture = formatting.Culture,
                 GregorianDate = formatting.GregorianDate,
                 SuppressZeroDisplay = formatting.SuppressZero,
+                DisplayText = visibility.DisplayString?.Formula,
                 Grows = tag == 0x009f && canGrow
             };
     }

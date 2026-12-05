@@ -62,17 +62,18 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool GregorianDate { get; init; }
     internal bool SuppressZeroDisplay { get; init; }
     internal bool Grows { get; init; }
+    internal ReportExpression? DisplayText { get; init; }
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
     internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
     internal bool HasTextConditions => _conditions is not null;
     internal ReportTextConditions? TextConditions => _conditions;
     internal bool UsesPageScope => _dependsOnPage || _conditions?.Suppress?.DependsOnPage == true
-        || _conditions?.TextColor?.DependsOnPage == true;
+        || _conditions?.TextColor?.DependsOnPage == true || DisplayText?.DependsOnPage == true;
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
     internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || Grows || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
-        || CurrencyHighlights is not null || _clipOverflow;
+        || CurrencyHighlights is not null || _clipOverflow || DisplayText is not null;
 
     internal ReportTextRunFormat FormatForRun(int index) =>
         _runFormats?[index] ?? new ReportTextRunFormat(_numberFormat, NumberCulture, GregorianDate);
@@ -110,7 +111,9 @@ internal sealed partial class ReportTextItem : ReportItem {
             }
             scalarDisplaySuppressed = _runs.Count == 1 && SuppressZeroDisplay && IsZero(item) == true;
             var runFormat = FormatForRun(i);
-            string piece = scalarDisplaySuppressed ? string.Empty
+            string piece = DisplayText is { } display
+                ? (string?)display.Evaluate(scope.WithCurrentFieldValue(item), cancellationToken) ?? string.Empty
+                : scalarDisplaySuppressed ? string.Empty
                 : item is IFormattable formatted && runFormat.Pattern is not null
                     ? formatted.ToString(runFormat.Pattern, runFormat.GregorianDate ? scope.GregorianCulture : runFormat.Culture ?? scope.Culture)
                     : Convert.ToString(item, scope.Culture) ?? string.Empty;
@@ -149,6 +152,7 @@ internal sealed partial class ReportTextItem : ReportItem {
                     ? string.Concat(pieces.Take(_flowRunCount)) : null,
                 FlowLabel = scope.CaptureFlow ? _flowLabel : null,
                 ScalarValue = scalarValue,
+                HasDisplayOverride = DisplayText is not null,
                 WrappedText = wrappedText,
                 ScalarDisplaySuppressed = scalarDisplaySuppressed,
                 ScalarFormat = scalarFormat.Pattern,

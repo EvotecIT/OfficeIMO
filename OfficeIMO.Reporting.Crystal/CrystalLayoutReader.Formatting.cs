@@ -4,7 +4,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
-    private readonly record struct ObjectVisibility(bool Suppressed, CrystalPrintCondition? Condition);
+    private readonly record struct ObjectVisibility(bool Suppressed, CrystalPrintCondition? Condition, CrystalPrintCondition? DisplayString);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, byte[]? expectedTail = null,
         int conditionCount = 14, bool allowZeroExtension = false) =>
@@ -12,7 +12,7 @@ internal sealed partial class CrystalLayoutReader {
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, out ObjectVisibility visibility,
         bool supportsVisibility, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false,
-        bool validateGrowthOptions = false) {
+        bool validateGrowthOptions = false, bool supportsDisplayString = false) {
         var wrapper = records.ReadRecord(0x00fd, Schema);
         var format = wrapper.ReadRecord(0x00fc, Schema);
         int visible = format.ReadUInt16();
@@ -31,8 +31,15 @@ internal sealed partial class CrystalLayoutReader {
         Require(expectedTail is null || (format.Consume(expectedTail)
             && (format.Remaining == 0 || (allowZeroExtension && format.Matches([0, 0])))), "Extended object formatting");
         var condition = supportsVisibility ? ReadPrintProperty(wrapper, CrystalPrintProperty.ObjectVisibility) : null;
-        visibility = new ObjectVisibility(visible == 0, condition);
-        ReadUnsetReferences(wrapper, supportsVisibility ? conditionCount - 1 : conditionCount);
+        CrystalPrintCondition? displayString = null;
+        if (supportsDisplayString) {
+            ReadUnsetReferences(wrapper, 9);
+            displayString = ReadPrintProperty(wrapper, CrystalPrintProperty.DisplayString);
+            ReadUnsetReferences(wrapper, 3);
+        } else {
+            ReadUnsetReferences(wrapper, supportsVisibility ? conditionCount - 1 : conditionCount);
+        }
+        visibility = new ObjectVisibility(visible == 0, condition, displayString);
         Require(wrapper.Remaining == 0, "Extra conditional object properties");
         return alignment;
     }

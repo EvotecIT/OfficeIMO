@@ -6,7 +6,8 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalDeclarativeFormula {
     internal static CrystalDeclarativeFormula CompilePrint(CrystalPrintCondition condition, Func<string, bool, Operand> resolve) =>
         new(condition.Source, new Parser(condition.Name, condition.Source, resolve,
-            allowDateTimeBeforeDate: condition.Property == CrystalPrintProperty.FontColor).ReadPrintResult(condition.Property));
+            allowDateTimeBeforeDate: condition.Property == CrystalPrintProperty.FontColor,
+            allowCurrentText: condition.DisplayFieldType == CrystalSavedFieldType.String).ReadPrintResult(condition.Property));
 
     private sealed partial class Parser {
         internal Operand ReadPrintResult(CrystalPrintProperty property) {
@@ -14,10 +15,14 @@ internal sealed partial class CrystalDeclarativeFormula {
                 CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility => ReadBoolean(),
                 CrystalPrintProperty.FontColor => ReadTextColor(),
                 CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(),
+                CrystalPrintProperty.DisplayString => ReadValue(0),
                 _ => throw _tokens.Unsupported(_current.Offset, "The condition requires an unsupported print property.")
             };
             // This wire profile allows a bound calculated dependency on CurrentDate, not direct use by the print formula.
             if (property == CrystalPrintProperty.SectionBackgroundColor) Take(TokenKind.Symbol, ";");
+            if (property == CrystalPrintProperty.DisplayString) {
+                Require(result.Type == CrystalSavedFieldType.String, "The display formula must return text.");
+            }
             Require(_current.Kind == TokenKind.End && !_usesCurrentDate && result.PageUsage == PageFields.None,
                 "The condition contains unsupported syntax or print dependencies.");
             Require(result.Depth <= MaximumEvaluationDepth, "The condition exceeds the evaluation depth limit.");

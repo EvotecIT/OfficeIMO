@@ -1,0 +1,138 @@
+using System.Data;
+using System.Globalization;
+using System.IO.Compression;
+using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Excel;
+using OfficeIMO.Reporting.Html;
+using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
+using PdfDocument = OfficeIMO.Pdf.PdfDocument;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(true, "en-US", "1,234.50", "10.00")]
+    [InlineData(true, "de-DE", "1.234,50", "10,00")]
+    [InlineData(false, "en-US", "Base (Mængde)", "Second")]
+    public void NativeDisplayFormulaRendersRecordTextAndPreservesTabularValues(bool numeric, string culture, string first, string second) {
+        using var source = NativeDisplayReport(numeric);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add(numeric ? "Items.Foreign" : "Items.LineKind", numeric ? typeof(double) : typeof(string));
+        rows.Rows.Add(42d, "Base", numeric ? (object)1234.5d : "A");
+        rows.Rows.Add(10d, "Second", numeric ? (object)0d : "N");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo(culture) };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx)
+            .Prepare(options).Run();
+
+        var text = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal(new[] { first, second }, text.Select(item => item.Value));
+        Assert.Equal(numeric ? (object)42d : "Base", text[0].ScalarValue);
+        Assert.Equal(42d, Assert.Single(result.Tables).Rows[0]["Items.Code"]);
+        Assert.Equal("Base", Assert.Single(result.Tables).Rows[0]["Items.Label"]);
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        pdf.Position = 0;
+        using var rendered = PdfDocument.Load(pdf);
+        string renderedText = rendered.ExtractText();
+        Assert.Contains(first, renderedText);
+        Assert.Contains(second, renderedText);
+
+        using var html = new MemoryStream();
+        result.SaveAsFlowHtml(html);
+        html.Position = 0;
+        var body = XDocument.Load(html).Root!.Element("body")!;
+        Assert.Contains(body.Descendants(), element => !element.HasElements && element.Value == first);
+        Assert.Contains(body.Descendants(), element => !element.HasElements && element.Value == second);
+
+        using var tabular = new MemoryStream();
+        result.SaveAsTabularXlsx(tabular);
+        tabular.Position = 0;
+        using var dataBook = new ZipArchive(tabular, ZipArchiveMode.Read);
+        XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        using var sheet = dataBook.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        var code = Assert.Single(XDocument.Load(sheet).Descendants(ns + "c"), cell => (string?)cell.Attribute("r") == "A2");
+        Assert.True((string?)code.Attribute("t") is null or "n");
+        Assert.Equal(42d, (double?)code.Element(ns + "v"));
+
+        using var workbook = new MemoryStream();
+        var blocked = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(workbook));
+        Assert.Contains("original typed value", blocked.Message);
+        Assert.Equal(0, workbook.Length);
+        var conversion = result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow, default);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "REPORT_XLSX_DISPLAY_STRING"
+            && item.LossKind == OfficeConversionLossKind.Omission);
+        workbook.Position = 0;
+        using var layoutBook = new ZipArchive(workbook, ZipArchiveMode.Read);
+        using var strings = layoutBook.GetEntry("xl/sharedStrings.xml")!.Open();
+        Assert.Equal(new[] { first, second }, XDocument.Load(strings).Descendants(ns + "t").Select(item => item.Value));
+
+        using var rdl = new MemoryStream();
+        var error = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(error.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_DISPLAY_STRING");
+        Assert.Equal(0, rdl.Length);
+    }
+
+    [Fact]
+    public void NativeDisplayFormulaRejectsAnUnqualifiedAttachment() {
+        using var source = NativeDisplayReport(numeric: true, conditionSlot: 11);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
+    }
+
+    [Fact]
+    public void NativeDisplayFormulaReportsWhenLayoutXlsxReplacesANullValue() {
+        using var source = NativeDisplayReport(numeric: true);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Foreign", typeof(double));
+        rows.Rows.Add(DBNull.Value, "Missing amount", 1234.5d);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx).Prepare(options).Run();
+
+        Assert.True(Assert.Single(result.Tables).Rows[0].IsNull("Items.Code"));
+        Assert.Equal("1,234.50", Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>()).Value);
+        using var output = new MemoryStream();
+        var error = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output));
+        Assert.Contains("original typed value", error.Message);
+        Assert.Equal(0, output.Length);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Single(conversion.Diagnostics, item => item.Code == "REPORT_XLSX_DISPLAY_STRING"
+            && item.LossKind == OfficeConversionLossKind.Omission);
+    }
+
+    private static MemoryStream NativeDisplayReport(bool numeric, int conditionSlot = 10) {
+        byte[] metadata = numeric ? [11, 0, 152, 0, 0, 0, 1, 0, 0, 0, 1, 48] : [11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254];
+        byte[] flags = new byte[18];
+        flags[1] = 1;
+        if (!numeric) flags[9] = 1;
+        string formula = numeric
+            ? "If {Items.Foreign} <> 0 Then (ToText({Items.Foreign})) Else (ToText({Items.Code}))"
+            : "If ({Items.LineKind} = 'A') Then CurrentFieldValue + ' (' + {@Caption} + ')' Else CurrentFieldValue";
+        byte[] dependencies = numeric
+            ? [.. Reference("Items.Foreign", 0, 2), .. Reference("Items.Code", 0, 0)]
+            : [.. Reference("Items.LineKind", 0, 2), .. Reference("@Caption", 1, 0)];
+        byte[] condition = Record(0x0077, Record(0x0076, Record(0x0071, Name("Display_String"), metadata),
+            Word(2), dependencies, FormulaSource(formula), [6, 23], flags), new byte[4]);
+        byte[] slots = Enumerable.Range(0, 14).SelectMany(slot => slot == conditionSlot
+            ? Reference("@Display_String", 1, 7) : Reference(string.Empty, 0, 0xffff)).ToArray();
+        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: condition,
+                extraFields: numeric ? Field("Foreign", CrystalSavedFieldType.Number) : Field("LineKind", CrystalSavedFieldType.String)),
+            .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false,
+                displayedDetail: numeric ? ("@Price", 2, true, slots) : ("@Description", 3, false, slots))];
+        return new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(source)), new OfficeCompoundStream("PromptManager", new byte[16])
+        ]));
+    }
+}

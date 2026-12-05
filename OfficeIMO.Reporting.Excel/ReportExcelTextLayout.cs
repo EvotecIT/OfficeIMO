@@ -29,6 +29,15 @@ internal sealed partial class ReportExcelTextLayout {
     }
 
     internal PlacedReportText PrepareCellText(PlacedReportText text, string location) {
+        if (text.HasDisplayOverride && !Equals(text.ScalarValue ?? string.Empty, text.Value)) {
+            const string message = "The worksheet cell uses the report's display text in place of its original typed value.";
+            if (_policy == OfficeConversionLossPolicy.Block) {
+                throw ReportExcelExtensions.LayoutError(location, message);
+            }
+            _diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_DISPLAY_STRING", OfficeDiagnosticSeverity.Warning,
+                message, location, lossKind: OfficeConversionLossKind.Omission));
+            text = text with { ScalarValue = null, ScalarFormat = null };
+        }
         if (text.WrappedText is not { } wrapped ||
             wrapped == text.Value.Replace("\r\n", "\n").Replace('\r', '\n')) return text;
         if (_policy == OfficeConversionLossPolicy.Block) {

@@ -56,6 +56,7 @@ internal sealed class ReportScope {
     }
 
     internal IReadOnlyList<DataRow> Rows { get; }
+    internal object? CurrentFieldValue { get; private init; }
     internal int RemainingWork => _state.RemainingWork;
 
     internal ReportBand? ChildBand(ReportSubreportSite site) {
@@ -67,6 +68,11 @@ internal sealed class ReportScope {
         new(_state, rows, name, this);
 
     internal ReportScope WithRecord(DataRow? row) => row is null ? this : Child(null, [row]);
+
+    internal ReportScope WithCurrentFieldValue(object? value) =>
+        new(_state, Rows, _name, _parent, _recordGroup, PageNumber, PageCount, HorizontalPageNumber, IsPageFooter) {
+            CurrentFieldValue = value
+        };
 
     internal ReportScope ForPageFooter(DataRow? row) =>
         new(_state, row is null ? Array.Empty<DataRow>() : [row], null, this, isPageFooter: true);

@@ -15,7 +15,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PageFields PageUsage = PageFields.None,
-        bool IsInteger = false, ReportExpressionDefinition? Definition = null);
+        bool IsInteger = false, ReportExpressionDefinition? Definition = null, bool IsDatabaseField = false);
 
     internal bool RequiresDetailRows => result.RequiresDetailRows;
     internal int Depth => result.Depth;
@@ -41,15 +41,18 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private readonly CrystalFormulaTokens _tokens;
         private readonly Func<string, bool, Operand> _resolve;
         private readonly bool _allowDateTimeBeforeDate;
+        private readonly bool _allowCurrentText;
         private readonly List<Token> _lookahead = new();
         private int _tokenIndex;
         private Token _current;
 
-        internal Parser(string name, string source, Func<string, bool, Operand> resolve, bool allowDateTimeBeforeDate = false) {
+        internal Parser(string name, string source, Func<string, bool, Operand> resolve, bool allowDateTimeBeforeDate = false,
+            bool allowCurrentText = false) {
             _name = name;
             _tokens = new CrystalFormulaTokens(source, name);
             _resolve = resolve;
             _allowDateTimeBeforeDate = allowDateTimeBeforeDate;
+            _allowCurrentText = allowCurrentText;
             _current = TokenAt(0);
         }
 
@@ -119,11 +122,18 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private Operand ReadPrimary(int depth) {
             if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
             if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
+            if (Take(TokenKind.Word, "IsNull")) return ReadNullCheck();
             if (Take(TokenKind.Word, "Switch")) return ReadSwitch(depth);
             if (Take(TokenKind.Word, "If")) return ReadIf(depth);
             if (Take(TokenKind.Word, "DateDiff")) return ReadDateDifference(depth);
             if (Take(TokenKind.Word, "Date")) return ReadDateLiteral();
             if (Take(TokenKind.Word, "CurrentDate")) return ReadCurrentDate();
+            if (_allowCurrentText && Take(TokenKind.Word, "CurrentFieldValue")) {
+                string name = _name;
+                return new Operand(CrystalSavedFieldType.String, true, (scope, _) =>
+                    scope.CurrentFieldValue is not string text || text.Length <= CrystalFormulaTokens.MaximumStringCharacters
+                        ? scope.CurrentFieldValue : throw StringTooLong(name));
+            }
             if (_current.Kind == TokenKind.Field) return ReadReference();
             if (Take(TokenKind.Symbol, "(")) {
                 var grouped = ReadValue(depth + 1);
@@ -154,6 +164,14 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                     null => null
                 }, 1 + Math.Max(test.Depth, Math.Max(positive.Depth, negative.Depth)),
                 test.PageUsage | positive.PageUsage | negative.PageUsage, IsInteger: positive.IsInteger && negative.IsInteger);
+        }
+
+        private Operand ReadNullCheck() {
+            Expect(TokenKind.Symbol, "(");
+            var input = _resolve(Read(TokenKind.Field), false);
+            Require(input.IsDatabaseField, "The null check requires a bound database field.");
+            Expect(TokenKind.Symbol, ")");
+            return new Operand(CrystalSavedFieldType.Boolean, true, (scope, token) => input.Value(scope, token) is null, 1 + input.Depth);
         }
 
         private Operand DefaultConditionalResult(CrystalSavedFieldType type) => type switch {
@@ -300,7 +318,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 return grouped;
             }
             var left = ReadValue(depth);
-            if (left.Type == CrystalSavedFieldType.Boolean && (_current.Kind != TokenKind.Symbol || _current.Text == ")")) {
+            if (left.Type == CrystalSavedFieldType.Boolean && (_current.Kind != TokenKind.Symbol || _current.Text is ")" or ",")) {
                 var test = left.Definition switch {
                     ReportExpressionDefinition.Comparison predicate => predicate,
                     { } operand => new ReportExpressionDefinition.Comparison(operand, new ReportExpressionDefinition.BooleanLiteral(true),
