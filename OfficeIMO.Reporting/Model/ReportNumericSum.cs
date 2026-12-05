@@ -57,7 +57,7 @@ internal struct ReportNumericSum {
 
         internal override object? Evaluate(ReportScope scope, CancellationToken token) {
             token.ThrowIfCancellationRequested();
-            var rows = scope.Dataset(dataset);
+            var rows = scope.SelectedDatasetRows(dataset);
             return scope.CachedAggregate(this, rows, () => CalculatedNumber(rows, input, scope, Source, token));
         }
     }

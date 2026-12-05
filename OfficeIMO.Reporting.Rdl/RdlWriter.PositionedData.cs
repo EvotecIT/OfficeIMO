@@ -161,11 +161,26 @@ internal sealed partial class RdlWriter {
                 layout.BetweenGroups == ReportPageBreak.BeforeBandAndRestartNumbering
                     ? new XElement(_ns + "ResetPageNumber", true) : null));
         }
+        XElement? ranking = null;
+        if (group.TopGroups is { } top) {
+            if (top.Count <= 0 || binding.Dataset.FieldTypes?.TryGetValue(top.SummaryField, out Type? type) != true || type != typeof(decimal)) {
+                throw new ReportException("RDL_EXPORT_CRYSTAL_TOP_GROUPS", group.Field, "The ranked group filter requires a positive count and a Currency sum.");
+            }
+            string aggregate = $"Sum(CDec({FieldValue(binding, top.SummaryField)}))";
+            string value = $"=If(IsNothing({aggregate}), CDec(0), {aggregate})";
+            groupElement.Add(new XElement(_ns + "Filters", new XElement(_ns + "Filter",
+                new XElement(_ns + "FilterExpression", value), new XElement(_ns + "Operator", "TopN"),
+                new XElement(_ns + "FilterValues", new XElement(_ns + "FilterValue", new XAttribute("DataType", "Integer"), top.Count)))));
+            ranking = new XElement(_ns + "SortExpression", new XElement(_ns + "Value", value), new XElement(_ns + "Direction", "Descending"));
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_TOP_GROUP_TIES", OfficeDiagnosticSeverity.Warning,
+                "The RDL Top N filter retains all groups tied at the cutoff. The report can contain more groups than the original limit.",
+                group.Field, lossKind: OfficeConversionLossKind.Omission));
+        }
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_GROUP_ORDER", OfficeDiagnosticSeverity.Information,
             "The RDL renderer applies its own culture-sensitive ordering before the ordinal group tie-breaker.",
             group.Field, lossKind: OfficeConversionLossKind.Approximation));
         return new XElement(_ns + "TablixMember", groupElement, new XElement(_ns + "SortExpressions",
-            new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + primary)),
+            ranking, new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + primary)),
             new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + ordinal))),
             new XElement(_ns + "TablixMembers", children));
     }

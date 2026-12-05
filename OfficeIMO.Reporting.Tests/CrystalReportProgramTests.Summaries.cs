@@ -10,6 +10,91 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void CrystalTopGroupsRankExactCurrencyAndKeepTheSelectedGrandTotal() {
+        const string amount = "Accounts.Amount";
+        var program = Compile(RankedGroupProgram());
+        var percentage = new CrystalStaticExpression("Group percentage", scope => scope.GroupPercentageOfReport(amount, 2),
+            definition: new ReportExpressionDefinition.GroupPercentageOfReport(amount));
+        var footer = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 14), [
+            new ReportTextItem(new ReportRectangle(0, 0, 100, 14), [percentage], 9, numberFormat: @"#,##0.00\%")
+        ]);
+        var detail = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 14), [
+            new ReportTextItem(new ReportRectangle(0, 0, 100, 14), [new CrystalStaticExpression(GroupField, GroupField)], 9)
+        ], detailDataset: "Records");
+        var group = new ReportPositionedGroupItem("Records", [], detail, [footer]);
+        var section = new ReportSection(200, 200, 8, 8, 8, 8, group.Rectangle.Height, [group], new ReportPageBands([], [], []));
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section],
+            CultureInfo.GetCultureInfo("en-US"));
+        const decimal tiedTotal = 900719925474099.0001m;
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Columns.Add(amount, typeof(decimal));
+        rows.Columns.Add("Accounts.Status", typeof(string));
+        rows.Rows.Add("Beta", tiedTotal, "Live");
+        rows.Rows.Add("Alpha", tiedTotal - .5m, "Live");
+        rows.Rows.Add("Winner", tiedTotal + .0001m, "Live");
+        rows.Rows.Add("Alpha", .5m, "Live");
+        rows.Rows.Add("Excluded", tiedTotal + 1m, "Skip");
+
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(new ReportRunOptions {
+            Data = { ["Records"] = rows }
+        }).Run();
+
+        Assert.Equal(new[] { "Winner", "33.33%", "Alpha", "Alpha", "33.33%" },
+            Assert.Single(output.Pages).Items.OfType<PlacedReportText>().Select(item => item.Value));
+        using var data = new MemoryStream();
+        output.SaveAsDataXml(data);
+        data.Position = 0;
+        var dataset = Assert.Single(XDocument.Load(data).Root!.Elements("Dataset"));
+        Assert.Equal(new[] { ("Winner", "0", "1"), ("Alpha", "1", "2") }, dataset.Descendants("Group").Select(x =>
+            ((string)x.Attribute("key")!, (string)x.Attribute("startRow")!, (string)x.Attribute("rowCount")!)));
+        Assert.Equal("2702159776422297.0004", Assert.Single(dataset.Element("Summaries")!.Elements()).Value);
+        var visible = dataset.Element("Rows")!.Elements().Select(row => row.Elements("Value").ElementAt(1).Value);
+        Assert.Equal(new[] { "900719925474099.0002", "900719925474098.5001", "0.5" }, visible);
+
+        using var rdl = new MemoryStream();
+        rdl.WriteByte(42);
+        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl));
+        Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_TOP_GROUP_TIES");
+        Assert.Equal(new byte[] { 42 }, rdl.ToArray());
+        rdl.SetLength(0);
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_TOP_GROUP_TIES" && item.LossKind == OfficeConversionLossKind.Omission);
+        rdl.Position = 0;
+        var xml = XDocument.Load(rdl);
+        var ns = xml.Root!.Name.Namespace;
+        var ranked = Assert.Single(xml.Descendants(ns + "Group"), x => x.Element(ns + "Filters") is not null);
+        Assert.Equal("TopN", Assert.Single(ranked.Descendants(ns + "Operator")).Value);
+        Assert.Equal("2", Assert.Single(ranked.Descendants(ns + "FilterValue")).Value);
+        var rank = Assert.Single(ranked.Descendants(ns + "FilterExpression")).Value;
+        Assert.Contains("Sum(CDec(", rank);
+        var sort = ranked.Parent!.Element(ns + "SortExpressions")!.Elements().First();
+        Assert.Equal("Descending", sort.Element(ns + "Direction")!.Value);
+        Assert.Equal(rank, sort.Element(ns + "Value")!.Value);
+    }
+
+    [Fact]
+    public void CrystalTopGroupSortRejectsAPercentageSummaryReference() {
+        var failure = Assert.Throws<ReportException>(() => Compile(RankedGroupProgram(sortOrdinal: 2)));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
+        Assert.Contains("grouped Currency sum", failure.Message);
+    }
+
+    private static byte[] RankedGroupProgram(int sortOrdinal = 0) {
+        const string amount = "Accounts.Amount";
+        const string status = "Accounts.Status";
+        byte[] sort = Record(0x0029, Reference("Sum of " + amount, 2, sortOrdinal), [1]);
+        sort[3] = 1;
+        return [
+            .. Definition([], recordSelection: Formula("Record Selection", 1, "{" + status + "} = \"Live\"",
+                dependency: Reference(status, 0, 2), flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]), topGroupCount: 2),
+            .. Field("Amount", CrystalSavedFieldType.Currency), .. Field("Status", CrystalSavedFieldType.String),
+            .. CurrencySummary(amount, 1, inGroup: true), .. CurrencySummary(amount, 1, inGroup: false),
+            .. CurrencySummary(amount, 1, inGroup: true, percentage: true), .. sort
+        ];
+    }
+
+    [Fact]
     public void CrystalGroupPercentageUsesTheSelectedCurrencyGrandTotal() {
         const string amount = "Accounts.Amount";
         const string status = "Accounts.Status";
@@ -18,7 +103,7 @@ public sealed partial class CrystalReportProgramTests {
         var program = Compile([
             .. Definition([], recordSelection: selection),
             .. Field("Amount", CrystalSavedFieldType.Currency), .. Field("Status", CrystalSavedFieldType.String),
-            .. Summary(percentage: true), .. Summary(percentage: false)
+            .. CurrencySummary(amount, 1, inGroup: true, percentage: true), .. CurrencySummary(amount, 1, inGroup: false)
         ]);
         var percentage = new CrystalStaticExpression("Group percentage", scope => scope.GroupPercentageOfReport(amount, 0),
             definition: new ReportExpressionDefinition.GroupPercentageOfReport(amount));
@@ -69,11 +154,6 @@ public sealed partial class CrystalReportProgramTests {
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(options).Run());
         Assert.Equal("REPORT_PERCENTAGE_ZERO_TOTAL", failure.Code);
 
-        static byte[] Summary(bool percentage) => Record(0x007f,
-            Record(0x007e, Record(0x0071, [0, 0, 0, 1, 0, (byte)(percentage ? 6 : 7), 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
-                new byte[4], Reference(amount, 0, 1), Reference(string.Empty, 0, 0xffff),
-                percentage ? [0, 1, 0, 0, 0, 0] : [0, 0, 0, 0]), Word(1), Word(percentage ? 1 : 0));
-
         static XElement[] ReadSummaries(ReportResult result) {
             using var stream = new MemoryStream();
             result.SaveAsDataXml(stream);
@@ -81,6 +161,11 @@ public sealed partial class CrystalReportProgramTests {
             return XDocument.Load(stream).Descendants("Summary").ToArray();
         }
     }
+
+    private static byte[] CurrencySummary(string field, int ordinal, bool inGroup, bool percentage = false) => Record(0x007f,
+        Record(0x007e, Record(0x0071, [0, 0, 0, 1, 0, (byte)(percentage ? 6 : 7), 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+            new byte[4], Reference(field, 0, ordinal), Reference(string.Empty, 0, 0xffff),
+            percentage ? [0, 1, 0, 0, 0, 0] : [0, 0, 0, 0]), Word(1), Word(inGroup ? 1 : 0));
 
     [Fact]
     public void CrystalCalculatedSummariesUseAllSelectedRecordsAcrossPages() {
@@ -148,30 +233,52 @@ public sealed partial class CrystalReportProgramTests {
         static object?[] Scalars(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(text => text.ScalarValue).ToArray();
     }
 
-    [Fact]
-    public void CrystalCalculatedSummariesUseGroupedOrderForBothNativeForms() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CrystalCalculatedSummariesUseSelectedRowsInGroupedOrderForBothNativeForms(bool ranked) {
+        const string rankField = "Items.RankAmount";
         var program = Compile(CalculatedSummaryDefinition(), promptLength: 16);
-        var execution = new ReportRecordExecution(null, new ReportRecordGroup("Items.Label", StringComparer.Ordinal), program.Summaries);
-        var dataset = program.Dataset with { Execution = execution };
+        var group = new ReportRecordGroup("Items.Label", StringComparer.Ordinal) {
+            TopGroups = ranked ? new ReportTopGroups(rankField, 1) : null
+        };
+        var execution = new ReportRecordExecution(null, group,
+            [.. program.Summaries, new ReportRecordSum(1, "Items.Credit", InGroup: false)],
+            sorts: ranked ? [new ReportRecordSort("Items.Code", Descending: true)] : []);
+        var dataset = program.Dataset with {
+            Execution = execution,
+            Fields = program.Dataset.Fields.Concat([new KeyValuePair<string, string>(rankField, rankField)])
+                .ToDictionary(field => field.Key, field => field.Value)
+        };
         var implicitSum = program.ComputedFields[7].Expression!;
         var standaloneSum = new CrystalStaticExpression("Sum of @Credit", scope => scope.RecordSummary(dataset.Name, 0));
-        var items = new[] { implicitSum, standaloneSum }.Select((sum, index) =>
-            new ReportTextItem(new ReportRectangle(80 * index, 0, 70, 14), [sum], 10, numberFormat: "F2")).ToArray();
+        var fieldSum = new CrystalStaticExpression("Sum of Items.Credit", scope => scope.RecordSummary(dataset.Name, 1));
+        var items = new[] { implicitSum, standaloneSum, fieldSum }.Select((sum, index) =>
+            new ReportTextItem(new ReportRectangle(60 * index, 0, 58, 14), [sum], 10, numberFormat: "F2")).ToArray();
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 20), items);
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 20, [band]);
         var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section],
             CultureInfo.InvariantCulture, parameters: program.Parameters);
         using var rows = new DataTable();
         foreach (var field in dataset.FieldTypes!) rows.Columns.Add(field.Key, field.Value);
-        rows.Rows.Add(2e16, "A", 1e16);
-        rows.Rows.Add(2d, "B", 1d);
-        rows.Rows.Add(-2e16, "A", -1e16);
+        rows.Columns.Add(rankField, typeof(decimal));
+        rows.Rows.Add(2e16, "A", 1e16, 1m);
+        rows.Rows.Add(2d, "B", 1d, 2m);
+        rows.Rows.Add(-2e16, "A", -1e16, 0m);
+        if (ranked) rows.Rows.Add(140d, "Z", 70d, 0m);
         var options = new ReportRunOptions { PrintDate = new DateTimeOffset(2026, 12, 4, 0, 0, 0, TimeSpan.Zero) };
         options.Parameters.Set("LanguageCode", 11d);
         options.Data.Add(dataset.Name, rows);
-        var report = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        var report = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(options).Run();
         var scalars = Assert.Single(report.Pages).Items.OfType<PlacedReportText>().Select(text => text.ScalarValue);
-        Assert.Equal(new object[] { 1d, 1d }, scalars);
+        Assert.Equal(ranked ? new object[] { 71d, 71d, 71d } : new object[] { 1d, 1d, 0d }, scalars);
+        if (ranked) {
+            using var data = new MemoryStream();
+            report.SaveAsDataXml(data);
+            data.Position = 0;
+            var displayed = Assert.Single(XDocument.Load(data).Descendants("Rows").Elements("Row"));
+            Assert.Equal("B", displayed.Elements("Value").ElementAt(1).Value);
+        }
     }
 
     [Fact]

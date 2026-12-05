@@ -166,6 +166,10 @@ internal sealed class ReportScope {
         return result;
     }
 
+    internal IReadOnlyList<DataRow> SelectedDatasetRows(string dataset) =>
+        _state.Evaluated is not null && _state.Evaluated.TryGetValue(dataset, out var records)
+            && records.PreRankRows is { } rows ? rows : Dataset(dataset);
+
     internal IReadOnlyList<ReportGroupResult> RecordGroups(string dataset) {
         if (_state.Evaluated is not null && _state.Evaluated.TryGetValue(dataset, out var records)) return records.Groups;
         throw new ReportException("REPORT_SCOPE_MISSING", dataset, "The grouped dataset was not evaluated.");
@@ -231,8 +235,12 @@ internal sealed class ReportScope {
             Evaluated = evaluated;
             if (evaluated is not null) {
                 foreach (var records in evaluated.Values) {
-                    if (records.ReadPassValues is not { } values) continue;
-                    (ReadPassValues ??= new Dictionary<DataTable, ReportReadPassValues>()).Add(records.Table, values);
+                    if (records.ReadPassValues is { } values) {
+                        (ReadPassValues ??= new Dictionary<DataTable, ReportReadPassValues>()).Add(records.Table, values);
+                    }
+                    if (records.PreRankReadPassValues is { } sourceValues && records.PreRankRows is { Count: > 0 } sourceRows) {
+                        (ReadPassValues ??= new Dictionary<DataTable, ReportReadPassValues>()).Add(sourceRows[0].Table, sourceValues);
+                    }
                 }
             }
             PrintDate = printDate;

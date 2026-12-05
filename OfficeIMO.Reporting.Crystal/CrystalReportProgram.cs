@@ -24,6 +24,8 @@ internal sealed partial class CrystalReportProgram {
     private readonly HashSet<string> _runningSumNames = new(StringComparer.OrdinalIgnoreCase);
     private (string Field, int Ordinal)? _orderGuard;
     private int _groupOrderOrdinal;
+    private int _topGroupCount;
+    private (string Name, int Index)? _groupSort;
     private readonly List<ReportParameter> _parameters = new();
     private readonly List<CrystalParameterBinding> _parameterBindings = new();
     private readonly HashSet<string> _parameterNames = new(StringComparer.OrdinalIgnoreCase);
@@ -166,6 +168,7 @@ internal sealed partial class CrystalReportProgram {
         Require(groupName == (_group is not null), "Unmatched group name metadata");
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
             : _orderGuard == (_group.Field, _groupOrderOrdinal), "Conditional group order or unresolved summary scope");
+        BindTopGroups();
         var runningSums = BindDeclarativeFormulas(token);
         ValidateVariableDirectory();
         BindPrintConditions(token);
@@ -178,8 +181,15 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private void ReadSort(CrystalRecordReader record) {
-        var field = Resolve(ReadReference(record));
+        var reference = ReadReference(record);
         int direction = record.ReadNarrow();
+        if (reference.Pool == 2) {
+            Require(direction == 1 && record.Remaining == 0 && _groupSort is null, "Group summary sort direction or duplicate key");
+            _groupSort = (reference.Name, reference.Index);
+            return;
+        }
+
+        var field = Resolve(reference);
         Require(field.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.DateTime or CrystalSavedFieldType.Number
             or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32,
             "Unsupported record sort value type");
@@ -199,15 +209,16 @@ internal sealed partial class CrystalReportProgram {
             "Non-text group or group intervals");
         int direction = record.ReadNarrow();
         Require(direction == 0 && record.ReadNarrow() == 0, "Non-ascending group order");
-        ReadString(record); // Inactive catch-all labels are still serialized when there is no Top N limit.
-        Require(record.ReadUInt16() == 0 && record.ReadUInt16() == 1, "Top N group selection");
+        ReadString(record); // The catch-all label is serialized even when other groups are discarded.
+        _topGroupCount = record.ReadUInt16();
+        Require(record.ReadUInt16() == 1, "Top N group selection");
         ReadString(record);
         var name = ReadReference(record);
         Require(name == ("Group #1 Name", 4, 0), "Nonstandard group name reference");
         var (orderName, orderPool, orderOrdinal) = ReadReference(record);
         Require(orderName == "@Group #1 Order" && orderPool == 1, "Unqualified group direction reference");
         _groupOrderOrdinal = orderOrdinal;
-        ReadGroupOptions(record);
+        ReadGroupOptions(record, _topGroupCount);
         // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
         // Group identity continues to use the original text.
         return new ReportRecordGroup(field.Name, GroupComparer, WordOrderKey) {
@@ -217,7 +228,19 @@ internal sealed partial class CrystalReportProgram {
 
     private static string WordOrderKey(string value) => value.Replace("'", "").Replace("-", "");
 
-    private void ReadGroupOptions(CrystalRecordReader record) {
+    private void BindTopGroups() {
+        Require((_topGroupCount != 0) == (_groupSort is not null), "Unmatched Top N group count and summary sort");
+        if (_groupSort is not { } sort) return;
+
+        var summary = _sums.SingleOrDefault(item => item.Index == sort.Index);
+        Require(_group is not null && summary is { InGroup: true, AsPercentageOfReport: false, Calculation: null }
+            && sort.Name == "Sum of " + summary.Field
+            && _fields.Any(field => field.Name == summary.Field && field.Type == CrystalSavedFieldType.Currency),
+            "Top N requires a grouped Currency sum");
+        _group = _group! with { TopGroups = new ReportTopGroups(summary!.Field, _topGroupCount) };
+    }
+
+    private void ReadGroupOptions(CrystalRecordReader record, int topGroupCount = 0) {
         Require(record.ReadUInt16() == 0xffff && record.ReadUInt16() == 0, "Alternative group order");
         for (int i = 0; i < 4; i++) Require(record.ReadUInt16() == 0, "Suppressed or custom group values");
         ReadUnset(record);
@@ -230,7 +253,7 @@ internal sealed partial class CrystalReportProgram {
         Require(record.ReadUInt16() == 0, "Custom group ordering");
         ReadUnset(record);
         record.Skip(2); // Reserved producer word.
-        Require(record.ReadUInt16() == 0 && record.ReadInt32() == 0 && record.ReadInt32() == 0
+        Require(record.ReadUInt16() == topGroupCount && record.ReadInt32() == 0 && record.ReadInt32() == 0
             && record.ReadNarrow() == 0 && record.Remaining == 0, "Extended group options");
     }
 

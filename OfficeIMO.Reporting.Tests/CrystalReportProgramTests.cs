@@ -100,7 +100,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] Definition(byte[] printer, int orderOrdinal = 1, string text = "'Account''s \"name\"'",
-        byte[]? selectionAttributes = null, byte[]? recordSelection = null) => [
+        byte[]? selectionAttributes = null, byte[]? recordSelection = null, int topGroupCount = 0) => [
         .. printer,
         .. Record(0x016d, new byte[32]),
         .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Region"), [(byte)CrystalSavedFieldType.String]))),
@@ -110,7 +110,7 @@ public sealed partial class CrystalReportProgramTests {
         .. TextFormula("Caption", text, "Account's \"name\"".Length),
         .. recordSelection ?? Formula("Record Selection", 1, flags: selectionAttributes),
         .. Formula("Group Selection", 2, flags: selectionAttributes),
-        .. Group(orderOrdinal), .. Record(0x00e6),
+        .. Group(orderOrdinal, topGroupCount), .. Record(0x00e6),
         .. Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(12), Dword(1), [0, 0, 0], Word(24)),
             Word(0), [0, 0, 0, 0, 1, 0]),
         .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
@@ -125,11 +125,12 @@ public sealed partial class CrystalReportProgramTests {
         return [.. Record(0x0005, Word(1)), .. Record(0x0007, device), .. Record(0x0006, closingPayload ?? [])];
     }
 
-    private static byte[] Group(int orderOrdinal) {
+    private static byte[] Group(int orderOrdinal, int topGroupCount = 0) {
         byte[] unset = Reference(string.Empty, 0, 0xffff);
-        return Record(0x00e5, Reference(GroupField, 0, 0), new byte[3], Name("Other"), Word(0), Word(1), Name("Other"),
+        return Record(0x00e5, Reference(GroupField, 0, 0), new byte[3], Name("Other"), Word(topGroupCount), Word(1), Name("Other"),
             Reference("Group #1 Name", 4, 0), Reference("@Group #1 Order", 1, orderOrdinal),
-            Word(0xffff), new byte[10], unset, Word(0), unset, unset, new byte[13], unset, Word(0), unset, new byte[13]);
+            Word(0xffff), new byte[10], unset, Word(0), unset, unset, new byte[13], unset, Word(0), unset, Word(0),
+            Word(topGroupCount), new byte[9]);
     }
 
     private static byte[] TextFormula(string name, string expression, int length) =>
