@@ -327,9 +327,14 @@ public static partial class CrystalReportImport {
 
     private static DataTable ReadIndex(OfficeCompoundFileReader.ReadSession compound, CrystalSavedIndexCatalog catalog,
         int decodedBytes, byte[] formatKey, OfficeLegacyImportLimits settings, CancellationToken cancellationToken, string prefix = "") {
+        // A separate cache must own its allocation, including when a second directory entry could alias it.
+        if (catalog.FormulaCache is not null) compound.ValidateAllocation();
         string indexName = "SavedRecordsStream " + catalog.StreamId.ToString(CultureInfo.InvariantCulture) + "l";
         using Stream rows = OpenDefinitionStream(compound, indexName, prefix);
-        return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, decodedBytes, cancellationToken);
+        using Stream? formulas = catalog.FormulaCache is { } cache
+            ? OpenDefinitionStream(compound, "FormulaRecordsStream " + cache.StreamId.ToString(CultureInfo.InvariantCulture) + "l", prefix)
+            : null;
+        return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, decodedBytes, cancellationToken, formulas);
     }
 
     private static TResult ReadFromCompound<TResult>(Stream source, OfficeLegacyImportLimits? limits, string resource,
