@@ -43,11 +43,11 @@ officeimo archive verify documents.7z --ordinal 0
 officeimo archive extract documents.zip --output ./unpacked --entry reports/summary.pdf
 ```
 
-For an ordered set, give the first volume as the input path and add each later volume with `--volume`. Use `--volume-format zip`, `7z`, `cab`, `rar-legacy` or `rar5` to select the volume format. If the format is omitted, multiple paths use RAR5 and a single path is detected from its contents.
+For an ordered set, give the first volume as the input path and add each later volume with `--volume`. The format is detected from the volumes: ZIP, 7z, CAB, legacy RAR or RAR5.
 
 ```shell
-officeimo archive verify backup.z01 --volume backup.z02 --volume backup.zip --volume-format zip --ordinal 0
-officeimo archive extract bundle.7z.001 --volume bundle.7z.002 --volume-format 7z --output ./unpacked
+officeimo archive verify backup.z01 --volume backup.z02 --volume backup.zip --ordinal 0
+officeimo archive extract bundle.7z.001 --volume bundle.7z.002 --output ./unpacked
 officeimo archive list wrapped.zip --max-zip-prefix-bytes 262144
 ```
 

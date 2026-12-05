@@ -11,7 +11,7 @@ Extracts verified archive members to a new or empty directory.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Expand-OfficeArchive [-LiteralPath] <string> -Destination <string> [-AdditionalVolume <string[]>] [-VolumeFormat <ArchiveFormat>] [-Entry <string[]>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Expand-OfficeArchive [-LiteralPath] <string> -Destination <string> [-AdditionalVolume <string[]>] [-Entry <string[]>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,14 +29,14 @@ Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry
 
 ### EXAMPLE 2
 ```powershell
-Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -VolumeFormat Zip -Destination ./unpacked -Entry 'report.pdf'
+Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Destination ./unpacked -Entry 'report.pdf'
 ```
 
 
 ## PARAMETERS
 
 ### -AdditionalVolume
-Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.
+Additional volume paths in archive order. The format is detected from the first volume.
 
 ```yaml
 Type: String[]
@@ -104,29 +104,13 @@ Accept wildcard characters: False
 ```
 
 ### -Options
-Finite extraction limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.
+Finite extraction limits, an optional password, and opt-in passive prefix limits.
 
 ```yaml
 Type: ArchiveExtractionOptions
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -VolumeFormat
-Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.
-
-```yaml
-Type: ArchiveFormat
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values: Zip, SevenZip, Cab, RarLegacy, Rar5
 
 Required: False
 Position: named
