@@ -126,7 +126,33 @@ namespace OfficeIMO.Excel {
         internal static StylesCache Build(Stream stream, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             try {
-                return Build(ExcelStylesheet.Parse(stream, cancellationToken).Root, cancellationToken);
+                byte[] bytes = System.Buffers.ArrayPool<byte>.Shared.Rent(stream.CanSeek ? (int)Math.Min(Math.Max(stream.Length - stream.Position, 0L) + 1L, int.MaxValue) : 16384);
+                try {
+                    int length = 0;
+                    int read;
+                    while ((read = stream.Read(bytes, length, bytes.Length - length)) > 0) {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        length += read;
+                        if (length == bytes.Length) {
+                            byte[] larger = System.Buffers.ArrayPool<byte>.Shared.Rent(checked(bytes.Length * 2));
+                            Buffer.BlockCopy(bytes, 0, larger, 0, length);
+                            System.Buffers.ArrayPool<byte>.Shared.Return(bytes);
+                            bytes = larger;
+                        }
+                    }
+
+                    if (length == 0) return new StylesCache();
+                    ExcelStylesheet.ValidateXml(new MemoryStream(bytes, 0, length, writable: false), cancellationToken, 0);
+                    // The cache keeps only per-format flags, so the parsed stylesheet and its bytes go back to the pool once they are read.
+                    OfficeXmlTree tree = OfficeXmlTree.ParsePooled(bytes, length, new OfficeXmlNamespaces.Table());
+                    try {
+                        return Build(new OfficeXmlNode(tree, tree.Root), cancellationToken);
+                    } finally {
+                        tree.ReleasePooledStorage();
+                    }
+                } finally {
+                    System.Buffers.ArrayPool<byte>.Shared.Return(bytes);
+                }
             } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ObjectDisposedException) {
                 throw new XlsxTabularFastPathNotSupportedException("The styles part requires the general workbook reader.");
             }
