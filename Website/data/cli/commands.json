@@ -24,16 +24,12 @@
           ],
           "summary": "Read the archive inventory.",
           "usage": [
-            "officeimo archive list <path> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>] [--password-env <name>]"
+            "officeimo archive list <path> [--volume <path>]... [--max-zip-prefix-bytes <bytes>] [--password-env <name>]"
           ],
           "options": [
             {
               "name": "--volume",
               "value": "<path>"
-            },
-            {
-              "name": "--volume-format",
-              "value": "<format>"
             },
             {
               "name": "--max-zip-prefix-bytes",
@@ -52,16 +48,12 @@
           ],
           "summary": "Verify selected members or the full inventory.",
           "usage": [
-            "officeimo archive verify <path> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--ordinal <number>]..."
+            "officeimo archive verify <path> [--volume <path>]... [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--ordinal <number>]..."
           ],
           "options": [
             {
               "name": "--volume",
               "value": "<path>"
-            },
-            {
-              "name": "--volume-format",
-              "value": "<format>"
             },
             {
               "name": "--max-zip-prefix-bytes",
@@ -84,7 +76,7 @@
           ],
           "summary": "Extract verified files into an absent or empty directory.",
           "usage": [
-            "officeimo archive extract <path> --output <directory> [--volume <path>]... [--volume-format <format>] [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]..."
+            "officeimo archive extract <path> --output <directory> [--volume <path>]... [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]..."
           ],
           "options": [
             {
@@ -94,10 +86,6 @@
             {
               "name": "--volume",
               "value": "<path>"
-            },
-            {
-              "name": "--volume-format",
-              "value": "<format>"
             },
             {
               "name": "--max-zip-prefix-bytes",
@@ -118,12 +106,7 @@
         {
           "name": "--volume",
           "value": "<path>",
-          "description": "Add a later volume in archive order. Multi-path input defaults to RAR5."
-        },
-        {
-          "name": "--volume-format",
-          "value": "<format>",
-          "description": "Select zip, 7z, cab, rar-legacy or rar5 for the supplied paths."
+          "description": "Add a later volume in archive order. The format is detected from the first volume."
         },
         {
           "name": "--max-zip-prefix-bytes",
