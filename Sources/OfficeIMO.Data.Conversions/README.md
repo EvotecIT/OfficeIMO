@@ -37,6 +37,28 @@ JsonNode response = JsonNode.Parse(File.ReadAllText("response.json"))!;
 response.SaveAsCsv("items.csv", new DataConversionOptions { Select = "data.items" });
 ```
 
+## Convert files and streams
+
+`DataConversion.Convert` converts a stream or a file without opening a document model. Paths take both formats from their extensions; streams name them with `DataFormat`. CSV to TSV and back copies fields as text, so nothing is retyped.
+
+```csharp
+using OfficeIMO.Data.Conversions;
+
+DataConversion.Convert("orders.yaml", "orders.json");
+await DataConversion.ConvertAsync("export.csv", "export.tsv");
+
+using FileStream input = File.OpenRead("events.jsonl");
+using FileStream output = File.Create("events.yaml");
+OfficeConversionReport converted = DataConversion.Convert(input, DataFormat.JsonLines, output, DataFormat.Yaml);
+```
+
+Workbooks convert through the same call once their provider is in the options: `ExcelDataFormats.Provider` from OfficeIMO.Data.Conversions.Excel reads and writes XLSX, XLSB and XLS, and `OdsDataFormats.Provider` from OfficeIMO.Excel.OpenDocument reads and writes ODS. Only the packages you reference are loaded.
+
+```csharp
+var options = new DataConversionOptions { Sheet = "Q3", Formats = { ExcelDataFormats.Provider } };
+DataConversion.Convert("sales.xlsb", "q3.csv", options);
+```
+
 Every `To{Target}` method has an overload with `out OfficeConversionReport report`. Set `DataConversionOptions.FailOnLoss` to throw `OfficeConversionException` instead of writing output when anything is lost.
 
 ## Read rows as a data reader

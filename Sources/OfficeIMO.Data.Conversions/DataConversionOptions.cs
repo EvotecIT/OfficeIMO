@@ -18,6 +18,13 @@ public sealed class DataConversionOptions {
     public bool FailOnLoss { get; set; }
 
     /// <summary>
+    /// Gets the providers for workbook formats, such as <c>ExcelDataFormats.Provider</c> from
+    /// OfficeIMO.Data.Conversions.Excel for XLSX, XLSB and XLS, or <c>OdsDataFormats.Provider</c> from
+    /// OfficeIMO.Excel.OpenDocument for ODS. A conversion to or from a workbook format without a provider here fails.
+    /// </summary>
+    public IList<OfficeIMO.Data.OfficeTableFormat> Formats { get; private set; } = new List<OfficeIMO.Data.OfficeTableFormat>();
+
+    /// <summary>
     /// The path to the rows of a table, in the YAML path grammar (<c>data.items</c>, <c>results[0].rows</c>), for sources
     /// whose rows sit below the root, such as API responses. Null takes the rows from the root.
     /// </summary>
@@ -127,6 +134,7 @@ public sealed class DataConversionOptions {
     public DataConversionOptions Clone() {
         var copy = (DataConversionOptions)MemberwiseClone();
         copy.Columns = Columns?.ToArray();
+        copy.Formats = new List<OfficeIMO.Data.OfficeTableFormat>(Formats);
         copy.CsvReader = CsvReader?.Clone();
         copy.CsvSave = CsvSave?.Clone();
         copy.XmlReader = XmlReader?.Clone();
