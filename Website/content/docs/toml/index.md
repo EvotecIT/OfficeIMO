@@ -27,7 +27,7 @@ search_terms:
   - cargo.lock
 ---
 
-`OfficeIMO.Toml` is a TOML 1.1 engine with no runtime dependencies beyond `OfficeIMO.Core`. It targets .NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10.
+`OfficeIMO.Toml` is a TOML 1.1 engine with no runtime dependencies beyond `OfficeIMO.Core`. It targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 
 ```sh
 dotnet add package OfficeIMO.Toml
@@ -64,7 +64,7 @@ if (document.Select("dependencies") is TomlNode node) {
 }
 ```
 
-Typed reads cover `string`, `bool`, `int`, `long`, `double`, `float`, `decimal`, `TomlDateTime`, `DateTime`, `DateTimeOffset` and `TimeSpan`, plus `DateOnly` and `TimeOnly` on .NET 8 and later. `TomlDateTime` keeps all four TOML date-time kinds with nanosecond precision.
+Typed reads cover `string`, `bool`, `int`, `long`, `double`, `float`, `decimal`, `TomlDateTime`, `DateTime`, `DateTimeOffset` and `TimeSpan`, plus `DateOnly` and `TimeOnly` on .NET 6 and later. `TomlDateTime` keeps all four TOML date-time kinds with nanosecond precision.
 
 ### PowerShell
 

@@ -51,7 +51,7 @@ public sealed class TomlValue : TomlNode {
     /// integer stays hexadecimal, a literal string stays literal, a date-time keeps its <c>T</c> or space separator.
     /// </summary>
     /// <param name="value">A string, boolean, integer, floating-point number, <see cref="TomlDateTime"/>,
-    /// <see cref="DateTime"/>, <see cref="DateTimeOffset"/>, or on .NET 8 and later <c>DateOnly</c> or <c>TimeOnly</c>.</param>
+    /// <see cref="DateTime"/>, <see cref="DateTimeOffset"/>, or on .NET 6 and later <c>DateOnly</c> or <c>TimeOnly</c>.</param>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> is null; TOML has no null.</exception>
     /// <exception cref="ArgumentException"><paramref name="value"/> is a collection or an unsupported type; replace the
     /// node through its parent with <see cref="TomlTable.Set"/> or <see cref="TomlArray.Set"/>.</exception>

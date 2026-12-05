@@ -15,7 +15,7 @@ Tomlyn (BSD-2, TOML 1.1, with a trivia-preserving syntax tree) is the main .NET 
 ## Public API
 
 - **Lifecycle:** `TomlDocument.Create()`, `Create(path)`, `Load(path|stream, options)`, `LoadAsync`, `Parse(text, options)`, `Save()`, `Save(path|stream)`, `SaveAsync`, `ToString()`. `Save(path)` replaces the file atomically and makes it the document's `FilePath`, as `YamlDocument.Save(path)` does. `TomlDocument` implements `IDisposable` so `using` works as for every format. Options are `TomlLoadOptions` (with `UntrustedDefaults`), `TomlReaderOptions` and `TomlWriterOptions`; there is no save options type until a save setting has a scenario.
-- **Authoring:** one object model. `Add`, `AddTable`, `AddInlineTable`, `AddArray`, `AddTableArray`, `Insert` and `Set` return the node they create or change, and `SetComment` returns its node, so calls chain.
+- **Authoring:** one object model. `Add`, `AddTable`, `AddInlineTable`, `AddArray`, `AddTableArray`, `Insert` and `Set` return the node they create or change, and the `TrailingComment` verb returns its node, so calls chain.
 - **Merging:** `TomlDocument.Merge(overlay, TomlMergeOptions)` deep-merges a layered configuration file into the document through the editing operations and returns a `OfficeEditReport` (added and replaced paths, kind conflicts as diagnostics), as `YamlDocument.Merge` does. `TomlMergeOptions.Lists` is the only setting; see [Merging](#merging).
 - **Patching:** `TomlDocument.ApplyJsonPatch` (RFC 6902) and `ApplyMergePatch` (RFC 7386) take JSON text and return a `OfficeEditReport` (added, replaced and removed paths), as the YAML engine does; see [Patching](#patching).
 - **Paths:** `Select`, `Set` and `Remove` take the same grammar as YAML paths and as the paths `OfficeIMO.Reader.Toml` reports, so a Reader row's path edits the same value.
@@ -58,7 +58,7 @@ The reader checks the whole TOML 1.1 syntax: control characters, `\r` outside `\
 
 - `TomlTable` (root, header, implicit, dotted, inline or array item; `TableKind` tells which), `TomlTableArray`, `TomlArray` and `TomlValue`. Values keep their source span and decode on first read; a table is one logical object even when headers and dotted keys spread it over the file.
 - The tree builder applies the table rules: unique keys; a `[header]` only for a new or implicit table; dotted keys only through tables they created themselves; inline tables complete as written; static arrays and arrays of tables never mixed. It counts nodes and depth, counting each dotted key segment.
-- Comments and whitespace stay in the source. `LeadingComments` and `TrailingComment` read them lazily.
+- Comments and whitespace stay in the source. `LeadingComment` and `TrailingComment` read them lazily.
 - A loaded value costs one 56-byte object. A node keeps its key, its source offsets and one reference that is its parent, or the document for the root and for nodes not yet added; the document is reached through the parents. The end of a key is found from the value's start rather than stored, a node's public key position is found by reading its key's segments again from those offsets, and nesting depth is tracked by the builder, since only loading checks it. Comments set by editing and nodes removed by editing live in side tables on the document. The items of an inline table or array go to an array of their exact count when it closes. Short keys and string values without escapes come from a per-thread cache of recent strings, which removes most key allocations in lock files.
 
 ### Editing and saving
