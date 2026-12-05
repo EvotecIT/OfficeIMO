@@ -6,6 +6,15 @@ using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfRichLineBaselineTests {
+    [Fact]
+    public void StandardFontTabsDoNotAddTopInkClearance() {
+        const PdfStandardFont font = PdfStandardFont.HelveticaBold;
+        const double size = 14D;
+        double glyphsOnly = PdfWriter.GetStandardTextTopInset("Group:", font, size);
+        Assert.Equal(glyphsOnly, PdfWriter.GetStandardTextTopInset("\tGroup:\t", font, size));
+        Assert.Equal(0D, PdfWriter.GetStandardTextTopInset("\t\t", font, size));
+    }
+
     [Theory]
     [InlineData("flow", false)]
     [InlineData("column", false)]

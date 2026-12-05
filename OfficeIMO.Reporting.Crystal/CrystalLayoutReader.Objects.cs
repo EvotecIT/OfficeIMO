@@ -72,7 +72,8 @@ internal sealed partial class CrystalLayoutReader {
                 if (reportDates) {
                     runFormats = ReadReportDateRuns(records, bandType, runCount, font, expressions, out usesInlineTabs);
                 } else if (runCount is 2 or 3) {
-                    formatting = ReadLiteralLeadingField(records, bandType, runCount, canGrow, font, expressions, out bool isString);
+                    formatting = ReadLiteralLeadingField(records, bandType, runCount, canGrow, font, expressions,
+                        out bool isString, out usesInlineTabs);
                     clipOverflow = isString && height < 2 * font.Size;
                 } else if (runCount == 4) {
                     ReadPageTotalRuns(records, font, expressions);
@@ -176,21 +177,25 @@ internal sealed partial class CrystalLayoutReader {
     };
 
     private FieldPrintFormat ReadLiteralLeadingField(CrystalRecordReader records, ushort bandType, int runCount, bool canGrow,
-        PrintFont font, List<ReportExpression> expressions, out bool isString) {
+        PrintFont font, List<ReportExpression> expressions, out bool isString, out bool usesInlineTabs) {
         var reference = ReadEmbeddedFieldReference(records);
         bool pageNumber = reference is ("Page Number", 3, 17);
-        Require(pageNumber ? runCount == 2 && bandType == 0x0093 : reference.Pool == 0 && !canGrow,
+        bool groupName = IsGroupNameField(reference, bandType);
+        Require(pageNumber ? runCount == 2 && bandType == 0x0093 : (reference.Pool == 0 || groupName) && !canGrow,
             "Embedded text field or layout");
         var (expression, fieldType, format) = ResolvePrintField(reference, bandType);
         Require(pageNumber || fieldType is CrystalSavedFieldType.String or CrystalSavedFieldType.DateTime,
-            "Embedded database field type");
+            "Embedded text field type");
         isString = fieldType == CrystalSavedFieldType.String;
-        var formatting = ReadEmbeddedFieldFormat(records, font, fieldType, format,
-            pageNumber ? EmbeddedFieldKind.None : EmbeddedFieldKind.Database, isPageNumber: pageNumber);
+        var embedded = groupName ? EmbeddedFieldKind.SpecialField : pageNumber ? EmbeddedFieldKind.None : EmbeddedFieldKind.Database;
+        var formatting = ReadEmbeddedFieldFormat(records, font, fieldType, format, embedded, isPageNumber: pageNumber);
         expressions.Add(expression);
+        usesInlineTabs = false;
         if (runCount == 3) {
-            expressions.Add(ReadLiteralRun(records, out var lastFont));
+            var literal = ReadLiteralRun(records, records.ReadRecord(0x00c2, Schema), out var lastFont, allowTab: groupName);
             Require(lastFont == font, "Mixed embedded text styling");
+            usesInlineTabs = groupName && literal.Source.IndexOf('\t') >= 0;
+            expressions.Add(literal);
         }
         return formatting;
     }
@@ -480,7 +485,7 @@ internal sealed partial class CrystalLayoutReader {
                     definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: false)), CrystalSavedFieldType.Int32, null);
             case 3 when field is ("Page N of M", 3, 16) && bandType is 0x008d or 0x0091 or 0x0093:
                 return (BindPageTotal(bandType), CrystalSavedFieldType.String, null);
-            case 4 when field is ("Group #1 Name", 4, 0) && bandType is 0x0097 or 0x0099:
+            case 4 when IsGroupNameField(field, bandType):
                 return (GroupKeyExpression(field.Name), CrystalSavedFieldType.String, null);
             case 9:
                 Require(field.Index < _runningSums.Count && BindRecordScope(bandType), "Unresolved running sum scope");
@@ -503,6 +508,9 @@ internal sealed partial class CrystalLayoutReader {
     private static CrystalStaticExpression GroupKeyExpression(string source) =>
         new(source, scope => scope.GroupKey ?? throw Unsupported("Missing group name"),
             definition: new ReportExpressionDefinition.GroupKey());
+
+    private static bool IsGroupNameField((string Name, int Pool, int Index) field, ushort bandType) =>
+        field is ("Group #1 Name", 4, 0) && bandType is 0x0097 or 0x0099;
 
     private static System.DateTime PrintDate(ReportScope scope) =>
         scope.PrintDate ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", "Print Date",

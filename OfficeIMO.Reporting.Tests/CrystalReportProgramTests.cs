@@ -100,7 +100,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] Definition(byte[] printer, int orderOrdinal = 1, string text = "'Account''s \"name\"'",
-        byte[]? selectionAttributes = null, byte[]? recordSelection = null, int topGroupCount = 0) => [
+        byte[]? selectionAttributes = null, byte[]? recordSelection = null, int topGroupCount = 0, byte[]? groupLayout = null) => [
         .. printer,
         .. Record(0x016d, new byte[32]),
         .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Region"), [(byte)CrystalSavedFieldType.String]))),
@@ -110,7 +110,7 @@ public sealed partial class CrystalReportProgramTests {
         .. TextFormula("Caption", text, "Account's \"name\"".Length),
         .. recordSelection ?? Formula("Record Selection", 1, flags: selectionAttributes),
         .. Formula("Group Selection", 2, flags: selectionAttributes),
-        .. Group(orderOrdinal, topGroupCount), .. Record(0x00e6),
+        .. groupLayout ?? [.. Group(orderOrdinal, topGroupCount), .. Record(0x00e6)],
         .. Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(12), Dword(1), [0, 0, 0], Word(24)),
             Word(0), [0, 0, 0, 0, 1, 0]),
         .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),

@@ -21,7 +21,7 @@ internal static partial class PdfWriter {
     private static OfficeTextPaintBounds GetStandardFontPaintBounds(string? text, PdfStandardFont font, double size) {
         int top = int.MinValue, bottom = int.MaxValue;
         foreach (char value in text ?? string.Empty) {
-            if (value is ' ' or '\u00A0') continue;
+            if (value is ' ' or '\u00A0' or '\t') continue;
             int glyphTop, glyphBottom;
             if (!PdfWinAnsiEncoding.CanEncodeCharacter(value) ||
                 !PdfStandardFontWidths.TryGetVerticalBounds1000(font, value, out glyphBottom, out glyphTop)) {
