@@ -11,11 +11,11 @@ namespace OfficeIMO.Excel {
                 TransformColumnReference(reference, firstColumn, lastDeletedColumn, count, deleting);
 
             editedSheet.RemapWorksheetAutoFilterColumns(firstColumn, count, deleting);
-            int editedSheetIndex = RewriteMutationReferencesAcrossPackage(
+            // The calculation chain is not rewritten: the column mutation removes it after every reference moves.
+            RewriteMutationReferencesAcrossPackage(
                 editedSheet,
                 Transform,
                 ExcelFormulaAxisShift.Columns(firstColumn, count, deleting));
-            RewriteCalculationChainColumns(editedSheetIndex, firstColumn, count, deleting);
             RewriteDrawingColumns(ExcelPartRef.Worksheet(editedSheet).Drawings, firstColumn, count, deleting);
         }
 
@@ -554,21 +554,6 @@ namespace OfficeIMO.Excel {
 
         private const string SparklineNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
         private const string ExcelMainNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
-
-        private void RewriteCalculationChainColumns(int editedSheetIndex, int firstColumn, int count, bool deleting) {
-            ExcelPartRef chainPart = ExcelPartRef.Workbook(this).FirstPartOfKind(ExcelPartKind.CalculationChain);
-            OfficeXmlNode chain = chainPart.Root;
-            if (chain.IsNone) return;
-            uint currentSheet = 0;
-            foreach (OfficeXmlNode cell in chain.Children(SpreadsheetMl, "c").ToList()) {
-                if (cell.Int32Attribute("i") is int sheetId) currentSheet = (uint)sheetId;
-                if (currentSheet != (uint)editedSheetIndex || !ExcelReference.TryParse(cell.Attribute("r"), out ExcelReference? reference)) continue;
-                ExcelReference? mapped = TransformColumnReference(reference!, firstColumn, firstColumn + count - 1, count, deleting);
-                if (mapped == null) cell.Remove();
-                else cell.SetAttribute("r", mapped.ToString());
-            }
-            chainPart.SaveRoot();
-        }
 
         private static void RewriteDrawingColumns(ExcelPartRef drawing, int firstColumn, int count, bool deleting) {
             int firstZeroBased = firstColumn - 1;
