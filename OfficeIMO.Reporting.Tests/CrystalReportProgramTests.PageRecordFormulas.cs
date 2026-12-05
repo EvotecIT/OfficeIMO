@@ -8,6 +8,73 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(12034, -604, "12034 1 von 2", "-604 2 af 2")]
+    [InlineData(0, null, "0 1 von 2", "")]
+    public void RdlIntegerMaskAndPageCountersUseThePhysicalPageAndItsFirstRecord(int first, int? last,
+        string firstHeader, string lastHeader) {
+        using var source = IntegerPageFormulas();
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(int));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Document", typeof(int));
+        rows.Rows.Add(4, "D", 99);
+        rows.Rows.Add(3, "C", (object?)last ?? DBNull.Value);
+        rows.Rows.Add(2, "B", 99);
+        rows.Rows.Add(1, "A", first);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("de-DE") };
+        options.Parameters.Set("LanguageCode", 11d);
+        var pages = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages;
+        Assert.Collection(pages,
+            page => Assert.Equal(new[] { firstHeader, "A", "B" }, page.Items.OfType<PlacedReportText>().Select(item => item.Value)),
+            page => Assert.Equal(new[] { lastHeader, "C", "D" }, page.Items.OfType<PlacedReportText>().Select(item => item.Value)));
+
+        using var output = new MemoryStream();
+        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var document = XDocument.Load(output);
+        XNamespace ns = document.Root!.Name.Namespace;
+        string header = Assert.Single(document.Descendants(ns + "PageHeader").Descendants(ns + "Value")).Value;
+        Assert.Contains(".ToString(\"0\", System.Globalization.CultureInfo.CurrentCulture)", header);
+        Assert.Contains("Globals!PageNumber", header);
+        Assert.Contains("Globals!TotalPages", header);
+        Assert.Single(header.Split(new[] { "ReportItems!" }, StringSplitOptions.None).Skip(1));
+    }
+
+    [Fact]
+    public void RdlPageCountersAloneKeepTheHeaderOutsideTheTablix() {
+        using var source = IntegerPageFormulas(recordScoped: false);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var output = new MemoryStream();
+        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var document = XDocument.Load(output);
+        XNamespace ns = document.Root!.Name.Namespace;
+        string header = Assert.Single(document.Descendants(ns + "PageHeader").Descendants(ns + "Value")).Value;
+        Assert.Contains("Globals!PageNumber", header);
+        Assert.Contains("Globals!TotalPages", header);
+        Assert.DoesNotContain("ReportItems!", header);
+    }
+
+    private static MemoryStream IntegerPageFormulas(bool recordScoped = true) {
+        const string page = "ToText(PageNumber,'#')";
+        const string total = "ToText(TotalPageCount,'#')";
+        byte[] formulas = [
+            .. Calculated("Document caption", "ToText({Items.Document},'#')", CrystalSavedFieldType.String, false, true,
+                [Reference("Items.Document", 0, 2)]),
+            .. Calculated("Numbered caption", recordScoped ? $"{{@Document caption}} + ' ' + {page} + " +
+                $"Switch({{Items.Label}} = 'A', ' von ', True, ' af ') + {total}" : $"{page} + ' of ' + {total}",
+                CrystalSavedFieldType.String, false, true, recordScoped ? [Reference("@Document caption", 1, 7),
+                    Reference("Page Number", 3, 17), Reference("Items.Label", 0, 1), Reference("Total Page Count", 3, 15)]
+                    : [Reference("Page Number", 3, 17), Reference("Total Page Count", 3, 15)], printPhase: true)
+        ];
+        byte[] contents = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, extraFormulas: formulas,
+                extraFields: Field("Document", CrystalSavedFieldType.Int32)),
+            .. Sort("Items.Code", 0, direction: 0),
+            .. RecordScopedPageLayout(headerName: "@Numbered caption", headerIndex: 8, conditionalPageHeader: false,
+                includeReportFooter: false, pageHeight: 2000)];
+        return BlankSectionReport(contents);
+    }
+
     [Fact]
     public void RdlPageFormulasUseTypedFieldsFromTheSameFirstOrLastRecord() {
         using var source = PageRecordFormulas();

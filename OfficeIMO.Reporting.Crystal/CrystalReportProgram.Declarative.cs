@@ -449,11 +449,13 @@ internal sealed partial class CrystalReportProgram {
                     Definition: formula?.Definition ?? calculated.Expression.Definition as ReportExpressionDefinition.Literal);
             case 3 when reference is ("Page Number", 3, 17):
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)scope.PageNumber,
-                    PrintUsage: CrystalDeclarativeFormula.PrintFields.PageNumber, IsInteger: true);
+                    PrintUsage: CrystalDeclarativeFormula.PrintFields.PageNumber, IsInteger: true,
+                    Definition: new ReportExpressionDefinition.PageCounter(Total: false));
             case 3 when reference is ("Total Page Count", 3, 15):
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)(scope.PageCount
                     ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", reference.Name, "The final page count is not available.")),
-                    PrintUsage: CrystalDeclarativeFormula.PrintFields.PageCount, IsInteger: true);
+                    PrintUsage: CrystalDeclarativeFormula.PrintFields.PageCount, IsInteger: true,
+                    Definition: new ReportExpressionDefinition.PageCounter(Total: true));
             case 5:
                 Require((uint)reference.Index < (uint)_parameters.Count, "Unresolved declarative parameter");
                 var parameter = _parameters[reference.Index];

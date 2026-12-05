@@ -23,6 +23,7 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record NumberArithmetic(IReadOnlyList<(ReportExpressionDefinition Value, bool Subtract)> Terms)
         : ReportExpressionDefinition;
     internal sealed record DefaultNumberText(ReportExpressionDefinition Input) : ReportExpressionDefinition;
+    internal sealed record IntegerNumberText(ReportExpressionDefinition Input) : ReportExpressionDefinition;
     internal sealed record ConditionalText(ReportExpressionDefinition Test, ReportExpressionDefinition WhenTrue,
         ReportExpressionDefinition WhenFalse) : ReportExpressionDefinition;
     internal sealed record TextConcatenation(IReadOnlyList<ReportExpressionDefinition> Terms) : ReportExpressionDefinition;
@@ -39,6 +40,7 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record CharacterCount(string FieldName, char Character, int MaximumInputCodeUnits) : ReportExpressionDefinition;
     internal sealed record GroupKey : ReportExpressionDefinition;
     internal sealed record PageNumber(bool IncludeTotal) : ReportExpressionDefinition;
+    internal sealed record PageCounter(bool Total) : ReportExpressionDefinition;
     internal sealed record PrintDate(bool AsText) : ReportExpressionDefinition;
     internal sealed record DataRefresh(bool AsTime) : ReportExpressionDefinition;
     internal sealed record DetailRecordNumber : ReportExpressionDefinition;

@@ -257,7 +257,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Expect(TokenKind.String, "#");
             Expect(TokenKind.Symbol, ")");
             return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
-                (scope, token) => (input.Value(scope, token) as double?)?.ToString("0", scope.Culture), 1 + input.Depth, input.PrintUsage);
+                (scope, token) => (input.Value(scope, token) as double?)?.ToString("0", scope.Culture), 1 + input.Depth, input.PrintUsage,
+                Definition: input.Definition is { } integer ? new ReportExpressionDefinition.IntegerNumberText(integer) : null);
         }
 
         private static string FormatDefaultNumber(double value, CultureInfo culture, string name) {

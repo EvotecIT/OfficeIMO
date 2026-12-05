@@ -48,6 +48,7 @@ internal sealed partial class RdlWriter {
                     predicate => $"If(CBool({predicate}), {WriteText(conditional.WhenTrue)}, {WriteText(conditional.WhenFalse)})"),
                 ReportExpressionDefinition.TextSwitch choice => WriteSwitch(choice),
                 ReportExpressionDefinition.DefaultNumberText number => WriteNumberText(number),
+                ReportExpressionDefinition.IntegerNumberText number => WriteIntegerText(number),
                 _ => throw Unsupported()
             });
         }
@@ -67,6 +68,12 @@ internal sealed partial class RdlWriter {
                 $"(CDbl({value}), System.Math.Round(CDbl({value}), 2, System.MidpointRounding.AwayFromZero), System.Globalization.CultureInfo.CurrentCulture)");
         }
 
+        string WriteIntegerText(ReportExpressionDefinition.IntegerNumberText number) {
+            _positionedFormatsNumbers = true;
+            return WithValue(WriteNumber(number.Input), "String", value =>
+                $"CDbl({value}).ToString(\"0\", System.Globalization.CultureInfo.CurrentCulture)");
+        }
+
         string WriteNumber(ReportExpressionDefinition value) {
             SpendNode();
             return value switch {
@@ -79,6 +86,8 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.ConditionalNumber conditional => WithValue(WriteCondition(conditional.Test), "Object",
                     predicate => $"If(CBool({predicate}), CObj({WriteNumber(conditional.WhenTrue)}), CObj({WriteNumber(conditional.WhenFalse)}))"),
                 ReportExpressionDefinition.NumberArithmetic arithmetic => WriteArithmetic(arithmetic),
+                ReportExpressionDefinition.PageCounter counter when IsPositionedPageScope(scope) => counter.Total
+                    ? "CDbl(Globals!TotalPages)" : "CDbl(Globals!PageNumber)",
                 _ => throw Unsupported()
             };
         }

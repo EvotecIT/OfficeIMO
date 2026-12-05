@@ -19,7 +19,7 @@ internal sealed partial class RdlWriter {
             if (!seen.Add(node)) {
                 if (!repeated.Add(node)) return true;
                 if (node is ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or ReportExpressionDefinition.ConditionalText or
-                    ReportExpressionDefinition.DefaultNumberText) {
+                    ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText) {
                     shared.Add(node);
                     return true;
                 }
@@ -39,6 +39,7 @@ internal sealed partial class RdlWriter {
         ReportExpressionDefinition.TextSwitch choice when LiteralLookupSelector(choice) is { } lookup => [lookup.Left],
         ReportExpressionDefinition.TextSwitch choice => choice.Cases.SelectMany(item => new[] { item.Test, item.Value }).Append(choice.Fallback),
         ReportExpressionDefinition.DefaultNumberText number => [number.Input],
+        ReportExpressionDefinition.IntegerNumberText number => [number.Input],
         ReportExpressionDefinition.ConditionalNumber number => [number.Test, number.WhenTrue, number.WhenFalse],
         ReportExpressionDefinition.NumberArithmetic arithmetic => arithmetic.Terms.Select(term => term.Value),
         ReportExpressionDefinition.Comparison comparison => [comparison.Left, comparison.Right],
