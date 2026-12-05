@@ -20,6 +20,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly bool _subreport;
+    private readonly bool _isVersionEleven;
     private readonly ReportBandKind? _embeddedBand;
     private readonly CrystalPositionedSubreports? _positionedSubreports;
     private readonly Dictionary<ushort, List<ReportPositionedBandItem>> _bands = new();
@@ -62,6 +63,7 @@ internal sealed partial class CrystalLayoutReader {
         _limits = limits;
         _token = token;
         _subreport = subreport;
+        _isVersionEleven = compiled.IsVersionEleven;
         _embeddedBand = embeddedBand;
         _positionedSubreports = positionedSubreports;
         _remainingCharacters = limits.MaxTextCharacters;

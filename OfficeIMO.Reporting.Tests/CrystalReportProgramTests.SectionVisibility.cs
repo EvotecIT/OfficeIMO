@@ -181,19 +181,22 @@ public sealed partial class CrystalReportProgramTests {
         (int Height, byte[] Objects, bool Suppressed)[]? reportHeaderBands = null, bool growReportHeader = false,
         int reportHeaderColorRef = -1, bool reportFooterAreaBreak = false, bool reportFooterSectionBreak = false,
         int detailSpacer = 0, int? reportHeaderVisibility = null, bool hidePageFooter = false, int? underlayReportHeader = null,
-        (int Ordinal, int ColorRef)? underlayBackground = null, string? underlaidHeaderName = null) {
+        (int Ordinal, int ColorRef)? underlayBackground = null, string? underlaidHeaderName = null,
+        (byte[] Tail, byte[]? DetailReferences)? legacySectionData = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
             bool suppressBlankSection = false, bool printAtBottom = false, bool hiddenReportHeader = false,
-            int colorRef = -1, bool breaksBefore = false, int visibilityOrdinal = 8, bool hiddenPageFooter = false, bool underlay = false) => Record(0x00ff,
+            int colorRef = -1, bool breaksBefore = false, int visibilityOrdinal = 8, bool hiddenPageFooter = false, bool underlay = false,
+            bool detail = false) => Record(0x00ff,
             Record(0x00fe, [area], Word(hiddenReportHeader || underlay ? 1 : 0),
                 Word(printAtBottom || hiddenReportHeader || hiddenPageFooter || underlay ? 1 : 0),
                 Word(conditional || suppressed ? 0 : 1), Word(1),
                 Word(breaksBefore ? 1 : 0), Word(0), Word(keepTogether || printAtBottom ? 1 : 0), Word(suppressBlankSection ? 1 : 0),
                 Word(0), Word(printAtBottom ? 1 : 0), Word(underlay ? 1 : 0), Dword(colorRef),
-                new byte[8], Name(string.Empty), new byte[7], Dword(0)),
-            conditional ? [.. Reference("@Section_Visibility", 1, visibilityOrdinal), .. Unset(13)]
+                legacySectionData?.Tail ?? [.. new byte[8], .. Name(string.Empty), .. new byte[7], .. Dword(0)]),
+            legacySectionData is { } legacy ? (detail ? legacy.DetailReferences : null) ?? Unset(12)
+                : conditional ? [.. Reference("@Section_Visibility", 1, visibilityOrdinal), .. Unset(13)]
                 : underlay && underlayBackground is { } fill ? [.. Unset(9), .. Reference("@Section_Back_Color", 1, fill.Ordinal), .. Unset(4)]
                 : Unset(14));
         byte[] Band(byte area, ushort tag, int height, byte[] field, bool conditional,
@@ -209,7 +212,8 @@ public sealed partial class CrystalReportProgramTests {
                     colorRef: underlay && underlayBackground is { } fill ? fill.ColorRef : tag == 0x008d ? reportHeaderColorRef : -1,
                     breaksBefore: breaksBefore,
                     visibilityOrdinal: tag == 0x008d ? reportHeaderVisibility ?? 8 : 8,
-                    hiddenPageFooter: tag == 0x0093 && suppressed, underlay: underlay), .. (fieldFirst ? field : []), .. background ?? [],
+                    hiddenPageFooter: tag == 0x0093 && suppressed, underlay: underlay, detail: tag == 0x0095),
+                .. (fieldFirst ? field : []), .. background ?? [],
                 .. extraObjects?.SelectMany(item => item) ?? [], .. (fieldFirst ? [] : field), .. Record((ushort)(tag + 1))];
         }
         byte[] Area(byte area, ushort tag = 0, int height = 0, byte[]? field = null, bool conditional = false,

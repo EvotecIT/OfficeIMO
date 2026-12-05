@@ -73,7 +73,7 @@ internal sealed partial class CrystalReportProgram {
         var records = new CrystalRecordReader(definition);
         bool reportOptions = false;
         bool promptOptions = false;
-        bool predatesSavedDataSelection = false;
+        bool isVersionEleven = false;
         bool printerSettings = false;
         bool groupName = false;
         int summaryOrdinal = 0;
@@ -87,7 +87,7 @@ internal sealed partial class CrystalReportProgram {
             switch (tag) {
                 case 0x0064 when recordOffset == 0:
                     // Version 11 predates the separate saved-data selection formula.
-                    predatesSavedDataSelection = record.Consume([0, 11, 0, 0, 0]);
+                    isVersionEleven = record.Consume([0, 11, 0, 0, 0]);
                     break;
                 case 0x0029 when schema == 0x0701:
                     ReadSort(record);
@@ -174,7 +174,7 @@ internal sealed partial class CrystalReportProgram {
         }
 
         Require(reportOptions && promptOptions && _formulaSlots.Contains(1) && _formulaSlots.Contains(2)
-            && (predatesSavedDataSelection || _formulaSlots.Contains(23)), "Missing report options or selection records");
+            && (isVersionEleven || _formulaSlots.Contains(23)), "Missing report options or selection records");
         Require((_parameters.Count != 0) == (_promptStreamLength != 0), "Unmatched report parameter declarations");
         Require(_parameterLinks is null || _parameters.Count == _parameterLinks.Count, "Unmatched subreport parameter links");
         Require(!HasReportVariables || _declaredVariables is not null, "Unmatched report variable directory");
@@ -190,7 +190,7 @@ internal sealed partial class CrystalReportProgram {
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection, _sorts, _readPassNumbers);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
-            BindCrossTabs()) { VariableCount = _declaredVariables?.Count ?? 0 };
+            BindCrossTabs()) { VariableCount = _declaredVariables?.Count ?? 0, IsVersionEleven = isVersionEleven };
     }
 
     private void ReadSort(CrystalRecordReader record) {

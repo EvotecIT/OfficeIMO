@@ -233,9 +233,14 @@ internal sealed partial class CrystalLayoutReader {
             && (underlay == 0 || underlayReportHeader), "Conditional band layout");
         int backgroundRgb = format.ReadSignedInt32();
         Require(backgroundRgb == -1 || (!areaLevel && backgroundRgb is >= 0 and <= 0xffffff), "Band background color");
+        bool legacyFormat = _isVersionEleven && !group && format.Remaining == 19;
         if (group) {
             Require(format.Matches([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
                 "Extended group band properties");
+        } else if (legacyFormat) {
+            // The older record ends before the per-page limit and has twelve conditional slots.
+            Require(format.Consume([0, 1, 0, 0, 0, 0, 0, 0]) && ReadString(format).Length == 0
+                && format.Matches([0, 0, 0, 0, 0, 0]), "Legacy band properties");
         } else {
             format.Skip(8);
             Require(ReadString(format).Length == 0, "Band styling");
@@ -244,7 +249,9 @@ internal sealed partial class CrystalLayoutReader {
         }
         CrystalPrintCondition? visibility = null;
         CrystalPrintCondition? background = null;
-        if (groupAreaBreak) {
+        if (legacyFormat) {
+            ReadUnsetReferences(wrapper, 12);
+        } else if (groupAreaBreak) {
             ReadUnsetReferences(wrapper, 2);
             var reference = ReadFieldReference(wrapper);
             Require(reference.Pool == 1 && _printConditions.TryGetValue(reference.Index, out var condition)

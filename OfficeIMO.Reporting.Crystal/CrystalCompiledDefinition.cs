@@ -9,6 +9,7 @@ internal sealed record CrystalCompiledDefinition(ReportDataset Dataset, IReadOnl
     IReadOnlyList<CrystalRunningSum> RunningSums, IReadOnlyList<CrystalCrossTabBinding> CrossTabs) {
     internal bool CommandUsesParameters => ParameterBindings.Any(binding => binding.IsCommand);
     internal int VariableCount { get; init; }
+    internal bool IsVersionEleven { get; init; }
 }
 
 internal readonly record struct CrystalParameterBinding(int Identifier, bool IsCommand);
