@@ -43,6 +43,10 @@ namespace OfficeIMO.Excel {
         /// Gets the cell value converted to the requested type.
         /// </summary>
         public T? GetValue<T>() {
+            if (Sheet.TryGetStoredValue(Row, Column, out T? stored)) {
+                return stored;
+            }
+
             object? value = GetValue().Value;
             if (value == null) {
                 return default;

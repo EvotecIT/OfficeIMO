@@ -345,21 +345,33 @@ namespace OfficeIMO.Excel {
 
         private void CellFormulaCore(int row, int column, string formula) {
             var safe = Utilities.ExcelSanitizer.SanitizeFormula(formula);
-            ExcelGridCell cell = GetWritableValueCell(row, column);
-            bool retainsCachedValue = cell.ValueText != null;
-            ClearCellValueMetadata(cell);
-            // Excel formulas in XML should not start with '=' and must not include illegal control characters
-            // Build the formula element in the cell's own markup rather than importing a separately built one.
-            cell.CellFormula?.Remove();
-            var cellFormula = new ExcelGridFormula(cell.GetOrCreateFormula()) { Cell = cell, Text = safe };
-            if (retainsCachedValue) {
-                cellFormula.CalculateCell = true;
+            bool retainsCachedValue = false;
+            if (!TryStoreFormula(row, column, safe)) {
+                ExcelGridCell cell = GetWritableValueCell(row, column);
+                retainsCachedValue = cell.ValueText != null;
+                ClearCellValueMetadata(cell);
+                // Excel formulas in XML should not start with '=' and must not include illegal control characters
+                // Build the formula element in the cell's own markup rather than importing a separately built one.
+                cell.CellFormula?.Remove();
+                var cellFormula = new ExcelGridFormula(cell.GetOrCreateFormula()) { Cell = cell, Text = safe };
+                if (retainsCachedValue) {
+                    cellFormula.CalculateCell = true;
+                }
             }
-            _excelDocument.MarkFormulaAuthored(
-                ExcelPartRef.WorksheetForMetadata(this).Uri,
-                ExcelA1.CellReference(row, column),
-                retainedCachedValue: retainsCachedValue);
+            _excelDocument.MarkFormulaAuthored(AuthoredFormulaWorksheetUri(), row, column, retainsCachedValue);
             ClearHeaderCacheForCellMutation(row, column);
+        }
+
+        private Uri? _authoredFormulaWorksheetUri;
+
+        /// <summary>The worksheet part's address, made once for as long as the part keeps its name.</summary>
+        private Uri AuthoredFormulaWorksheetUri() {
+            string name = ExcelPartRef.WorksheetForMetadata(this).Name;
+            Uri? uri = _authoredFormulaWorksheetUri;
+            if (uri == null || !string.Equals(uri.OriginalString, name, StringComparison.Ordinal)) {
+                _authoredFormulaWorksheetUri = uri = ExcelPartRef.WorksheetForMetadata(this).Uri;
+            }
+            return uri;
         }
 
         private void CellTimeSpanValueCore(int row, int column, TimeSpan value) {

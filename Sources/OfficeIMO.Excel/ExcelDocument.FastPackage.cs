@@ -333,7 +333,7 @@ namespace OfficeIMO.Excel {
                 for (int index = 0; index < row.CompactCount; index++) {
                     if (row.CompactCellAt(index).HasStyle) return true;
                 }
-                foreach (var cell in row.MarkupCells) {
+                foreach (var cell in row.MarkupCellsBesideStoredFormulas) {
                     if (cell.StyleIndex != null) {
                         return true;
                     }
@@ -349,7 +349,7 @@ namespace OfficeIMO.Excel {
                 for (int index = 0; index < row.CompactCount; index++) {
                     if (row.CompactCellAt(index).Type == ExcelStoredCellType.SharedString) return true;
                 }
-                foreach (var cell in row.MarkupCells) {
+                foreach (var cell in row.MarkupCellsBesideStoredFormulas) {
                     if (cell.ValueType == ExcelCellValueType.SharedString) {
                         return true;
                     }

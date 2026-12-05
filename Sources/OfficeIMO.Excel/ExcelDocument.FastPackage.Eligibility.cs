@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel {
             var attributes = new List<OfficeXmlAttribute>();
             OfficeXmlNode dimension = worksheet.Child(spreadsheet, "dimension");
             OfficeXmlNode columns = worksheet.Child(spreadsheet, "cols");
-            if (worksheet.HasAttributes || grid.Root.HasAttributes || columns.HasAttributes
+            if (worksheet.HasAttributes || grid.RootBesideVirtualRows.HasAttributes || columns.HasAttributes
                 || HasUnsupportedFastSaveAttributes(dimension, attributes, DimensionAttributes)) {
                 skipReason = "Worksheet contains attributes outside the simple writer surface.";
                 return false;
@@ -132,18 +132,19 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            if (ExcelGridMarkup.ChildCount(grid.Root) != grid.Rows.Count) {
+            if (ExcelGridMarkup.ChildCount(grid.RootBesideVirtualRows) + grid.VirtualRowCount != grid.Rows.Count) {
                 skipReason = "Worksheet contains sheetData children outside the simple writer surface.";
                 return false;
             }
 
             foreach (ExcelGridRow row in grid.Rows) {
-                if (row.CustomFormat == true || row.StyleIndex != null || HasUnsupportedFastSaveAttributes(row.Markup, attributes, RowAttributes)) {
+                // A row without markup has a row number, compact cells and nothing else.
+                if (!row.IsVirtual && (row.CustomFormat == true || row.StyleIndex != null || HasUnsupportedFastSaveAttributes(row.Markup, attributes, RowAttributes))) {
                     skipReason = "Worksheet contains row formatting outside the simple writer surface.";
                     return false;
                 }
 
-                if (ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCells.Count) {
+                if (!row.IsVirtual && ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCellsBesideStoredFormulas.Count) {
                     skipReason = "Worksheet contains row children outside the simple writer surface.";
                     return false;
                 }
@@ -155,7 +156,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (ExcelGridCell cell in row.MarkupCells) {
+                foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                     if (HasUnsupportedFastSaveAttributes(cell.Markup, attributes, CellAttributes)) {
                         skipReason = "Worksheet contains cell attributes outside the simple writer surface.";
                         return false;

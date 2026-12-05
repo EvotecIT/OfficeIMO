@@ -4,10 +4,13 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private bool UsesCellStore => _sheetDataCache?.UsesCompactRows == true;
 
-        /// <summary>Finds cell markup or a compact value without expanding the row.</summary>
+        /// <summary>
+        /// Finds cell markup or a compact value, a stored formula included, without expanding the row: reads take no
+        /// lock, so they leave stored formulas as they are.
+        /// </summary>
         private ExcelGridCell? ProbeCell(int row, int column, out ExcelGridRow? storedRow, out int storedIndex) {
             storedRow = TryGetRowElement(row, column);
-            storedIndex = storedRow?.FindCompactCell(column) ?? -1;
+            storedIndex = storedRow?.FindStoredCell(column) ?? -1;
             if (storedIndex >= 0) return null;
 
             ExcelGridRow? rowElement = storedRow;
@@ -15,8 +18,47 @@ namespace OfficeIMO.Excel {
             return rowElement == null ? null : TryGetCellInRow(rowElement, row, column);
         }
 
+        /// <summary>
+        /// Reads a stored number as <see cref="double"/> or stored text as <see cref="string"/> the way
+        /// <see cref="ExcelCell.GetValue{T}"/> would, without building a snapshot. Returns false for every other cell
+        /// and type, which then go through the snapshot.
+        /// </summary>
+        internal bool TryGetStoredValue<T>(int row, int column, out T? value) {
+            value = default;
+            if (typeof(T) != typeof(double) && typeof(T) != typeof(string)) return false;
+            MaterializeDeferredDataSetImportIfNeeded();
+            ExcelGridRow? storedRow = TryGetRowElement(row, column);
+            int index = storedRow?.FindStoredCell(column) ?? -1;
+            if (index < 0) return false;
+            ExcelStoredCell cell = storedRow!.CompactCellAt(index);
+            if (!cell.HasValue) return false;
+            string cached = cell.Value!;
+            if (typeof(T) == typeof(double)) {
+                if ((cell.Type != ExcelStoredCellType.Absent && cell.Type != ExcelStoredCellType.Number)
+                    || !OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(cached, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) {
+                    return false;
+                }
+                value = (T)(object)number;
+                return true;
+            }
+
+            if (cell.Type == ExcelStoredCellType.SharedString) {
+                value = (T)(object)(TryParseCellTextSharedStringIndex(cached, out int shared)
+                    ? BuildCellTextSharedStringSnapshot().Get(shared) ?? string.Empty
+                    : string.Empty);
+                return true;
+            }
+            if (cell.Type == ExcelStoredCellType.String) {
+                value = (T)(object)Utilities.ExcelSanitizer.DecodeXString(cached);
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Reads a stored cell as <see cref="GetCellValueSnapshot(ExcelGridCell?)"/> reads its DOM form.</summary>
         private ExcelCellData GetStoredCellValueSnapshot(in ExcelStoredCell cell) {
+            // A stored formula has no cached value, calculate flag or metadata, as its markup form would not.
+            if (cell.FormulaText is string formula) return new ExcelCellData(ExcelCellDataKind.Formula, null, formula, null);
             if (!cell.HasValue) return new ExcelCellData(ExcelCellDataKind.Blank, null);
             string cached = cell.Value!;
             switch (cell.Type) {
@@ -73,7 +115,7 @@ namespace OfficeIMO.Excel {
             ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
             ExcelGridRow rowElement = GetOrCreateRowForCell(sheetData, row, out _);
             // A row without a reference keeps its cells as markup, as one read without references does.
-            if (!rowElement.HasOrderedCells || !rowElement.Markup.HasAttribute("r")) return false;
+            if (!rowElement.HasOrderedCells || !rowElement.HasRowIndexAttribute) return false;
 
             int found = rowElement.FindCompactCell(column);
             if (found < 0 && TryGetCellInRow(rowElement, row, column) != null) return false;
@@ -102,12 +144,34 @@ namespace OfficeIMO.Excel {
         private void SetStoredValue(ExcelGridRow storedRow, int index, int column, uint style, bool hasStyle, ExcelStoredCellType type, string value) {
             var cell = new ExcelStoredCell(column, style, hasStyle, type, value);
             if (index >= 0) {
-                storedRow.CompactCellAt(index) = cell;
+                storedRow.SetCompactCell(index, cell);
                 return;
             }
             storedRow.InsertCompactCell(~index, cell, _storedRowWidthHint);
             int count = storedRow.CompactCount;
             if (count > _storedRowWidthHint && count <= 64) _storedRowWidthHint = count;
+        }
+
+        /// <summary>
+        /// Keeps an authored formula in a stored cell when the cell holds nothing but a style, so the formula needs no
+        /// cached value, calculate flag or metadata: the markup route would write the same <c>&lt;c r s&gt;&lt;f&gt;</c>.
+        /// </summary>
+        private bool TryStoreFormula(int row, int column, string formula) {
+            if (!TryGetStoredCellForWrite(row, column, out ExcelGridRow storedRow, out int index)) return false;
+            if (index >= 0) {
+                ExcelStoredCell existing = storedRow.CompactCellAt(index);
+                if (existing.HasValue || existing.Type != ExcelStoredCellType.Absent) return false;
+            }
+            uint style = GetStoredWriteBaseStyle(storedRow, index, column, out bool hasStyle);
+            ExcelStoredCell cell = ExcelStoredCell.Formula(column, style, hasStyle, formula);
+            if (index >= 0) {
+                storedRow.SetCompactCell(index, cell);
+            } else {
+                storedRow.InsertCompactCell(~index, cell, _storedRowWidthHint);
+                int count = storedRow.CompactCount;
+                if (count > _storedRowWidthHint && count <= 64) _storedRowWidthHint = count;
+            }
+            return true;
         }
 
         /// <summary>Writes a number given as invariant text, as the DOM route's numeric writers do.</summary>

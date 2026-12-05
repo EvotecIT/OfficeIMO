@@ -24,10 +24,10 @@ namespace OfficeIMO.Excel {
         internal static IEnumerable<CellValueView> ReadCells(ExcelWorksheetGrid grid) {
             int rowIndex = 0;
             foreach (ExcelGridRow row in grid.Rows) {
-                string? index = row.Markup.Attribute("r");
+                string? index = row.IsVirtual ? null : row.Markup.Attribute("r");
                 if (index == null || (uint.TryParse(index, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint explicitIndex)
                     && explicitIndex <= ExcelA1.MaxRows)) {
-                    ExcelWorksheetCoordinates.GetRowIndex(row.Markup, ref rowIndex);
+                    row.ResolveRowIndex(ref rowIndex);
                 }
                 // A malformed row index is irrelevant to the addresses on its markup cells.
                 foreach (CellValueView cell in ReadCells(row, rowIndex)) yield return cell;
@@ -36,7 +36,8 @@ namespace OfficeIMO.Excel {
 
         internal static IEnumerable<CellValueView> ReadCells(ExcelGridRow row, int rowIndex) {
             int compact = 0;
-            foreach (ExcelGridCell cell in row.MarkupCells) {
+            // Stored formulas stay compact: reads take no lock, so they must not turn them into markup.
+            foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                 int preceding = row.CompactsBefore(cell);
                 while (compact < preceding) yield return new CellValueView(row, rowIndex, null, row.CompactCellAt(compact++));
                 yield return new CellValueView(row, rowIndex, cell, default);
@@ -51,7 +52,7 @@ namespace OfficeIMO.Excel {
             internal uint? StyleIndex => Cell != null ? Cell.StyleIndex : Compact.HasStyle ? Compact.Style : null;
             internal string? ValueText => Cell != null ? Cell.ValueText : Compact.Value;
             internal OfficeXmlNode InlineString => Cell?.InlineString ?? default;
-            internal string? FormulaText => Cell?.CellFormula?.Text;
+            internal string? FormulaText => Cell != null ? Cell.CellFormula?.Text : Compact.FormulaText;
         }
 
         internal static IEnumerable<ExcelGridCell> CellMarkup(ExcelWorksheetGrid grid) {

@@ -142,7 +142,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             var foundSourceRows = new HashSet<int>();
             foreach (ExcelGridRow actualRow in sheetData.Rows) {
                 int rowIndex = checked((int)(actualRow.RowIndex ?? 0U));
-                if (rowIndex <= 0 || ExcelGridMarkup.ChildCount(actualRow.Markup) != actualRow.MarkupCells.Count) {
+                if (rowIndex <= 0 || actualRow.MarkupCells.Count != ExcelGridMarkup.ChildCount(actualRow.Markup)) {
                     ThrowGeometryMutation(sheet, "row metadata");
                 }
 

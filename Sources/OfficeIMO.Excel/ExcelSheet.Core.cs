@@ -172,8 +172,12 @@ namespace OfficeIMO.Excel {
             return added;
         }
 
+        /// <summary>True when a cached row is still a row of <paramref name="grid"/>; a row without markup is when the grid holds it.</summary>
+        private static bool IsAttachedTo(ExcelGridRow row, ExcelWorksheetGrid grid) =>
+            row.IsVirtual ? row.Grid == grid : row.Markup.Parent == grid.RootBesideVirtualRows;
+
         private ExcelGridRow GetOrCreateRowForCell(ExcelWorksheetGrid grid, int row, out bool created) {
-            if (_lastAccessedRowIndex == row && _lastAccessedRow is { } cached && cached.Markup.Parent == grid.Root) {
+            if (_lastAccessedRowIndex == row && _lastAccessedRow is { } cached && cached.EffectiveIndex == row && IsAttachedTo(cached, grid)) {
                 created = false;
                 return cached;
             }
@@ -185,7 +189,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Resolves the existing row-before-column inheritance using numeric style indices.</summary>
         private static uint ResolveInheritedCellStyle(ExcelWorksheetGrid grid, ExcelGridRow? row, int column) {
-            if (row != null && row.Markup.BooleanAttribute("customFormat") == true && row.StyleIndex is uint rowStyle) {
+            if (row != null && row.StyleIndex is uint rowStyle && row.Markup.BooleanAttribute("customFormat") == true) {
                 return rowStyle;
             }
 
@@ -248,7 +252,7 @@ namespace OfficeIMO.Excel {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(column);
 
             ExcelWorksheetGrid grid = GetOrCreateSheetData();
-            if (_lastAccessedRowIndex == row && _lastAccessedRow is { } cached && cached.Markup.Parent == grid.Root) {
+            if (_lastAccessedRowIndex == row && _lastAccessedRow is { } cached && cached.EffectiveIndex == row && IsAttachedTo(cached, grid)) {
                 return cached;
             }
 
@@ -259,7 +263,7 @@ namespace OfficeIMO.Excel {
 
         private ExcelGridCell? TryGetCellInRow(ExcelGridRow rowElement, int row, int column) {
             if (_lastAccessedCellRowIndex == row && _lastAccessedCellColumnIndex == column &&
-                _lastAccessedCell is { } cached && ReferenceEquals(cached.Row, rowElement)) {
+                _lastAccessedCell is { } cached && ReferenceEquals(cached.Row, rowElement) && IsCellAt(cached, row, column)) {
                 return cached;
             }
 
@@ -267,6 +271,12 @@ namespace OfficeIMO.Excel {
             if (result != null) CacheLastAccessedCell(rowElement, row, column, result);
             return result;
         }
+
+        // The caches are read without a lock while another reader may be refilling them field by field, so a hit is
+        // confirmed against the cached row's or cell's own address.
+        private static bool IsCellAt(ExcelGridCell cell, int row, int column) =>
+            ExcelA1.TryParseCellReferenceFast(cell.Reference.AsSpan(), out int cellRow, out int cellColumn)
+            && cellRow == row && cellColumn == column;
 
         private void CacheLastAccessedRow(ExcelGridRow rowElement, int row) {
             _lastAccessedRow = rowElement;
@@ -289,7 +299,9 @@ namespace OfficeIMO.Excel {
                 _lastAccessedCell = null;
             }
             if (_sheetDataCache == null) LoadWorksheetRoot();
-            return _sheetDataCache!;
+            ExcelWorksheetGrid grid = _sheetDataCache!;
+            grid.DocumentLock ??= _excelDocument.EnsureLock();
+            return grid;
         }
 
         internal ExcelWorksheetGrid GetWorksheetGridIncludingPendingCells() {

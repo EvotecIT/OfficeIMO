@@ -401,7 +401,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             foreach (ExcelGridRow row in sheetData.Rows) {
                 EnsureOnlyAttributes(row.Markup, sheetName,
                     "r", "spans", "s", "customFormat", "ht", "hidden", "customHeight", "outlineLevel", "collapsed");
-                if (ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCells.Count)
+                if (row.MarkupCells.Count != ExcelGridMarkup.ChildCount(row.Markup))
                     throw new NotSupportedException($"Native XLSB generation does not yet support child content in worksheet row in worksheet '{sheetName}'.");
                 uint index = row.RowIndex ?? 0U;
                 if (index < 1U || index > ExcelA1.MaxRows || result.ContainsKey(checked((int)index))) {

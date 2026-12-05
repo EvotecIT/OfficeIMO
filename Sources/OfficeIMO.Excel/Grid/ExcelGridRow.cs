@@ -7,22 +7,90 @@ namespace OfficeIMO.Excel {
     internal delegate bool CompactCellSelector<TState>(in ExcelStoredCell cell, out TState state);
 
     /// <summary>
-    /// A row owns its layout and a sorted array of compact value cells. Cells that need formulas, metadata or rich
-    /// text have their own nodes in the same row markup and are merged with the compact cells on enumeration or save.
+    /// A row owns its layout and a sorted array of compact value cells. Cells that need metadata, rich text or formula
+    /// attributes have their own nodes in the same row markup and are merged with the compact cells on enumeration or
+    /// save.
     /// </summary>
+    /// <remarks>
+    /// A compact cell may hold a plain authored formula (<see cref="ExcelStoredCell.HasFormula"/>). Code that looks for
+    /// formulas reads markup, so every markup lookup (<see cref="MarkupCells"/>, <see cref="FindMarkupCell(int)"/>,
+    /// <see cref="FindCompactCell"/>, <see cref="Cells"/>) first turns the stored formulas it would pass into markup.
+    /// Only readers that handle stored formulas themselves use <see cref="MarkupCellsBesideStoredFormulas"/> and
+    /// <see cref="FindStoredCell"/>.
+    /// </remarks>
     internal sealed class ExcelGridRow {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private ExcelStoredCell[] _compact = Array.Empty<ExcelStoredCell>();
         private List<ExcelGridCell>? _markupCells;
+        private int _storedFormulas;
+        private OfficeXmlNode _markup;
+        // The row number of a row that has no markup yet; zero once it has.
+        private int _virtualIndex;
 
-        internal ExcelGridRow(OfficeXmlNode markup) => Markup = markup;
+        internal ExcelGridRow(OfficeXmlNode markup) => _markup = markup;
 
-        internal ExcelGridRow() {
-            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, "row", 8);
-            Markup = new OfficeXmlNode(tree, tree.Root);
+        internal ExcelGridRow() => _markup = CreateDetachedMarkup();
+
+        /// <summary>A row of <paramref name="grid"/> with only a row number, whose markup is made when it is first read.</summary>
+        internal ExcelGridRow(ExcelWorksheetGrid grid, int rowIndex) {
+            Grid = grid;
+            EffectiveIndex = rowIndex;
+            _virtualIndex = rowIndex;
         }
 
-        internal OfficeXmlNode Markup { get; private set; }
+        /// <summary>
+        /// The row's markup. A row created without markup gets it here, placed in its grid's markup by row order.
+        /// </summary>
+        internal OfficeXmlNode Markup {
+            get {
+                if (Volatile.Read(ref _virtualIndex) != 0) {
+                    if (Grid != null) Grid.MaterializeRow(this);
+                    else {
+                        _markup = CreateDetachedMarkup();
+                        _markup.SetUInt32Attribute("r", (uint)_virtualIndex);
+                        _virtualIndex = 0;
+                    }
+                }
+                return _markup;
+            }
+        }
+
+        /// <summary>True while the row has no markup: it has a row number and nothing else.</summary>
+        internal bool IsVirtual => Volatile.Read(ref _virtualIndex) != 0;
+
+        /// <summary>Gives a row without markup its markup, inserted before <paramref name="before"/>, and returns the row's node.</summary>
+        internal OfficeXmlNode MaterializeMarkup(OfficeXmlNode root, OfficeXmlNode before) {
+            if (_virtualIndex == 0) return _markup;
+            OfficeXmlNode node = root.InsertBefore(root.CreateElement(Spreadsheet, "row"), before);
+            node.SetUInt32Attribute("r", (uint)_virtualIndex);
+            _markup = node;
+            // Published last: a reader that sees the row as having markup sees the whole node.
+            Volatile.Write(ref _virtualIndex, 0);
+            return node;
+        }
+
+        /// <summary>Takes the row's markup out of its grid's markup; a row without markup has none to take.</summary>
+        internal void DetachMarkup() {
+            if (_virtualIndex == 0) _markup.Remove();
+        }
+
+        /// <summary>Reads the row number as <see cref="ExcelWorksheetCoordinates.GetRowIndex"/> reads it from markup.</summary>
+        internal int ResolveRowIndex(ref int previousRowIndex) =>
+            _virtualIndex != 0
+                ? previousRowIndex = _virtualIndex
+                : ExcelWorksheetCoordinates.GetRowIndex(_markup, ref previousRowIndex);
+
+        /// <summary>True when the row's markup carries an <c>r</c> attribute; a row without markup always has one.</summary>
+        internal bool HasRowIndexAttribute => _virtualIndex != 0 || _markup.HasAttribute("r");
+
+        // A detached row is no one else's to read.
+        private ExcelWorksheetGrid.LazyMarkupScope EnterLazyMarkupChange() =>
+            Grid?.EnterLazyMarkupChange() ?? default;
+
+        private static OfficeXmlNode CreateDetachedMarkup() {
+            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, "row", 8);
+            return new OfficeXmlNode(tree, tree.Root);
+        }
 
         internal ExcelWorksheetGrid? Grid { get; set; }
 
@@ -30,26 +98,41 @@ namespace OfficeIMO.Excel {
 
         internal int CompactCount { get; private set; }
 
-        internal ExcelGridCellList MarkupCells => new ExcelGridCellList(_markupCells);
+        /// <summary>The row's markup cells, after its stored formulas have become markup cells.</summary>
+        internal ExcelGridCellList MarkupCells {
+            get {
+                if (_storedFormulas != 0) PromoteStoredFormulas();
+                return new ExcelGridCellList(_markupCells);
+            }
+        }
+
+        /// <summary>The row's markup cells, leaving stored formulas in the compact cells.</summary>
+        internal ExcelGridCellList MarkupCellsBesideStoredFormulas => new ExcelGridCellList(_markupCells);
+
+        internal bool HasStoredFormulas => _storedFormulas != 0;
 
         internal bool HasOrderedCells { get; set; } = true;
 
         internal uint? RowIndex {
-            get => ReadIndex("r");
+            get => _virtualIndex != 0 ? (uint)_virtualIndex : ReadIndex("r");
             set {
-                Markup.SetUInt32Attribute("r", value);
+                if (_virtualIndex != 0 && value is uint index && index is > 0U and <= (uint)int.MaxValue) {
+                    _virtualIndex = (int)index;
+                } else {
+                    Markup.SetUInt32Attribute("r", value);
+                }
                 Grid?.InvalidateRowPositions();
             }
         }
 
         internal uint? StyleIndex {
-            get => uint.TryParse(Markup.Attribute("s"), System.Globalization.NumberStyles.None,
+            get => _virtualIndex == 0 && uint.TryParse(_markup.Attribute("s"), System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out uint index) ? index : null;
             set => Markup.SetUInt32Attribute("s", value);
         }
 
         internal double? Height {
-            get => Markup.Attribute("ht") is { Length: > 0 } height ? XmlConvert.ToDouble(height) : null;
+            get => _virtualIndex == 0 && _markup.Attribute("ht") is { Length: > 0 } height ? XmlConvert.ToDouble(height) : null;
             set => Markup.SetDoubleAttribute("ht", value);
         }
 
@@ -74,12 +157,12 @@ namespace OfficeIMO.Excel {
         }
 
         internal byte? OutlineLevel {
-            get => Markup.Attribute("outlineLevel") is { Length: > 0 } outline ? XmlConvert.ToByte(outline) : null;
+            get => _virtualIndex == 0 && _markup.Attribute("outlineLevel") is { Length: > 0 } outline ? XmlConvert.ToByte(outline) : null;
             set => Markup.SetUInt32Attribute("outlineLevel", value);
         }
 
         internal string? Spans {
-            get => Markup.Attribute("spans");
+            get => _virtualIndex == 0 ? _markup.Attribute("spans") : null;
             set => Markup.SetAttribute("spans", value);
         }
 
@@ -91,11 +174,11 @@ namespace OfficeIMO.Excel {
             if (CompactCount > 0) {
                 var copy = new ExcelStoredCell[CompactCount];
                 Array.Copy(_compact, copy, CompactCount);
-                result.TakeCompactCells(copy, copy.Length);
+                result.TakeCompactCells(copy, copy.Length, _storedFormulas);
             }
             int markup = 0;
             foreach (OfficeXmlNode node in result.Markup.Children(Spreadsheet, "c")) {
-                result.AdoptMarkupCell(node).CompactBefore = MarkupCells[markup++].CompactBefore;
+                result.AdoptMarkupCell(node).CompactBefore = _markupCells![markup++].CompactBefore;
             }
             return result;
         }
@@ -103,33 +186,59 @@ namespace OfficeIMO.Excel {
         internal void Remove() => Grid?.RemoveRow(this);
 
         internal void Attach(ExcelWorksheetGrid grid, OfficeXmlNode before) {
-            OfficeXmlNode attached = grid.Root.InsertBefore(Markup, before);
-            if (attached != Markup && _markupCells != null) {
+            OfficeXmlNode markup = Markup;
+            OfficeXmlNode attached = grid.Root.InsertBefore(markup, before);
+            if (attached != markup && _markupCells != null) {
                 int index = 0;
                 foreach (OfficeXmlNode node in attached.Children(Spreadsheet, "c")) {
                     _markupCells[index++].Markup = node;
                 }
             }
-            Markup = attached;
+            _markup = attached;
             Grid = grid;
         }
 
-        internal void TakeCompactCells(ExcelStoredCell[] cells, int count) {
+        internal void TakeCompactCells(ExcelStoredCell[] cells, int count, int storedFormulas = 0) {
             _compact = cells;
             CompactCount = count;
+            _storedFormulas = storedFormulas;
         }
 
         internal void CopyCompactValuesFrom(ExcelGridRow source) {
             if (source.CompactCount == 0) return;
             var copy = new ExcelStoredCell[source.CompactCount];
             Array.Copy(source._compact, copy, copy.Length);
-            TakeCompactCells(copy, copy.Length);
+            TakeCompactCells(copy, copy.Length, source._storedFormulas);
         }
 
+        /// <summary>
+        /// A compact cell, which may be a stored formula. Callers replace a cell in place only with the same kind of
+        /// cell; <see cref="SetCompactCell"/> replaces it with any cell.
+        /// </summary>
         internal ref ExcelStoredCell CompactCellAt(int index) => ref _compact[index];
 
-        /// <summary>Returns a compact cell index, or the bitwise complement of its ordered insertion position.</summary>
+        internal void SetCompactCell(int index, in ExcelStoredCell cell) {
+            if (_compact[index].HasFormula) _storedFormulas--;
+            if (cell.HasFormula) _storedFormulas++;
+            _compact[index] = cell;
+        }
+
+        /// <summary>
+        /// Returns a compact value cell index, or the bitwise complement of its ordered insertion position. A stored
+        /// formula in the column becomes a markup cell first, so the result is never a formula.
+        /// </summary>
         internal int FindCompactCell(int column) {
+            int index = FindStoredCell(column);
+            if (index < 0 || !_compact[index].HasFormula) return index;
+            using ExcelWorksheetGrid.LazyMarkupScope scope = EnterLazyMarkupChange();
+            index = FindStoredCell(column);
+            if (index < 0 || !_compact[index].HasFormula) return index;
+            PromoteCompactCell(index, CurrentRowIndex);
+            return ~index;
+        }
+
+        /// <summary>Returns a compact cell index, stored formulas included, or the complement of its insertion position.</summary>
+        internal int FindStoredCell(int column) {
             int count = CompactCount;
             if (count > 0 && _compact[count - 1].Column <= column) {
                 return _compact[count - 1].Column == column ? count - 1 : ~count;
@@ -153,6 +262,7 @@ namespace OfficeIMO.Excel {
             if (index < CompactCount) Array.Copy(_compact, index, _compact, index + 1, CompactCount - index);
             _compact[index] = cell;
             CompactCount++;
+            if (cell.HasFormula) _storedFormulas++;
         }
 
         internal ExcelGridCell AddMarkupCell(OfficeXmlNode markup, ExcelGridCell? before = null) {
@@ -178,6 +288,14 @@ namespace OfficeIMO.Excel {
         }
 
         internal ExcelGridCell? FindMarkupCell(int column) {
+            if (Volatile.Read(ref _storedFormulas) != 0) {
+                int stored = FindStoredCell(column);
+                if (stored >= 0 && _compact[stored].HasFormula) {
+                    using ExcelWorksheetGrid.LazyMarkupScope scope = EnterLazyMarkupChange();
+                    stored = FindStoredCell(column);
+                    if (stored >= 0 && _compact[stored].HasFormula) return PromoteCompactCell(stored, CurrentRowIndex);
+                }
+            }
             return FindMarkupCell(column, following: false);
         }
 
@@ -201,7 +319,7 @@ namespace OfficeIMO.Excel {
         internal int CompactsBefore(ExcelGridCell cell) {
             if (!HasOrderedCells && cell.CompactBefore >= 0) return Math.Min(cell.CompactBefore, CompactCount);
             int column = ExcelA1.ParseColumnIndexFromCellReferenceFast(cell.Reference);
-            int index = FindCompactCell(column);
+            int index = FindStoredCell(column);
             return index < 0 ? ~index : index;
         }
 
@@ -237,8 +355,8 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<ExcelGridCell> Cells() {
             if (CompactCount == 0) return _markupCells ?? (IReadOnlyList<ExcelGridCell>)Array.Empty<ExcelGridCell>();
 
-            int rowIndex = RowIndex is uint explicitIndex ? checked((int)explicitIndex) : EffectiveIndex;
-            ExcelGridCellList markupCells = MarkupCells;
+            int rowIndex = CurrentRowIndex;
+            ExcelGridCellList markupCells = MarkupCellsBesideStoredFormulas;
             var cells = new List<ExcelGridCell>(CompactCount + markupCells.Count);
             int index = 0;
             foreach (ExcelGridCell cell in markupCells) {
@@ -260,7 +378,22 @@ namespace OfficeIMO.Excel {
 
         internal void ClearCompactCells() => TakeCompactCells(Array.Empty<ExcelStoredCell>(), 0);
 
+        private int CurrentRowIndex => RowIndex is uint explicitIndex ? checked((int)explicitIndex) : EffectiveIndex;
+
+        /// <summary>Turns the row's stored formulas into markup cells, in place.</summary>
+        internal void PromoteStoredFormulas() {
+            if (Volatile.Read(ref _storedFormulas) == 0) return;
+            using ExcelWorksheetGrid.LazyMarkupScope scope = EnterLazyMarkupChange();
+            if (_storedFormulas == 0) return;
+            int rowIndex = CurrentRowIndex;
+            for (int index = CompactCount - 1; index >= 0 && _storedFormulas != 0; index--) {
+                if (_compact[index].HasFormula) PromoteCompactCell(index, rowIndex);
+            }
+        }
+
         internal bool ShiftCompactColumns(int firstColumn, int count, bool deleting) {
+            // A structural edit rewrites formulas in markup.
+            PromoteStoredFormulas();
             int limit = checked(firstColumn + count);
             int insertion = 0;
             int firstDeleted = -1;
@@ -282,7 +415,7 @@ namespace OfficeIMO.Excel {
             Array.Clear(_compact, insertion, CompactCount - insertion);
             CompactCount = insertion;
             if (!HasOrderedCells && deleted > 0) {
-                foreach (ExcelGridCell markup in MarkupCells) {
+                foreach (ExcelGridCell markup in MarkupCellsBesideStoredFormulas) {
                     if (markup.CompactBefore > firstDeleted) {
                         markup.CompactBefore -= Math.Min(markup.CompactBefore - firstDeleted, deleted);
                     }
@@ -300,7 +433,7 @@ namespace OfficeIMO.Excel {
         internal ExcelGridCell PromoteCompactCell(int index, int rowIndex) {
             ExcelStoredCell value = _compact[index];
             ExcelGridCell? before = null;
-            foreach (ExcelGridCell item in MarkupCells) {
+            foreach (ExcelGridCell item in MarkupCellsBesideStoredFormulas) {
                 if (CompactsBefore(item) > index) {
                     before = item;
                     break;
@@ -318,6 +451,8 @@ namespace OfficeIMO.Excel {
             CompactCount--;
             if (index < CompactCount) Array.Copy(_compact, index + 1, _compact, index, CompactCount - index);
             _compact[CompactCount] = default;
+            // Published last: a reader that sees no stored formulas sees the markup cells they became.
+            if (value.HasFormula) Volatile.Write(ref _storedFormulas, _storedFormulas - 1);
             return attached;
         }
 
@@ -390,16 +525,21 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode node = Markup.InsertBefore(Markup.CreateElement(Spreadsheet, "c"), before);
             var cell = new ExcelGridCell(node) { Row = this, Reference = ExcelA1.CellReference(rowIndex, value.Column) };
             if (value.HasStyle) cell.StyleIndex = value.Style;
+            if (value.HasFormula) {
+                // As an authored formula is built: the f element in the cell's own markup, then its text.
+                node.Append(node.CreateElement(Spreadsheet, "f")).SetInnerText(value.FormulaText!);
+                return cell;
+            }
             if (value.Type != ExcelStoredCellType.Absent) node.SetAttribute("t", ExcelStoredCell.TypeName(value.Type));
             if (value.HasValue) cell.ValueText = value.Value;
             return cell;
         }
 
         private uint? ReadIndex(string name) =>
-            Markup.Attribute(name) is { Length: > 0 } value ? XmlConvert.ToUInt32(value) : null;
+            _virtualIndex == 0 && _markup.Attribute(name) is { Length: > 0 } value ? XmlConvert.ToUInt32(value) : null;
 
         private bool? ReadBoolean(string name) =>
-            Markup.Attribute(name) is { Length: > 0 } value ? XmlConvert.ToBoolean(value) : null;
+            _virtualIndex == 0 && _markup.Attribute(name) is { Length: > 0 } value ? XmlConvert.ToBoolean(value) : null;
     }
 
     /// <summary>
