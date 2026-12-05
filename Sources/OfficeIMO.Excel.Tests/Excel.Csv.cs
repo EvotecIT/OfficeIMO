@@ -40,14 +40,12 @@ public class ExcelCsvExtensionsTests {
         ExcelSheet sheet = workbook.AddSheet("Data");
         sheet.Cell(1, 1).Value("Name");
         sheet.Cell(2, 1).Value("Alpha");
-        var options = new ExcelCsvExportOptions { Range = "A1:A2" };
+        var options = new ExcelCsvOptions { Range = "A1:A2" };
         OfficeConversionResult<CsvDocument> converted = await sheet.ToCsvAsync(options);
         Assert.Equal("Alpha", Assert.Single(converted.Value.AsEnumerable())[0]);
         Assert.Null(converted.Report.OutputPath);
         Assert.Contains(converted.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Unassessed);
-        OfficeConversionResult<ExcelDocument> restored = await converted.Value.ToExcelAsync(new CsvExcelExportOptions {
-            ImportOptions = new ExcelCsvImportOptions { ReaderOptions = new CsvReaderOptions { InferSchema = false } }
-        });
+        OfficeConversionResult<ExcelDocument> restored = await converted.Value.ToExcelAsync(new ExcelCsvOptions { CsvReader = new CsvReaderOptions { InferSchema = false } });
         using (restored.Value) {
             Assert.False(restored.Report.HasLoss);
             Assert.True(restored.Value["Import"].TryGetCellText(2, 1, out string? value));
@@ -55,7 +53,7 @@ public class ExcelCsvExtensionsTests {
         }
         using var output = new MemoryStream();
         OfficeConversionException loss = await Assert.ThrowsAsync<OfficeConversionException>(() =>
-            sheet.SaveAsCsvAsync(output, new ExcelCsvExportOptions { FailOnLoss = true }));
+            sheet.SaveAsCsvAsync(output, new ExcelCsvOptions { FailOnLoss = true }));
         Assert.True(loss.Report.HasLoss);
         Assert.Equal(0, output.Length);
         Assert.True(output.CanWrite);
@@ -83,9 +81,7 @@ public class ExcelCsvExtensionsTests {
             csvStream.Position = 0;
             Assert.Equal("Alpha", Assert.Single(CsvDocument.Load(csvStream).AsEnumerable())[0]);
 
-            var excelOptions = new CsvExcelExportOptions {
-                ImportOptions = new ExcelCsvImportOptions { ReaderOptions = new CsvReaderOptions { InferSchema = false } }
-            };
+            var excelOptions = new ExcelCsvOptions { CsvReader = new CsvReaderOptions { InferSchema = false } };
             string excelPath = Path.Combine(directory, "output.xlsx");
             OfficeConversionReport excelReport = asynchronous
                 ? await converted.Value.SaveAsExcelAsync(Path.Combine(directory, ".", "output.xlsx"), excelOptions)
@@ -114,7 +110,7 @@ public class ExcelCsvExtensionsTests {
         File.WriteAllText(path, "retained");
         try {
             OfficeConversionException conflict = Assert.Throws<OfficeConversionException>(() =>
-                sheet.SaveAsCsv(path, new ExcelCsvExportOptions { SaveOptions = new CsvSaveOptions { NoClobber = true } }));
+                sheet.SaveAsCsv(path, new ExcelCsvOptions { CsvSave = new CsvSaveOptions { NoClobber = true } }));
             Assert.IsAssignableFrom<IOException>(conflict.InnerException);
             Assert.Contains(conflict.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
             Assert.Equal("retained", File.ReadAllText(path));
@@ -126,7 +122,7 @@ public class ExcelCsvExtensionsTests {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var loadOptions = new CsvReaderOptions();
-        var options = new ExcelCsvImportOptions { ReaderOptions = loadOptions };
+        var options = new ExcelCsvOptions { CsvReader = loadOptions };
         CsvDocument csv = CsvDocument.Parse("Name\r\nAlpha");
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create(stream);
@@ -137,7 +133,6 @@ public class ExcelCsvExtensionsTests {
         Assert.Throws<OperationCanceledException>(() =>
             sheet.ImportCsvText("Name\r\nAlpha", options, cancellation.Token));
 
-        Assert.False(loadOptions.CancellationToken.CanBeCanceled);
         Assert.Single(document.Sheets);
     }
 
@@ -146,9 +141,9 @@ public class ExcelCsvExtensionsTests {
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create(stream);
 
-        ExcelCsvImportResult result = document.ImportCsvText(
+        ExcelCsvReport result = document.ImportCsvText(
             string.Empty,
-            new ExcelCsvImportOptions { SheetName = "Empty" });
+            new ExcelCsvOptions { SheetName = "Empty" });
 
         Assert.Equal("Empty", result.SheetName);
         Assert.Null(result.TableName);
@@ -158,9 +153,9 @@ public class ExcelCsvExtensionsTests {
 
     [Fact]
     public void CsvTextImportPreservesUnicodeRegardlessOfFileEncodingOption() {
-        var options = new ExcelCsvImportOptions {
+        var options = new ExcelCsvOptions {
             SheetName = "Imported",
-            ReaderOptions = new CsvReaderOptions { Encoding = Encoding.ASCII, InferSchema = false }
+            CsvReader = new CsvReaderOptions { Encoding = Encoding.ASCII, InferSchema = false }
         };
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create(stream);
@@ -177,16 +172,15 @@ public class ExcelCsvExtensionsTests {
 
     [Fact]
     public void CsvTextImportReportsTheEffectiveDelimiterTextCharacter() {
-        var options = new ExcelCsvImportOptions {
+        var options = new ExcelCsvOptions {
             SheetName = "Imported",
-            ReaderOptions = new CsvReaderOptions { DelimiterText = "||", InferSchema = false }
+            CsvReader = new CsvReaderOptions { DelimiterText = "||", InferSchema = false }
         };
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create(stream);
 
-        ExcelCsvImportResult result = document.ImportCsvText("Name||Value\r\nAlpha||1", options);
+        ExcelCsvReport result = document.ImportCsvText("Name||Value\r\nAlpha||1", options);
 
-        Assert.Equal('|', result.Delimiter);
         Assert.Equal("||", result.DelimiterText);
         Assert.True(document["Imported"].TryGetCellText(2, 2, out string? value));
         Assert.Equal("1", value);
@@ -194,18 +188,18 @@ public class ExcelCsvExtensionsTests {
 
     [Fact]
     public void CsvDocumentImportReportsFallbackForEmptyDelimiterText() {
-        var csv = CsvDocument.Parse("Name,Value\nAlpha,1\n", new CsvLoadOptions { DelimiterText = "" });
+        var csv = CsvDocument.Parse("Name,Value\nAlpha,1\n", new CsvReaderOptions { DelimiterText = "" });
         using var document = ExcelDocument.Create();
-        ExcelCsvImportResult result = document.ImportCsv(csv);
+        ExcelCsvReport result = document.ImportCsv(csv);
         Assert.Equal(",", result.DelimiterText);
-        Assert.Equal(',', result.Delimiter);
+        Assert.Equal(",", result.DelimiterText);
     }
 
     [Fact]
     public void CsvTextImportEnforcesMaxInputBytesBeforeCreatingOrMutatingSheets() {
-        var options = new ExcelCsvImportOptions {
+        var options = new ExcelCsvOptions {
             SheetName = "Rejected",
-            ReaderOptions = new CsvReaderOptions { MaxInputBytes = 8 }
+            CsvReader = new CsvReaderOptions { MaxInputBytes = 8 }
         };
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create(stream);
@@ -228,7 +222,7 @@ public class ExcelCsvExtensionsTests {
 
         Assert.ThrowsAny<OperationCanceledException>(() => csv.SaveAsExcel(
             destination,
-            new CsvExcelExportOptions { SaveOptions = new ExcelSaveOptions { DisableFastPackageWriter = true } },
+            new ExcelCsvOptions { ExcelSave = new ExcelSaveOptions { DisableFastPackageWriter = true } },
             cancellationToken: cancellation.Token));
         Assert.Equal(0, destination.Length);
     }
@@ -246,7 +240,7 @@ public class ExcelCsvExtensionsTests {
         using var destination = new MemoryStream();
 
         Assert.ThrowsAny<OperationCanceledException>(() =>
-            sheet.SaveAsCsv(destination, new ExcelCsvExportOptions { ReadOptions = readOptions }));
+            sheet.SaveAsCsv(destination, new ExcelCsvOptions { ExcelReader = readOptions }));
         Assert.Equal(0, destination.Length);
     }
 
@@ -257,11 +251,11 @@ public class ExcelCsvExtensionsTests {
         using var document = ExcelDocument.Create(stream);
         ExcelSheet sheet = document.AddSheet("Data");
 
-        ExcelCsvImportResult imported = sheet.ImportCsvText(csv, new ExcelCsvImportOptions {
-            ReaderOptions = new CsvReaderOptions { InferSchema = false }
+        ExcelCsvReport imported = sheet.ImportCsvText(csv, new ExcelCsvOptions {
+            CsvReader = new CsvReaderOptions { InferSchema = false }
         });
         using DataTable table = sheet.ToDataTable("A1:C3");
-        string exported = sheet.ToCsv(new ExcelCsvExportOptions { Range = "A1:C3" }).ToString();
+        string exported = sheet.ToCsv(new ExcelCsvOptions { Range = "A1:C3" }).ToString();
 
         Assert.Equal("A1:C3", imported.Range);
         Assert.Equal("Hello, \"world\"", table.Rows[0]["Note"]);
@@ -281,8 +275,8 @@ public class ExcelCsvExtensionsTests {
         sheet.Cell(2, 2).Value(20);
         var saveOptions = new CsvSaveOptions { IncludeHeader = true, NewLine = "\n" };
 
-        string exported = sheet.ToCsv(new ExcelCsvExportOptions { Range = "A1:B2", HeadersInFirstRow = false }).ToString(new CsvSaveOptions { IncludeHeader = false, NewLine = saveOptions.NewLine });
-        CsvDocument csv = sheet.ToCsv(new ExcelCsvExportOptions { Range = "A1:B2", HeadersInFirstRow = false });
+        string exported = sheet.ToCsv(new ExcelCsvOptions { Range = "A1:B2", HeaderRow = false }).ToString(new CsvSaveOptions { IncludeHeader = false, NewLine = saveOptions.NewLine });
+        CsvDocument csv = sheet.ToCsv(new ExcelCsvOptions { Range = "A1:B2", HeaderRow = false });
         CsvRow[] rows = csv.AsEnumerable().ToArray();
 
         Assert.Equal("Alpha,10\nBeta,20\n", exported);
@@ -299,8 +293,8 @@ public class ExcelCsvExtensionsTests {
         using var document = ExcelDocument.Create(stream);
         ExcelSheet sheet = document.AddSheet("Data");
 
-        ExcelCsvImportResult imported = sheet.ImportCsvText(csv, new ExcelCsvImportOptions {
-            ReaderOptions = new CsvReaderOptions { InferSchema = false }
+        ExcelCsvReport imported = sheet.ImportCsvText(csv, new ExcelCsvOptions {
+            CsvReader = new CsvReaderOptions { InferSchema = false }
         });
         using DataTable table = sheet.ToDataTable("A1:B3");
 
@@ -314,10 +308,10 @@ public class ExcelCsvExtensionsTests {
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create(stream);
 
-        ExcelCsvImportResult result = document.ImportCsvText(
+        ExcelCsvReport result = document.ImportCsvText(
             "Name;Amount\r\nAlpha;10.5\r\nBeta;11.75",
-            new ExcelCsvImportOptions {
-                ReaderOptions = new CsvReaderOptions {
+            new ExcelCsvOptions {
+                CsvReader = new CsvReaderOptions {
                     DetectDelimiter = true,
                     Culture = CultureInfo.InvariantCulture
                 },
@@ -328,7 +322,7 @@ public class ExcelCsvExtensionsTests {
         Assert.Equal("Import", result.SheetName);
         Assert.Equal("ImportData", result.TableName);
         Assert.Equal("A1:B3", result.Range);
-        Assert.Equal(';', result.Delimiter);
+        Assert.Equal(";", result.DelimiterText);
         document.Save();
         stream.Position = 0;
         using ExcelDocument reloaded = ExcelDocument.Load(
@@ -342,14 +336,14 @@ public class ExcelCsvExtensionsTests {
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create(stream);
 
-        ExcelCsvImportResult sanitized = document.ImportCsvText(
+        ExcelCsvReport sanitized = document.ImportCsvText(
             "Name,Amount\r\nAlpha,10.5",
-            new ExcelCsvImportOptions {
+            new ExcelCsvOptions {
                 SheetName = "Sales Data"
             });
-        ExcelCsvImportResult unique = document.ImportCsvText(
+        ExcelCsvReport unique = document.ImportCsvText(
             "Name,Amount\r\nBeta,11.5",
-            new ExcelCsvImportOptions {
+            new ExcelCsvOptions {
                 SheetName = "Second",
                 TableName = "Sales Data"
             });
@@ -366,7 +360,7 @@ public class ExcelCsvExtensionsTests {
         using (var document = ExcelDocument.Create(stream)) {
             document.ImportCsvText(
                 "Name,Amount\r\nAlpha,10.5",
-                new ExcelCsvImportOptions { SheetName = "Orders" });
+                new ExcelCsvOptions { SheetName = "Orders" });
             document.Save();
         }
 
@@ -384,18 +378,18 @@ public class ExcelCsvExtensionsTests {
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create(stream);
 
-        ExcelCsvImportResult result = document.ImportCsvText(
+        ExcelCsvReport result = document.ImportCsvText(
             "\"generated\r\nstill,has,commas\"\r\nName;Amount\r\nAlpha;10.5",
-            new ExcelCsvImportOptions {
+            new ExcelCsvOptions {
                 SheetName = "Import",
-                ReaderOptions = new CsvReaderOptions {
+                CsvReader = new CsvReaderOptions {
                     DetectDelimiter = true,
                     SkipInitialRecords = 1
                 }
             });
 
         Assert.Equal("A1:B2", result.Range);
-        Assert.Equal(';', result.Delimiter);
+        Assert.Equal(";", result.DelimiterText);
         Assert.True(document["Import"].TryGetCellText(2, 2, out string? amount));
         Assert.Equal("10.5", amount);
     }
@@ -408,7 +402,7 @@ public class ExcelCsvExtensionsTests {
             using var stream = new MemoryStream();
             using var document = ExcelDocument.Create(stream);
 
-            ExcelCsvImportResult result = document.ImportCsvFile(path, new ExcelCsvImportOptions {
+            ExcelCsvReport result = document.ImportCsvFile(path, new ExcelCsvOptions {
                 SheetName = "Import"
             });
 
@@ -425,7 +419,7 @@ public class ExcelCsvExtensionsTests {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Reader.Csv." + Guid.NewGuid().ToString("N") + ".csv.gz");
         try {
             CsvDocument.Create()
-                .WithHeader("Name", "Amount")
+                .Header("Name", "Amount")
                 .AddRow("Alpha", 10.5m)
                 .AddRow("Beta", 11.75m)
                 .Save(path, new CsvSaveOptions {
@@ -436,16 +430,16 @@ public class ExcelCsvExtensionsTests {
             using var stream = new MemoryStream();
             using var document = ExcelDocument.Create(stream);
 
-            ExcelCsvImportResult result = document.ImportCsvFile(path, new ExcelCsvImportOptions {
+            ExcelCsvReport result = document.ImportCsvFile(path, new ExcelCsvOptions {
                 SheetName = "Import",
-                ReaderOptions = new CsvReaderOptions {
+                CsvReader = new CsvReaderOptions {
                     DetectDelimiter = true,
                     Culture = CultureInfo.InvariantCulture
                 }
             });
 
             Assert.Equal("A1:B3", result.Range);
-            Assert.Equal(';', result.Delimiter);
+            Assert.Equal(";", result.DelimiterText);
             Assert.True(document["Import"].TryGetCellText(2, 2, out string? amount));
             Assert.Equal("10.5", amount);
         } finally {
