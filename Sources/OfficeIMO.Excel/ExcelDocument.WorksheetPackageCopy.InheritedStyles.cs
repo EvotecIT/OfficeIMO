@@ -18,13 +18,31 @@ namespace OfficeIMO.Excel {
             Dictionary<int, uint>? rowStyles = needsDefaultStyle ? BuildRowStyleIndexMap(grid) : null;
             var columnStyles = needsDefaultStyle ? ReadColumnStyleIndexRanges(worksheet).ToArray() : Array.Empty<(int Min, int Max, uint StyleIndex)>();
 
-            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
-                uint? oldStyleIndex = cell.StyleIndex;
-                if (oldStyleIndex.HasValue && cellFormatMap.TryGetValue(oldStyleIndex.Value, out uint newStyleIndex)) {
-                    cell.StyleIndex = newStyleIndex;
-                } else if (!cell.Markup.HasAttribute("s") && rowStyles != null
-                    && !GetEffectiveStyleIndex(cell, rowStyles, columnStyles).HasValue) {
-                    cell.StyleIndex = defaultStyle;
+            foreach (ExcelGridRow row in grid.Rows) {
+                // Compact cells are remapped where they are stored, so the copy doesn't turn them into markup.
+                int rowIndex = 0;
+                for (int compact = 0; compact < row.CompactCount; compact++) {
+                    ref ExcelStoredCell stored = ref row.CompactCellAt(compact);
+                    if (stored.HasStyle) {
+                        if (cellFormatMap.TryGetValue(stored.Style, out uint newStyleIndex)) stored.Style = newStyleIndex;
+                        continue;
+                    }
+
+                    if (rowStyles == null) continue;
+                    if (rowIndex == 0) rowIndex = CompactCellRowIndex(row);
+                    if (!GetInheritedStyleIndex(rowIndex, stored.Column, rowStyles, columnStyles).HasValue) {
+                        stored = new ExcelStoredCell(stored.Column, defaultStyle, hasStyle: true, stored.Type, stored.Value);
+                    }
+                }
+
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    uint? oldStyleIndex = cell.StyleIndex;
+                    if (oldStyleIndex.HasValue && cellFormatMap.TryGetValue(oldStyleIndex.Value, out uint newStyleIndex)) {
+                        cell.StyleIndex = newStyleIndex;
+                    } else if (!cell.Markup.HasAttribute("s") && rowStyles != null
+                        && !GetEffectiveStyleIndex(cell, rowStyles, columnStyles).HasValue) {
+                        cell.StyleIndex = defaultStyle;
+                    }
                 }
             }
 
@@ -88,6 +106,14 @@ namespace OfficeIMO.Excel {
                 return null;
             }
 
+            return GetInheritedStyleIndex(row, column, rowStyleIndexes, columnStyleIndexes);
+        }
+
+        private static uint? GetInheritedStyleIndex(
+            int row,
+            int column,
+            IReadOnlyDictionary<int, uint> rowStyleIndexes,
+            IReadOnlyList<(int Min, int Max, uint StyleIndex)> columnStyleIndexes) {
             if (rowStyleIndexes.TryGetValue(row, out uint rowStyleIndex)) {
                 return rowStyleIndex;
             }
