@@ -15,7 +15,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PageFields PageUsage = PageFields.None,
-        bool IsInteger = false, ReportExpressionDefinition? Definition = null, bool IsDatabaseField = false);
+        bool IsInteger = false, ReportExpressionDefinition? Definition = null, bool IsDatabaseField = false,
+        bool IsUnboundDatabaseField = false);
 
     internal bool RequiresDetailRows => result.RequiresDetailRows;
     internal int Depth => result.Depth;
@@ -188,7 +189,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 _ => ReadAdditive(ReadNumberLiteral(), depth + 1)
             };
             if (Take(TokenKind.Symbol, ")")) {
-                Require(input.Type == CrystalSavedFieldType.Number && input.PageUsage == PageFields.None,
+                // A missing unlisted field can be checked in a dormant formula. Its consumer still requires the real binding.
+                Require((input.Type == CrystalSavedFieldType.Number || input.IsUnboundDatabaseField) && input.PageUsage == PageFields.None,
                     "Single-argument ToText requires a Number operand outside the page counter profile.");
                 string name = _name;
                 return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,

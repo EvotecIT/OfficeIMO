@@ -1,4 +1,6 @@
 using System.Data;
+using System.Globalization;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 
@@ -61,6 +63,93 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.Equal("Detached", failure.Location);
         Assert.Contains("Items.Legacy", failure.Message);
+    }
+
+    [Theory]
+    [InlineData(null, false, "Present")]
+    [InlineData(null, true, null)]
+    [InlineData("Number", true, "Interest 12.50%")]
+    [InlineData("String", false, null)]
+    public void DormantNativeToTextRequiresItsMissingInputOnlyWhenPlaced(string? bindingType, bool placeFormula, string? expected) {
+        byte[] caption = Calculated("Interest", "Switch({@Language} = 'DK', 'Interest ' + ToText({Items.Rate}) + '%', True, ToText({Items.Rate}))",
+            CrystalSavedFieldType.String, hasFormula: true, hasField: true, []);
+        CrystalSavedFieldType? type = bindingType is null ? null : (CrystalSavedFieldType)Enum.Parse(typeof(CrystalSavedFieldType), bindingType);
+        byte[] content = [.. DeclarativeDefinition(extraFormulas: caption, extraFields: type is { } fieldType ? Field("Rate", fieldType) : []),
+            .. (type.HasValue ? Sort("Items.Rate", 2) : []),
+            .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false,
+                displayedDetail: placeFormula ? ("@Interest", 7, false, null) : null)];
+        using var source = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(content)), new OfficeCompoundStream("PromptManager", new byte[16])
+        ]));
+        if (type == CrystalSavedFieldType.String) {
+            var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
+            Assert.StartsWith("Interest", failure.Location);
+            Assert.Contains("requires a Number operand", failure.Message);
+            return;
+        }
+
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        if (type.HasValue) {
+            rows.Columns.Add("Items.Rate", typeof(double));
+            rows.Rows.Add((short)7, "Present", 12.5d);
+        } else {
+            rows.Rows.Add((short)7, "Present");
+        }
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.Parameters.Set("LanguageCode", 11);
+        var data = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        Assert.Equal("Present", Assert.Single(data.Tables).Rows[0]["Items.Label"]);
+        if (expected is null) {
+            var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+            Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+            Assert.Contains("Items.Rate", failure.Message);
+            return;
+        }
+        var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal(expected, Assert.Single(Assert.Single(output.Pages).Items.OfType<PlacedReportText>()).Value);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void DormantNativeNumericChoicePreservesTheMissingFieldDiagnostic(bool placeFormula, bool declaresDependency) {
+        byte[] total = Calculated("Gross", "If {Items.ForeignGross} <> 0 Then {Items.ForeignGross} Else {Items.Code}",
+            CrystalSavedFieldType.Number, hasFormula: false, hasField: true,
+            declaresDependency ? [Reference("Items.Code", 0, 0)] : []);
+        byte[] content = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: total),
+            .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false,
+                displayedDetail: placeFormula ? ("@Gross", 7, true, null) : null)];
+        using var source = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(content)), new OfficeCompoundStream("PromptManager", new byte[16])
+        ]));
+        if (declaresDependency) {
+            var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
+            Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
+            Assert.Contains("Undeclared declarative formula dependency", failure.Message);
+            return;
+        }
+
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Rows.Add(42.25d, "Present");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11);
+        var data = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        Assert.Equal(42.25d, Assert.Single(data.Tables).Rows[0]["Items.Code"]);
+        if (placeFormula) {
+            var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+            Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+            Assert.Contains("Items.ForeignGross", failure.Message);
+            return;
+        }
+        var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal("Present", Assert.Single(Assert.Single(output.Pages).Items.OfType<PlacedReportText>()).Value);
     }
 
     private static byte[] UnavailableFormulaDefinition(bool legacyCondition = false, int aliasOrdinal = 11, bool directMissingFields = false) {

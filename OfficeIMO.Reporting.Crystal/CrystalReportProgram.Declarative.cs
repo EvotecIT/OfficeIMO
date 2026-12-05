@@ -254,13 +254,14 @@ internal sealed partial class CrystalReportProgram {
                 Require(declaredCounter == expectsCounter, "Declarative formula page counter reference syntax");
                 if (operands.TryGetValue(symbol, out var operand)) return operand;
                 if (FindReference(symbol, references) is not { } reference) {
-                    // A detached text formula can retain names after the source columns are removed.
+                    // Detached formulas can retain names after the source columns are removed.
                     // Type the placeholder only to check the expression; a consumer still needs the real column.
-                    Require(pending.Type == CrystalSavedFieldType.String && !pending.UsesPrintPhase && !pending.UsesCurrentDate
+                    Require(pending.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number
+                        && !pending.UsesPrintPhase && !pending.UsesCurrentDate
                         && IsSimpleQualifiedField(symbol), "Unresolved declarative formula name");
                     var missing = new CrystalMissingFormulaField(symbol);
                     missingField ??= missing;
-                    operand = UnavailableOperand(pending.Name, pending.Type, missing, missing.Depth);
+                    operand = UnavailableOperand(pending.Name, pending.Type, missing, missing.Depth) with { IsUnboundDatabaseField = true };
                 } else if (reference.Pool == 9) {
                     var total = BindRunningSum(reference.Index);
                     Require(reference.Name == total.Expression.Source && total.Type == CrystalSavedFieldType.Number,
