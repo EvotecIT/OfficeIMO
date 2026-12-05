@@ -981,6 +981,7 @@ public sealed partial class PdfReadPage {
         private readonly CancellationToken _cancellationToken;
         private IReadOnlyList<PdfPageVisualPrimitive>? _primitives;
         private System.Runtime.ExceptionServices.ExceptionDispatchInfo? _failure;
+        private Type3GlyphBudget? _type3GlyphBudget;
 
         internal IdentityVisualPrimitiveMemo(PdfReadPage page, CancellationToken cancellationToken) {
             _page = page;
@@ -994,12 +995,23 @@ public sealed partial class PdfReadPage {
             if (_primitives is not null) return _primitives;
             _failure?.Throw();
             try {
-                return _primitives = _page.GetIdentityVisualPrimitives(_cancellationToken);
+                _type3GlyphBudget = new Type3GlyphBudget(_page._limits.MaxType3GlyphInvocationsPerPage);
+                (double width, double height) = _page.GetVisualPageSize();
+                return _primitives = _page.GetVisualPrimitives(width, height, _page.GetVisualPageTransform(),
+                    type3GlyphBudget: _type3GlyphBudget, cancellationToken: _cancellationToken);
             } catch (Exception exception) when (exception is not OperationCanceledException && exception is not PdfReadLimitException) {
                 _failure = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception);
                 throw;
             }
         }
+
+        /// <summary>
+        /// The parsed primitives when the visible-primitive counts can read them instead of parsing again. The counts
+        /// pass also paints Type 3 glyphs that draw images, which this parse declines, so only pages whose parse
+        /// invoked no Type 3 glyph qualify.
+        /// </summary>
+        internal IReadOnlyList<PdfPageVisualPrimitive>? PrimitivesForVisibleCounts =>
+            _primitives is not null && _type3GlyphBudget?.IsUntouched == true ? _primitives : null;
     }
 
     internal IReadOnlyList<PdfPageVisualPrimitive> GetIdentityVisualPrimitives(CancellationToken cancellationToken = default) =>
