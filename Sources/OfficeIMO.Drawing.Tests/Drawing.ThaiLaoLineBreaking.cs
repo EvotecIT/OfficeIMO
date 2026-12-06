@@ -7,9 +7,11 @@ public sealed class DrawingThaiLaoLineBreakingTests {
     [Theory]
     [InlineData("ช้างกินกล้วย", 4, 7)]
     [InlineData("แมวกินปลา", 3, 6)]
+    [InlineData("แมวใปลา", 3)]
     [InlineData("เด็กๆกินปลา", 5, 8)]
     [InlineData("ເຈົ້າກຳລັງອ່ານປຶ້ມ", 5, 10, 14)]
     [InlineData("ແມວກິນປາ", 3, 6)]
+    [InlineData("ແມວໃປາ", 3)]
     [InlineData("ແມວໆກິນປາ", 4, 7)]
     [InlineData("ຂ້ອຍກິນເຂົ້າແລ້ວ", 4, 12)]
     public void AddsDictionaryBreaksAtThaiAndLaoWordBoundaries(string text, params int[] expected) {

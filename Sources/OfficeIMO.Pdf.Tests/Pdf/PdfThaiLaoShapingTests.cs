@@ -36,4 +36,25 @@ public sealed class PdfThaiLaoShapingTests {
         }
         Assert.False(report.HasLoss);
     }
+
+    [Fact]
+    public void EmergencyPdfWrappingKeepsAnOversizedThaiGraphemeTogether() {
+        const string firstGrapheme = "น้ำ";
+        const string source = firstGrapheme + "แมวกินปลา";
+        var options = new PdfCreateOptions();
+        options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(76), global::OfficeIMO.OfficeLength.Points(600));
+        options.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(30);
+        options.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(30);
+        string assets = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "ThaiLao");
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Thai",
+            File.ReadAllBytes(Path.Combine(assets, "NotoSansThai-Regular.ttf"))));
+        var document = PdfDocument.Create(options);
+        document.AddParagraph().AddText(source).FontFamily("Thai").FontSize(global::OfficeIMO.OfficeLength.Points(20));
+        string[] lines = PdfDocument.Load(document.ToBytes()).ExtractText().Split(new[] { '\r', '\n' },
+            StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()).ToArray();
+
+        Assert.True(lines.Length > 1);
+        Assert.Equal(firstGrapheme, lines[0]);
+        Assert.Equal(source, string.Concat(lines));
+    }
 }

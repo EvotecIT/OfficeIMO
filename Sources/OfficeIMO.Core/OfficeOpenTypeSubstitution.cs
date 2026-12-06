@@ -137,7 +137,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         } else {
             return false;
         }
-        if (replacement > 0 && replacement < _reader.GlyphCount) glyphs[index] = glyphs[index].WithGlyph(replacement);
+        ValidateSelectedReplacement(replacement);
+        glyphs[index] = glyphs[index].WithGlyph(replacement);
         return true;
     }
 
@@ -155,8 +156,14 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         Ensure(set + 2, checked(alternateCount * 2));
         int selected = Math.Min(Math.Max(1, featureValue), alternateCount) - 1;
         int replacement = _reader.ReadUInt16(set + 2 + selected * 2);
-        if (replacement > 0 && replacement < _reader.GlyphCount) glyphs[index] = glyphs[index].WithGlyph(replacement);
+        ValidateSelectedReplacement(replacement);
+        glyphs[index] = glyphs[index].WithGlyph(replacement);
         return true;
+    }
+
+    private void ValidateSelectedReplacement(int glyphId) {
+        if (glyphId <= 0 || glyphId >= _reader.GlyphCount)
+            throw new InvalidDataException("A selected GSUB replacement lies outside the usable glyph range.");
     }
 
     private bool ApplyLigature(List<GlyphToken> glyphs, int index, int subtable, ContextSlots? slots, LookupView? view, ref int operations) {
@@ -178,7 +185,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             int ligature = Relative(set, _reader.ReadUInt16(set + 2 + ligatureIndex * 2), 4);
             int replacement = _reader.ReadUInt16(ligature);
             int componentCount = _reader.ReadUInt16(ligature + 2);
-            if (replacement <= 0 || replacement >= _reader.GlyphCount || componentCount < 2 || componentCount > glyphs.Count - index) continue;
+            if (componentCount < 2 || componentCount > glyphs.Count - index) continue;
             Ensure(ligature + 4, checked((componentCount - 1) * 2));
             bool matches = true;
             for (int component = 1; component < componentCount; component++) {
@@ -189,6 +196,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                 }
             }
             if (matches) {
+                ValidateSelectedReplacement(replacement);
                 bestLigature = replacement;
                 bestComponentCount = componentCount;
                 // LigatureSet order is the font's preference order.

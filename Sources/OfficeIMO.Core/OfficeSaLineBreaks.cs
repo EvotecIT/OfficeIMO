@@ -67,7 +67,8 @@ internal static class OfficeSaLineBreaks {
                 if (node < 0) break;
                 int after = position + 1;
                 // Only grapheme boundaries have a state after the backward pass has visited them.
-                if ((after != length && next[after] == 0) || !dictionary.IsWord(node)) continue;
+                if ((after != length && (next[after] == 0 || IsLeadingVowel(scalars[start + position]))) ||
+                    !dictionary.IsWord(node)) continue;
                 int candidateWords = words[after] + 1;
                 if (unknown[after] > unknown[first] ||
                     unknown[after] == unknown[first] && candidateWords > words[first]) continue;
@@ -83,12 +84,15 @@ internal static class OfficeSaLineBreaks {
             int target = next[offset];
             bool known = target > 0;
             // The repeat sign belongs to the preceding word inside an unspaced run.
-            if (offset > 0 && (known || previousKnown) && scalars[start + offset] is not (0x0E46 or 0x0EC6))
+            if (offset > 0 && (known || previousKnown) &&
+                !IsLeadingVowel(scalars[start + offset - 1]) && scalars[start + offset] is not (0x0E46 or 0x0EC6))
                 actions[start + offset] = OfficeUnicodeLineBreaker.BreakAction.Allowed;
             previousKnown = known;
             offset = Math.Abs(target);
         }
     }
+
+    private static bool IsLeadingVowel(int scalar) => scalar is >= 0x0E40 and <= 0x0E44 or >= 0x0EC0 and <= 0x0EC4;
 
     private sealed class DictionaryTrie {
         private const int MaximumNodes = 250_000;

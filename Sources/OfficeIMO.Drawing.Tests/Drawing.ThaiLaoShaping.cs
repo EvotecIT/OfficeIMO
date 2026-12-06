@@ -24,6 +24,19 @@ public sealed class DrawingThaiLaoShapingTests {
         }
     }
 
+    [Fact]
+    public void ManagedShapingRejectsAnInvalidGlyphFromASelectedContextualReplacement() {
+        const string font = "NotoSansThai-Regular.ttf";
+        const string source = "น้ำ";
+        (byte[] data, int units) = GetFont(font);
+        byte[] malformed = (byte[])data.Clone();
+        const int ccmpContextReplacement = 3516;
+        Assert.Equal(49, BinaryPrimitives.ReadUInt16BigEndian(malformed.AsSpan(ccmpContextReplacement, 2)));
+        BinaryPrimitives.WriteUInt16BigEndian(malformed.AsSpan(ccmpContextReplacement, 2), 140);
+        Assert.NotNull(Shape(source, font, "th", data, units));
+        Assert.Null(Shape(source, font, "th", malformed, units));
+    }
+
     [Theory]
     [MemberData(nameof(Corpus))]
     public void ShapesPinnedFontWithReferenceGlyphsClustersAndPositions(string font, string language, string source, string reference) {

@@ -1050,6 +1050,8 @@ internal static partial class PdfWriter {
                         continue;
                     }
 
+                    IReadOnlyList<int>? emergencyBoundaries = GetEmergencyWrapBoundaries(token);
+                    int emergencyIndex = 0;
                     int pos = 0;
                     bool mayMeasureBoundary = currentRunFeatureSettings.TryGetValue("kern", out int chunkKerning) && chunkKerning > 0
                         && (options?.TextShapingProviderSnapshot == null || ReferenceEquals(options.TextShapingProviderSnapshot, OfficeManagedTextShapingProvider.Instance));
@@ -1064,7 +1066,8 @@ internal static partial class PdfWriter {
                         double availableChunkWidth = currentMaxWidth - lineWidth;
                         while (pos + take < token.Length) {
                             if (((pos + take) & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
-                            int scalarLength = GetScalarUtf16Length(token, pos + take);
+                            int scalarLength = emergencyBoundaries == null
+                                ? 1 : emergencyBoundaries[emergencyIndex + 1] - (pos + take);
                             if (measureKernedChunks || lastLine.Count > 0 && mayMeasureBoundary) {
                                 int prefixLength = take + scalarLength;
                                 long cost = prefixLength * ((measureKernedChunks ? 1L : 0L) +
@@ -1088,6 +1091,7 @@ internal static partial class PdfWriter {
 
                             chunkW = candidateWidth;
                             take += scalarLength;
+                            emergencyIndex++;
                             if (chunkW >= availableChunkWidth) {
                                 break;
                             }
@@ -1098,7 +1102,8 @@ internal static partial class PdfWriter {
                                 StartNewLine(); lastLine = lines[lines.Count - 1];
                                 continue;
                             }
-                            take = GetScalarUtf16Length(token, pos);
+                            take = emergencyBoundaries == null ? 1 : emergencyBoundaries[emergencyIndex + 1] - pos;
+                            emergencyIndex++;
                             chunkW = MeasureRichText(token.Substring(pos, take), fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
                         }
 
@@ -1608,44 +1613,55 @@ internal static partial class PdfWriter {
             double runFontSize,
             PdfTextBaseline baseline,
             double? firstChunkWidth = null) {
-            var chunks = PlanLongTokenChunks(token, OfficeTextLineBreaks.GetBreakPositions(token).ToArray(),
-                part => MeasureRichText(part, font, currentRunNamedFont, runFontSize, baseline, options,
-                    currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing), firstChunkWidth: firstChunkWidth);
+            int[] opportunities = OfficeTextLineBreaks.GetBreakPositions(token,
+                allowCjkBreaks: true, cancellationToken).ToArray();
+            double MeasurePart(string part) => MeasureRichText(part, font, currentRunNamedFont, runFontSize, baseline,
+                options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
+            var chunks = PlanLongTokenChunks(token, opportunities, MeasurePart, firstChunkWidth: firstChunkWidth);
 
             if (chunks == null) {
                 return false;
             }
 
             int consumed = 0;
-            for (int chunkIndex = 0; chunkIndex < chunks.Count; chunkIndex++) {
-                PdfTextTokenChunk chunk = chunks[chunkIndex];
+            int nextBreakpoint = 0;
+            long continuationWork = Math.Max(4096L, 64L * token.Length);
+            PdfTextTokenChunk chunk = chunks[0];
+            for (int chunkIndex = 0; consumed < token.Length; chunkIndex++) {
                 PrepareLineFrame(RunLineHeight(runFontSize), chunk.Width);
                 double boundaryAdvance = MeasureLongTokenBoundary(chunk.Text);
                 lines[lines.Count - 1].Add(new RichSeg(chunk.Text, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, font, runFontSize, baseline, chunk.Width, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, baselineShift: currentTextRun?.BaselineShift ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
                 RegisterLineHeight(runFontSize);
                 lineWidth += chunk.Width + boundaryAdvance;
                 consumed += chunk.Text.Length;
-                if (chunkIndex + 1 < chunks.Count) {
-                    StartNewLine();
-                    if (rowComposition != null) {
-                        // Later intervals can have a different capacity on the same row.
-                        // Reuse the existing source-break planner at that actual interval.
-                        string remaining = token.Substring(consumed);
-                        int[] opportunities = OfficeTextLineBreaks.GetBreakPositions(remaining).ToArray();
-                        string firstUnit = opportunities.Length > 0 ? remaining.Substring(0, opportunities[0]) : remaining;
-                        double firstUnitWidth = MeasureRichText(firstUnit, font,
-                            currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings,
-                            currentRunHorizontalTextScaling, currentRunCharacterSpacing);
-                        PrepareLineFrame(RunLineHeight(runFontSize), firstUnitWidth);
-                        chunks = opportunities.Length == 0
-                            ? new List<PdfTextTokenChunk> { new(remaining, firstUnitWidth) }
-                            : PlanLongTokenChunks(remaining, opportunities,
-                                part => MeasureRichText(part, font, currentRunNamedFont, runFontSize, baseline, options,
-                                    currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing))
-                                ?? throw new InvalidOperationException("A previously admitted Unicode token could not continue in its resolved text interval.");
-                        chunkIndex = -1;
-                    }
+                if (consumed == token.Length) break;
+                StartNewLine();
+                if (rowComposition == null) {
+                    chunk = chunks[chunkIndex + 1];
+                    continue;
                 }
+
+                // Later intervals can have a different capacity. Only plan the next
+                // chunk using the original opportunities and one continuation budget.
+                cancellationToken.ThrowIfCancellationRequested();
+                while (nextBreakpoint < opportunities.Length && opportunities[nextBreakpoint] <= consumed) nextBreakpoint++;
+                int firstEnd = nextBreakpoint < opportunities.Length ? opportunities[nextBreakpoint] : token.Length;
+                int length = firstEnd - consumed;
+                continuationWork -= length;
+                if (continuationWork < 0)
+                    throw new System.IO.InvalidDataException("PDF text layout exceeds the Unicode token work limit.");
+                string firstUnit = token.Substring(consumed, length);
+                double firstUnitWidth = MeasurePart(firstUnit);
+                PrepareLineFrame(RunLineHeight(runFontSize), firstUnitWidth);
+                if (nextBreakpoint == opportunities.Length) {
+                    chunk = new PdfTextTokenChunk(firstUnit, firstUnitWidth);
+                    continue;
+                }
+                int measuredEnd = consumed;
+                if (!TrySelectTokenChunk(token, opportunities, MeasurePart, Math.Max(0D, CurrentMaxWidth() - lineWidth),
+                    part => MeasurePart(part) + MeasureLongTokenBoundary(part), appendHyphen: false, allowFinalOverflow: false,
+                    ref measuredEnd, ref nextBreakpoint, ref continuationWork, cancellationToken, out chunk))
+                    throw new System.IO.InvalidDataException("A Unicode token could not continue within its resolved text interval or work budget.");
             }
 
             return true;
