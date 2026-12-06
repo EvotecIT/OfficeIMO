@@ -85,7 +85,7 @@ namespace OfficeIMO.Excel {
                 }
                 if (_sharedStrings != null || value.Length > Utf8TextLimit) return false;
                 ReadOnlySpan<char> text = value.AsSpan();
-                if (text.IndexOfAnyExceptInRange(' ', '~') >= 0 || text.IndexOf('_') >= 0) return false;
+                if (text.IndexOfAnyExcept(PrintableAscii) >= 0 || text.IndexOf('_') >= 0) return false;
                 if (text.IsEmpty) {
                     WriteUtf8Cell(null, " t=\"inlineStr\"><is><t/></is></c>"u8);
                     return true;
