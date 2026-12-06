@@ -120,7 +120,7 @@ public static partial class ArchiveExtractor {
             ArchivePaths.RejectLinks(destination);
             CheckDestination(destination);
             if (Directory.Exists(destination)) Directory.Delete(destination, recursive: false);
-            Directory.Move(staging, destination);
+            OfficeFileCommit.MoveDirectory(staging, destination);
             staging = string.Empty;
             return new ArchiveExtractionResult(format, Array.AsReadOnly(files.OrderBy(file => file.RelativePath, StringComparer.Ordinal).ToArray()), total, limits.Operation.Usage);
         } catch (OfficeCabinetException exception) {

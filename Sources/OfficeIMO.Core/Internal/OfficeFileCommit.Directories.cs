@@ -19,10 +19,29 @@ namespace OfficeIMO.Core.Internal {
             return CommitTemporaryDirectoryCore(staging, destination, throwOnCollision: false);
         }
 
+        /// <summary>Moves a directory on the same volume. A virus scanner or indexer can briefly hold a file that was
+        /// just written into the source, which makes Windows refuse the move, so a refused move is retried while the
+        /// source is still there and the destination is still free. An occupied destination fails at once.</summary>
+        internal static void MoveDirectory(string source, string destination) =>
+            RetryDirectoryMove(() => Directory.Move(source, destination), source, destination, pauseUnitMilliseconds: 50);
+
+        internal static void RetryDirectoryMove(Action move, string source, string destination, int pauseUnitMilliseconds) {
+            for (int attempt = 0; ; attempt++) {
+                try {
+                    move();
+                    return;
+                } catch (Exception exception) when (attempt < 9 && exception is IOException or UnauthorizedAccessException
+                    && exception is not DirectoryNotFoundException && Directory.Exists(source)
+                    && !Directory.Exists(destination) && !File.Exists(destination)) {
+                    Thread.Sleep(Math.Min(pauseUnitMilliseconds * (attempt + 1), 10 * pauseUnitMilliseconds));
+                }
+            }
+        }
+
         private static bool CommitTemporaryDirectoryCore(string staging, string destination, bool throwOnCollision) {
             if (OfficeRuntimeCompatibility.IsWindows) {
                 try {
-                    Directory.Move(staging, destination);
+                    MoveDirectory(staging, destination);
                     return true;
                 } catch (IOException exception) when (!throwOnCollision &&
                     exception.HResult is WindowsFileExists or WindowsAlreadyExists) {
