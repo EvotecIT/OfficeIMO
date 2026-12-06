@@ -94,7 +94,9 @@ All 30 targets ran for 4 minutes each, then the formats with the most code behin
 | `docx`, `xlsx`, `pptx`, `rtf`, `html`, `markdown`, `epub`, `odf`, `onenote`, `visio` | 15 minutes |
 
 The defects found, grouped by cause. Each group has a regression test, most with the minimized input as a fixture
-(`Sources/OfficeIMO.TestAssets/Documents/Fuzzing`, `Sources/OfficeIMO.Email.Tests/Fixtures/Pst`):
+(`Sources/OfficeIMO.TestAssets/Documents/Fuzzing`, `Sources/OfficeIMO.Email.Tests/Fixtures/Pst`,
+`Sources/OfficeIMO.OneNote.Tests/Fixtures/Fuzzing`). These fixtures are fuzzer mutations of the repository's own
+test files, kept as test input only:
 
 - **Text that XML cannot carry.** Control characters in legacy DOC, XLS and PPT document and custom properties,
   font names, slide text and XLS headers and footers reached the Open XML projection and failed the load. They now
@@ -114,8 +116,10 @@ The defects found, grouped by cause. Each group has a regression test, most with
 - **XLSX package metadata.** Non-numeric sheet ids, a sheet relationship to a missing part, a missing workbook part,
   short `_rels` part names and part names with XML-invalid characters raised framework exceptions. They are now
   skipped where the sheet can still be read, or rejected as invalid data.
-- **Visio packages.** Package structure errors from `System.IO.Packaging` escaped as raw framework exceptions, and a
-  malformed hex colour threw. Structure errors are now `InvalidDataException`; a bad colour reads as black.
+- **Visio packages.** Package structure errors from `System.IO.Packaging` escaped as raw framework exceptions, a
+  malformed hex colour threw, a master stored without a universal name could not be registered, and shapes with
+  missing or duplicate IDs failed the page. Structure and shape ID errors are now `InvalidDataException`, a bad colour
+  reads as black, and a master without a universal name falls back to its local name or ID.
 - **PST stores.** A truncated header, offsets beyond the stream and a folder node listed twice raised framework
   exceptions while the store was opened. The first two are now rejected as invalid data, and the first copy of a
   duplicated folder wins.
@@ -123,11 +127,16 @@ The defects found, grouped by cause. Each group has a regression test, most with
 - **PDF.** In an encrypted file, a malformed hex string in the trailer raised `FormatException` while the file
   identifier was read, and a damaged TrueType glyph (contour ends out of order, data cut short) read past the font.
   The unreadable trailer now leaves the identifier to the cross-reference streams, and a damaged glyph has no outline.
-- **RTF.** An unavailable ANSI code page threw and row controls inside nested table properties ended the outer row.
-  The code page now falls back to Windows-1252, and nested table properties no longer touch the outer table.
+- **RTF.** An unavailable ANSI code page threw, row controls inside nested table properties ended the outer row,
+  and a list table that repeats a list id could not be written back (the reader writes HTML-encapsulated files while
+  loading). The code page now falls back to Windows-1252, nested table properties no longer touch the outer table, and
+  the last list with an id wins, as it already did for list lookups.
+- **PPTX slides.** An empty slide part raised `InvalidOperationException`; it is now rejected as invalid data.
+- **OneNote.** A root object reference larger than its limit raised a bare `IOException`; it is now a
+  `OneNoteFormatException` like the reader's other format errors.
 
-No defects were found in the archive and decoder targets, HTML, Markdown, EPUB, OpenDocument or OneNote within these
-budgets.
+No defects were found in the archive and decoder targets, HTML, Markdown, EPUB or OpenDocument within these budgets.
+One `xlsx` input that ran out of memory on the first pass is now rejected by the package loader's limits.
 
 One `pdf-render` input took about 3 seconds to render its first page (9 seconds with coverage instrumentation on a
 busy machine). That is slow rather than unbounded and is not treated as a defect here.

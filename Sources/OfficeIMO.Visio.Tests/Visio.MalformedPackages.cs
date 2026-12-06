@@ -14,6 +14,12 @@ namespace OfficeIMO.Tests {
                 archive.GetEntry("docProps/core.xml")!.Delete()) };
             yield return new object[] { "page relationship id that does not exist", (Action<ZipArchive>)(archive =>
                 ReplaceText(archive, "visio/pages/pages.xml", xml => ReplaceFirst(xml, "r:id=\"rId1\"", "r:id=\"rId999\""))) };
+            yield return new object[] { "two shapes with the same ID", (Action<ZipArchive>)(archive =>
+                ReplaceText(archive, "visio/pages/page1.xml", xml => {
+                    int start = xml.IndexOf("<Shape ", StringComparison.Ordinal);
+                    int end = xml.IndexOf("</Shape>", start, StringComparison.Ordinal) + "</Shape>".Length;
+                    return xml.Insert(end, xml.Substring(start, end - start));
+                })) };
         }
 
         [Theory]
@@ -36,10 +42,22 @@ namespace OfficeIMO.Tests {
             Assert.Equal(Color.Black, shape.FillColor);
         }
 
-        private static byte[] CreateDiagram() {
+        [Fact]
+        public void LoadKeepsAMasterStoredWithoutAUniversalName() {
+            byte[] package = Damage(CreateDiagram(useMasters: true), archive =>
+                ReplaceText(archive, "visio/masters/masters.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml, " NameU=(['\"])[^'\"]*\\1", string.Empty, System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1))));
+
+            VisioDocument loaded = VisioDocument.Load(new MemoryStream(package));
+
+            VisioShape shape = Assert.Single(loaded.Pages[0].Shapes);
+            Assert.False(string.IsNullOrWhiteSpace(shape.Master?.NameU));
+        }
+
+        private static byte[] CreateDiagram(bool useMasters = false) {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             try {
                 VisioDocument document = VisioDocument.Create(path);
+                document.UseMastersByDefault = useMasters;
                 VisioPage page = document.AddPage("Page", OfficeLength.Inches(8.5), OfficeLength.Inches(6));
                 VisioShape shape = page.AddRectangle(OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Box");
                 shape.FillColor = Color.FromRgb(37, 99, 235);
