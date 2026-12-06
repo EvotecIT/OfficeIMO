@@ -418,12 +418,17 @@ public sealed class ScopedReportTests {
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
     }
 
-    [Fact]
-    public void DatasetsSharingTheirFirstWorksheetNameCharactersGetUniqueSheetsInAReusedStream() {
-        const string prefix = "LongDatasetNameWithSharedPrefix";
+    [Theory]
+    [InlineData("LongDatasetNameWithSharedPrefixWest", "LongDatasetNameWithSharedPrefixEast",
+        "LongDatasetNameWithSharedPrefix", "LongDatasetNameWithSharedPr (2)")]
+    // Shortening the second name to 31 characters leaves a trailing no-break space that the worksheet writer trims away.
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u00A0X",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "AAAAAAAAAAAAAAAAAAAAAAAAAAA (2)")]
+    public void DatasetsSharingTheirFirstWorksheetNameCharactersGetUniqueSheetsInAReusedStream(string westName, string eastName,
+        string first, string second) {
         string fixture = GetFixture().Replace("</DataSets>",
-            $"<DataSet Name=\"{prefix}West\"><Fields><Field Name=\"Value\"><DataField>Value</DataField></Field></Fields></DataSet>"
-            + $"<DataSet Name=\"{prefix}East\"><Fields><Field Name=\"Value\"><DataField>Value</DataField></Field></Fields></DataSet></DataSets>");
+            $"<DataSet Name=\"{westName}\"><Fields><Field Name=\"Value\"><DataField>Value</DataField></Field></Fields></DataSet>"
+            + $"<DataSet Name=\"{eastName}\"><Fields><Field Name=\"Value\"><DataField>Value</DataField></Field></Fields></DataSet></DataSets>");
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
         var options = CreateBindings();
         var west = new DataTable();
@@ -431,8 +436,8 @@ public sealed class ScopedReportTests {
         west.Rows.Add(42);
         var east = west.Clone();
         east.Rows.Add(7);
-        options.SetData(prefix + "West", west);
-        options.SetData(prefix + "East", east);
+        options.SetData(westName, west);
+        options.SetData(eastName, east);
         var result = RdlReport.Load(source).Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
 
         using var output = new MemoryStream();
@@ -441,9 +446,9 @@ public sealed class ScopedReportTests {
 
         Assert.Equal(0, output.Position);
         using var workbook = ExcelDocument.Load(output);
-        Assert.Equal(new[] { "Sales", prefix, "LongDatasetNameWithSharedPr (2)" }, workbook.Sheets.Select(sheet => sheet.Name).ToArray());
-        Assert.Equal(42, workbook.GetSheet(prefix).Cell(2, 1).GetValue<int>());
-        Assert.Equal(7, workbook.GetSheet("LongDatasetNameWithSharedPr (2)").Cell(2, 1).GetValue<int>());
+        Assert.Equal(new[] { "Sales", first, second }, workbook.Sheets.Select(sheet => sheet.Name).ToArray());
+        Assert.Equal(42, workbook.GetSheet(first).Cell(2, 1).GetValue<int>());
+        Assert.Equal(7, workbook.GetSheet(second).Cell(2, 1).GetValue<int>());
     }
 
     private sealed class DestinationDirectory : IDisposable {

@@ -11,17 +11,19 @@ public sealed class ReportPlan {
     private readonly CultureInfo _defaultCulture;
     private readonly IReadOnlyList<ReportParameter> _parameters;
     private readonly ReportPositionedSubreports? _positionedSubreports;
+    private readonly IReadOnlyList<ReportAcceptedLoss> _acceptedLosses;
 
     internal ReportPlan(ReportOutputs outputs, IReadOnlyList<ReportDataset> datasets,
         IReadOnlyList<ReportSection> sections, CultureInfo defaultCulture, IReadOnlyList<ReportParameter> parameters,
-        ReportPositionedSubreports? positionedSubreports, IReadOnlyList<OfficeDiagnostic> diagnostics) {
+        ReportPositionedSubreports? positionedSubreports, IReadOnlyList<ReportAcceptedLoss> acceptedLosses) {
         Outputs = outputs;
         _datasets = datasets;
         _sections = sections;
         _defaultCulture = defaultCulture;
         _parameters = parameters;
         _positionedSubreports = positionedSubreports;
-        Diagnostics = diagnostics;
+        _acceptedLosses = acceptedLosses;
+        Diagnostics = Array.AsReadOnly(acceptedLosses.Select(loss => loss.Diagnostic).ToArray());
     }
 
     /// <summary>Gets the outputs covered by this plan.</summary>
@@ -79,7 +81,7 @@ public sealed class ReportPlan {
             }
             return new PreparedReport(Outputs, _sections, _datasets, snapshots, parameters,
                 CultureInfo.ReadOnly((CultureInfo)culture.Clone()), printDate, dataRefreshedAt, options,
-                _positionedSubreports, (rowCount, cellCount), Diagnostics, cancellationToken);
+                _positionedSubreports, (rowCount, cellCount), _acceptedLosses, cancellationToken);
         } catch {
             foreach (var snapshot in snapshots.Values) snapshot.Dispose();
             throw;

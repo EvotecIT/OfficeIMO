@@ -40,13 +40,21 @@ internal static partial class ReportDefinitionSerializer {
             ("metadata", WriteMetadata(definition.SourceMetadata)),
             ("datasets", Array(definition.Datasets, dataset => Object(("name", Text(dataset.Name)),
                 ("fields", Array(dataset.Fields, field => Object(("name", Text(field.Key)), ("column", Text(field.Value)))))))),
-            ("sections", Array(definition.Sections, section => Object(
+            ("sections", Array(definition.Sections, WriteSection)));
+        return ReportSerializationJson.Write(value, DefinitionSchema);
+
+        JsonData WriteSection(ReportSection section) {
+            var properties = new List<(string, JsonData)> {
                 ("width", Number(section.Width)), ("height", Number(section.Height)), ("leftMargin", Number(section.LeftMargin)),
                 ("topMargin", Number(section.TopMargin)), ("rightMargin", Number(section.RightMargin)),
                 ("bottomMargin", Number(section.BottomMargin)), ("bodyHeight", Number(section.BodyHeight)),
-                ("bodyWidth", section.DeclaredBodyWidth is double width ? Number(width) : JsonData.CreateNull()),
-                ("items", Array(section.Items, Item))))));
-        return ReportSerializationJson.Write(value, DefinitionSchema);
+                ("bodyWidth", section.DeclaredBodyWidth is double width ? Number(width) : JsonData.CreateNull())
+            };
+            // Written only when set, so documents without the setting stay unchanged and older documents read as false.
+            if (section.ConsumeContainerWhitespace) properties.Add(("consumeContainerWhitespace", JsonData.CreateBoolean(true)));
+            properties.Add(("items", Array(section.Items, Item)));
+            return Object(properties.ToArray());
+        }
     }
 
     internal static ReportDefinition Read(string document, Func<string, bool> supportsProfile,

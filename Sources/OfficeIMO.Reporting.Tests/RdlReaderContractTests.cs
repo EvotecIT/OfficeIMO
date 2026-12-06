@@ -79,11 +79,25 @@ public sealed class RdlReaderContractTests {
         Assert.Equal(pages, result.PageCount);
     }
 
-    private static ReportResult Run(string definition, params object[] values) {
+    [Fact]
+    public void ConsumingTrailingBodyWhitespaceSurvivesSavingAndTheExchangeDocument() {
+        var definition = Load(Definition("<ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>", Table, bodyHeight: "10in"));
+        using var saved = new MemoryStream();
+        RdlReport.Save(definition, saved);
+        saved.Position = 0;
+
+        foreach (var restored in new[] { RdlReport.Load(saved), RdlReport.ReadExchange(RdlReport.WriteExchange(definition)) }) {
+            Assert.Equal(1, Run(restored, Enumerable.Range(1, 40).Cast<object>().ToArray()).PageCount);
+        }
+    }
+
+    private static ReportResult Run(string definition, params object[] values) => Run(Load(definition), values);
+
+    private static ReportResult Run(ReportDefinition definition, params object[] values) {
         var data = new DataTable();
         data.Columns.Add("Amount", typeof(object));
         foreach (object value in values) data.Rows.Add(value);
-        return Load(definition).Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
+        return definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
             Culture = CultureInfo.InvariantCulture,
             Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Data"] = data },
         }).Run();

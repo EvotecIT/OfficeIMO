@@ -83,8 +83,13 @@ public static partial class ReportExcelExtensions {
             if (char.IsHighSurrogate(value[length - 1]) && char.IsLowSurrogate(value[length])) length--;
             value = value.Substring(0, length);
         }
-        // Shortening can expose a boundary apostrophe or space, which Excel rejects.
-        value = value.Trim('\'', ' ');
+        // Shortening can expose a boundary apostrophe or whitespace (including U+00A0). Trim until the name is stable under
+        // the worksheet writer's own normalization, so the uniqueness check sees the name the writer will use.
+        string previous;
+        do {
+            previous = value;
+            value = value.Trim().Trim('\'', ' ');
+        } while (value.Length != previous.Length);
         return value.Length == 0 ? "Sheet1" : value;
     }
 
