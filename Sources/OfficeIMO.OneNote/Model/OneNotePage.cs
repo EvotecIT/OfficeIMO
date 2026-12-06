@@ -71,6 +71,7 @@ public sealed class OneNotePage {
     public IList<OneNoteElement> DirectContent { get; } = new List<OneNoteElement>();
 
     /// <summary>Conflict pages associated with this page.</summary>
+    [PowerForge.Fluent.Child("AddConflictPage")]
     public IList<OneNotePage> ConflictPages { get; } = new List<OneNotePage>();
 
     /// <summary>Version-history snapshots associated with this page.</summary>
