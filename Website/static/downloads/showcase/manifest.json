@@ -533,8 +533,8 @@
     {
       "id": "source-officeimo-examples-showcase-realworldworkflowshowcase-cs",
       "path": "/downloads/showcase/source/Showcase/RealWorldWorkflowShowcase.cs.txt",
-      "bytes": 18025,
-      "sha256": "68fcaf24b42384f19a7ecd58f4dfd5ad56cb97ebbcfdc10f4e99658b3d1951e5",
+      "bytes": 18053,
+      "sha256": "42e9d516590a7f7f1767bff1a0d63c1e80f205bb7605d6b0c4ec860f112ffada",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1253,8 +1253,8 @@
     {
       "id": "source-officeimo-examples-showcase-documentfeatureshowcase-cs",
       "path": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.cs.txt",
-      "bytes": 3230,
-      "sha256": "03d10d68f3796862728b0a0735c64fafed0a5f5945e570a034435831e94710f1",
+      "bytes": 3262,
+      "sha256": "7b99e728078d7178cbdee2489eddf165f83029b418055356a1ccfdbc4a92fa30",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1845,8 +1845,8 @@
     {
       "id": "markdown-incident-runbook-source",
       "path": "/downloads/showcase/workflows/markdown-incident-runbook/IncidentRunbook.cs.txt",
-      "bytes": 1786,
-      "sha256": "523cd09c047f1f0f0059bd71bb38ba1fa281acf8818de7d62398ae8c0e51c018",
+      "bytes": 1810,
+      "sha256": "aa45db815eb77a6a8bbd541862c49906649f6700e80bb5c9ee804a0656ee4209",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1877,8 +1877,8 @@
     {
       "id": "markdown-decision-record-source",
       "path": "/downloads/showcase/workflows/markdown-decision-record/MarkdownDecisionRecord.cs.txt",
-      "bytes": 1824,
-      "sha256": "952c12aa218aa991fdd331ae9b44bc633ea80791aea0bd5867a708f8145b63cc",
+      "bytes": 1864,
+      "sha256": "e98ff97413c183e0e432f57bbc4b46737392fe06b08529cfc52a852b831c6a76",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1909,8 +1909,8 @@
     {
       "id": "markdown-api-handover-source",
       "path": "/downloads/showcase/workflows/markdown-api-handover/ApiHandover.cs.txt",
-      "bytes": 2922,
-      "sha256": "43c7c35eab6f53b042f47dda37b5fd7f1e9e4fa997f316b7a706ae5d13fee5a7",
+      "bytes": 2954,
+      "sha256": "e93a40e596bfc387e34238d7bf2e889b8acb8b2bd99e9b889ca6cfaacc7ddc3a",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2301,8 +2301,8 @@
     {
       "id": "markdown-migration-guide-source",
       "path": "/downloads/showcase/workflows/markdown-migration-guide/MigrationGuide.cs.txt",
-      "bytes": 1780,
-      "sha256": "eaa122046276773d7a7377937526d72cdda891039264f4fc455af36d957c9595",
+      "bytes": 1804,
+      "sha256": "63245ed590180f15eed4a2843342b9b98ff1c2e048acaa8d8d9ec8a299121b16",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2333,8 +2333,8 @@
     {
       "id": "markdown-data-dictionary-source",
       "path": "/downloads/showcase/workflows/markdown-data-dictionary/DataDictionary.cs.txt",
-      "bytes": 2210,
-      "sha256": "0a210de8ec5ae37f38d2b915104cd711f81b7557d41cc918deec4b1e4e335393",
+      "bytes": 2226,
+      "sha256": "c13630d9882a48750a38bd40b043acb399b97be2a8d8b1024313dd1579a203fb",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3277,8 +3277,8 @@
     {
       "id": "markdown-release-checklist-source",
       "path": "/downloads/showcase/workflows/markdown-release-checklist/ReleaseChecklist.cs.txt",
-      "bytes": 1915,
-      "sha256": "077b5e137c8b8f55334c16ac9a1fc24163c6b67adaf73e6bc8bb20d42945cc00",
+      "bytes": 1939,
+      "sha256": "d01200e8b9b782c4b796b58a5ae144907ec6edf532ddda2d34aab4e21414b6f5",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
