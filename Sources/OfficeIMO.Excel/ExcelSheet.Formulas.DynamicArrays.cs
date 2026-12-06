@@ -126,25 +126,24 @@ namespace OfficeIMO.Excel {
         private bool TryResolveDynamicArrayChild(int row, int column, out FormulaArgumentValue result) {
             result = default;
             var context = GetFixedArraySheetIndex();
-            if (!context.PlanningDynamicOwners && !context.DynamicOwnersPlanned) PlanDynamicArrayOwners();
             long key = DynamicCellKey(row, column);
             if (context.DynamicCells.TryGetValue(key, out result)) return true;
+            // Occupied cells outside the original spill bounds can only block
+            // an expanding spill. Reading one must not evaluate unrelated owners.
+            if (context.Cells.TryGetValue(key, out ExcelFormulaCell existing) && existing.HasContent
+                && !context.DynamicOwners.Any(owner => row >= owner.Top && row <= owner.Bottom
+                    && column >= owner.Left && column <= owner.Right)) return false;
+            if (!context.PlanningDynamicOwners && !context.DynamicOwnersPlanned) PlanDynamicArrayOwners();
+            if (context.DynamicCells.TryGetValue(key, out result)) return true;
             if (context.PlanningDynamicOwners && !context.DynamicOwnersPlanned) {
-                bool occupied = context.Cells.TryGetValue(key, out ExcelFormulaCell existing) && existing.HasContent;
-                bool oldSpillChild = false;
-                foreach (FixedArrayOwner owner in context.DynamicOwners) {
-                    if (row >= owner.Top && row <= owner.Bottom && column >= owner.Left && column <= owner.Right) { oldSpillChild = true; break; }
-                }
-                if (!occupied || oldSpillChild) {
-                    for (int i = context.DynamicOwners.Count - 1; i >= 0; i--) {
-                        FixedArrayOwner owner = context.DynamicOwners[i];
-                        if (row < owner.Top || column < owner.Left
-                            || (long)(row - owner.Top + 1) * (column - owner.Left + 1) > MaxResolvedFormulaRangeCells
-                            || _formulaEvaluationStack?.Contains(GetFormulaEvaluationCacheKey(owner.Cell.Reference!)) == true)
-                            continue;
-                        TryEvaluateFormulaCellValue(owner.Cell, out _);
-                        if (context.DynamicCells.TryGetValue(key, out result)) return true;
-                    }
+                for (int i = context.DynamicOwners.Count - 1; i >= 0; i--) {
+                    FixedArrayOwner owner = context.DynamicOwners[i];
+                    if (row < owner.Top || column < owner.Left
+                        || (long)(row - owner.Top + 1) * (column - owner.Left + 1) > MaxResolvedFormulaRangeCells
+                        || _formulaEvaluationStack?.Contains(GetFormulaEvaluationCacheKey(owner.Cell.Reference!)) == true)
+                        continue;
+                    TryEvaluateFormulaCellValue(owner.Cell, out _);
+                    if (context.DynamicCells.TryGetValue(key, out result)) return true;
                 }
             }
             if (context.DynamicCells.TryGetValue(key, out result)) return true;
