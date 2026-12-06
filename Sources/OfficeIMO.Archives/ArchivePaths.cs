@@ -9,16 +9,22 @@ internal sealed class ArchivePaths {
     private readonly HashSet<string> _explicitDirectories = new(StringComparer.OrdinalIgnoreCase);
     private readonly ArchiveLimits _limits;
     private readonly long? _maximumIndexBytes;
+    private readonly bool _writing;
     private long _indexBytes;
 
-    internal ArchivePaths(ArchiveLimits limits, long? maximumIndexBytes = null) {
+    /// <param name="limits">The path length and depth limits.</param>
+    /// <param name="maximumIndexBytes">The bound on retained path index memory, or null.</param>
+    /// <param name="writing">True when the paths come from a writer's caller, whose invalid input raises
+    /// <see cref="InvalidDataException"/> instead of reporting corrupt archive data.</param>
+    internal ArchivePaths(ArchiveLimits limits, long? maximumIndexBytes = null, bool writing = false) {
         _limits = limits;
         _maximumIndexBytes = maximumIndexBytes;
+        _writing = writing;
     }
     internal string Add(string authored) {
         string path = Validate(authored);
         string key = path.Normalize(NormalizationForm.FormC);
-        if (_files.Contains(key) || _directories.ContainsKey(key)) throw new ArchiveCorruptionException("Archive member paths collide: " + authored);
+        if (_files.Contains(key) || _directories.ContainsKey(key)) throw Invalid(_writing, "Archive member paths collide: " + authored);
         ChargeIndex(key, 0);
         _files.Add(key);
         AddParents(path, authored);
@@ -28,7 +34,7 @@ internal sealed class ArchivePaths {
     internal string AddDirectory(string authored) {
         string path = Validate(authored);
         string key = path.Normalize(NormalizationForm.FormC);
-        if (_explicitDirectories.Contains(key)) throw new ArchiveCorruptionException("Archive directory records collide: " + authored);
+        if (_explicitDirectories.Contains(key)) throw Invalid(_writing, "Archive directory records collide: " + authored);
         ChargeIndex(key, 0);
         _explicitDirectories.Add(key);
         AddParents(path + "/", authored);
@@ -37,9 +43,9 @@ internal sealed class ArchivePaths {
     private string Validate(string authored) {
         string path = authored.Replace('\\', '/');
         if (OfficeArchiveSafety.IsUnsafePath(path))
-            throw new ArchiveCorruptionException("Archive member has an unsafe or oversized relative path: " + authored);
+            throw Invalid(_writing, "Archive member has an unsafe or oversized relative path: " + authored);
         string[] parts = path.Split('/');
-        foreach (string part in parts) ValidateSegment(part);
+        foreach (string part in parts) ValidateSegment(part, _writing);
         ArchiveLimits.Check(path.Length, _limits.PathLength, "MaxPathLength");
         ArchiveLimits.Check(parts.Length, _limits.Depth, "MaxPathDepth");
         return path;
@@ -49,9 +55,9 @@ internal sealed class ArchivePaths {
         while (separator >= 0) {
             string parent = path.Substring(0, separator);
             string parentKey = parent.Normalize(NormalizationForm.FormC);
-            if (_files.Contains(parentKey)) throw new ArchiveCorruptionException("An archive file is also a parent directory: " + authored);
+            if (_files.Contains(parentKey)) throw Invalid(_writing, "An archive file is also a parent directory: " + authored);
             if (_directories.TryGetValue(parentKey, out string? existing)) {
-                if (!string.Equals(existing, parent, StringComparison.Ordinal)) throw new ArchiveCorruptionException("Archive directory paths collide by case or Unicode normalization: " + authored);
+                if (!string.Equals(existing, parent, StringComparison.Ordinal)) throw Invalid(_writing, "Archive directory paths collide by case or Unicode normalization: " + authored);
             } else {
                 ChargeIndex(parentKey, parent.Length);
                 _directories.Add(parentKey, parent);
@@ -66,15 +72,18 @@ internal sealed class ArchivePaths {
         ArchiveLimits.Add(ref _indexBytes, bytes, _maximumIndexBytes.Value, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
     }
 
-    internal static void ValidateSegment(string part) {
+    private static Exception Invalid(bool writing, string message) =>
+        writing ? new InvalidDataException(message) : new ArchiveCorruptionException(message);
+
+    internal static void ValidateSegment(string part, bool writing = false) {
         if (part.Length == 0 || part.Length > 255 || Encoding.UTF8.GetByteCount(part) > 255)
-            throw new ArchiveCorruptionException("Archive member has an empty or oversized path segment.");
+            throw Invalid(writing, "Archive member has an empty or oversized path segment.");
         int dot = part.IndexOf('.');
         // Win32 ignores spaces before the extension when matching devices, so "CON .txt" is CON.
         string baseName = (dot < 0 ? part : part.Substring(0, dot)).TrimEnd(' ');
         if (part.EndsWith(".", StringComparison.Ordinal)
             || part.EndsWith(" ", StringComparison.Ordinal) || part.Any(c => c < 32 || ":<>\"|?*/\\".IndexOf(c) >= 0)
-            || IsDevice(baseName)) throw new ArchiveCorruptionException("Archive member has a nonportable path segment: '" + part + "'");
+            || IsDevice(baseName)) throw Invalid(writing, "Archive member has a nonportable path segment: '" + part + "'");
     }
     /// <summary>Rejects a linked node or links inside a controlled subtree, trusting caller and OS ancestors.</summary>
     internal static void RejectLinks(string fullPath, string? controlledRoot = null) {

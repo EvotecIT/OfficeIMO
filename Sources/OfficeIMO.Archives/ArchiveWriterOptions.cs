@@ -27,5 +27,5 @@ public abstract class ArchiveWriterOptions {
 
     internal ArchivePaths CreatePaths() => new(new ArchiveLimits(new ArchiveExtractionOptions {
         MaxPathDepth = MaxPathDepth, MaxPathLength = MaxPathLength
-    }));
+    }), writing: true);
 }

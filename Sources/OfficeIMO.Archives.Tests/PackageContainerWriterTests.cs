@@ -65,14 +65,81 @@ public sealed class PackageContainerWriterTests {
         using var result = new MemoryStream();
         result.WriteByte(42);
         if (ar) {
-            Assert.Throws<ArchiveCorruptionException>(() => ArArchiveWriter.Create(result, entries));
-            Assert.Throws<ArchiveCorruptionException>(() => ArArchiveWriter.Create(path, entries));
+            Assert.Throws<InvalidDataException>(() => ArArchiveWriter.Create(result, entries));
+            Assert.Throws<InvalidDataException>(() => ArArchiveWriter.Create(path, entries));
         } else {
-            Assert.Throws<ArchiveCorruptionException>(() => CpioArchiveWriter.Create(result, entries));
-            Assert.Throws<ArchiveCorruptionException>(() => CpioArchiveWriter.Create(path, entries));
+            Assert.Throws<InvalidDataException>(() => CpioArchiveWriter.Create(result, entries));
+            Assert.Throws<InvalidDataException>(() => CpioArchiveWriter.Create(path, entries));
         }
         Assert.Equal(new byte[] { 42 }, result.ToArray());
         Assert.Empty(Directory.EnumerateFileSystemEntries(scratch.Root));
+    }
+
+    [Theory]
+    [InlineData("cab")]
+    [InlineData("ar")]
+    [InlineData("cpio")]
+    [InlineData("7z")]
+    public void BufferedWritersCopyEntryContentWhenItIsAdded(string kind) {
+        using var scratch = new ArchiveFixtures();
+        string sourcePath = Path.Combine(scratch.Root, "source.txt");
+        File.WriteAllText(sourcePath, Payload);
+        byte[] bytes = Encoding.ASCII.GetBytes(Payload);
+        using var destination = new MemoryStream();
+        using (ArchiveWriter writer = CreateBufferedWriter(kind, destination)) {
+            writer.Add(ArchiveWriteEntry.File("file.txt", () => File.OpenRead(sourcePath)));
+            writer.Add(ArchiveWriteEntry.File("array.txt", bytes));
+            File.Delete(sourcePath);
+            Array.Clear(bytes, 0, bytes.Length);
+        }
+
+        destination.Position = 0;
+        using ArchiveInspection inspection = ArchiveInspector.Open(destination);
+        Assert.All(inspection.ReadFiles(), file => Assert.Equal(Payload, Encoding.ASCII.GetString(file.Data.ToArray())));
+        Assert.Equal(2, inspection.ReadFiles().Count);
+    }
+
+    [Theory]
+    [InlineData("cab", true)]
+    [InlineData("ar", true)]
+    [InlineData("cpio", true)]
+    [InlineData("7z", true)]
+    [InlineData("cab", false)]
+    [InlineData("ar", false)]
+    [InlineData("cpio", false)]
+    [InlineData("7z", false)]
+    public void BufferedWritersPublishNothingAfterAFailedOrCancelledEntry(string kind, bool cancelled) {
+        using var destination = new MemoryStream();
+        using (ArchiveWriter writer = CreateBufferedWriter(kind, destination)) {
+            writer.AddFile("first.txt", Encoding.ASCII.GetBytes(Payload));
+            if (cancelled) {
+                using var cancellation = new CancellationTokenSource();
+                cancellation.Cancel();
+                Assert.ThrowsAny<OperationCanceledException>(() =>
+                    writer.Add(ArchiveWriteEntry.File("second.txt", Encoding.ASCII.GetBytes(Payload)), cancellation.Token));
+            } else {
+                Assert.Throws<IOException>(() => writer.AddFile("second.txt", new FailingAfterOneBlock()));
+            }
+            Assert.Throws<InvalidOperationException>(() => writer.Finish());
+        }
+        Assert.Equal(0, destination.Length);
+    }
+
+    private static ArchiveWriter CreateBufferedWriter(string kind, Stream destination) => kind switch {
+        "cab" => new CabArchiveWriter(destination, leaveOpen: true),
+        "ar" => new ArArchiveWriter(destination, leaveOpen: true),
+        "cpio" => new CpioArchiveWriter(destination, leaveOpen: true),
+        _ => new SevenZipArchiveWriter(destination, leaveOpen: true)
+    };
+
+    private sealed class FailingAfterOneBlock : MemoryStream {
+        private bool _read;
+        public override int Read(byte[] buffer, int offset, int count) {
+            if (_read) throw new IOException("The source failed.");
+            _read = true;
+            buffer[offset] = 42;
+            return 1;
+        }
     }
 
     private static string Hash(byte[] bytes) {
@@ -80,7 +147,7 @@ public sealed class PackageContainerWriterTests {
         return BitConverter.ToString(digest.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant();
     }
 
-    private sealed class NonSeekablePayload : MemoryStream {
+    internal sealed class NonSeekablePayload : MemoryStream {
         internal NonSeekablePayload(byte[] bytes) : base(bytes, writable: false) { }
         public override bool CanSeek => false;
         public override long Length => throw new NotSupportedException();

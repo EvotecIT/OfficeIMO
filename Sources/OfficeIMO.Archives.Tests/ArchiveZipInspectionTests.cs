@@ -4,6 +4,15 @@ namespace OfficeIMO.Archives.Tests {
 
     public sealed class ArchiveZipInspectionTests {
         [Fact]
+        public void ReadFilesAppliesTheExtractionPathRulesToTheMembersItReturns() {
+            byte[] bytes = Zip(("same.txt", "inside"), ("../same.txt", "outside"));
+            using var inspection = ArchiveInspector.Open(new MemoryStream(bytes));
+
+            Assert.Equal("inside", Encoding.UTF8.GetString(Assert.Single(inspection.ReadFiles(entry => entry.Path == "same.txt")).Data.ToArray()));
+            Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadFiles());
+        }
+
+        [Fact]
         public void BuiltInLegacyEncodingWorksAcrossZipRoutesWithoutProviderRegistration() {
             byte[] bytes = Zip(("e.txt", "complete"));
             bytes[30] = bytes[Central(bytes) + 46] = 0xe9;

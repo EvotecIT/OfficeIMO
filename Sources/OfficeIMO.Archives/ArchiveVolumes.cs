@@ -4,71 +4,143 @@ using OfficeIMO.Archives.SevenZip;
 namespace OfficeIMO.Archives;
 
 /// <summary>Identifies the container of an ordered volume set from its leading bytes. Byte-split sets can have first
-/// volumes shorter than a signature, so the leading bytes are read across volumes in order.</summary>
+/// volumes shorter than a signature, so the leading bytes are read across volumes in order. When a 7z or ZIP prefix is
+/// allowed, the bytes up to that prefix are scanned for the container's signature as well.</summary>
 internal static class ArchiveVolumes {
     private const int SignatureLength = 8;
+    private const int ChunkBytes = 64 * 1024;
 
-    internal static ArchiveFormatKind Detect(IReadOnlyList<string> volumePaths, CancellationToken token) {
-        var header = new byte[SignatureLength];
-        int length = 0;
+    internal static ArchiveFormatKind Detect(IReadOnlyList<string> volumePaths, int sevenZipPrefix, int zipPrefix,
+        CancellationToken token) {
+        var scan = new SignatureScan(sevenZipPrefix, zipPrefix);
+        var chunk = new byte[scan.ChunkLength];
         foreach (string path in volumePaths) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             using (var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-                length += Fill(source, header, length, token);
-            if (length == header.Length) break;
+                Read(source, scan, chunk, null, token);
+            if (scan.Complete) break;
         }
-        return Classify(header, length);
+        return scan.Result();
     }
 
-    /// <summary>Reads seekable volumes from their beginning and restores their positions. Nonseekable volumes that are
-    /// read are replaced in the returned list by wrappers that return the peeked bytes first.</summary>
-    internal static ArchiveFormatKind Detect(ref IReadOnlyList<Stream> volumes, CancellationToken token) {
-        var header = new byte[SignatureLength];
-        int length = 0;
-        Stream[]? replaced = null;
-        for (int index = 0; index < volumes.Count && length < header.Length; index++) {
-            Stream volume = volumes[index];
+    /// <summary>Checks that every volume is readable, then moves each seekable volume to its beginning. Returns the
+    /// original positions, with -1 for nonseekable volumes, for <see cref="Restore"/>.</summary>
+    internal static long[] Rewind(IReadOnlyList<Stream> volumes) {
+        foreach (Stream volume in volumes)
             if (volume == null || !volume.CanRead) throw new ArgumentException("Every volume must be readable.", nameof(volumes));
+        var positions = new long[volumes.Count];
+        for (int index = 0; index < volumes.Count; index++) {
+            Stream volume = volumes[index];
+            positions[index] = volume.CanSeek ? volume.Position : -1;
+            if (volume.CanSeek) volume.Position = 0;
+        }
+        return positions;
+    }
+
+    internal static void Restore(IReadOnlyList<Stream> volumes, long[] positions) {
+        for (int index = 0; index < positions.Length; index++)
+            if (positions[index] >= 0 && volumes[index].CanSeek) volumes[index].Position = positions[index];
+    }
+
+    /// <summary>Reads the leading bytes of volumes positioned by <see cref="Rewind"/>, leaving seekable volumes at their
+    /// beginning. Nonseekable volumes that are read are replaced in the returned list by wrappers that return the
+    /// peeked bytes first.</summary>
+    internal static ArchiveFormatKind Detect(ref IReadOnlyList<Stream> volumes, int sevenZipPrefix, int zipPrefix,
+        CancellationToken token) {
+        var scan = new SignatureScan(sevenZipPrefix, zipPrefix);
+        var chunk = new byte[scan.ChunkLength];
+        Stream[]? replaced = null;
+        for (int index = 0; index < volumes.Count && !scan.Complete; index++) {
+            Stream volume = volumes[index];
             if (volume.CanSeek) {
-                long position = volume.Position;
-                try {
-                    volume.Position = 0;
-                    length += Fill(volume, header, length, token);
-                } finally { volume.Position = position; }
+                Read(volume, scan, chunk, null, token);
+                volume.Position = 0;
                 continue;
             }
-            int start = length;
-            length += Fill(volume, header, length, token);
-            var peeked = new byte[length - start];
-            Buffer.BlockCopy(header, start, peeked, 0, peeked.Length);
+            var peeked = new MemoryStream();
+            Read(volume, scan, chunk, peeked, token);
             replaced ??= volumes.ToArray();
-            replaced[index] = new PrefixedReadStream(peeked, peeked.Length, volume);
+            replaced[index] = new PrefixedReadStream(peeked.GetBuffer(), (int)peeked.Length, volume);
         }
         if (replaced != null) volumes = replaced;
-        return Classify(header, length);
+        return scan.Result();
     }
 
-    private static int Fill(Stream source, byte[] buffer, int offset, CancellationToken token) {
-        int length = offset;
-        while (length < buffer.Length) {
+    private static void Read(Stream source, SignatureScan scan, byte[] chunk, MemoryStream? peeked, CancellationToken token) {
+        while (!scan.Complete) {
             token.ThrowIfCancellationRequested();
-            int read = source.Read(buffer, length, buffer.Length - length);
-            if (read == 0) break;
-            length += read;
+            int read = source.Read(chunk, 0, scan.NextReadLength(chunk.Length));
+            if (read == 0) return;
+            peeked?.Write(chunk, 0, read);
+            scan.Add(chunk, read);
         }
-        return length - offset;
     }
 
-    private static ArchiveFormatKind Classify(byte[] bytes, int length) {
+    /// <summary>Follows the leading bytes of a volume set: the signature at offset zero first, then, when allowed, a 7z
+    /// or ZIP signature that starts within the prefix allowance.</summary>
+    private sealed class SignatureScan {
+        private readonly byte[] _head = new byte[SignatureLength];
+        private readonly byte[] _window = new byte[6];
+        private readonly int _sevenZipPrefix, _zipPrefix;
+        private readonly long _limit;
+        private int _headLength;
+        private long _count;
+        private ArchiveFormatKind? _leading, _prefixed;
+        private bool _headClassified;
+
+        internal SignatureScan(int sevenZipPrefix, int zipPrefix) {
+            _sevenZipPrefix = Math.Min(Math.Max(sevenZipPrefix, 0), SevenZipEnvelope.MaximumPrefix);
+            _zipPrefix = Math.Max(zipPrefix, 0);
+            _limit = Math.Max(SignatureLength, Math.Max(_sevenZipPrefix > 0 ? _sevenZipPrefix + 6L : 0, _zipPrefix > 0 ? _zipPrefix + 4L : 0));
+        }
+
+        internal int ChunkLength => (int)Math.Min(ChunkBytes, _limit);
+
+        internal bool Complete => _leading != null || _headClassified && _prefixed != null || _count >= _limit;
+
+        internal int NextReadLength(int available) => (int)Math.Min(available, _limit - _count);
+
+        internal void Add(byte[] bytes, int length) {
+            for (int index = 0; index < length && !Complete; index++) {
+                byte value = bytes[index];
+                if (_headLength < SignatureLength) _head[_headLength++] = value;
+                Buffer.BlockCopy(_window, 1, _window, 0, _window.Length - 1);
+                _window[_window.Length - 1] = value;
+                _count++;
+                if (_prefixed == null) _prefixed = MatchPrefixed();
+                if (_headLength == SignatureLength && !_headClassified) {
+                    _headClassified = true;
+                    _leading = Classify(_head, _headLength);
+                }
+            }
+        }
+
+        private ArchiveFormatKind? MatchPrefixed() {
+            if (_sevenZipPrefix > 0 && _count >= 6 && _count - 6 <= _sevenZipPrefix
+                && SevenZipArchive.HasSignature(_window, 0, _window.Length)) return ArchiveFormatKind.SevenZip;
+            if (_zipPrefix > 0 && _count >= 4 && _count - 4 <= _zipPrefix && _window[2] == 'P' && _window[3] == 'K'
+                && (_window[4] == 3 && _window[5] == 4 || _window[4] == 5 && _window[5] == 6)) return ArchiveFormatKind.Zip;
+            return null;
+        }
+
+        internal ArchiveFormatKind Result() {
+            if (!_headClassified) _leading = Classify(_head, _headLength);
+            return _leading ?? _prefixed
+                ?? throw new NotSupportedException("The first volume is not a ZIP, 7z, CAB, legacy RAR or RAR5 volume.");
+        }
+    }
+
+    private static ArchiveFormatKind? Classify(byte[] bytes, int length) {
         if (SevenZipArchive.HasSignature(bytes, length)) return ArchiveFormatKind.SevenZip;
         if (Rar5Signature.IsRar5(bytes, length)) return ArchiveFormatKind.Rar5;
         if (Rar5Signature.IsRar4(bytes, length)) return ArchiveFormatKind.RarLegacy;
         if (length >= 4 && bytes[0] == 'M' && bytes[1] == 'S' && bytes[2] == 'C' && bytes[3] == 'F') return ArchiveFormatKind.Cab;
-        // A local file header, the split-archive marker or the single-segment "PK00" marker.
+        // A local file header, the split-archive marker, the single-segment "PK00" marker or an empty archive's end record.
         if (length >= 4 && bytes[0] == 'P' && bytes[1] == 'K'
-            && (bytes[2] == 3 && bytes[3] == 4 || bytes[2] == 7 && bytes[3] == 8 || bytes[2] == '0' && bytes[3] == '0'))
+            && (bytes[2] == 3 && bytes[3] == 4 || bytes[2] == 7 && bytes[3] == 8 || bytes[2] == '0' && bytes[3] == '0'
+                || bytes[2] == 5 && bytes[3] == 6))
             return ArchiveFormatKind.Zip;
-        throw new NotSupportedException("The first volume is not a ZIP, 7z, CAB, legacy RAR or RAR5 volume.");
+        return null;
     }
 
     /// <summary>Returns peeked bytes before the rest of a nonseekable stream. The inner stream is left open.</summary>

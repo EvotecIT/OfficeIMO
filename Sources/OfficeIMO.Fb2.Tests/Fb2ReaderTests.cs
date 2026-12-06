@@ -5,6 +5,21 @@ using OfficeIMO.Epub;
 namespace OfficeIMO.Fb2.Tests;
 
 public sealed class Fb2ReaderTests {
+    [Fact]
+    public void LargeUnrelatedZipMembersDoNotCountTowardTheBooksExpansionLimit() {
+        string book = Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.fb2");
+        const int extraBytes = 20 * 1024 * 1024;
+        using var archive = new MemoryStream();
+        OfficeIMO.Archives.ZipArchiveWriter.Create(archive, new[] {
+            OfficeIMO.Archives.ArchiveWriteEntry.File("harbour.fb2", File.ReadAllBytes(book)),
+            OfficeIMO.Archives.ArchiveWriteEntry.File("extras/one.bin", () => new MemoryStream(new byte[extraBytes])),
+            OfficeIMO.Archives.ArchiveWriteEntry.File("extras/two.bin", () => new MemoryStream(new byte[extraBytes]))
+        });
+        archive.Position = 0;
+
+        Assert.Equal("Harbour Signal", Fb2Reader.Import(archive, "harbour.fb2.zip").Value.Title);
+    }
+
     [Theory]
     [InlineData("harbour.fb2")]
     [InlineData("harbour.fb2.zip")]

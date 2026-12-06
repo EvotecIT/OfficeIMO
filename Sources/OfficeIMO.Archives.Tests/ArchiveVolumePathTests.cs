@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 
 namespace OfficeIMO.Archives.Tests;
 
@@ -59,6 +60,63 @@ public sealed class ArchiveVolumePathTests {
         Assert.Throws<NotSupportedException>(() =>
             ArchiveExtractor.ExtractVolumes(FixturePaths(directory, pattern), output.Destination, options));
         Assert.False(Directory.Exists(output.Destination));
+    }
+
+    [Theory]
+    [InlineData("IndependentZipVolumePrefix/native-classic", "classic.*", "late.bin")]
+    [InlineData("IndependentSevenZipEnvelope/native", "*.7z.*", "a-data.bin")]
+    [InlineData("IndependentCabinetSets/aligned", "*.cab", "one.bin")]
+    [InlineData("IndependentRarLegacy/border", "*.rar", "A.BIN")]
+    [InlineData("IndependentRar5", "compressed-split-crc.part*.rar", "a.bin")]
+    public void SeekableVolumeStreamsAreReadFromTheirBeginningAndKeepTheirPositions(string directory, string pattern,
+        string memberName) {
+        MemoryStream[] volumes = FixturePaths(directory, pattern).Select(path => new MemoryStream(File.ReadAllBytes(path))).ToArray();
+        foreach (MemoryStream volume in volumes) volume.Position = volume.Length;
+
+        using (ArchiveInspection inspection = ArchiveInspector.OpenVolumes(volumes))
+            Assert.Contains(inspection.Entries, entry => entry.RawName == memberName);
+        Assert.All(volumes, volume => Assert.Equal(volume.Length, volume.Position));
+
+        using var output = new ArchiveFixtures();
+        ArchiveExtractor.ExtractVolumes(volumes, output.Destination, new ArchiveExtractionOptions { IncludeFile = path => path == memberName });
+        Assert.True(File.Exists(Path.Combine(output.Destination, memberName)));
+        Assert.All(volumes, volume => Assert.Equal(volume.Length, volume.Position));
+    }
+
+    [Fact]
+    public void VolumeSetDetectionHonorsThePrefixAllowance() {
+        string[] sevenZip = FixturePaths("IndependentSevenZipEnvelope/prefix", "split-case.7z.*");
+        Assert.Throws<NotSupportedException>(() => ArchiveInspector.OpenVolumes(sevenZip));
+        using (var output = new ArchiveFixtures()) {
+            ArchiveExtractor.ExtractVolumes(sevenZip, output.Destination,
+                new ArchiveExtractionOptions { MaxSevenZipPrefixBytes = 70, IncludeFile = path => path == "a-data.bin" });
+            Assert.True(File.Exists(Path.Combine(output.Destination, "a-data.bin")));
+        }
+
+        using var zip = new MemoryStream();
+        ZipArchiveWriter.Create(zip, new[] { ArchiveWriteEntry.File("note.txt", Encoding.ASCII.GetBytes("prefixed")) });
+        byte[] prefixed = Encoding.ASCII.GetBytes("MZ launcher stub").Concat(zip.ToArray()).ToArray();
+        Assert.Throws<NotSupportedException>(() => ArchiveInspector.OpenVolumes(new[] { new MemoryStream(prefixed) }));
+        var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = 64 };
+        using (ArchiveInspection inspection = ArchiveInspector.OpenVolumes(new Stream[] { new PackageContainerWriterTests.NonSeekablePayload(prefixed) }, options))
+            Assert.Equal("note.txt", Assert.Single(inspection.Entries).RawName);
+        using (var output = new ArchiveFixtures()) {
+            ArchiveExtractor.ExtractVolumes(new[] { new MemoryStream(prefixed) }, output.Destination,
+                new ArchiveExtractionOptions { MaxZipPrefixBytes = 64 });
+            Assert.Equal("prefixed", File.ReadAllText(Path.Combine(output.Destination, "note.txt")));
+        }
+    }
+
+    [Fact]
+    public void AnEmptyZipIsAOneVolumeSet() {
+        using var zip = new MemoryStream();
+        ZipArchiveWriter.Create(zip, Array.Empty<ArchiveWriteEntry>());
+        Assert.Equal(new byte[] { (byte)'P', (byte)'K', 5, 6 }, zip.ToArray().Take(4).ToArray());
+
+        using (ArchiveInspection inspection = ArchiveInspector.OpenVolumes(new[] { new MemoryStream(zip.ToArray()) }))
+            Assert.Empty(inspection.Entries);
+        using var output = new ArchiveFixtures();
+        Assert.Empty(ArchiveExtractor.ExtractVolumes(new[] { new MemoryStream(zip.ToArray()) }, output.Destination).Files);
     }
 
     private static string[] FixturePaths(string directory, string pattern) =>
