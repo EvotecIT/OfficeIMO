@@ -75,6 +75,50 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
+    [InlineData("{Items.Code} = 7", true, "12/8/2026")]
+    [InlineData("not IsNull({Items.Code})", false, "12/9/2026,12/8/2026")]
+    public void NativeFieldBooleanBindsTheQualifiedRowFieldInPdfAndRdl(string predicate, bool includeReference, string visible) {
+        using var source = FieldBooleanReport(predicate, includeReference ? [Reference("Items.Code", 0, 0)] : []);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(int));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.DueDate", typeof(DateTime));
+        rows.Columns.Add("Items.DisplayDate", typeof(DateTime));
+        rows.Rows.Add(7, "Matches", new DateTime(2026, 12, 4), new DateTime(2026, 12, 8));
+        rows.Rows.Add(0, "Different", new DateTime(2026, 12, 5), new DateTime(2026, 12, 9));
+        rows.Rows.Add(DBNull.Value, "Missing", new DateTime(2026, 12, 6), new DateTime(2026, 12, 10));
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.Parameters.Set("LanguageCode", 9);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        Assert.Equal(visible.Split(','), result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>().Select(text => text.Value));
+        Assert.Equal(3, Assert.Single(result.Tables).Rows.Count);
+
+        using var editable = new MemoryStream();
+        RdlReport.Save(definition, editable, OfficeConversionLossPolicy.Allow);
+        var xml = XDocument.Load(editable);
+        XNamespace ns = xml.Root!.Name.Namespace;
+        var field = Assert.Single(xml.Descendants(ns + "Field"), item => item.Element(ns + "DataField")?.Value == "Items.Code");
+        string alias = (string)field.Attribute("Name")!;
+        var hidden = Assert.Single(xml.Descendants(ns + "Textbox").SelectMany(item => item.Elements(ns + "Visibility"))
+            .Elements(ns + "Hidden")).Value;
+        Assert.Contains($"Fields!{alias}.Value", hidden);
+        Assert.Contains(includeReference ? "CObj(7R)" : $"IsNothing(Fields!{alias}.Value)", hidden);
+    }
+
+    [Theory]
+    [InlineData("{Items.Code} = 7", 11, "Declarative formula attributes")]
+    [InlineData("True", 14, "Boolean formula field binding")]
+    [InlineData("not IsNull({Items.Unbound})", 14, "Unresolved declarative formula name")]
+    public void NativeFieldBooleanRejectsAnUnqualifiedFieldMarker(string predicate, int version, string reason) {
+        using var source = FieldBooleanReport(predicate, [], version);
+        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Equal("Matches", error.Location);
+        Assert.Contains(reason, error.Message);
+    }
+
+    [Theory]
     [InlineData(13, "Invoice")]
     [InlineData(17, "Purchase order")]
     [InlineData(23, "Purchase order")]
@@ -118,6 +162,25 @@ public sealed partial class CrystalReportProgramTests {
         return new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(source)), new OfficeCompoundStream("PromptManager", new byte[16])
         ]));
+    }
+
+    private static MemoryStream FieldBooleanReport(string predicate, byte[][] references, int version = 14) {
+        byte[] formulas = [.. FieldBooleanFormula("Matches", predicate, references),
+            .. PrintCondition("Object_Visibility", 22, "{@Matches} = false", [Reference("@Matches", 1, 7)])];
+        byte[] contents = [.. Record(0x0064, Word(version), new byte[3]),
+            .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, extraFormulas: formulas,
+                extraFields: [.. Field("DueDate", CrystalSavedFieldType.DateTime), .. Field("DisplayDate", CrystalSavedFieldType.DateTime)]),
+            .. Sort("Items.Code", 0), .. Sort("Items.DueDate", 2), .. ConditionalDetailLayout(8, -1)];
+        return new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(contents)), new OfficeCompoundStream("PromptManager", new byte[16])
+        ]));
+    }
+
+    private static byte[] FieldBooleanFormula(string name, string predicate, byte[][] references) {
+        byte[] attributes = new byte[19];
+        attributes[2] = 1;
+        return Record(0x0077, Record(0x0076, Record(0x0071, Name(name), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
+            Word(references.Length), references.SelectMany(reference => reference).ToArray(), FormulaSource(predicate), [0], attributes), new byte[4]);
     }
 
     private static byte[] BooleanFormula(string name, string expression, byte[] input, bool invalid = false, bool printPhase = false) {

@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalReportProgram {
     private void ReadPrintCondition(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
-        CrystalRecordReader metadata, CrystalRecordReader body, CrystalRecordReader wrapper, bool isVersionEleven) {
+        CrystalRecordReader metadata, CrystalRecordReader body, CrystalRecordReader wrapper, bool isVersionEleven, bool isVersionFourteen) {
         int selector = body.ReadNarrow();
         var property = (selector, name) switch {
             (1, "Font_Color") => CrystalPrintProperty.FontColor,
@@ -34,10 +34,14 @@ internal sealed partial class CrystalReportProgram {
                 break;
             case CrystalPrintProperty.SectionBackgroundColor:
                 bool usesXiRecordNumber = isVersionEleven && references.Length == 1 && IsAttributes(5);
+                bool calculatedBackground = isVersionFourteen && references.Length == 1 && references[0].Pool == 1 && IsAttributes(1);
                 Require(metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
-                    && (references.Length == 0 ? IsAttributes() : usesXiRecordNumber || IsAttributes(5, 15)),
+                    && (references.Length == 0 ? IsAttributes() : usesXiRecordNumber || calculatedBackground || IsAttributes(5, 15)),
                     "Conditional section background attributes");
-                condition = condition with { UsesXiRecordNumber = usesXiRecordNumber };
+                condition = condition with {
+                    UsesXiRecordNumber = usesXiRecordNumber,
+                    UsesCalculatedBackgroundPredicate = calculatedBackground
+                };
                 break;
             case CrystalPrintProperty.FontColor:
                 bool groupSummary = references.Length == 1 && IsAttributes(1, 3);

@@ -12,7 +12,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             _ => null
         };
         var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField);
-        var result = parser.ReadPrintResult(condition.Property, condition.AllowsPageNumber, groupField);
+        var result = parser.ReadPrintResult(condition, groupField);
         return new CrystalDeclarativeFormula(condition.Source, result, parser.UsesCurrentField);
     }
 
@@ -27,10 +27,12 @@ internal sealed partial class CrystalDeclarativeFormula {
             return _resolve("Sum of " + input, ReferenceKind.ReportSummary);
         }
 
-        internal Operand ReadPrintResult(CrystalPrintProperty property, bool allowsPageNumber, string? groupField) {
+        internal Operand ReadPrintResult(CrystalPrintCondition condition, string? groupField) {
+            var property = condition.Property;
             Operand result = property switch {
                 CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility => ReadBoolean(),
                 CrystalPrintProperty.FontColor => ReadTextColor(groupField),
+                CrystalPrintProperty.SectionBackgroundColor when condition.UsesCalculatedBackgroundPredicate => ReadCalculatedSectionBackground(),
                 CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(),
                 CrystalPrintProperty.DisplayString => ReadValue(0),
                 _ => throw _tokens.Unsupported(_current.Offset, "The condition requires an unsupported print property.")
@@ -40,11 +42,27 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (property == CrystalPrintProperty.DisplayString) {
                 Require(result.Type == CrystalSavedFieldType.String, "The display formula must return text.");
             }
-            bool usesPageNumber = allowsPageNumber && result.PrintUsage == PrintFields.PageNumber;
+            bool usesPageNumber = condition.AllowsPageNumber && result.PrintUsage == PrintFields.PageNumber;
             Require(_current.Kind == TokenKind.End && !_usesCurrentDate && (result.PrintUsage == PrintFields.None || usesPageNumber),
                 "The condition contains unsupported syntax or print dependencies.");
             Require(result.Depth <= MaximumEvaluationDepth, "The condition exceeds the evaluation depth limit.");
             return result;
+        }
+
+        private Operand ReadCalculatedSectionBackground() {
+            Expect(TokenKind.Word, "If");
+            var test = ReadCondition(1);
+            Require(test.RequiresDetailRows, "The section color requires a row-dependent condition.");
+            Expect(TokenKind.Word, "Then");
+            int? positive = ReadSectionColor();
+            Expect(TokenKind.Word, "Else");
+            int? negative = ReadSectionColor();
+            return new Operand(CrystalSavedFieldType.Number, true, (scope, token) => test.Evaluate(scope, token) switch {
+                true => positive,
+                false => negative,
+                null => null
+            }, 1 + test.Depth, test.PrintUsage, Definition: test.Definition is { } predicate
+                ? new ReportExpressionDefinition.ConditionalColor(predicate, positive, negative) : null);
         }
 
         private Operand ReadSectionBackground() {
@@ -77,7 +95,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         }
 
         private int? ReadSectionColor() {
-            if (Take(TokenKind.Word, "Color")) {
+            if (Take(TokenKind.Word, "Color") || Take(TokenKind.Word, "RGB")) {
                 Expect(TokenKind.Symbol, "(");
                 int red = ReadColorComponent();
                 Expect(TokenKind.Symbol, ",");

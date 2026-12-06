@@ -194,14 +194,15 @@ internal sealed partial class RdlWriter {
     private string? PositionedConditionalColor(ReportTextItem text, string? foreground, PositionedBinding binding,
         PositionedScope scope, string location) {
         if (text.TextConditions?.TextColor is not { } expression) return foreground;
-        if (text.CurrencyHighlights is not null || expression.Definition is not ReportExpressionDefinition.ConditionalColor color) {
+        if (text.CurrencyHighlights is not null || expression.Definition is not ReportExpressionDefinition.ConditionalColor color
+            || color.TrueRgb is not int positive || color.FalseRgb is not int negative || positive < 0 || negative < 0) {
             throw UnsupportedTextCondition(location);
         }
         string fallback = foreground ?? "#000000";
         return "=" + (color.Condition is ReportExpressionDefinition.Comparison comparison && !RequiresScalarCondition(comparison, location)
             ? WritePositionedComparison(comparison, binding, scope, location,
-                VbString(fallback), VbString(Color(color.TrueRgb)), VbString(Color(color.FalseRgb)))
-            : WritePositionedScalarFormula(color, binding, scope, location, colorFallback: fallback));
+                VbString(fallback), VbString(Color(positive)), VbString(Color(negative)))
+            : WritePositionedScalarFormula(color, binding, scope, location, colorFallbackExpression: VbString(fallback)));
     }
 
     private string WritePositionedComparison(ReportExpressionDefinition.Comparison comparison, PositionedBinding binding,

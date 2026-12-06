@@ -49,7 +49,7 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record SelectArm(IReadOnlyList<SelectMatch> Matches, ReportExpressionDefinition Value);
     internal sealed record SelectMatch(ReportExpressionDefinition Value, ReportComparisonOperator Operator,
         ReportExpressionDefinition? UpperBound);
-    internal sealed record ConditionalColor(ReportExpressionDefinition Condition, int TrueRgb, int FalseRgb) : ReportExpressionDefinition;
+    internal sealed record ConditionalColor(ReportExpressionDefinition Condition, int? TrueRgb, int? FalseRgb) : ReportExpressionDefinition;
     internal sealed record ColorLiteral(int? Rgb) : ReportExpressionDefinition;
     internal sealed record RecordNumberColor(int Divisor, int Remainder, bool Negate, int? TrueRgb, int? FalseRgb)
         : ReportExpressionDefinition;

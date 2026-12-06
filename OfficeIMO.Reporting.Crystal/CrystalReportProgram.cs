@@ -326,7 +326,7 @@ internal sealed partial class CrystalReportProgram {
         string source = originalSource;
         int kind = formula.ReadNarrow();
         if (kind == 6) {
-            ReadPrintCondition(ordinal, name, source, dependencies, metadata, formula, wrapper, isVersionEleven);
+            ReadPrintCondition(ordinal, name, source, dependencies, metadata, formula, wrapper, isVersionEleven, isVersionFourteen);
             return;
         }
         if (kind == 17) {
@@ -339,7 +339,7 @@ internal sealed partial class CrystalReportProgram {
         source = source.Trim();
         if (kind == 0) {
             try {
-                ReadCalculatedField(ordinal, name, originalSource, source, dependencies, metadata, formula, wrapper);
+                ReadCalculatedField(ordinal, name, originalSource, source, dependencies, metadata, formula, wrapper, isVersionFourteen);
             } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED" && ex.Location == "Contents") {
                 throw new ReportException(ex.Code, name, ex.Message, ex);
             }
@@ -399,6 +399,10 @@ internal sealed partial class CrystalReportProgram {
         if (kind == 1 && dependencies.Any(reference => reference.Pool == 5 && (uint)reference.Index < (uint)_parameters.Count
             && _parameters[reference.Index].IsOptional)) {
             ReadOptionalSelection(source, dependencies);
+            return;
+        }
+        if (kind == 1 && isVersionFourteen && dependencies.Length >= 2 && dependencies.All(reference => reference.Pool == 0)) {
+            ReadFieldSelection(source, dependencies);
             return;
         }
         if (kind == 1 && references == 2) {
@@ -500,7 +504,7 @@ internal sealed partial class CrystalReportProgram {
 
     private void ReadCalculatedField(int ordinal, string name, string originalSource, string source,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata,
-        CrystalRecordReader formula, CrystalRecordReader wrapper) {
+        CrystalRecordReader formula, CrystalRecordReader wrapper, bool isVersionFourteen) {
         Require(name.Length != 0 && _computedNames.Add(name) && wrapper.Matches([0, 0, 0, 0]), "Calculated field binding");
         if (references.Length == 0 && originalSource.Length == 0) {
             Require(metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
@@ -514,7 +518,7 @@ internal sealed partial class CrystalReportProgram {
         }
         var tokens = new CrystalFormulaTokens(originalSource, name);
         var first = tokens.Read();
-        if (ReadDeclarativeFormula(ordinal, name, originalSource, references, metadata, formula, tokens, first)) return;
+        if (ReadDeclarativeFormula(ordinal, name, originalSource, references, metadata, formula, tokens, first, isVersionFourteen)) return;
 
         Require(references.Length == 1 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), "Calculated number binding");
         var field = Resolve(references[0]);

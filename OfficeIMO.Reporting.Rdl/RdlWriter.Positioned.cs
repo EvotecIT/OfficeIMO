@@ -454,7 +454,7 @@ internal sealed partial class RdlWriter {
             if (scope == PositionedScope.Detail && includePageRecordSources) {
                 foreach (var (name, value) in pageSources) items.Add(WritePageRecordSource(name, value));
             }
-            rows.Add(WritePositionedRow(band, bandName, bandHeight, items, scope));
+            rows.Add(WritePositionedRow(band, bandName, bandHeight, items, binding, scope));
             hierarchy.Add(member);
             height += bandHeight;
         }
@@ -471,9 +471,9 @@ internal sealed partial class RdlWriter {
             : null;
 
     private XElement WritePositionedRow(ReportPositionedBandItem band, string name, double height,
-        IReadOnlyList<XElement> items, PositionedScope scope) {
+        IReadOnlyList<XElement> items, PositionedBinding binding, PositionedScope scope) {
         var cell = new XElement(_ns + "Rectangle", new XAttribute("Name", name), new XElement(_ns + "KeepTogether", true),
-            WriteOptionalReportItems(items), WriteBandBackground(band, scope));
+            WriteOptionalReportItems(items), WriteBandBackground(band, binding, scope));
         return new XElement(_ns + "TablixRow", Size("Height", height, name, positive: true),
             new XElement(_ns + "TablixCells", new XElement(_ns + "TablixCell", new XElement(_ns + "CellContents", cell))));
     }
@@ -501,7 +501,7 @@ internal sealed partial class RdlWriter {
             if (IsPositionedPageScope(scope) && (band.HasSectionSuppression || blankField is not null)) {
                 string name = AnonymousName("PageSection");
                 var visibility = band.HasSectionSuppression ? WriteSectionVisibility(band, binding, scope, name) : null;
-                var background = WriteBandBackground(band, scope);
+                var background = WriteBandBackground(band, binding, scope);
                 IReadOnlyList<XElement> children = WriteBandItems(band, 0, width, binding, scope);
                 if (blankField is not null) {
                     var whenBlank = new XElement(_ns + "Visibility", new XElement(_ns + "Hidden",
@@ -521,7 +521,7 @@ internal sealed partial class RdlWriter {
                         name, lossKind: OfficeConversionLossKind.Omission));
                 }
             } else {
-                if (WriteBandBackground(band, scope) is { } style) {
+                if (WriteBandBackground(band, binding, scope) is { } style) {
                     string name = AnonymousName("BandBackground");
                     (backgrounds ?? items).Add(new XElement(_ns + "Rectangle", new XAttribute("Name", name), style,
                         new XElement(_ns + "DataElementOutput", "NoOutput"),
@@ -562,8 +562,11 @@ internal sealed partial class RdlWriter {
             ? field : null;
     }
 
-    private XElement? WriteBandBackground(ReportPositionedBandItem band, PositionedScope scope) {
-        string? value = GetBandBackground(band, scope);
+    private XElement? WriteBandBackground(ReportPositionedBandItem band, PositionedBinding binding, PositionedScope scope) {
+        string? value = band.Background?.Definition is ReportExpressionDefinition.ConditionalColor color && scope == PositionedScope.Detail
+            ? "=" + WritePositionedScalarFormula(color, binding, scope, "Section background",
+                colorFallbackExpression: band.BackgroundRgb is int rgb && rgb >= 0 ? VbString(Color(rgb)) : "Nothing")
+            : GetBandBackground(band, scope);
         return value is null ? null : new XElement(_ns + "Style", new XElement(_ns + "BackgroundColor", value));
     }
 

@@ -7,7 +7,8 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalReportProgram {
     private sealed record DeclarativeSource(string Name, string Source, CrystalSavedFieldType Type,
         (string Name, int Pool, int Index)[] References, string? UnlistedDatabaseAlias, bool UsesPrintPhase, bool UsesCurrentDate,
-        string? ReportSumInput = null, string? ReadPassVariable = null, bool CapturesPrintNumber = false, bool IsBasicSyntax = false);
+        string? ReportSumInput = null, string? ReadPassVariable = null, bool CapturesPrintNumber = false, bool IsBasicSyntax = false,
+        bool RequiresDatabaseField = false);
 
     private readonly Dictionary<int, DeclarativeSource> _declarativeFormulas = new();
     private readonly HashSet<string> _readPassVariables = new(StringComparer.OrdinalIgnoreCase);
@@ -22,7 +23,7 @@ internal sealed partial class CrystalReportProgram {
 
     private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
-        CrystalFormulaTokens tokens, Token first) {
+        CrystalFormulaTokens tokens, Token first, bool isVersionFourteen) {
         if (IsWord(first, "Sum")) {
             Require(references.Length == 0 && ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
                 && formula.Matches([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
@@ -72,7 +73,9 @@ internal sealed partial class CrystalReportProgram {
             bool usesPrintPhase = false;
             bool usesCurrentDate = false;
             bool capturesPrintNumber = false;
-            Require(type == CrystalSavedFieldType.Boolean && !adjacentNullProbe ? formula.Matches(new byte[19])
+            bool ordinaryBoolean = type == CrystalSavedFieldType.Boolean && !adjacentNullProbe;
+            bool fieldBoolean = ordinaryBoolean && isVersionFourteen && formula.Remaining == 19 && formula.PeekByte(2) == 1;
+            Require(ordinaryBoolean ? formula.Matches([0, 0, fieldBoolean ? (byte)1 : (byte)0, .. new byte[16]])
                 : ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type == CrystalSavedFieldType.Date, usesRunningSum,
                     out usesPrintPhase, out usesCurrentDate, out capturesPrintNumber), "Declarative formula attributes");
             if (capturesPrintNumber) {
@@ -84,7 +87,7 @@ internal sealed partial class CrystalReportProgram {
                 !first.Text.StartsWith("@", StringComparison.Ordinal) && !first.Text.StartsWith("?", StringComparison.Ordinal)
                 ? first.Text : null;
             _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, type, references, unlistedAlias,
-                usesPrintPhase, usesCurrentDate, CapturesPrintNumber: capturesPrintNumber));
+                usesPrintPhase, usesCurrentDate, CapturesPrintNumber: capturesPrintNumber, RequiresDatabaseField: fieldBoolean));
             return true;
         }
 
@@ -351,6 +354,7 @@ internal sealed partial class CrystalReportProgram {
             }
             // Producers may retain aliases to deleted database fields. These cannot define a printed value or operand.
             if (pending.UnlistedDatabaseAlias is { } alias && !fields.Contains(alias)) {
+                Require(!pending.RequiresDatabaseField, "Boolean formula field binding");
                 Require(!pending.UsesPrintPhase, "Declarative formula print scope");
                 return RememberMissing(ordinal, pending, new CrystalMissingFormulaField(alias));
             }
@@ -391,6 +395,7 @@ internal sealed partial class CrystalReportProgram {
                 return operand;
             }, pending.UsesCurrentDate, pending.CapturesPrintNumber ? BindNumberCapture : null, basicSyntax: pending.IsBasicSyntax);
             Require(references.Count == 0 || references.Count == operands.Count, "Unused declarative formula dependency");
+            Require(!pending.RequiresDatabaseField || operands.Values.Any(operand => operand.IsDatabaseField), "Boolean formula field binding");
             Require(!pending.CapturesPrintNumber || boundCapture, "Missing declared print number capture");
             // Placement binds any required record scope for a print-time expression.
             Require(expression.RequiresPrintPass == pending.UsesPrintPhase, "Declarative formula print scope");

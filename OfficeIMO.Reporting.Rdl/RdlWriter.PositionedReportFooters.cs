@@ -44,7 +44,7 @@ internal sealed partial class RdlWriter {
         var visibility = band.HasSectionSuppression ? WriteSectionVisibility(band, binding, scope, name) : null;
         return new XElement(_ns + "Rectangle", new XAttribute("Name", name), new XElement(_ns + "KeepTogether", true),
             WriteReportFooterPageBreak(band, visibility), visibility,
-            WriteOptionalReportItems(items), WriteBandBackground(band, scope),
+            WriteOptionalReportItems(items), WriteBandBackground(band, binding, scope),
             WriteRectangle(new ReportRectangle(0, top, width, BandHeight(band)), name));
     }
 
@@ -74,7 +74,7 @@ internal sealed partial class RdlWriter {
             var visibility = band.HasSectionSuppression ? WriteSectionVisibility(band, footerBinding, scope, bandName) : null;
             if (members.Count == 0) pageBreak = WriteReportFooterPageBreak(band, visibility);
             members.Add(new XElement(_ns + "TablixMember", visibility));
-            rows.Add(WritePositionedRow(band, bandName, bandHeight, WriteBandItems(band, 0, width, footerBinding, scope), scope));
+            rows.Add(WritePositionedRow(band, bandName, bandHeight, WriteBandItems(band, 0, width, footerBinding, scope), footerBinding, scope));
             height += bandHeight;
         }
 

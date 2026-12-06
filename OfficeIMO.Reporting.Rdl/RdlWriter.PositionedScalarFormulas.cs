@@ -8,7 +8,7 @@ namespace OfficeIMO.Reporting.Rdl;
 internal sealed partial class RdlWriter {
     private string WritePositionedScalarFormula(ReportExpressionDefinition expression, PositionedBinding binding,
         PositionedScope scope, string location, string? visibilityFallback = null, bool datasetSummand = false,
-        string? currentValue = null, string? colorFallback = null) {
+        string? currentValue = null, string? colorFallbackExpression = null) {
         int remaining = MaxPositionedScalarNodes;
         int nextVariable = 0;
         bool readsPageRecord = false;
@@ -44,6 +44,12 @@ internal sealed partial class RdlWriter {
             return variable + ".Value";
         }
 
+        string ColorValue(int? rgb, string fallback) => rgb switch {
+            null => fallback,
+            < 0 => "Nothing",
+            int fill => VbString(Color(fill))
+        };
+
         string WriteTextValue(ReportExpressionDefinition value) {
             SpendNode();
             return CheckLength(value switch {
@@ -55,10 +61,10 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.TextConcatenation text => WriteConcat(text),
                 ReportExpressionDefinition.ConditionalText conditional => WithValue(WriteCondition(conditional.Test), "String",
                     predicate => $"If(CBool({predicate}), {WriteText(conditional.WhenTrue)}, {WriteText(conditional.WhenFalse)})"),
-                ReportExpressionDefinition.ConditionalColor color when colorFallback is not null =>
+                ReportExpressionDefinition.ConditionalColor color when colorFallbackExpression is { } fallback =>
                     WithValue(WriteCondition(color.Condition), "String",
-                        predicate => $"If(CBool({predicate}), {VbString(Color(color.TrueRgb))}, {VbString(Color(color.FalseRgb))})",
-                        VbString(colorFallback)),
+                        predicate => $"If(CBool({predicate}), {ColorValue(color.TrueRgb, fallback)}, {ColorValue(color.FalseRgb, fallback)})",
+                        fallback),
                 ReportExpressionDefinition.TextSwitch choice => WriteSwitch(choice.Cases, choice.Fallback, numeric: false),
                 ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.OrdinalText } choice => WriteSelectCase(choice, "String", WriteText),
                 ReportExpressionDefinition.DefaultNumberText number => WriteNumberText(number),
