@@ -39,7 +39,7 @@ internal static partial class PdfWriter {
     /// Reads the advances of one segment's glyphs in order. Each embedded glyph would otherwise look its
     /// font program up again; the program belongs to the segment, so it is resolved once, when first needed.
     /// </summary>
-    private sealed class RichGlyphAdvanceReader {
+    private struct RichGlyphAdvanceReader {
         private readonly RichSeg _segment;
         private readonly string _text;
         private readonly PdfTextShowCommand _command;

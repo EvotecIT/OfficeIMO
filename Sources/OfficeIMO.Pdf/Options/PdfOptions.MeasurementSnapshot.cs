@@ -23,6 +23,7 @@ public sealed partial class PdfCreateOptions {
         view._embeddedFontProgramFailures = null;
         view._reportedEmbeddedFontProgramFailures = null;
         view._reportedTextShapingDiagnostics = null;
+        view._cleanDiagnosedTexts = null;
         view._reportedLayoutDiagnostics = null;
         view._providerShapedTextRuns = null;
         view._automaticLatinShapedTextRun = null;

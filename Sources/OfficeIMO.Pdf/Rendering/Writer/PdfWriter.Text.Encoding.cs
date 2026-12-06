@@ -33,13 +33,20 @@ internal static partial class PdfWriter {
         if (options != null &&
             options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? fontProgram) &&
             fontProgram != null) {
-            IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = options.HasDiagnosticsReport && !preservesPaintedGlyphs
+            // Text this font has already encoded without findings adds nothing to the report.
+            bool diagnose = options.HasDiagnosticsReport &&
+                !options.IsCleanDiagnosedText(text, fontProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false);
+            IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = diagnose && !preservesPaintedGlyphs
                 ? PdfTextDiagnostics.AnalyzeAdvancedTextLayout(text, fontProgram, featureSettings: featureSettings)
                 : Array.Empty<PdfTextShapingDiagnostic>();
-            if (options.HasDiagnosticsReport) {
-                options.AddTextDiagnostics(PdfTextDiagnostics.AnalyzeEmbeddedFontText(text, fontProgram,
+            if (diagnose) {
+                IReadOnlyList<PdfTextEncodingDiagnostic> encodingDiagnostics = PdfTextDiagnostics.AnalyzeEmbeddedFontText(text, fontProgram,
                     shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, fontProgram.FontName,
-                        featureSettings: featureSettings, direction: textDirection, preservesPaintedGlyphs: preservesPaintedGlyphs)));
+                        featureSettings: featureSettings, direction: textDirection, preservesPaintedGlyphs: preservesPaintedGlyphs));
+                options.AddTextDiagnostics(encodingDiagnostics);
+                if (encodingDiagnostics.Count == 0 && shapingDiagnostics.Count == 0) {
+                    options.RecordCleanDiagnosedText(text, fontProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false);
+                }
             }
             PdfTextShapingOptions renderOptions = PdfTextShapingOptions.ForRendering(
                 fontProgram.FontName,
@@ -67,13 +74,20 @@ internal static partial class PdfWriter {
         if (options != null &&
             options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out PdfOpenTypeCffFontProgram? cffFontProgram) &&
             cffFontProgram != null) {
-            IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = options.HasDiagnosticsReport && !preservesPaintedGlyphs
+            // Text this font has already encoded without findings adds nothing to the report.
+            bool diagnose = options.HasDiagnosticsReport &&
+                !options.IsCleanDiagnosedText(text, cffFontProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false);
+            IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = diagnose && !preservesPaintedGlyphs
                 ? PdfTextDiagnostics.AnalyzeAdvancedTextLayout(text, cffFontProgram, featureSettings: featureSettings)
                 : Array.Empty<PdfTextShapingDiagnostic>();
-            if (options.HasDiagnosticsReport) {
-                options.AddTextDiagnostics(PdfTextDiagnostics.AnalyzeEmbeddedFontText(text, cffFontProgram,
+            if (diagnose) {
+                IReadOnlyList<PdfTextEncodingDiagnostic> encodingDiagnostics = PdfTextDiagnostics.AnalyzeEmbeddedFontText(text, cffFontProgram,
                     shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, cffFontProgram.FontName,
-                        featureSettings: featureSettings, direction: textDirection, preservesPaintedGlyphs: preservesPaintedGlyphs)));
+                        featureSettings: featureSettings, direction: textDirection, preservesPaintedGlyphs: preservesPaintedGlyphs));
+                options.AddTextDiagnostics(encodingDiagnostics);
+                if (encodingDiagnostics.Count == 0 && shapingDiagnostics.Count == 0) {
+                    options.RecordCleanDiagnosedText(text, cffFontProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false);
+                }
             }
             PdfGlyphRun glyphRun = cffFontProgram.ShapeText(text, PdfTextShapingOptions.ForRendering(
                 cffFontProgram.FontName,
@@ -158,17 +172,25 @@ internal static partial class PdfWriter {
             options != null &&
             options.TryGetNamedFontProgram(namedFont.Value, out PdfTrueTypeFontProgram? fontProgram) &&
             fontProgram != null) {
-            IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = RestoreOptionalBreakDiagnosticIndices(sourceText, PdfTextDiagnostics.AnalyzeEmbeddedFontText(text, fontProgram,
-                    shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, fontProgram.FontName,
-                        featureSettings: featureSettings, direction: textDirection, preservesPaintedGlyphs: preservesPaintedGlyphs)));
-            options.AddTextDiagnostics(diagnostics);
-            if (diagnostics.Count > 0) {
-                throw CreateTextEncodingException(diagnostics[0], nameof(text));
+            // Text this font has already encoded without findings neither fails nor adds to the report.
+            bool knownClean = options.HasDiagnosticsReport &&
+                options.IsCleanDiagnosedText(text, fontProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false);
+            if (!knownClean) {
+                IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = RestoreOptionalBreakDiagnosticIndices(sourceText, PdfTextDiagnostics.AnalyzeEmbeddedFontText(text, fontProgram,
+                        shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, fontProgram.FontName,
+                            featureSettings: featureSettings, direction: textDirection, preservesPaintedGlyphs: preservesPaintedGlyphs)));
+                options.AddTextDiagnostics(diagnostics);
+                if (diagnostics.Count > 0) {
+                    throw CreateTextEncodingException(diagnostics[0], nameof(text));
+                }
             }
 
-            IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = options.HasDiagnosticsReport && !preservesPaintedGlyphs
+            IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = options.HasDiagnosticsReport && !knownClean && !preservesPaintedGlyphs
                 ? PdfTextDiagnostics.AnalyzeAdvancedTextLayout(text, fontProgram, featureSettings: featureSettings)
                 : Array.Empty<PdfTextShapingDiagnostic>();
+            if (options.HasDiagnosticsReport && !knownClean && shapingDiagnostics.Count == 0) {
+                options.RecordCleanDiagnosedText(text, fontProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false);
+            }
             PdfTextShapingOptions renderOptions = PdfTextShapingOptions.ForRendering(
                 fontProgram.FontName,
                 options.TextShapingModeFor(text),
@@ -196,17 +218,25 @@ internal static partial class PdfWriter {
             options != null &&
             options.TryGetNamedOpenTypeCffFontProgram(namedFont.Value, out PdfOpenTypeCffFontProgram? cffFontProgram) &&
             cffFontProgram != null) {
-            IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = RestoreOptionalBreakDiagnosticIndices(sourceText, PdfTextDiagnostics.AnalyzeEmbeddedFontText(text, cffFontProgram,
-                    shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, cffFontProgram.FontName,
-                        featureSettings: featureSettings, direction: textDirection, preservesPaintedGlyphs: preservesPaintedGlyphs)));
-            options.AddTextDiagnostics(diagnostics);
-            if (diagnostics.Count > 0) {
-                throw CreateTextEncodingException(diagnostics[0], nameof(text));
+            // Text this font has already encoded without findings neither fails nor adds to the report.
+            bool knownClean = options.HasDiagnosticsReport &&
+                options.IsCleanDiagnosedText(text, cffFontProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false);
+            if (!knownClean) {
+                IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = RestoreOptionalBreakDiagnosticIndices(sourceText, PdfTextDiagnostics.AnalyzeEmbeddedFontText(text, cffFontProgram,
+                        shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, cffFontProgram.FontName,
+                            featureSettings: featureSettings, direction: textDirection, preservesPaintedGlyphs: preservesPaintedGlyphs)));
+                options.AddTextDiagnostics(diagnostics);
+                if (diagnostics.Count > 0) {
+                    throw CreateTextEncodingException(diagnostics[0], nameof(text));
+                }
             }
 
-            IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = options.HasDiagnosticsReport && !preservesPaintedGlyphs
+            IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = options.HasDiagnosticsReport && !knownClean && !preservesPaintedGlyphs
                 ? PdfTextDiagnostics.AnalyzeAdvancedTextLayout(text, cffFontProgram, featureSettings: featureSettings)
                 : Array.Empty<PdfTextShapingDiagnostic>();
+            if (options.HasDiagnosticsReport && !knownClean && shapingDiagnostics.Count == 0) {
+                options.RecordCleanDiagnosedText(text, cffFontProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false);
+            }
             PdfGlyphRun glyphRun = cffFontProgram.ShapeText(text, PdfTextShapingOptions.ForRendering(
                 cffFontProgram.FontName,
                 options.TextShapingModeFor(text),
