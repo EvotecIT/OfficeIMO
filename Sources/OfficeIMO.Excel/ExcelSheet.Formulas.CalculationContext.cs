@@ -102,6 +102,9 @@ namespace OfficeIMO.Excel {
         // is not a supported calculated text result; leave that shape to the spreadsheet host.
         // The text cache encodes control and other XML-illegal characters as SpreadsheetML XStrings.
         private static bool HasWellFormedFormulaText(string text) {
+#if NET8_0_OR_GREATER
+            if (text.AsSpan().IndexOfAnyInRange('\uD800', '\uDFFF') < 0) return true;
+#endif
             for (int index = 0; index < text.Length; index++) {
                 char character = text[index];
                 if (char.IsHighSurrogate(character)) {

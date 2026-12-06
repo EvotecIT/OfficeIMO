@@ -9,12 +9,14 @@ namespace OfficeIMO.Excel {
             NameLength = nameLength;
             UpperName = ExcelFormulaCapabilities.ToCanonicalFunctionName(name);
             IsBuiltIn = ExcelFormulaCapabilities.IsBuiltInFunction(name);
+            IsTextFunction = IsBuiltIn && ExcelFormulaCapabilities.IsTextFunction(UpperName);
         }
 
         internal string Name { get; }
         /// <summary>The upper-case name, resolved once; built-in names share one string instance each.</summary>
         internal string UpperName { get; }
         internal bool IsBuiltIn { get; }
+        internal bool IsTextFunction { get; }
         internal string Arguments { get; }
         internal int NameStart { get; }
         internal int NameLength { get; }

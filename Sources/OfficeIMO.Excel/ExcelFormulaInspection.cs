@@ -738,6 +738,12 @@ namespace OfficeIMO.Excel {
         internal static string ToCanonicalFunctionName(string name) =>
             CanonicalFunctionNames.TryGetValue(name, out string? canonical) ? canonical : name.ToUpperInvariant();
 
+        internal static bool IsTextFunction(string function) => function is
+            "FORMULATEXT" or "CONCAT" or "CONCATENATE" or "TEXTJOIN" or "TEXT" or "TEXTBEFORE" or "TEXTAFTER" or
+            "LEFT" or "RIGHT" or "MID" or "LEN" or "TRIM" or "UPPER" or "LOWER" or "PROPER" or "SUBSTITUTE" or
+            "FIND" or "SEARCH" or "VALUE" or "EXACT" or "REPT" or
+            "CLEAN" or "T" or "UNICODE" or "UNICHAR" or "NUMBERVALUE";
+
         internal static bool IsArrayFunction(string name) => ArrayFunctions.Contains(name, StringComparer.OrdinalIgnoreCase);
         internal static IReadOnlyList<string> ArrayFunctionNames => ArrayFunctions;
 
