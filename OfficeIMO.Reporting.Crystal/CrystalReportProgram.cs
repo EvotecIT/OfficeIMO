@@ -106,7 +106,7 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x00e5:
                     Require(_group is null, "Multiple groups");
-                    _group = ReadGroup(record, records, token);
+                    _group = ReadGroup(record, records, token, isVersionFourteen);
                     break;
                 case 0x0077:
                     ReadFormula(record, _formulaOrdinal++, isLegacyTen, isVersionEleven);
@@ -239,19 +239,22 @@ internal sealed partial class CrystalReportProgram {
         _sorts.Add(new ReportRecordSort(field.Name, direction == 1, comparison, orderKey, IsCalendarDate: field.Type == CrystalSavedFieldType.Date));
     }
 
-    private ReportRecordGroup ReadGroup(CrystalRecordReader record, CrystalRecordReader records, CancellationToken token) {
+    private ReportRecordGroup ReadGroup(CrystalRecordReader record, CrystalRecordReader records, CancellationToken token,
+        bool isVersionFourteen) {
         var field = Resolve(ReadReference(record));
         if (field.Type == CrystalSavedFieldType.Currency) return ReadNamedCurrencyGroup(field.Name, record, records, token);
-        Require(field.Type == CrystalSavedFieldType.String && record.ReadNarrow() == 0,
-            "Non-text group or group intervals");
+        int interval = record.ReadNarrow();
+        bool calendarMonth = isVersionFourteen && field.Type == CrystalSavedFieldType.Date && interval == 4;
+        Require(calendarMonth || (field.Type == CrystalSavedFieldType.String && interval == 0), "Non-text group or group intervals");
         int direction = record.ReadNarrow();
         Require(direction == 0 && record.ReadNarrow() == 0, "Non-ascending group order");
         ReadString(record); // The catch-all label is serialized even when other groups are discarded.
         _topGroupCount = record.ReadUInt16();
-        Require(record.ReadUInt16() == 1, "Top N group selection");
+        Require(record.ReadUInt16() == 1 && (!calendarMonth || _topGroupCount == 0), "Top N group selection");
         ReadString(record);
         ReadReportGroupReferences(record);
         ReadGroupOptions(record, _topGroupCount);
+        if (calendarMonth) return new ReportRecordGroup(field.Name, StringComparer.Ordinal) { IsCalendarMonth = true };
         // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
         // Group identity continues to use the original text.
         return new ReportRecordGroup(field.Name, GroupComparer, WordOrderKey) {

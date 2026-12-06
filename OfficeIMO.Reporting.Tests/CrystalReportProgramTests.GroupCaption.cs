@@ -42,8 +42,8 @@ public sealed partial class CrystalReportProgramTests {
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
     }
 
-    private static byte[] StandaloneGroupName() => [
-        .. Record(0x009f, NativeTextGeometry(1580, 235), Reference("Group #1 Name", 4, 0), new byte[6], Word(0), [4]),
+    private static byte[] StandaloneGroupName(string name = "Group #1 Name", byte pool = 4, int ordinal = 0) => [
+        .. Record(0x009f, NativeTextGeometry(1580, 235), Reference(name, pool, ordinal), new byte[6], Word(ordinal), [pool]),
         .. NativeTextProperties(true, Reference(string.Empty, 0, 0xffff), left: 0, top: 0), .. NativeTextFont(),
         .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), UnsetTextReferences(1)),
         .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),

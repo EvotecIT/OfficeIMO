@@ -6,6 +6,9 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalDeclarativeFormula {
     private static bool IsDateType(CrystalSavedFieldType type) => type is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime;
 
+    internal static string? FormatMonth(object? value, ReportScope scope) =>
+        value is DateTime date ? date.ToString(ReportExpressionDefinition.MonthText.Format, scope.GregorianCulture) : null;
+
     private sealed partial class Parser {
         private bool _usesCurrentDate;
 
@@ -27,6 +30,17 @@ internal sealed partial class CrystalDeclarativeFormula {
             return new Operand(CrystalSavedFieldType.Date, false, (scope, _) => scope.PrintDate?.Date
                 ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", nameof(ReportRunOptions.PrintDate),
                     "Supply the print date to evaluate Crystal CurrentDate."), Definition: new ReportExpressionDefinition.CurrentDate());
+        }
+
+        private Operand ReadMonthText(Operand input) {
+            Expect(TokenKind.Symbol, ",");
+            Require(_current.Kind == TokenKind.String && _current.Text == ReportExpressionDefinition.MonthText.Format,
+                "The ToText date format requires the qualified month and year mask.");
+            Advance();
+            Expect(TokenKind.Symbol, ")");
+            return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
+                (scope, token) => FormatMonth(input.Value(scope, token), scope), 1 + input.Depth, input.PrintUsage,
+                Definition: input.Definition is { } operand ? new ReportExpressionDefinition.MonthText(operand) : null);
         }
 
         private Operand ReadDateDifference(int depth) {

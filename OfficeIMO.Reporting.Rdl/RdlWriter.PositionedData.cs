@@ -157,7 +157,7 @@ internal sealed partial class RdlWriter {
                 "The RDL Top N filter retains all groups tied at the cutoff. The report can contain more groups than the original limit.",
                 group.Field, lossKind: OfficeConversionLossKind.Omission));
         }
-        if (group.NamedCurrency is null) {
+        if (group.NamedCurrency is null && !group.IsCalendarMonth) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_GROUP_ORDER", OfficeDiagnosticSeverity.Information,
                 "The RDL renderer applies its own culture-sensitive ordering before the ordinal group tie-breaker.",
                 group.Field, lossKind: OfficeConversionLossKind.Approximation));
@@ -184,8 +184,10 @@ internal sealed partial class RdlWriter {
         }
         string text = $"CStr({field})";
         bool namedCurrency = group.NamedCurrency is not null;
-        string identity = namedCurrency ? PositionedNamedCurrencyIndex(group, binding) : PositionedOrdinalTextKey(field);
-        string primary = namedCurrency ? identity
+        string identity = group.IsCalendarMonth
+            ? $"If(IsNothing({field}), 0, CDate({field}).Year * 12 + CDate({field}).Month)"
+            : namedCurrency ? PositionedNamedCurrencyIndex(group, binding) : PositionedOrdinalTextKey(field);
+        string primary = namedCurrency || group.IsCalendarMonth ? identity
             : group.IgnoresSortPunctuation ? $"Replace(Replace({text}, \"'\", \"\"), \"-\", \"\")" : text;
         var groupElement = new XElement(_ns + "Group", new XAttribute("Name", name),
             new XElement(_ns + "GroupExpressions", new XElement(_ns + "GroupExpression", "=" + identity)));
@@ -207,12 +209,22 @@ internal sealed partial class RdlWriter {
         }
         return (groupElement, new XElement(_ns + "SortExpressions",
             ranking, new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + primary)),
-            namedCurrency ? null : new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + identity))));
+            primary == identity ? null : new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + identity))));
     }
 
     private static string PositionedCurrencySum(PositionedBinding binding, string field) {
         string aggregate = $"Sum(CDec({FieldValue(binding, field)}))";
         return $"=If(IsNothing({aggregate}), CDec(0), {aggregate})";
+    }
+
+    private string PositionedGroupMonthText(PositionedBinding binding, string field) {
+        string first = $"First({FieldValue(binding, field)}, {VbString(binding.GroupName!)})";
+        return $"If(IsNothing({first}), CStr(Nothing), {PositionedFormatMonth(first)})";
+    }
+
+    private string PositionedFormatMonth(string value) {
+        _positionedFormatsDates = true;
+        return $"CDate({value}).ToString({VbString(ReportExpressionDefinition.MonthText.Format)}, System.Globalization.CultureInfo.CurrentCulture)";
     }
 
     private string PositionedOrdinalTextKey(string field) {

@@ -9,6 +9,7 @@ internal sealed partial class RdlWriter {
     private bool _positionedUsesPrintDate;
     private bool _positionedCalculatedSumOrder;
     private bool _positionedFloatingSummaries;
+    private bool _positionedFormatsDates;
 
     private enum PositionedScope { Report, Detail, Group, Page, PageFirstRecord, PageLastRecord, ReportLastRecord }
 
@@ -109,6 +110,11 @@ internal sealed partial class RdlWriter {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_NUMERIC_FORMAT", OfficeDiagnosticSeverity.Information,
                 "The RDL renderer applies number and currency formats using the report and textbox language settings and its rounding rules. " +
                 "The sign of a numeric zero can vary by runtime.",
+                location, lossKind: OfficeConversionLossKind.Approximation));
+        }
+        if (_positionedFormatsDates) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_DATE_FORMAT", OfficeDiagnosticSeverity.Information,
+                "The RDL renderer formats date captions using its report language and calendar settings.",
                 location, lossKind: OfficeConversionLossKind.Approximation));
         }
         if (_positionedCalculatesNumbers) {

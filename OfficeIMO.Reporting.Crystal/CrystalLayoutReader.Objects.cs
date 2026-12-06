@@ -485,6 +485,13 @@ internal sealed partial class CrystalLayoutReader {
                     "Adjacent-record formula outside detail");
                 Require(expression is not CrystalDeclarativeFormula { UsesPrintNumberCapture: true } || bandType == 0x0095,
                     "Print number capture outside detail");
+                if (bandType is 0x0097 or 0x0099 && _dataset.Execution?.Group is { IsCalendarMonth: true } month
+                    && expression.Definition is ReportExpressionDefinition.MonthText { Input: ReportExpressionDefinition.FormulaField monthField }
+                    && monthField.Name == month.Field) {
+                    return (new CrystalStaticExpression(expression.Source, scope =>
+                        CrystalDeclarativeFormula.FormatMonth(ReportScope.Field(scope.Rows.FirstOrDefault(), monthField.Name), scope),
+                        definition: expression.Definition), calculation.Type, null);
+                }
                 if (expression.Definition is not ReportExpressionDefinition.Literal &&
                     expression is not CrystalDeclarativeFormula { RequiresDetailRows: false } && !BindRecordScope(bandType)) {
                     throw Unsupported("Unqualified calculated field or scope.");
@@ -527,6 +534,7 @@ internal sealed partial class CrystalLayoutReader {
             case 3 when field is ("Page N of M", 3, 16) && bandType is 0x008d or 0x0091 or 0x0093:
                 return (BindPageTotal(bandType), CrystalSavedFieldType.String, null);
             case 4 when IsGroupNameField(field, bandType):
+                Require(_dataset.Execution?.Group?.IsCalendarMonth != true, "Calendar month group name presentation");
                 return (GroupKeyExpression(field.Name), CrystalSavedFieldType.String, null);
             case 9:
                 Require(field.Index < _runningSums.Count && BindRecordScope(bandType), "Unresolved running sum scope");

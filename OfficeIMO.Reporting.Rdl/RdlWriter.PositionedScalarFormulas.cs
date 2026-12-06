@@ -61,6 +61,8 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.OrdinalText } choice => WriteSelectCase(choice, "String", WriteText),
                 ReportExpressionDefinition.DefaultNumberText number => WriteNumberText(number),
                 ReportExpressionDefinition.IntegerNumberText number => WriteIntegerText(number),
+                ReportExpressionDefinition.MonthText date => WithValue(WriteOperand(date.Input, ReportComparisonKind.Date),
+                    "String", PositionedFormatMonth),
                 _ => throw Unsupported()
             });
         }

@@ -203,7 +203,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Expect(TokenKind.Symbol, ")");
                 return Constant(CrystalSavedFieldType.String, ((char)code).ToString());
             }
-            if (Take(TokenKind.Word, "ToText")) return ReadNumberText(depth);
+            if (Take(TokenKind.Word, "ToText")) return ReadToText(depth);
             return _current.Kind == TokenKind.String ? Constant(CrystalSavedFieldType.String, Read(TokenKind.String)) : ReadNumberLiteral();
         }
 
@@ -267,7 +267,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             _ => throw _tokens.Unsupported(_current.Offset, "This conditional result type requires an explicit default value.")
         };
 
-        private Operand ReadNumberText(int depth) {
+        private Operand ReadToText(int depth) {
             Expect(TokenKind.Symbol, "(");
             var input = _current.Kind switch {
                 TokenKind.Word when Take(TokenKind.Word, "Previous") =>
@@ -289,6 +289,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                         ? new ReportExpressionDefinition.DefaultNumberText(operand) : null);
             }
 
+            if (IsDateType(input.Type)) return ReadMonthText(input);
             Require(input.Type == CrystalSavedFieldType.Number && input.IsInteger, "The qualified ToText format requires a whole integer operand.");
             Expect(TokenKind.Symbol, ",");
             Expect(TokenKind.String, "#");

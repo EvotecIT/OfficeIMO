@@ -44,7 +44,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(source.ReadInt32() == 0 && source.ReadUInt16() == 1, "Grouped chart source");
         var (name, pool, index) = ReadFieldReference(source);
         var group = _dataset.Execution?.Group;
-        Require(source.Matches([0, 0, 0, 1]) && group is not null && pool == 2, "Grouped chart source");
+        Require(source.Matches([0, 0, 0, 1]) && group is { IsCalendarMonth: false } && pool == 2, "Grouped chart source");
         if (!_sums.TryGetValue(index, out var summary) || summary is not {
                 Operation: ReportSummaryOperation.Sum, InGroup: true, AsPercentageOfReport: false, Calculation: null
             }

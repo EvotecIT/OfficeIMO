@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 
 namespace OfficeIMO.Reporting.Model;
 
@@ -6,6 +7,7 @@ internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, 
     internal bool IgnoresSortPunctuation { get; init; }
     internal ReportTopGroups? TopGroups { get; init; }
     internal ReportNamedCurrencyGroups? NamedCurrency { get; init; }
+    internal bool IsCalendarMonth { get; init; }
 }
 internal sealed record ReportTopGroups(string SummaryField, int Count);
 internal abstract record ReportRecordSelection(string Field) {
@@ -92,9 +94,12 @@ internal sealed class ReportRecordExecution {
             var groups = new List<ReportGroupResult>();
             IReadOnlyList<DataRow>? preRankRows = null;
             if (_group is { } group) {
-                var displayGroups = group.NamedCurrency is { } named ? named.OrderRows(ordered, group.Field, scope, token)
-                    : OrderGroupsByText(ordered, group, scope, token, out preRankRows)
-                        .Select(grouping => (grouping.Key, Rows: (IEnumerable<DataRow>)grouping));
+                var displayGroups = group switch {
+                    { NamedCurrency: { } named } => named.OrderRows(ordered, group.Field, scope, token),
+                    { IsCalendarMonth: true } => OrderCalendarMonths(ordered, group.Field, scope, token),
+                    _ => OrderGroupsByText(ordered, group, scope, token, out preRankRows)
+                        .Select(grouping => (grouping.Key, Rows: (IEnumerable<DataRow>)grouping))
+                };
                 foreach (var (key, sourceRows) in displayGroups) {
                     token.ThrowIfCancellationRequested();
                     var rows = new List<DataRow>();
@@ -140,6 +145,25 @@ internal sealed class ReportRecordExecution {
         for (int count = groupCount; count > 1; count = (count + 1) / 2) {
             scope.SpendWork(groupCount);
         }
+    }
+
+    private static IEnumerable<(string Key, IEnumerable<DataRow> Rows)> OrderCalendarMonths(IReadOnlyList<DataRow> rows,
+        string field, ReportScope scope, CancellationToken token) {
+        var months = rows.GroupBy(row => {
+            token.ThrowIfCancellationRequested();
+            scope.SpendWork(1);
+            return ReportScope.Field(row, field) switch {
+                DateTime date => new DateTime(date.Year, date.Month, 1),
+                null => (DateTime?)null,
+                _ => throw new ReportException("REPORT_GROUP_KEY", field, "The report requires a date group key.")
+            };
+        }).ToArray();
+        SpendGroupSort(months.Length, scope);
+        return months.OrderBy(month => {
+            token.ThrowIfCancellationRequested();
+            return month.Key;
+        }).Select(month => (month.Key?.ToString("yyyy-MM", CultureInfo.InvariantCulture) ?? string.Empty,
+            (IEnumerable<DataRow>)month));
     }
 
     private static IEnumerable<IGrouping<string, DataRow>> OrderGroupsByText(IReadOnlyList<DataRow> ordered,

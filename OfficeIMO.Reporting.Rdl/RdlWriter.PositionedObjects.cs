@@ -420,6 +420,9 @@ internal sealed partial class RdlWriter {
                 PositionedPageField(binding, field.Name, scope),
             ReportExpressionDefinition.DateParameter date => PositionedDateParameter(binding, date.Name),
             ReportExpressionDefinition.CalendarDate date => PositionedCalendarDate(date.Value),
+            ReportExpressionDefinition.MonthText { Input: ReportExpressionDefinition.FormulaField monthField }
+                when scope == PositionedScope.Group && binding.Dataset.Execution?.Group is { IsCalendarMonth: true } month
+                    && monthField.Name == month.Field => PositionedGroupMonthText(binding, monthField.Name),
             ReportExpressionDefinition.NonNegativeIntegerField field when scope == PositionedScope.Detail =>
                 WriteNonNegativeIntegerField(field, binding, location),
             ReportExpressionDefinition.Sum sum when !IsPositionedPageScope(scope) => PositionedSum(sum, binding, scope),
@@ -442,6 +445,7 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.DetailRecordNumber when scope == PositionedScope.Detail => "RowNumber(Nothing)",
             ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or ReportExpressionDefinition.ConditionalText or
                 ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText or ReportExpressionDefinition.TextParameter or
+                ReportExpressionDefinition.MonthText or
                 ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField or
                 ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number or ReportComparisonKind.OrdinalText }
                 when scope is PositionedScope.Detail or PositionedScope.Report or PositionedScope.ReportLastRecord || IsPositionedPageScope(scope) =>

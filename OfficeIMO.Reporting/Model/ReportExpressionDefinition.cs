@@ -14,6 +14,9 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record CurrentText : ReportExpressionDefinition;
     internal sealed record CalendarDate(DateTime Value) : ReportExpressionDefinition;
     internal sealed record CurrentDate : ReportExpressionDefinition;
+    internal sealed record MonthText(ReportExpressionDefinition Input) : ReportExpressionDefinition {
+        internal const string Format = "MMMM yyyy";
+    }
     internal sealed record IntegerLiteral(int Value) : ReportExpressionDefinition;
     internal sealed record NumberLiteral(double Value) : ReportExpressionDefinition;
     internal sealed record BooleanLiteral(bool Value) : ReportExpressionDefinition;
