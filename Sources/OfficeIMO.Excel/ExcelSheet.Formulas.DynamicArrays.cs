@@ -156,13 +156,13 @@ namespace OfficeIMO.Excel {
                         continue;
                     string anchor = owner.Cell.Reference!;
                     if (_formulaEvaluationStack?.Contains(GetFormulaEvaluationCacheKey(anchor)) == true) {
-                        // A nested owner cannot use a blank until the earlier owner
-                        // has finished and published its shape for this pass.
-                        pendingPrecedent |= !string.Equals(anchor, _formulaEvaluationCellReference, StringComparison.OrdinalIgnoreCase);
+                        // A probe that cannot establish ownership must wait. A known
+                        // precedent can still use an ordinary blank beyond a caller's old spill.
+                        pendingPrecedent |= (context.DynamicOwnerProbeDepth != 0 || row <= owner.Bottom && column <= owner.Right)
+                            && !string.Equals(anchor, _formulaEvaluationCellReference, StringComparison.OrdinalIgnoreCase);
                         continue;
                     }
-                    TryEvaluateFormulaCellValue(owner.Cell, out _);
-                    if (context.DynamicCells.TryGetValue(key, out result)) return true;
+                    if (TryProbeDynamicArrayChild(context, owner, key, out result)) return true;
                 }
             }
             if (context.DynamicCells.TryGetValue(key, out result)) return true;
@@ -178,6 +178,30 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             return false;
+        }
+
+        private bool TryProbeDynamicArrayChild(FixedArraySheetIndex index, FixedArrayOwner owner, long key,
+            out FormulaArgumentValue result) {
+            // A blank can belong to any earlier owner. Failure to evaluate an
+            // unrelated owner does not make the reader circular or unresolved.
+            var frames = _formulaEvaluationDepthFrames!;
+            var guard = _formulaEvaluationGuardState!;
+            var boundary = FormulaEvaluationDepthFrame.Rent();
+            bool previouslyBlocked = guard.DependencyGuardBlocked;
+            frames.Push(boundary);
+            index.DynamicOwnerProbeDepth++;
+            bool found = false;
+            try {
+                TryEvaluateFormulaCellValue(owner.Cell, out _);
+                found = index.DynamicCells.TryGetValue(key, out result);
+                return found;
+            } finally {
+                index.DynamicOwnerProbeDepth--;
+                frames.Pop();
+                guard.DependencyGuardBlocked = previouslyBlocked;
+                if (found && frames.Count > 0) frames.Peek().IncludeChild(boundary.MaximumChildDepth);
+                FormulaEvaluationDepthFrame.Return(boundary);
+            }
         }
     }
 }

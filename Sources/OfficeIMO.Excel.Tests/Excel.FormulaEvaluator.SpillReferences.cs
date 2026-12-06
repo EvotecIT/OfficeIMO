@@ -131,6 +131,32 @@ namespace OfficeIMO.Tests {
                 actual.GetSheet("Dependents").ReadRange("A1:A1")[0, 0]);
         }
 
+        [Theory]
+        [InlineData("spill-explicit-dependency-blank.xlsx", false)]
+        [InlineData("spill-explicit-dependency-child.xlsx", true)]
+        public void FormulaEvaluator_SpillPrecedentDistinguishesBlanksAndSpillChildren(string fixture, bool thirdOwner) {
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", fixture);
+            string output = Path.Combine(_directoryWithFiles, fixture);
+            using (var document = ExcelDocument.Create()) {
+                var dependents = document.AddSheet("Dependents");
+                var source = document.AddSheet("Source");
+                source.SetDynamicArrayFormula("A1", "SEQUENCE(2,1,SUM(B1#)+10)");
+                source.SetDynamicArrayFormula("B1", "SEQUENCE(2,1,D1+1)");
+                if (thirdOwner) source.SetDynamicArrayFormula("C1", "SEQUENCE(1,2,20)");
+                dependents.Cell(1, 1).Formula("SUM(Source!A1#)");
+
+                Assert.Equal(thirdOwner ? 4 : 3, document.Calculate());
+                document.Save(output);
+            }
+
+            using var native = ExcelDocumentReader.Open(path);
+            using var recalculated = ExcelDocumentReader.Open(output);
+            Assert.Equal(native.GetSheet("Source").ReadRange("A1:D2").Cast<object?>().ToArray(),
+                recalculated.GetSheet("Source").ReadRange("A1:D2").Cast<object?>().ToArray());
+            Assert.Equal(native.GetSheet("Dependents").ReadRange("A1:A1")[0, 0],
+                recalculated.GetSheet("Dependents").ReadRange("A1:A1")[0, 0]);
+        }
+
         private static void AssertSpillReferenceSubsetMatchesExcel(string expected, string actual) {
             using var excelReader = ExcelDocumentReader.Open(expected);
             using var actualReader = ExcelDocumentReader.Open(actual);

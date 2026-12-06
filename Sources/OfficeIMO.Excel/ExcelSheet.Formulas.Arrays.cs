@@ -26,6 +26,7 @@ namespace OfficeIMO.Excel {
             internal readonly HashSet<long> DynamicRetiredCells = new HashSet<long>();
             internal bool PlanningDynamicOwners;
             internal bool DynamicOwnersPlanned;
+            internal int DynamicOwnerProbeDepth;
             internal readonly List<FixedArrayOwner> Owners = new List<FixedArrayOwner>();
             internal readonly List<FixedArrayOwner> DynamicOwners = new List<FixedArrayOwner>();
             internal readonly Dictionary<ExcelFormulaCell, FixedArrayOwner> DynamicByCell = new Dictionary<ExcelFormulaCell, FixedArrayOwner>();

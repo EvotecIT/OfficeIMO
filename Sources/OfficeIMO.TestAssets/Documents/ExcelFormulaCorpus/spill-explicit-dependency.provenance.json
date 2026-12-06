@@ -1,0 +1,19 @@
+{
+  "producer": "Microsoft Excel desktop for Windows x64 16.0.20625.20142",
+  "sourceCommit": "cd0723b5eee71e1f209a9acbb656fd8a7ac8708d",
+  "replay": "Build/ExcelSpillEvidence/Replay.ps1",
+  "observationFile": "Build/ExcelSpillEvidence/observations.json",
+  "procedure": "Use manual calculation with the Dependents sheet before Source. Call Excel CalculateFullRebuild and save original XLSX copies of the initial and edited state. Verify cached values and spill references by independent ZIP/XML read.",
+  "files": [
+    {
+      "file": "spill-explicit-dependency-blank.xlsx",
+      "originalName": "01-dependency-blank.xlsx",
+      "sha256": "d1a773de16275aaef3257ac6d5ade67e4960390f3146f3000f5f2daa7d73f6c7"
+    },
+    {
+      "file": "spill-explicit-dependency-child.xlsx",
+      "originalName": "02-dependency-spill-child.xlsx",
+      "sha256": "9edd8779872fb786f52216d89d90bd968cdf5e3f09c335b851010c4ea36ad466"
+    }
+  ]
+}
