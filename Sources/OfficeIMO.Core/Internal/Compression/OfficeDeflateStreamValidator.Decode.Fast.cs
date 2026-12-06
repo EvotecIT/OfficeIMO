@@ -147,7 +147,7 @@ namespace OfficeIMO.Core.Internal {
             }
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            private static int LookupEntry(int[] table, ulong reservoir, int rootBits, int mask) {
+            internal static int LookupEntry(int[] table, ulong reservoir, int rootBits, int mask) {
                 // Construction initialized every root slot and every subtable slot,
                 // with ordinary checked writes into this exclusively owned array.
                 // The mask and pointer both come from that completed construction.
@@ -162,7 +162,7 @@ namespace OfficeIMO.Core.Internal {
             }
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            private static void Refill64(ref byte source, ref int position, ref ulong reservoir, ref int available) {
+            internal static void Refill64(ref byte source, ref int position, ref ulong reservoir, ref int available) {
                 ulong value = Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref source, position));
                 if (!BitConverter.IsLittleEndian) value = BinaryPrimitives.ReverseEndianness(value);
                 reservoir |= value << available;
@@ -181,7 +181,7 @@ namespace OfficeIMO.Core.Internal {
 
             /// <summary>Copies established history; the caller reserves fifteen bytes beyond the logical match.</summary>
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            private static void CopyInflateMatch(ref byte output, int written, int length, int distance) {
+            internal static void CopyInflateMatch(ref byte output, int written, int length, int distance) {
                 if (distance == 1) {
                     var repeated = Vector128.Create(Unsafe.Add(ref output, written - 1));
                     for (int copied = 0; copied < length; copied += 16)
