@@ -6,6 +6,24 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Excel {
+        [Fact]
+        public void FormulaEvaluator_ArrayReshapeOmitsRetiredSpillChildren() {
+            string fixtures = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus");
+            string output = Path.Combine(_directoryWithFiles, "ReshapeAfterSpillRetirement.xlsx");
+            using (var workbook = ExcelDocument.Load(Path.Combine(fixtures, "reshape-spill-before.xlsx"))) {
+                workbook["Source"].Cell(1, 7).Value(1);
+                Assert.Equal(3, workbook.Calculate());
+                workbook.Save(output);
+            }
+
+            using var native = ExcelDocumentReader.Open(Path.Combine(fixtures, "reshape-spill-after.xlsx"));
+            using var recalculated = ExcelDocumentReader.Open(output);
+            Assert.Equal(native.GetSheet("Source").ReadRange("A1:E3").Cast<object?>().ToArray(),
+                recalculated.GetSheet("Source").ReadRange("A1:E3").Cast<object?>().ToArray());
+            Assert.Equal(native.GetSheet("Dependents").ReadRange("A1:A1")[0, 0],
+                recalculated.GetSheet("Dependents").ReadRange("A1:A1")[0, 0]);
+        }
+
     [Fact]
     public void FormulaEvaluator_ArrayReshapeMatchesDesktopExcelShapesAndCaches() {
         string source = Path.Combine(_directoryDocuments, "ExcelFormulaCorpus", "array-reshape.xlsx");
