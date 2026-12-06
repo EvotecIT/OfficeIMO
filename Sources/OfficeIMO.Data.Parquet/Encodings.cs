@@ -179,6 +179,71 @@ internal static partial class Encodings {
         }
     }
 
+    internal const int DeltaBlockSize = 128;
+    internal const int DeltaMiniblocks = 4;
+
+    /// <summary>Writes DELTA_BINARY_PACKED values. Deltas wrap at the physical width, as readers add them back with the same wrap.</summary>
+    internal static void WriteDelta(Stream output, long[] values, int count, bool int32) {
+        const int miniSize = DeltaBlockSize / DeltaMiniblocks;
+        Wire.VarUInt(output, DeltaBlockSize);
+        Wire.VarUInt(output, DeltaMiniblocks);
+        Wire.VarUInt(output, (ulong)count);
+        Wire.ZigZag(output, count == 0 ? 0 : values[0]);
+        var deltas = new long[DeltaBlockSize];
+        var widths = new byte[DeltaMiniblocks];
+        for (int start = 1; start < count; start += DeltaBlockSize) {
+            int blockCount = Math.Min(DeltaBlockSize, count - start);
+            long minimum = long.MaxValue;
+            for (int i = 0; i < blockCount; i++) {
+                long delta = int32 ? unchecked((int)values[start + i] - (int)values[start + i - 1]) : unchecked(values[start + i] - values[start + i - 1]);
+                deltas[i] = delta;
+                if (delta < minimum) minimum = delta;
+            }
+            int miniblocks = (blockCount + miniSize - 1) / miniSize;
+            for (int m = 0; m < DeltaMiniblocks; m++) {
+                ulong largest = 0;
+                for (int i = m * miniSize; m < miniblocks && i < Math.Min(blockCount, (m + 1) * miniSize); i++) {
+                    ulong packed = Relative(deltas[i], minimum, int32);
+                    if (packed > largest) largest = packed;
+                }
+                int width = 0;
+                for (; largest != 0; largest >>= 1) width++;
+                widths[m] = (byte)width;
+            }
+            Wire.ZigZag(output, minimum);
+            output.Write(widths, 0, widths.Length);
+            for (int m = 0; m < miniblocks; m++) {
+                int width = widths[m];
+                ulong buffer = 0;
+                int bits = 0;
+                for (int i = m * miniSize; i < (m + 1) * miniSize; i++) {
+                    ulong value = i < blockCount ? Relative(deltas[i], minimum, int32) : 0;
+                    // Up to seven pending bits plus a 64-bit value can exceed the buffer, so spill in two steps.
+                    int low = Math.Min(width, 64 - bits);
+                    if (low > 0) buffer |= (low == 64 ? value : value & ((1UL << low) - 1)) << bits;
+                    bits += low;
+                    while (bits >= 8) {
+                        output.WriteByte((byte)buffer);
+                        buffer >>= 8;
+                        bits -= 8;
+                    }
+                    if (low < width) {
+                        buffer |= (value >> low) << bits;
+                        bits += width - low;
+                        while (bits >= 8) {
+                            output.WriteByte((byte)buffer);
+                            buffer >>= 8;
+                            bits -= 8;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static ulong Relative(long delta, long minimum, bool int32) =>
+        int32 ? unchecked((uint)((int)delta - (int)minimum)) : unchecked((ulong)(delta - minimum));
+
     internal static int FixedWidth(ParquetField field) => field.Physical switch {
         1 or 4 => 4, 2 or 5 => 8, 3 => 12, 7 => field.Length, _ => 0
     };
