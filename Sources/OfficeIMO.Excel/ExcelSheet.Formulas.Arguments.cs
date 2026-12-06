@@ -89,6 +89,13 @@ namespace OfficeIMO.Excel {
             string trimmed = token.Trim();
             if (allowScalarExpression) return TryEvaluateFormulaValue(trimmed, out value);
             if (_formulaLexicalScope != null && TryGetLexicalValue(trimmed, out FormulaLexicalValue lexical)) {
+                if (lexical.Reference is { } bounds) {
+                    var (source, top, left, bottom, right) = bounds;
+                    value = default;
+                    if (top != bottom || left != right) return false;
+                    value = ResolveFormulaDependency(source, top, left);
+                    return true;
+                }
                 value = lexical.Scalar;
                 return lexical.Array == null || lexical.Array.Values.Length == 1;
             }
