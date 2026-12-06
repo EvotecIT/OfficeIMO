@@ -116,7 +116,7 @@ internal sealed partial class OfficeOpenTypeKerning {
             _indicMarkSettings = options?.IndicMarkSettings;
             if (_attachments != null && _attachments.Length != tokens.Count)
                 throw new ArgumentException("Mark attachments must match the glyph run.", nameof(options));
-            _scripts = ResolveScripts(tokens);
+            _scripts = ResolveScripts(tokens, _indicMarkSettings != null);
             if (!reader.TryGetTable("GPOS", out _start, out int length)) {
                 _start = _end = -1;
                 _budget = new PositioningWorkBudget(cancellationToken);
@@ -148,7 +148,9 @@ internal sealed partial class OfficeOpenTypeKerning {
                 if (_start >= 0) {
                     // Kerning, distances and cursive attachment share one GPOS stage, so
                     // their lookups run in LookupList order.
-                    string[] features = script == "dev2" && _indicMarks != null ? IndicPositioningFeatures : PositioningFeatures;
+                    bool indic = script == "dev2" && _indicMarks != null;
+                    string[] features = indic ? IndicPositioningFeatures : PositioningFeatures;
+                    if (indic) ValidateIndicFeatures(script, features);
                     foreach (string feature in features) {
                         bool enabled = feature switch {
                             "kern" => _kerning,
@@ -211,13 +213,38 @@ internal sealed partial class OfficeOpenTypeKerning {
             _positions[index] = _positions[index].Add(x, advanceX, y, advanceY);
         }
 
-        private static string[] ResolveScripts(IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens) {
+        private void ValidateIndicFeatures(string script, string[] supported) {
+            int scriptTable = _owner.FindScript(_scriptList, script, _budget);
+            if (scriptTable < 0) scriptTable = _owner.FindScript(_scriptList, "DFLT", _budget);
+            if (scriptTable < 0) return;
+            int language = _owner.FindPositioningLanguageSystem(scriptTable, _language, _budget);
+            if (language < 0) return;
+            int required = U16(language + 2);
+            int count = U16(language + 4);
+            for (int index = -1; index < count; index++) {
+                _budget.Charge();
+                int feature = index < 0 ? required : U16(language + 6 + index * 2);
+                if (feature == ushort.MaxValue) continue;
+                int record = _featureList + 2 + feature * 6;
+                Ensure(record, 6);
+                string tag = new(new[] { (char)_owner._data[record], (char)_owner._data[record + 1],
+                    (char)_owner._data[record + 2], (char)_owner._data[record + 3] });
+                bool authored = _indicMarkSettings!.TryGetValue(tag, out int value);
+                if (feature == required && ((authored && value == 0) || Array.IndexOf(supported, tag) < 0) ||
+                    authored && value > 0 && Array.IndexOf(supported, tag) < 0)
+                    throw new InvalidDataException("A selected Indic GPOS feature cannot preserve its positioning contract.");
+            }
+        }
+
+        private static string[] ResolveScripts(IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens, bool modernIndic) {
             var result = new string[tokens.Count];
             string previous = "DFLT";
             for (int index = 0; index < tokens.Count; index++) {
                 if ((uint)tokens[index].GlyphId > ushort.MaxValue)
                     throw new InvalidDataException("OpenType glyph is out of range.");
-                string script = ScriptTagForScalar(tokens[index].Scalar);
+                int scalar = tokens[index].Scalar;
+                string script = modernIndic && scalar >= 0x0900 && OfficeUnicodeTextData.IsDevanagariScalar(scalar)
+                    ? "dev2" : ScriptTagForScalar(scalar);
                 if (script != "DFLT") previous = script;
                 result[index] = OfficeOpenTypeGlyphFilter.IsUnicodeMark(tokens[index].Scalar) ? previous : script;
             }

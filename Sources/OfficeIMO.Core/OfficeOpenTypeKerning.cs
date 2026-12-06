@@ -476,7 +476,6 @@ internal sealed partial class OfficeOpenTypeKerning {
     }
 
     private static string ScriptTagForScalar(int scalar) {
-        if (scalar >= 0x0900 && OfficeUnicodeTextData.IsDevanagariScalar(scalar)) return "dev2";
         if ((scalar >= 0x0041 && scalar <= 0x024F) || (scalar >= 0x1E00 && scalar <= 0x1EFF)) return "latn";
         if (scalar >= 0x0370 && scalar <= 0x03FF) return "grek";
         if (scalar >= 0x0400 && scalar <= 0x052F) return "cyrl";

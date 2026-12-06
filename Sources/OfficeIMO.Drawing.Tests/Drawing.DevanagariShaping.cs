@@ -45,6 +45,9 @@ public sealed class DrawingDevanagariShapingTests {
         Assert.Equal(expected, result!.Glyphs.Select((glyph, index) => (
             glyph.GlyphId, result.GetLogicalClusterStart(index), glyph.AdvanceWidth.GetValueOrDefault(),
             glyph.AdvanceHeight.GetValueOrDefault(), glyph.OffsetX, glyph.OffsetY)).ToArray());
+        Assert.Equal(source, string.Concat(result.Glyphs.Where(glyph => glyph.UnicodeText.Length > 0)
+            .OrderBy(glyph => glyph.TextIndex).Select(glyph => glyph.UnicodeText)));
+        Assert.All(result.Glyphs, glyph => Assert.Equal(glyph.UnicodeText, source.Substring(glyph.TextIndex, glyph.UnicodeText.Length)));
     }
 
     [Fact]
@@ -59,6 +62,35 @@ public sealed class DrawingDevanagariShapingTests {
         Assert.NotNull(Shape("र्क्षि", SansFont));
         Assert.Null(Shape("र्क्षि", malformed));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DeclinesAnUnsupportedSelectedDevanagariPositioningFeature(bool required) {
+        const string text = "कु";
+        byte[] malformed = (byte[])SansFont.Clone();
+        int count = U16(malformed, 4);
+        int directory = Enumerable.Range(0, count).Select(index => 12 + index * 16)
+            .Single(offset => malformed.AsSpan(offset, 4).SequenceEqual("GPOS"u8));
+        int gpos = checked((int)BinaryPrimitives.ReadUInt32BigEndian(malformed.AsSpan(directory + 8, 4)));
+        int scriptList = gpos + U16(malformed, gpos + 4);
+        int featureList = gpos + U16(malformed, gpos + 6);
+        int scriptRecord = Enumerable.Range(0, U16(malformed, scriptList)).Select(index => scriptList + 2 + index * 6)
+            .Single(offset => malformed.AsSpan(offset, 4).SequenceEqual("dev2"u8));
+        int script = scriptList + U16(malformed, scriptRecord + 4);
+        int language = script + U16(malformed, script);
+        ushort featureIndex = U16(malformed, language + 6);
+        "zzzz"u8.CopyTo(malformed.AsSpan(featureList + 2 + featureIndex * 6, 4));
+        if (required) BinaryPrimitives.WriteUInt16BigEndian(malformed.AsSpan(language + 2, 2), featureIndex);
+        OfficeTextFeatureSettings settings = required ? OfficeTextFeatureSettings.Default : OfficeTextFeatureSettings.Default.With("zzzz", 1);
+
+        Assert.NotNull(Shape(text, SansFont));
+        Assert.Null(OfficeManagedTextShapingProvider.Instance.ShapeText(new OfficeTextShapingRequest(
+            text, Sans, malformed, false, SansUnitsPerEm, OfficeTextDirection.LeftToRight, null, settings)));
+    }
+
+    private static ushort U16(byte[] data, int offset) =>
+        BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(offset, 2));
 
     [Fact]
     public void RejectsPathologicalConjunctWithoutPublishingPartialShaping() {

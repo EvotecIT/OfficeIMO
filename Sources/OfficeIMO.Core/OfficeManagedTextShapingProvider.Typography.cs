@@ -82,7 +82,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
                 visual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out logicalClusters);
             }
             OfficeTextShapingResult result = CompleteTypography(request, reader, tokens, attachments, positions, logicalClusters, visual,
-                (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight);
+                (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, devanagari);
             if (cacheProfile && result.Glyphs.Count <= 256) cached.RememberProfileRun(profileKey, result);
             return result;
         } catch (Exception exception) when (exception is InvalidDataException or OverflowException or
@@ -177,7 +177,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
     private static OfficeTextShapingResult CompleteTypography(OfficeTextShapingRequest request,
         OfficeOpenTypeReader reader, List<OfficeOpenTypeSubstitution.GlyphToken> tokens,
         OfficeOpenTypeMarkAttachment[] attachments, OfficeOpenTypeGlyphPositioning[] positions,
-        int[] logicalClusters, List<int> visual, OfficeTextDirection direction) {
+        int[] logicalClusters, List<int> visual, OfficeTextDirection direction, bool devanagari) {
         int[] advances = new int[tokens.Count], pen = new int[tokens.Count], penY = new int[tokens.Count];
         int cursor = 0, cursorY = 0;
         foreach (int index in visual) {
@@ -206,18 +206,32 @@ public sealed partial class OfficeManagedTextShapingProvider {
             originY[index] = parent < 0 ? checked(penY[index] + positions[index].YPlacement)
                 : checked(originY[parent] + attachment.DeltaY + positions[index].YPlacement);
         }
-        var glyphs = new List<OfficeShapedGlyph>(tokens.Count); var clusters = new int[tokens.Count];
+        var glyphs = new List<OfficeShapedGlyph>(tokens.Count);
+        var clusters = new int[tokens.Count];
+        Dictionary<int, int>? indicSpans = devanagari ? GetDevanagariSourceSpans(tokens, logicalClusters, request) : null;
         foreach (int index in visual) {
             OfficeOpenTypeSubstitution.GlyphToken token = tokens[index];
             int offsetX = checked(originX[index] - pen[index]);
             int offsetY = checked(originY[index] - penY[index]);
             int advanceY = attachments[index].IsMark || OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar)
                 ? 0 : positions[index].YAdvance;
-            clusters[glyphs.Count] = logicalClusters[index];
-            glyphs.Add(token.IsUnicodeContinuation
-                ? OfficeShapedGlyph.CreatePositionedUnicodeContinuation(token.GlyphId, token.TextIndex,
+            int cluster = logicalClusters[index];
+            clusters[glyphs.Count] = cluster;
+            int sourceIndex = token.TextIndex;
+            string source = token.UnicodeText;
+            if (indicSpans != null && indicSpans.TryGetValue(cluster, out int length)) {
+                if (length > 0 && !OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar)) {
+                    source = request.Text.Substring(cluster, length);
+                    sourceIndex = cluster;
+                    indicSpans[cluster] = 0;
+                } else {
+                    source = string.Empty;
+                }
+            }
+            glyphs.Add(source.Length == 0
+                ? OfficeShapedGlyph.CreatePositionedUnicodeContinuation(token.GlyphId, sourceIndex,
                     advances[index], advanceY, offsetX, offsetY)
-                : new OfficeShapedGlyph(token.GlyphId, token.UnicodeText, token.TextIndex,
+                : new OfficeShapedGlyph(token.GlyphId, source, sourceIndex,
                     advances[index], advanceY, offsetX, offsetY));
         }
         return new OfficeTextShapingResult(glyphs, advanceAdjustments: null, direction, clusters);

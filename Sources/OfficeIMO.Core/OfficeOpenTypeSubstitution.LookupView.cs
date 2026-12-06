@@ -52,10 +52,10 @@ internal sealed partial class OfficeOpenTypeSubstitution {
 
         internal LookupView(List<GlyphToken> glyphs, ushort flags, int set, OfficeOpenTypeGlyphFilter filter,
             CancellationToken cancellationToken, ref int operations)
-            : this(MakeCells(glyphs, ref operations), flags, set, filter, null, null, cancellationToken, ref operations) { }
+            : this(MakeCells(glyphs, ref operations), flags, set, filter, null, null, null, cancellationToken, ref operations) { }
 
         private LookupView(List<Cell> full, ushort flags, int set, OfficeOpenTypeGlyphFilter filter, LookupView? parent,
-            ContextSlots? parentSlots, CancellationToken cancellationToken, ref int operations) {
+            ContextSlots? parentSlots, Cell? selected, CancellationToken cancellationToken, ref int operations) {
             _full = full;
             _flags = flags;
             _markSet = set;
@@ -68,7 +68,10 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             Action charge = () => ChargeOperations(ref count, 1);
             foreach (Cell cell in full) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (OfficeTextElements.IsVariationSelector(cell.Token.Scalar) || filter.IsIgnored(cell.Token, flags, set, charge)) continue;
+                // A nested lookup tests the current glyph selected by its parent.
+                // Its flags apply to other input, backtrack and lookahead glyphs.
+                if (cell != selected && (OfficeTextElements.IsVariationSelector(cell.Token.Scalar) ||
+                    filter.IsIgnored(cell.Token, flags, set, charge))) continue;
                 _visible.Add(cell);
                 Glyphs.Add(cell.Token);
             }
@@ -89,9 +92,10 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         internal LookupView Refilter(int index, ushort flags, int set, ContextSlots? slots,
             CancellationToken cancellationToken, ref int operations, out int target) {
             SyncCells(ref operations);
-            var child = new LookupView(_full, flags, set, _filter, this, slots, cancellationToken, ref operations);
+            Cell selected = _visible[index];
+            var child = new LookupView(_full, flags, set, _filter, this, slots, selected, cancellationToken, ref operations);
             ChargeOperations(ref operations, child._visible.Count);
-            target = child._visible.IndexOf(_visible[index]);
+            target = child._visible.IndexOf(selected);
             return child;
         }
 

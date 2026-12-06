@@ -57,4 +57,25 @@ public sealed partial class OfficeManagedTextShapingProvider {
         }
         return true;
     }
+
+    // Reordered glyphs can combine out of source order. The first painted glyph of
+    // an Indic cluster owns its contiguous logical source, as required by renderers.
+    private static Dictionary<int, int> GetDevanagariSourceSpans(
+        IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens, int[] clusters, OfficeTextShapingRequest request) {
+        var all = new SortedSet<int>();
+        var spans = new Dictionary<int, int>();
+        for (int index = 0; index < clusters.Length; index++) {
+            request.CancellationToken.ThrowIfCancellationRequested();
+            int cluster = clusters[index];
+            all.Add(cluster);
+            if (IsDevanagariShapingScalar(tokens[index].Scalar)) spans[cluster] = 0;
+        }
+        int end = request.Text.Length;
+        foreach (int cluster in all.Reverse()) {
+            request.CancellationToken.ThrowIfCancellationRequested();
+            if (spans.ContainsKey(cluster)) spans[cluster] = end - cluster;
+            end = cluster;
+        }
+        return spans;
+    }
 }

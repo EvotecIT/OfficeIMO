@@ -1,18 +1,26 @@
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeOpenTypeSubstitution {
-    private readonly Dictionary<(string? Language, OfficeTextFeatureSettings Settings), List<ArabicFeatureLookup>> _devanagariPlans = new();
+    private readonly record struct CachedDevanagariPlan(List<ArabicFeatureLookup> Lookups, int Operations, int Inspections);
+    private readonly Dictionary<(string? Language, OfficeTextFeatureSettings Settings), CachedDevanagariPlan> _devanagariPlans = new();
     private const int MaximumCachedDevanagariPlans = 4;
 
     private List<ArabicFeatureLookup>? ReadDevanagariLookups(ScriptShapingContext context) {
         var key = (ShapingLanguageTag(context.Language), context.Settings);
         lock (_devanagariPlans) {
-            if (_devanagariPlans.TryGetValue(key, out List<ArabicFeatureLookup>? cached)) return cached;
+            if (_devanagariPlans.TryGetValue(key, out CachedDevanagariPlan cached)) {
+                if (cached.Inspections > MaximumPreflightInspections - context.Inspections) return null;
+                context.Inspections += cached.Inspections;
+                ChargeOperations(ref context.Operations, cached.Operations);
+                return cached.Lookups;
+            }
         }
+        int operations = context.Operations, inspections = context.Inspections;
         List<ArabicFeatureLookup>? lookups = ReadScriptLookups("dev2", DevanagariFeatureStages, context);
         if (lookups != null) {
+            var plan = new CachedDevanagariPlan(lookups, context.Operations - operations, context.Inspections - inspections);
             lock (_devanagariPlans) {
-                if (_devanagariPlans.Count < MaximumCachedDevanagariPlans) _devanagariPlans[key] = lookups;
+                if (_devanagariPlans.Count < MaximumCachedDevanagariPlans) _devanagariPlans[key] = plan;
             }
         }
         return lookups;
