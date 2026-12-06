@@ -37,6 +37,7 @@ public static partial class ReportExcelExtensions {
     /// Allow permits measured adjustments to textbox dimensions and font sizes to give overlapping values distinct cells.
     /// The conversion report identifies adjusted boxes and any font substitution.
     /// Allow can reduce caption size to leave clearance above a horizontal rule at its authored lower edge.
+    /// Allow can move a horizontal rule up to three points above a plain numeric cell when the shifted stroke clears neighboring content.
     /// Allow also permits rectangular cell fills with square corners for rounded boxes whose paint order can be preserved.
     /// Visible framed shadows are preserved as worksheet drawings. Incompatible cell values or
     /// overlaps that cannot be separated stop the export. An I/O failure during workbook emission can leave partial stream output.

@@ -181,6 +181,120 @@ public sealed class ReportExcelLayoutTests {
         AssertAnchor(Assert.Single(Read(workbook, "xl/drawings/drawing1.xml").Elements(Drawing + "absoluteAnchor")), 10, 28, 60, 0);
     }
 
+    [Theory]
+    [InlineData(12, false, false, true)]
+    [InlineData(12.2505, false, false, false)]
+    [InlineData(14, false, false, false)]
+    [InlineData(12, true, false, false)]
+    [InlineData(12, false, true, false)]
+    public void LayoutRuleCanMoveAboveAnEditableNumericCellWithoutCoveringOtherContent(
+        double ruleTop, bool framed, bool earlierCaption, bool accepted) {
+        var foreground = new ReportTextItem(new(4, 10, 52, 12.5), [new Literal(9)], 9,
+            alignment: ReportTextAlignment.Right, numberFormat: "N0",
+            appearance: new ReportTextAppearance { FontFamily = "Arial", Frame = framed });
+        var rule = new ReportHorizontalRule(new ReportRectangle(4, ruleTop, 60, 0), 1.5);
+        ReportItem[] items = earlierCaption ? [Text(4, 0, 40, 10, "Previous", family: "Arial"), rule, foreground] : [rule, foreground];
+        var result = Prepare(Section(items) with { UseStandardFontMetrics = true });
+        byte[] before = [1, 2, 3];
+        using var strict = new MemoryStream();
+        strict.Write(before, 0, before.Length);
+        Assert.Equal("REPORT_XLSX_LAYOUT", Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(strict)).Code);
+        Assert.Equal(before, strict.ToArray());
+
+        using var output = new MemoryStream();
+        if (!accepted) {
+            output.Write(before, 0, before.Length);
+            var failure = Assert.Throws<ReportException>(() =>
+                result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            Assert.Equal("REPORT_XLSX_LAYOUT", failure.Code);
+            Assert.Contains(earlierCaption ? "would cross another positioned item" : "floating drawing would cover", failure.Message);
+            Assert.Equal(before, output.ToArray());
+            return;
+        }
+
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_RULE_POSITION"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.Equal(ruleTop + 6, Assert.Single(result.Pages[0].Items.OfType<PlacedReportRule>()).Rectangle.Top);
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        var cell = Cell(Read(workbook, "xl/worksheets/sheet1.xml"), "B2");
+        Assert.True((string?)cell.Attribute("t") is null or "n");
+        Assert.Equal(9, (int)cell.Element(Xlsx + "v")!);
+        Assert.Equal(9, FontSize(cell, Read(workbook, "xl/styles.xml")));
+        var anchor = Assert.Single(Read(workbook, "xl/drawings/drawing1.xml").Elements(Drawing + "absoluteAnchor"));
+        Assert.Equal(127000L, (long?)anchor.Element(Drawing + "pos")!.Attribute("x"));
+        Assert.Equal(193675L, (long?)anchor.Element(Drawing + "pos")!.Attribute("y"));
+        Assert.Equal(762000L, (long?)anchor.Element(Drawing + "ext")!.Attribute("cx"));
+        Assert.Equal(0L, (long?)anchor.Element(Drawing + "ext")!.Attribute("cy"));
+        Assert.Equal(19050L, (long?)Assert.Single(anchor.Descendants(DrawingMain + "ln")).Attribute("w"));
+    }
+
+    [Fact]
+    public void LayoutRuleMoveRejectsNewContactWithBoxOutlinesAndCellBorders() {
+        var foreground = new ReportTextItem(new(4, 20, 52, 12.5), [new Literal(9)], 9,
+            alignment: ReportTextAlignment.Right, appearance: new ReportTextAppearance { FontFamily = "Arial" });
+        var rule = new ReportHorizontalRule(new(4, 22, 60, 0), 1.5);
+        ReportItem[] preceding = [
+            new ReportFilledBox(new(0, 0, 68, 18.3), null, 0) { Stroke = new(0x664422, .25) },
+            new ReportFilledBox(new(0, 19.25, 68, 16.25), null, 0) { Stroke = new(0x664422, 1) },
+            new ReportFilledBox(new(0, 19.25, 68, 16.25), 0xeeeeee, 0) { Stroke = new(0x664422, 1) },
+            new ReportTextItem(new(0, 0, 68, 18.5), [new Literal("Caption")], 9,
+                appearance: new ReportTextAppearance { FontFamily = "Arial", Frame = true })
+        ];
+        foreach (var neighbor in preceding) {
+            var result = Prepare(Section(neighbor, rule, foreground) with { UseStandardFontMetrics = true });
+            byte[] before = [1, 2, 3];
+            using var output = new MemoryStream();
+            output.Write(before, 0, before.Length);
+            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            Assert.Equal("REPORT_XLSX_LAYOUT", failure.Code);
+            Assert.Contains("would cross another positioned item", failure.Message);
+            Assert.Equal(before, output.ToArray());
+        }
+    }
+
+    [Fact]
+    public void LayoutRuleCanClearTheUnborderedEdgeOfADecoratedCaption() {
+        var foreground = new ReportTextItem(new(4, 20, 52, 12.5), [new Literal(9)], 9,
+            alignment: ReportTextAlignment.Right, appearance: new ReportTextAppearance { FontFamily = "Arial" });
+        var rule = new ReportHorizontalRule(new(4, 22, 60, 0), 1.5);
+        var caption = new ReportTextItem(new(0, 0, 68, 18.5), [new Literal("Caption")], 9,
+            decoration: new(false, ReportLineStyle.Single, ReportLineStyle.None),
+            appearance: new ReportTextAppearance { FontFamily = "Arial" });
+        var result = Prepare(Section(caption, rule, foreground) with { UseStandardFontMetrics = true });
+        using var output = new MemoryStream();
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Contains(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_RULE_POSITION");
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        var anchor = Assert.Single(Read(workbook, "xl/drawings/drawing1.xml").Elements(Drawing + "absoluteAnchor"));
+        Assert.Equal(320675L, (long?)anchor.Element(Drawing + "pos")!.Attribute("y"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LayoutValidatesMultipleRuleMovesAgainstTheirFinalPositions(bool reverseRules) {
+        var firstRule = new ReportHorizontalRule(new(20, 12, 60, 0), 1.5);
+        var secondRule = new ReportHorizontalRule(new(0, 9.25, 30, 0), 1.5);
+        var face = new ReportTextAppearance { FontFamily = "Arial" };
+        var firstNumber = new ReportTextItem(new(40, 10, 40, 13), [new Literal(9)], 9,
+            alignment: ReportTextAlignment.Right, appearance: face);
+        var secondNumber = new ReportTextItem(new(0, 7.25, 18, 13), [new Literal(6)], 9,
+            alignment: ReportTextAlignment.Right, appearance: face);
+        var result = Prepare(Section(reverseRules ? secondRule : firstRule, reverseRules ? firstRule : secondRule,
+            firstNumber, secondNumber) with { UseStandardFontMetrics = true });
+        using var output = new MemoryStream();
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Equal(2, conversion.Diagnostics.Count(issue => issue.Code == "REPORT_XLSX_RULE_POSITION"));
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        var anchors = Read(workbook, "xl/drawings/drawing1.xml").Elements(Drawing + "absoluteAnchor")
+            .OrderBy(item => (long)item.Element(Drawing + "pos")!.Attribute("x")!).ToArray();
+        Assert.Equal(new[] { 158750L, 193675L }, anchors.Select(item => (long)item.Element(Drawing + "pos")!.Attribute("y")!));
+    }
+
     [Fact]
     public void RepeatedRulesChargeTheWorkOfSearchingDisjointCaptionRegions() {
         var rule = new PlacedReportRule(new(4, 460, 60, 0), 1.5);

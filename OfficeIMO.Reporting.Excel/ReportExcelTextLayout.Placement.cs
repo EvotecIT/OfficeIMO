@@ -12,8 +12,9 @@ internal sealed partial class ReportExcelTextLayout {
             Approximation("REPORT_XLSX_TEXT_PADDING", _name, message);
         }
         if (_policy != OfficeConversionLossPolicy.Allow) return _page;
-        // An adjustment cannot turn an already unrepresentable source paint order into an accepted layout.
-        var sourceClearance = ReportExcelPaintOrder.Validate(_page, _name, permitRuleClearance: true, ref remainingWork, token);
+        var numericRulePositions = new Dictionary<int, double>();
+        var sourceClearance = ReportExcelPaintOrder.Validate(_page, _name, permitRuleClearance: true, ref remainingWork, token,
+            numericRulePositions: numericRulePositions);
         ReportExcelPaintOrder.ValidateCellFills(_page, _name, ref remainingWork, token);
         var items = _page.Items.ToArray();
         var boxes = new List<TextBox>();
@@ -46,6 +47,22 @@ internal sealed partial class ReportExcelTextLayout {
                 Approximation("REPORT_XLSX_TEXT_REGION", ItemLocation(box.Index),
                     "The text box uses a smaller cell range to keep neighboring values separately editable.");
             }
+        }
+
+        foreach (var position in numericRulePositions) {
+            token.ThrowIfCancellationRequested();
+            int index = position.Key;
+            var rule = (PlacedReportRule)items[index];
+            items[index] = rule with { Rectangle = rule.Rectangle with { Top = position.Value } };
+        }
+        foreach (var position in numericRulePositions) {
+            int index = position.Key;
+            string location = ItemLocation(index);
+            ReportExcelPaintOrder.ValidateNumericRuleMove(_page.Items, items, index, location, ref remainingWork, token);
+            string points = (_page.Items[index].Rectangle.Top - position.Value)
+                .ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            Approximation("REPORT_XLSX_RULE_POSITION", location,
+                $"The worksheet rule moves up {points} pt to preserve the editable number and the full stroke.");
         }
 
         var adjusted = new List<PlacedReportItem>(items.Length);

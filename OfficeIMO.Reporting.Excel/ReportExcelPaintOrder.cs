@@ -4,6 +4,8 @@ namespace OfficeIMO.Reporting.Excel;
 
 internal static class ReportExcelPaintOrder {
     private const double GeometryTolerance = .001;
+    private const double MaximumNumericRuleShift = 3;
+    private const double WorksheetThinBorderRadius = .5;
 
     internal static void ValidateCellFills(ReportPage page, string location, ref long remainingWork, CancellationToken token) {
         for (int index = 0; index < page.Items.Count; index++) {
@@ -16,7 +18,7 @@ internal static class ReportExcelPaintOrder {
             double strokeRadius = (box.Stroke?.Thickness ?? 0) / 2;
             var sourceOutline = sourceFill.Expand(strokeRadius);
             var snappedFill = PaintBounds.From(ReportExcelPageGrid.Snap(box.Rectangle));
-            var snappedOutline = snappedFill.Expand(box.Stroke is null ? 0 : .5);
+            var snappedOutline = snappedFill.Expand(box.Stroke is null ? 0 : WorksheetThinBorderRadius);
             for (int peerIndex = 0; peerIndex < page.Items.Count; peerIndex++) {
                 token.ThrowIfCancellationRequested();
                 var peer = page.Items[peerIndex];
@@ -42,7 +44,7 @@ internal static class ReportExcelPaintOrder {
                         throw ReportExcelExtensions.LayoutError(location, "A positioned fill would move behind a drawing it covers.");
                     }
                     if (!filled && strokeRadius > 0 && (TouchesPerimeter(sourceOutline, sourceFill.Expand(-strokeRadius), drawing, null, GeometryTolerance)
-                        || TouchesPerimeter(snappedOutline, snappedFill.Expand(-.5), drawing, null, GeometryTolerance))) {
+                        || TouchesPerimeter(snappedOutline, snappedFill.Expand(-WorksheetThinBorderRadius), drawing, null, GeometryTolerance))) {
                         throw ReportExcelExtensions.LayoutError(location, "A positioned outline would move behind a drawing it crosses.");
                     }
                 } else if (strokeRadius > 0 && peerIndex > index && peer is PlacedReportFilledBox later) {
@@ -73,7 +75,8 @@ internal static class ReportExcelPaintOrder {
     }
 
     internal static Dictionary<int, double>? Validate(ReportPage page, string location, bool permitRuleClearance,
-        ref long remainingWork, CancellationToken token, IReadOnlyDictionary<int, double>? authoredRuleEdges = null) {
+        ref long remainingWork, CancellationToken token, IReadOnlyDictionary<int, double>? authoredRuleEdges = null,
+        Dictionary<int, double>? numericRulePositions = null) {
         int firstDrawing = 0;
         while (firstDrawing < page.Items.Count && page.Items[firstDrawing] is PlacedReportText) firstDrawing++;
         if (firstDrawing == page.Items.Count) return null;
@@ -92,7 +95,8 @@ internal static class ReportExcelPaintOrder {
                 ruleEdge = authoredRuleEdges is null ? original.Bottom
                     : authoredRuleEdges.TryGetValue(i, out double authored) ? authored : null;
             }
-            textRegions.Add(new TextRegion(i, PaintBounds.Union(original, worksheet), ruleEdge));
+            bool protectNumericCell = numericRulePositions is not null && CanClearNumericRule(text);
+            textRegions.Add(new TextRegion(i, PaintBounds.Union(original, worksheet), ruleEdge, protectNumericCell));
         }
         if (textRegions.Count == 0) return null;
 
@@ -110,12 +114,18 @@ internal static class ReportExcelPaintOrder {
             }
 
             bool ReserveClearance(TextRegion region) {
-                if (region.RuleEdge is not double edge || rule is not { Rectangle.Height: 0, Thickness: > 0 }
-                    || Math.Abs(rule.Rectangle.Top - edge) > GeometryTolerance) return false;
-                clearance ??= new Dictionary<int, double>();
-                if (!clearance.TryGetValue(region.ItemIndex, out double earlier) || bounds.Top < earlier) {
-                    clearance[region.ItemIndex] = bounds.Top;
+                if (rule is not { Rectangle.Height: 0, Thickness: > 0 }) return false;
+                if (region.RuleEdge is double edge && Math.Abs(rule.Rectangle.Top - edge) <= GeometryTolerance) {
+                    clearance ??= new Dictionary<int, double>();
+                    if (!clearance.TryGetValue(region.ItemIndex, out double earlier) || bounds.Top < earlier) {
+                        clearance[region.ItemIndex] = bounds.Top;
+                    }
+                    return true;
                 }
+                if (numericRulePositions is null || !region.ProtectNumericCell || rule.Rectangle.Top < region.Bounds.Top) return false;
+                double proposedTop = region.Bounds.Top - rule.Thickness / 2;
+                if (proposedTop < rule.Thickness / 2 || rule.Rectangle.Top - proposedTop > MaximumNumericRuleShift) return false;
+                if (!numericRulePositions.TryGetValue(i, out double current) || proposedTop < current) numericRulePositions[i] = proposedTop;
                 return true;
             }
         }
@@ -123,12 +133,69 @@ internal static class ReportExcelPaintOrder {
     }
 
     private static bool CanReserveRuleClearance(PlacedReportText text) =>
+        text.ScalarValue is null or string && CanAdjustPlainCell(text);
+
+    private static bool CanClearNumericRule(PlacedReportText text) =>
+        text.Alignment == ReportTextAlignment.Right && text.Value.Length != 0 && !text.HasDisplayOverride &&
+        text.ScalarValue is int or short or long or byte or float or double or decimal
+        && ReportExcelExtensions.CanWriteExcelNumber(text.ScalarValue) && CanAdjustPlainCell(text);
+
+    private static bool CanAdjustPlainCell(PlacedReportText text) =>
         !ReportExcelTextLayout.HasPaintedBoundary(text) && !text.Decoration.Underline && text.ContentPadding == 0
         && text.Alignment != ReportTextAlignment.Justify && text.Hyperlink is null && text.StyledRuns is null
-        && text.WrappedText is null && text.ScalarValue is null or string
+        && text.WrappedText is null
         && !text.UsesInlineTabs && text.Value.IndexOfAny(['\r', '\n', '\t']) < 0;
 
-    private readonly record struct TextRegion(int ItemIndex, PaintBounds Bounds, double? RuleEdge);
+    internal static void ValidateNumericRuleMove(IReadOnlyList<PlacedReportItem> authored,
+        IReadOnlyList<PlacedReportItem> adjusted, int index, string location, ref long remainingWork, CancellationToken token) {
+        var original = DrawingBounds(authored[index]);
+        var moved = DrawingBounds(adjusted[index]);
+        ReportExcelExtensions.SpendLayoutWork(ref remainingWork, adjusted.Count, location);
+        for (int i = 0; i < adjusted.Count; i++) {
+            token.ThrowIfCancellationRequested();
+            if (i == index) continue;
+            bool crosses = adjusted[i] switch {
+                PlacedReportText text => moved.Intersects(CellPaintBounds(text), GeometryTolerance),
+                PlacedReportFilledBox box => CrossesBox(box, original, moved),
+                var drawing => moved.Intersects(DrawingBounds(drawing), GeometryTolerance)
+                    && !original.Intersects(DrawingBounds(authored[i]), GeometryTolerance)
+            };
+            if (crosses) {
+                throw ReportExcelExtensions.LayoutError(location, "Moving the rule above the numeric cell would cross another positioned item.");
+            }
+        }
+    }
+
+    private static PaintBounds DrawingBounds(PlacedReportItem item) =>
+        PaintBounds.From(item.Rectangle, item is PlacedReportRule rule ? rule.Thickness / 2 : 0);
+
+    private static PaintBounds CellPaintBounds(PlacedReportText text) {
+        double frame = text.Appearance.Frame ? WorksheetThinBorderRadius : 0;
+        var cell = PaintBounds.Union(PaintBounds.From(text.Rectangle), PaintBounds.From(ReportExcelPageGrid.Snap(text.Rectangle)));
+        return new PaintBounds(cell.Left - frame, cell.Top - HorizontalBorderRadius(text.Decoration.Top),
+            cell.Right + frame, cell.Bottom + HorizontalBorderRadius(text.Decoration.Bottom)).Expand(text.Appearance.ShadowOffset);
+
+        double HorizontalBorderRadius(ReportLineStyle style) => style switch {
+            ReportLineStyle.Double => 1,
+            ReportLineStyle.Single => WorksheetThinBorderRadius,
+            _ => frame
+        };
+    }
+
+    private static bool CrossesBox(PlacedReportFilledBox box, PaintBounds original, PaintBounds moved) {
+        var source = PaintBounds.From(box.Rectangle);
+        var worksheet = PaintBounds.From(ReportExcelPageGrid.Snap(box.Rectangle));
+        return box.Stroke is { Thickness: > 0 } stroke
+                && (TouchesOutline(source, stroke.Thickness / 2) || TouchesOutline(worksheet, WorksheetThinBorderRadius))
+            || box.FillRgb.HasValue && (EntersFill(source) || EntersFill(worksheet));
+
+        bool TouchesOutline(PaintBounds bounds, double radius) =>
+            TouchesPerimeter(bounds.Expand(radius), bounds.Expand(-radius), moved, null, GeometryTolerance);
+
+        bool EntersFill(PaintBounds bounds) => moved.Intersects(bounds, GeometryTolerance) && !original.Intersects(bounds, GeometryTolerance);
+    }
+
+    private readonly record struct TextRegion(int ItemIndex, PaintBounds Bounds, double? RuleEdge, bool ProtectNumericCell);
 
     // Consecutive text items in the page are usually in the same or neighboring bands.
     // Bounding those batches also avoids testing every preceding drawing against every later textbox.
