@@ -36,12 +36,14 @@ public sealed partial class OfficeManagedTextShapingProvider {
                 if (cached.TryGetProfileRun(profileKey, out OfficeTextShapingResult? previous)) return previous;
             }
             int[] scalars = OfficeUnicodeBidi.ToScalars(request.Text, out int[] starts);
-            bool indic = false;
+            bool indic = false, southeastAsian = false;
             foreach (int scalar in scalars) {
                 if (OfficeIndicProfiles.IsIndic(scalar)) indic = true;
+                else if (OfficeSoutheastAsianProfiles.ScriptTag(scalar) != null) southeastAsian = true;
                 else if (OfficeTextElements.IsShapingRequiredScriptScalar(scalar)) return null;
             }
-            if (indic && (variable || font is not OfficeTrueTypeFont || cached.Substitution == null)) return null;
+            bool combinedPositioning = indic || southeastAsian;
+            if (combinedPositioning && (variable || font is not OfficeTrueTypeFont || cached.Substitution == null)) return null;
             byte[] levels = ResolveTypographyLevels(request, scalars, out int paragraphLevel);
             if (!TryMapTypographyTokens(request, font, reader, scalars, starts, levels,
                 out List<OfficeOpenTypeSubstitution.GlyphToken> tokens, usePinnedGraphemes: indic)) return null;
@@ -51,7 +53,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (!HideTypographyControls(request, font, reader, tokens)) return null;
             if (!OfficeOpenTypeMarkPositioning.TryGetAttachments(request.FontDataForShaping, tokens,
                 request.Language, request.FeatureSettings, request.CancellationToken, out OfficeOpenTypeMarkAttachment[] attachments,
-                positionIndicInLookupOrder: indic)) return null;
+                positionIndicInLookupOrder: combinedPositioning)) return null;
             if (variable) {
                 List<int> nominalVisual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out int[] nominalClusters);
                 return CompleteNominalTypography(request, font, tokens, attachments, nominalClusters, nominalVisual,
@@ -65,7 +67,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             for (int index = 0; index < tokens.Count; index++)
                 rightToLeft[index] = (TypographyLevel(tokens[index].TextIndex, starts, levels) & 1) == 1;
             var options = new OfficeOpenTypePositioningOptions(kerning, cursive, rightToLeft, distances, attachments,
-                indic ? request.FeatureSettings : null);
+                combinedPositioning ? request.FeatureSettings : null);
             List<int> visual;
             int[] logicalClusters;
             if (cached.Substitution == null && !attachments.Any(item => item.IsMark) && kerning) {
@@ -108,7 +110,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
         for (int index = 0; index < tokens.Count; index++) {
             context.Charge();
             int scalar = tokens[index].Scalar;
-            string script = OfficeIndicProfiles.ScriptTag(scalar) ?? (OfficeOpenTypeGlyphFilter.IsUnicodeMark(scalar) ? string.Empty
+            string script = OfficeIndicProfiles.ScriptTag(scalar) ?? OfficeSoutheastAsianProfiles.ScriptTag(scalar) ?? (OfficeOpenTypeGlyphFilter.IsUnicodeMark(scalar) ? string.Empty
                 : OfficeTextElements.IsJoiningScriptScalar(scalar) ? "arab"
                 : scalar is >= 0x0590 and <= 0x05FF ? "hebr"
                 : scalar is >= 0x0041 and <= 0x024F or >= 0x1E00 and <= 0x1EFF ? "latn" : string.Empty);
@@ -134,6 +136,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
                     request.CancellationToken, request.Text, context)) return false;
             } else if (OfficeIndicProfiles.IsActiveTag(script)) {
                 if (!substitution.TryApplyIndicDefaults(segment, script, context)) return false;
+            } else if (OfficeSoutheastAsianProfiles.IsActiveTag(script)) {
+                if (!substitution.TryApplyThaiLaoDefaults(segment, script, context)) return false;
             } else if (!substitution.TryApplyMarkScriptDefaults(segment, request.FeatureSettings, script,
                 request.Language, request.CancellationToken, request.Text, context)) return false;
             output.AddRange(segment);

@@ -39,7 +39,7 @@ internal sealed partial class OfficeOpenTypeKerning {
                     case 4:
                     case 5:
                     case 6:
-                        if (_indicMarks == null || _attachments == null || !OfficeIndicProfiles.IsActiveTag(_scripts[index]))
+                        if (_indicMarks == null || _attachments == null || !OfficeSoutheastAsianProfiles.UsesManagedPositioning(_scripts[index]))
                             throw new InvalidDataException("Unsupported active GPOS mark attachment.");
                         matched = _indicMarks.TryApplyAt(_tokens, _attachments, index, effectiveType, subtable,
                             flags, markSet, _currentLookup);
@@ -205,7 +205,7 @@ internal sealed partial class OfficeOpenTypeKerning {
         // Join controls select forms during substitution. Positioning still
         // considers the neighbors across the retained, zero-width control.
         private bool IsPositioningGlyphIgnored(int index, string script, ushort flags, int markSet) =>
-            _tokens[index].Scalar is 0x200C or 0x200D && OfficeIndicProfiles.IsActiveTag(script)
+            _tokens[index].Scalar is 0x200C or 0x200D && OfficeSoutheastAsianProfiles.UsesManagedPositioning(script)
             || _filter.IsIgnored(_tokens[index], flags, markSet, _budget.Charge);
 
         private int ContextCount(ref int cursor) {
