@@ -177,7 +177,7 @@ namespace OfficeIMO.Excel {
         private static bool IsSupportedArrayCall(string expression) {
             if (!ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)) return false;
             string name = GetArrayFunctionName(call!.Name);
-            return ExcelFormulaCapabilities.IsArrayFunction(name) || name == "INDEX" || name == "XLOOKUP";
+            return ExcelFormulaCapabilities.IsArrayFunction(name) || name is "INDEX" or "XLOOKUP" or "REPLACE";
         }
 
         private bool IsSupportedArrayExpression(string expression) {
@@ -225,6 +225,7 @@ namespace OfficeIMO.Excel {
             }
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
+            if (function == "REPLACE") return TryEvaluateArrayReplaceText(call!.Arguments, depth, out array);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);

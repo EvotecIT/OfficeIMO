@@ -24,7 +24,7 @@ internal static partial class ExcelSanitizer {
         var builder = new StringBuilder(value.Length + 6);
         builder.Append(value, 0, first);
         for (int index = first; index < value.Length; index++) {
-            if (IsXStringEscape(value, index)) builder.Append("_x005F_");
+            if (MustEscapeXStringUnderscore(value, index)) builder.Append("_x005F_");
             else if (RequiresXStringEscape(value, index)) {
                 builder.Append("_x");
                 builder.Append(((int)value[index]).ToString("X4", System.Globalization.CultureInfo.InvariantCulture));
@@ -51,7 +51,7 @@ internal static partial class ExcelSanitizer {
             if (nonCharacter != -1 && nonCharacter < start) nonCharacter = Offset(start, remaining.IndexOfAny('\uFFFE', '\uFFFF'));
             int index = Earliest(Earliest(ascii, surrogate), nonCharacter);
             if (index < 0) return -1;
-            if (IsXStringEscape(value, index) || RequiresXStringEscape(value, index)) return index;
+            if (MustEscapeXStringUnderscore(value, index) || RequiresXStringEscape(value, index)) return index;
             start = index + 1;
         }
         return -1;
@@ -60,7 +60,7 @@ internal static partial class ExcelSanitizer {
         static int Earliest(int left, int right) => left < 0 ? right : right < 0 ? left : Math.Min(left, right);
 #else
         for (int index = 0; index < value.Length; index++) {
-            if (IsXStringEscape(value, index) || RequiresXStringEscape(value, index)) return index;
+            if (MustEscapeXStringUnderscore(value, index) || RequiresXStringEscape(value, index)) return index;
         }
         return -1;
 #endif
@@ -98,8 +98,14 @@ internal static partial class ExcelSanitizer {
         return -1;
     }
 
-    private static bool IsXStringEscape(string value, int index) => index + 6 < value.Length
-        && value[index] == '_' && value[index + 1] == 'x' && value[index + 6] == '_'
+    // The following encoded character can supply the trailing underscore of an otherwise literal token.
+    private static bool MustEscapeXStringUnderscore(string value, int index) => IsXStringEscapePrefix(value, index)
+        && (value[index + 6] == '_' || RequiresXStringEscape(value, index + 6));
+
+    private static bool IsXStringEscape(string value, int index) => IsXStringEscapePrefix(value, index) && value[index + 6] == '_';
+
+    private static bool IsXStringEscapePrefix(string value, int index) => index + 6 < value.Length
+        && value[index] == '_' && value[index + 1] == 'x'
         && HexValue(value[index + 2]) >= 0 && HexValue(value[index + 3]) >= 0
         && HexValue(value[index + 4]) >= 0 && HexValue(value[index + 5]) >= 0;
 

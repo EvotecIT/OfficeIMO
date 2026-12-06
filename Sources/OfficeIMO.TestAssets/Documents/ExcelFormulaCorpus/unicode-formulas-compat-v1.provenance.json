@@ -1,0 +1,29 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "version": "16.0",
+  "build": "20625",
+  "fileVersion": "16.0.20625.20142",
+  "generatedUtc": "2026-12-06T20:14:20Z",
+  "generator": "Build/Verification/New-ExcelUnicodeCompatibilityOracles.ps1",
+  "compatibilityDocumentation": "https://support.microsoft.com/en-us/excel/compatibility-versions",
+  "versionXmlDocumentation": "https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/294f537a-8085-415a-82ad-979e2912c316",
+  "file": "unicode-formulas-compat-v1.xlsx",
+  "sha256": "da022461cd993d82590fe7953c197617cbb39e93da4e90f9442344eaf5484557",
+  "compatibility": {
+    "effectiveVersion": 1,
+    "setVersion": null,
+    "warnBelowVersion": null
+  },
+  "compatibilityComProperty": "int CompatibilityVersion () {get} {set}",
+  "compatibilityComValue": 1,
+  "cacheCount": 66,
+  "columns": [
+    "cell",
+    "case",
+    "xmlFormula",
+    "spillRef",
+    "cacheType",
+    "xmlValue",
+    "decodedUtf16CodeUnits"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "fileVersion": "16.0.20625.20142",
+  "files": {
+    "unicode-review-v1.xlsx": "ab5dc057b4195d3aa9234fe2814eadfb86e42ca38cd630441bf1113169bfe995",
+    "unicode-review-v2.xlsx": "0c0a4c2c421b31edb08b8484c5b4e99bade85fb578e8a5b948846ebea6d07f7c"
+  },
+  "regeneration": "https://github.com/EvotecIT/OfficeIMO/blob/be331ad0eb5e11a01c03c9544c09080195b957b7/Build/Verification/ExcelUnicodeReview/New-ExcelUnicodeReviewOracles.ps1",
+  "observations": "https://github.com/EvotecIT/OfficeIMO/blob/be331ad0eb5e11a01c03c9544c09080195b957b7/Build/Verification/ExcelUnicodeReview/unicode-review-result.json",
+  "method": "Saved by desktop Excel after CalculateFullRebuild. The cases include both compatibility modes, FIND and SEARCH start positions, REPT and concatenation lengths, and the live UTF-16 values of two caches with an ambiguous Excel escape."
+}

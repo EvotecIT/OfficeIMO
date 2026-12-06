@@ -19,6 +19,7 @@ namespace OfficeIMO.Excel {
             private long _sharedStringMutationVersion;
             private FormulaDefinedNameResolutionCatalog? _definedNames;
             private long _definedNameMutationVersion;
+            internal bool? UsesUnicodeTextPositions { get; set; }
             internal bool IsDisposed { get; private set; }
 
             /// <summary>
@@ -95,7 +96,7 @@ namespace OfficeIMO.Excel {
             if (result.Number.HasValue && (double.IsNaN(result.Number.Value) || double.IsInfinity(result.Number.Value)))
                 result = FormulaArgumentValue.Error("#NUM!");
             // A number's own spelling is digits, signs and letters only.
-            return result.IsTextNumberSpelling || result.Text == null || IsFormulaTextXmlSafe(result.Text);
+            return result.IsTextNumberSpelling || result.Text == null || result.PreservesTextCodeUnits || IsFormulaTextXmlSafe(result.Text);
         }
 
         // Legacy text indexing counts UTF-16 units. A slice through a surrogate pair

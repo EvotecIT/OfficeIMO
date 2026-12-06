@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
             }
 
             private FormulaArgumentValue(double? number, string? text, bool textFromNumber, bool isUnresolvedFormula, bool isError,
-                ExcelCellDataKind? sourceCellKind, bool isBoolean, bool isUnevaluatedFormulaCache) {
+                ExcelCellDataKind? sourceCellKind, bool isBoolean, bool isUnevaluatedFormulaCache, bool preservesTextCodeUnits = false) {
                 Number = number;
                 _text = text;
                 _textFromNumber = textFromNumber && number.HasValue;
@@ -24,6 +24,7 @@ namespace OfficeIMO.Excel {
                 SourceCellKind = sourceCellKind;
                 IsBoolean = isBoolean || sourceCellKind == ExcelCellDataKind.Boolean;
                 IsUnevaluatedFormulaCache = isUnevaluatedFormulaCache;
+                PreservesTextCodeUnits = preservesTextCodeUnits;
             }
 
             /// <summary>
@@ -32,6 +33,11 @@ namespace OfficeIMO.Excel {
             /// </summary>
             internal static FormulaArgumentValue FromNumber(double number, bool isBoolean = false) =>
                 new FormulaArgumentValue(number, null, true, false, false, null, isBoolean, false);
+
+            internal static FormulaArgumentValue FromExcelTextSlice(string text, bool preserveCodeUnits) =>
+                new FormulaArgumentValue(null, text, false, false, false, null, false, false, preserveCodeUnits);
+
+            internal bool PreservesTextCodeUnits { get; }
 
             internal double? Number { get; }
             internal string? Text => _textFromNumber ? InvariantNumberText.Get(Number!.Value) : _text;
@@ -55,17 +61,17 @@ namespace OfficeIMO.Excel {
                 Number, _text, _textFromNumber, IsUnresolvedFormula, IsError,
                 IsError ? ExcelCellDataKind.Error : IsBoolean ? ExcelCellDataKind.Boolean : SourceCellKind == ExcelCellDataKind.Text ? ExcelCellDataKind.Text
                     : Number.HasValue ? ExcelCellDataKind.Number
-                    : _text != null ? ExcelCellDataKind.Text : ExcelCellDataKind.Blank, IsBoolean, IsUnevaluatedFormulaCache);
+                    : _text != null ? ExcelCellDataKind.Text : ExcelCellDataKind.Blank, IsBoolean, IsUnevaluatedFormulaCache, PreservesTextCodeUnits);
 
             // Value-returning functions keep their typed payload but do not
             // inherit the source cell's reference-specific aggregate coercion.
             internal FormulaArgumentValue AsScalarValue() => new FormulaArgumentValue(
-                Number, _text, _textFromNumber, IsUnresolvedFormula, IsError, null, IsBoolean, IsUnevaluatedFormulaCache);
+                Number, _text, _textFromNumber, IsUnresolvedFormula, IsError, null, IsBoolean, IsUnevaluatedFormulaCache, PreservesTextCodeUnits);
             internal bool IsUnevaluatedFormulaCache { get; }
 
             internal FormulaArgumentValue WithUnevaluatedFormulaCache() =>
                 new FormulaArgumentValue(Number, _text, _textFromNumber, IsUnresolvedFormula, IsError,
-                    SourceCellKind, IsBoolean, true);
+                    SourceCellKind, IsBoolean, true, PreservesTextCodeUnits);
 
             internal static FormulaArgumentValue UnresolvedFormula() {
                 return new FormulaArgumentValue(null, null, isUnresolvedFormula: true);

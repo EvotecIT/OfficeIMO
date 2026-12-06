@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel {
         private static bool IsSupportedTextFunction(string function) => function is
             "FORMULATEXT" or "CONCAT" or "CONCATENATE" or "TEXTJOIN" or "TEXT" or "TEXTBEFORE" or "TEXTAFTER" or
             "LEFT" or "RIGHT" or "MID" or "LEN" or "TRIM" or "UPPER" or "LOWER" or "PROPER" or "SUBSTITUTE" or
-            "FIND" or "SEARCH" or "VALUE" or "EXACT" or "REPT";
+            "FIND" or "SEARCH" or "REPLACE" or "VALUE" or "EXACT" or "REPT";
 
         private bool TryEvaluateTextFunction(string function, string args, out FormulaArgumentValue result) {
             result = default;
@@ -97,14 +97,15 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                int startIndex = start - 1;
+                bool unicode = UseUnicodeFormulaTextPositions();
+                int startIndex = OffsetFormulaTextPosition(text, 0, start - 1, unicode);
                 if (startIndex >= text.Length) {
                     result = new FormulaArgumentValue(null, string.Empty);
                     return true;
                 }
 
-                count = Math.Min(count, text.Length - startIndex);
-                result = new FormulaArgumentValue(null, text.Substring(startIndex, count));
+                int endIndex = OffsetFormulaTextPosition(text, startIndex, count, unicode);
+                result = FormulaArgumentValue.FromExcelTextSlice(text.Substring(startIndex, endIndex - startIndex), !unicode);
                 return true;
             }
 
@@ -113,7 +114,8 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                result = new FormulaArgumentValue(text.Length, text.Length.ToString(CultureInfo.InvariantCulture));
+                int length = CountFormulaTextPositions(text, text.Length, UseUnicodeFormulaTextPositions());
+                result = FormulaArgumentValue.FromNumber(length);
                 return true;
             }
 
@@ -162,6 +164,8 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            if (function == "REPLACE") return TryEvaluateReplaceText(tokens, out result);
+
             if (function == "FIND" || function == "SEARCH") {
                 if (tokens.Count < 2
                     || tokens.Count > 3
@@ -171,26 +175,31 @@ namespace OfficeIMO.Excel {
                 }
 
                 int start = 1;
-                if (tokens.Count == 3 && !TryGetTextWholeNumberArgument(tokens[2], out start)) {
-                    return false;
+                if (tokens.Count == 3) {
+                    if (!TryGetLookupPositionArgument(tokens[2], out start, out FormulaArgumentValue error)) return false;
+                    if (error.IsError) { result = error; return true; }
+                }
+                bool search = function == "SEARCH";
+                bool unicode = UseUnicodeFormulaTextPositions();
+                int positions = CountFormulaTextPositions(withinText, withinText.Length, unicode);
+                if (start < 1 || start - 1 > positions || (search && start > positions)) {
+                    result = FormulaArgumentValue.Error("#VALUE!");
+                    return true;
                 }
 
-                if (start < 1 || start > withinText.Length + 1) {
-                    return false;
-                }
-
-                StringComparison comparison = function == "SEARCH"
+                StringComparison comparison = search
                     ? StringComparison.OrdinalIgnoreCase
                     : StringComparison.Ordinal;
-                int foundIndex = function == "SEARCH" && findText.IndexOfAny(new[] { '*', '?', '~' }) >= 0
-                    ? FindFormulaWildcard(findText, withinText, start - 1)
-                    : withinText.IndexOf(findText, start - 1, comparison);
+                int startIndex = OffsetFormulaTextPosition(withinText, 0, start - 1, unicode);
+                int foundIndex = search && findText.IndexOfAny(new[] { '*', '?', '~' }) >= 0
+                    ? FindFormulaWildcard(findText, withinText, startIndex, unicode)
+                    : withinText.IndexOf(findText, startIndex, comparison);
                 if (foundIndex < 0) {
                     result = FormulaArgumentValue.Error("#VALUE!");
                     return true;
                 }
 
-                double position = foundIndex + 1;
+                double position = CountFormulaTextPositions(withinText, foundIndex, unicode) + 1;
                 result = new FormulaArgumentValue(position, InvariantNumberText.Get(position));
                 return true;
             }
@@ -228,10 +237,14 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                if (text.Length > 0 && count > MaxSupportedFormulaLength / text.Length) {
-                    return false;
+                if (text.Length == 0 || count == 0) {
+                    result = new FormulaArgumentValue(null, string.Empty);
+                    return true;
                 }
-
+                if (count > CoerceValueHelper.SharedStringCharacterLimit / text.Length) {
+                    result = FormulaArgumentValue.Error("#VALUE!");
+                    return true;
+                }
                 result = new FormulaArgumentValue(null, string.Concat(Enumerable.Repeat(text, count)));
                 return true;
             }
