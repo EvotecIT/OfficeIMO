@@ -628,8 +628,7 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateSumProduct(args, out result);
                     }
 
-                    if (function is "STDEV" or "STDEVP" or "VAR" or "VARP" or "PERCENTILE" or "QUARTILE"
-                        or "PERCENTRANK" or "RANK" or "FORECAST") {
+                    if (functionCall.IsLegacyStatistic) {
                         return TryEvaluateCompatibilityStatistic(function, args, out result, out error);
                     }
 

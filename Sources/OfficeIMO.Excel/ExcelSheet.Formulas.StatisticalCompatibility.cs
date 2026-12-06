@@ -36,6 +36,7 @@ namespace OfficeIMO.Excel {
                 result = CalculatePercentileInclusive(numbers, position);
             } else if (function == "PERCENTRANK") {
                 if (selector < 1) return CompatibilityStatisticError("#NUM!", out error);
+                if (Math.Truncate(selector) > 308) return CompatibilityStatisticError("#DIV/0!", out error);
                 if (numbers.Count == 1 && numbers[0] == number) {
                     result = 1;
                     return true;

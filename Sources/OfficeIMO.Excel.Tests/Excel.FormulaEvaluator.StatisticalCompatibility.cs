@@ -98,6 +98,35 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void FormulaEvaluator_StatisticalCompatibilityMatchesExcelPercentRankLimits() {
+            string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus",
+                "percentrank-boundaries.xlsx");
+            string output = Path.Combine(_directoryWithFiles, "PercentRankBoundaries.xlsx");
+            using (var document = ExcelDocument.Load(source)) {
+                document.ClearCachedFormulaResults();
+                document.Calculate();
+                document.Save(output);
+            }
+
+            using var native = SpreadsheetDocument.Open(source, false);
+            using var calculated = SpreadsheetDocument.Open(output, false);
+            var expected = native.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
+                .Where(cell => cell.CellFormula?.Text.StartsWith("PERCENTRANK(", StringComparison.Ordinal) == true).ToArray();
+            var actual = calculated.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
+                .ToDictionary(cell => cell.CellReference!.Value!);
+            Assert.Equal(38, expected.Length);
+            foreach (Cell cell in expected) {
+                string address = cell.CellReference!.Value!;
+                var nativeCache = LookupOracleCache(native, cell);
+                var result = LookupOracleCache(calculated, actual[address]);
+                Assert.Equal(nativeCache.Kind, result.Kind);
+                Assert.True(nativeCache.Kind == CellValues.Number
+                    ? MatchesExcelCompatibilityStatistic(nativeCache.Value, result.Value)
+                    : nativeCache.Value == result.Value, $"{address}: Excel={nativeCache}, OfficeIMO={result}.");
+            }
+        }
+
         private static bool MatchesExcelCompatibilityStatistic(string? expected, string? actual) =>
             double.TryParse(expected, NumberStyles.Float, CultureInfo.InvariantCulture, out double left)
             && double.TryParse(actual, NumberStyles.Float, CultureInfo.InvariantCulture, out double right)
