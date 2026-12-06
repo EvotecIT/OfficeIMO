@@ -14,7 +14,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "Local", "Global", "Shared", "NumberVar", "CurrencyVar", "StringVar", "BooleanVar", "DateVar", "TimeVar", "DateTimeVar",
         "If", "Then", "Else", "Select", "Case", "Default", "For", "To", "Step", "Do", "While", "Until", "Repeat", "Exit",
         "And", "Or", "Not", "Xor", "Mod", "True", "False",
-        "Length", "Sin", "Switch", "Chr", "ToText", "DateDiff", "Date", "CurrentDate", "IsNull", "Previous", "Next",
+        "Length", "Sin", "Switch", "Chr", "ToText", "CDbl", "ToNumber", "Abs", "Truncate", "DateDiff", "Date", "CurrentDate", "IsNull", "Previous", "Next",
         "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Color",
         "BeforeReadingRecords", "WhileReadingRecords", "WhilePrintingRecords", "EvaluateAfter"
     };

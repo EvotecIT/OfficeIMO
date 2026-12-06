@@ -10,6 +10,7 @@ internal sealed partial class RdlWriter {
                 : throw new ReportException("RDL_EXPORT_CRYSTAL_SUM", location, "The Crystal summary is outside its RDL group scope.")
             : binding.Dataset.Name;
         string function = summary.Operation switch {
+            ReportSummaryOperation.Sum when summary.IsCalculated => "Sum",
             ReportSummaryOperation.Average => "Avg",
             ReportSummaryOperation.SampleStandardDeviation => "StDev",
             ReportSummaryOperation.Minimum => "Min",
@@ -25,17 +26,21 @@ internal sealed partial class RdlWriter {
         if (summary.Operation == ReportSummaryOperation.SampleStandardDeviation) {
             // Return a blank for zero or one non-null value, regardless of the renderer's default result.
             formula = $"If(Count({arguments}) < 2, Nothing, CObj({formula}))";
+        } else if (summary.Operation == ReportSummaryOperation.Sum) {
+            formula = $"If(Count({arguments}) = 0, Nothing, CObj({formula}))";
+            _positionedCalculatedSumOrder |= binding.Dataset.Execution is { Sorts.Count: > 0 };
         }
         if (formula.Length > MaxPositionedExpressionLength) {
             throw new ReportException("RDL_EXPORT_LIMIT", location, "The Crystal summary exceeds the RDL expression limit.");
         }
         _positionedCalculatesNumbers |= !count;
-        _positionedFloatingSummaries |= summary.Operation is ReportSummaryOperation.Average or ReportSummaryOperation.SampleStandardDeviation;
+        _positionedFloatingSummaries |= summary.Operation is ReportSummaryOperation.Sum or ReportSummaryOperation.Average
+            or ReportSummaryOperation.SampleStandardDeviation;
         return formula;
     }
 
     private string PositionedAggregateInput(ReportExpressionDefinition.RecordAggregate summary, PositionedBinding binding, string location) {
-        if (summary.IsCalculated && summary.Operation == ReportSummaryOperation.Average) {
+        if (summary.IsCalculated && summary.Operation is ReportSummaryOperation.Average or ReportSummaryOperation.Sum) {
             return WritePositionedScalarFormula(summary.Input, binding, PositionedScope.Detail, location, datasetSummand: true);
         }
         Type type = summary.Operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount

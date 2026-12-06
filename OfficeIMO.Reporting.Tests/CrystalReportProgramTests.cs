@@ -145,9 +145,9 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] Group(int orderOrdinal, int topGroupCount = 0, string field = GroupField, int fieldOrdinal = 0,
-        byte interval = 0) {
+        byte interval = 0, byte fieldPool = 0) {
         byte[] unset = Reference(string.Empty, 0, 0xffff);
-        return Record(0x00e5, Reference(field, 0, fieldOrdinal), [interval, 0, 0], Name("Other"), Word(topGroupCount), Word(1), Name("Other"),
+        return Record(0x00e5, Reference(field, fieldPool, fieldOrdinal), [interval, 0, 0], Name("Other"), Word(topGroupCount), Word(1), Name("Other"),
             Reference("Group #1 Name", 4, 0), Reference("@Group #1 Order", 1, orderOrdinal),
             Word(0xffff), new byte[10], unset, Word(0), unset, unset, new byte[13], unset, Word(0), unset, Word(0),
             Word(topGroupCount), new byte[9]);

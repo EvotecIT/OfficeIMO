@@ -9,6 +9,67 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void CrystalTransitFormulasUseCalendarDatesAndKeepMissingValuesDistinctFromZero() {
+        const string delivered = "Items.Delivered";
+        const string collected = "Items.Collected";
+        byte[] fields = [.. Field("Delivered", CrystalSavedFieldType.Date), .. Field("Collected", CrystalSavedFieldType.Date)];
+        byte[] formulas = [
+            .. Calculated("Transit", "Truncate(CDbl(Abs({Items.Delivered} - {Items.Collected})))",
+                CrystalSavedFieldType.Number, false, true, [Reference(delivered, 0, 2), Reference(collected, 0, 3)]),
+            .. Calculated("Absolute cost", "Abs(CDbl({Items.Code}))", CrystalSavedFieldType.Number,
+                false, true, [Reference("Items.Code", 0, 0)]),
+            .. Calculated("Whole cost", "Truncate({Items.Code})", CrystalSavedFieldType.Number,
+                false, true, [Reference("Items.Code", 0, 0)]),
+            .. Calculated("Whole cost label", "ToText(Truncate({Items.Code}), '#')", CrystalSavedFieldType.String,
+                false, true, [Reference("Items.Code", 0, 0)])
+        ];
+        byte[] selection = Formula("Record Selection", 1, "not IsNull ({Items.Delivered})",
+            dependency: Reference(delivered, 0, 2), flags: [0, 0, 1, .. new byte[16]]);
+        var native = Compile([.. Record(0x0064, Word(14), new byte[3]),
+            .. DeclarativeDefinition(extraFormulas: formulas, codeType: CrystalSavedFieldType.Number,
+                extraFields: fields, recordSelection: selection)], promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add(delivered, typeof(DateTime));
+        rows.Columns.Add(collected, typeof(DateTime));
+        var leap = new DateTime(2024, 2, 29);
+        rows.Rows.Add(-12.875, "Forward", leap.AddDays(1), leap.AddDays(-1).AddHours(23));
+        rows.Rows.Add(7.5, "Reverse", leap.AddDays(-1), leap.AddDays(1));
+        rows.Rows.Add(DBNull.Value, "Same day", leap, leap.AddHours(19));
+        rows.Rows.Add(-.5, "Missing pickup", leap, DBNull.Value);
+        rows.Rows.Add(100d, "Missing delivery", DBNull.Value, leap);
+        var columns = new[] { 7, 8, 9, 10 }.Select((ordinal, index) => new ReportTextItem(new(index * 64, 0, 62, 16),
+            [native.ComputedFields[ordinal].Expression!], 9)).ToArray();
+        var detail = new ReportPositionedBandItem(new(0, 0, 0, 20), columns, detailDataset: "Records");
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [native.Dataset], [
+            new ReportSection(300, 450, 15, 15, 15, 15, 20, [detail], new ReportPageBands([], [], []), UseStandardFontMetrics: true)
+        ], CultureInfo.GetCultureInfo("en-US"), parameters: native.Parameters);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
+        Assert.Equal(new object?[] { 2d, 12.875d, -12d, "-12", 2d, 7.5d, 7d, "7", 0d, null, null, null, null, .5d, 0d, "0" },
+            page.Items.OfType<PlacedReportText>().Select(text => text.ScalarValue));
+
+        using var exported = new MemoryStream();
+        RdlReport.Save(definition, exported, OfficeConversionLossPolicy.Allow);
+        XNamespace rdl = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
+        var document = XDocument.Load(exported);
+        var filtered = Assert.Single(document.Descendants(rdl + "FilterExpression"));
+        Assert.Equal("=Not IsNothing(Fields!Items_Delivered.Value)", filtered.Value);
+        var expressions = document.Descendants(rdl + "TextRun").Select(run => run.Element(rdl + "Value")!.Value).ToArray();
+        Assert.Contains(expressions, expression => expression.Contains(".Date.Subtract(", StringComparison.Ordinal)
+            && expression.Contains("System.Math.Abs", StringComparison.Ordinal)
+            && expression.Contains("System.Math.Truncate", StringComparison.Ordinal)
+            && expression.Contains("Fields!Items_Collected.Value", StringComparison.Ordinal));
+        Assert.Contains(expressions, expression => expression.Contains("Fields!Items_Code.Value", StringComparison.Ordinal)
+            && expression.Contains("System.Math.Abs", StringComparison.Ordinal)
+            && !expression.Contains("System.Math.Truncate", StringComparison.Ordinal));
+        Assert.Contains(expressions, expression => expression.Contains("System.Math.Truncate", StringComparison.Ordinal)
+            && expression.Contains(".ToString(\"0\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void CrystalFourteenDateDetailUsesTheSystemShortDateFormat() {
         byte[] dateStyle = [2, 1, 0, 0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
             0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0];

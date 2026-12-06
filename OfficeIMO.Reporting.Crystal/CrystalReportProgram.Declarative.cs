@@ -60,6 +60,7 @@ internal sealed partial class CrystalReportProgram {
         declarativeValue |= first.Kind is TokenKind.String or TokenKind.Integer or TokenKind.Decimal
             || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" }
             || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
+            || IsWord(first, "CDbl") || IsWord(first, "ToNumber") || IsWord(first, "Abs") || IsWord(first, "Truncate")
             || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "CurrentDate")
             || IsWord(first, "Previous") || IsWord(first, "Next") || adjacentNullProbe
             || IsWord(first, "True") || IsWord(first, "False") || IsWord(first, "IsNull") || IsWord(first, "Not");
@@ -231,7 +232,8 @@ internal sealed partial class CrystalReportProgram {
         token.Kind == TokenKind.Word && string.Equals(token.Text, word, StringComparison.OrdinalIgnoreCase);
 
     private IReadOnlyList<CrystalRunningSum> BindDeclarativeFormulas(CancellationToken token) {
-        if (_declarativeFormulas.Count == 0 && _runningSumSources.Count == 0 && _calculatedSummaries.Count == 0) {
+        if (_declarativeFormulas.Count == 0 && _runningSumSources.Count == 0 && _calculatedSummaries.Count == 0
+            && _numericGroupSource is null) {
             return Array.Empty<CrystalRunningSum>();
         }
         var fields = _fields.Select((field, ordinal) => (field, ordinal))
@@ -246,6 +248,12 @@ internal sealed partial class CrystalReportProgram {
         var readPassDependencies = new HashSet<int>();
         var runningSums = new Dictionary<int, CrystalRunningSum>();
         foreach (int ordinal in _declarativeFormulas.Keys) Bind(ordinal);
+        if (_numericGroupSource is { } groupOperand) {
+            const string reason = "Unresolved calculated Number group key";
+            var input = BindSummableFormula(groupOperand.Name, groupOperand.Index, reason);
+            Require(!readPassDependencies.Contains(groupOperand.Index), reason);
+            _group = _group! with { NumericKey = input.Expression! };
+        }
         foreach (var (summary, inputOrdinal) in _calculatedSummaries) {
             var calculation = BindSummableFormula(summary.Field, inputOrdinal);
             _sums.Add(summary with { Calculation = calculation.Expression! });

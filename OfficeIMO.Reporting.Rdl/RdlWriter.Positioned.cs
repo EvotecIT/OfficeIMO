@@ -129,7 +129,7 @@ internal sealed partial class RdlWriter {
         }
         if (_positionedFloatingSummaries) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SUMMARY_PRECISION", OfficeDiagnosticSeverity.Information,
-                "RDL evaluates averages and sample standard deviations with its own floating-point arithmetic. " +
+                "RDL evaluates floating-point sums, averages and sample standard deviations using the destination engine's arithmetic. " +
                 "Cancellation, rounding and the supported numeric range can affect the result.",
                 location, lossKind: OfficeConversionLossKind.Approximation));
         }

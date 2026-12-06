@@ -25,6 +25,8 @@ internal sealed partial class CrystalReportProgram {
     private readonly List<RunningSumSource> _runningSumSources = new();
     private readonly HashSet<string> _runningSumNames = new(StringComparer.OrdinalIgnoreCase);
     private (string Field, int Ordinal)? _orderGuard;
+    private (string Name, int Pool, int Index)? _numericGroupSource;
+    private (string Name, int Pool, int Index)? _numericGroupOrderSource;
     private int _groupOrderOrdinal;
     private int _topGroupCount;
     private (string Name, int Index)? _groupSort;
@@ -109,7 +111,7 @@ internal sealed partial class CrystalReportProgram {
                     _group = ReadGroup(record, records, token, isVersionFourteen);
                     break;
                 case 0x0077:
-                    ReadFormula(record, _formulaOrdinal++, isLegacyTen, isVersionEleven);
+                    ReadFormula(record, _formulaOrdinal++, isLegacyTen, isVersionEleven, isVersionFourteen);
                     break;
                 case 0x007f:
                     ReadSummary(record, summaryOrdinal++, isVersionEleven, isVersionFourteen);
@@ -200,6 +202,7 @@ internal sealed partial class CrystalReportProgram {
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
                 && !_calculatedSummaries.Any(item => item.Summary.InGroup)
             : _orderGuard == (_group.Field, _groupOrderOrdinal), "Conditional group order or unresolved summary scope");
+        Require(_numericGroupSource == _numericGroupOrderSource, "Unmatched calculated group direction operand");
         BindNamedGroupOrder();
         BindTopGroups();
         var runningSums = BindDeclarativeFormulas(token);
@@ -241,23 +244,30 @@ internal sealed partial class CrystalReportProgram {
 
     private ReportRecordGroup ReadGroup(CrystalRecordReader record, CrystalRecordReader records, CancellationToken token,
         bool isVersionFourteen) {
-        var field = Resolve(ReadReference(record));
-        if (field.Type == CrystalSavedFieldType.Currency) return ReadNamedCurrencyGroup(field.Name, record, records, token);
+        var source = ReadReference(record);
+        bool calculated = isVersionFourteen && source.Pool == 1 && source.Name.StartsWith("@", StringComparison.Ordinal);
+        var field = calculated ? null : Resolve(source);
+        if (field?.Type == CrystalSavedFieldType.Currency) return ReadNamedCurrencyGroup(field.Name, record, records, token);
         int interval = record.ReadNarrow();
-        bool calendarMonth = isVersionFourteen && field.Type == CrystalSavedFieldType.Date && interval == 4;
-        Require(calendarMonth || (field.Type == CrystalSavedFieldType.String && interval == 0), "Non-text group or group intervals");
+        bool calendarMonth = isVersionFourteen && field?.Type == CrystalSavedFieldType.Date && interval == 4;
+        Require(calendarMonth || ((calculated || field?.Type == CrystalSavedFieldType.String) && interval == 0),
+            "Unqualified group key type or group intervals");
         int direction = record.ReadNarrow();
         Require(direction == 0 && record.ReadNarrow() == 0, "Non-ascending group order");
         ReadString(record); // The catch-all label is serialized even when other groups are discarded.
         _topGroupCount = record.ReadUInt16();
-        Require(record.ReadUInt16() == 1 && (!calendarMonth || _topGroupCount == 0), "Top N group selection");
+        Require(record.ReadUInt16() == 1 && (!(calendarMonth || calculated) || _topGroupCount == 0), "Top N group selection");
         ReadString(record);
         ReadReportGroupReferences(record);
         ReadGroupOptions(record, _topGroupCount);
-        if (calendarMonth) return new ReportRecordGroup(field.Name, StringComparer.Ordinal) { IsCalendarMonth = true };
+        if (calculated) {
+            _numericGroupSource = source;
+            return new ReportRecordGroup(source.Name, StringComparer.Ordinal);
+        }
+        if (calendarMonth) return new ReportRecordGroup(source.Name, StringComparer.Ordinal) { IsCalendarMonth = true };
         // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
         // Group identity continues to use the original text.
-        return new ReportRecordGroup(field.Name, GroupComparer, WordOrderKey) {
+        return new ReportRecordGroup(source.Name, GroupComparer, WordOrderKey) {
             IgnoresSortPunctuation = true
         };
     }
@@ -304,7 +314,7 @@ internal sealed partial class CrystalReportProgram {
             && record.ReadNarrow() == 0 && record.Remaining == 0, "Extended group options");
     }
 
-    private void ReadFormula(CrystalRecordReader wrapper, int ordinal, bool isLegacyTen, bool isVersionEleven) {
+    private void ReadFormula(CrystalRecordReader wrapper, int ordinal, bool isLegacyTen, bool isVersionEleven, bool isVersionFourteen) {
         var formula = wrapper.ReadRecord(0x0076, Schema);
         var metadata = formula.ReadRecord(0x0071, Schema);
         string name = ReadString(metadata);
@@ -374,7 +384,11 @@ internal sealed partial class CrystalReportProgram {
             false => formula.Matches(new byte[8])
         };
         int expectedSelectionFlag = kind == 1 && (linkedEmptySelection || hasSource != 0) ? 1 : 0;
-        Require((selectionFlag == expectedSelectionFlag || (kind == 1 && references == 2 && selectionFlag == 0))
+        bool selectsPresentDate = isVersionFourteen && kind == 1 && references == 1 && dependencies[0].Pool == 0
+            && Resolve(dependencies[0]) is { Type: CrystalSavedFieldType.Date } date
+            && SelectionMatches(source, @"not\s+IsNull\s*\(\s*" + Regex.Escape("{" + date.Name + "}") + @"\s*\)");
+        Require((selectionFlag == expectedSelectionFlag || (kind == 1 && references == 2 && selectionFlag == 0)
+                || (selectsPresentDate && selectionFlag == 0))
             && validTail
             && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
         if (source.Length == 0) {
@@ -392,12 +406,25 @@ internal sealed partial class CrystalReportProgram {
         }
 
         Require(references == 1, "Formula dependencies");
-        var field = Resolve(dependencies[0]);
+        var operand = dependencies[0];
+        if (kind == 5 && !crossTabOrder && isVersionFourteen && operand.Pool == 1) {
+            Require(IsAscendingNullGuard(source, operand.Name), "Dynamic group direction");
+            _numericGroupOrderSource = operand;
+            _orderGuard = (operand.Name, ordinal);
+            return;
+        }
+        var field = Resolve(operand);
+        if (selectsPresentDate) {
+            Require(_include is null, "Duplicate record selection");
+            _include = (row, _, _) => row[field.Name] is DateTime;
+            _selection = new ReportRecordSelection.NotNull(field.Name);
+            return;
+        }
         if (kind == 5) {
             if (!crossTabOrder && field.Type == CrystalSavedFieldType.Currency) {
                 _namedGroupOrder = source;
             } else {
-                Require(source == "if IsNull ({" + field.Name + "})\r\nthen 2\r\nelse 2", "Dynamic group direction");
+                Require(IsAscendingNullGuard(source, field.Name), "Dynamic group direction");
             }
             if (crossTabOrder) {
                 Require(!_crossTabOrder.ContainsKey(name), "Duplicate cross-tab order formula");
@@ -419,6 +446,9 @@ internal sealed partial class CrystalReportProgram {
         _include = (row, scope, _) => row[field.Name] is string text && SelectionTextEquals(text, value, scope);
         _selection = new ReportRecordSelection.TextEquals(field.Name, value);
     }
+
+    private static bool IsAscendingNullGuard(string source, string operand) =>
+        source == "if IsNull ({" + operand + "})\r\nthen 2\r\nelse 2";
 
     private void ReadParameterizedSelection(string source, (string Name, int Pool, int Index) first,
         (string Name, int Pool, int Index) second) {
@@ -564,7 +594,8 @@ internal sealed partial class CrystalReportProgram {
             "Summary type metadata");
         var definition = new ReportRecordSummary(ordinal, reference.Name, level != 0, operationKind) { AsPercentageOfReport = asPercentage };
         if (field is null) {
-            Require(isRecordScope && (operationKind == ReportSummaryOperation.Average || level == 0),
+            Require(isRecordScope && (operationKind == ReportSummaryOperation.Average || level == 0
+                || (isVersionFourteen && operationKind == ReportSummaryOperation.Sum)),
                 "Calculated summary scope");
             _calculatedSummaries.Add((definition, reference.Index));
         } else if (isCrossTab) {

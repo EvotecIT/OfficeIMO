@@ -493,6 +493,11 @@ internal sealed partial class CrystalLayoutReader {
                     "Adjacent-record formula outside detail");
                 Require(expression is not CrystalDeclarativeFormula { UsesPrintNumberCapture: true } || bandType == 0x0095,
                     "Print number capture outside detail");
+                if (bandType is 0x0097 or 0x0099 && _dataset.Execution?.Group is { NumericKey: not null } group
+                    && group.Field == field.Name) {
+                    return (new CrystalStaticExpression(expression.Source, scope => scope.NumericGroupKey,
+                        definition: new ReportExpressionDefinition.NumericGroupKey()), calculation.Type, null);
+                }
                 if (bandType is 0x0097 or 0x0099 && _dataset.Execution?.Group is { IsCalendarMonth: true } month
                     && expression.Definition is ReportExpressionDefinition.MonthText { Input: ReportExpressionDefinition.FormulaField monthField }
                     && monthField.Name == month.Field) {
@@ -576,7 +581,7 @@ internal sealed partial class CrystalLayoutReader {
         }
 
         ReportExpressionDefinition? definition;
-        if (summary.Operation == ReportSummaryOperation.Sum) {
+        if (summary.Operation == ReportSummaryOperation.Sum && (summary.Calculation is null || !summary.InGroup)) {
             definition = summary.Calculation is { } input ? ReportNumericSum.DescribeDatasetSum(DatasetName, input)
                 : new ReportExpressionDefinition.Sum(summary.Field, summary.InGroup);
         } else {

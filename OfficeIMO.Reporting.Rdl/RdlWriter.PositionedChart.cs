@@ -34,12 +34,11 @@ internal sealed partial class RdlWriter {
         var (label, value) = chart.ChartType switch {
             OfficeChartType.Column when !chart.Group.IsCalendarMonth && chart.Summary.Operation == ReportSummaryOperation.Sum
                 && valueType == typeof(decimal) => (
-                    chart.Group.NamedCurrency is not null ? "=" + PositionedGroupLabel(chart.Group, binding)
-                        : ChartFieldLabel(FieldValue(binding, chart.Group.Field)),
+                    GroupCategoryLabel(),
                     PositionedCurrencySum(binding, chart.Summary.Field)),
             OfficeChartType.Line or OfficeChartType.Funnel when chart.Group.IsCalendarMonth == (chart.ChartType == OfficeChartType.Line)
                 && chart.Summary.Operation == ReportSummaryOperation.Count && valueType == typeof(int) => (
-                    chart.Group.IsCalendarMonth ? MonthChartLabel() : ChartFieldLabel(FieldValue(binding, chart.Group.Field)),
+                    chart.Group.IsCalendarMonth ? MonthChartLabel() : GroupCategoryLabel(),
                     "=" + PositionedRecordAggregate(new ReportExpressionDefinition.RecordAggregate(ReportSummaryOperation.Count,
                         new ReportExpressionDefinition.Field(chart.Summary.Field), InGroup: true, IsCalculated: false),
                         binding with { GroupName = chartScope }, PositionedScope.Group, location)),
@@ -52,6 +51,12 @@ internal sealed partial class RdlWriter {
                 "The chart series, summary and grouping have no qualified editable representation.")
         };
         return WriteChart(chart, bounds, location, chart.Dataset, label, group, sorting, value);
+
+        string GroupCategoryLabel() => chart.Group switch {
+            { NumericKey: not null } => "=" + PositionedNumericGroupLabel(chart.Group, binding, "ChrW(160)"),
+            { NamedCurrency: not null } => "=" + PositionedGroupLabel(chart.Group, binding),
+            _ => ChartFieldLabel(FieldValue(binding, chart.Group.Field))
+        };
 
         string MonthChartLabel() {
             string field = FieldValue(binding, chart.Group.Field);

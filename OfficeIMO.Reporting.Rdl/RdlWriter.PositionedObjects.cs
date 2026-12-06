@@ -436,6 +436,8 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.CharacterCount count when scope == PositionedScope.Detail => PositionedCharacterCount(count, binding),
             ReportExpressionDefinition.GroupKey when scope == PositionedScope.Group && binding.Dataset.Execution?.Group is { } group =>
                 PositionedGroupLabel(group, binding, binding.GroupName),
+            ReportExpressionDefinition.NumericGroupKey when scope == PositionedScope.Group && binding.Dataset.Execution?.Group is { } group =>
+                PositionedNumericGroupKey(group, binding, binding.GroupName),
             ReportExpressionDefinition.PageNumber page when IsPositionedPageScope(scope) => page.IncludeTotal
                 ? "\"Page \" & Globals!PageNumber & \" of \" & Globals!TotalPages" : "Globals!PageNumber",
             ReportExpressionDefinition.PrintDate date => date.AsText
@@ -448,6 +450,7 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText or ReportExpressionDefinition.TextParameter or
                 ReportExpressionDefinition.MonthText or
                 ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField or ReportExpressionDefinition.NumberSwitch or
+                ReportExpressionDefinition.NumberArithmetic or ReportExpressionDefinition.NumberFunction or ReportExpressionDefinition.DateDayDifference or
                 ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number or ReportComparisonKind.OrdinalText }
                 when scope is PositionedScope.Detail or PositionedScope.Report or PositionedScope.ReportLastRecord || IsPositionedPageScope(scope) =>
                 WritePositionedScalarFormula(definition, binding, scope, location),

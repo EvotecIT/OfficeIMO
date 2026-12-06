@@ -8,9 +8,11 @@ internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, 
     internal ReportTopGroups? TopGroups { get; init; }
     internal ReportNamedCurrencyGroups? NamedCurrency { get; init; }
     internal bool IsCalendarMonth { get; init; }
+    internal ReportExpression? NumericKey { get; init; }
 }
 internal sealed record ReportTopGroups(string SummaryField, int Count);
 internal abstract record ReportRecordSelection(string Field) {
+    internal sealed record NotNull(string Name) : ReportRecordSelection(Name);
     internal sealed record TextEquals(string Name, string Value) : ReportRecordSelection(Name);
     internal sealed record TextEqualsParameter(string Name, string Parameter) : ReportRecordSelection(Name);
     internal sealed record TextContainsPatternParameter(string Name, string Parameter) : ReportRecordSelection(Name);
@@ -24,7 +26,9 @@ internal sealed record ReportRecordSummary(int Index, string Field, bool InGroup
     internal ReportExpression? Calculation { get; init; }
     internal bool AsPercentageOfReport { get; init; }
 }
-internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows, IReadOnlyDictionary<int, object> Summaries);
+internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows, IReadOnlyDictionary<int, object> Summaries) {
+    internal double? NumericKey { get; init; }
+}
 internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<ReportGroupResult> Groups,
     IReadOnlyDictionary<int, object> Summaries) {
     internal string? GroupField { get; init; }
@@ -36,6 +40,7 @@ internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<Rep
 
 /// <summary>Evaluates selection, stable group ordering and summaries over one prepared typed dataset.</summary>
 internal sealed class ReportRecordExecution {
+    private readonly record struct OrderedGroup(string Key, IEnumerable<DataRow> Rows, double? NumericKey = null);
     private readonly Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private readonly ReportRecordGroup? _group;
     private readonly ReportRecordSummary[] _groupSummaries;
@@ -95,20 +100,25 @@ internal sealed class ReportRecordExecution {
             IReadOnlyList<DataRow>? preRankRows = null;
             if (_group is { } group) {
                 var displayGroups = group switch {
-                    { NamedCurrency: { } named } => named.OrderRows(ordered, group.Field, scope, token),
-                    { IsCalendarMonth: true } => OrderCalendarMonths(ordered, group.Field, scope, token),
+                    { NamedCurrency: { } named } => named.OrderRows(ordered, group.Field, scope, token)
+                        .Select(item => new OrderedGroup(item.Key, item.Rows)),
+                    { IsCalendarMonth: true } => OrderCalendarMonths(ordered, group.Field, scope, token)
+                        .Select(item => new OrderedGroup(item.Key, item.Rows)),
+                    { NumericKey: { } key } => OrderNumericGroups(ordered, key, scope, token),
                     _ => OrderGroupsByText(ordered, group, scope, token, out preRankRows)
-                        .Select(grouping => (grouping.Key, Rows: (IEnumerable<DataRow>)grouping))
+                        .Select(grouping => new OrderedGroup(grouping.Key, grouping))
                 };
-                foreach (var (key, sourceRows) in displayGroups) {
+                foreach (var display in displayGroups) {
                     token.ThrowIfCancellationRequested();
                     var rows = new List<DataRow>();
-                    foreach (var row in sourceRows) {
+                    foreach (var row in display.Rows) {
                         token.ThrowIfCancellationRequested();
                         rows.Add(ImportSelected(row));
                     }
-                    groups.Add(new ReportGroupResult(key, rows,
-                        Summarize(_groupSummaries, rows, input.Columns, scope, token, percentageTotals: percentageTotals)));
+                    groups.Add(new ReportGroupResult(display.Key, rows,
+                        Summarize(_groupSummaries, rows, input.Columns, scope, token, percentageTotals: percentageTotals)) {
+                        NumericKey = display.NumericKey
+                    });
                 }
             } else {
                 foreach (var row in ordered) {
@@ -194,6 +204,25 @@ internal sealed class ReportRecordExecution {
             scope.SpendWork(grouping.Key.Length);
             return group.OrderKey(grouping.Key);
         }
+    }
+
+    private static IEnumerable<OrderedGroup> OrderNumericGroups(IReadOnlyList<DataRow> rows,
+        ReportExpression key, ReportScope scope, CancellationToken token) {
+        var grouped = rows.GroupBy(row => {
+            token.ThrowIfCancellationRequested();
+            scope.SpendWork(1);
+            return key.Evaluate(scope.WithRecord(row), token) switch {
+                double value when !double.IsNaN(value) && !double.IsInfinity(value) => (double?)value,
+                null => null,
+                _ => throw new ReportException("REPORT_GROUP_KEY", key.Source, "The report requires a finite Number group key.")
+            };
+        }).ToArray();
+        SpendGroupSort(grouped.Length, scope);
+        return grouped.OrderBy(item => {
+            token.ThrowIfCancellationRequested();
+            return item.Key;
+        }).Select(item => new OrderedGroup(item.Key is 0d ? "0" : item.Key?.ToString("G17", CultureInfo.InvariantCulture) ?? string.Empty,
+            item, item.Key));
     }
 
     private static IReadOnlyDictionary<int, object> Summarize(IReadOnlyList<ReportRecordSummary> definitions, IReadOnlyList<DataRow> rows,

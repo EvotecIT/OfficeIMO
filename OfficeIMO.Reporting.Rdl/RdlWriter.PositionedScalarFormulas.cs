@@ -18,7 +18,9 @@ internal sealed partial class RdlWriter {
         string formula = visibilityFallback is not null
             ? WithValue(WriteCondition(expression), "Boolean", predicate => $"CBool({predicate})", visibilityFallback)
             : datasetSummand || expression is ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
-                or ReportExpressionDefinition.NumberSwitch or ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number }
+                or ReportExpressionDefinition.NumberSwitch or ReportExpressionDefinition.NumberArithmetic
+                or ReportExpressionDefinition.NumberFunction or ReportExpressionDefinition.DateDayDifference
+                or ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number }
                 ? WriteNumber(expression) : WriteText(expression);
         // Declarations are collected after their dependencies so each initializer can capture the earlier values.
         const string lazyText = "System.Lazy(Of String)";
@@ -120,11 +122,29 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.NumberSwitch choice => WriteSwitch(choice.Cases, choice.Fallback, numeric: true),
                 ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number } choice => WriteSelectCase(choice, "Object", WriteNumber),
                 ReportExpressionDefinition.NumberArithmetic arithmetic => WriteArithmetic(arithmetic),
+                ReportExpressionDefinition.NumberFunction function => WriteNumberFunction(function),
+                ReportExpressionDefinition.DateDayDifference difference => WriteDateDayDifference(difference),
+                ReportExpressionDefinition.ScaledNumber operation when scope == PositionedScope.Detail => PositionedScale(operation, binding),
+                ReportExpressionDefinition.CharacterCount operation when scope == PositionedScope.Detail => PositionedCharacterCount(operation, binding),
                 ReportExpressionDefinition.PageCounter counter when IsPositionedPageScope(scope) => counter.Total
                     ? "CDbl(Globals!TotalPages)" : "CDbl(Globals!PageNumber)",
                 _ => throw Unsupported()
             };
         }
+
+        string WriteNumberFunction(ReportExpressionDefinition.NumberFunction function) {
+            _positionedCalculatesNumbers = true;
+            return WithValue(WriteNumber(function.Input), "Object", value => function.Function switch {
+                ReportNumberFunction.Absolute => $"CObj(System.Math.Abs(CDbl({value})))",
+                ReportNumberFunction.Truncate => $"CObj(System.Math.Truncate(CDbl({value})) + 0R)",
+                _ => throw Unsupported()
+            });
+        }
+
+        string WriteDateDayDifference(ReportExpressionDefinition.DateDayDifference difference) =>
+            WithValue(WriteOperand(difference.Left, ReportComparisonKind.Date), "Object", left =>
+                WithValue(WriteOperand(difference.Right, ReportComparisonKind.Date), "Object", right =>
+                    $"CObj(CDbl(CDate({left}).Date.Subtract(CDate({right}).Date).Days))"));
 
         string WriteArithmetic(ReportExpressionDefinition.NumberArithmetic arithmetic) {
             _positionedCalculatesNumbers = true;

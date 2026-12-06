@@ -51,6 +51,7 @@ internal sealed partial class RdlWriter {
         }
         string field = FieldValue(binding, selection.Field);
         string filter = selection switch {
+            ReportRecordSelection.NotNull => $"Not IsNothing({field})",
             ReportRecordSelection.TextEquals text => MatchNonNull($"System.String.CompareOrdinal(CStr({field}), {VbString(text.Value)}) = 0"),
             ReportRecordSelection.TextEqualsParameter text =>
                 MatchNonNull($"System.String.CompareOrdinal(CStr({field}), CStr({ParameterValue(binding, text.Parameter)})) = 0"),
@@ -157,7 +158,7 @@ internal sealed partial class RdlWriter {
                 "The RDL Top N filter retains all groups tied at the cutoff. The report can contain more groups than the original limit.",
                 group.Field, lossKind: OfficeConversionLossKind.Omission));
         }
-        if (group.NamedCurrency is null && !group.IsCalendarMonth) {
+        if (group is { NamedCurrency: null, IsCalendarMonth: false, NumericKey: null }) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_GROUP_ORDER", OfficeDiagnosticSeverity.Information,
                 "The RDL renderer applies its own culture-sensitive ordering before the ordinal group tie-breaker.",
                 group.Field, lossKind: OfficeConversionLossKind.Approximation));
@@ -178,16 +179,16 @@ internal sealed partial class RdlWriter {
 
     private (XElement Group, XElement Sorting) WriteGroupAndSorts(ReportRecordGroup group, string name,
         PositionedBinding binding, ReportPageBreak betweenGroups = ReportPageBreak.None) {
-        string field = FieldValue(binding, group.Field);
         if (group.OrderKey is not null && !group.IgnoresSortPunctuation) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_GROUP", group.Field, "The Crystal group sort operation has no qualified RDL translation.");
         }
+        string field = group.NumericKey is not null ? PositionedNumericGroupKey(group, binding) : FieldValue(binding, group.Field);
         string text = $"CStr({field})";
         bool namedCurrency = group.NamedCurrency is not null;
-        string identity = group.IsCalendarMonth
+        string identity = group.NumericKey is not null ? field : group.IsCalendarMonth
             ? $"If(IsNothing({field}), 0, CDate({field}).Year * 12 + CDate({field}).Month)"
             : namedCurrency ? PositionedNamedCurrencyIndex(group, binding) : PositionedOrdinalTextKey(field);
-        string primary = namedCurrency || group.IsCalendarMonth ? identity
+        string primary = namedCurrency || group.IsCalendarMonth || group.NumericKey is not null ? identity
             : group.IgnoresSortPunctuation ? $"Replace(Replace({text}, \"'\", \"\"), \"-\", \"\")" : text;
         var groupElement = new XElement(_ns + "Group", new XAttribute("Name", name),
             new XElement(_ns + "GroupExpressions", new XElement(_ns + "GroupExpression", "=" + identity)));
@@ -210,6 +211,14 @@ internal sealed partial class RdlWriter {
         return (groupElement, new XElement(_ns + "SortExpressions",
             ranking, new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + primary)),
             primary == identity ? null : new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + identity))));
+    }
+
+    private string PositionedNumericGroupKey(ReportRecordGroup group, PositionedBinding binding, string? scope = null) {
+        if (group.NumericKey?.Definition is not { } definition) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_GROUP", group.Field, "The calculated Number key has no qualified RDL translation.");
+        }
+        string value = WritePositionedScalarFormula(definition, binding, PositionedScope.Detail, group.Field, datasetSummand: true);
+        return scope is null ? value : RequireGroupExpressionLength($"First({value}, {VbString(scope)})", group.Field);
     }
 
     private static string PositionedCurrencySum(PositionedBinding binding, string field) {

@@ -62,5 +62,20 @@ internal sealed partial class CrystalDeclarativeFormula {
                 return (double)(last.Date - first.Date).Days;
             }
         }
+
+        private Operand SubtractCalendarDates(Operand left, Operand right) {
+            Require(right.Type == CrystalSavedFieldType.Date, "Date subtraction requires two calendar Date operands.");
+            return new Operand(CrystalSavedFieldType.Number, left.RequiresDetailRows || right.RequiresDetailRows,
+                Evaluate, 1 + Math.Max(left.Depth, right.Depth), left.PrintUsage | right.PrintUsage, IsInteger: true,
+                Definition: left.Definition is { } first && right.Definition is { } second
+                    ? new ReportExpressionDefinition.DateDayDifference(first, second) : null);
+
+            object? Evaluate(ReportScope scope, CancellationToken token) {
+                token.ThrowIfCancellationRequested();
+                scope.SpendWork(1);
+                return left.Value(scope, token) is DateTime last && right.Value(scope, token) is DateTime first
+                    ? (double)(last.Date - first.Date).Days : null;
+            }
+        }
     }
 }

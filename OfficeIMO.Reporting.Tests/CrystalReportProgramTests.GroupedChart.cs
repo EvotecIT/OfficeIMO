@@ -11,6 +11,69 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EditableColumnChartUsesTheNumericGroupKeyForItsCategory(bool usesScaledKey) {
+        const string amount = "Accounts.Amount";
+        const string currency = "Accounts.Invoice";
+        var native = ReadCalculatedNumericGroupReport();
+        var data = Assert.Single(native.Datasets);
+        var grouping = data.Execution!.Group!;
+        var measure = new ReportRecordSummary(2, currency, InGroup: true);
+        ReportRecordSummary[] summaries = [measure];
+        ReportTextItem[] outputs = [];
+        if (usesScaledKey) {
+            grouping = grouping with { NumericKey = new CrystalStaticExpression("Scaled", scope =>
+                scope.CurrentRecordField(amount) is double value ? value / 2 : null,
+                definition: new ReportExpressionDefinition.ScaledNumber(amount, 1, 2)) };
+            var matches = CrystalLocalNumberFormula.Compile("Match count", """
+                Local NumberVar Position;
+                Local NumberVar matches := 0;
+                Local NumberVar limit := Length({Accounts.Region});
+                For position := 1 To limit Step 1 Do (
+                    If ({Accounts.Region}[Position] = "A") Then (matches := matches + 1;)
+                    Else (matches := matches;)
+                );
+                matches
+                """, GroupField);
+            var count = new ReportRecordSummary(3, "@Match count", InGroup: true) { Calculation = matches };
+            summaries = [measure, count];
+            var expression = new CrystalStaticExpression(count.Field, scope => scope.GroupSummary(count.Index),
+                definition: new ReportExpressionDefinition.RecordAggregate(ReportSummaryOperation.Sum, matches.Definition!,
+                    InGroup: true, IsCalculated: true));
+            outputs = [new(new(0, 0, 90, 14), [expression], 9)];
+        }
+        var fields = data.Fields.ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
+        fields.Add(currency, currency);
+        var types = data.FieldTypes!.ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
+        types.Add(currency, typeof(decimal));
+        var dataset = new ReportDataset(data.Name, fields, types, new ReportRecordExecution(null, grouping, summaries));
+        var chart = new ReportGroupedChartItem(new(4, 4, 140, 80), data.Name, grouping, measure,
+            "Groups", "Key", "Total", "Arial", 0x375186);
+        var header = new ReportPositionedBandItem(new(0, 0, 0, 88), [chart]);
+        var detail = new ReportPositionedBandItem(new(0, 0, 0, 16), [], data.Name);
+        var footer = new ReportPositionedBandItem(new(0, 0, 0, 16), outputs);
+        var body = new ReportPositionedGroupItem(data.Name, [], detail, [footer]);
+        var section = new ReportSection(300, 240, 8, 8, 8, 8, body.Rectangle.Height, [body], new ReportPageBands([header], [], []));
+        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section], CultureInfo.InvariantCulture);
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        var document = XDocument.Load(rdl);
+        var ns = document.Root!.Name.Namespace;
+        var category = Assert.Single(document.Descendants(ns + "ChartCategoryHierarchy").Descendants(ns + "ChartMember"));
+        string parameter = usesScaledKey ? "Fields!Accounts_Amount.Value" : "Fields!Accounts_Delivered.Value";
+        Assert.Contains(parameter, Assert.Single(category.Descendants(ns + "GroupExpression")).Value);
+        Assert.Contains(parameter, category.Element(ns + "Label")!.Value);
+        Assert.Contains("Accounts_Invoice", Assert.Single(document.Descendants(ns + "ChartDataPointValues").Descendants(ns + "Y")).Value);
+        if (usesScaledKey) {
+            Assert.Contains(document.Descendants(ns + "TextRun").Select(run => run.Element(ns + "Value")!.Value), expression =>
+                expression.Contains("Sum(", StringComparison.Ordinal) && expression.Contains("Len(Replace", StringComparison.Ordinal)
+                && expression.Contains("Fields!Accounts_Region.Value", StringComparison.Ordinal));
+        }
+    }
+
+    [Theory]
     [InlineData(0, "Grouped column chart presentation")]
     [InlineData(2, "absolute grouped Currency sum")]
     public void NativeGroupedChartChecksTheSummaryBeforeAdmittingPresentation(int summaryIndex, string message) {

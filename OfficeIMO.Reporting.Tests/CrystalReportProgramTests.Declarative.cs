@@ -259,9 +259,11 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Null(expression.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value, "USD")), default));
     }
 
-    [Fact]
-    public void DefaultNumberToTextChecksNestingBeforeParsingAnAdditiveOperand() {
-        string source = new string('(', 15) + "ToText(1 + 2)" + new string(')', 15);
+    [Theory]
+    [InlineData("(", "ToText(1 + 2)", 15)]
+    [InlineData("ToText(", "1", 17)]
+    public void DefaultNumberToTextChecksTheNestingOfArguments(string open, string inner, int count) {
+        string source = string.Concat(Enumerable.Repeat(open, count)) + inner + new string(')', count);
         var formula = Calculated("Too deep", source, CrystalSavedFieldType.String, false, false, []);
         var error = Assert.Throws<ReportException>(() => Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);

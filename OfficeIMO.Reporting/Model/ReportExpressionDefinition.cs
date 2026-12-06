@@ -32,6 +32,8 @@ internal abstract record ReportExpressionDefinition {
         ReportExpressionDefinition WhenFalse) : ReportExpressionDefinition;
     internal sealed record NumberArithmetic(IReadOnlyList<(ReportExpressionDefinition Value, bool Subtract)> Terms)
         : ReportExpressionDefinition;
+    internal sealed record DateDayDifference(ReportExpressionDefinition Left, ReportExpressionDefinition Right) : ReportExpressionDefinition;
+    internal sealed record NumberFunction(ReportNumberFunction Function, ReportExpressionDefinition Input) : ReportExpressionDefinition;
     internal sealed record DefaultNumberText(ReportExpressionDefinition Input) : ReportExpressionDefinition;
     internal sealed record IntegerNumberText(ReportExpressionDefinition Input) : ReportExpressionDefinition;
     internal sealed record ConditionalText(ReportExpressionDefinition Test, ReportExpressionDefinition WhenTrue,
@@ -60,6 +62,7 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record ScaledNumber(string FieldName, double Multiplier, double Divisor) : ReportExpressionDefinition;
     internal sealed record CharacterCount(string FieldName, char Character, int MaximumInputCodeUnits) : ReportExpressionDefinition;
     internal sealed record GroupKey : ReportExpressionDefinition;
+    internal sealed record NumericGroupKey : ReportExpressionDefinition;
     internal sealed record PageNumber(bool IncludeTotal) : ReportExpressionDefinition;
     internal sealed record PageCounter(bool Total) : ReportExpressionDefinition;
     internal sealed record PrintDate(bool AsText) : ReportExpressionDefinition;
@@ -69,3 +72,4 @@ internal abstract record ReportExpressionDefinition {
 
 internal enum ReportComparisonOperator { Equal, NotEqual, LessThan, LessThanOrEqual, GreaterThan, GreaterThanOrEqual }
 internal enum ReportComparisonKind { Date, OrdinalText, Number, Boolean, Decimal }
+internal enum ReportNumberFunction { Absolute, Truncate }

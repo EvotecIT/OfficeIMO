@@ -13,6 +13,88 @@ public sealed partial class CrystalReportProgramTests {
     private const string MonthAmountField = "Accounts.Weight";
 
     [Fact]
+    public void CrystalCalculatedNumericGroupsKeepTheirOrderAndScopedCalculatedSums() {
+        const string delivered = "Accounts.Delivered";
+        const string collected = "Accounts.Collected";
+        const string amount = "Accounts.Amount";
+        var definition = ReadCalculatedNumericGroupReport();
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Columns.Add(delivered, typeof(DateTime));
+        rows.Columns.Add(collected, typeof(DateTime));
+        rows.Columns.Add(amount, typeof(double));
+        var day = new DateTime(2024, 2, 29);
+        rows.Rows.Add("Twelve", day, day.AddDays(-12), -7.5d);
+        rows.Rows.Add("Two A", day, day.AddDays(-2), -15.25d);
+        rows.Rows.Add("Blank", day, DBNull.Value, DBNull.Value);
+        rows.Rows.Add("Zero", day, day, 0d);
+        rows.Rows.Add("Two B", day, day.AddDays(2), 3d);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var result = definition.Compile(ReportOutputs.DataXml | ReportOutputs.Pdf).Prepare(options).Run();
+        using var output = new MemoryStream();
+        result.SaveAsDataXml(output);
+        output.Position = 0;
+        var groups = XDocument.Load(output).Descendants("Group").ToArray();
+        Assert.Equal(new[] { "", "0", "2", "12" }, groups.Select(item => (string)item.Attribute("key")!));
+        Assert.Equal(new[] { "Blank", "Zero", "Two A", "Two B", "Twelve" },
+            Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<string>(row[GroupField])));
+        var text = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>().ToArray();
+        Assert.Equal(new[] { "Totals for :\t", "Totals for 0:\t", "Totals for 2:\t", "Totals for 12:\t" },
+            text.Where(item => item.Value.StartsWith("Totals for", StringComparison.Ordinal)).Select(item => item.Value));
+        Assert.Equal(new object?[] { null, null, 0d, 0d, 2d, 18.25d, 12d, 7.5d },
+            text.Where(item => !item.Value.StartsWith("Totals for", StringComparison.Ordinal)).Select(item => item.ScalarValue));
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var document = XDocument.Load(rdl);
+        var ns = document.Root!.Name.Namespace;
+        var rdlGroup = Assert.Single(document.Descendants(ns + "Group"), item => item.Element(ns + "GroupExpressions") is not null);
+        string groupName = (string)rdlGroup.Attribute("Name")!;
+        string identity = Assert.Single(rdlGroup.Descendants(ns + "GroupExpression")).Value;
+        Assert.Contains("Fields!Accounts_Delivered.Value", identity);
+        Assert.Contains("Fields!Accounts_Collected.Value", identity);
+        Assert.Equal(identity, Assert.Single(rdlGroup.Parent!.Element(ns + "SortExpressions")!.Descendants(ns + "Value")).Value);
+        Assert.Contains(document.Descendants(ns + "TextRun").Select(item => item.Element(ns + "Value")!.Value), expression =>
+            expression.Contains("Sum(", StringComparison.Ordinal) && expression.Contains("Fields!Accounts_Amount.Value", StringComparison.Ordinal)
+            && expression.Contains($", \"{groupName}\")", StringComparison.Ordinal));
+        Assert.DoesNotContain(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_GROUP_ORDER");
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_SUMMARY_PRECISION"
+            && diagnostic.Message.Contains("sums", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void CrystalCalculatedNumericGroupChecksTheOrderFormulaOperandOrdinal() {
+        var issue = Assert.Throws<ReportException>(() => ReadCalculatedNumericGroupReport(orderOperand: 7));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", issue.Code);
+        Assert.Contains("Unmatched calculated group direction operand", issue.Message);
+    }
+
+    private static ReportDefinition ReadCalculatedNumericGroupReport(int orderOperand = 6) {
+        const string key = "@Elapsed days";
+        const string cost = "@Absolute cost";
+        var summary = Record(0x007f, Record(0x007e,
+            Record(0x0071, Dword(1), Word(6), Word(8), Dword(1), [0], Dword(8)),
+            new byte[4], Reference(cost, 1, 7), Reference(string.Empty, 0, 0xffff), new byte[4]), Word(1), Word(1));
+        return ReadGroupCaption(inHeader: true, producerMajor: 14,
+            groupRecords: [.. Group(1, field: key, fieldOrdinal: 6, fieldPool: 1), .. Record(0x00e6)],
+            groupOrder: Formula("Group #1 Order", 5, "if IsNull ({" + key + "})\r\nthen 2\r\nelse 2",
+                [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference(key, 1, orderOperand), [0, 0, 1, .. new byte[16]]),
+            footerObjects: [StandaloneGroupName(key, 1, 6, FormatNumber(0)),
+                StandaloneGroupName("Sum of " + cost, 2, 0, FormatNumber(2), left: 1800)],
+            extraProgram: [.. Field("Delivered", CrystalSavedFieldType.Date), .. Field("Collected", CrystalSavedFieldType.Date),
+                .. Field("Amount", CrystalSavedFieldType.Number),
+                .. Calculated("Elapsed days", "Abs({Accounts.Delivered} - {Accounts.Collected})", CrystalSavedFieldType.Number,
+                    false, true, [Reference("Accounts.Delivered", 0, 1), Reference("Accounts.Collected", 0, 2)]),
+                .. Calculated("Absolute cost", "Abs({Accounts.Amount})", CrystalSavedFieldType.Number,
+                    false, true, [Reference("Accounts.Amount", 0, 3)]),
+                .. Calculated("Record label", "{" + GroupField + "}", CrystalSavedFieldType.String,
+                    false, true, [Reference(GroupField, 0, 0)]), .. summary]);
+
+        static byte[] FormatNumber(int places) => Record(0x00f8, Word(0), [1], Word(1), Word(1), Word(places), [9, 0], Word(0),
+            [0], Name(","), Name("."), Name(string.Empty), Word(0), new byte[4], Name("<Default Format>"));
+    }
+
+    [Fact]
     public void CrystalCalendarMonthGroupsPreserveOrderedRowsAndScopedTotals() {
         var program = ReadCalendarMonthProgram();
         var label = new CrystalStaticExpression("Id", MonthIdentifierField);

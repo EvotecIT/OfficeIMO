@@ -113,6 +113,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             bool text = first.Type == CrystalSavedFieldType.String;
             if (!TakeAdditiveOperator(text, out bool subtract)) return first;
             Require(depth < MaximumSyntaxDepth, "The formula exceeds the conditional nesting limit.");
+            if (first.Type == CrystalSavedFieldType.Date && subtract) {
+                var difference = SubtractCalendarDates(first, ReadPrimary(depth));
+                return ReadAdditive(difference, depth + 1);
+            }
             var terms = new List<(Operand Value, bool Subtract)> { (first, false) };
             do {
                 terms.Add((ReadPrimary(depth), subtract));
@@ -177,6 +181,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (Take(TokenKind.Word, "Switch")) return ReadSwitch(depth);
             if (!_basicSyntax && Take(TokenKind.Word, "If")) return ReadIf(depth);
             if (Take(TokenKind.Word, "DateDiff")) return ReadDateDifference(depth);
+            if (Take(TokenKind.Word, "CDbl") || Take(TokenKind.Word, "ToNumber")) return ReadNumberArgument(depth);
+            if (Take(TokenKind.Word, "Abs")) return ReadNumberFunction(depth, ReportNumberFunction.Absolute);
+            if (Take(TokenKind.Word, "Truncate")) return ReadNumberFunction(depth, ReportNumberFunction.Truncate);
             if (Take(TokenKind.Word, "Date")) return ReadDateLiteral();
             if (Take(TokenKind.Word, "CurrentDate")) return ReadCurrentDate();
             if (_currentFieldType is { } currentType && Take(TokenKind.Word, "CurrentFieldValue")) {
@@ -268,16 +275,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         };
 
         private Operand ReadToText(int depth) {
+            Require(depth < MaximumSyntaxDepth, "The formula exceeds the conditional nesting limit.");
             Expect(TokenKind.Symbol, "(");
-            var input = _current.Kind switch {
-                TokenKind.Word when Take(TokenKind.Word, "Previous") =>
-                    ReadAdditive(ReadAdjacentRecord(-1, checkNull: false), depth + 1),
-                TokenKind.Word when Take(TokenKind.Word, "Next") =>
-                    ReadAdditive(ReadAdjacentRecord(1, checkNull: false), depth + 1),
-                TokenKind.Word => ReadPageCounter(),
-                TokenKind.Field => ReadAdditive(ReadReference(), depth + 1),
-                _ => ReadAdditive(ReadNumberLiteral(), depth + 1)
-            };
+            var input = IsWord("PageNumber") || IsWord("TotalPageCount")
+                ? ReadPageCounter() : ReadAdditive(ReadPrimary(depth + 1), depth + 1);
             if (Take(TokenKind.Symbol, ")")) {
                 // A missing unlisted field can be checked in a dormant formula. Its consumer still requires the real binding.
                 Require((input.Type == CrystalSavedFieldType.Number || input.IsUnboundDatabaseField) && (input.PrintUsage & PaginationFields) == 0,
@@ -297,6 +298,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
                 (scope, token) => (input.Value(scope, token) as double?)?.ToString("0", scope.Culture), 1 + input.Depth, input.PrintUsage,
                 Definition: input.Definition is { } integer ? new ReportExpressionDefinition.IntegerNumberText(integer) : null);
+
+            bool IsWord(string word) => _current.Kind == TokenKind.Word && _current.Text.Equals(word, StringComparison.OrdinalIgnoreCase);
         }
 
         private static string FormatDefaultNumber(double value, CultureInfo culture, string name) {

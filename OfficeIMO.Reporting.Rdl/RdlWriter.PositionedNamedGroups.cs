@@ -4,15 +4,24 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
-    private static string PositionedGroupLabel(ReportRecordGroup group, PositionedBinding binding, string? scope = null) {
+    private string PositionedGroupLabel(ReportRecordGroup group, PositionedBinding binding, string? scope = null) {
+        if (group.NumericKey is not null) return PositionedNumericGroupLabel(group, binding, VbString(string.Empty), scope);
         if (group.NamedCurrency is not { } named) return InScope(FieldValue(binding, group.Field));
 
         var labels = named.Rules.Select(rule => VbString(rule.Label)).Concat([VbString(named.OtherLabel)]);
         string ordinal = InScope(PositionedNamedCurrencyIndex(group, binding));
         string expression = $"CStr(Choose(CInt({ordinal}), {string.Join(", ", labels)}))";
-        return RequireNamedGroupExpressionLength(expression, group.Field);
+        return RequireGroupExpressionLength(expression, group.Field);
 
         string InScope(string value) => scope is null ? value : $"First({value}, {VbString(scope)})";
+    }
+
+    private string PositionedNumericGroupLabel(ReportRecordGroup group, PositionedBinding binding, string blank, string? scope = null) {
+        string value = PositionedNumericGroupKey(group, binding, scope);
+        string expression = $"(Function(key As Object) If(IsNothing(key), {blank}, " +
+            $"If(CDbl(key) = 0R, {VbString("0")}, CDbl(key).ToString({VbString("G17")}, " +
+            $"System.Globalization.CultureInfo.InvariantCulture))))(CObj({value}))";
+        return RequireGroupExpressionLength(expression, group.Field);
     }
 
     private static string PositionedNamedCurrencyIndex(ReportRecordGroup group, PositionedBinding binding) {
@@ -33,13 +42,13 @@ internal sealed partial class RdlWriter {
             expression = $"If({string.Join(" AndAlso ", conditions)}, {IntegerLiteral(i + 1)}, {expression})";
         }
         expression = $"If(IsNothing({field}), {fallback}, {expression})";
-        return RequireNamedGroupExpressionLength(expression, group.Field);
+        return RequireGroupExpressionLength(expression, group.Field);
     }
 
     private static string DecimalLiteral(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture) + "D";
 
     private static string IntegerLiteral(int value) => value.ToString(CultureInfo.InvariantCulture);
 
-    private static string RequireNamedGroupExpressionLength(string expression, string field) => expression.Length <= MaxPositionedExpressionLength
-        ? expression : throw new ReportException("RDL_EXPORT_LIMIT", field, "The named Currency group exceeds the RDL expression limit.");
+    private static string RequireGroupExpressionLength(string expression, string field) => expression.Length <= MaxPositionedExpressionLength
+        ? expression : throw new ReportException("RDL_EXPORT_LIMIT", field, "The group exceeds the RDL expression limit.");
 }

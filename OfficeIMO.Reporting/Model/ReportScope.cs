@@ -43,6 +43,7 @@ internal sealed class ReportScope {
     internal int HorizontalPageNumber { get; }
     internal bool IsPageFooter { get; }
     internal string? GroupKey => _recordGroup?.Key;
+    internal double? NumericGroupKey => _recordGroup?.NumericKey;
 
     private CultureInfo CreateGregorianCulture() {
         if (Culture.DateTimeFormat.Calendar is GregorianCalendar) return Culture;
