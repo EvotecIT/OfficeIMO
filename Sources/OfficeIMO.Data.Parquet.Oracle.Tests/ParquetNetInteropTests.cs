@@ -51,4 +51,22 @@ public sealed class ParquetNetInteropTests {
         Assert.Equal(numbers.Min(), statistics.MinValue);
         Assert.Equal(numbers.Max(), statistics.MaxValue);
     }
+
+    [Fact]
+    public async Task OracleReadsLevelsAndIndicesThatMixRepeatsWithChangingValues() {
+        // Blocks alternate between long repeats (null runs, one repeated label) and short-lived values,
+        // with block lengths that do not line up with groups of eight.
+        string?[] labels = Enumerable.Range(0, 1000).Select(i => (i % 61) switch {
+            < 12 => null,
+            < 31 => "steady",
+            _ => "value " + (i % 5)
+        }).ToArray();
+        using var file = new MemoryStream();
+        ParquetDocument.Write(file, Enumerable.Range(0, labels.Length), new[] { ParquetField.Primitive("text", ParquetType.String) },
+            i => new object?[] { labels[i] });
+        file.Position = 0;
+        using var oracle = await global::Parquet.ParquetReader.CreateAsync(file);
+        using var readGroup = oracle.OpenRowGroupReader(0);
+        Assert.Equal(labels, Assert.IsType<string[]>((await readGroup.ReadColumnAsync(oracle.Schema.GetDataFields()[0])).Data));
+    }
 }

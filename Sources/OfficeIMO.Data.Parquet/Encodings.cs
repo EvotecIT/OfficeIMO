@@ -89,15 +89,48 @@ internal static partial class Encodings {
         output.Position = end;
     }
 
+    // Repeats of eight or more become RLE runs; everything else is bit-packed in groups of eight,
+    // so changing values cost their bit width instead of a run header and whole bytes each.
     internal static void WriteHybrid(Stream output, int[] values, int count, int width) {
         int offset = 0;
         while (offset < count) {
-            int value = values[offset];
-            int end = offset + 1;
-            while (end < count && values[end] == value) end++;
-            Wire.VarUInt(output, (ulong)(end - offset) << 1);
-            Wire.WriteUInt(output, (ulong)value, (width + 7) / 8);
-            offset = end;
+            int run = RunLength(values, count, offset);
+            if (run >= 8 || width == 0) {
+                Wire.VarUInt(output, (ulong)run << 1);
+                Wire.WriteUInt(output, (ulong)values[offset], (width + 7) / 8);
+                offset += run;
+                continue;
+            }
+            int start = offset;
+            int groups = 0;
+            do {
+                offset = Math.Min(count, offset + 8);
+                groups++;
+            } while (offset < count && RunLength(values, count, offset) < 8);
+            Wire.VarUInt(output, ((ulong)groups << 1) | 1);
+            WritePacked(output, values, start, offset, groups * 8, width);
+        }
+    }
+
+    private static int RunLength(int[] values, int count, int offset) {
+        int value = values[offset];
+        int end = offset + 1;
+        while (end < count && values[end] == value) end++;
+        return end - offset;
+    }
+
+    private static void WritePacked(Stream output, int[] values, int start, int end, int slots, int width) {
+        ulong buffer = 0;
+        int bits = 0;
+        for (int i = 0; i < slots; i++) {
+            ulong value = start + i < end ? (uint)values[start + i] : 0UL;
+            buffer |= value << bits;
+            bits += width;
+            while (bits >= 8) {
+                output.WriteByte((byte)buffer);
+                buffer >>= 8;
+                bits -= 8;
+            }
         }
     }
 
