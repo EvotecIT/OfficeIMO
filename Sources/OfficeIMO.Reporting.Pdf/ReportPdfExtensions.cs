@@ -21,7 +21,7 @@ public static partial class ReportPdfExtensions {
     /// <summary>Writes prepared pages and returns PDF layout diagnostics. Allow permits fitting qualified fixed titles within their authored boxes.</summary>
     public static OfficeConversionReport SaveAsPdf(this ReportResult report, Stream destination,
         OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) =>
-        WritePdf(report, destination, null, Array.Empty<PdfEmbeddedFontFamily>(), lossPolicy, cancellationToken);
+        WritePdf(report, destination, null, lossPolicy, cancellationToken);
 
     /// <summary>Writes prepared pages with the specified loss policy and replaces the destination after a successful export.</summary>
     public static OfficeConversionReport SaveAsPdf(this ReportResult report, string path,
@@ -30,21 +30,13 @@ public static partial class ReportPdfExtensions {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string destination = Path.GetFullPath(path);
         OfficeConversionReport? conversion = null;
-        report.WriteFile(destination, ReportOutputs.Pdf, stream => conversion = WritePdf(report, stream, destination,
-            Array.Empty<PdfEmbeddedFontFamily>(), lossPolicy, cancellationToken), cancellationToken);
+        report.WriteFile(destination, ReportOutputs.Pdf,
+            stream => conversion = WritePdf(report, stream, destination, lossPolicy, cancellationToken), cancellationToken);
         return conversion!;
     }
 
-    /// <summary>Writes prepared pages with caller-supplied faces that match the report's authored families.</summary>
-    /// <remarks>Registered faces use strict PDF layout checks. Other families use the normal report PDF defaults.</remarks>
-    internal static void SaveAsPdfWithFonts(this ReportResult report, Stream destination,
-        IReadOnlyCollection<PdfEmbeddedFontFamily> fontFamilies, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(fontFamilies);
-        _ = WritePdf(report, destination, null, fontFamilies, OfficeConversionLossPolicy.Block, cancellationToken);
-    }
-
     private static OfficeConversionReport WritePdf(ReportResult report, Stream destination, string? path,
-        IReadOnlyCollection<PdfEmbeddedFontFamily> fontFamilies, OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) {
+        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(destination);
         if (lossPolicy is not (OfficeConversionLossPolicy.Block or OfficeConversionLossPolicy.Allow)) {
@@ -53,23 +45,18 @@ public static partial class ReportPdfExtensions {
         report.Require(ReportOutputs.Pdf);
         var timer = Stopwatch.StartNew();
         var titleFitDiagnostics = lossPolicy == OfficeConversionLossPolicy.Allow ? new List<OfficeDiagnostic>() : null;
-        using var pdf = CreateDocument(report.Pages, fontFamilies, UsesStandardFonts(report), cancellationToken, titleFitDiagnostics, report.WorkLimit);
+        using var pdf = CreateDocument(report.Pages, UsesStandardFonts(report), cancellationToken, titleFitDiagnostics, report.WorkLimit);
         pdf.Save(destination, cancellationToken: cancellationToken);
         return new OfficeConversionReport("Prepared report", "PDF", path, report.PageCount, timer.Elapsed, titleFitDiagnostics);
     }
 
     private static bool UsesStandardFonts(ReportResult report) => report.Pages.Any(page => page.UseStandardFontMetrics);
 
-    private static PdfDocument CreateDocument(IReadOnlyList<ReportPage> pages,
-        IReadOnlyCollection<PdfEmbeddedFontFamily> fontFamilies, bool useStandardFonts, CancellationToken cancellationToken,
+    private static PdfDocument CreateDocument(IReadOnlyList<ReportPage> pages, bool useStandardFonts, CancellationToken cancellationToken,
         List<OfficeDiagnostic>? titleFitDiagnostics = null, long remainingTitleFitWork = 0) {
         cancellationToken.ThrowIfCancellationRequested();
         var options = new PdfCreateOptions();
         if (useStandardFonts) options.EmbedDefaultFonts = false;
-        foreach (var family in fontFamilies) options.RegisterNamedFontFamily(family);
-        var measureNamedPaint = fontFamilies.Count != 0
-            ? PdfWriter.CreateDrawingTextPaintMeasure(options, cancellationToken)
-            : null;
 
         return PdfDocument.Create(document => {
             foreach (var page in pages) {
@@ -109,27 +96,14 @@ public static partial class ReportPdfExtensions {
                                     bounds.Width - 2 * padding, bounds.Height - 2 * padding);
                                 item = item with { Rectangle = bounds };
                             }
-                            string? authoredFamily = item.Appearance.FontFamily;
-                            bool useNamedFont = options.HasNamedFontFamily(authoredFamily);
-                            bool useSubstituteMetrics = page.UseStandardFontMetrics && !useNamedFont;
+                            bool useSubstituteMetrics = page.UseStandardFontMetrics;
                             string positionedText = item.WrappedText ?? item.Value;
-                            OfficeFontStyle fontStyle = (item.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
-                                | (item.Appearance.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-                            var namedPaint = useNamedFont && measureNamedPaint is not null
-                                ? measureNamedPaint(positionedText, item.FontSize, authoredFamily, fontStyle)
-                                : default;
-                            double textLeftInset = 0D;
-                            if (item.Alignment == ReportTextAlignment.Left) {
-                                if (useNamedFont) {
-                                    textLeftInset = GetLeftInset(-namedPaint.Left, bounds.Width);
-                                } else if (useSubstituteMetrics) {
-                                    textLeftInset = GetLeftInset(PdfWriter.GetStandardTextLeftInset(positionedText, FontFace(item),
-                                        item.FontSize), bounds.Width);
-                                }
-                            }
-                            string text = item.ClipOverflow && !useNamedFont && !useSubstituteMetrics
+                            double textLeftInset = item.Alignment == ReportTextAlignment.Left && useSubstituteMetrics
+                                ? GetLeftInset(PdfStandardFontMetrics.GetLeftInkOverhang(positionedText, FontFace(item), item.FontSize), bounds.Width)
+                                : 0D;
+                            string text = item.ClipOverflow && !useSubstituteMetrics
                                 ? FixedFieldText(positionedText, bounds.Width - textLeftInset - .02,
-                                    value => PdfWriter.GetStandardTextAdvance(value, FontFace(item), item.FontSize))
+                                    value => PdfStandardFontMetrics.MeasureWidth(value, FontFace(item), item.FontSize))
                                 : positionedText;
                             if (text.Length == 0) {
                                 continue;
@@ -149,7 +123,7 @@ public static partial class ReportPdfExtensions {
                                 },
                                 Font = PdfStandardFont.Helvetica,
                                 FontSize = OfficeLength.Points(item.FontSize),
-                                TextLeftInset = textLeftInset,
+                                TextLeftInset = OfficeLength.Points(textLeftInset),
                                 FitRightAlignedInk = item.IsFixedRightAlignedTitle || useSubstituteMetrics && item.Appearance.Italic,
                                 TruncateWrappedLines = item.TruncateWrappedLines,
                                 LineHeight = item.LineHeight is double lineHeight
@@ -157,18 +131,12 @@ public static partial class ReportPdfExtensions {
                                     : page.UseStandardFontMetrics
                                         ? OfficeLength.Points(Math.Min(bounds.Height, 1.2 * item.FontSize)) : null,
                             };
-                            var run = TextRun(text, item.Bold, item, useNamedFont ? authoredFamily : null);
+                            var run = TextRun(text, item.Bold, item);
                             if (useSubstituteMetrics) {
                                 if (item.IsFieldHeading || item.ClipOverflow || item.FitSingleLineWidth) {
-                                    run = FitComposedTextWidth(item, style, run, options, cancellationToken, out _);
+                                    run = FitComposedTextWidth(item, style, run, options, cancellationToken);
                                 }
                                 AdjustSubstituteMetrics(item, run.Text, style);
-                            }
-                            if (item.TruncateWrappedLines) {
-                                run = PdfWriter.OmitUnencodableCanvasOverflow(run, bounds.Width, bounds.Height, style, options, cancellationToken);
-                            }
-                            if (useNamedFont && page.UseStandardFontMetrics) {
-                                run = FitNamedText(item, style, run, namedPaint.Top, namedPaint.Bottom, options, cancellationToken);
                             }
                             if (item.IsFixedRightAlignedTitle) {
                                 FitFixedTitle(item, style, run, options, titleFitDiagnostics, ref remainingTitleFitWork, cancellationToken);
@@ -176,7 +144,7 @@ public static partial class ReportPdfExtensions {
                             if (run.Text.Length == 0) continue;
                             var runs = item.StyledRuns is { } styled
                                 ? styled.Where(part => part.Text.Length != 0)
-                                    .Select(part => TextRun(part.Text, part.Bold, item, useNamedFont ? authoredFamily : null, part.TextRgb))
+                                    .Select(part => TextRun(part.Text, part.Bold, item, part.TextRgb))
                                 : new[] { run };
                             canvas.TextBox(runs,
                                 OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
@@ -192,9 +160,9 @@ public static partial class ReportPdfExtensions {
         }, options);
     }
 
-    private static PdfTextRun TextRun(string text, bool bold, PlacedReportText item, string? fontFamily, int? rgb = null) =>
+    private static PdfTextRun TextRun(string text, bool bold, PlacedReportText item, int? rgb = null) =>
         new(text, bold: bold, italic: item.Appearance.Italic, underline: item.Decoration.Underline,
-            color: Color(rgb), fontFamily: fontFamily, linkUri: item.Hyperlink,
+            color: Color(rgb), linkUri: item.Hyperlink,
             linkContents: item.Hyperlink is not null ? item.ToolTip : null);
 
     private static PdfStandardFont FontFace(PlacedReportText item) =>
@@ -226,33 +194,15 @@ public static partial class ReportPdfExtensions {
         return starts.Length == 0 ? text : text.Substring(0, starts[first]);
     }
 
-    private static PdfTextRun FitNamedText(PlacedReportText item, PdfCanvasTextBoxStyle style, PdfTextRun run,
-        double inkTop, double inkBottom,
-        PdfCreateOptions options, CancellationToken cancellationToken) {
-        var bounds = item.Rectangle;
-        run = FitComposedTextWidth(item, style, run, options, cancellationToken, out var line);
-        if (line is not null && line.Height > bounds.Height + .01) {
-            // Tight native boxes can hold the ink even when the font's nominal line box is taller.
-            double minBaseline = Math.Max(0D, -inkTop + .02);
-            double maxBaseline = bounds.Height - inkBottom - .02;
-            double baseline = maxBaseline >= 0D
-                ? Math.Min(maxBaseline, Math.Max(minBaseline, line.BaselineOffset))
-                : line.BaselineOffset;
-            style.LineSpacing = PdfLineSpacing.Exact(OfficeLength.Points(bounds.Height))
-                .WithFixedLineBoxBaseline(baseline);
-        }
-        return run;
-    }
-
     private static PdfTextRun FitComposedTextWidth(PlacedReportText item, PdfCanvasTextBoxStyle style, PdfTextRun run,
-        PdfCreateOptions options, CancellationToken cancellationToken, out PdfWriter.UnwrappedCanvasLine? line) {
+        PdfCreateOptions options, CancellationToken cancellationToken) {
         // The wrapper measures spaces and words separately. Leave room for rounding after scaling.
-        double width = item.Rectangle.Width - style.TextLeftInset - .05;
+        double width = item.Rectangle.Width - style.TextLeftInset.ToPoints() - .05;
         string? measuredText = null;
-        PdfWriter.UnwrappedCanvasLine? measuredLine = null;
-        PdfWriter.UnwrappedCanvasLine? Measure(string value) {
+        PdfCanvasTextLineMeasurement? measuredLine = null;
+        PdfCanvasTextLineMeasurement? Measure(string value) {
             if (value != measuredText) {
-                measuredLine = PdfWriter.MeasureUnwrappedCanvasLine(value == run.Text ? run : run.WithText(value), style, options, cancellationToken);
+                measuredLine = style.MeasureLine(value == run.Text ? run : run.WithText(value), options, cancellationToken: cancellationToken);
                 measuredText = value;
             }
             return measuredLine;
@@ -262,7 +212,7 @@ public static partial class ReportPdfExtensions {
             if (fitted != run.Text) run = run.WithText(fitted);
         }
 
-        line = Measure(run.Text);
+        var line = Measure(run.Text);
         if (line is not null && (item.IsFieldHeading || item.ClipOverflow || item.FitSingleLineWidth)) {
             FitWidth(run, line.Advance, width);
         }
@@ -273,20 +223,20 @@ public static partial class ReportPdfExtensions {
         var bounds = item.Rectangle;
         var face = FontFace(item);
         // Fixed wrapped text computes glyph clearance once its first line has been composed.
-        double inset = item.TruncateWrappedLines ? 0D : PdfWriter.GetStandardTextTopInset(text, face, item.FontSize);
+        double inset = item.TruncateWrappedLines ? 0D : PdfStandardFontMetrics.GetTopInkOverhang(text, face, item.FontSize);
         if (item.Decoration.Top != ReportLineStyle.None) {
             inset += (int)item.Decoration.Top - .25;
         }
         if (inset > .01 && inset < bounds.Height / 2) {
             // Move the baseline within the original clip to accommodate taller substitute glyphs.
-            style.TextTopInset = inset + .02;
-            style.LineHeight = OfficeLength.Points(Math.Min(bounds.Height - style.TextTopInset, 1.2 * item.FontSize));
+            style.TextTopInset = OfficeLength.Points(inset + .02);
+            style.LineHeight = OfficeLength.Points(Math.Min(bounds.Height - (inset + .02), 1.2 * item.FontSize));
         }
     }
 
     private static void FitWidth(PdfTextRun run, double advance, double width) {
         if (advance > width && width >= MinimumFixedFieldWidthRatio * advance) {
-            run.SetHorizontalTextScaling(100 * width / advance);
+            PdfTextRunFluent.HorizontalTextScaling(run, 100 * width / advance);
         }
     }
 

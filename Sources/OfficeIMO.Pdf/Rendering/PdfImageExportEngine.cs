@@ -158,7 +158,7 @@ internal static class PdfImageExportEngine {
         var diagnostics = new List<OfficeImageExportDiagnostic>(
             (initialDiagnostics?.Count ?? 0) + capabilityDiagnostics.Count);
         if (initialDiagnostics != null) diagnostics.AddRange(initialDiagnostics);
-        diagnostics.AddRange(MapDiagnostics(capabilityDiagnostics, pageNumber, options.StandardFontMapping));
+        diagnostics.AddRange(MapDiagnostics(capabilityDiagnostics, pageNumber, options));
 
         drawing.AppendFontDiagnostics(diagnostics, source);
         var fallbackCodec = new OfficeRasterImageFallbackCodec(effective.ImageCodec, diagnostics, source);
@@ -277,14 +277,14 @@ internal static class PdfImageExportEngine {
     private static List<OfficeImageExportDiagnostic> MapDiagnostics(
         IReadOnlyList<PdfRenderCapabilityDiagnostic> source,
         int? pageNumber,
-        (PdfStandardFont Family, string Name)? standardFontMapping) {
+        PdfImageExportOptions options) {
         var diagnostics = new List<OfficeImageExportDiagnostic>(source.Count);
         string diagnosticSource = pageNumber.HasValue ? "PDF page " + pageNumber.Value : "PDF page";
         for (int index = 0; index < source.Count; index++) {
             PdfRenderCapabilityDiagnostic diagnostic = source[index];
-            if (standardFontMapping is { } mapping && diagnostic.StandardFontFamily == mapping.Family) {
+            if (options.GetStandardFontFaces(diagnostic.StandardFontFamily) is { } faces) {
                 diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Info,
-                    diagnostic.Code, "Rendered standard PDF text with the supplied " + mapping.Name + " faces.",
+                    diagnostic.Code, "Rendered standard PDF text with the supplied " + faces + " faces.",
                     diagnosticSource, OfficeConversionLossKind.None));
                 continue;
             }

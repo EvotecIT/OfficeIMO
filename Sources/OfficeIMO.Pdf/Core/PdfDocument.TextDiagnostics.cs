@@ -341,7 +341,7 @@ public sealed partial class PdfDocument {
                     AddRuns(diagnostics, text.Runs, options, defaultFont, "PdfCanvasText", new CanvasLocation(locationPrefix, "PdfCanvasText", itemIndex));
                     break;
                 case PdfCanvasTextBoxItem textBox:
-                    AddRuns(diagnostics, textBox.Runs, options, defaultFont, "PdfCanvasTextBox", new CanvasLocation(locationPrefix, "PdfCanvasTextBox", itemIndex));
+                    AddRuns(diagnostics, textBox.GetLayoutRuns(options, cancellationToken), options, defaultFont, "PdfCanvasTextBox", new CanvasLocation(locationPrefix, "PdfCanvasTextBox", itemIndex));
                     break;
                 case PdfCanvasFreeTextAnnotationItem freeText:
                     AddFreeTextAppearanceText(diagnostics, freeText.Contents, options, "PdfCanvasFreeTextAnnotation", AppendLocation(locationPrefix.ToString(), "PdfCanvasFreeTextAnnotation[" + itemIndex.ToString(CultureInfo.InvariantCulture) + "]"));

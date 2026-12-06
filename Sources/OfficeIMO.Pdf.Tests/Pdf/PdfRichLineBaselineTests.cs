@@ -10,9 +10,9 @@ public sealed class PdfRichLineBaselineTests {
     public void StandardFontTabsDoNotAddTopInkClearance() {
         const PdfStandardFont font = PdfStandardFont.HelveticaBold;
         const double size = 14D;
-        double glyphsOnly = PdfWriter.GetStandardTextTopInset("Group:", font, size);
-        Assert.Equal(glyphsOnly, PdfWriter.GetStandardTextTopInset("\tGroup:\t", font, size));
-        Assert.Equal(0D, PdfWriter.GetStandardTextTopInset("\t\t", font, size));
+        double glyphsOnly = PdfStandardFontMetrics.GetTopInkOverhang("Group:", font, size);
+        Assert.Equal(glyphsOnly, PdfStandardFontMetrics.GetTopInkOverhang("\tGroup:\t", font, size));
+        Assert.Equal(0D, PdfStandardFontMetrics.GetTopInkOverhang("\t\t", font, size));
     }
 
     [Theory]

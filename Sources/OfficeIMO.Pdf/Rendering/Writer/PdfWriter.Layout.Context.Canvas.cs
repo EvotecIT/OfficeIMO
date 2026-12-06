@@ -509,20 +509,21 @@ internal static partial class PdfWriter {
             double paddingTop = style.EffectivePaddingTop;
             double paddingBottom = style.EffectivePaddingBottom;
             double textX = item.X + paddingLeft;
-            double lineX = textX + style.TextLeftInset;
+            double lineX = textX + style.EffectiveTextLeftInset;
             double textHeight = item.Height - paddingTop - paddingBottom;
             double textTopY = topY - paddingTop;
             double textBottomY = bottomY + paddingBottom;
-            var prepared = PrepareCanvasTextBoxText(item.Runs, item.Width, style, currentOpts, textHeight, cancellationToken);
+            var runs = item.GetLayoutRuns(currentOpts, cancellationToken);
+            var prepared = PrepareCanvasTextBoxText(runs, item.Width, style, currentOpts, textHeight, cancellationToken);
             double textWidth = prepared.TextWidth;
-            double lineWidth = textWidth - style.TextLeftInset;
+            double lineWidth = textWidth - style.EffectiveTextLeftInset;
             var lineWidths = style.FitRightAlignedInk && style.Align == OfficeAlignment.Right
                 ? MeasureRightAlignedCanvasWidths(prepared.Lines, lineWidth, currentOpts, cancellationToken)
                 : null;
             double size = prepared.FontSize;
             double leading = prepared.Leading;
             PdfStandardFont baseFont = prepared.BaseFont;
-            var blockText = new RichParagraphBlock(item.Runs, style.Align, style.TextColor);
+            var blockText = new RichParagraphBlock(runs, style.Align, style.TextColor);
             if (prepared.Lines.Count > 0) {
                 double textContentHeight = prepared.ContentHeight;
                 double verticalOffset = GetCanvasTextBoxVerticalOffset(style, textHeight, textContentHeight, prepared.TextTopInset);
@@ -569,7 +570,7 @@ internal static partial class PdfWriter {
                     lineWidths: lineWidths,
                     suppressActualText: _suppressCanvasActualTextChildren,
                     baselineFont: baseFont, fontPage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
-                MarkRichFonts(item.Runs);
+                MarkRichFonts(runs);
                 if (rotated && annotations.Count > 0) {
                     RotateCanvasLinkAnnotations(annotations, item.X, bottomY, item.Width, item.Height, item.RotationAngle);
                     currentPage!.Annotations.AddRange(annotations);

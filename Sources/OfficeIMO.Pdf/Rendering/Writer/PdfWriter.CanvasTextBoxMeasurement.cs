@@ -9,31 +9,27 @@ internal static partial class PdfWriter {
     internal sealed record CanvasTextBoxMeasurement(double ContentHeight, bool TextFits, double TextInkTop,
         double PaintLeft, double PaintTop, double PaintWidth, double PaintHeight);
 
-    internal sealed record UnwrappedCanvasLine(double Advance, double Height, double BaselineOffset);
-
     /// <summary>Measures the canvas compositor's single line before applying the box width.</summary>
-    internal static UnwrappedCanvasLine? MeasureUnwrappedCanvasLine(PdfTextRun run, PdfCanvasTextBoxStyle style,
-        PdfCreateOptions options, CancellationToken cancellationToken) {
+    internal static PdfCanvasTextLineMeasurement? MeasureUnwrappedCanvasLine(PdfTextRun run, PdfCanvasTextBoxStyle style,
+        PdfCreateOptions options, bool measurePaint, CancellationToken cancellationToken) {
+        var baseFont = ChooseNormal(style.Font ?? options.DefaultFont);
+        bool canEncode = NormalizeFallbackRuns(new[] { run }, baseFont, options)
+            .All(candidate => CanWriteRunWithSelectedFont(candidate, baseFont, options));
         var prepared = PrepareCanvasTextBoxText(new[] { run }, double.MaxValue / 4D, style, options,
             cancellationToken: cancellationToken);
         if (prepared.Lines.Count != 1 || prepared.Lines[0] is not RichLine line) return null;
-        return new UnwrappedCanvasLine(MeasureRichLineWidth(line, options), prepared.ContentHeight, line.BaselineOffset);
-    }
-
-    internal static (bool CanEncode, double? Width) MeasureUnwrappedCanvasWidthWithInk(PdfTextRun run, PdfCanvasTextBoxStyle style,
-        PdfCreateOptions options, CancellationToken token) {
-        var baseFont = ChooseNormal(style.Font ?? options.DefaultFont);
-        if (NormalizeFallbackRuns(new[] { run }, baseFont, options)
-            .Any(candidate => !CanWriteRunWithSelectedFont(candidate, baseFont, options))) return (false, null);
-        var prepared = PrepareCanvasTextBoxText(new[] { run }, double.MaxValue / 4D, style, options, cancellationToken: token);
-        if (prepared.Lines.Count != 1) return (true, null);
-        try {
-            var (advance, left, right) = MeasureCanvasLineHorizontalInk(prepared.Lines[0], options,
-                new Dictionary<byte[], IOfficeBoundedFontProgram>(), token);
-            return (true, Math.Max(advance, right) - left);
-        } catch (NotSupportedException) {
-            return (true, null);
+        double? paintWidth = null;
+        if (measurePaint && canEncode) {
+            try {
+                var (advance, left, right) = MeasureCanvasLineHorizontalInk(line, options,
+                    new Dictionary<byte[], IOfficeBoundedFontProgram>(), cancellationToken);
+                paintWidth = Math.Max(advance, right) - left;
+            } catch (NotSupportedException) {
+                // Glyph outlines are unavailable; the caller decides whether advance widths are enough.
+            }
         }
+        return new PdfCanvasTextLineMeasurement(MeasureRichLineWidth(line, options), prepared.ContentHeight,
+            line.BaselineOffset, canEncode, paintWidth);
     }
 
     /// <summary>Uses the renderer's resolved fonts, line placement, insets and shape stroke geometry.</summary>
@@ -41,7 +37,7 @@ internal static partial class PdfWriter {
         double width, double height, PdfCanvasTextBoxStyle style, PdfCreateOptions options) {
         double textHeight = height - style.EffectivePaddingTop - style.EffectivePaddingBottom;
         if (!IsFiniteCanvasMeasurement(width) || !IsFiniteCanvasMeasurement(height) ||
-            width <= style.EffectivePaddingLeft + style.EffectivePaddingRight + style.TextLeftInset || textHeight <= 0D) return null;
+            width <= style.EffectivePaddingLeft + style.EffectivePaddingRight + style.EffectiveTextLeftInset || textHeight <= 0D) return null;
         PdfStandardFont baseFont = ChooseNormal(style.Font ?? options.DefaultFont);
         if (NormalizeFallbackRuns(runs, baseFont, options)
             .Any(run => !CanWriteRunWithSelectedFont(run, baseFont, options))) return null;
@@ -156,10 +152,10 @@ internal static partial class PdfWriter {
         double size = (style.FontSize?.ToPoints()) ?? options.DefaultFontSize.ToPoints();
         double leading = (style.LineHeight?.ToPoints()) ?? size * 1.2D;
         PdfStandardFont baseFont = ChooseNormal(style.Font ?? options.DefaultFont);
-        var wrap = WrapRichRunsWithSpacing(runs, textWidth - style.TextLeftInset, size, baseFont, leading,
+        var wrap = WrapRichRunsWithSpacing(runs, textWidth - style.EffectiveTextLeftInset, size, baseFont, leading,
             null, DefaultParagraphTabStopWidth, options, style.LineSpacing, cancellationToken: cancellationToken);
         double contentHeight = MeasureRichLinesHeight(wrap.LineHeights, wrap.Lines.Count, leading);
-        double topInset = style.TextTopInset;
+        double topInset = style.EffectiveTextTopInset;
         if (style.TruncateWrappedLines && !options.EmbedDefaultFonts && wrap.Lines.Count > 0) {
             double overhang = MeasureFirstCanvasLineTopOverhang(wrap.Lines[0], baseFont, size, options);
             if (overhang > .01D) topInset += overhang + .02D;

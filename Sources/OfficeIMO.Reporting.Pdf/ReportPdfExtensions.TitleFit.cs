@@ -8,11 +8,11 @@ public static partial class ReportPdfExtensions {
         PdfCreateOptions options, List<OfficeDiagnostic>? diagnostics, ref long remainingWork, CancellationToken token) {
         double width = title.Rectangle.Width;
         string location = FormattableString.Invariant($"Title at ({title.Rectangle.Left}, {title.Rectangle.Top})");
-        var (canEncode, measured) = PdfWriter.MeasureUnwrappedCanvasWidthWithInk(run, style, options, token);
-        if (!canEncode) {
+        var line = style.MeasureLine(run, options, measurePaint: true, token);
+        if (line is { CanEncode: false }) {
             throw new ReportException("REPORT_PDF_FIXED_TITLE_ENCODING", location, "The selected PDF font cannot encode the complete title.");
         }
-        if (measured is null) {
+        if (line?.PaintWidth is not double measured) {
             throw new ReportException("REPORT_PDF_FIXED_TITLE_METRICS", location, "The PDF compositor cannot measure the complete title's painted width.");
         }
         if (measured <= width) return;
@@ -32,8 +32,8 @@ public static partial class ReportPdfExtensions {
                 throw new ReportException("REPORT_WORK_LIMIT", location, "The report exceeds the PDF title fitting work limit.");
             }
             double candidate = (lower + upper) / 2D;
-            run.SetHorizontalTextScaling(candidate);
-            if (PdfWriter.MeasureUnwrappedCanvasWidthWithInk(run, style, options, token).Width is double required
+            PdfTextRunFluent.HorizontalTextScaling(run, candidate);
+            if (style.MeasureLine(run, options, measurePaint: true, token)?.PaintWidth is double required
                 && required <= width - clearance) {
                 lower = candidate;
             } else {
@@ -43,7 +43,7 @@ public static partial class ReportPdfExtensions {
         if (lower <= 0D) {
             throw new ReportException(code, location, "The PDF compositor cannot fit the complete title at its authored position.");
         }
-        run.SetHorizontalTextScaling(lower);
+        PdfTextRunFluent.HorizontalTextScaling(run, lower);
         diagnostics.Add(new OfficeDiagnostic(code, OfficeDiagnosticSeverity.Warning,
             "PDF compresses the title horizontally to keep its complete text inside the fixed right-aligned box.",
             location, lossKind: OfficeConversionLossKind.Approximation));

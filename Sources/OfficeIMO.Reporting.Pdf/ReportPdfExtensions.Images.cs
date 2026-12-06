@@ -38,11 +38,6 @@ public static partial class ReportPdfExtensions {
             stream => report.SavePageAsPng(pageNumber, stream, dpi, cancellationToken), cancellationToken);
     }
 
-    internal static IReadOnlyList<OfficeImageExportResult> RenderFixedHtmlPages(ReportResult report, double dpi, CancellationToken token) {
-        report.Require(ReportOutputs.FixedHtml);
-        return RenderPages(report, report.Pages, dpi, "Report", token);
-    }
-
     private static IReadOnlyList<OfficeImageExportResult> RenderPages(ReportResult report, IReadOnlyList<ReportPage> pages,
         double dpi, string location, CancellationToken token) {
         token.ThrowIfCancellationRequested();
@@ -60,7 +55,7 @@ public static partial class ReportPdfExtensions {
         if (useStandardFonts && pages.Any(page => page.Items.Any(item => item is PlacedReportText { Value.Length: > 0 }))) {
             ConfigureStandardSans(options, report.Pages, location, token);
         }
-        using var pdf = CreateDocument(pages, Array.Empty<PdfEmbeddedFontFamily>(), useStandardFonts, token);
+        using var pdf = CreateDocument(pages, useStandardFonts, token);
         try {
             return pdf.ToImages(options, token);
         } catch (OfficeImageExportPolicyException ex) {
@@ -80,18 +75,11 @@ public static partial class ReportPdfExtensions {
         foreach (string name in new[] { "Arial", "Liberation Sans", "Arimo" }) {
             token.ThrowIfCancellationRequested();
             if (!PdfEmbeddedFontFamily.TryFromSystem(name, out var family) || family is null) continue;
-            if ((needsBold && family.BoldSnapshot is null) || (needsItalic && family.ItalicSnapshot is null)
-                || (needsBoldItalic && family.BoldItalicSnapshot is null)) continue;
+            if ((needsBold && family.Bold is null) || (needsItalic && family.Italic is null)
+                || (needsBoldItalic && family.BoldItalic is null)) continue;
 
-            // Supply the drawing aliases after PDF positioning, so widths and fixed-field clipping stay identical.
-            const string pdfFamily = "Helvetica";
-            options.Fonts.Add(pdfFamily, family.RegularSnapshot);
-            if (family.BoldSnapshot is { } bold) options.Fonts.Add(pdfFamily, bold, OfficeFontStyle.Bold);
-            if (family.ItalicSnapshot is { } italic) options.Fonts.Add(pdfFamily, italic, OfficeFontStyle.Italic);
-            if (family.BoldItalicSnapshot is { } boldItalic) {
-                options.Fonts.Add(pdfFamily, boldItalic, OfficeFontStyle.Bold | OfficeFontStyle.Italic);
-            }
-            options.StandardFontMapping = (PdfStandardFont.Helvetica, name);
+            // Draw with the substitute faces after PDF positioning, so widths and fixed-field clipping stay identical.
+            options.UseStandardFontFaces(PdfStandardFont.Helvetica, family);
             return;
         }
         throw new ReportException("REPORT_PAGE_RENDER_FONT", location,

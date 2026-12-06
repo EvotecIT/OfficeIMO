@@ -92,16 +92,6 @@ internal static partial class PdfWriter {
         return CreateDrawingTextMetrics(options).MeasureText;
     }
 
-    internal static Func<string?, double, string?, OfficeFontStyle, (double Left, double Top, double Bottom)> CreateDrawingTextPaintMeasure(
-        PdfCreateOptions options, System.Threading.CancellationToken cancellationToken) {
-        var metrics = CreateDrawingTextMetrics(options, cancellationToken);
-        return (text, size, family, style) => {
-            var horizontal = metrics.MeasureHorizontalPaintBounds(text, size, family, style);
-            var vertical = metrics.MeasurePaintBounds(text, size, family, style);
-            return (horizontal.Left, vertical.Top, vertical.Bottom);
-        };
-    }
-
     internal static OfficeDrawingTextMetrics CreateDrawingTextMetrics(PdfCreateOptions options, System.Threading.CancellationToken cancellationToken = default) =>
         CreateDrawingTextMetrics(options, null, cancellationToken);
 
