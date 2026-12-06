@@ -2,7 +2,7 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>
 /// Dependency-light shaping provider for bounded Arabic joining and ligatures, bidirectional text,
-/// and font-directed Latin, Hebrew and Arabic mark positioning in static TrueType and OpenType/CFF fonts.
+/// font-directed Latin, Hebrew and Arabic mark positioning, and modern Devanagari in static TrueType fonts.
 /// </summary>
 /// <remarks>
 /// The provider deliberately declines scripts and lookup types that require shaping beyond the
@@ -36,6 +36,8 @@ public sealed partial class OfficeManagedTextShapingProvider : IOfficeTextShapin
 
     private OfficeTextShapingResult? ShapeTextCore(OfficeTextShapingRequest request, bool allowDiagnosedFallback) {
         ArgumentNullException.ThrowIfNull(request);
+        if (OfficeTextElements.ContainsShapingRequiredScript(request.Text))
+            return allowDiagnosedFallback ? null : ShapeTypography(request, out _, cacheProfile: true);
         bool controls = OfficeManagedTextShaper.ContainsNonPaintingControl(request.Text, request.CancellationToken);
         // A resolved slice contains original visible source, not a second set
         // of embedding directives for the provider to interpret again.

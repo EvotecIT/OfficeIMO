@@ -8,7 +8,8 @@ from and the license that applies to it. The license texts are in the package's
 ## Unicode Character Database
 
 The generated tables in `OfficeUnicodeTextData.Generated.cs`,
-`OfficeUnicodeTextData.Combining.Generated.cs` and
+`OfficeUnicodeTextData.Combining.Generated.cs`,
+`OfficeUnicodeTextData.Devanagari.Generated.cs` and
 `TextAnalysis/UnicodeSegmentationData.Generated.cs`, and the script and mirroring data in
 `OfficeBidiMirroring.cs` and `OfficeOpenTypeSubstitution.LatinScript.cs`, are derived from
 the [Unicode Character Database](https://www.unicode.org/Public/17.0.0/ucd/).

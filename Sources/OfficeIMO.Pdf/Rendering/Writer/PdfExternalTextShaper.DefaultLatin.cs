@@ -23,7 +23,7 @@ internal static partial class PdfExternalTextShaper {
     private static bool TryShapeDefaultLatinText(string text, string fontName, byte[] fontData,
         bool isCff, int unitsPerEm, int glyphCount, Func<int, int> getGlyphWidth1000,
         Action<int, string>? recordGlyphUsage, PdfTextShapingOptions options, out PdfGlyphRun glyphRun,
-        Action<int, string>? recordClusterText = null) {
+        Action<int, string>? recordClusterText = null, bool recordAsShaped = true) {
         var request = new OfficeTextShapingRequest(text, fontName, fontData, isCff, unitsPerEm,
             options.Direction, options.Language, default, fontCollectionIndex: null, variationCoordinates: null,
             cloneFontData: false, applyDefaultLatinLigatures: true);
@@ -52,10 +52,10 @@ internal static partial class PdfExternalTextShaper {
         // Neutral-only text (such as a word space) resolves to Auto and is laid out left to right.
         bool includeActualText = direction is not (OfficeTextDirection.LeftToRight or OfficeTextDirection.Auto) || OfficeManagedTextShaper.RequiresComplexLayout(text);
         glyphRun = new PdfGlyphRun(glyphs, Array.Empty<PdfTextEncodingDiagnostic>(), includeActualText ? text : null,
-            direction, preserveGlyphUnicode: !includeActualText, isAutomaticallyShaped: true) {
+            direction, preserveGlyphUnicode: !includeActualText, isAutomaticallyShaped: recordAsShaped) {
             DesignAdvanceAdjustments = positions?.Select(static position => position.XAdvance).ToArray()
         };
-        options.ProviderShapedTextRecorder?.Invoke(text, fontName, isCff, true);
+        if (recordAsShaped) options.ProviderShapedTextRecorder?.Invoke(text, fontName, isCff, true);
         return true;
     }
 }

@@ -7,11 +7,10 @@ public sealed partial class OfficeManagedTextShapingProvider {
 
     // This path keeps nominal glyphs in logical order until the font has completed its
     // substitutions and attachments. Reversing scalars first loses ligature components.
-    private OfficeTextShapingResult? ShapeTypography(OfficeTextShapingRequest request, out bool fontDirected) {
+    private OfficeTextShapingResult? ShapeTypography(OfficeTextShapingRequest request, out bool fontDirected, bool cacheProfile = false) {
         fontDirected = false;
         request.CancellationToken.ThrowIfCancellationRequested();
         if (request.Direction == OfficeTextDirection.TopToBottom || request.Text.Length == 0 || request.Text.Length > MaximumNormalizationInput ||
-            OfficeTextElements.ContainsShapingRequiredScript(request.Text) ||
             !OfficeArabicTextShaper.CanShapeAllJoiningCharacters(request.Text)) return null;
         try {
             object key = request.FontProgramCacheKeyForShaping ?? request.FontDataForShaping;
@@ -26,19 +25,38 @@ public sealed partial class OfficeManagedTextShapingProvider {
             bool variable = reader.TryGetTable("fvar", out _, out _);
             if (!variable && request.VariationCoordinatesForShaping.Count != 0) return null;
             if (variable && !cached.HasInvariantLayout) return null;
+            // Width measurement and painting often shape the same words against one immutable
+            // font instance. Retain only successful short runs for static TrueType instances.
+            cacheProfile &= !variable && request.FontProgramCacheKeyForShaping is OfficeTrueTypeFont &&
+                request.Text.Length <= 128 && (request.Language?.Length ?? 0) <= 64;
+            ProfileRunKey profileKey = default;
+            if (cacheProfile) {
+                profileKey = new ProfileRunKey(request.Text, request.UnitsPerEm, request.Direction, request.Language,
+                    request.FeatureSettings, request.ResolvedDirectionalRun, request.ApplyDefaultLatinLigatures);
+                if (cached.TryGetProfileRun(profileKey, out OfficeTextShapingResult? previous)) return previous;
+            }
             int[] scalars = OfficeUnicodeBidi.ToScalars(request.Text, out int[] starts);
+            bool devanagari = false;
+            foreach (int scalar in scalars) {
+                if (IsDevanagariShapingScalar(scalar)) devanagari = true;
+                else if (OfficeTextElements.IsShapingRequiredScriptScalar(scalar)) return null;
+            }
+            if (devanagari && (variable || font is not OfficeTrueTypeFont || cached.Substitution == null)) return null;
             byte[] levels = ResolveTypographyLevels(request, scalars, out int paragraphLevel);
             if (!TryMapTypographyTokens(request, font, reader, scalars, starts, levels,
-                out List<OfficeOpenTypeSubstitution.GlyphToken> tokens)) return null;
+                out List<OfficeOpenTypeSubstitution.GlyphToken> tokens, usePinnedGraphemes: devanagari)) return null;
             if (tokens.Count == 0 || cached.Substitution != null && HasReversedLatinTypography(tokens, starts, levels, request)) return null;
             if (!ApplyTypographySubstitutions(cached.Substitution, font, tokens, request, starts, levels)) return null;
             MergeLigatureClusters(tokens, request.CancellationToken);
             if (!HideTypographyControls(request, font, reader, tokens)) return null;
             if (!OfficeOpenTypeMarkPositioning.TryGetAttachments(request.FontDataForShaping, tokens,
-                request.Language, request.FeatureSettings, request.CancellationToken, out OfficeOpenTypeMarkAttachment[] attachments)) return null;
-            List<int> visual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out int[] logicalClusters);
-            if (variable) return CompleteNominalTypography(request, font, tokens, attachments, logicalClusters, visual,
-                (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight);
+                request.Language, request.FeatureSettings, request.CancellationToken, out OfficeOpenTypeMarkAttachment[] attachments,
+                positionIndicInLookupOrder: devanagari)) return null;
+            if (variable) {
+                List<int> nominalVisual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out int[] nominalClusters);
+                return CompleteNominalTypography(request, font, tokens, attachments, nominalClusters, nominalVisual,
+                    (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight);
+            }
             OfficeOpenTypeGlyphPositioning[] positions;
             bool kerning = !request.FeatureSettings.TryGetValue("kern", out int kern) || kern != 0;
             bool cursive = !request.FeatureSettings.TryGetValue("curs", out int curs) || curs != 0;
@@ -46,18 +64,27 @@ public sealed partial class OfficeManagedTextShapingProvider {
             var rightToLeft = new bool[tokens.Count];
             for (int index = 0; index < tokens.Count; index++)
                 rightToLeft[index] = (TypographyLevel(tokens[index].TextIndex, starts, levels) & 1) == 1;
-            var options = new OfficeOpenTypePositioningOptions(kerning, cursive, rightToLeft, distances, attachments);
+            var options = new OfficeOpenTypePositioningOptions(kerning, cursive, rightToLeft, distances, attachments,
+                devanagari ? request.FeatureSettings : null);
+            List<int> visual;
+            int[] logicalClusters;
             if (cached.Substitution == null && !attachments.Any(item => item.IsMark) && kerning) {
                 // Preserve the established simple-font visual positioning route;
                 // source controls now remain explicit zero-advance glyphs.
+                visual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out logicalClusters);
                 if (!TryPositionVisualTypography(font, tokens, visual, request, out positions)) return null;
                 // That route reads pair kerning only. A font with cursive attachment or
                 // distances takes the logical GPOS route, which owns curs and dist alongside kern.
                 if ((cursive && cached.HasCursiveFeature || distances && cached.HasDistancesFeature)
                     && !TryPositionTypography(font, tokens, request, out positions, options)) return null;
-            } else if (!TryPositionTypography(font, tokens, request, out positions, options)) return null;
-            return CompleteTypography(request, reader, tokens, attachments, positions, logicalClusters, visual,
-                (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight);
+            } else {
+                if (!TryPositionTypography(font, tokens, request, out positions, options)) return null;
+                visual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out logicalClusters);
+            }
+            OfficeTextShapingResult result = CompleteTypography(request, reader, tokens, attachments, positions, logicalClusters, visual,
+                (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, devanagari);
+            if (cacheProfile && result.Glyphs.Count <= 256) cached.RememberProfileRun(profileKey, result);
+            return result;
         } catch (Exception exception) when (exception is InvalidDataException or OverflowException or
             ArgumentOutOfRangeException or IndexOutOfRangeException) { return null; }
     }
@@ -81,7 +108,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
         for (int index = 0; index < tokens.Count; index++) {
             context.Charge();
             int scalar = tokens[index].Scalar;
-            string script = OfficeOpenTypeGlyphFilter.IsUnicodeMark(scalar) ? string.Empty
+            string script = IsDevanagariShapingScalar(scalar) ? "dev2"
+                : OfficeOpenTypeGlyphFilter.IsUnicodeMark(scalar) ? string.Empty
                 : OfficeTextElements.IsJoiningScriptScalar(scalar) ? "arab"
                 : scalar is >= 0x0590 and <= 0x05FF ? "hebr"
                 : scalar is >= 0x0041 and <= 0x024F or >= 0x1E00 and <= 0x1EFF ? "latn" : string.Empty;
@@ -105,6 +133,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (script == "arab") {
                 if (!substitution.TryApplyArabicDefaults(segment, request.FeatureSettings, request.Language,
                     request.CancellationToken, request.Text, context)) return false;
+            } else if (script == "dev2") {
+                if (!substitution.TryApplyDevanagariDefaults(segment, context)) return false;
             } else if (!substitution.TryApplyMarkScriptDefaults(segment, request.FeatureSettings, script,
                 request.Language, request.CancellationToken, request.Text, context)) return false;
             output.AddRange(segment);
@@ -147,7 +177,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
     private static OfficeTextShapingResult CompleteTypography(OfficeTextShapingRequest request,
         OfficeOpenTypeReader reader, List<OfficeOpenTypeSubstitution.GlyphToken> tokens,
         OfficeOpenTypeMarkAttachment[] attachments, OfficeOpenTypeGlyphPositioning[] positions,
-        int[] logicalClusters, List<int> visual, OfficeTextDirection direction) {
+        int[] logicalClusters, List<int> visual, OfficeTextDirection direction, bool devanagari) {
         int[] advances = new int[tokens.Count], pen = new int[tokens.Count], penY = new int[tokens.Count];
         int cursor = 0, cursorY = 0;
         foreach (int index in visual) {
@@ -176,18 +206,32 @@ public sealed partial class OfficeManagedTextShapingProvider {
             originY[index] = parent < 0 ? checked(penY[index] + positions[index].YPlacement)
                 : checked(originY[parent] + attachment.DeltaY + positions[index].YPlacement);
         }
-        var glyphs = new List<OfficeShapedGlyph>(tokens.Count); var clusters = new int[tokens.Count];
+        var glyphs = new List<OfficeShapedGlyph>(tokens.Count);
+        var clusters = new int[tokens.Count];
+        Dictionary<int, int>? indicSpans = devanagari ? GetDevanagariSourceSpans(tokens, logicalClusters, request) : null;
         foreach (int index in visual) {
             OfficeOpenTypeSubstitution.GlyphToken token = tokens[index];
             int offsetX = checked(originX[index] - pen[index]);
             int offsetY = checked(originY[index] - penY[index]);
             int advanceY = attachments[index].IsMark || OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar)
                 ? 0 : positions[index].YAdvance;
-            clusters[glyphs.Count] = logicalClusters[index];
-            glyphs.Add(token.IsUnicodeContinuation
-                ? OfficeShapedGlyph.CreatePositionedUnicodeContinuation(token.GlyphId, token.TextIndex,
+            int cluster = logicalClusters[index];
+            clusters[glyphs.Count] = cluster;
+            int sourceIndex = token.TextIndex;
+            string source = token.UnicodeText;
+            if (indicSpans != null && indicSpans.TryGetValue(cluster, out int length)) {
+                if (length > 0 && !OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar)) {
+                    source = request.Text.Substring(cluster, length);
+                    sourceIndex = cluster;
+                    indicSpans[cluster] = 0;
+                } else {
+                    source = string.Empty;
+                }
+            }
+            glyphs.Add(source.Length == 0
+                ? OfficeShapedGlyph.CreatePositionedUnicodeContinuation(token.GlyphId, sourceIndex,
                     advances[index], advanceY, offsetX, offsetY)
-                : new OfficeShapedGlyph(token.GlyphId, token.UnicodeText, token.TextIndex,
+                : new OfficeShapedGlyph(token.GlyphId, source, sourceIndex,
                     advances[index], advanceY, offsetX, offsetY));
         }
         return new OfficeTextShapingResult(glyphs, advanceAdjustments: null, direction, clusters);
@@ -234,7 +278,28 @@ public sealed partial class OfficeManagedTextShapingProvider {
         return new OfficeTextShapingResult(glyphs, adjustments, direction, clusters);
     }
 
+    private readonly record struct ProfileRunKey(string Text, int UnitsPerEm, OfficeTextDirection Direction,
+        string? Language, OfficeTextFeatureSettings Features, bool ResolvedDirectionalRun, bool ApplyLatinLigatures);
+
     private sealed class TypographyFont {
+        private const int MaximumProfileRuns = 64;
+        private Dictionary<ProfileRunKey, OfficeTextShapingResult>? _profileRuns;
+
+        internal bool TryGetProfileRun(ProfileRunKey key, out OfficeTextShapingResult? result) {
+            lock (this) {
+                result = null;
+                return _profileRuns?.TryGetValue(key, out result) == true;
+            }
+        }
+
+        internal void RememberProfileRun(ProfileRunKey key, OfficeTextShapingResult result) {
+            lock (this) {
+                _profileRuns ??= new Dictionary<ProfileRunKey, OfficeTextShapingResult>();
+                if (_profileRuns.Count == MaximumProfileRuns) _profileRuns.Clear();
+                _profileRuns[key] = result;
+            }
+        }
+
         internal TypographyFont(OfficeTextShapingRequest request) {
             Reader = OfficeOpenTypeReader.TryCreate(request.FontDataForShaping);
             Font = LoadShapingFont(request);

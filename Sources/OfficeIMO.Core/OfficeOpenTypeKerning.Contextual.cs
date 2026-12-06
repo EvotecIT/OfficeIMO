@@ -36,6 +36,19 @@ internal sealed partial class OfficeOpenTypeKerning {
                     case 3:
                         matched = ApplyCursive(subtable, index, flags, markSet);
                         break;
+                    case 4:
+                    case 5:
+                    case 6:
+                        if (_indicMarks == null || _attachments == null || _scripts[index] != "dev2")
+                            throw new InvalidDataException("Unsupported active GPOS mark attachment.");
+                        matched = _indicMarks.TryApplyAt(_tokens, _attachments, index, effectiveType, subtable,
+                            flags, markSet, _currentLookup);
+                        if (matched) {
+                            OfficeOpenTypeGlyphPositioning previous = _positions[index];
+                            _positions[index] = previous.Add(checked(-previous.XPlacement), 0,
+                                checked(-previous.YPlacement), 0);
+                        }
+                        break;
                     case 7:
                         matched = ApplyContextRule(subtable, index, inputEnd, flags, markSet, depth, chained: false, out next);
                         break;
