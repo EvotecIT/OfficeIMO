@@ -21,7 +21,7 @@ public enum MarkdownOrderedListMarkerStyle {
 /// </summary>
 public sealed class OrderedListBlock : MarkdownBlock, IMarkdownListBlock, ISyntaxMarkdownBlock, IHtmlAppendableMarkdownBlock {
     /// <summary>Items within the ordered list.</summary>
-    public List<ListItem> Items { get; } = new List<ListItem>(4);
+    public IList<ListItem> Items { get; } = new List<ListItem>(4);
     /// <summary>Starting number (default 1).</summary>
     public int Start { get; set; } = 1;
     /// <summary>Whether top-level item numbering descends from <see cref="Start"/>.</summary>
@@ -35,7 +35,7 @@ public sealed class OrderedListBlock : MarkdownBlock, IMarkdownListBlock, ISynta
     string IMarkdownBlock.RenderMarkdown() =>
         MarkdownListRendering.RenderMarkdown(
             Attributes,
-            Items,
+            Items.AsReadOnlyList(),
             (item, topLevelIndex) => {
                 string markerText = item.MarkerText ?? (item.Level == 0
                     ? FormatMarker(Reversed ? Start - topLevelIndex : Start + topLevelIndex, MarkerStyle, MarkerDelimiter)
@@ -53,7 +53,7 @@ public sealed class OrderedListBlock : MarkdownBlock, IMarkdownListBlock, ISynta
     internal string RenderHtml(bool renderItemAttributes) =>
         MarkdownListRendering.RenderHtml(
             "ol",
-            Items,
+            Items.AsReadOnlyList(),
             Attributes,
             RenderOrderedListAttributes(),
             renderItemAttributes);
@@ -62,12 +62,12 @@ public sealed class OrderedListBlock : MarkdownBlock, IMarkdownListBlock, ISynta
         MarkdownListRendering.AppendHtml(
             builder,
             "ol",
-            Items,
+            Items.AsReadOnlyList(),
             Attributes,
             RenderOrderedListAttributes(),
             renderItemAttributes: false);
 
-    IReadOnlyList<ListItem> IMarkdownListBlock.ListItems => Items;
+    IReadOnlyList<ListItem> IMarkdownListBlock.ListItems => Items.AsReadOnlyList();
     MarkdownSyntaxKind IMarkdownListBlock.ListSyntaxKind => MarkdownSyntaxKind.OrderedList;
     string? IMarkdownListBlock.ListLiteral => Start.ToString(System.Globalization.CultureInfo.InvariantCulture);
     MarkdownSyntaxNode ISyntaxMarkdownBlock.BuildSyntaxNode(MarkdownSourceSpan? span) =>

@@ -533,7 +533,7 @@ internal static partial class TableDetector {
             // A dropped empty column's width goes to its left neighbour so the kept columns still tile the grid.
             double to = index + 1 < keptColumns.Count ? x[keptColumns[index + 1]] : x[columnCount];
             double from = index == 0 ? x[0] : x[column];
-            table.Columns.Add(new PdfStructuredTableColumn { From = from, To = to });
+            table.MutableColumns.Add(new PdfStructuredTableColumn { From = from, To = to });
         }
         var sourceLines = new List<TextLayoutEngine.TextLine>(rowCount);
         var sourceRuns = new List<PdfTextSpan>(owned);
@@ -544,7 +544,7 @@ internal static partial class TableDetector {
             if (empty && y[row] - y[row + 1] < 6D) continue;
             var cellsInRow = new string[keptColumns.Count];
             for (int index = 0; index < keptColumns.Count; index++) cellsInRow[index] = values[row][keptColumns[index]];
-            table.Rows.Add(cellsInRow);
+            table.MutableRows.Add(cellsInRow);
             sourceLines.Add(new TextLayoutEngine.TextLine((y[row] + y[row + 1]) / 2D, x[0], x[columnCount],
                 string.Join(" ", cellsInRow), rowRuns[row]));
             sourceRuns.AddRange(rowRuns[row]);

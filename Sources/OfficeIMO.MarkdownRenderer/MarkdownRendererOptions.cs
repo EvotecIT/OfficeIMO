@@ -298,7 +298,7 @@ public sealed class MarkdownRendererOptions {
     /// These run after escaped newline normalization and after built-in text normalization.
     /// Default: none.
     /// </summary>
-    public List<MarkdownTextPreProcessor> MarkdownPreProcessors { get; } = new List<MarkdownTextPreProcessor>();
+    public IList<MarkdownTextPreProcessor> MarkdownPreProcessors { get; } = new List<MarkdownTextPreProcessor>();
 
     /// <summary>
     /// Optional AST-level document transforms applied by <see cref="MarkdownRenderer.RenderBodyHtml"/> after parsing
@@ -307,7 +307,7 @@ public sealed class MarkdownRendererOptions {
     /// raw markdown text or rendered HTML strings.
     /// Default: none.
     /// </summary>
-    public List<IMarkdownDocumentTransform> DocumentTransforms { get; } = new List<IMarkdownDocumentTransform>();
+    public IList<IMarkdownDocumentTransform> DocumentTransforms { get; } = new List<IMarkdownDocumentTransform>();
 
     /// <summary>Mermaid support options.</summary>
     public MermaidOptions Mermaid { get; } = new MermaidOptions();
@@ -329,7 +329,7 @@ public sealed class MarkdownRendererOptions {
     /// <see cref="MarkdownFencedCodeBlockRenderer.BuildAfterContentReplaceScript"/>.
     /// The default collection is seeded with built-in Chart.js / vis-network renderers, and later additions win when aliases overlap.
     /// </summary>
-    public List<MarkdownFencedCodeBlockRenderer> FencedCodeBlockRenderers { get; } = new List<MarkdownFencedCodeBlockRenderer>();
+    public IList<MarkdownFencedCodeBlockRenderer> FencedCodeBlockRenderers { get; } = new List<MarkdownFencedCodeBlockRenderer>();
 
     /// <summary>
     /// Stable ids of host-level feature packs already applied to this renderer configuration.
@@ -499,7 +499,7 @@ public sealed class MarkdownRendererOptions {
     /// Prefer <see cref="DocumentTransforms"/> when the change can be expressed against the AST before HTML is emitted.
     /// Default: none.
     /// </summary>
-    public List<MarkdownHtmlPostProcessor> HtmlPostProcessors { get; } = new List<MarkdownHtmlPostProcessor>();
+    public IList<MarkdownHtmlPostProcessor> HtmlPostProcessors { get; } = new List<MarkdownHtmlPostProcessor>();
 
     /// <summary>
     /// Optional Content-Security-Policy meta tag value for the shell document (inserted as http-equiv).

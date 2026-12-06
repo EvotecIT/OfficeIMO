@@ -67,7 +67,7 @@ internal static partial class TableDetector {
         }
         if (!sharesValueColumn) return false;
 
-        table.Rows.Insert(0, cells);
+        table.MutableRows.Insert(0, cells);
         var sourceLines = new List<TextLayoutEngine.TextLine>(table.SourceLines.Count + 1) { candidate };
         sourceLines.AddRange(table.SourceLines);
         table.SourceLines = sourceLines;

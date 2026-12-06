@@ -21,7 +21,7 @@ public sealed class AdfDocument {
     /// <summary>Creates an ADF document with the supplied top-level nodes.</summary>
     public AdfDocument(IEnumerable<AdfNode>? content) {
         if (content != null) {
-            Content.AddRange(content);
+            foreach (AdfNode node in content) Content.Add(node);
         }
     }
 
@@ -32,7 +32,7 @@ public sealed class AdfDocument {
     public string Type { get; set; } = "doc";
 
     /// <summary>Top-level document nodes.</summary>
-    public List<AdfNode> Content => _content ??= new List<AdfNode>();
+    public IList<AdfNode> Content => _content ??= new List<AdfNode>();
 
     /// <summary>Unknown root properties retained during parse/write round trips.</summary>
     public IDictionary<string, JsonElement> ExtensionData =>
@@ -115,10 +115,10 @@ public sealed class AdfNode {
     public bool IncludeEmptyMarks { get; set; }
 
     /// <summary>Child nodes.</summary>
-    public List<AdfNode> Content => _content ??= new List<AdfNode>();
+    public IList<AdfNode> Content => _content ??= new List<AdfNode>();
 
     /// <summary>Marks applied to a text node.</summary>
-    public List<AdfMark> Marks => _marks ??= new List<AdfMark>();
+    public IList<AdfMark> Marks => _marks ??= new List<AdfMark>();
 
     /// <summary>Node attributes retained as arbitrary JSON values.</summary>
     public IDictionary<string, JsonElement> Attributes =>
@@ -142,7 +142,7 @@ public sealed class AdfNode {
     /// <summary>Creates a text node.</summary>
     public static AdfNode TextNode(string text, IEnumerable<AdfMark>? marks = null) {
         var node = new AdfNode("text") { Text = text ?? string.Empty };
-        if (marks != null) node.Marks.AddRange(marks);
+        if (marks != null) foreach (AdfMark mark in marks) node.Marks.Add(mark);
         return node;
     }
 

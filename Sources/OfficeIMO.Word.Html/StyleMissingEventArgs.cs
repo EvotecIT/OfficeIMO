@@ -2,7 +2,7 @@ namespace OfficeIMO.Word.Html {
     /// <summary>
     /// Event arguments for missing CSS class mapping during HTML-to-Word conversion.
     /// </summary>
-    public class WordHtmlStyleMissingEventArgs : EventArgs {
+    public sealed class WordHtmlStyleMissingEventArgs : EventArgs {
         /// <summary>
         /// Creates a new instance.
         /// </summary>

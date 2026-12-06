@@ -50,9 +50,9 @@ internal static class MarkdownToAsciiDocConverter {
                 return ConvertMetadata(paragraph, null, options.LineEnding) +
                     AsciiDocLiteralText.EscapeBlockStarts(MarkdownInlineToAsciiDocConverter.Convert(paragraph.Inlines, diagnostics, paragraph));
             case UnorderedListBlock unordered:
-                return ConvertList(unordered.Items, false, unordered, options, diagnostics, ref documentTitleWritten);
+                return ConvertList(unordered.Items.AsReadOnlyList(), false, unordered, options, diagnostics, ref documentTitleWritten);
             case OrderedListBlock ordered:
-                return ConvertList(ordered.Items, true, ordered, options, diagnostics, ref documentTitleWritten);
+                return ConvertList(ordered.Items.AsReadOnlyList(), true, ordered, options, diagnostics, ref documentTitleWritten);
             case DefinitionListBlock definitions:
                 return ConvertDefinitionList(definitions, options, diagnostics, ref documentTitleWritten);
             case CodeBlock code:
