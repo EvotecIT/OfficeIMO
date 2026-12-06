@@ -19,7 +19,9 @@ namespace OfficeIMO.Excel {
             private long _sharedStringMutationVersion;
             private FormulaDefinedNameResolutionCatalog? _definedNames;
             private long _definedNameMutationVersion;
+            private DateTime? _localCalculationTime;
             internal bool IsDisposed { get; private set; }
+            internal DateTime LocalCalculationTime => _localCalculationTime ??= DateTime.Now;
 
             /// <summary>
             /// Sizes the per-cell caches for the formulas a sheet is about to evaluate. Growing them one doubling at a

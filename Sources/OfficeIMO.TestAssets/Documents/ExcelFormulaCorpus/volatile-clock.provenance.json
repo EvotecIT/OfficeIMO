@@ -1,0 +1,12 @@
+{
+  "sourceCommit": "df29801d2974e5c8e2a64aade307147f6e9c1f89",
+  "sourceDirectory": "Build/Verification/ExcelVolatileTime",
+  "workbooks": {
+    "volatile-excel-1900-pass1.xlsx": "bc260b80efff513ac6856ac0ad0fa1cd8560635da7e21fd65e61019c7c0ef4ce",
+    "volatile-excel-1900-pass2.xlsx": "7c280652d2ce2e8164d4e0f55aa72cc099318df703c44c419be61cdca5cbf36a",
+    "volatile-excel-1904-pass1.xlsx": "0ee7d25b9d177f46d08b801b929a93f05de2e0eebc854300dc4ae25c72975f52",
+    "volatile-excel-1904-pass2.xlsx": "a66ec71a671986223426187bfdad9c5ea7e2c3c39a7e313567d4d83968a8482b"
+  },
+  "excel": "16.0.20625.20142 x64",
+  "procedure": "Use CalculateFullRebuild in desktop Excel with CalculateBeforeSave disabled. Save an original before and after a wait of over 2 seconds in each date system. Compare saved clock agreement and deterministic dependent formula results."
+}
