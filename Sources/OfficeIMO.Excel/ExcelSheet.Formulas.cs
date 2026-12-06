@@ -47,6 +47,7 @@ namespace OfficeIMO.Excel {
             internal int MaximumChildDepth { get; private set; }
             internal bool DependencyGuardBlocked { get; private set; }
             internal bool UsedUnevaluatedFormulaCache { get; private set; }
+            internal DirectFormulaIteration? DirectIteration { get; set; }
 
             internal void IncludeChild(int depth) {
                 if (depth > MaximumChildDepth) {
@@ -214,7 +215,8 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateFormulaCellValue(
             ExcelFormulaCell cell,
             out FormulaArgumentValue result,
-            IReadOnlyDictionary<uint, SharedFormulaDefinition>? sharedFormulaDefinitions = null) {
+            IReadOnlyDictionary<uint, SharedFormulaDefinition>? sharedFormulaDefinitions = null,
+            ExcelSheet? dependencyCaller = null) {
             result = default;
             if (!cell.HasFormula) {
                 return false;
@@ -273,6 +275,10 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (!_formulaEvaluationStack.Add(cacheKey)) {
+                    if (ReferenceEquals(dependencyCaller, this) && reference == previousCellReference
+                        && _formulaEvaluationDepthFrames.Count > 0
+                        && TryGetDirectIterationValue(cell, reference, _formulaEvaluationDepthFrames.Peek(), out result))
+                        return true;
                     BlockCurrentFormulaByDependencyGuard();
                     return false;
                 }
@@ -289,6 +295,16 @@ namespace OfficeIMO.Excel {
                     }
                     if (depthFrame.DependencyGuardBlocked) {
                         return false;
+                    }
+                    if (depthFrame.DirectIteration is { } iteration) {
+                        if (depthFrame.UsedUnevaluatedFormulaCache
+                            || !TryMeasureIterationDependents(iteration, cacheKey, result, out double dependentChange)) return false;
+                        while (iteration.Advance(result, dependentChange)) {
+                            _formulaCalculationContext!.Ranges.Clear();
+                            if (!TryEvaluateFormulaValue(GetFormulaShape(cell, formula, reference), out result)
+                                || depthFrame.DependencyGuardBlocked || depthFrame.UsedUnevaluatedFormulaCache
+                                || !TryMeasureIterationDependents(iteration, cacheKey, result, out dependentChange)) return false;
+                        }
                     }
 
                     // A blank reference remains blank inside an expression. A formula
@@ -311,6 +327,11 @@ namespace OfficeIMO.Excel {
                             _formulaEvaluationDepthFrames.Peek().MarkUnevaluatedFormulaCache();
                     } else if (depthFrame.DependencyGuardBlocked && _formulaEvaluationDepthFrames.Count > 0) {
                         _formulaEvaluationDepthFrames.Peek().BlockByDependencyGuard();
+                    }
+                    if (depthFrame.DirectIteration != null) {
+                        // A range captured during iteration can contain the previous value.
+                        _formulaCalculationContext!.Ranges.Clear();
+                        depthFrame.DirectIteration = null;
                     }
                     FormulaEvaluationDepthFrame.Return(depthFrame);
                 }

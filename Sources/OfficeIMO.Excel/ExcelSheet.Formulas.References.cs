@@ -815,19 +815,19 @@ namespace OfficeIMO.Excel {
         }
 
         private FormulaArgumentValue ResolveFormulaDependency(ExcelSheet sheet, int row, int column) {
-            FormulaArgumentValue value = sheet.ResolveCellArgument(row, column);
+            FormulaArgumentValue value = sheet.ResolveCellArgument(row, column, this);
             if (value.IsUnevaluatedFormulaCache && _formulaEvaluationDepthFrames?.Count > 0)
                 _formulaEvaluationDepthFrames.Peek().MarkUnevaluatedFormulaCache();
             return value;
         }
 
-        private FormulaArgumentValue ResolveCellArgument(int row, int column) {
+        private FormulaArgumentValue ResolveCellArgument(int row, int column, ExcelSheet? dependencyCaller = null) {
             // Only a formula cell needs its element here, and a stored cell is never one.
             ExcelFormulaCell cell = GetFormulaCell(row, column);
             bool hasFormula = cell.HasFormula;
             bool unresolvedFormula = false;
             if (hasFormula && _formulaEvaluationCache != null) {
-                if (TryEvaluateFormulaCellValue(cell, out FormulaArgumentValue formulaResult)) {
+                if (TryEvaluateFormulaCellValue(cell, out FormulaArgumentValue formulaResult, dependencyCaller: dependencyCaller)) {
                     return formulaResult.AsReferencedValue();
                 }
 

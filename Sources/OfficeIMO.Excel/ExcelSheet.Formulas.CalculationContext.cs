@@ -19,7 +19,21 @@ namespace OfficeIMO.Excel {
             private long _sharedStringMutationVersion;
             private FormulaDefinedNameResolutionCatalog? _definedNames;
             private long _definedNameMutationVersion;
+            private FormulaIterationOptions? _iterationOptions;
+            private bool _readIterationOptions;
+            private ExcelFormulaDependencyGraph? _iterationGraph;
             internal bool IsDisposed { get; private set; }
+
+            internal FormulaIterationOptions? GetIterationOptions(ExcelDocument document) {
+                if (!_readIterationOptions) {
+                    _iterationOptions = ReadIterationOptions(document);
+                    _readIterationOptions = true;
+                }
+                return _iterationOptions;
+            }
+
+            internal ExcelFormulaDependencyGraph GetIterationDependencyGraph(ExcelDocument document) =>
+                _iterationGraph ??= document.InspectFormulas(evaluateSupport: false).DependencyGraph;
 
             /// <summary>
             /// Sizes the per-cell caches for the formulas a sheet is about to evaluate. Growing them one doubling at a
