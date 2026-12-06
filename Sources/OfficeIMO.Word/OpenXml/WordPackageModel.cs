@@ -304,15 +304,19 @@ internal sealed class WordPackageModel : IDisposable {
         }
     }
 
-    /// <summary>The bytes of the last save without the SDK, and the main part's version they were written from.</summary>
-    internal byte[]? LastSavedBytes { get; set; }
-    internal int LastSavedVersion { get; set; } = -1;
+    /// <summary>The bytes of the last save without the SDK, and the state of every part they were written from.</summary>
+    internal byte[]? LastSavedBytes { get; private set; }
+    private OfficeOpcEditablePackage.EditState? _lastSavedState;
 
-    /// <summary>The package as it stands, reusing the last save's bytes when nothing changed since.</summary>
+    internal void RecordSavedBytes(byte[] bytes) {
+        LastSavedBytes = bytes;
+        _lastSavedState = Package.CaptureEditState();
+    }
+
+    /// <summary>The package as it stands, reusing the last save's bytes when no part has changed since.</summary>
     internal byte[] CurrentBytes() {
         if (!IsChanged) return SourceBytes;
-        if (LastSavedBytes != null && IsDocumentParsed && Document.Version == LastSavedVersion &&
-            !Package.HasChangedXml(Document)) return LastSavedBytes;
+        if (LastSavedBytes != null && _lastSavedState != null && Package.MatchesEditState(_lastSavedState)) return LastSavedBytes;
         return ToBytes();
     }
 
@@ -327,6 +331,7 @@ internal sealed class WordPackageModel : IDisposable {
         if (IsDisposedReadCopy) throw new ObjectDisposedException("WordDocument");
         _isChanged = true;
         LastSavedBytes = null;
+        _lastSavedState = null;
     }
 
     /// <summary>
