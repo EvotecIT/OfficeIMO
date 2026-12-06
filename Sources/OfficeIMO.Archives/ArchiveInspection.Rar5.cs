@@ -5,11 +5,16 @@ namespace OfficeIMO.Archives;
 public sealed partial class ArchiveInspection {
     private const string Rar5StructuralDiagnostic = "RAR5_STRUCTURE";
     private Rar5VolumeSnapshots? _rar5VolumeSnapshots;
+    private Rar5ArchiveInfo? _rar5Info;
+
+    /// <summary>The verified archive comment as text, when the format stores one (RAR5); otherwise null.</summary>
+    /// <exception cref="Rar5CompressionNotSupportedException">The RAR5 comment is compressed.</exception>
+    public string? Comment => _rar5Info?.Comment;
 
     internal ArchiveInspection(Rar5VolumeSnapshots snapshots, ArchiveLimits limits, CancellationToken token) {
         _limits = limits;
         _rar5VolumeSnapshots = snapshots;
-        Format = ArchiveFormat.Rar5;
+        Kind = ArchiveFormatKind.Rar5;
         InputLength = snapshots.Length;
         VolumeCount = snapshots.Volumes.Count;
         StorageStreams = Array.Empty<ArchiveStorageStream>();
@@ -20,14 +25,15 @@ public sealed partial class ArchiveInspection {
         } catch { Dispose(); throw; }
     }
 
-    private static void ThrowIfRar5StructureInvalid(ArchiveInspectionEntry entry) {
-        if (entry.Diagnostic is { Code: Rar5StructuralDiagnostic } issue) throw new InvalidDataException(issue.Message);
+    private static void ThrowIfRar5StructureInvalid(ArchiveEntry entry) {
+        if (entry.Diagnostic is { Code: Rar5StructuralDiagnostic } issue) throw new ArchiveCorruptionException(issue.Message);
     }
 
-    private IReadOnlyList<ArchiveInspectionEntry> ReadRar5Inventory(Rar5Archive archive, CancellationToken token) {
-        var entries = new List<ArchiveInspectionEntry>();
+    private IReadOnlyList<ArchiveEntry> ReadRar5Inventory(Rar5Archive archive, CancellationToken token) {
+        var entries = new List<ArchiveEntry>();
         long total = 0;
-        foreach (Rar5ArchiveEntry member in archive.Describe(VolumeCount).Entries) {
+        _rar5Info = archive.Describe(VolumeCount);
+        foreach (Rar5ArchiveEntry member in _rar5Info.Entries) {
             token.ThrowIfCancellationRequested();
             if (!_limits.DeferRar5EntrySizeLimitUntilRead) _limits.CheckEntry(member.Length);
             ArchiveLimits.Add(ref total, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
@@ -38,19 +44,37 @@ public sealed partial class ArchiveInspection {
                 diagnostic = new ArchiveInspectionDiagnostic(Rar5EncryptionRecord.PasswordRequired, Rar5EncryptionRecord.CredentialMessage);
             else if (!member.CanRead && member.Kind != ArchiveEntryKind.Directory)
                 diagnostic = new ArchiveInspectionDiagnostic("RAR5_MEMBER", "This RAR5 member requires an unsupported codec, member kind or integrity profile.");
-            ArchiveCompression compression = member.CompressionMethod == 0 ? ArchiveCompression.Store
+            ArchiveCompression compression = member.CompressionMethod == 0 ? ArchiveCompression.Stored
                 : member.CanRead || diagnostic?.Code == Rar5EncryptionRecord.PasswordRequired ? ArchiveCompression.Rar5 : ArchiveCompression.Unknown;
-            entries.Add(new ArchiveInspectionEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
+            entries.Add(new ArchiveEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, compression,
                 (ushort)member.CompressionMethod, null, null, null, null, null, diagnostic, compressedLength: member.PackedLength,
                 lastWriteTime: member.LastWriteTime, kind: member.Kind, linkTarget: member.Redirection?.Target,
-                rar5SolidGroupOrdinal: archive.SharedSolidGroup(member.Ordinal)));
+                rar5SolidGroupOrdinal: archive.SharedSolidGroup(member.Ordinal)) {
+                CreationTime = member.Times.Created?.UtcTime,
+                LastAccessTime = member.Times.Accessed?.UtcTime,
+                Owner = member.UnixOwner is { } owner ? new ArchiveOwner(Utf8(owner.UserName), Utf8(owner.GroupName), owner.UserId, owner.GroupId) : null,
+                LinkKind = member.Redirection is { } link ? LinkKind(link.Kind) : null,
+                LinkTargetIsDirectory = member.Redirection?.TargetIsDirectory ?? false,
+                DictionarySize = member.CompressionMethod == 0 ? null : member.DictionarySize
+            });
         }
         return entries.AsReadOnly();
     }
 
+    private static string? Utf8(IReadOnlyList<byte>? bytes) =>
+        bytes == null ? null : System.Text.Encoding.UTF8.GetString(bytes as byte[] ?? bytes.ToArray());
+
+    private static ArchiveLinkKind LinkKind(Rar5RedirectionKind kind) => kind switch {
+        Rar5RedirectionKind.UnixSymbolicLink => ArchiveLinkKind.SymbolicLink,
+        Rar5RedirectionKind.WindowsSymbolicLink => ArchiveLinkKind.WindowsSymbolicLink,
+        Rar5RedirectionKind.WindowsJunction => ArchiveLinkKind.WindowsJunction,
+        Rar5RedirectionKind.HardLink => ArchiveLinkKind.HardLink,
+        _ => ArchiveLinkKind.FileCopy
+    };
+
     private Stream OpenRar5Member(int ordinal, CancellationToken token) {
-        ArchiveInspectionEntry entry = Entries[ordinal];
+        ArchiveEntry entry = Entries[ordinal];
         if (entry.IsDirectory) return new MemoryStream(Array.Empty<byte>(), writable: false);
         Rar5Archive.ReadSelection selection = _rar5!.PlanSelection(new[] { ordinal }, token);
         byte[]? payload = null;
@@ -58,7 +82,7 @@ public sealed partial class ArchiveInspection {
         return new MemoryStream(payload!, writable: false);
     }
 
-    private void CopyRar5Member(ArchiveInspectionEntry entry, Stream sink, CancellationToken token) {
+    private void CopyRar5Member(ArchiveEntry entry, Stream sink, CancellationToken token) {
         if (entry.IsDirectory) return;
         CopyRar5Selection(new[] { entry.Ordinal }, sink, token);
     }
@@ -88,7 +112,7 @@ public sealed partial class ArchiveInspection {
         try {
             var payloads = new Dictionary<int, byte[]>(ordinals.Count);
             ReadRar5Payloads(selection!, payloads.Add, token);
-            foreach (ArchiveInspectionEntry entry in plan.Entries) {
+            foreach (ArchiveEntry entry in plan.Entries) {
                 token.ThrowIfCancellationRequested();
                 members.Add(new ArchiveReadMember(entry, new MemoryStream(payloads[entry.Ordinal], writable: false)));
             }

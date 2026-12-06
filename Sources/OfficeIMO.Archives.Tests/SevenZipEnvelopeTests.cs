@@ -6,7 +6,7 @@ public sealed class SevenZipEnvelopeTests {
         string first = Fixture("native/lzma2-solid-encoded.7z.001");
         byte[] expected = File.ReadAllBytes(Fixture("a-data.bin"));
         using var inspection = ArchiveInspector.OpenSevenZipVolumes(first);
-        ArchiveInspectionEntry member = Assert.Single(inspection.Entries, x => x.RawName == "a-data.bin");
+        ArchiveEntry member = Assert.Single(inspection.Entries, x => x.RawName == "a-data.bin");
         Assert.Equal(ArchiveFormat.SevenZip, inspection.Format);
         Assert.Equal(13, inspection.Entries.Count);
         Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify(new[] { member.Ordinal }).Members).Status);
@@ -29,9 +29,9 @@ public sealed class SevenZipEnvelopeTests {
         using var empty = new MemoryStream();
         using var end = new MemoryStream(source.Skip(7).ToArray());
         var parts = new[] { beginning, empty, end };
-        var options = new ArchiveReadOptions { IncludeFile = path => path == "b-solid-neighbor.bin" };
+        var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "b-solid-neighbor.bin" };
 
-        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadSevenZipVolumes(parts, options));
+        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadSevenZipVolumes(parts, options));
 
         Assert.Equal(File.ReadAllBytes(Fixture("b-solid-neighbor.bin")), member.Data);
         Assert.All(parts, part => Assert.Equal(part.Length, part.Position));
@@ -59,7 +59,7 @@ public sealed class SevenZipEnvelopeTests {
         File.Copy(first, supplied);
         File.Copy(third, Path.Combine(output.Root, Path.GetFileName(third)));
 
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.ExtractSevenZipVolumes(supplied, output.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.ExtractSevenZipVolumes(supplied, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
         Assert.Empty(Directory.GetDirectories(output.Root, ".officeimo-archive-*"));
     }
@@ -86,7 +86,7 @@ public sealed class SevenZipEnvelopeTests {
         string path = Fixture("prefix/" + file);
         var options = new ArchiveInspectionOptions { MaxSevenZipPrefixBytes = 4096 };
         using var inspection = ArchiveInspector.Open(path, options);
-        ArchiveInspectionEntry member = Assert.Single(inspection.Entries, x => x.RawName == "a-data.bin");
+        ArchiveEntry member = Assert.Single(inspection.Entries, x => x.RawName == "a-data.bin");
         using var copy = new MemoryStream();
         inspection.CopyTo(member.Ordinal, copy);
         Assert.Equal(File.ReadAllBytes(Fixture("a-data.bin")), copy.ToArray());
@@ -97,7 +97,7 @@ public sealed class SevenZipEnvelopeTests {
         string path = Fixture("prefix/bad-next-crc-leading-decoy.7z");
         var options = new ArchiveInspectionOptions { MaxSevenZipPrefixBytes = 4096 };
 
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(path, options));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(path, options));
 
         Assert.Contains("next header", error.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -114,7 +114,7 @@ public sealed class SevenZipEnvelopeTests {
         using ArchiveInspection inspection = ArchiveInspector.Open(source, options);
 
         Assert.Equal(ArchiveFormat.SevenZip, inspection.Format);
-        ArchiveInspectionEntry member = Assert.Single(inspection.Entries, x => x.RawName == "a-data.bin");
+        ArchiveEntry member = Assert.Single(inspection.Entries, x => x.RawName == "a-data.bin");
         using var copy = new MemoryStream();
         inspection.CopyTo(member.Ordinal, copy);
         Assert.Equal(File.ReadAllBytes(Fixture("a-data.bin")), copy.ToArray());
@@ -138,11 +138,11 @@ public sealed class SevenZipEnvelopeTests {
         byte[] archive = File.ReadAllBytes(Fixture("lzma2-solid-encoded.7z"));
         var envelope = new byte[offset + archive.Length];
         Buffer.BlockCopy(archive, 0, envelope, offset, archive.Length);
-        var options = new ArchiveReadOptions { MaxSevenZipPrefixBytes = offset - 1, IncludeFile = path => path == "a-data.bin" };
+        var options = new ArchiveMemberReadOptions { MaxSevenZipPrefixBytes = offset - 1, IncludeFile = path => path == "a-data.bin" };
         Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadSevenZip(envelope, options));
 
         options.MaxSevenZipPrefixBytes = offset;
-        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadSevenZip(envelope, options));
+        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadSevenZip(envelope, options));
 
         Assert.Equal(File.ReadAllBytes(Fixture("a-data.bin")), member.Data);
     }

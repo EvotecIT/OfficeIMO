@@ -115,7 +115,7 @@ public sealed class ArchiveGroupedReadTests {
         cabinet[BitConverter.ToInt32(cabinet, 36)] = 1; // Wrong nonzero checksum; inventory alone does not verify it.
         using var source = new MemoryStream(cabinet);
         using ArchiveInspection inspection = ArchiveInspector.Open(source);
-        Assert.StartsWith("CAB_CHECKSUM:", Assert.Throws<InvalidDataException>(() => inspection.ReadMembers(new[] { 0, 1 }, 2)).Message);
+        Assert.StartsWith("CAB_CHECKSUM:", Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadMembers(new[] { 0, 1 }, 2)).Message);
         Assert.Equal(2, inspection.ReadBytes); Assert.Equal(32768, inspection.DecompressionWorkBytes);
     }
 

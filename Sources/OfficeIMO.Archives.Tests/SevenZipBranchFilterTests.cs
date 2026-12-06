@@ -2,19 +2,19 @@ namespace OfficeIMO.Archives.Tests;
 
 public sealed class SevenZipBranchFilterTests {
     [Theory]
-    [InlineData("x86-copy.7z", "x86.bin", ArchiveCompression.Store)]
+    [InlineData("x86-copy.7z", "x86.bin", ArchiveCompression.Stored)]
     [InlineData("x86-lzma.7z", "x86.bin", ArchiveCompression.Lzma)]
     [InlineData("x86-lzma2.7z", "x86.bin", ArchiveCompression.Lzma2)]
     [InlineData("x86-bcj2-lzma2.7z", "x86.bin", ArchiveCompression.Bcj2)]
-    [InlineData("x86-overlap-copy.7z", "x86-overlap.bin", ArchiveCompression.Store)]
-    [InlineData("x86-property-explicit-empty.7z", "x86.bin", ArchiveCompression.Store)]
+    [InlineData("x86-overlap-copy.7z", "x86-overlap.bin", ArchiveCompression.Stored)]
+    [InlineData("x86-property-explicit-empty.7z", "x86.bin", ArchiveCompression.Stored)]
     [InlineData("x86-state-machine-chunk-3.7z", "x86-state-machine.bin", ArchiveCompression.Lzma2)]
     [InlineData("x86-state-machine-lzma2.7z", "x86-state-machine.bin", ArchiveCompression.Lzma2)]
-    [InlineData("arm-copy.7z", "arm.bin", ArchiveCompression.Store)]
+    [InlineData("arm-copy.7z", "arm.bin", ArchiveCompression.Stored)]
     [InlineData("arm-lzma2.7z", "arm.bin", ArchiveCompression.Lzma2)]
     [InlineData("arm64-lzma2.7z", "arm64.bin", ArchiveCompression.Lzma2)]
-    [InlineData("arm64-native-start-fffffffc.7z", "arm64.bin", ArchiveCompression.Store)]
-    [InlineData("arm64-native-start-00001020.7z", "arm64.bin", ArchiveCompression.Store)]
+    [InlineData("arm64-native-start-fffffffc.7z", "arm64.bin", ArchiveCompression.Stored)]
+    [InlineData("arm64-native-start-00001020.7z", "arm64.bin", ArchiveCompression.Stored)]
     public void ReadsAndVerifiesNativeFilteredFolders(string archive, string source, ArchiveCompression compression) {
         byte[] expected = Fixture(source);
         byte[] wire = Fixture(archive);
@@ -22,7 +22,7 @@ public sealed class SevenZipBranchFilterTests {
 
         using var stream = new MemoryStream(wire, writable: false);
         using var inspection = ArchiveInspector.Open(stream);
-        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+        ArchiveEntry member = Assert.Single(inspection.Entries);
         Assert.Equal(source, member.RawName);
         Assert.Equal(compression, member.Compression);
         ArchiveMemberVerification outcome = Assert.Single(inspection.Verify().Members);
@@ -56,7 +56,7 @@ public sealed class SevenZipBranchFilterTests {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { IncludeFile = path => path == "a-start.bin" };
 
-        var error = Assert.Throws<InvalidDataException>(() =>
+        var error = Assert.Throws<ArchiveCorruptionException>(() =>
             ArchiveExtractor.Extract(output.Package(wire), output.Destination, options));
 
         Assert.Contains("checksum", error.Message, StringComparison.OrdinalIgnoreCase);

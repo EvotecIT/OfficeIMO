@@ -7,11 +7,11 @@ namespace OfficeIMO.Archives {
         private List<OfficeArchiveSafety.ZipCentralDirectoryRecord>? _zipRecords;
         private long _zipWorkBytes;
 
-        private IReadOnlyList<ArchiveInspectionEntry> ReadZipInventory(Stream input, CancellationToken token,
+        private IReadOnlyList<ArchiveEntry> ReadZipInventory(Stream input, CancellationToken token,
             IReadOnlyList<long>? volumeStarts) {
             _zipSource = input;
             _zipRecords = ZipArchiveContent.ReadDirectory(_zipSource, _limits, token, volumeStarts);
-            var entries = new List<ArchiveInspectionEntry>(_zipRecords.Count);
+            var entries = new List<ArchiveEntry>(_zipRecords.Count);
             long total = 0;
             foreach (var record in _zipRecords) {
                 token.ThrowIfCancellationRequested();
@@ -24,7 +24,7 @@ namespace OfficeIMO.Archives {
                 var diagnostic = ZipArchiveContent.Unsupported(record, _limits.ZipPassword, out ZipMemberScheme scheme);
                 ushort method = diagnostic == null || diagnostic.Code == ZipArchiveContent.PasswordRequired ? scheme.Method : record.CompressionMethod;
                 var compression = method switch {
-                    0 => ArchiveCompression.Store,
+                    0 => ArchiveCompression.Stored,
                     8 => ArchiveCompression.Deflate,
                     ZipEncryption.Deflate64 => ArchiveCompression.Deflate64,
                     ZipEncryption.BZip2 => ArchiveCompression.BZip2,
@@ -33,7 +33,7 @@ namespace OfficeIMO.Archives {
                     ZipEncryption.Xz => ArchiveCompression.Xz,
                     _ => ArchiveCompression.Unknown
                 };
-                entries.Add(new ArchiveInspectionEntry(entries.Count, name, null, name, record.UncompressedSize,
+                entries.Add(new ArchiveEntry(entries.Count, name, null, name, record.UncompressedSize,
                     null, null, null, compression, record.CompressionMethod, null, null, null, null, null,
                     diagnostic, directory, record.CompressedSize, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime),
                     unixMode: ZipArchiveContent.UnixMode(record)));
@@ -45,7 +45,7 @@ namespace OfficeIMO.Archives {
             var record = _zipRecords![ordinal];
             ReserveZipRead(record);
             byte[] bytes = ZipArchiveContent.ReadVerified(_zipSource!, record, _limits, Entries[ordinal].RawName, ref _zipWorkBytes, token);
-            if (Entries[ordinal].IsDirectory && bytes.Length != 0) throw new InvalidDataException("ZIP directory member has content.");
+            if (Entries[ordinal].IsDirectory && bytes.Length != 0) throw new ArchiveCorruptionException("ZIP directory member has content.");
             return new MemoryStream(bytes, writable: false);
         }
 
@@ -59,7 +59,7 @@ namespace OfficeIMO.Archives {
         private void VerifyZipMember(int ordinal, Stream destination, CancellationToken token) {
             var record = _zipRecords![ordinal];
             ReserveZipRead(record);
-            if (Entries[ordinal].IsDirectory && record.UncompressedSize != 0) throw new InvalidDataException("ZIP directory member has content.");
+            if (Entries[ordinal].IsDirectory && record.UncompressedSize != 0) throw new ArchiveCorruptionException("ZIP directory member has content.");
             ZipArchiveContent.CopyVerified(_zipSource!, record, _limits, Entries[ordinal].RawName, destination, ref _zipWorkBytes, token);
         }
 

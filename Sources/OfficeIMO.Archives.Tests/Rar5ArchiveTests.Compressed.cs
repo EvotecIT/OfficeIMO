@@ -22,7 +22,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("observe-empty-compressed-member", 0, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")]
     [InlineData("filter-order-forward", 19, "ead83520215da869ce7ddd7e86bb4a1888fb301bf26ff89d21fee4099a093cb5")]
     public void ReadsCompressedWireVectorsWithIndependentlyVerifiedPlaintext(string fixture, long size, string hash) {
-        ArchiveEntryData decoded = Assert.Single(ArchiveReader.ReadRar5(Fixture(fixture + ".rar")));
+        ArchiveMemberData decoded = Assert.Single(ArchiveReader.ReadRar5(Fixture(fixture + ".rar")));
         Assert.Equal(size, decoded.Length);
         using var plaintext = new MemoryStream(decoded.Data, writable: false);
         Assert.Equal(hash, Sha256(plaintext));
@@ -47,7 +47,7 @@ public sealed partial class Rar5ArchiveTests {
         using var output = new MemoryStream();
         output.WriteByte(42);
         long previousPosition = output.Position;
-        var error = Assert.Throws<InvalidDataException>(() => archive.CopyTo(0, output));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => archive.CopyTo(0, output));
         Assert.Contains(reason, error.Message, StringComparison.Ordinal);
         Assert.Equal(previousPosition, output.Position);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
@@ -61,7 +61,7 @@ public sealed partial class Rar5ArchiveTests {
         using var archive = ArchiveInspector.Open(input);
         Assert.True(Assert.Single(archive.Entries).CanRead);
         using var output = new MemoryStream();
-        var error = Assert.Throws<InvalidDataException>(() => archive.CopyTo(0, output));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => archive.CopyTo(0, output));
         Assert.Contains(reason, error.Message, StringComparison.Ordinal);
         Assert.Equal(0, output.Length);
     }
@@ -94,7 +94,7 @@ public sealed partial class Rar5ArchiveTests {
         RefreshCrc(source, 16, 105);
         using var input = new MemoryStream(source, writable: false);
         using var inspection = ArchiveInspector.Open(input);
-        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+        ArchiveEntry member = Assert.Single(inspection.Entries);
 
         Assert.Equal("RAR5_MEMBER", member.Diagnostic?.Code);
         Assert.Equal(ArchiveVerificationStatus.Unsupported, Assert.Single(inspection.Verify().Members).Status);
@@ -110,7 +110,7 @@ public sealed partial class Rar5ArchiveTests {
         Stream[] volumes = { input };
         Assert.True(Assert.Single(ArchiveReader.InspectRar5Volumes(volumes).Entries).CanRead);
         input.Position = 0;
-        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadRar5Volumes(volumes));
+        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRar5Volumes(volumes));
         Assert.Equal("DABCBAD", Encoding.ASCII.GetString(member.Data));
     }
 

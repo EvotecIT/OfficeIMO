@@ -11,6 +11,7 @@ public static partial class ComicWriter {
     /// names and files under __MACOSX. Both streams remain open. A seekable destination is replaced and rewound on success.
     /// CBT, CB7 and RAR-backed CBR export stage on disk and support explicitly raised limits. CBZ and ZIP-backed CBR retain the 128 MiB staging cap.</summary>
     /// <exception cref="InvalidDataException">The input has an invalid page, or the staged output exceeds the byte limit.</exception>
+    /// <exception cref="OfficeIMO.Archives.ArchiveCorruptionException">The source archive is damaged or contains a member that cannot be a page, such as a link.</exception>
     /// <exception cref="OfficeConversionException">A reported omission is disallowed by <paramref name="failOnLoss"/>.</exception>
     public static OfficeConversionReport ExportCbz(Stream source, string sourceName, Stream destination,
         long maximumInputBytes = ComicReader.MaximumInputBytes, long maximumOutputBytes = ComicReader.MaximumInputBytes,
@@ -37,7 +38,7 @@ public static partial class ComicWriter {
         var (format, pages, comicInfo) = ComicReader.ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken,
             reportHiddenMembers: true, sourcePassword: sourcePassword);
         var entries = new List<ArchiveWriteEntry>(pages.Length + 1);
-        foreach (ArchiveEntryData page in pages) {
+        foreach (ArchiveMemberData page in pages) {
             cancellationToken.ThrowIfCancellationRequested();
             ValidatePage(page.Data, page.RelativePath, cancellationToken);
             entries.Add(ArchiveWriteEntry.File(page.RelativePath, page.Data));
@@ -51,7 +52,7 @@ public static partial class ComicWriter {
 
         // Store already-encoded raster pages. Stage the complete ZIP before replacing a caller's output.
         using var staged = new OfficeBoundedMemoryStream(Math.Min(ComicReader.MaximumInputBytes, maximumOutputBytes));
-        ZipArchiveWriter.Create(staged, entries, new ZipArchiveWriterOptions { Compression = ZipCompressionMethod.Stored, MaxPathDepth = 16 },
+        ZipArchiveWriter.Create(staged, entries, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored, MaxPathDepth = 16 },
             cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeStreamWriter.WriteAllBytes(destination, new ArraySegment<byte>(staged.GetBuffer(), 0, (int)staged.Length));

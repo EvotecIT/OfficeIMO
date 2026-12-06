@@ -18,7 +18,7 @@ internal sealed class ArchivePaths {
     internal string Add(string authored) {
         string path = Validate(authored);
         string key = path.Normalize(NormalizationForm.FormC);
-        if (_files.Contains(key) || _directories.ContainsKey(key)) throw new InvalidDataException("Archive member paths collide: " + authored);
+        if (_files.Contains(key) || _directories.ContainsKey(key)) throw new ArchiveCorruptionException("Archive member paths collide: " + authored);
         ChargeIndex(key, 0);
         _files.Add(key);
         AddParents(path, authored);
@@ -28,7 +28,7 @@ internal sealed class ArchivePaths {
     internal string AddDirectory(string authored) {
         string path = Validate(authored);
         string key = path.Normalize(NormalizationForm.FormC);
-        if (_explicitDirectories.Contains(key)) throw new InvalidDataException("Archive directory records collide: " + authored);
+        if (_explicitDirectories.Contains(key)) throw new ArchiveCorruptionException("Archive directory records collide: " + authored);
         ChargeIndex(key, 0);
         _explicitDirectories.Add(key);
         AddParents(path + "/", authored);
@@ -37,7 +37,7 @@ internal sealed class ArchivePaths {
     private string Validate(string authored) {
         string path = authored.Replace('\\', '/');
         if (OfficeArchiveSafety.IsUnsafePath(path))
-            throw new InvalidDataException("Archive member has an unsafe or oversized relative path: " + authored);
+            throw new ArchiveCorruptionException("Archive member has an unsafe or oversized relative path: " + authored);
         string[] parts = path.Split('/');
         foreach (string part in parts) ValidateSegment(part);
         ArchiveLimits.Check(path.Length, _limits.PathLength, "MaxPathLength");
@@ -49,9 +49,9 @@ internal sealed class ArchivePaths {
         while (separator >= 0) {
             string parent = path.Substring(0, separator);
             string parentKey = parent.Normalize(NormalizationForm.FormC);
-            if (_files.Contains(parentKey)) throw new InvalidDataException("An archive file is also a parent directory: " + authored);
+            if (_files.Contains(parentKey)) throw new ArchiveCorruptionException("An archive file is also a parent directory: " + authored);
             if (_directories.TryGetValue(parentKey, out string? existing)) {
-                if (!string.Equals(existing, parent, StringComparison.Ordinal)) throw new InvalidDataException("Archive directory paths collide by case or Unicode normalization: " + authored);
+                if (!string.Equals(existing, parent, StringComparison.Ordinal)) throw new ArchiveCorruptionException("Archive directory paths collide by case or Unicode normalization: " + authored);
             } else {
                 ChargeIndex(parentKey, parent.Length);
                 _directories.Add(parentKey, parent);
@@ -68,13 +68,13 @@ internal sealed class ArchivePaths {
 
     internal static void ValidateSegment(string part) {
         if (part.Length == 0 || part.Length > 255 || Encoding.UTF8.GetByteCount(part) > 255)
-            throw new InvalidDataException("Archive member has an empty or oversized path segment.");
+            throw new ArchiveCorruptionException("Archive member has an empty or oversized path segment.");
         int dot = part.IndexOf('.');
         // Win32 ignores spaces before the extension when matching devices, so "CON .txt" is CON.
         string baseName = (dot < 0 ? part : part.Substring(0, dot)).TrimEnd(' ');
         if (part.EndsWith(".", StringComparison.Ordinal)
             || part.EndsWith(" ", StringComparison.Ordinal) || part.Any(c => c < 32 || ":<>\"|?*/\\".IndexOf(c) >= 0)
-            || IsDevice(baseName)) throw new InvalidDataException("Archive member has a nonportable path segment: '" + part + "'");
+            || IsDevice(baseName)) throw new ArchiveCorruptionException("Archive member has a nonportable path segment: '" + part + "'");
     }
     /// <summary>Rejects a linked node or links inside a controlled subtree, trusting caller and OS ancestors.</summary>
     internal static void RejectLinks(string fullPath, string? controlledRoot = null) {

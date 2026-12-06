@@ -46,7 +46,7 @@ internal sealed partial class Rar5Archive {
             if (_remaining == 0 && _checksum != null) {
                 try {
                     _checksum.Check(_member.Path, _part.Offset, _token);
-                } catch (InvalidDataException error) {
+                } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
                     throw Location(_part.Volume, _part.Offset, "The packed RAR5 split part failed verification. " + error.Message, error);
                 }
             }

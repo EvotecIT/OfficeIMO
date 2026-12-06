@@ -4,7 +4,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Comic;
 
 public static partial class ComicReader {
-    internal static (string Format, ArchiveEntryData[] Pages, ArchiveEntryData? ComicInfo) ReadArchive(Stream source,
+    internal static (string Format, ArchiveMemberData[] Pages, ArchiveMemberData? ComicInfo) ReadArchive(Stream source,
         string sourceName, long maximumInputBytes, List<OfficeDiagnostic> diagnostics, CancellationToken token,
         bool reportHiddenMembers = false, string? sourcePassword = null) {
         ArgumentNullException.ThrowIfNull(source);
@@ -12,31 +12,31 @@ public static partial class ComicReader {
         if (maximumInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumInputBytes));
 
         var omitted = new List<string>();
-        ArchiveReadOptions options = ArchiveOptions(maximumInputBytes, sourcePassword);
+        ArchiveMemberReadOptions options = ArchiveOptions(maximumInputBytes, sourcePassword);
         options.IncludeFile = path => SelectArchiveMember(path, omitted, reportHiddenMembers);
-        (ArchiveFormat container, IReadOnlyList<ArchiveEntryData> entries) = IsCbt(sourceName)
-            ? (ArchiveFormat.Tar, ArchiveReader.ReadTar(source, options, rejectLinks: true, token))
+        (ArchiveFormatKind container, IReadOnlyList<ArchiveMemberData> entries) = IsCbt(sourceName)
+            ? (ArchiveFormatKind.Tar, ArchiveReader.ReadTar(source, options, rejectLinks: true, token))
             : IsCbr(sourceName) ? ArchiveReader.ReadZipSevenZipOrRar(source, options, token)
-            : IsSevenZip(sourceName) ? (ArchiveFormat.SevenZip, ArchiveReader.ReadSevenZip(source, options, token))
-            : (ArchiveFormat.Zip, ArchiveReader.ReadZip(source, options, token));
+            : IsSevenZip(sourceName) ? (ArchiveFormatKind.SevenZip, ArchiveReader.ReadSevenZip(source, options, token))
+            : (ArchiveFormatKind.Zip, ArchiveReader.ReadZip(source, options, token));
         string format = container switch {
-            ArchiveFormat.Tar => "CBT",
-            ArchiveFormat.SevenZip => "CB7",
-            ArchiveFormat.Rar5 or ArchiveFormat.RarLegacy => "CBR",
+            ArchiveFormatKind.Tar => "CBT",
+            ArchiveFormatKind.SevenZip => "CB7",
+            ArchiveFormatKind.Rar5 or ArchiveFormatKind.RarLegacy => "CBR",
             _ => "CBZ"
         };
         ReportOmittedMembers(format, omitted, diagnostics);
 
-        ArchiveEntryData[] pages = entries.Where(entry => !IsComicInfo(entry.RelativePath))
+        ArchiveMemberData[] pages = entries.Where(entry => !IsComicInfo(entry.RelativePath))
             .OrderBy(entry => entry.RelativePath, ComicPageOrder.Instance).ToArray();
         ValidatePageCount(format, pages.Length);
         return (format, pages, entries.FirstOrDefault(entry => IsComicInfo(entry.RelativePath)));
     }
 
-    private static ArchiveReadOptions ArchiveOptions(long maximumInputBytes, string? sourcePassword = null) => new() {
+    private static ArchiveMemberReadOptions ArchiveOptions(long maximumInputBytes, string? sourcePassword = null) => new() {
         MaxInputBytes = Math.Min(MaximumInputBytes, maximumInputBytes), MaxEntryCount = 2_000,
         MaxEntryBytes = 16L * 1024 * 1024, MaxExpandedBytes = 120L * 1024 * 1024, MaxPathDepth = 16,
-        ZipPassword = sourcePassword, SevenZipPassword = sourcePassword, Rar5Password = sourcePassword
+        Password = sourcePassword
     };
 
     internal static bool IsCbt(string? name) => name?.EndsWith(".cbt", StringComparison.OrdinalIgnoreCase) == true;

@@ -5,7 +5,7 @@ namespace OfficeIMO.Archives;
 public static partial class ArchiveExtractor {
     /// <summary>Verifies and extracts a complete RAR5 set supplied in volume order. Publishes only after all selected
     /// supported members pass integrity and path checks. Archive links and ownership are not applied on disk.</summary>
-    public static ArchiveExtractionResult ExtractRar5Volumes(IReadOnlyList<string> volumePaths, string destinationDirectory,
+    internal static ArchiveExtractionResult ExtractRar5Volumes(IReadOnlyList<string> volumePaths, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(volumePaths);
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
@@ -14,7 +14,7 @@ public static partial class ArchiveExtractor {
         if (count == 0) throw new ArgumentException("Supply at least one RAR5 volume.", nameof(volumePaths));
         ArchiveLimits.Check(count, Rar5Archive.MaxVolumeCount, "MaxVolumeCount");
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
-        return Publish(ResolveDestination(destinationDirectory), limits, ArchiveFormat.Rar5, cancellationToken, ExtractInto);
+        return Publish(ResolveDestination(destinationDirectory), limits, ArchiveFormatKind.Rar5, cancellationToken, ExtractInto);
 
         long ExtractInto(string staging, List<ExtractedArchiveFile> files) {
             var sources = new List<Stream>(count);
@@ -44,7 +44,7 @@ public static partial class ArchiveExtractor {
             ArchiveLimits.Add(ref staged, length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             using (FileStream output = OpenStagedArchiveFile(staging, path)) {
                 copy(output);
-                if (output.Length != length) throw new InvalidDataException("Archive member length differs from its declared size.");
+                if (output.Length != length) throw new ArchiveCorruptionException("Archive member length differs from its declared size.");
             }
             files.Add(new ExtractedArchiveFile(path, length));
         }, path => {

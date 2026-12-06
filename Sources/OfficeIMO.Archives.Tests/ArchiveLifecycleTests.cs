@@ -18,7 +18,7 @@ public sealed class ArchiveLifecycleTests {
         };
         using var archive = new MemoryStream();
         if (format.StartsWith("zip", StringComparison.Ordinal)) ZipArchiveWriter.Create(archive, entries);
-        else TarArchiveWriter.Create(archive, entries, new TarArchiveWriterOptions { GZip = format == "tar.gz" });
+        else TarArchiveWriter.Create(archive, entries, new TarArchiveWriterOptions { Compression = format == "tar.gz" ? ArchiveCompression.GZip : ArchiveCompression.Stored });
         archive.Position = 0;
         if (format == "zip-darwin") {
             var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
@@ -109,11 +109,11 @@ public sealed class ArchiveLifecycleTests {
             ArchiveWriteEntry.File("first.bin", data),
             ArchiveWriteEntry.File("second.bin", data),
             ArchiveWriteEntry.File("empty.bin", Array.Empty<byte>())
-        }, new ZipArchiveWriterOptions { WinZipAesPassword = password, UseDataDescriptors = descriptors });
+        }, new ZipArchiveWriterOptions { Password = password, UseDataDescriptors = descriptors });
 
         Assert.False(EncryptedSalt(archive, 0).SequenceEqual(EncryptedSalt(archive, 1)));
         Assert.Throws<ArchivePasswordException>(() => ArchiveReader.ReadZip(archive));
-        using var inventory = ArchiveInspector.Open(new MemoryStream(archive), new ArchiveInspectionOptions { ZipPassword = password });
+        using var inventory = ArchiveInspector.Open(new MemoryStream(archive), new ArchiveInspectionOptions { Password = password });
         using var batch = inventory.ReadMembers(new[] { 1, 0, 2 }, data.Length * 2);
         foreach (var member in batch.Members.Take(2)) {
             using var output = new MemoryStream();
@@ -128,10 +128,10 @@ public sealed class ArchiveLifecycleTests {
     [Fact]
     public void EmptyEncryptedMemberIsRefusedByTheWorkLimitBeforePasswordChecking() {
         byte[] archive = ZipArchiveWriterTests.Write(new[] { ArchiveWriteEntry.File("empty", Array.Empty<byte>()) },
-            new ZipArchiveWriterOptions { WinZipAesPassword = "archive test password" });
+            new ZipArchiveWriterOptions { Password = "archive test password" });
         var budget = new ArchiveOperationBudget();
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ReadZip(archive, new ArchiveReadOptions {
-            MaxDecompressionWorkBytes = 128, OperationBudget = budget, ZipPassword = "incorrect password"
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ReadZip(archive, new ArchiveMemberReadOptions {
+            MaxDecompressionWorkBytes = 128, OperationBudget = budget, Password = "incorrect password"
         }));
         Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
         Assert.Equal(0, budget.Usage.DecompressionWorkBytes);
@@ -253,13 +253,13 @@ public sealed class ArchiveLifecycleTests {
     public void AFailedDirectMemberWriteCannotPublishAnIncompleteCentralDirectory(string? password) {
         using var destination = new FailingWriteOnce();
         using (var writer = new ZipArchiveWriter(destination, new ZipArchiveWriterOptions {
-                   Compression = ZipCompressionMethod.Stored, UseDataDescriptors = true, WinZipAesPassword = password
+                   Compression = ArchiveCompression.Stored, UseDataDescriptors = true, Password = password
                }, leaveOpen: true)) {
             using Stream member = writer.CreateEntry("file");
             destination.FailNextWrite = true;
             Assert.Throws<IOException>(() => member.Write(new byte[] { 1 }, 0, 1));
         }
-        Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(destination));
     }
 
     private sealed class FailingWriteOnce : MemoryStream {

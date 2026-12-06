@@ -8,11 +8,11 @@ namespace OfficeIMO.Archives.Tests {
             string name = supplementary ? string.Concat(Enumerable.Repeat("\U0001f600", 64)) : new string('é', 128);
             Assert.Equal(256, Encoding.UTF8.GetByteCount(name));
             var paths = new ArchivePaths(new ArchiveLimits(new ArchiveExtractionOptions()));
-            Assert.Throws<InvalidDataException>(() => paths.Add(name));
-            Assert.Throws<InvalidDataException>(() => paths.Add(name + "/template.admx"));
+            Assert.Throws<ArchiveCorruptionException>(() => paths.Add(name));
+            Assert.Throws<ArchiveCorruptionException>(() => paths.Add(name + "/template.admx"));
             using var fixture = new ArchiveFixtures();
             int selectionCalls = 0;
-            Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
                 fixture.Package(ArchiveFixtures.Utf8Cabinet(name)), fixture.Destination,
                 new ArchiveExtractionOptions { IncludeFile = _ => { selectionCalls++; return false; } }));
             Assert.Equal(0, selectionCalls);
@@ -40,7 +40,7 @@ namespace OfficeIMO.Archives.Tests {
             using var fixture = new ArchiveFixtures();
             var file = directory ? new MsiFixtureFile("Template.adml", parent: segment) : new MsiFixtureFile(segment);
             int selectionCalls = 0;
-            Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
                 fixture.Package(ArchiveFixtures.MsiAliasFiles(false, file)), fixture.Destination,
                 new ArchiveExtractionOptions { IncludeFile = _ => { selectionCalls++; return false; } }));
             Assert.Equal(0, selectionCalls);
@@ -74,7 +74,7 @@ namespace OfficeIMO.Archives.Tests {
         public void MsiDirectorySegmentsStillRejectTraversalAndNonportableNamesAfterNormalization(string authored) {
             using var fixture = new ArchiveFixtures();
             int selectionCalls = 0;
-            Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
                 fixture.Package(ArchiveFixtures.MsiAliasFiles(false, new MsiFixtureFile("Template.admx", parent: authored + "/PolicyDefinitions"))),
                 fixture.Destination, new ArchiveExtractionOptions { IncludeFile = _ => { selectionCalls++; return true; } }));
             Assert.Equal(0, selectionCalls);
@@ -105,7 +105,7 @@ namespace OfficeIMO.Archives.Tests {
         public void MsiFileNamesStillRejectNonportableNamesAfterNormalization(string authored) {
             using var fixture = new ArchiveFixtures();
             int selectionCalls = 0;
-            Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
                 fixture.Package(ArchiveFixtures.MsiAliasFiles(false, new MsiFixtureFile(authored))), fixture.Destination,
                 new ArchiveExtractionOptions { IncludeFile = _ => { selectionCalls++; return true; } }));
             Assert.Equal(0, selectionCalls);
@@ -120,7 +120,7 @@ namespace OfficeIMO.Archives.Tests {
                 Assert.Equal("PolicyDefinitions/en-US/Template.admx", Assert.Single(result.Files).RelativePath);
             }
             using (var fixture = new ArchiveFixtures()) {
-                var error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false,
+                var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false,
                     new MsiFixtureFile("Template.admx ", "A"), new MsiFixtureFile("Template.admx", "B"))), fixture.Destination));
                 Assert.Contains("payload", error.Message, StringComparison.OrdinalIgnoreCase);
                 Assert.False(Directory.Exists(fixture.Destination));
@@ -138,7 +138,7 @@ namespace OfficeIMO.Archives.Tests {
                 else rows["File"][0][2] = authored;
             });
             int selectionCalls = 0;
-            Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
                 fixture.Package(package), fixture.Destination,
                 new ArchiveExtractionOptions { IncludeFile = _ => { selectionCalls++; return false; } }));
             Assert.Equal(0, selectionCalls);
@@ -152,7 +152,7 @@ namespace OfficeIMO.Archives.Tests {
         [InlineData("COM1 .adml")]
         public void DeviceNamesFollowedBySpacesBeforeTheExtensionAreRejected(string name) {
             using var fixture = new ArchiveFixtures();
-            var error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
                 fixture.Package(ArchiveFixtures.Utf8Cabinet(name)), fixture.Destination));
             Assert.Contains("nonportable", error.Message, StringComparison.Ordinal);
             Assert.False(Directory.Exists(fixture.Destination));
@@ -161,7 +161,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void CabinetMembersKeepRejectingTrailingSpacesAndQuoteTheSegment() {
             using var fixture = new ArchiveFixtures();
-            var error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
                 fixture.Package(ArchiveFixtures.Utf8Cabinet("Template.admx ")), fixture.Destination));
             Assert.EndsWith("segment: 'Template.admx '", error.Message, StringComparison.Ordinal);
             Assert.False(Directory.Exists(fixture.Destination));
@@ -188,7 +188,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void MsiDirectoriesThatNormalizeToTheSameSpellingRejectConflictingFiles() {
             using var fixture = new ArchiveFixtures();
-            Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false,
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false,
                 new MsiFixtureFile("Template.admx", "A", parent: "Templates "),
                 new MsiFixtureFile("Template.admx", "B", parent: "Templates"))), fixture.Destination));
             Assert.False(Directory.Exists(fixture.Destination));
@@ -197,7 +197,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void MsiDirectoriesThatNormalizeToCaseVariantsStillCollide() {
             using var fixture = new ArchiveFixtures();
-            Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false,
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false,
                 new MsiFixtureFile("First.admx", "A", parent: "Templates "),
                 new MsiFixtureFile("Second.admx", "B", parent: "templates"))), fixture.Destination));
             Assert.False(Directory.Exists(fixture.Destination));
@@ -206,7 +206,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void MsiDirectoryThatNormalizesToASiblingFileNameStillCollides() {
             using var fixture = new ArchiveFixtures();
-            Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false,
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false,
                 new MsiFixtureFile("Template.admx", "A", parent: "Root/Templates "),
                 new MsiFixtureFile("Templates", "B", parent: "Root"))), fixture.Destination));
             Assert.False(Directory.Exists(fixture.Destination));

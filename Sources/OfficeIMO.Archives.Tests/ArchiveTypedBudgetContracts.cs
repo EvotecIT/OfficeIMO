@@ -43,7 +43,7 @@ public sealed class ArchiveTypedBudgetContracts {
         var native = Assert.IsType<OfficeIMO.Core.Internal.OfficeCompoundStreamLimitExceededException>(error.InnerException);
         Assert.Equal("MaxDirectoryEntries", native.LimitName); Assert.Equal(3, native.MaximumValue);
         using var cycle = new MemoryStream(ArchiveFixtures.Msi(directoryCycle: true));
-        Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(cycle));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(cycle));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class ArchiveTypedBudgetContracts {
         AssertBudget(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(twoCabinets: true)), fixture.Destination,
             new ArchiveExtractionOptions { MaxExpandedBytes = 5, IncludeFile = _ => false }), "MaxExpandedBytes", 0, "CAB_EXPANDED_LIMIT");
         byte[] unmapped = ArchiveFixtures.StoredCab(("a", new byte[] { 1 }), ("b", new byte[] { 2 }));
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
             fixture.Package(ArchiveFixtures.Msi(unmappedCabinet: unmapped)), fixture.Destination));
     }
 
@@ -110,10 +110,10 @@ public sealed class ArchiveTypedBudgetContracts {
     [Fact]
     public void NegativeMemberAndCorruptHeaderRemainMalformedAndUnsupportedCompressionRemainsUnsupported() {
         using var msi = new MemoryStream(ArchiveFixtures.Msi(editDatabase: (_, rows) => rows["File"][0][3] = -1));
-        Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(msi));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(msi));
         byte[] bytes = ArchiveFixtures.StoredCab("file", new byte[] { 1 }); bytes[4] = 1;
         using var corrupt = new MemoryStream(bytes);
-        Assert.Contains("CAB_HEADER", Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(corrupt)).Message);
+        Assert.Contains("CAB_HEADER", Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(corrupt)).Message);
         bytes[4] = 0; bytes[42] = 2;
         using var unsupported = new MemoryStream(bytes);
         using ArchiveInspection inspection = ArchiveInspector.Open(unsupported);

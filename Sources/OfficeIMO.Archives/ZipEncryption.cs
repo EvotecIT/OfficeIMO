@@ -97,7 +97,7 @@ internal static partial class ZipEncryption {
     internal static ZipMemberScheme Describe(OfficeArchiveSafety.ZipCentralDirectoryRecord record, bool allowReadOnlyMethods) {
         ArchiveInspectionDiagnostic? problem = Inspect(record, out ZipMemberScheme scheme, allowReadOnlyMethods);
         if (problem == null) return scheme;
-        if (problem.Code == "ZIP_AES_EXTRA" || problem.Code == "ZIP_ENCRYPTED_SIZE") throw new InvalidDataException(problem.Message);
+        if (problem.Code == "ZIP_AES_EXTRA" || problem.Code == "ZIP_ENCRYPTED_SIZE") throw new ArchiveCorruptionException(problem.Message);
         throw new NotSupportedException(problem.Message);
     }
 
@@ -116,7 +116,7 @@ internal static partial class ZipEncryption {
         if (scheme.Cipher == ZipCipher.WinZipAes
             && (!TryReadAesExtra(localExtra, out int version, out int strength, out ushort method)
                 || version != (scheme.ChecksCrc ? 1 : 2) || 8 * (strength + 1) != scheme.KeyLength || method != scheme.Method))
-            throw new InvalidDataException("The local WinZip AES extra field is missing or disagrees with the central directory.");
+            throw new ArchiveCorruptionException("The local WinZip AES extra field is missing or disagrees with the central directory.");
         return payload;
     }
 
@@ -130,7 +130,7 @@ internal static partial class ZipEncryption {
             return OpenPlaintext(window, scheme, record.UncompressedSize, token);
         }
         if (password == null)
-            throw new ArchivePasswordException(name, false, $"ZIP member '{name}' is encrypted; supply ZipPassword to read it.");
+            throw new ArchivePasswordException(name, false, $"ZIP member '{name}' is encrypted; supply Password to read it.");
         long payload = ValidatePayload(source, record, scheme, out _);
         byte[] secret = Encoding.UTF8.GetBytes(password);
         return scheme.Cipher == ZipCipher.ZipCrypto
@@ -190,7 +190,7 @@ internal static partial class ZipEncryption {
                         ciphertext.Write(buffer, 0, read);
                     }
                 }
-                if (ciphertext.Length != length) throw new InvalidDataException("The encrypted ZIP member is truncated.");
+                if (ciphertext.Length != length) throw new ArchiveCorruptionException("The encrypted ZIP member is truncated.");
                 hmac.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
                 byte[] expected = hmac.Hash!;
                 int difference = 0;
@@ -254,7 +254,7 @@ internal static partial class ZipEncryption {
     private static void ReadExactly(Stream stream, byte[] buffer) {
         for (int offset = 0; offset < buffer.Length;) {
             int read = stream.Read(buffer, offset, buffer.Length - offset);
-            if (read == 0) throw new InvalidDataException("The encrypted ZIP member is truncated.");
+            if (read == 0) throw new ArchiveCorruptionException("The encrypted ZIP member is truncated.");
             offset += read;
         }
     }

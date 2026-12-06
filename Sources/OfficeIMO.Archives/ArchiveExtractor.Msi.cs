@@ -33,27 +33,27 @@ public static partial class ArchiveExtractor {
                 decodedBudget, limits.Entry, Math.Max(1, expected.Count), out decodedBytes, token, memberName => {
                     limits.Operation.AdmitEntries(1);
                     if (!expected.TryGetValue(memberName, out MsiPayloadFile? file))
-                        throw new InvalidDataException("MSI cabinet contains a member absent from its File/Media mapping.");
-                    if (!found.Add(memberName)) throw new InvalidDataException("MSI cabinet repeats a File identifier.");
+                        throw new ArchiveCorruptionException("MSI cabinet contains a member absent from its File/Media mapping.");
+                    if (!found.Add(memberName)) throw new ArchiveCorruptionException("MSI cabinet repeats a File identifier.");
                     return file.Target.Selected || file.Target.AliasCount > 1;
                 }, limits.DecompressionWork, (memberName, length) => {
                     if (!expected.TryGetValue(memberName, out MsiPayloadFile? file))
-                        throw new InvalidDataException("MSI cabinet contains a member absent from its File/Media mapping.");
-                    if (length != file.Length) throw new InvalidDataException("MSI cabinet member length differs from FileSize.");
+                        throw new ArchiveCorruptionException("MSI cabinet contains a member absent from its File/Media mapping.");
+                    if (length != file.Length) throw new ArchiveCorruptionException("MSI cabinet member length differs from FileSize.");
                     // The reader visits every CFFILE in authored order before selection or decoding.
                     if (file.Sequence <= previousSequence)
-                        throw new InvalidDataException("MSI cabinet member order differs from File sequence order.");
+                        throw new ArchiveCorruptionException("MSI cabinet member order differs from File sequence order.");
                     previousSequence = file.Sequence;
                 });
             } catch (OfficeCabinetException error) {
                 if (error.Code == "CAB_ENTRY_COUNT_LIMIT")
-                    throw new InvalidDataException("MSI cabinet has more members than its File/Media mapping.", error);
+                    throw new ArchiveCorruptionException("MSI cabinet has more members than its File/Media mapping.", error);
                 throw limits.Translate(error, decodedBudget);
             }
-            if (found.Count != expected.Count) throw new InvalidDataException("MSI cabinet is missing a declared File member.");
+            if (found.Count != expected.Count) throw new ArchiveCorruptionException("MSI cabinet is missing a declared File member.");
             foreach (OfficeCabinetEntry entry in entries) {
                 MsiPayloadFile file = expected[entry.Name];
-                if (entry.Data.LongLength != file.Length) throw new InvalidDataException("MSI cabinet member length differs from FileSize.");
+                if (entry.Data.LongLength != file.Length) throw new ArchiveCorruptionException("MSI cabinet member length differs from FileSize.");
                 bool first = file.Target.AliasCount == 1 || aliases.Verify(file.Target, entry.Data);
                 if (first && file.Target.Selected)
                     WriteBytes(staging, file.Target.Path, entry.Data, limits, files, ref total, token);

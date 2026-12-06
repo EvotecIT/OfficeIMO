@@ -4,6 +4,13 @@ using System.Numerics;
 namespace OfficeIMO.Data.Parquet;
 
 internal static class Values {
+    /// <summary>Reads a big-endian two's-complement integer, as Parquet stores decimals.</summary>
+    internal static BigInteger BigEndianInteger(byte[] bytes) {
+        var littleEndian = (byte[])bytes.Clone();
+        Array.Reverse(littleEndian);
+        return new BigInteger(littleEndian);
+    }
+
     private static readonly DateTime Epoch = new(1970, 1, 1);
 
 #if NET10_0_OR_GREATER
@@ -72,7 +79,7 @@ internal static class Values {
         }
         if (field.Type == ParquetType.Decimal) {
             BigInteger integer = value switch {
-                int n => new BigInteger(n), long n => new BigInteger(n), byte[] b => new BigInteger(b.Reverse().ToArray()),
+                int n => new BigInteger(n), long n => new BigInteger(n), byte[] b => BigEndianInteger(b),
                 _ => throw Wire.Invalid("Invalid decimal physical value.")
             };
             if (field.Precision > 28) return new ParquetDecimal(integer, field.Scale);

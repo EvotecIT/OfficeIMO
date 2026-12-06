@@ -13,12 +13,11 @@ namespace OfficeIMO.Archives.Tests {
             int? encoding = codePage == 0 ? null : codePage;
             if (codePage != 0) {
                 Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadZip(bytes));
-                Assert.Throws<NotSupportedException>(() => ArchiveReader.TraverseZip(path));
-                Assert.Throws<NotSupportedException>(() => ArchiveReader.TraverseZip(new MemoryStream(bytes)));
+                Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(path));
+                Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(new MemoryStream(bytes)));
             }
-            Assert.Equal("zażółć-gęślą-jaźń.txt", Assert.Single(ArchiveReader.TraverseZip(path,
-                new() { ZipLegacyCodePage = encoding }).Entries).FullName);
             using var inspection = ArchiveInspector.Open(path, new() { ZipLegacyCodePage = encoding });
+            Assert.Equal("zażółć-gęślą-jaźń.txt", Assert.Single(inspection.Traverse().Entries).Path);
             var entry = Assert.Single(inspection.Entries);
             Assert.Equal("zażółć-gęślą-jaźń.txt", entry.RawName);
             using var batch = inspection.ReadMembers(new[] { entry.Ordinal }, 1024);

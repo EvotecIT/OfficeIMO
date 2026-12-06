@@ -87,7 +87,7 @@ public sealed partial class Rar5ArchiveTests {
                 break;
         }
         using var stream = new MemoryStream(source, writable: false);
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ListRar5(stream));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListRar5(stream));
         Assert.Contains("byte offset 16", error.Message, StringComparison.Ordinal);
         Assert.Contains(diagnostic, error.Message, StringComparison.Ordinal);
     }
@@ -105,13 +105,13 @@ public sealed partial class Rar5ArchiveTests {
         var names = ArchiveReader.ListRar5(stream).Select(entry => entry.Name).ToArray();
         Assert.Contains("notes/sonal.txtq", names);
         Assert.DoesNotContain("notes/señal.txt", names);
-        var options = new ArchiveReadOptions { IncludeFile = path => path == "notes/sonal.txtq" };
+        var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "notes/sonal.txtq" };
         Assert.Equal("notes/sonal.txtq", Assert.Single(ArchiveReader.ReadRar5(stored, options)).RelativePath);
 
         byte[] unsafePath = Fixture("plain.rar");
         ReplaceNameAndRefreshHeader(unsafePath, Find(unsafePath, old), old, "../bad/file.txtq");
         using var files = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(files.Package(unsafePath), files.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(files.Package(unsafePath), files.Destination));
         Assert.False(Directory.Exists(files.Destination));
     }
 
@@ -146,20 +146,20 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal("empty-directory", archive.Entries[3].Redirection!.Target);
         Assert.Equal(ArchiveEntryKind.Directory, archive.Entries[4].Kind);
 
-        var readCopies = new ArchiveReadOptions { IncludeFile = name => name == "copy.bin" };
+        var readCopies = new ArchiveMemberReadOptions { IncludeFile = name => name == "copy.bin" };
         Assert.Equal(Piece(), Assert.Single(ArchiveReader.ReadRar5(source, readCopies)).Data);
         byte[] corruptCopy = (byte[])source.Clone();
         int copyName = Find(corruptCopy, Encoding.ASCII.GetBytes("copy.bin"));
         byte[] emptyDigest = Blake2s.TreeDigest(Array.Empty<byte>(), 0, 0, CancellationToken.None);
         int digestOffset = Find(corruptCopy, emptyDigest, copyName + "copy.bin".Length);
         ReplaceAndRefreshHeader(corruptCopy, digestOffset, new[] { (byte)(emptyDigest[0] ^ 1) });
-        var copyError = Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRar5(corruptCopy, readCopies));
+        var copyError = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5(corruptCopy, readCopies));
         Assert.Contains("copy.bin", copyError.Message, StringComparison.Ordinal);
         Assert.Contains("BLAKE2sp", copyError.Message, StringComparison.Ordinal);
 
         byte[] data = Piece();
         source[Find(source, data)] ^= 1;
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRar5(source, readCopies));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5(source, readCopies));
         Assert.Contains("BLAKE2sp", error.Message, StringComparison.Ordinal);
     }
 

@@ -34,11 +34,11 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(Piece(), Assert.Single(ArchiveReader.ReadRar5Volumes(set)).Data);
 
         foreach (Stream volume in set) volume.Position = 0;
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRar5Volumes(new[] { first, third, second }));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5Volumes(new[] { first, third, second }));
         first.Position = 0;
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRar5(first));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5(first));
         foreach (Stream volume in set) volume.Position = 0;
-        var aggregate = new ArchiveReadOptions { MaxInputBytes = original.Sum(volume => volume.Length) - 1 };
+        var aggregate = new ArchiveMemberReadOptions { MaxInputBytes = original.Sum(volume => volume.Length) - 1 };
         Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ReadRar5Volumes(set, aggregate));
 
         byte[] piece = Piece();
@@ -46,7 +46,7 @@ public sealed partial class Rar5ArchiveTests {
         Assert.True(firstData >= 0);
         original[0][firstData] ^= 1;
         foreach (Stream volume in set) volume.Position = 0;
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRar5Volumes(set));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5Volumes(set));
         Assert.Contains(prefix == "split-crc" ? "CRC-32" : "BLAKE2sp", error.Message, StringComparison.Ordinal);
     }
 
@@ -68,7 +68,7 @@ public sealed partial class Rar5ArchiveTests {
         using var third = new MemoryStream(Fixture("split-crc.part3.rar"));
         Stream[] volumes = { first, second, third };
         if (corruptPayload) {
-            var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRar5Volumes(volumes));
+            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5Volumes(volumes));
             Assert.Contains("CRC-32", error.Message, StringComparison.Ordinal);
         } else {
             Assert.Equal(Piece(), Assert.Single(ArchiveReader.ReadRar5Volumes(volumes)).Data);
@@ -84,7 +84,7 @@ public sealed partial class Rar5ArchiveTests {
         using var first = new MemoryStream(Fixture("split-crc.part1.rar"));
         using var second = new MemoryStream(modified);
         using var third = new MemoryStream(Fixture("split-crc.part3.rar"));
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRar5Volumes(new[] { first, second, third }));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5Volumes(new[] { first, second, third }));
         Assert.Contains("volume 2, byte offset 25", error.Message, StringComparison.Ordinal);
     }
 }

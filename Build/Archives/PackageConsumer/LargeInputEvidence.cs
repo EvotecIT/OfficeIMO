@@ -22,7 +22,8 @@ namespace OfficeIMO.Archives.Qualification {
                 return inspection.Entries.Count;
             });
             Measure("Traversal", () => {
-                var traversal = ArchiveReader.TraverseZip(input);
+                using var inspection = ArchiveInspector.Open(input);
+                var traversal = inspection.Traverse();
                 if (traversal.Entries.Count != 2) throw new InvalidDataException("Traversal entry count mismatch.");
                 return traversal.Entries.Count;
             });

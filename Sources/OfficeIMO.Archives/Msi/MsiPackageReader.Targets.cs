@@ -14,8 +14,8 @@ internal sealed partial class MsiPackageReader {
             long length = aliases[0].Length;
             foreach (MsiPayloadFile alias in aliases) {
                 if (!IsEquivalentTarget(canonical, alias.Path))
-                    throw new InvalidDataException("MSI target paths collide by directory case or Unicode: " + alias.Path);
-                if (alias.Length != length) throw new InvalidDataException("MSI alias payload lengths conflict: " + canonical);
+                    throw new ArchiveCorruptionException("MSI target paths collide by directory case or Unicode: " + alias.Path);
+                if (alias.Length != length) throw new ArchiveCorruptionException("MSI alias payload lengths conflict: " + canonical);
             }
             paths.Add(canonical);
             bool selected = _limits.Select(canonical);

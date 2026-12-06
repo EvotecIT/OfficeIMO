@@ -65,7 +65,7 @@ internal sealed class LzipDecoder {
         var decoder = LzmaFolderDecoder.CreateStreaming((uint)dictionary, sink, _settings.Budget);
         try {
             decoder.DecodeLzmaUntilEndMarker(_source, LzmaProperties, _settings.Budget, _settings.CancellationToken);
-        } catch (InvalidDataException error) when (!sink.DestinationFailed) {
+        } catch (Exception error) when ((error is InvalidDataException or ArchiveCorruptionException) && !sink.DestinationFailed) {
             // Compressed data that ends early because cancellation arrived is cancellation, not corruption.
             _settings.CancellationToken.ThrowIfCancellationRequested();
             throw new ArchiveCorruptionException(FormatName, dataOffset, "valid LZMA data ending with an end marker: " + error.Message, error);

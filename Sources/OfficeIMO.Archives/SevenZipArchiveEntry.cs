@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives;
 
 /// <summary>An entry in a 7z file table. Listing checks metadata and paths without decoding file payloads.</summary>
-public sealed class SevenZipArchiveEntry {
+internal sealed class SevenZipArchiveEntry {
     internal SevenZipArchiveEntry(int ordinal, string name, string relativePath, ArchiveEntryKind kind, long length,
         DateTimeOffset? lastWriteTime, int? unixMode, int? folderOrdinal, ArchiveCompression compression) {
         Ordinal = ordinal;

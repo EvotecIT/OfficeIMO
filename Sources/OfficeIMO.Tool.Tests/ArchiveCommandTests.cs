@@ -10,11 +10,10 @@ public sealed class ArchiveCommandTests : IDisposable {
     private readonly string _directory = Directory.CreateTempSubdirectory("officeimo-archive-").FullName;
 
     [Fact]
-    public async Task ExplicitVolumeFormatRoutesSplitZipListVerifyAndExtract() {
+    public async Task DetectedVolumeFormatRoutesSplitZipListVerifyAndExtract() {
         string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Archive", "NativeSplitZip");
         string first = Path.Combine(fixtures, "classic.z01");
         string[] volumes = [
-            "--volume-format", "zip",
             "--volume", Path.Combine(fixtures, "classic.z02"),
             "--volume", Path.Combine(fixtures, "classic.z03"),
             "--volume", Path.Combine(fixtures, "classic.z04"),
@@ -58,7 +57,7 @@ public sealed class ArchiveCommandTests : IDisposable {
 
         string output = Path.Combine(_directory, "prefix-output");
         using JsonDocument extracted = await Run(
-            "archive", "extract", archive, "--volume-format", "zip", "--max-zip-prefix-bytes", "193", "--output", output);
+            "archive", "extract", archive, "--max-zip-prefix-bytes", "193", "--output", output);
         Assert.Equal("late.bin", Assert.Single(extracted.RootElement.GetProperty("files").EnumerateArray()).GetString());
         Assert.Equal(6642, new FileInfo(Path.Combine(output, "late.bin")).Length);
     }

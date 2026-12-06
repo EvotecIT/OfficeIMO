@@ -18,7 +18,7 @@ public sealed class ZipDeflate64Tests {
         Assert.Equal(NativePayload, entry.RawName);
         Assert.Equal(ArchiveCompression.Deflate64, entry.Compression);
         Assert.Equal((ushort)9, entry.RawCompression);
-        Assert.Equal(NativePayload, Assert.Single(ArchiveReader.TraverseZip(new MemoryStream(zip)).Entries).FullName);
+        Assert.Equal(NativePayload, Assert.Single(inspection.Traverse().Entries).Path);
         var plan = inspection.PlanRead(new[] { entry.Ordinal });
         Assert.Same(entry, Assert.Single(plan.Entries));
         Assert.Equal(49334L, plan.CompressedPayloadBytes);
@@ -154,7 +154,7 @@ public sealed class ZipDeflate64Tests {
         using var destination = new MemoryStream();
         destination.WriteByte(0xa5);
 
-        Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, destination));
+        Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
         Assert.Equal(1L, destination.Position);
         Assert.Equal(new byte[] { 0xa5 }, destination.ToArray());
     }
@@ -163,7 +163,7 @@ public sealed class ZipDeflate64Tests {
     public void Deflate64ExtractionLeavesNoPublishedDirectoryOnPackedExtentFailure() {
         using var fixture = new ArchiveFixtures();
         byte[] zip = Fixture("trailing-junk-descriptor.zip");
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
         Assert.Empty(Directory.GetDirectories(fixture.Root, ".officeimo-archive-*"));
     }
@@ -222,7 +222,7 @@ public sealed class ZipDeflate64Tests {
         int centralOffset = (int)BitConverter.ToUInt32(zip, zip.Length - 6);
         zip[6] |= 1;
         zip[centralOffset + 8] |= 1;
-        using var encrypted = ArchiveInspector.Open(new MemoryStream(zip), new() { ZipPassword = "unused" });
+        using var encrypted = ArchiveInspector.Open(new MemoryStream(zip), new() { Password = "unused" });
         Assert.Equal("ZIP_COMPRESSION", Assert.Single(encrypted.Entries).Diagnostic?.Code);
         Assert.Throws<NotSupportedException>(() => encrypted.OpenRead(0));
     }

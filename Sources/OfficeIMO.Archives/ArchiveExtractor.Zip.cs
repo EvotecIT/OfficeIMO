@@ -2,13 +2,13 @@ namespace OfficeIMO.Archives;
 
 public static partial class ArchiveExtractor {
     /// <summary>Extracts ZIP parts in the given stream order. Each part is consumed from its current position and left open.</summary>
-    public static ArchiveExtractionResult ExtractZipVolumes(IReadOnlyList<Stream> orderedVolumes, string destinationDirectory,
+    internal static ArchiveExtractionResult ExtractZipVolumes(IReadOnlyList<Stream> orderedVolumes, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
         ExtractZipVolumes(destinationDirectory, options, cancellationToken,
             limits => ZipVolumeSnapshots.Create(orderedVolumes, limits, cancellationToken));
 
     /// <summary>Extracts ZIP volumes from the given paths in order into a fresh destination.</summary>
-    public static ArchiveExtractionResult ExtractZipVolumes(IReadOnlyList<string> orderedPaths, string destinationDirectory,
+    internal static ArchiveExtractionResult ExtractZipVolumes(IReadOnlyList<string> orderedPaths, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
         ExtractZipVolumes(destinationDirectory, options, cancellationToken,
             limits => ZipVolumeSnapshots.Create(orderedPaths, limits, cancellationToken));
@@ -18,12 +18,12 @@ public static partial class ArchiveExtractor {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         cancellationToken.ThrowIfCancellationRequested();
-        RequireAllowedFormat(limits, ArchiveFormat.Zip);
+        RequireAllowedFormat(limits, ArchiveFormatKind.Zip);
         var output = ResolveDestination(destinationDirectory);
         var (source, starts) = snapshot(limits);
         using (source)
             return Extract(source, output, limits, null, cancellationToken, inputAdmitted: true,
-                formatHint: ArchiveFormat.Zip, zipVolumeStarts: starts);
+                formatHint: ArchiveFormatKind.Zip, zipVolumeStarts: starts);
     }
 
     private static void ExtractZip(Stream source, string staging, ArchiveLimits limits, List<ExtractedArchiveFile> files,

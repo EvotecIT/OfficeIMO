@@ -9,7 +9,7 @@ public sealed class SevenZipDeflateTests {
     public void ReadsAndVerifiesNativeSolidFolders(string name, ArchiveCompression method) {
         byte[] source = Fixture(name);
         string[] names = { "a.bin", "b.bin" };
-        IReadOnlyList<ArchiveEntryData> members = ArchiveReader.ReadSevenZip(source);
+        IReadOnlyList<ArchiveMemberData> members = ArchiveReader.ReadSevenZip(source);
         Assert.Equal(names, members.Select(member => member.RelativePath));
 
         using var stream = new MemoryStream(source, writable: false);
@@ -51,12 +51,12 @@ public sealed class SevenZipDeflateTests {
     [Fact]
     public void Deflate64WindowLimitAppliesToASelectedNativeSolidMember() {
         byte[] source = Fixture("native-far-deflate64.7z");
-        var options = new ArchiveReadOptions { IncludeFile = path => path == "far-b.bin", MaxWindowBytes = 65535 };
+        var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "far-b.bin", MaxWindowBytes = 65535 };
         var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ReadSevenZip(source, options));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), failure.LimitName);
+        Assert.Equal(nameof(ArchiveMemberReadOptions.MaxWindowBytes), failure.LimitName);
 
         options.MaxWindowBytes = 65536;
-        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadSevenZip(source, options));
+        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadSevenZip(source, options));
         Assert.Equal(Fixture("native-far-b.bin"), member.Data);
     }
 
@@ -82,7 +82,7 @@ public sealed class SevenZipDeflateTests {
     [Fact]
     public void ASelectedSubstreamCanStartInTheMiddleOfAnOverlappingMatch() {
         byte[] source = Fixture("fixed-cross-block-solid.7z");
-        var options = new ArchiveReadOptions { IncludeFile = path => path == "b.bin" };
+        var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "b.bin" };
         Assert.Equal("AAAAAA", Encoding.ASCII.GetString(Assert.Single(ArchiveReader.ReadSevenZip(source, options)).Data));
     }
 
@@ -93,7 +93,7 @@ public sealed class SevenZipDeflateTests {
     public void ChecksEveryDeclaredCrcBeforePublishingTheSelection(string name, string selected, string scope) {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { IncludeFile = path => path == selected };
-        var error = Assert.Throws<InvalidDataException>(() =>
+        var error = Assert.Throws<ArchiveCorruptionException>(() =>
             ArchiveExtractor.Extract(output.Package(Fixture(name)), output.Destination, options));
         Assert.Contains(scope + " checksum", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(output.Destination));

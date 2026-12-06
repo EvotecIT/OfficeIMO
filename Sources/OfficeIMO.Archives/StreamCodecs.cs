@@ -78,40 +78,40 @@ internal static class StreamCodecs {
     }
 
     /// <summary>The TAR-wrapped format for <paramref name="codec"/>.</summary>
-    internal static ArchiveFormat TarFormat(StreamCodec codec) => codec switch {
-        StreamCodec.GZip => ArchiveFormat.TarGZip,
-        StreamCodec.Zstandard => ArchiveFormat.TarZstandard,
-        StreamCodec.Xz => ArchiveFormat.TarXz,
-        StreamCodec.Lzip => ArchiveFormat.TarLzip,
-        StreamCodec.Lz4 => ArchiveFormat.TarLz4,
-        StreamCodec.BZip2 => ArchiveFormat.TarBZip2,
-        StreamCodec.UnixCompress => ArchiveFormat.TarUnixCompress,
-        _ => ArchiveFormat.Tar
+    internal static ArchiveFormatKind TarFormat(StreamCodec codec) => codec switch {
+        StreamCodec.GZip => ArchiveFormatKind.TarGZip,
+        StreamCodec.Zstandard => ArchiveFormatKind.TarZstandard,
+        StreamCodec.Xz => ArchiveFormatKind.TarXz,
+        StreamCodec.Lzip => ArchiveFormatKind.TarLzip,
+        StreamCodec.Lz4 => ArchiveFormatKind.TarLz4,
+        StreamCodec.BZip2 => ArchiveFormatKind.TarBZip2,
+        StreamCodec.UnixCompress => ArchiveFormatKind.TarUnixCompress,
+        _ => ArchiveFormatKind.Tar
     };
 
     /// <summary>The single-file format for <paramref name="codec"/>.</summary>
-    internal static ArchiveFormat FileFormat(StreamCodec codec) => codec switch {
-        StreamCodec.GZip => ArchiveFormat.GZip,
-        StreamCodec.Zstandard => ArchiveFormat.Zstandard,
-        StreamCodec.Xz => ArchiveFormat.Xz,
-        StreamCodec.Lzip => ArchiveFormat.Lzip,
-        StreamCodec.Lz4 => ArchiveFormat.Lz4,
-        StreamCodec.BZip2 => ArchiveFormat.BZip2,
-        StreamCodec.LzmaAlone => ArchiveFormat.LzmaAlone,
-        StreamCodec.UnixCompress => ArchiveFormat.UnixCompress,
+    internal static ArchiveFormatKind FileFormat(StreamCodec codec) => codec switch {
+        StreamCodec.GZip => ArchiveFormatKind.GZip,
+        StreamCodec.Zstandard => ArchiveFormatKind.Zstandard,
+        StreamCodec.Xz => ArchiveFormatKind.Xz,
+        StreamCodec.Lzip => ArchiveFormatKind.Lzip,
+        StreamCodec.Lz4 => ArchiveFormatKind.Lz4,
+        StreamCodec.BZip2 => ArchiveFormatKind.BZip2,
+        StreamCodec.LzmaAlone => ArchiveFormatKind.LzmaAlone,
+        StreamCodec.UnixCompress => ArchiveFormatKind.UnixCompress,
         _ => throw new ArgumentOutOfRangeException(nameof(codec))
     };
 
     /// <summary>The codec behind a TAR-wrapped or single-file format, or None.</summary>
-    internal static StreamCodec Of(ArchiveFormat format) => format switch {
-        ArchiveFormat.TarGZip or ArchiveFormat.GZip => StreamCodec.GZip,
-        ArchiveFormat.TarZstandard or ArchiveFormat.Zstandard => StreamCodec.Zstandard,
-        ArchiveFormat.TarXz or ArchiveFormat.Xz => StreamCodec.Xz,
-        ArchiveFormat.TarLzip or ArchiveFormat.Lzip => StreamCodec.Lzip,
-        ArchiveFormat.TarLz4 or ArchiveFormat.Lz4 => StreamCodec.Lz4,
-        ArchiveFormat.TarBZip2 or ArchiveFormat.BZip2 => StreamCodec.BZip2,
-        ArchiveFormat.LzmaAlone => StreamCodec.LzmaAlone,
-        ArchiveFormat.TarUnixCompress or ArchiveFormat.UnixCompress => StreamCodec.UnixCompress,
+    internal static StreamCodec Of(ArchiveFormatKind format) => format switch {
+        ArchiveFormatKind.TarGZip or ArchiveFormatKind.GZip => StreamCodec.GZip,
+        ArchiveFormatKind.TarZstandard or ArchiveFormatKind.Zstandard => StreamCodec.Zstandard,
+        ArchiveFormatKind.TarXz or ArchiveFormatKind.Xz => StreamCodec.Xz,
+        ArchiveFormatKind.TarLzip or ArchiveFormatKind.Lzip => StreamCodec.Lzip,
+        ArchiveFormatKind.TarLz4 or ArchiveFormatKind.Lz4 => StreamCodec.Lz4,
+        ArchiveFormatKind.TarBZip2 or ArchiveFormatKind.BZip2 => StreamCodec.BZip2,
+        ArchiveFormatKind.LzmaAlone => StreamCodec.LzmaAlone,
+        ArchiveFormatKind.TarUnixCompress or ArchiveFormatKind.UnixCompress => StreamCodec.UnixCompress,
         _ => StreamCodec.None
     };
 

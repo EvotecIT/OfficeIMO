@@ -1,0 +1,167 @@
+namespace OfficeIMO.Archives;
+
+/// <summary>The member container of an archive, independent of any compression wrapped around it.</summary>
+public enum ArchiveContainer {
+    /// <summary>No member container: a single compressed stream such as a .gz or .xz file.</summary>
+    None,
+    /// <summary>A ZIP archive.</summary>
+    Zip,
+    /// <summary>A POSIX ustar, pax, GNU or v7 TAR archive.</summary>
+    Tar,
+    /// <summary>A 7z archive.</summary>
+    SevenZip,
+    /// <summary>A RAR 5.0 archive.</summary>
+    Rar5,
+    /// <summary>A legacy RAR archive identified by the RAR 4 marker.</summary>
+    RarLegacy,
+    /// <summary>A Microsoft Cabinet archive.</summary>
+    Cab,
+    /// <summary>A Windows Installer database with embedded cabinets.</summary>
+    Msi,
+    /// <summary>An ordinary System V/GNU or BSD ar archive, including the outer container of a Debian binary package.</summary>
+    Ar,
+    /// <summary>A portable ASCII cpio archive using newc, crc or odc headers.</summary>
+    Cpio
+}
+
+/// <summary>A compression method: of a whole stream wrapped around a container, of a member, or of a member's folder.
+/// Declaring a method does not imply that its payload has been decoded.</summary>
+public enum ArchiveCompression {
+    /// <summary>No compression: stored bytes.</summary>
+    Stored,
+    /// <summary>Raw Deflate, including ZIP method 8 and 7z Deflate.</summary>
+    Deflate,
+    /// <summary>Deflate64 with a 64 KiB history.</summary>
+    Deflate64,
+    /// <summary>bzip2, including ZIP method 12, 7z BZip2 and .bz2 streams.</summary>
+    BZip2,
+    /// <summary>LZMA1, including 7z, ZIP method 14 and LZMA-alone streams.</summary>
+    Lzma,
+    /// <summary>LZMA2, as used by 7z.</summary>
+    Lzma2,
+    /// <summary>xz, including ZIP method 95 and .xz streams.</summary>
+    Xz,
+    /// <summary>Zstandard, including ZIP method 93 and .zst streams.</summary>
+    Zstandard,
+    /// <summary>LZ4 frames (.lz4).</summary>
+    Lz4,
+    /// <summary>gzip members (.gz).</summary>
+    GZip,
+    /// <summary>lzip members (.lz).</summary>
+    Lzip,
+    /// <summary>Unix compress (.Z).</summary>
+    UnixCompress,
+    /// <summary>MSZIP compressed CAB folder bytes.</summary>
+    MsZip,
+    /// <summary>LZX compressed CAB folder bytes.</summary>
+    Lzx,
+    /// <summary>Quantum compression, which is inventoried but cannot be decoded.</summary>
+    Quantum,
+    /// <summary>A 7z BCJ2 folder combining four lanes with optional upstream compression.</summary>
+    Bcj2,
+    /// <summary>RAR5 member compression using the supported managed decoder profile.</summary>
+    Rar5,
+    /// <summary>Legacy RAR version 29, method 0x33, using a supported general LZ profile.</summary>
+    RarLegacy,
+    /// <summary>An unrecognized or unsupported compression method.</summary>
+    Unknown
+}
+
+/// <summary>A detected archive format: its member container and the compression wrapped around the whole stream.
+/// A .tar.gz is <c>(Tar, GZip)</c>, a .gz file is <c>(None, GZip)</c> and a ZIP is <c>(Zip, Stored)</c>; member
+/// compression inside a container is reported per entry.</summary>
+public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
+    /// <summary>Creates a format value.</summary>
+    public ArchiveFormat(ArchiveContainer container, ArchiveCompression compression) {
+        Container = container; Compression = compression;
+    }
+
+    /// <summary>The member container, or <see cref="ArchiveContainer.None"/> for a single compressed stream.</summary>
+    public ArchiveContainer Container { get; }
+    /// <summary>Compression wrapped around the whole stream; <see cref="ArchiveCompression.Stored"/> when there is none.</summary>
+    public ArchiveCompression Compression { get; }
+
+    /// <summary>A ZIP archive.</summary>
+    public static ArchiveFormat Zip => new(ArchiveContainer.Zip, ArchiveCompression.Stored);
+    /// <summary>A 7z archive.</summary>
+    public static ArchiveFormat SevenZip => new(ArchiveContainer.SevenZip, ArchiveCompression.Stored);
+    /// <summary>A RAR 5.0 archive.</summary>
+    public static ArchiveFormat Rar5 => new(ArchiveContainer.Rar5, ArchiveCompression.Stored);
+    /// <summary>A legacy RAR archive.</summary>
+    public static ArchiveFormat RarLegacy => new(ArchiveContainer.RarLegacy, ArchiveCompression.Stored);
+    /// <summary>A Microsoft Cabinet archive.</summary>
+    public static ArchiveFormat Cab => new(ArchiveContainer.Cab, ArchiveCompression.Stored);
+    /// <summary>A Windows Installer database.</summary>
+    public static ArchiveFormat Msi => new(ArchiveContainer.Msi, ArchiveCompression.Stored);
+    /// <summary>An ar archive.</summary>
+    public static ArchiveFormat Ar => new(ArchiveContainer.Ar, ArchiveCompression.Stored);
+    /// <summary>A cpio archive.</summary>
+    public static ArchiveFormat Cpio => new(ArchiveContainer.Cpio, ArchiveCompression.Stored);
+    /// <summary>An uncompressed TAR archive.</summary>
+    public static ArchiveFormat Tar => new(ArchiveContainer.Tar, ArchiveCompression.Stored);
+    /// <summary>A gzip-compressed TAR archive (.tar.gz, .tgz).</summary>
+    public static ArchiveFormat TarGZip => new(ArchiveContainer.Tar, ArchiveCompression.GZip);
+    /// <summary>A bzip2-compressed TAR archive (.tar.bz2).</summary>
+    public static ArchiveFormat TarBZip2 => new(ArchiveContainer.Tar, ArchiveCompression.BZip2);
+    /// <summary>An xz-compressed TAR archive (.tar.xz).</summary>
+    public static ArchiveFormat TarXz => new(ArchiveContainer.Tar, ArchiveCompression.Xz);
+    /// <summary>A Zstandard-compressed TAR archive (.tar.zst).</summary>
+    public static ArchiveFormat TarZstandard => new(ArchiveContainer.Tar, ArchiveCompression.Zstandard);
+    /// <summary>An LZ4-compressed TAR archive (.tar.lz4).</summary>
+    public static ArchiveFormat TarLz4 => new(ArchiveContainer.Tar, ArchiveCompression.Lz4);
+    /// <summary>An lzip-compressed TAR archive (.tar.lz).</summary>
+    public static ArchiveFormat TarLzip => new(ArchiveContainer.Tar, ArchiveCompression.Lzip);
+    /// <summary>A TAR archive wrapped by Unix compress (.tar.Z).</summary>
+    public static ArchiveFormat TarUnixCompress => new(ArchiveContainer.Tar, ArchiveCompression.UnixCompress);
+    /// <summary>A single gzip-compressed file.</summary>
+    public static ArchiveFormat GZip => new(ArchiveContainer.None, ArchiveCompression.GZip);
+    /// <summary>A single bzip2-compressed file.</summary>
+    public static ArchiveFormat BZip2 => new(ArchiveContainer.None, ArchiveCompression.BZip2);
+    /// <summary>A single xz-compressed file.</summary>
+    public static ArchiveFormat Xz => new(ArchiveContainer.None, ArchiveCompression.Xz);
+    /// <summary>A single Zstandard-compressed file.</summary>
+    public static ArchiveFormat Zstandard => new(ArchiveContainer.None, ArchiveCompression.Zstandard);
+    /// <summary>A single LZ4-compressed file.</summary>
+    public static ArchiveFormat Lz4 => new(ArchiveContainer.None, ArchiveCompression.Lz4);
+    /// <summary>A single lzip-compressed file.</summary>
+    public static ArchiveFormat Lzip => new(ArchiveContainer.None, ArchiveCompression.Lzip);
+    /// <summary>A single LZMA-alone member (.lzma).</summary>
+    public static ArchiveFormat LzmaAlone => new(ArchiveContainer.None, ArchiveCompression.Lzma);
+    /// <summary>A single file compressed with Unix compress (.Z).</summary>
+    public static ArchiveFormat UnixCompress => new(ArchiveContainer.None, ArchiveCompression.UnixCompress);
+
+    /// <inheritdoc />
+    public bool Equals(ArchiveFormat other) => Container == other.Container && Compression == other.Compression;
+    /// <inheritdoc />
+    public override bool Equals(object? obj) => obj is ArchiveFormat other && Equals(other);
+    /// <inheritdoc />
+    public override int GetHashCode() => ((int)Container * 397) ^ (int)Compression;
+    /// <summary>Compares two formats.</summary>
+    public static bool operator ==(ArchiveFormat left, ArchiveFormat right) => left.Equals(right);
+    /// <summary>Compares two formats.</summary>
+    public static bool operator !=(ArchiveFormat left, ArchiveFormat right) => !left.Equals(right);
+    /// <summary>Returns a name such as <c>Zip</c>, <c>Tar+GZip</c> or <c>GZip</c>.</summary>
+    public override string ToString() => Container == ArchiveContainer.None ? Compression.ToString()
+        : Compression == ArchiveCompression.Stored ? Container.ToString() : Container + "+" + Compression;
+
+    internal static ArchiveFormat From(ArchiveFormatKind kind) => kind switch {
+        ArchiveFormatKind.Cab => Cab, ArchiveFormatKind.Msi => Msi, ArchiveFormatKind.Zip => Zip,
+        ArchiveFormatKind.Tar => Tar, ArchiveFormatKind.TarGZip => TarGZip, ArchiveFormatKind.GZip => GZip,
+        ArchiveFormatKind.SevenZip => SevenZip, ArchiveFormatKind.Rar5 => Rar5,
+        ArchiveFormatKind.TarZstandard => TarZstandard, ArchiveFormatKind.Zstandard => Zstandard,
+        ArchiveFormatKind.TarXz => TarXz, ArchiveFormatKind.Xz => Xz, ArchiveFormatKind.TarLzip => TarLzip,
+        ArchiveFormatKind.Lzip => Lzip, ArchiveFormatKind.TarLz4 => TarLz4, ArchiveFormatKind.Lz4 => Lz4,
+        ArchiveFormatKind.Ar => Ar, ArchiveFormatKind.Cpio => Cpio, ArchiveFormatKind.TarBZip2 => TarBZip2,
+        ArchiveFormatKind.BZip2 => BZip2, ArchiveFormatKind.RarLegacy => RarLegacy, ArchiveFormatKind.LzmaAlone => LzmaAlone,
+        ArchiveFormatKind.TarUnixCompress => TarUnixCompress, ArchiveFormatKind.UnixCompress => UnixCompress,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+
+    internal bool TryGetKind(out ArchiveFormatKind kind) {
+        for (kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.UnixCompress; kind++) {
+            if (From(kind) == this) return true;
+        }
+        kind = default;
+        return false;
+    }
+}

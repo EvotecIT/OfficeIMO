@@ -20,7 +20,7 @@ public sealed class ArchiveExtractorTests {
     public void UnsafeCabNamesFailBeforePublishingEvenWhenFilteredOut(string name) {
         using var fixture = new ArchiveFixtures();
         string package = fixture.Package(ArchiveFixtures.StoredCab(name, new byte[] { 1 }));
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(package, fixture.Destination,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(package, fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => false }));
         Assert.False(Directory.Exists(fixture.Destination));
         Assert.Empty(Directory.GetDirectories(fixture.Root, ".officeimo-archive-*"));
@@ -32,7 +32,7 @@ public sealed class ArchiveExtractorTests {
     public void PortableCollisionsRejectTheWholeResult(string first, string second) {
         using var fixture = new ArchiveFixtures();
         string package = fixture.Package(ArchiveFixtures.StoredCab((first, new byte[] { 1 }), (second, new byte[] { 2 })));
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(package, fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(package, fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
     [Fact]
@@ -68,9 +68,9 @@ public sealed class ArchiveExtractorTests {
     public void MissingOrExternalMsiCabinetAndDirectoryCyclesCannotPublishPartialResults() {
         using var fixture = new ArchiveFixtures();
         Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(externalCab: true)), fixture.Destination));
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(missingCabinet: true)), fixture.Destination));
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(directoryCycle: true)), fixture.Destination));
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(wrongSize: true)), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(missingCabinet: true)), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(directoryCycle: true)), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.Msi(wrongSize: true)), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
         Assert.Empty(Directory.GetDirectories(fixture.Root, ".officeimo-archive-*"));
     }
@@ -114,7 +114,7 @@ public sealed class ArchiveExtractorTests {
     [Fact]
     public void DirectoryForeignKeysRequireTheAuthoredCase() {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
             fixture.Package(ArchiveFixtures.Msi(firstDirectory: "locale")), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -125,7 +125,7 @@ public sealed class ArchiveExtractorTests {
         Assert.Equal(2, result.Files.Count);
         Assert.Equal("world", File.ReadAllText(Path.Combine(fixture.Destination, "PolicyDefinitions", "en-US", "Second.adml")));
         string invalidDestination = Path.Combine(fixture.Root, "invalid");
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
             fixture.Package(ArchiveFixtures.Msi(twoCabinets: true, backwardMedia: true)), invalidDestination));
         Assert.False(Directory.Exists(invalidDestination));
     }
@@ -134,7 +134,7 @@ public sealed class ArchiveExtractorTests {
     [InlineData(true)]
     public void CabinetMemberIdentifiersMustMatchAuthoredFileKeysExactlyEvenWhenFiltered(bool exclude) {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
             fixture.Package(ArchiveFixtures.Msi(lowercaseCabinetKey: true)), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => !exclude }));
         Assert.False(Directory.Exists(fixture.Destination));

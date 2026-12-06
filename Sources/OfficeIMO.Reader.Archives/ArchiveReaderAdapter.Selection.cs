@@ -8,25 +8,25 @@ internal static partial class ArchiveReaderAdapter {
 
     private static T[] SelectMembers<T>(IEnumerable<T> source, Func<T, string> name, string archivePath,
         SelectionWarnings warnings, ReadContext context) {
-        int limit = Math.Max(1, context.Traversal.MaxEntries);
-        int depthLimit = Math.Max(1, context.Traversal.MaxDepth);
+        int limit = Math.Max(1, context.Traversal.MaxSelectedEntryCount);
+        int depthLimit = Math.Max(1, context.Traversal.MaxPathDepth);
         var selected = new List<T>();
         if (context.Traversal.DeterministicOrder) source = source.OrderBy(name, StringComparer.Ordinal);
         foreach (T entry in source) {
             context.Token.ThrowIfCancellationRequested();
             string path = name(entry);
-            if (string.IsNullOrEmpty(path) || ArchiveReader.IsUnsafePath(path)) {
+            if (string.IsNullOrEmpty(path) || ArchiveInspection.IsUnsafePath(path)) {
                 warnings.Add(path, "Skipped archive entry because its relative path is unsafe.", context);
                 continue;
             }
             int depth = 1 + path.Count(character => character == '/');
             if (depth > depthLimit) {
-                warnings.Add(path, $"Skipped archive entry because depth {depth} exceeds MaxDepth ({depthLimit}).", context);
+                warnings.Add(path, $"Skipped archive entry because depth {depth} exceeds MaxPathDepth ({depthLimit}).", context);
                 continue;
             }
             if (!SelectMember(archivePath, path, context)) continue;
             if (selected.Count >= limit) {
-                warnings.Add(path, $"Stopped archive traversal because MaxEntries ({limit}) was reached.", context);
+                warnings.Add(path, $"Stopped archive traversal because MaxSelectedEntryCount ({limit}) was reached.", context);
                 break;
             }
             selected.Add(entry);

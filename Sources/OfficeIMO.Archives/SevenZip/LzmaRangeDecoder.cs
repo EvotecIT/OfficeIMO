@@ -19,9 +19,9 @@ internal sealed class LzmaRangeDecoder {
         _remaining = size;
         _strictRange = strictRange;
         if (strictRange) _buffer = new byte[BoundedInputBufferBytes];
-        if (ReadOctet() != 0) throw new InvalidDataException("The LZMA range stream has an invalid prefix.");
+        if (ReadOctet() != 0) throw new ArchiveCorruptionException("The LZMA range stream has an invalid prefix.");
         for (int i = 0; i < 4; i++) _value = (_value << 8) | ReadOctet();
-        if (_value == _interval) throw new InvalidDataException("The LZMA range stream has an invalid initial value.");
+        if (_value == _interval) throw new ArchiveCorruptionException("The LZMA range stream has an invalid initial value.");
     }
 
     internal bool Finished => _remaining == 0 && _value == 0;
@@ -55,7 +55,7 @@ internal sealed class LzmaRangeDecoder {
                 _value -= _interval;
             }
             if (_strictRange && _value >= _interval)
-                throw new InvalidDataException("The LZMA range code is outside its interval.");
+                throw new ArchiveCorruptionException("The LZMA range code is outside its interval.");
             Refill();
         }
         return value;
@@ -85,15 +85,15 @@ internal sealed class LzmaRangeDecoder {
     }
 
     private byte ReadOctet() {
-        if (_remaining <= 0) throw new InvalidDataException("The LZMA range stream ended inside a symbol.");
+        if (_remaining <= 0) throw new ArchiveCorruptionException("The LZMA range stream ended inside a symbol.");
         int value;
         if (_buffer == null) {
             value = _source.ReadByte();
-            if (value < 0) throw new InvalidDataException("The LZMA range stream is truncated.");
+            if (value < 0) throw new ArchiveCorruptionException("The LZMA range stream is truncated.");
         } else {
             if (_next == _buffered) {
                 _buffered = _source.Read(_buffer, 0, (int)Math.Min(_remaining, _buffer.Length));
-                if (_buffered == 0) throw new InvalidDataException("The LZMA range stream is truncated.");
+                if (_buffered == 0) throw new ArchiveCorruptionException("The LZMA range stream is truncated.");
                 _next = 0;
             }
             value = _buffer[_next++];

@@ -8,7 +8,7 @@ public sealed class ArchivePublicContractTests {
         using var fixture = new ArchiveFixtures();
         byte[] package = RewriteMsi(ArchiveFixtures.Msi(twoCabinets: true), streams =>
             ReplaceString(streams, "PayloadTwo", "payloadkey"));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
             ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination));
         Assert.Contains("duplicate identifiers: File", error.Message);
         Assert.False(Directory.Exists(fixture.Destination));
@@ -33,7 +33,7 @@ public sealed class ArchivePublicContractTests {
     public void WronglyCasedEmbeddedCabinetReferenceIsMissing() {
         using var fixture = new ArchiveFixtures();
         byte[] package = RewriteMsi(ArchiveFixtures.Msi(), streams => ReplaceString(streams, "#payload.cab", "#PAYLOAD.CAB"));
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -66,7 +66,7 @@ public sealed class ArchivePublicContractTests {
         byte[] cabinet = ArchiveFixtures.StoredCab("PayloadKey", Encoding.UTF8.GetBytes("hello"));
         if (checksum) cabinet[BitConverter.ToInt32(cabinet, 36)] = 1;
         else Array.Resize(ref cabinet, cabinet.Length - 1);
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(embedded ? ReplaceCabinet(cabinet) : cabinet), fixture.Destination));
+        ArchiveCorruptionException exception = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(embedded ? ReplaceCabinet(cabinet) : cabinet), fixture.Destination));
         Assert.StartsWith(checksum ? "CAB_CHECKSUM:" : "CAB_HEADER:", exception.Message);
         Assert.False(Directory.Exists(fixture.Destination));
     }

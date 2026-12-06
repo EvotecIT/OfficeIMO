@@ -92,7 +92,7 @@ internal sealed partial class Rar5Archive {
     private static Member CreateMember(FileFields fields, FileExtras extras, int ordinal, ArchivePaths paths,
         ArchiveLimits limits, ArchiveBlockBudget budget) {
         if (fields.Name.IndexOf('\\') >= 0 || fields.Name.IndexOf('\ufffe') >= 0)
-            throw new InvalidDataException("The RAR5 member name is not portable: " + fields.Name);
+            throw new ArchiveCorruptionException("The RAR5 member name is not portable: " + fields.Name);
         ArchiveEntryKind kind = extras.Redirection?.Kind switch {
             Rar5RedirectionKind.UnixSymbolicLink or Rar5RedirectionKind.WindowsSymbolicLink => ArchiveEntryKind.SymbolicLink,
             Rar5RedirectionKind.HardLink => ArchiveEntryKind.HardLink,
@@ -120,7 +120,7 @@ internal sealed partial class Rar5Archive {
             if (mode == 0xa000) return ArchiveEntryKind.SymbolicLink;
             if (mode is not (0 or 0x4000 or 0x8000)) return ArchiveEntryKind.Special;
             if (mode != 0 && directory != (mode == 0x4000))
-                throw new InvalidDataException("The RAR5 directory flag disagrees with the Unix file type.");
+                throw new ArchiveCorruptionException("The RAR5 directory flag disagrees with the Unix file type.");
         } else if (host != 0 || (attributes & 0x400) != 0) {
             return ArchiveEntryKind.Special;
         }

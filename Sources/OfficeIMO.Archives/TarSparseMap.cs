@@ -35,7 +35,7 @@ internal sealed class TarSparsePax {
             case "major":
             case "minor":
             case "realsize":
-                if (Fields.ContainsKey(field)) throw new InvalidDataException("A GNU sparse PAX attribute is repeated: " + key);
+                if (Fields.ContainsKey(field)) throw new ArchiveCorruptionException("A GNU sparse PAX attribute is repeated: " + key);
                 Fields.Add(field, value);
                 return;
             default:
@@ -44,7 +44,7 @@ internal sealed class TarSparsePax {
     }
 
     internal string Require(string field) => Fields.TryGetValue(field, out string? value) ? value
-        : throw new InvalidDataException("A GNU sparse PAX member has no " + Prefix + field + " attribute.");
+        : throw new ArchiveCorruptionException("A GNU sparse PAX member has no " + Prefix + field + " attribute.");
 
     internal bool HasActiveExtentFields => HasActiveField("offset") || HasActiveField("numbytes");
 
@@ -77,7 +77,7 @@ internal sealed class TarSparseMap {
             if (major != "1" || minor != "0") throw new NotSupportedException("Unsupported GNU sparse PAX version.");
             if (attributes.HasActiveExtentFields || attributes.HasActiveField("map")
                 || attributes.HasActiveField("numblocks") || attributes.HasActiveField("size"))
-                throw new InvalidDataException("A GNU sparse PAX 1.0 header contains a second map.");
+                throw new ArchiveCorruptionException("A GNU sparse PAX 1.0 header contains a second map.");
             name = attributes.Require("name");
             logicalSize = TarArchiveContent.ParseDecimal(attributes.Require("realsize"), "GNU sparse real size");
             var map = new BodyMapReader(source, dataOffset, bodySize, limits.Metadata, token);
@@ -120,7 +120,7 @@ internal sealed class TarSparseMap {
         }
 
         long stored = Validate(regions, logicalSize, bodySize - mapBytes, token);
-        if (name?.Length == 0) throw new InvalidDataException("A GNU sparse PAX member has an empty name.");
+        if (name?.Length == 0) throw new ArchiveCorruptionException("A GNU sparse PAX member has an empty name.");
         return new TarSparseMap(logicalSize, mapBytes, stored, name, regions);
     }
 
@@ -150,7 +150,7 @@ internal sealed class TarSparseMap {
             stored += region.Length;
             end = region.Offset + region.Length;
         }
-        if (stored != packed) throw new InvalidDataException("The GNU sparse PAX map does not match the stored TAR body size.");
+        if (stored != packed) throw new ArchiveCorruptionException("The GNU sparse PAX map does not match the stored TAR body size.");
         return stored;
     }
 
@@ -158,7 +158,7 @@ internal sealed class TarSparseMap {
         new SparsePayload(new SeekableReadWindowStream(source, bodyOffset + MapBytes, StoredBytes, cancellationToken: token),
             _regions, Length, token);
 
-    private static InvalidDataException BadMap() => new("A GNU sparse PAX map is malformed.");
+    private static ArchiveCorruptionException BadMap() => new("A GNU sparse PAX map is malformed.");
 
     private readonly struct Region {
         internal Region(long offset, long length) { Offset = offset; Length = length; }
@@ -201,7 +201,7 @@ internal sealed class TarSparseMap {
 
         internal long Finish() {
             for (int index = _position; index < _block.Length; index++) {
-                if (_block[index] != 0) throw new InvalidDataException("The GNU sparse PAX map has nonzero padding.");
+                if (_block[index] != 0) throw new ArchiveCorruptionException("The GNU sparse PAX map has nonzero padding.");
             }
             return _blocksRead;
         }
@@ -233,7 +233,7 @@ internal sealed class TarSparseMap {
             }
             Region region = _regions[_region];
             int read = _stored.Read(buffer, offset, (int)Math.Min(count, region.Offset + region.Length - _position));
-            if (read == 0) throw new InvalidDataException("The GNU sparse PAX extent is truncated.");
+            if (read == 0) throw new ArchiveCorruptionException("The GNU sparse PAX extent is truncated.");
             _position += read;
             if (_position == region.Offset + region.Length) _region++;
             return read;

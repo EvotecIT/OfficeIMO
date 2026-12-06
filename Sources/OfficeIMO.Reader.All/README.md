@@ -64,8 +64,8 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             IncludeVersionHistory = true
         },
         ArchiveTraversal = new OfficeIMO.Archives.ArchiveTraversalOptions {
-            MaxEntries = 500,
-            MaxTotalUncompressedBytes = 64L * 1024 * 1024
+            MaxSelectedEntryCount = 500,
+            MaxExpandedBytes = 64L * 1024 * 1024
         }
     })
     .Build();

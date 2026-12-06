@@ -11,7 +11,7 @@ namespace OfficeIMO.Archives.Tests {
             using var destination = new MemoryStream();
             destination.WriteByte(42);
             if (corrupt) {
-                Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, destination));
+                Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
                 Assert.Equal(new byte[] { 42 }, destination.ToArray());
             } else {
                 inspection.CopyTo(0, destination);

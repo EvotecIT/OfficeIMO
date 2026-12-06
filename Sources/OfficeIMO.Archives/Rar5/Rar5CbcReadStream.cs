@@ -18,7 +18,7 @@ internal sealed class Rar5CbcReadStream : Stream {
 
     internal Rar5CbcReadStream(Func<byte[], int, int, int> readCiphertext, long length, byte[] key, byte[] iv, CancellationToken token) {
         if (length < 0 || length % BlockSize != 0)
-            throw new InvalidDataException("The RAR5 ciphertext is not block-aligned.");
+            throw new ArchiveCorruptionException("The RAR5 ciphertext is not block-aligned.");
         _readCiphertext = readCiphertext;
         _remaining = length;
         _token = token;
@@ -30,7 +30,7 @@ internal sealed class Rar5CbcReadStream : Stream {
 
     internal static long AlignedLength(long size) {
         if (size > long.MaxValue - (BlockSize - 1))
-            throw new InvalidDataException("The RAR5 ciphertext length exceeds the supported range.");
+            throw new ArchiveCorruptionException("The RAR5 ciphertext length exceeds the supported range.");
         return (size + BlockSize - 1) & ~(BlockSize - 1L);
     }
 
@@ -65,11 +65,11 @@ internal sealed class Rar5CbcReadStream : Stream {
         while (filled < count) {
             _token.ThrowIfCancellationRequested();
             int read = _readCiphertext(_cipher, filled, count - filled);
-            if (read == 0) throw new InvalidDataException("The RAR5 ciphertext is truncated.");
+            if (read == 0) throw new ArchiveCorruptionException("The RAR5 ciphertext is truncated.");
             filled += read;
         }
         if (_transform.TransformBlock(_cipher, 0, count, buffer, offset) != count)
-            throw new InvalidDataException("The RAR5 encrypted block did not produce its full output.");
+            throw new ArchiveCorruptionException("The RAR5 encrypted block did not produce its full output.");
         _remaining -= count;
         _token.ThrowIfCancellationRequested();
     }

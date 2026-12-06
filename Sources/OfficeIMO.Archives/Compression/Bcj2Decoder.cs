@@ -131,5 +131,5 @@ internal sealed class Bcj2Decoder {
         _buffered = 0;
     }
 
-    private static InvalidDataException Invalid(string detail) => new($"Invalid 7z BCJ2 stream: {detail}.");
+    private static ArchiveCorruptionException Invalid(string detail) => new($"Invalid 7z BCJ2 stream: {detail}.");
 }

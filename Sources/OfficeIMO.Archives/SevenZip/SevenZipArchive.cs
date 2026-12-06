@@ -97,7 +97,7 @@ internal sealed partial class SevenZipArchive : IDisposable {
                 var decoded = new SevenZipInput(decodedHeader);
                 return ReadPlainHeader(source, limits, budget, decoded, decoded.Byte(), headerFolder.Offset, validatePaths, token,
                     encryptedHeader: headerFolder.IsEncrypted);
-            } catch (InvalidDataException) when (headerFolder.IsEncrypted) {
+            } catch (Exception corruption) when ((corruption is InvalidDataException or ArchiveCorruptionException) && headerFolder.IsEncrypted) {
                 throw SevenZipAes.Unverified(headerSubject);
             } finally {
                 if (headerFolder.IsEncrypted) Array.Clear(decodedHeader, 0, decodedHeader.Length);
@@ -163,10 +163,10 @@ internal sealed partial class SevenZipArchive : IDisposable {
     }
 
     /// <summary>Copies the selected extents during one verification of the complete folder.</summary>
-    internal void CopyVerifiedFolderMembersTo(int folder, IReadOnlyList<ArchiveInspectionEntry> entries,
+    internal void CopyVerifiedFolderMembersTo(int folder, IReadOnlyList<ArchiveEntry> entries,
         Func<int, Stream> destination, long maximum, CancellationToken token) {
         var extents = new Dictionary<int, int>(entries.Count);
-        foreach (ArchiveInspectionEntry entry in entries) {
+        foreach (ArchiveEntry entry in entries) {
             token.ThrowIfCancellationRequested();
             extents.Add(_members[entry.Ordinal].Extent, entry.Ordinal);
         }

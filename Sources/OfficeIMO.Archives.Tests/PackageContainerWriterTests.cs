@@ -65,11 +65,11 @@ public sealed class PackageContainerWriterTests {
         using var result = new MemoryStream();
         result.WriteByte(42);
         if (ar) {
-            Assert.Throws<InvalidDataException>(() => ArArchiveWriter.Create(result, entries));
-            Assert.Throws<InvalidDataException>(() => ArArchiveWriter.Create(path, entries));
+            Assert.Throws<ArchiveCorruptionException>(() => ArArchiveWriter.Create(result, entries));
+            Assert.Throws<ArchiveCorruptionException>(() => ArArchiveWriter.Create(path, entries));
         } else {
-            Assert.Throws<InvalidDataException>(() => CpioArchiveWriter.Create(result, entries));
-            Assert.Throws<InvalidDataException>(() => CpioArchiveWriter.Create(path, entries));
+            Assert.Throws<ArchiveCorruptionException>(() => CpioArchiveWriter.Create(result, entries));
+            Assert.Throws<ArchiveCorruptionException>(() => CpioArchiveWriter.Create(path, entries));
         }
         Assert.Equal(new byte[] { 42 }, result.ToArray());
         Assert.Empty(Directory.EnumerateFileSystemEntries(scratch.Root));

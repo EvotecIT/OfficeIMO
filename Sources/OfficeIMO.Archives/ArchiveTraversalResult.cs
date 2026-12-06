@@ -1,26 +1,21 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>
-/// ZIP traversal output including accepted entries and warnings.
-/// </summary>
+/// <summary>Members accepted by <see cref="ArchiveInspection.Traverse"/>, with the reasons other members were skipped.</summary>
 public sealed class ArchiveTraversalResult {
-    /// <summary>
-    /// Accepted entries that passed traversal rules.
-    /// </summary>
-    public IReadOnlyList<ArchiveEntryDescriptor> Entries { get; set; } = Array.Empty<ArchiveEntryDescriptor>();
+    internal ArchiveTraversalResult(IReadOnlyList<ArchiveEntry> entries, IReadOnlyList<ArchiveTraversalWarning> warnings,
+        long selectedBytes, int visitedEntryCount) {
+        Entries = entries; Warnings = warnings; SelectedBytes = selectedBytes; VisitedEntryCount = visitedEntryCount;
+    }
 
-    /// <summary>
-    /// Warnings produced while evaluating entries.
-    /// </summary>
-    public IReadOnlyList<ArchiveTraversalWarning> Warnings { get; set; } = Array.Empty<ArchiveTraversalWarning>();
+    /// <summary>Accepted members in visiting order.</summary>
+    public IReadOnlyList<ArchiveEntry> Entries { get; }
 
-    /// <summary>
-    /// Total uncompressed bytes across accepted file entries.
-    /// </summary>
-    public long TotalUncompressedBytes { get; set; }
+    /// <summary>Skipped members and stop reasons, bounded by <see cref="ArchiveTraversalOptions.MaxWarnings"/>.</summary>
+    public IReadOnlyList<ArchiveTraversalWarning> Warnings { get; }
 
-    /// <summary>
-    /// Number of archive entries visited.
-    /// </summary>
-    public int EntriesVisited { get; set; }
+    /// <summary>Combined declared size of the accepted file members.</summary>
+    public long SelectedBytes { get; }
+
+    /// <summary>Number of members examined before traversal finished or stopped.</summary>
+    public int VisitedEntryCount { get; }
 }
