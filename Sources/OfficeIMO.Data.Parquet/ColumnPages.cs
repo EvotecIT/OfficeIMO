@@ -141,6 +141,12 @@ internal readonly struct CellSlice {
 }
 
 internal static class ColumnPages {
+    // Decoded values stay typed: each page's values and their joined copy, plus a definition level and value index
+    // per entry for optional columns and a repetition level for repeated ones. A byte array also costs a reference
+    // and an array header; its content is covered by the page's uncompressed size.
+    private static long ValueCost(SchemaNode leaf) =>
+        (leaf.Definition > 0 ? 8 : 0) + (leaf.Repetition > 0 ? 4 : 0) + 2L * (leaf.Field.Physical switch { 0 => 1, 1 or 4 => 4, 2 or 5 => 8, _ => 32 });
+
     internal static ColumnRows Read(Stream input, ColumnChunk chunk, SchemaNode leaf, int rows, ParquetReadOptions options,
         DecodeBudget total, DecodeBudget group, CancellationToken token) {
         group.Charge((rows + 1L) * sizeof(int));
@@ -182,7 +188,7 @@ internal static class ColumnPages {
             sawData = true;
             var details = page.Structure(kind == 0 ? 5 : 8);
             int valueCount = Wire.Count((ulong)details.Integer(1), (int)Math.Min(int.MaxValue, remaining));
-            group.Charge(valueCount * 80L);
+            group.Charge(valueCount * ValueCost(leaf));
             if (kind == 0) {
                 using var content = Wire.View(PageCompression.Decode(data, chunk.Codec, unpacked, token));
                 var repetitions = Encodings.Levels(content, leaf.Repetition, valueCount, details.Int(4), null);

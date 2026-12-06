@@ -2,7 +2,7 @@
 
 | Feature | Read | Write |
 | --- | --- | --- |
-| File and row groups | Footer, key/value metadata, schema, column projection, row-group selection, rows or whole typed columns per row group | Footer, configurable row-group row count, column chunk min/max and null count |
+| File and row groups | Footer, key/value metadata, schema, column projection, row-group selection, rows or whole typed columns per row group | Footer, row groups closed by row count or uncompressed size, rows or whole typed columns per row group, column chunk min/max and null count |
 | Pages | Data page v1 and v2, dictionary pages, page CRC when present | Data page v1 and optional dictionary pages |
 | Plain | PLAIN | PLAIN |
 | Levels and dictionary | RLE/bit-packed hybrid, legacy BIT_PACKED levels, RLE_DICTIONARY, PLAIN_DICTIONARY | RLE/bit-packed hybrid levels and RLE_DICTIONARY indices |
@@ -36,8 +36,12 @@ types when they are delta-encoded. Keep it that way unless those readers change.
 
 The reader buffers one selected row group and applies default limits to the
 footer bytes and metadata items, row-group count, rows per group, compressed/uncompressed page size,
-buffered data and cumulative decompressed bytes. The writer buffers one row
-group and retains metadata for the footer. The writer also enforces footer byte and metadata item limits. For especially wide or large values,
+buffered data and cumulative decompressed bytes. `MaxBufferedBytes` is a
+safety limit against malformed or hostile files, not a cache size: the reader
+counts decoded values at their .NET size, and the 1 GiB default fits row groups
+of 64 to 128 MB uncompressed. Raise it for larger row groups from trusted sources. The row writer buffers one row group and
+closes it at 1,000,000 rows or 64 MiB of uncompressed values, and retains
+metadata for the footer. The writer also enforces footer byte and metadata item limits. For especially wide or large values,
 set the row-group size and limits explicitly. Statistics omit NaNs from
 min/max and omit byte-array bounds above 4 KiB.
 

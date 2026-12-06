@@ -62,7 +62,28 @@ public static class ParquetDocument {
         var fields = schema?.ToArray() ?? (source is ParquetReader parquet ? parquet.Schema.ToArray()
             : Enumerable.Range(0, source.FieldCount).Select(i => Values.Infer(source.GetName(i), source.GetFieldType(i))).ToArray());
         if (fields.Length != source.FieldCount) throw new ArgumentException("Schema must match the source column count.", nameof(schema));
-        ParquetWriter.Write(destination, fields, Rows(source, cancellationToken), options, cancellationToken);
+        ParquetWriter.Write(destination, fields, source, options, cancellationToken);
+    }
+
+    /// <summary>Starts a Parquet stream that is written one whole column at a time. Disposing the writer writes the footer.</summary>
+    public static ParquetColumnWriter CreateColumns(Stream destination, IReadOnlyList<ParquetField> schema, ParquetWriteOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(schema);
+        return new ParquetColumnWriter(ParquetWriter.Start(destination, schema.ToArray(), options, cancellationToken), null);
+    }
+
+    /// <summary>Creates a Parquet file that is written one whole column at a time. Disposing the writer writes the footer and closes the file.</summary>
+    public static ParquetColumnWriter CreateColumns(string path, IReadOnlyList<ParquetField> schema, ParquetWriteOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(schema);
+        cancellationToken.ThrowIfCancellationRequested();
+        var destination = File.Create(path);
+        try {
+            return new ParquetColumnWriter(ParquetWriter.Start(destination, schema.ToArray(), options, cancellationToken), destination);
+        } catch {
+            destination.Dispose();
+            throw;
+        }
     }
 
     /// <summary>Writes an enumerable using an explicit schema and row projection, including in Native AOT applications.</summary>
@@ -72,15 +93,5 @@ public static class ParquetDocument {
         ArgumentNullException.ThrowIfNull(schema);
         ArgumentNullException.ThrowIfNull(project);
         ParquetWriter.Write(destination, schema.ToArray(), source.Select(project), options, cancellationToken);
-    }
-
-    private static IEnumerable<IReadOnlyList<object?>> Rows(DbDataReader source, CancellationToken token) {
-        var row = new object[source.FieldCount];
-        while (true) {
-            token.ThrowIfCancellationRequested();
-            if (!(source is ParquetReader parquet ? parquet.Read(token) : source.Read())) yield break;
-            if (source.GetValues(row) != row.Length) throw new InvalidDataException("A row does not match the source column count.");
-            yield return row;
-        }
     }
 }

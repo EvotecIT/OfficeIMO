@@ -60,7 +60,6 @@ pages without boxing. Repeated and nested columns are read with
 using var destination = File.Create("sales.parquet");
 ParquetDocument.Write(destination, sourceReader, options: new ParquetWriteOptions
 {
-    RowsPerGroup = 8_192,
     Compression = ParquetCompression.Snappy
 });
 ```
@@ -69,6 +68,33 @@ The writer reads from the source's next row, leaves both streams and readers
 open, and writes the footer on completion. Give it an empty destination and
 discard partial output if writing fails. Use the overload taking an
 `IEnumerable<T>`, schema and row projection for explicitly typed or nested rows.
+Numbers, Booleans and text from a source reader's typed getters are buffered
+without boxing.
+
+A row group closes at 1,000,000 rows (`RowsPerGroup`) or when its values reach
+64 MiB uncompressed (`RowGroupBytes`), whichever comes first. Large groups keep
+files small and make column and projected reads cheaper.
+
+## Write whole columns
+
+```csharp
+var schema = new[]
+{
+    ParquetField.Primitive("customer", ParquetType.String),
+    ParquetField.Primitive("amount", ParquetType.Double)
+};
+
+using var columns = ParquetDocument.CreateColumns("sales.parquet", schema);
+columns.WriteColumn(new[] { "Contoso", "Fabrikam", null });
+columns.WriteColumn(new[] { 120.5, 0, 75.25 }, validity: new[] { true, false, true });
+```
+
+Each call writes the next column of the current row group, in schema order,
+and the group is written when its last column arrives. Columns take the types
+`ReadColumn<T>` returns, so a `ParquetColumn<T>` can be written back as is.
+Values are encoded from the arrays without boxing. Disposing the writer writes
+the footer; a row group left unfinished leaves the file without one. Nested
+columns are written with the row overloads.
 
 Use `ExcelDocument.OpenReader` or `CsvDocument.OpenReader` to supply rows.
 To export a Parquet reader, use `ExcelWorkbookWriter.WriteTable` or
