@@ -39,7 +39,8 @@ internal static partial class ProjectNativeCodec {
             int calendarId = record.Integer(0x0b400191) ?? -1;
             if (document.CalendarIndex.TryGetValue(calendarId, out var calendar)) task.Calendar = calendar;
             else if (calendarId > 0) task.SourceCalendarUid = calendarId;
-            if (record.Value(0x0b40000f).HasValue) Warn(document, "PROJECT_NATIVE_RTF_NOTES", "RTF task notes remain in the native source. Plain-text conversion requires the RTF document owner.", "/Task[UID=" + task.Uid + "]/Notes");
+            if (record.Value(ProjectNativeTaskNotes.FieldId) is ProjectNativeValue note)
+                ProjectNativeTaskNotes.Read(document, task, note, token);
             ReadTaskBaseline(document, record, task);
             ReadCustomValues(document, record, task.CustomFields, true, token);
             if (document.TaskIndex.ContainsKey(task.Uid)) throw new InvalidDataException("Duplicate native task UID.");
