@@ -13,6 +13,8 @@ internal abstract record ReportRecordSelection(string Field) {
     internal sealed record TextEqualsParameter(string Name, string Parameter) : ReportRecordSelection(Name);
     internal sealed record TextContainsPatternParameter(string Name, string Parameter) : ReportRecordSelection(Name);
     internal sealed record NumberAtLeastParameter(string Name, string Parameter) : ReportRecordSelection(Name);
+    internal sealed record OptionalConjunction(IReadOnlyList<OptionalMembership> Clauses) : ReportRecordSelection(Clauses[0].Field);
+    internal sealed record OptionalMembership(string Field, string Parameter, bool IsCalendarDate);
 }
 internal enum ReportSummaryOperation { Sum, Average, SampleStandardDeviation, Maximum, Minimum, Count, DistinctCount }
 

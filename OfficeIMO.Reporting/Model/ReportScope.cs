@@ -116,9 +116,12 @@ internal sealed class ReportScope {
         new(_state, Rows, _name, _parent, _recordGroup, number, count, horizontal);
 
     internal T Parameter<T>(string name) {
-        if (_state.Parameters is not null && _state.Parameters.TryGetValue(name, out var value) && value is T typed) return typed;
+        if (ParameterValue(name) is T typed) return typed;
         throw new ReportException("REPORT_PARAMETER_TYPE", name, "The prepared parameter is absent or has an incompatible type.");
     }
+
+    internal object? ParameterValue(string name) =>
+        _state.Parameters is not null && _state.Parameters.TryGetValue(name, out var value) ? value : null;
 
     internal void SpendWork(long work) {
         if (work > _state.RemainingWork) {

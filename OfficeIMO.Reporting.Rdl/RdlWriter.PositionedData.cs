@@ -87,6 +87,10 @@ internal sealed partial class RdlWriter {
         var declared = new XElement(_ns + "ReportParameters");
         foreach (var parameter in parameters) {
             _token.ThrowIfCancellationRequested();
+            if (parameter.IsOptional || parameter.AllowsMultipleValues || parameter.AllowsRange || parameter.AllowsCustomValues) {
+                throw new ReportException("RDL_EXPORT_CRYSTAL_PARAMETER", parameter.Name,
+                    "The Crystal parameter value modes have no qualified RDL representation.");
+            }
             string type;
             if (parameter.ValueType == typeof(double)) type = "Float";
             else if (parameter.ValueType == typeof(string)) type = "String";

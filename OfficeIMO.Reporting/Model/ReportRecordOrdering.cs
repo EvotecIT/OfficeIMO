@@ -3,7 +3,7 @@ using System.Data;
 namespace OfficeIMO.Reporting.Model;
 
 internal sealed record ReportRecordSort(string Field, bool Descending, IComparer<string?>? TextComparer = null,
-    Func<string, string>? TextOrderKey = null);
+    Func<string, string>? TextOrderKey = null, bool IsCalendarDate = false);
 
 /// <summary>Applies authored detail sort keys while keeping the input order for equal keys.</summary>
 internal static class ReportRecordOrdering {
@@ -31,6 +31,7 @@ internal static class ReportRecordOrdering {
                 if (value is double number && (double.IsInfinity(number) || double.IsNaN(number))) {
                     throw new ReportException("REPORT_SORT_VALUE", key.Field, "A Number sort key must be finite.");
                 }
+                if (key.IsCalendarDate && value is DateTime date) return date.Date;
                 return value is DBNull ? null : value;
             }
             ordered = ordered is null

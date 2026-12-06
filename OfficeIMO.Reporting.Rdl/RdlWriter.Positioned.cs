@@ -454,9 +454,12 @@ internal sealed partial class RdlWriter {
 
     private XElement? WritePositionedSorts(PositionedBinding binding) =>
         binding.Dataset.Execution is { Sorts.Count: > 0 } execution
-            ? new XElement(_ns + "SortExpressions", execution.Sorts.Select(key => new XElement(_ns + "SortExpression",
-                new XElement(_ns + "Value", "=" + FieldValue(binding, key.Field)),
-                new XElement(_ns + "Direction", key.Descending ? "Descending" : "Ascending"))))
+            ? new XElement(_ns + "SortExpressions", execution.Sorts.Select(key => {
+                string field = FieldValue(binding, key.Field);
+                string value = key.IsCalendarDate ? $"If(IsNothing({field}), Nothing, CObj(CDate({field}).Date))" : field;
+                return new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + value),
+                    new XElement(_ns + "Direction", key.Descending ? "Descending" : "Ascending"));
+            }))
             : null;
 
     private XElement WritePositionedRow(ReportPositionedBandItem band, string name, double height,

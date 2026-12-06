@@ -152,7 +152,7 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x007a when schema == 0x0701:
                     var (parameter, binding) = CrystalParameterReader.Read(record, _fields, _limits,
-                        ref _remainingCharacters, ref _remainingParameterItems, _parameterLinks, _childBand, _isChild);
+                        ref _remainingCharacters, ref _remainingParameterItems, _parameterLinks, _childBand, _isChild, isVersionFourteen);
                     Require(_parameterNames.Add(parameter.Name), "Duplicate report parameter");
                     _parameters.Add(parameter);
                     _parameterBindings.Add(binding);
@@ -226,7 +226,7 @@ internal sealed partial class CrystalReportProgram {
         }
 
         var field = Resolve(reference);
-        Require(field.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.DateTime or CrystalSavedFieldType.Number
+        Require(field.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime or CrystalSavedFieldType.Number
             or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32,
             "Unsupported record sort value type");
         Require(direction is 0 or 1 && record.Remaining == 0 && _sortFields.Add(field.Name), "Record sort direction or duplicate key");
@@ -236,7 +236,7 @@ internal sealed partial class CrystalReportProgram {
         IComparer<string?>? comparison = field.Type == CrystalSavedFieldType.String
             ? (field.IsSingleCharacter ? CrystalCharacterSort.Comparer : GroupComparer) : null;
         Func<string, string>? orderKey = field.Type == CrystalSavedFieldType.String && !field.IsSingleCharacter ? WordOrderKey : null;
-        _sorts.Add(new ReportRecordSort(field.Name, direction == 1, comparison, orderKey));
+        _sorts.Add(new ReportRecordSort(field.Name, direction == 1, comparison, orderKey, IsCalendarDate: field.Type == CrystalSavedFieldType.Date));
     }
 
     private ReportRecordGroup ReadGroup(CrystalRecordReader record, CrystalRecordReader records, CancellationToken token) {
@@ -376,6 +376,11 @@ internal sealed partial class CrystalReportProgram {
             && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
         if (source.Length == 0) {
             Require(!crossTabOrder && references == 0, "Empty formula with dependencies");
+            return;
+        }
+        if (kind == 1 && dependencies.Any(reference => reference.Pool == 5 && (uint)reference.Index < (uint)_parameters.Count
+            && _parameters[reference.Index].IsOptional)) {
+            ReadOptionalSelection(source, dependencies);
             return;
         }
         if (kind == 1 && references == 2) {

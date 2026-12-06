@@ -49,7 +49,7 @@ public sealed class ReportPlan {
         if (options.MaxRows <= 0 || options.MaxPages <= 0 || options.MaxDataCells <= 0 || options.MaxWork <= 0) {
             throw new ArgumentOutOfRangeException(nameof(options), "Report limits must be positive.");
         }
-        var parameters = options.Parameters.Snapshot(_parameters, cancellationToken);
+        var parameters = options.Parameters.Snapshot(_parameters, cancellationToken, options.MaxWork);
 
         long rowCount = 0;
         long cellCount = 0;

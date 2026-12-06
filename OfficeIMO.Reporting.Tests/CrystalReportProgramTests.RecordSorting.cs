@@ -8,14 +8,17 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
-    [Fact]
-    public void NativeDateAndTextSortsOrderTheSelectedRecordsInDataAndPrint() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NativeDateAndTextSortsOrderTheSelectedRecordsInDataAndPrint(bool calendarDate) {
         byte[] flags = new byte[19];
         flags[2] = flags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Filter} = \"Use\"",
             dependency: Reference("Items.Filter", 0, 3), flags: flags);
         var source = DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, recordSelection: selection, extraFields: [
-            .. Field("Date", CrystalSavedFieldType.DateTime), .. Field("Filter", CrystalSavedFieldType.String),
+            .. Field("Date", calendarDate ? CrystalSavedFieldType.Date : CrystalSavedFieldType.DateTime),
+            .. Field("Filter", CrystalSavedFieldType.String),
             .. Field("Priority", CrystalSavedFieldType.Number)
         ]);
         var program = Compile([.. source, .. Sort("Items.Date", 2), .. Sort("Items.Label", 1, 1), .. Sort("Items.Priority", 4)], promptLength: 16);
@@ -40,7 +43,7 @@ public sealed partial class CrystalReportProgramTests {
         options.Parameters.Set("LanguageCode", 11d);
         var prepared = plan.Prepare(options);
         var result = prepared.Run();
-        int[] expected = [6, 4, 5, 3, 2, 1];
+        int[] expected = calendarDate ? [6, 4, 5, 3, 1, 2] : [6, 4, 5, 3, 2, 1];
         Assert.Equal(expected, Ids(Assert.Single(result.Tables)));
         Assert.Equal(expected, result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
             .Select(item => Assert.IsType<int>(item.ScalarValue)));
@@ -55,8 +58,11 @@ public sealed partial class CrystalReportProgramTests {
         var aliases = xml.Descendants(ns + "Field").ToDictionary(field => field.Element(ns + "DataField")!.Value,
             field => field.Attribute("Name")!.Value);
         var sortExpressions = Assert.Single(xml.Descendants(ns + "SortExpressions"));
-        Assert.Equal(new[] { ("Items.Date", "Ascending"), ("Items.Label", "Descending"), ("Items.Priority", "Ascending") }
-            .Select(key => ($"=Fields!{aliases[key.Item1]}.Value", key.Item2)),
+        var dateField = $"Fields!{aliases["Items.Date"]}.Value";
+        Assert.Equal(new[] {
+                (calendarDate ? $"=If(IsNothing({dateField}), Nothing, CObj(CDate({dateField}).Date))" : "=" + dateField, "Ascending"),
+                ($"=Fields!{aliases["Items.Label"]}.Value", "Descending"), ($"=Fields!{aliases["Items.Priority"]}.Value", "Ascending")
+            },
             sortExpressions.Elements(ns + "SortExpression").Select(sort => (sort.Element(ns + "Value")!.Value, sort.Element(ns + "Direction")!.Value)));
 
         static IEnumerable<int> Ids(DataTable table) => table.Rows.Cast<DataRow>().Select(row => (int)row["Items.Code"]);
