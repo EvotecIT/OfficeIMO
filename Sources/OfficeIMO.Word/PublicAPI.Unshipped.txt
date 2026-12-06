@@ -1840,8 +1840,6 @@ OfficeIMO.Word.WordDocumentScope.Borders(OfficeIMO.Word.WordBorders! value) -> O
 OfficeIMO.Word.WordDocumentScope.Borders(System.Action<OfficeIMO.Word.WordBorders!>! configure) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Break(OfficeIMO.Word.WordBreakType? breakType = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Callout(OfficeIMO.OfficeCalloutKind kind, string! title, string! body, OfficeIMO.OfficeTheme? theme = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Chart(OfficeIMO.Word.WordChart! item) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Charts(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordChart!>! items) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.CodeBlock(string! code, string? language = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
@@ -2075,8 +2073,6 @@ OfficeIMO.Word.WordParagraphScope.CharacterStyle(OfficeIMO.Word.WordCharacterSty
 OfficeIMO.Word.WordParagraphScope.CharacterStyle(OfficeIMO.Word.WordCharacterStyles? value) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.CharacterStyle(OfficeIMO.Word.WordStyle! style) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.CharacterStyleId(string! styleId) -> OfficeIMO.Word.WordParagraphScope!
-OfficeIMO.Word.WordParagraphScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
-OfficeIMO.Word.WordParagraphScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Chart(System.Action<OfficeIMO.Word.WordChart!>! configure) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Chart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.CheckBox(System.Action<OfficeIMO.Word.WordCheckBox!>! configure) -> OfficeIMO.Word.WordParagraphScope!
@@ -2350,3 +2346,11 @@ OfficeIMO.Word.WordWatermarkScope.Text(string! value) -> OfficeIMO.Word.WordWate
 OfficeIMO.Word.WordWatermarkScope.VerticalOffset(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordWatermarkScope!
 OfficeIMO.Word.WordWatermarkScope.Width(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordWatermarkScope!
 static OfficeIMO.Word.WordDocument.Create(string! filePath, System.Action<OfficeIMO.Word.WordDocumentScope!>! compose, OfficeIMO.Word.WordCreateOptions? options = null) -> OfficeIMO.Word.WordDocument!
+*REMOVED*OfficeIMO.Word.WordDocument.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordDocument.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordDocument.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordDocumentScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
+OfficeIMO.Word.WordParagraph.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordParagraphScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!

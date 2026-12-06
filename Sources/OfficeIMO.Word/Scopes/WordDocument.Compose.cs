@@ -22,7 +22,13 @@ public partial class WordDocument {
 #pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(compose);
         WordDocument document = Create(filePath, options);
-        compose(new WordDocumentScope(document));
+        try {
+            compose(new WordDocumentScope(document));
+        } catch {
+            // The caller never receives the document, so release it here without writing the partial content.
+            document.DiscardWithoutSaving();
+            throw;
+        }
         return document;
     }
 }

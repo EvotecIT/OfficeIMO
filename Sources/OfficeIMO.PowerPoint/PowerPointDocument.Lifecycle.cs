@@ -6,6 +6,12 @@ using OfficeIMO.PowerPoint.LegacyPpt;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
+        /// <summary>Releases the document without the save that <see cref="DocumentPersistenceMode.SaveOnDispose"/> would make.</summary>
+        internal void DiscardWithoutSaving() {
+            _persistenceMode = DocumentPersistenceMode.Explicit;
+            Dispose();
+        }
+
         /// <inheritdoc />
         public void Dispose() {
             if (_disposed) {
