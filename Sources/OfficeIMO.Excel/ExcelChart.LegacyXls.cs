@@ -1,12 +1,14 @@
 using System.Globalization;
 using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel;
 
 public sealed partial class ExcelChart {
-    internal void ApplyLegacyChartMetadata(IReadOnlyList<string?> nameFormulas, LegacyXlsChartBarOptions? bar, bool hasLegend) {
+    internal void ApplyLegacyChartMetadata(IReadOnlyList<string?> nameFormulas, LegacyXlsChartBarOptions? bar,
+        LegacyXlsChartSheetProperties? properties, LegacyXlsDrawingAnchor anchor, bool hasLegend) {
         OfficeXmlNode chart = ChartNode();
         OfficeXmlNode plot = chart.Child(C, "plotArea");
         foreach (OfficeXmlNode series in plot.Descendants(C, "ser")) {
@@ -44,7 +46,24 @@ public sealed partial class ExcelChart {
                     gapWidth.InsertAfterSelf(layer.NewVal(C, "overlap", bar.OverlapPercentage.ToString(CultureInfo.InvariantCulture)));
             }
         }
+        if (properties != null) {
+            chart.Child(C, "plotVisOnly").SetVal(properties.PlotVisibleCellsOnly ? "1" : "0");
+            string blanks = properties.EmptyCellPlottingMode switch { 1 => "zero", 2 => "span", _ => "gap" };
+            chart.Child(C, "dispBlanksAs").SetVal(blanks);
+        }
         if (!hasLegend) chart.RemoveChildren(C, "legend");
+        ApplyLegacyChartAnchor(anchor);
         Save();
+    }
+
+    private void ApplyLegacyChartAnchor(LegacyXlsDrawingAnchor anchor) {
+        if (anchor.StartDx == 0 && anchor.StartDy == 0) return;
+        var geometry = ExcelPartRef.CreateGeometryIndex(DrawingsPartRef.ParentWorksheet);
+        OfficeXmlNode marker = GetFromMarker();
+        double x = geometry.GetSimpleColumnWidthPixels(anchor.StartColumn + 1) * (anchor.StartDx / 1024d);
+        double y = geometry.GetRowHeightPixels(anchor.StartRow + 1) * (anchor.StartDy / 256d);
+        marker.Child(Xdr, "colOff").SetInnerText(OfficeLength.Pixels(Math.Round(x)).ToEmus().ToString(CultureInfo.InvariantCulture));
+        marker.Child(Xdr, "rowOff").SetInnerText(OfficeLength.Pixels(Math.Round(y)).ToEmus().ToString(CultureInfo.InvariantCulture));
+        DrawingsPartRef.SaveRoot();
     }
 }

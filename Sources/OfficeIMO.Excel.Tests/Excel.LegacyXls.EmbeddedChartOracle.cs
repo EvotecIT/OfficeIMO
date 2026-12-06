@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.LegacyXls;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -9,6 +10,18 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelLegacyEmbeddedChartOracleTests {
     private static readonly XNamespace C = "http://schemas.openxmlformats.org/drawingml/2006/chart";
     private static readonly XNamespace A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+    private static readonly XNamespace Xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+
+    [Fact]
+    public void BubbleAndLogarithmicChartsAreReportedAsUnprojected() {
+        string source = Path.Combine(AppContext.BaseDirectory, "Documents", "DesktopEmbeddedCharts", "WorkshopChartLimits.xls");
+        using var import = ExcelDocument.LoadLegacyXlsWithReport(source, new LegacyXlsImportOptions {
+            ReportUnsupportedContent = true
+        });
+        Assert.Equal(new[] { "Bubble", "Logarithmic" }, import.Workbook.UnsupportedFeatures
+            .Where(feature => feature.Code == "xls-biff-feature-embedded-chart-unprojected")
+            .Select(feature => feature.SheetName));
+    }
 
     [Fact]
     public void StrictConversionPreservesTheWorksheetChartMeaningObservedByExcel() {
@@ -29,6 +42,9 @@ public sealed class ExcelLegacyEmbeddedChartOracleTests {
                 XElement candidate = actual[sheet];
                 Assert.Equal(Title(reference), Title(candidate));
                 Assert.Equal(Val(reference, "legendPos"), Val(candidate, "legendPos"));
+                Assert.Equal(Anchor(oracle, sheet), Anchor(converted, sheet));
+                Assert.Equal(Val(reference, "plotVisOnly") ?? "1", Val(candidate, "plotVisOnly") ?? "1");
+                Assert.Equal(Val(reference, "dispBlanksAs") ?? "gap", Val(candidate, "dispBlanksAs") ?? "gap");
                 Assert.Equal(Series(reference), Series(candidate));
                 Assert.Equal(LayerTypes(reference), LayerTypes(candidate));
                 Assert.Equal(AxisIdsPerLayer(reference), AxisIdsPerLayer(candidate));
@@ -71,6 +87,15 @@ public sealed class ExcelLegacyEmbeddedChartOracleTests {
 
     private static string Title(XElement chart) =>
         string.Concat(chart.Element(C + "title")?.Descendants(A + "t").Select(text => text.Value) ?? Array.Empty<string>());
+
+    private static string[] Anchor(SpreadsheetDocument document, string name) {
+        WorkbookPart workbook = document.WorkbookPart!;
+        var sheet = Assert.Single(workbook.Workbook.Sheets!.Elements<Sheet>(), sheet => sheet.Name?.Value == name);
+        var part = (WorksheetPart)workbook.GetPartById(sheet.Id!.Value!);
+        using Stream stream = part.DrawingsPart!.GetStream(FileMode.Open, FileAccess.Read);
+        return Assert.Single(XElement.Load(stream).Descendants(Xdr + "from")).Elements()
+            .Select(element => element.Value).ToArray();
+    }
 
     private static string? Val(XElement chart, string name) =>
         (string?)chart.Descendants(C + name).FirstOrDefault()?.Attribute("val");

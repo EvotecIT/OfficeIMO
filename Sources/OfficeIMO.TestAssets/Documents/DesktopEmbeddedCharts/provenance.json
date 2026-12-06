@@ -2,7 +2,8 @@
     "Application":  "Microsoft Excel",
     "Version":  "16.0",
     "Build":  "16.0.20625.20142",
-    "Procedure":  "SaveAs BIFF8, close, reopen read-only, SaveAs XLSX",
-    "XlsSha256":  "49c46175aff4d4f15ba061324bbd746f03522079cc77822e9f900d47adac64e2",
-    "XlsxSha256":  "2cf4223bb8629745d4c40533bb88bfbad93c6f897f0a502b834577b15bd32210"
+    "Procedure":  "SaveAs BIFF8, close, reopen read-only, SaveAs XLSX. Save a separate BIFF8 workbook with bubble and logarithmic charts.",
+    "XlsSha256":  "1e816f0dc8e72a6dd26627e9bc9f1591094a10a74c96dba799ee5f5434f30a74",
+    "XlsxSha256":  "626fa8e19e63d420551f319cd63b1ddde0736cf7a283d1bc1dbf13372efae66a",
+    "LimitsXlsSha256":  "c0c4ae75cd8b583131de75cb4cc32bc3ee08a45d0e516cabc093ec1925f70a40"
 }

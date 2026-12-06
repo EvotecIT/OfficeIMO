@@ -21,10 +21,13 @@ internal sealed class LegacyXlsEditableChart {
     private readonly Dictionary<(OfficeChartAxisGroup, ushort), LegacyXlsChartValueRange> _axes;
     private readonly OfficeChartLegendPosition? _legend;
     private readonly LegacyXlsChartBarOptions? _bar;
+    private readonly LegacyXlsChartSheetProperties? _properties;
+    private readonly LegacyXlsDrawingAnchor _anchor;
 
     private LegacyXlsEditableChart(ExcelChartOptions options, OfficeChartType type, ExcelChartSeriesRange[] ranges,
         Series[] series, Dictionary<(OfficeChartAxisGroup, ushort), LegacyXlsChartValueRange> axes,
-        OfficeChartLegendPosition? legend, LegacyXlsChartBarOptions? bar) {
+        OfficeChartLegendPosition? legend, LegacyXlsChartBarOptions? bar, LegacyXlsChartSheetProperties? properties,
+        LegacyXlsDrawingAnchor anchor) {
         _options = options;
         _type = type;
         _ranges = ranges;
@@ -32,13 +35,18 @@ internal sealed class LegacyXlsEditableChart {
         _axes = axes;
         _legend = legend;
         _bar = bar;
+        _properties = properties;
+        _anchor = anchor;
     }
 
     internal static LegacyXlsEditableChart? TryCreate(LegacyXlsEmbeddedChart chart, ExcelSheet sheet, LegacyXlsDrawingAnchor anchor) {
         IReadOnlyList<LegacyXlsChartRecord> records = chart.Records;
         var bounds = records.FirstOrDefault(record => record.RecordType == 0x1002);
+        var properties = records.FirstOrDefault(record => record.SheetProperties != null)?.SheetProperties;
         if (bounds?.ChartWidth is not > 0 || bounds.ChartHeight is not > 0
-            || records.Any(record => record.RecordType is 0x103a or 0x1048 or 0x104b or 0x105b or 0x1063))
+            || anchor.StartDx > 1023 || anchor.StartDy > 255 || properties?.HasKnownEmptyCellPlottingMode == false
+            || records.Any(record => record.RecordType is 0x103a or 0x1048 or 0x104b or 0x105b or 0x1063
+                || record.ValueRange?.LogarithmicScale == true))
             return null;
 
         var groups = new Dictionary<ushort, Group>();
@@ -121,12 +129,12 @@ internal sealed class LegacyXlsEditableChart {
             return null;
         }
 
-        return new LegacyXlsEditableChart(options, primary.Type, ranges, series.ToArray(), axes, legend, primary.Bar);
+        return new LegacyXlsEditableChart(options, primary.Type, ranges, series.ToArray(), axes, legend, primary.Bar, properties, anchor);
     }
 
     internal void Write(ExcelSheet sheet) {
         ExcelChart chart = sheet.AddChartFromRanges(_type, _ranges, _options);
-        chart.ApplyLegacyChartMetadata(_series.Select(series => series.NameFormula).ToArray(), _bar, _legend.HasValue);
+        chart.ApplyLegacyChartMetadata(_series.Select(series => series.NameFormula).ToArray(), _bar, _properties, _anchor, _legend.HasValue);
         if (_legend.HasValue) chart.SetLegend(_legend, overlay: false);
 
         for (int index = 0; index < _series.Length; index++) {
@@ -199,7 +207,7 @@ internal sealed class LegacyXlsEditableChart {
             return area.IsPercentStacked ? OfficeChartType.AreaStacked100 : area.IsStacked ? OfficeChartType.AreaStacked : OfficeChartType.Area;
         return record.RecordType switch {
             0x1019 => OfficeChartType.Pie,
-            0x101b => OfficeChartType.Scatter,
+            0x101b when record.ScatterOptions is { IsBubbleChart: false } => OfficeChartType.Scatter,
             _ => null
         };
     }
