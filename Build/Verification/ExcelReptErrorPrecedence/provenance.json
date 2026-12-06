@@ -1,0 +1,15 @@
+﻿{
+    "capturedUtc":  "2026-12-06T23:06:56.9205470Z",
+    "platform":  "Windows desktop Excel COM",
+    "windowsVersion":  "10.0.26300.0",
+    "powershellVersion":  "5.1.26100.9818",
+    "excelVersion":  "16.0",
+    "excelBuild":  "20625",
+    "excelExeFileVersion":  "16.0.20625.20142",
+    "excelUiLanguageId":  1033,
+    "excelCalculationMode":  -4105,
+    "calculateFullRebuildState":  0,
+    "api":  "Range.Formula2 -\u003e Application.CalculateFullRebuild -\u003e Workbook.SaveAs (51)",
+    "workbookSha256":  "074985457cbdf62f63f8213972f597caad39fa35a62b8a459fda70dda9257d6f",
+    "replaySha256":  "c3747ff62197aabcf2819ff7bcde5f8fe996e4fc5584278ff5eb21a8c1823a6d"
+}

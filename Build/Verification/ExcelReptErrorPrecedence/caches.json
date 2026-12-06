@@ -1,0 +1,65 @@
+﻿[
+    {
+        "cell":  "A1",
+        "formula":  "REPT(NA(),1000000)",
+        "typeAttribute":  "e",
+        "valueText":  "#N/A",
+        "valueXml":  "\u003cv xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"\u003e#N/A\u003c/v\u003e"
+    },
+    {
+        "cell":  "A2",
+        "formula":  "IFERROR(REPT(NA(),1000000),99)",
+        "typeAttribute":  "",
+        "valueText":  "99",
+        "valueXml":  "\u003cv xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"\u003e99\u003c/v\u003e"
+    },
+    {
+        "cell":  "A3",
+        "formula":  "REPT(NA(),-1)",
+        "typeAttribute":  "e",
+        "valueText":  "#N/A",
+        "valueXml":  "\u003cv xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"\u003e#N/A\u003c/v\u003e"
+    },
+    {
+        "cell":  "A4",
+        "formula":  "REPT(NA(),#DIV/0!)",
+        "typeAttribute":  "e",
+        "valueText":  "#N/A",
+        "valueXml":  "\u003cv xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"\u003e#N/A\u003c/v\u003e"
+    },
+    {
+        "cell":  "A5",
+        "formula":  "REPT(#DIV/0!,NA())",
+        "typeAttribute":  "e",
+        "valueText":  "#DIV/0!",
+        "valueXml":  "\u003cv xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"\u003e#DIV/0!\u003c/v\u003e"
+    },
+    {
+        "cell":  "A6",
+        "formula":  "REPT(\"a\",1000000)",
+        "typeAttribute":  "e",
+        "valueText":  "#VALUE!",
+        "valueXml":  "\u003cv xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"\u003e#VALUE!\u003c/v\u003e"
+    },
+    {
+        "cell":  "A7",
+        "formula":  "IFERROR(REPT(\"a\",1000000),99)",
+        "typeAttribute":  "",
+        "valueText":  "99",
+        "valueXml":  "\u003cv xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"\u003e99\u003c/v\u003e"
+    },
+    {
+        "cell":  "A8",
+        "formula":  "REPT(\"\",1000000)",
+        "typeAttribute":  "str",
+        "valueText":  "",
+        "valueXml":  "\u003cv xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" /\u003e"
+    },
+    {
+        "cell":  "A9",
+        "formula":  "REPT(\"a\",-1)",
+        "typeAttribute":  "e",
+        "valueText":  "#VALUE!",
+        "valueXml":  "\u003cv xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"\u003e#VALUE!\u003c/v\u003e"
+    }
+]
