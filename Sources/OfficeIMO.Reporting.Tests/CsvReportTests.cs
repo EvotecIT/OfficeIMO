@@ -64,4 +64,27 @@ public sealed class CsvReportTests {
             Directory.Delete(directory, recursive: true);
         }
     }
+
+    [Fact]
+    public void CsvNeutralizesFormulaLikeTextAndKeepsNegativeNumbers() {
+        using var rows = new DataTable();
+        rows.Columns.Add("Note", typeof(string));
+        rows.Columns.Add("Amount", typeof(decimal));
+        rows.Rows.Add("=HYPERLINK(\"http://example.test\")", -5m);
+        rows.Rows.Add("-12", -0.5m);
+        rows.Rows.Add("Plain", 7m);
+        var dataset = new ReportDataset("Notes", new Dictionary<string, string>(StringComparer.Ordinal) {
+            ["Note"] = "Note", ["Amount"] = "Amount"
+        });
+        var definition = new ReportDefinition("CSV notes", [dataset], [], CultureInfo.InvariantCulture);
+        var result = definition.Compile(ReportOutputs.Csv).Prepare(new ReportRunOptions {
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Notes"] = rows }
+        }).Run();
+
+        using var stream = new MemoryStream();
+        result.SaveAsCsv("Notes", stream);
+
+        Assert.Equal("Note,Amount\r\n\"'=HYPERLINK(\"\"http://example.test\"\")\",-5\r\n'-12,-0.5\r\nPlain,7\r\n",
+            Encoding.UTF8.GetString(stream.ToArray()));
+    }
 }
