@@ -4,7 +4,8 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Excel;
 
 internal sealed partial class ReportExcelTextLayout {
-    internal ReportPage AdjustPage(ref long remainingWork, CancellationToken token) {
+    internal ReportPage AdjustPage(ref long remainingWork, CancellationToken token, out Dictionary<int, double>? authoredRuleEdges) {
+        authoredRuleEdges = null;
         if (_page.Items.Any(item => item is PlacedReportText { ContentPadding: > 0, Value.Length: > 0 })) {
             const string message = "Worksheet cells use Excel padding in place of the report's authored text padding.";
             if (_policy != OfficeConversionLossPolicy.Allow) throw ReportExcelExtensions.LayoutError(_name, message);
@@ -12,7 +13,7 @@ internal sealed partial class ReportExcelTextLayout {
         }
         if (_policy != OfficeConversionLossPolicy.Allow) return _page;
         // An adjustment cannot turn an already unrepresentable source paint order into an accepted layout.
-        ReportExcelPaintOrder.Validate(_page, _name, token);
+        var sourceClearance = ReportExcelPaintOrder.Validate(_page, _name, permitRuleClearance: true, ref remainingWork, token);
         ReportExcelPaintOrder.ValidateCellFills(_page, _name, ref remainingWork, token);
         var items = _page.Items.ToArray();
         var boxes = new List<TextBox>();
@@ -56,6 +57,11 @@ internal sealed partial class ReportExcelTextLayout {
                 Spend(ref remainingWork, 2L * drawingCount);
                 WriteShadow(adjusted, shadow, i);
             } else {
+                if (sourceClearance?.ContainsKey(i) == true) {
+                    var source = _page.Items[i].Rectangle;
+                    authoredRuleEdges ??= new Dictionary<int, double>();
+                    authoredRuleEdges.Add(adjusted.Count, source.Top + source.Height);
+                }
                 adjusted.Add(items[i]);
             }
         }
@@ -200,7 +206,7 @@ internal sealed partial class ReportExcelTextLayout {
         box.Edges = edges with { Bottom = nextTop };
     }
 
-    private static bool HasPaintedBoundary(PlacedReportText item) =>
+    internal static bool HasPaintedBoundary(PlacedReportText item) =>
         item.Appearance is { Frame: true } or { Shadow: true } or { BackgroundRgb: not null } ||
         item.Decoration.Top != ReportLineStyle.None || item.Decoration.Bottom != ReportLineStyle.None;
 

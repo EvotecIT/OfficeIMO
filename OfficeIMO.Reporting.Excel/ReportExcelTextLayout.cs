@@ -64,28 +64,36 @@ internal sealed partial class ReportExcelTextLayout {
         return text with { Value = wrapped };
     }
 
-    internal (double FontSize, bool Wrap, string? Family) FitCell(PlacedReportText text, string location, ref long remainingWork) {
+    internal (double FontSize, bool Wrap, string? Family) FitCell(PlacedReportText text, string location, ref long remainingWork,
+        double? ruleClearance = null) {
         string? family = text.Appearance.FontFamily;
         if (text.Value.Length == 0) return (text.FontSize, false, family);
         var bounds = ReportExcelPageGrid.Snap(text.Rectangle);
+        if (ruleClearance is double bottom) bounds = bounds with { Height = Math.Min(bounds.Height, bottom - bounds.Top) };
+        bool useWorksheetLineHeight = ruleClearance.HasValue;
         var known = _policy == OfficeConversionLossPolicy.Allow || text.StyledRuns is not null || text.Alignment == ReportTextAlignment.Justify
             ? ResolveAdjustmentFont(text, ref remainingWork) : null;
         var sameFamily = known is { } original && string.Equals(family, original.Family, StringComparison.OrdinalIgnoreCase) ? known : null;
-        var fit = Measure(text, text.FontSize, location, ref remainingWork, sameFamily is { Face: null }, sameFamily?.Face);
+        var fit = Measure(text, text.FontSize, location, ref remainingWork, sameFamily is { Face: null }, sameFamily?.Face, useWorksheetLineHeight);
         bool substituteStyledFont = _policy == OfficeConversionLossPolicy.Allow && text.StyledRuns is not null
             && known.HasValue && !sameFamily.HasValue;
-        if (fit.Fits(bounds) && !substituteStyledFont) return (text.FontSize, fit.Lines > 1, family);
+        if (fit.Fits(bounds, exactHeight: useWorksheetLineHeight) && !substituteStyledFont && (!useWorksheetLineHeight || sameFamily.HasValue)) {
+            return (text.FontSize, fit.Lines > 1, family);
+        }
         if (_policy == OfficeConversionLossPolicy.Allow && known is { } selected) {
             var projected = text with { Appearance = text.Appearance with { FontFamily = selected.Family } };
             double size = text.FontSize;
             bool substituted = sameFamily is null;
-            bool fitsAtOriginalSize = substituted &&
-                Measure(projected, size, location, ref remainingWork, useStandardWidths: true).Fits(bounds);
-            if (fitsAtOriginalSize || TryFitSmaller(projected, bounds, location, ref remainingWork, out size, selected.Face)) {
+            bool fitsAtOriginalSize = substituted && Measure(projected, size, location, ref remainingWork,
+                useStandardWidths: true, useWorksheetLineHeight: useWorksheetLineHeight).Fits(bounds, exactHeight: useWorksheetLineHeight);
+            if (fitsAtOriginalSize || TryFitSmaller(projected, bounds, location, ref remainingWork, out size, selected.Face, useWorksheetLineHeight)) {
                 if (substituted) RecordFontSubstitution(family, selected.Family, location);
                 if (size != text.FontSize) RecordSmallerFont(text.FontSize, size, location);
                 return (size, fit.Lines > 1, selected.Family);
             }
+        }
+        if (ruleClearance.HasValue) {
+            throw ReportExcelExtensions.LayoutError(location, "The worksheet cannot fit the caption above the report rule.");
         }
         if (fit.Height > bounds.Height + FitTolerance) {
             throw ReportExcelExtensions.LayoutError(location, "The worksheet textbox is too short to show its content.");
@@ -96,7 +104,7 @@ internal sealed partial class ReportExcelTextLayout {
     }
 
     private bool TryFitSmaller(PlacedReportText text, ReportRectangle bounds, string location,
-        ref long remainingWork, out double size, OfficeTrueTypeFont? installedFace = null) {
+        ref long remainingWork, out double size, OfficeTrueTypeFont? installedFace = null, bool useWorksheetLineHeight = false) {
         // Excel accepts half-point increments between 1 and 409 points.
         int first = 2, last = (int)Math.Min(818, Math.Floor(text.FontSize * 2));
         size = 0;
@@ -104,7 +112,8 @@ internal sealed partial class ReportExcelTextLayout {
             int halfPoints = first + (last - first) / 2;
             double candidate = halfPoints / 2d;
             Spend(ref remainingWork, text.Value.Length);
-            if (Measure(text, candidate, location, ref remainingWork, useStandardWidths: installedFace is null, installedFace).Fits(bounds)) {
+            if (Measure(text, candidate, location, ref remainingWork, useStandardWidths: installedFace is null,
+                installedFace, useWorksheetLineHeight).Fits(bounds, exactHeight: useWorksheetLineHeight)) {
                 size = candidate;
                 first = halfPoints + 1;
             } else {
@@ -246,8 +255,8 @@ internal sealed partial class ReportExcelTextLayout {
             lossKind: OfficeConversionLossKind.Approximation));
 
     private readonly record struct TextFit(double Width, double Height, int Lines) {
-        internal bool Fits(ReportRectangle rectangle) =>
-            Width <= rectangle.Width + FitTolerance && Height <= rectangle.Height + FitTolerance;
+        internal bool Fits(ReportRectangle rectangle, bool exactHeight = false) =>
+            Width <= rectangle.Width + FitTolerance && Height <= rectangle.Height + (exactHeight ? 0 : FitTolerance);
     }
 
     private readonly record struct AdjustmentFont(string? Family, OfficeTrueTypeFont? Face);

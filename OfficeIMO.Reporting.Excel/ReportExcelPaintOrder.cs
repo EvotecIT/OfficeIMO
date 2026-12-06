@@ -72,10 +72,11 @@ internal static class ReportExcelPaintOrder {
         return !inside.Contains(overlap) && peerInterior?.Contains(overlap) != true;
     }
 
-    internal static void Validate(ReportPage page, string location, CancellationToken token) {
+    internal static Dictionary<int, double>? Validate(ReportPage page, string location, bool permitRuleClearance,
+        ref long remainingWork, CancellationToken token, IReadOnlyDictionary<int, double>? authoredRuleEdges = null) {
         int firstDrawing = 0;
         while (firstDrawing < page.Items.Count && page.Items[firstDrawing] is PlacedReportText) firstDrawing++;
-        if (firstDrawing == page.Items.Count) return;
+        if (firstDrawing == page.Items.Count) return null;
 
         var textRegions = new List<TextRegion>();
         for (int i = firstDrawing + 1; i < page.Items.Count; i++) {
@@ -86,32 +87,48 @@ internal static class ReportExcelPaintOrder {
 
             var original = PaintBounds.From(text.Rectangle);
             var worksheet = PaintBounds.From(ReportExcelPageGrid.Snap(text.Rectangle));
-            textRegions.Add(new TextRegion(i, PaintBounds.Union(original, worksheet)));
+            double? ruleEdge = null;
+            if (permitRuleClearance && CanReserveRuleClearance(text)) {
+                ruleEdge = authoredRuleEdges is null ? original.Bottom
+                    : authoredRuleEdges.TryGetValue(i, out double authored) ? authored : null;
+            }
+            textRegions.Add(new TextRegion(i, PaintBounds.Union(original, worksheet), ruleEdge));
         }
-        if (textRegions.Count == 0) return;
+        if (textRegions.Count == 0) return null;
 
+        Dictionary<int, double>? clearance = null;
         var index = new TextRegionNode(textRegions, 0, textRegions.Count);
         for (int i = firstDrawing; i < textRegions[textRegions.Count - 1].ItemIndex; i++) {
             token.ThrowIfCancellationRequested();
-            PaintBounds bounds;
-            switch (page.Items[i]) {
-                case PlacedReportRule rule:
-                    bounds = PaintBounds.From(rule.Rectangle, rule.Thickness / 2);
-                    break;
-                case PlacedReportImage image:
-                    bounds = PaintBounds.From(image.Rectangle);
-                    break;
-                default:
-                    continue;
-            }
-            if (index.IntersectsLaterText(textRegions, bounds, i)) {
+            var item = page.Items[i];
+            if (item is not (PlacedReportImage or PlacedReportRule)) continue;
+            var rule = item as PlacedReportRule;
+            var bounds = PaintBounds.From(item.Rectangle, (rule?.Thickness ?? 0) / 2);
+            if (index.IntersectsLaterText(textRegions, bounds, i, ReserveClearance, location, ref remainingWork, token)) {
                 throw ReportExcelExtensions.LayoutError(location,
                     "A floating drawing would cover a textbox that is painted in front of it in the report.");
             }
+
+            bool ReserveClearance(TextRegion region) {
+                if (region.RuleEdge is not double edge || rule is not { Rectangle.Height: 0, Thickness: > 0 }
+                    || Math.Abs(rule.Rectangle.Top - edge) > GeometryTolerance) return false;
+                clearance ??= new Dictionary<int, double>();
+                if (!clearance.TryGetValue(region.ItemIndex, out double earlier) || bounds.Top < earlier) {
+                    clearance[region.ItemIndex] = bounds.Top;
+                }
+                return true;
+            }
         }
+        return clearance;
     }
 
-    private readonly record struct TextRegion(int ItemIndex, PaintBounds Bounds);
+    private static bool CanReserveRuleClearance(PlacedReportText text) =>
+        !ReportExcelTextLayout.HasPaintedBoundary(text) && !text.Decoration.Underline && text.ContentPadding == 0
+        && text.Alignment != ReportTextAlignment.Justify && text.Hyperlink is null && text.StyledRuns is null
+        && text.WrappedText is null && text.ScalarValue is null or string
+        && !text.UsesInlineTabs && text.Value.IndexOfAny(['\r', '\n', '\t']) < 0;
+
+    private readonly record struct TextRegion(int ItemIndex, PaintBounds Bounds, double? RuleEdge);
 
     // Consecutive text items in the page are usually in the same or neighboring bands.
     // Bounding those batches also avoids testing every preceding drawing against every later textbox.
@@ -136,14 +153,19 @@ internal static class ReportExcelPaintOrder {
             }
         }
 
-        internal bool IntersectsLaterText(IReadOnlyList<TextRegion> regions, PaintBounds drawing, int itemIndex) {
+        internal bool IntersectsLaterText(IReadOnlyList<TextRegion> regions, PaintBounds drawing, int itemIndex,
+            Func<TextRegion, bool> reserveClearance, string location, ref long remainingWork, CancellationToken token) {
+            token.ThrowIfCancellationRequested();
+            ReportExcelExtensions.SpendLayoutWork(ref remainingWork, 1, location);
             if (regions[_end - 1].ItemIndex <= itemIndex || !_bounds.Intersects(drawing)) return false;
             if (_first is not null) {
-                return _first.IntersectsLaterText(regions, drawing, itemIndex)
-                    || _second!.IntersectsLaterText(regions, drawing, itemIndex);
+                return _first.IntersectsLaterText(regions, drawing, itemIndex, reserveClearance, location, ref remainingWork, token)
+                    || _second!.IntersectsLaterText(regions, drawing, itemIndex, reserveClearance, location, ref remainingWork, token);
             }
             for (int i = _start; i < _end; i++) {
-                if (regions[i].ItemIndex > itemIndex && regions[i].Bounds.Intersects(drawing)) return true;
+                ReportExcelExtensions.SpendLayoutWork(ref remainingWork, 1, location);
+                var region = regions[i];
+                if (region.ItemIndex > itemIndex && region.Bounds.Intersects(drawing) && !reserveClearance(region)) return true;
             }
             return false;
         }

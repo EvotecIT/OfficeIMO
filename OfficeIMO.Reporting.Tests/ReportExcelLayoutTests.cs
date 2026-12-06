@@ -117,6 +117,99 @@ public sealed class ReportExcelLayoutTests {
         Assert.True(accepted.Length > 0);
     }
 
+    [Theory]
+    [InlineData(22, 1.5, false, true)]
+    [InlineData(22, 1.4, false, true)]
+    [InlineData(21, 1.5, false, false)]
+    [InlineData(22, 1.5, true, false)]
+    [InlineData(22, 23, false, false)]
+    public void LayoutRuleAtTheCaptionEdgeRequiresMeasuredClearance(double ruleTop, double thickness, bool framed, bool accepted) {
+        var rule = new ReportHorizontalRule(new ReportRectangle(4, ruleTop, 60, 0), thickness);
+        var caption = new ReportTextItem(new(4, 10, 52, 12), [new Literal("January")], 11, bold: true,
+            appearance: new ReportTextAppearance { FontFamily = "Arial", Frame = framed });
+        var result = Prepare(Section(rule, caption) with { UseStandardFontMetrics = true });
+        byte[] before = [1, 2, 3];
+        using var strict = new MemoryStream();
+        strict.Write(before, 0, before.Length);
+        Assert.Equal("REPORT_XLSX_LAYOUT", Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(strict)).Code);
+        Assert.Equal(before, strict.ToArray());
+
+        using var output = new MemoryStream();
+        if (!accepted) {
+            output.Write(before, 0, before.Length);
+            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            Assert.Equal("REPORT_XLSX_LAYOUT", failure.Code);
+            Assert.Equal(before, output.ToArray());
+            return;
+        }
+
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Contains(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_TEXT_SIZE" && issue.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.Equal(11, Assert.Single(result.Pages[0].Items.OfType<PlacedReportText>()).FontSize);
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        var sheet = Read(workbook, "xl/worksheets/sheet1.xml");
+        var cell = Cell(sheet, "B2");
+        Assert.Equal("s", (string?)cell.Attribute("t"));
+        int sharedString = (int)cell.Element(Xlsx + "v")!;
+        Assert.Equal("January", Read(workbook, "xl/sharedStrings.xml").Elements(Xlsx + "si").ElementAt(sharedString).Value);
+        Assert.Equal(8d, FontSize(cell, Read(workbook, "xl/styles.xml")));
+        var anchor = Assert.Single(Read(workbook, "xl/drawings/drawing1.xml").Elements(Drawing + "absoluteAnchor"));
+        AssertAnchor(anchor, 10, 28, 60, 0);
+        Assert.Equal((long)Math.Round(thickness * 12700), (long?)Assert.Single(anchor.Descendants(DrawingMain + "ln")).Attribute("w"));
+    }
+
+    [Fact]
+    public void LayoutRuleClearanceSurvivesTrimmingTheCaptionCell() {
+        var underneath = Text(4, 21.5, 52, 12, "Next", family: "Arial");
+        var rule = new ReportHorizontalRule(new ReportRectangle(4, 22, 60, 0), 1.5);
+        var caption = new ReportTextItem(new(4, 10, 52, 12), [new Literal("January")], 8, bold: true,
+            appearance: new ReportTextAppearance { FontFamily = "Arial" });
+        var result = Prepare(Section(underneath, rule, caption) with { UseStandardFontMetrics = true });
+        using var output = new MemoryStream();
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Contains(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_TEXT_REGION");
+        Assert.DoesNotContain(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_TEXT_SIZE");
+
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        var sheet = Read(workbook, "xl/worksheets/sheet1.xml");
+        var strings = Read(workbook, "xl/sharedStrings.xml").Elements(Xlsx + "si").ToArray();
+        Assert.Equal("January", strings[(int)Cell(sheet, "B2").Element(Xlsx + "v")!].Value);
+        Assert.Equal("Next", strings[(int)Cell(sheet, "B3").Element(Xlsx + "v")!].Value);
+        Assert.Equal(8d, FontSize(Cell(sheet, "B2"), Read(workbook, "xl/styles.xml")));
+        AssertAnchor(Assert.Single(Read(workbook, "xl/drawings/drawing1.xml").Elements(Drawing + "absoluteAnchor")), 10, 28, 60, 0);
+    }
+
+    [Fact]
+    public void RepeatedRulesChargeTheWorkOfSearchingDisjointCaptionRegions() {
+        var rule = new PlacedReportRule(new(4, 460, 60, 0), 1.5);
+        var boxes = new List<PlacedReportItem>(Enumerable.Repeat<PlacedReportItem>(rule, 8)) { Caption(448) };
+        for (int i = 0; i < 20; i++) {
+            boxes.Add(Caption(10 + 16 * i));
+            boxes.Add(Caption(480 + 16 * i));
+        }
+        var page = new ReportPage(120, 840, boxes, UseStandardFontMetrics: true);
+        using var accepted = new MemoryStream();
+        PrepareWithBudget(10_000).SaveAsLayoutXlsx(accepted, OfficeConversionLossPolicy.Allow, default);
+        accepted.Position = 0;
+        using var workbook = new ZipArchive(accepted, ZipArchiveMode.Read);
+        Assert.Equal(41, Read(workbook, "xl/worksheets/sheet1.xml").Descendants(Xlsx + "c").Count(cell => cell.Element(Xlsx + "v") is not null));
+
+        byte[] before = [1, 2, 3];
+        using var denied = new MemoryStream();
+        denied.Write(before, 0, before.Length);
+        var error = Assert.Throws<ReportException>(() => PrepareWithBudget(180).SaveAsLayoutXlsx(denied, OfficeConversionLossPolicy.Allow, default));
+        Assert.Equal("REPORT_WORK_LIMIT", error.Code);
+        Assert.Equal(before, denied.ToArray());
+
+        ReportResult PrepareWithBudget(int work) => new(ReportOutputs.LayoutXlsx, [page], new Dictionary<string, DataTable>(),
+            new Dictionary<string, ReportEvaluatedRecords>()) { WorkLimit = work };
+        static PlacedReportText Caption(double top) => new(new(4, top, 48, 12), "X", 8, ReportTextAlignment.Left) {
+            Appearance = new ReportTextAppearance { FontFamily = "Arial" }
+        };
+    }
+
     [Fact]
     public void SectionColorFillsEditableCellsAndUnusedSpaceWithoutLeakingIntoTheNextBand() {
         var amount = Text(0, 0, 60, 12, 72.5m, "F2");

@@ -36,6 +36,7 @@ public static partial class ReportExcelExtensions {
     /// <remarks>
     /// Allow permits measured adjustments to textbox dimensions and font sizes to give overlapping values distinct cells.
     /// The conversion report identifies adjusted boxes and any font substitution.
+    /// Allow can reduce caption size to leave clearance above a horizontal rule at its authored lower edge.
     /// Allow also permits rectangular cell fills with square corners for rounded boxes whose paint order can be preserved.
     /// Visible framed shadows are preserved as worksheet drawings. Incompatible cell values or
     /// overlaps that cannot be separated stop the export. An I/O failure during workbook emission can leave partial stream output.
@@ -78,8 +79,8 @@ public static partial class ReportExcelExtensions {
                     lossKind: OfficeConversionLossKind.Omission));
             }
             var layout = new ReportExcelTextLayout(page, name, textMeasurer, lossPolicy, diagnostics, verdanaFaces, cancellationToken);
-            page = layout.AdjustPage(ref work, cancellationToken);
-            WritePage(sheet, page, name, report.Culture, layout, imageFormats, ref work, cancellationToken);
+            page = layout.AdjustPage(ref work, cancellationToken, out var authoredRuleEdges);
+            WritePage(sheet, page, name, report.Culture, layout, authoredRuleEdges, imageFormats, ref work, cancellationToken);
         }
         cancellationToken.ThrowIfCancellationRequested();
         workbook.Save(destination);
@@ -117,19 +118,20 @@ public static partial class ReportExcelExtensions {
     }
 
     private static void WritePage(ExcelSheet sheet, ReportPage page, string location, CultureInfo culture,
-        ReportExcelTextLayout textLayout, Dictionary<byte[], OfficeImageInfo> imageFormats, ref long remainingWork,
-        CancellationToken token) {
+        ReportExcelTextLayout textLayout, IReadOnlyDictionary<int, double>? authoredRuleEdges, Dictionary<byte[], OfficeImageInfo> imageFormats,
+        ref long remainingWork, CancellationToken token) {
         var grid = ReportExcelPageGrid.Create(sheet, page, location, token);
-        ReportExcelPaintOrder.Validate(page, location, token);
+        var ruleClearance = ReportExcelPaintOrder.Validate(page, location, authoredRuleEdges is not null, ref remainingWork, token, authoredRuleEdges);
         ReportExcelPaintOrder.ValidateCellFills(page, location, ref remainingWork, token);
         sheet.View.ShowGridlines = false;
         grid.ApplyDimensions(sheet, token);
         ConfigurePrint(sheet.PageSetup, grid.PrintArea(sheet), page);
-        foreach (PlacedReportItem item in page.Items) {
+        for (int index = 0; index < page.Items.Count; index++) {
             token.ThrowIfCancellationRequested();
-            switch (item) {
+            switch (page.Items[index]) {
                 case PlacedReportText text:
-                    WriteText(sheet, grid.GetCells(text.Rectangle), text, location, culture, textLayout, ref remainingWork, token);
+                    double? bottom = ruleClearance?.TryGetValue(index, out double edge) == true ? edge : null;
+                    WriteText(sheet, grid.GetCells(text.Rectangle), text, location, culture, textLayout, bottom, ref remainingWork, token);
                     break;
                 case PlacedReportImage image:
                     if (image.Hyperlink is { } target) SpendLayoutWork(ref remainingWork, (long)target.Length + (image.ToolTip?.Length ?? 0), location);
@@ -167,14 +169,14 @@ public static partial class ReportExcelExtensions {
     }
 
     private static void WriteText(ExcelSheet sheet, ReportExcelPageGrid.CellRectangle cells, PlacedReportText text,
-        string page, CultureInfo culture, ReportExcelTextLayout textLayout, ref long remainingWork, CancellationToken token) {
+        string page, CultureInfo culture, ReportExcelTextLayout textLayout, double? ruleClearance, ref long remainingWork, CancellationToken token) {
         ExcelCell cell = sheet.Cell(cells.Top, cells.Left);
         string location = page + "!" + cell.Address;
         if (text.Appearance.Shadow) {
             throw LayoutError(location, "A shadowed textbox has no equivalent merged cell style.");
         }
         text = textLayout.PrepareCellText(text, culture, location);
-        var fit = textLayout.FitCell(text, location, ref remainingWork);
+        var fit = textLayout.FitCell(text, location, ref remainingWork, ruleClearance);
         if (cells.Top != cells.Bottom || cells.Left != cells.Right) {
             sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Right).Merge();
         }
