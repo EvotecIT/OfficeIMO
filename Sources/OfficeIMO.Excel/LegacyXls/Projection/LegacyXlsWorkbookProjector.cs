@@ -36,6 +36,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 }
 
                 ProjectWorkbookMetadata(workbook, document, cancellationToken);
+                ProjectWorksheetCharts(workbook, document, cancellationToken);
                 // A source without a window, or whose window points at a hidden sheet, must not open on a hidden tab.
                 document.EnsureActiveTabVisible();
 

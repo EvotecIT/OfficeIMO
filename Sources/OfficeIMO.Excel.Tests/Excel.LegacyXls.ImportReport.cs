@@ -2256,8 +2256,8 @@ namespace OfficeIMO.Tests {
             };
 
             Assert.True(BiffChartMetadataReader.TryRead(new BiffRecord(0x1014, offset: 100, chartFormatPayload), "ChartGroup", chartRecords));
-            Assert.True(BiffChartMetadataReader.TryRead(new BiffRecord(0x1044, offset: 120, seriesChartGroupPayload), "ChartGroup", chartRecords));
-            Assert.True(BiffChartMetadataReader.TryRead(new BiffRecord(0x1046, offset: 140, pivotViewReferencePayload), "ChartGroup", chartRecords));
+            Assert.True(BiffChartMetadataReader.TryRead(new BiffRecord(0x1045, offset: 120, seriesChartGroupPayload), "ChartGroup", chartRecords));
+            Assert.True(BiffChartMetadataReader.TryRead(new BiffRecord(0x1048, offset: 140, pivotViewReferencePayload), "ChartGroup", chartRecords));
 
             LegacyXlsChartRecord chartGroupRecord = chartRecords[0];
             LegacyXlsChartRecord seriesLinkRecord = chartRecords[1];

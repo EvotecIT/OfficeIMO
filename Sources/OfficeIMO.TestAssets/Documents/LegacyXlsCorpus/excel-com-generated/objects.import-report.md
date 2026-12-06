@@ -424,28 +424,28 @@ Warnings: 1
 
 | Key | Count |
 | --- | --- |
-| Axis | 12 |
+| Axis | 13 |
 | ChartType | 3 |
 | Container | 35 |
 | Extension | 7 |
 | Formatting | 18 |
 | FutureMetadata | 29 |
 | Layout | 15 |
-| Series | 15 |
+| Series | 14 |
 | Text | 14 |
 
 ## Chart Sheet Chart Record Kinds By Sheet
 
 | Key | Count |
 | --- | --- |
-| Sheet:ChartOnly;Kind:Axis | 12 |
+| Sheet:ChartOnly;Kind:Axis | 13 |
 | Sheet:ChartOnly;Kind:ChartType | 3 |
 | Sheet:ChartOnly;Kind:Container | 35 |
 | Sheet:ChartOnly;Kind:Extension | 7 |
 | Sheet:ChartOnly;Kind:Formatting | 18 |
 | Sheet:ChartOnly;Kind:FutureMetadata | 29 |
 | Sheet:ChartOnly;Kind:Layout | 15 |
-| Sheet:ChartOnly;Kind:Series | 15 |
+| Sheet:ChartOnly;Kind:Series | 14 |
 | Sheet:ChartOnly;Kind:Text | 14 |
 
 ## Chart Sheet Chart Types
@@ -1303,14 +1303,14 @@ Warnings: 1
 
 | Key | Count |
 | --- | --- |
-| Axis | 24 |
+| Axis | 26 |
 | ChartType | 6 |
 | Container | 70 |
 | Extension | 14 |
 | Formatting | 36 |
 | FutureMetadata | 58 |
 | Layout | 30 |
-| Series | 30 |
+| Series | 28 |
 | Text | 28 |
 
 ## Chart Records By Name
@@ -1318,11 +1318,11 @@ Warnings: 1
 | Key | Count |
 | --- | --- |
 | AreaFormat | 10 |
-| AttachedLabel | 2 |
 | AxcExt | 2 |
 | AxesUsed | 2 |
 | Axis | 4 |
 | AxisLineFormat | 6 |
+| AxisParent | 2 |
 | Bar | 2 |
 | Begin | 32 |
 | BRAI | 16 |
@@ -1351,8 +1351,8 @@ Warnings: 1
 | PlotArea | 2 |
 | PlotGrowth | 2 |
 | Pos | 12 |
-| SBaseRef | 2 |
 | Series | 2 |
+| SeriesText | 2 |
 | SerToCrt | 2 |
 | ShtProps | 2 |
 | SIIndex | 6 |
@@ -1367,10 +1367,10 @@ Warnings: 1
 | Key | Count |
 | --- | --- |
 | AreaFormat\|Bytes:16 | 10 |
-| AttachedLabel\|Bytes:16 | 2 |
 | AxcExt\|Bytes:18 | 2 |
 | AxesUsed\|Bytes:2 | 2 |
 | AxisLineFormat\|Bytes:2 | 6 |
+| AxisParent\|Bytes:18 | 2 |
 | Axis\|Bytes:18 | 4 |
 | Bar\|Bytes:6 | 2 |
 | Begin\|Bytes:0 | 32 |
@@ -1405,10 +1405,10 @@ Warnings: 1
 | PlotArea\|Bytes:0 | 2 |
 | PlotGrowth\|Bytes:8 | 2 |
 | Pos\|Bytes:20 | 12 |
-| SBaseRef\|Bytes:2 | 2 |
+| SeriesText\|Bytes:16 | 2 |
 | Series\|Bytes:12 | 2 |
-| SerToCrt\|Bytes:4 | 2 |
-| ShtProps\|Bytes:18 | 2 |
+| SerToCrt\|Bytes:2 | 2 |
+| ShtProps\|Bytes:4 | 2 |
 | SIIndex\|Bytes:2 | 6 |
 | StartBlock\|Bytes:12 | 28 |
 | Text\|Bytes:32 | 8 |
@@ -1460,10 +1460,10 @@ Warnings: 1
 | AreaFormat\|Depth:2 | 2 |
 | AreaFormat\|Depth:3 | 6 |
 | AreaFormat\|Depth:5 | 2 |
-| AttachedLabel\|Depth:2 | 2 |
 | AxcExt\|Depth:3 | 2 |
-| AxesUsed\|Depth:2 | 2 |
+| AxesUsed\|Depth:1 | 2 |
 | AxisLineFormat\|Depth:3 | 6 |
+| AxisParent\|Depth:1 | 2 |
 | Axis\|Depth:2 | 4 |
 | Bar\|Depth:3 | 2 |
 | Begin\|Depth:0 | 2 |
@@ -1519,9 +1519,9 @@ Warnings: 1
 | Pos\|Depth:2 | 8 |
 | Pos\|Depth:4 | 2 |
 | Pos\|Depth:5 | 2 |
-| SBaseRef\|Depth:1 | 2 |
+| SeriesText\|Depth:2 | 2 |
 | Series\|Depth:1 | 2 |
-| SerToCrt\|Depth:1 | 2 |
+| SerToCrt\|Depth:2 | 2 |
 | ShtProps\|Depth:1 | 2 |
 | SIIndex\|Depth:0 | 6 |
 | StartBlock\|Depth:2 | 6 |
@@ -1538,10 +1538,10 @@ Warnings: 1
 | Key | Count |
 | --- | --- |
 | AreaFormat\|InsideContainer | 10 |
-| AttachedLabel\|InsideContainer | 2 |
 | AxcExt\|InsideContainer | 2 |
 | AxesUsed\|InsideContainer | 2 |
 | AxisLineFormat\|InsideContainer | 6 |
+| AxisParent\|InsideContainer | 2 |
 | Axis\|InsideContainer | 4 |
 | Bar\|InsideContainer | 2 |
 | Begin\|Begin | 32 |
@@ -1572,7 +1572,7 @@ Warnings: 1
 | PlotArea\|InsideContainer | 2 |
 | PlotGrowth\|InsideContainer | 2 |
 | Pos\|InsideContainer | 12 |
-| SBaseRef\|InsideContainer | 2 |
+| SeriesText\|InsideContainer | 2 |
 | Series\|InsideContainer | 2 |
 | SerToCrt\|InsideContainer | 2 |
 | ShtProps\|InsideContainer | 2 |
@@ -1620,7 +1620,7 @@ Warnings: 1
 
 | Key | Count |
 | --- | --- |
-| AxesUsed:0 | 2 |
+| AxesUsed:1 | 2 |
 
 ## Chart CatSerRange Intervals
 
@@ -1711,8 +1711,7 @@ Warnings: 1
 
 | Key | Count |
 | --- | --- |
-| ChartGroupIndex:27 | 1 |
-| ChartGroupIndex:31 | 1 |
+| ChartGroupIndex:0 | 2 |
 
 ## Chart Series Data Cache Indexes
 
@@ -2029,11 +2028,18 @@ Warnings: 1
 | TrailingUnusedNonZero | 9 |
 | TrailingUnusedZero | 5 |
 
+## Chart Sheet Property Empty Cell Modes
+
+| Key | Count |
+| --- | --- |
+| NotPlotted | 2 |
+
 ## Chart Sheet Property States
 
 | Key | Count |
 | --- | --- |
-| AutoSeries:False;VisibleOnly:False;DoNotSizeWithWindow:False;ManualPlotArea:False;AlwaysAutoPlotArea:False | 2 |
+| AutoSeries:True;VisibleOnly:True;DoNotSizeWithWindow:False;ManualPlotArea:True;AlwaysAutoPlotArea:True | 1 |
+| AutoSeries:True;VisibleOnly:True;DoNotSizeWithWindow:True;ManualPlotArea:True;AlwaysAutoPlotArea:True | 1 |
 
 ## Chart LineFormat Styles
 
@@ -2243,12 +2249,6 @@ Warnings: 1
 | PropertyId:0x019B;Value:0x00000000 | 2 |
 | PropertyId:0x019C;Value:0x40000003 | 2 |
 | PropertyId:0x01BF;Value:0x001F001C | 2 |
-
-## Chart AttachedLabel States
-
-| Key | Count |
-| --- | --- |
-| ShowValue:False;ShowPercent:False;ShowLabelAndPercent:False;ShowLabel:False;ShowBubbleSizes:False;ShowSeriesName:False | 2 |
 
 ## Chart DefaultText Targets
 

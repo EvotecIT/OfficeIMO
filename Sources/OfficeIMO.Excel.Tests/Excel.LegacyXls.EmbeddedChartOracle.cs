@@ -1,0 +1,101 @@
+using System.Xml.Linq;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public sealed class ExcelLegacyEmbeddedChartOracleTests {
+    private static readonly XNamespace C = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+    private static readonly XNamespace A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+
+    [Fact]
+    public void StrictConversionPreservesTheWorksheetChartMeaningObservedByExcel() {
+        string fixtures = Path.Combine(AppContext.BaseDirectory, "Documents", "DesktopEmbeddedCharts");
+        using var oracle = SpreadsheetDocument.Open(Path.Combine(fixtures, "WorkshopCharts.xlsx"), false);
+        string destination = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
+        try {
+            var conversion = ExcelDocument.Convert(Path.Combine(fixtures, "WorkshopCharts.xls"), destination);
+            Assert.False(conversion.HasLoss);
+            using var converted = SpreadsheetDocument.Open(destination, false);
+            var expected = ReadCharts(oracle);
+            var actual = ReadCharts(converted);
+            Assert.Equal(7, expected.Count);
+            Assert.Equal(expected.Keys, actual.Keys);
+
+            foreach (string sheet in expected.Keys) {
+                XElement reference = expected[sheet];
+                XElement candidate = actual[sheet];
+                Assert.Equal(Title(reference), Title(candidate));
+                Assert.Equal(Val(reference, "legendPos"), Val(candidate, "legendPos"));
+                Assert.Equal(Series(reference), Series(candidate));
+                Assert.Equal(LayerTypes(reference), LayerTypes(candidate));
+                Assert.Equal(AxisIdsPerLayer(reference), AxisIdsPerLayer(candidate));
+                Assert.Equal(Layers(reference).SelectMany(layer => layer.Elements(C + "axId")).Select(id => (string?)id.Attribute("val")).Distinct().Count(),
+                    Layers(candidate).SelectMany(layer => layer.Elements(C + "axId")).Select(id => (string?)id.Attribute("val")).Distinct().Count());
+                if (sheet is "Line" or "Combination")
+                    Assert.Equal(LineMarkers(reference), LineMarkers(candidate));
+                if (sheet == "Scatter")
+                    Assert.Equal(ScatterWithoutLines(reference), ScatterWithoutLines(candidate));
+
+                if (sheet is "Column" or "Bar") {
+                    Assert.Equal(Val(reference, "max"), Val(candidate, "max"));
+                    Assert.Equal(Val(reference, "min"), Val(candidate, "min"));
+                    Assert.Equal(Val(reference, "majorUnit"), Val(candidate, "majorUnit"));
+                    Assert.Equal(Val(reference, "gapWidth"), Val(candidate, "gapWidth"));
+                    Assert.Equal(SeriesColor(reference), SeriesColor(candidate));
+                    Assert.Equal(reference.Descendants(C + "numCache").First().Descendants(C + "v").Select(value => value.Value),
+                        candidate.Descendants(C + "numCache").First().Descendants(C + "v").Select(value => value.Value));
+                }
+            }
+
+            using var projected = ExcelDocument.Load(destination);
+            ExcelChart chart = Assert.Single(projected.Sheets.Single(sheet => sheet.Name == "Column").Charts);
+            chart.SetTitle("Edited chart");
+            Assert.Equal("Edited chart", chart.Title);
+        } finally {
+            File.Delete(destination);
+        }
+    }
+
+    private static Dictionary<string, XElement> ReadCharts(SpreadsheetDocument document) {
+        WorkbookPart workbook = document.WorkbookPart!;
+        return workbook.Workbook.Sheets!.Elements<Sheet>().ToDictionary(sheet => sheet.Name!.Value!, sheet => {
+            var part = (WorksheetPart)workbook.GetPartById(sheet.Id!.Value!);
+            var drawing = Assert.IsType<DrawingsPart>(part.DrawingsPart);
+            using Stream stream = Assert.Single(drawing.ChartParts).GetStream(FileMode.Open, FileAccess.Read);
+            return XElement.Load(stream).Element(C + "chart")!;
+        });
+    }
+
+    private static string Title(XElement chart) =>
+        string.Concat(chart.Element(C + "title")?.Descendants(A + "t").Select(text => text.Value) ?? Array.Empty<string>());
+
+    private static string? Val(XElement chart, string name) =>
+        (string?)chart.Descendants(C + name).FirstOrDefault()?.Attribute("val");
+
+    private static string? SeriesColor(XElement chart) =>
+        (string?)chart.Descendants(C + "ser").First().Element(C + "spPr")?.Descendants(A + "srgbClr").FirstOrDefault()?.Attribute("val");
+
+    private static IEnumerable<XElement> Layers(XElement chart) =>
+        chart.Element(C + "plotArea")!.Elements().Where(element => element.Name.LocalName.EndsWith("Chart", StringComparison.Ordinal));
+
+    private static string[] LayerTypes(XElement chart) => Layers(chart)
+        .Select(layer => $"{layer.Name.LocalName}/{Val(layer, "barDir")}/{Val(layer, "grouping")}").ToArray();
+
+    private static string[] Series(XElement chart) => Layers(chart).SelectMany(layer => layer.Elements(C + "ser"))
+        .OrderBy(series => (int)series.Element(C + "idx")!.Attribute("val")!)
+        .Select(series => string.Join("|", series.Descendants(C + "f").Select(formula => formula.Value.Replace("'", "")))).ToArray();
+
+    private static int[] AxisIdsPerLayer(XElement chart) => Layers(chart)
+        .Select(layer => layer.Elements(C + "axId").Count()).ToArray();
+
+    private static IEnumerable<string?> LineMarkers(XElement chart) =>
+        Layers(chart).Where(layer => layer.Name == C + "lineChart").SelectMany(layer => layer.Elements(C + "ser"))
+            .Select(series => Val(series, "symbol"));
+
+    private static IEnumerable<bool> ScatterWithoutLines(XElement chart) =>
+        Layers(chart).Where(layer => layer.Name == C + "scatterChart").SelectMany(layer => layer.Elements(C + "ser"))
+            .Select(series => series.Element(C + "spPr")?.Element(A + "ln")?.Element(A + "noFill") != null);
+}

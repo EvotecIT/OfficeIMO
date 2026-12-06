@@ -1031,31 +1031,31 @@ Warnings: 4
 
 | Key | Count |
 | --- | --- |
-| Axis | 44 |
+| Axis | 32 |
 | ChartType | 36 |
 | Container | 206 |
 | Formatting | 154 |
 | Layout | 41 |
-| Series | 144 |
+| Series | 156 |
 | Text | 84 |
 
 ## Chart Sheet Chart Record Kinds By Sheet
 
 | Key | Count |
 | --- | --- |
-| Sheet:b_chart;Kind:Axis | 12 |
+| Sheet:b_chart;Kind:Axis | 8 |
 | Sheet:b_chart;Kind:ChartType | 9 |
 | Sheet:b_chart;Kind:Container | 53 |
 | Sheet:b_chart;Kind:Formatting | 38 |
 | Sheet:b_chart;Kind:Layout | 10 |
-| Sheet:b_chart;Kind:Series | 41 |
+| Sheet:b_chart;Kind:Series | 45 |
 | Sheet:b_chart;Kind:Text | 22 |
-| Sheet:cl_chart;Kind:Axis | 12 |
+| Sheet:cl_chart;Kind:Axis | 8 |
 | Sheet:cl_chart;Kind:ChartType | 9 |
 | Sheet:cl_chart;Kind:Container | 53 |
 | Sheet:cl_chart;Kind:Formatting | 38 |
 | Sheet:cl_chart;Kind:Layout | 10 |
-| Sheet:cl_chart;Kind:Series | 41 |
+| Sheet:cl_chart;Kind:Series | 45 |
 | Sheet:cl_chart;Kind:Text | 21 |
 | Sheet:c_chart;Kind:Axis | 8 |
 | Sheet:c_chart;Kind:ChartType | 9 |
@@ -1064,12 +1064,12 @@ Warnings: 4
 | Sheet:c_chart;Kind:Layout | 11 |
 | Sheet:c_chart;Kind:Series | 21 |
 | Sheet:c_chart;Kind:Text | 19 |
-| Sheet:lb_chart;Kind:Axis | 12 |
+| Sheet:lb_chart;Kind:Axis | 8 |
 | Sheet:lb_chart;Kind:ChartType | 9 |
 | Sheet:lb_chart;Kind:Container | 53 |
 | Sheet:lb_chart;Kind:Formatting | 38 |
 | Sheet:lb_chart;Kind:Layout | 10 |
-| Sheet:lb_chart;Kind:Series | 41 |
+| Sheet:lb_chart;Kind:Series | 45 |
 | Sheet:lb_chart;Kind:Text | 22 |
 
 ## Chart Sheet Chart Types
@@ -1470,12 +1470,12 @@ Warnings: 4
 
 | Key | Count |
 | --- | --- |
-| Axis | 88 |
+| Axis | 64 |
 | ChartType | 72 |
 | Container | 412 |
 | Formatting | 309 |
 | Layout | 82 |
-| Series | 288 |
+| Series | 312 |
 | Text | 168 |
 
 ## Chart Records By Name
@@ -1483,9 +1483,9 @@ Warnings: 4
 | Key | Count |
 | --- | --- |
 | AreaFormat | 66 |
-| AttachedLabel | 56 |
-| AxesUsed | 40 |
+| AxesUsed | 8 |
 | Axis | 16 |
+| AxisParent | 8 |
 | Begin | 194 |
 | BRAI | 200 |
 | Chart | 8 |
@@ -1507,10 +1507,10 @@ Warnings: 4
 | PlotArea | 8 |
 | PlotGrowth | 8 |
 | Pos | 56 |
-| SBaseRef | 8 |
 | Scatter | 8 |
 | Series | 40 |
-| SerToCrt | 8 |
+| SeriesText | 56 |
+| SerToCrt | 40 |
 | ShtProps | 8 |
 | SIIndex | 24 |
 | Text | 40 |
@@ -1523,13 +1523,8 @@ Warnings: 4
 | Key | Count |
 | --- | --- |
 | AreaFormat\|Bytes:16 | 66 |
-| AttachedLabel\|Bytes:14 | 6 |
-| AttachedLabel\|Bytes:16 | 6 |
-| AttachedLabel\|Bytes:20 | 22 |
-| AttachedLabel\|Bytes:24 | 6 |
-| AttachedLabel\|Bytes:74 | 8 |
-| AttachedLabel\|Bytes:76 | 8 |
-| AxesUsed\|Bytes:2 | 40 |
+| AxesUsed\|Bytes:2 | 8 |
+| AxisParent\|Bytes:18 | 8 |
 | Axis\|Bytes:18 | 16 |
 | Begin\|Bytes:0 | 194 |
 | BRAI\|Bytes:15 | 40 |
@@ -1554,11 +1549,16 @@ Warnings: 4
 | PlotArea\|Bytes:0 | 8 |
 | PlotGrowth\|Bytes:8 | 8 |
 | Pos\|Bytes:20 | 56 |
-| SBaseRef\|Bytes:2 | 8 |
 | Scatter\|Bytes:6 | 8 |
+| SeriesText\|Bytes:14 | 6 |
+| SeriesText\|Bytes:16 | 6 |
+| SeriesText\|Bytes:20 | 22 |
+| SeriesText\|Bytes:24 | 6 |
+| SeriesText\|Bytes:74 | 8 |
+| SeriesText\|Bytes:76 | 8 |
 | Series\|Bytes:12 | 40 |
-| SerToCrt\|Bytes:4 | 8 |
-| ShtProps\|Bytes:18 | 8 |
+| SerToCrt\|Bytes:2 | 40 |
+| ShtProps\|Bytes:4 | 8 |
 | SIIndex\|Bytes:2 | 24 |
 | Text\|Bytes:32 | 40 |
 | Tick\|Bytes:30 | 16 |
@@ -1610,9 +1610,8 @@ Warnings: 4
 | AreaFormat\|Depth:3 | 48 |
 | AreaFormat\|Depth:4 | 8 |
 | AreaFormat\|Depth:5 | 2 |
-| AttachedLabel\|Depth:2 | 40 |
-| AttachedLabel\|Depth:3 | 16 |
-| AxesUsed\|Depth:2 | 40 |
+| AxesUsed\|Depth:1 | 8 |
+| AxisParent\|Depth:1 | 8 |
 | Axis\|Depth:2 | 16 |
 | Begin\|Depth:0 | 8 |
 | Begin\|Depth:1 | 72 |
@@ -1661,10 +1660,11 @@ Warnings: 4
 | Pos\|Depth:3 | 16 |
 | Pos\|Depth:4 | 8 |
 | Pos\|Depth:5 | 8 |
-| SBaseRef\|Depth:1 | 8 |
 | Scatter\|Depth:3 | 8 |
+| SeriesText\|Depth:2 | 40 |
+| SeriesText\|Depth:3 | 16 |
 | Series\|Depth:1 | 40 |
-| SerToCrt\|Depth:1 | 8 |
+| SerToCrt\|Depth:2 | 40 |
 | ShtProps\|Depth:1 | 8 |
 | SIIndex\|Depth:0 | 24 |
 | Text\|Depth:1 | 16 |
@@ -1679,8 +1679,8 @@ Warnings: 4
 | Key | Count |
 | --- | --- |
 | AreaFormat\|InsideContainer | 66 |
-| AttachedLabel\|InsideContainer | 56 |
-| AxesUsed\|InsideContainer | 40 |
+| AxesUsed\|InsideContainer | 8 |
+| AxisParent\|InsideContainer | 8 |
 | Axis\|InsideContainer | 16 |
 | Begin\|Begin | 194 |
 | BRAI\|InsideContainer | 200 |
@@ -1703,10 +1703,10 @@ Warnings: 4
 | PlotArea\|InsideContainer | 8 |
 | PlotGrowth\|InsideContainer | 8 |
 | Pos\|InsideContainer | 56 |
-| SBaseRef\|InsideContainer | 8 |
 | Scatter\|InsideContainer | 8 |
+| SeriesText\|InsideContainer | 56 |
 | Series\|InsideContainer | 40 |
-| SerToCrt\|InsideContainer | 8 |
+| SerToCrt\|InsideContainer | 40 |
 | ShtProps\|InsideContainer | 8 |
 | SIIndex\|OutsideContainer | 24 |
 | Text\|InsideContainer | 40 |
@@ -1751,7 +1751,7 @@ Warnings: 4
 
 | Key | Count |
 | --- | --- |
-| AxesUsed:0 | 40 |
+| AxesUsed:1 | 8 |
 
 ## Chart Series Category Data Types
 
@@ -1784,10 +1784,7 @@ Warnings: 4
 
 | Key | Count |
 | --- | --- |
-| ChartGroupIndex:10 | 3 |
-| ChartGroupIndex:14 | 3 |
-| ChartGroupIndex:26 | 1 |
-| ChartGroupIndex:30 | 1 |
+| ChartGroupIndex:0 | 40 |
 
 ## Chart Series Data Cache Indexes
 
@@ -2087,11 +2084,20 @@ Warnings: 4
 | --- | --- |
 | ReservedZero | 8 |
 
+## Chart Sheet Property Empty Cell Modes
+
+| Key | Count |
+| --- | --- |
+| NotPlotted | 8 |
+
 ## Chart Sheet Property States
 
 | Key | Count |
 | --- | --- |
-| AutoSeries:False;VisibleOnly:False;DoNotSizeWithWindow:False;ManualPlotArea:False;AlwaysAutoPlotArea:False | 8 |
+| AutoSeries:False;VisibleOnly:True;DoNotSizeWithWindow:False;ManualPlotArea:True;AlwaysAutoPlotArea:False | 3 |
+| AutoSeries:False;VisibleOnly:True;DoNotSizeWithWindow:False;ManualPlotArea:True;AlwaysAutoPlotArea:True | 1 |
+| AutoSeries:False;VisibleOnly:True;DoNotSizeWithWindow:True;ManualPlotArea:True;AlwaysAutoPlotArea:False | 3 |
+| AutoSeries:False;VisibleOnly:True;DoNotSizeWithWindow:True;ManualPlotArea:True;AlwaysAutoPlotArea:True | 1 |
 
 ## Chart LineFormat Styles
 
@@ -2245,12 +2251,6 @@ Warnings: 4
 | Background:#FFFFFF | 1 |
 | Foreground:#000000 | 1 |
 | Neutral:#000000 | 1 |
-
-## Chart AttachedLabel States
-
-| Key | Count |
-| --- | --- |
-| ShowValue:False;ShowPercent:False;ShowLabelAndPercent:False;ShowLabel:False;ShowBubbleSizes:False;ShowSeriesName:False | 56 |
 
 ## Chart DefaultText Targets
 

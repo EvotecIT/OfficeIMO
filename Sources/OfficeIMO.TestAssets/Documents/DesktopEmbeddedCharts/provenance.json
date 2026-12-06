@@ -1,0 +1,8 @@
+{
+    "Application":  "Microsoft Excel",
+    "Version":  "16.0",
+    "Build":  "16.0.20625.20142",
+    "Procedure":  "SaveAs BIFF8, close, reopen read-only, SaveAs XLSX",
+    "XlsSha256":  "49c46175aff4d4f15ba061324bbd746f03522079cc77822e9f900d47adac64e2",
+    "XlsxSha256":  "2cf4223bb8629745d4c40533bb88bfbad93c6f897f0a502b834577b15bd32210"
+}
