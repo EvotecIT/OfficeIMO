@@ -72,6 +72,7 @@ internal sealed partial class CrystalReportProgram {
         Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations) {
         var records = new CrystalRecordReader(definition);
         bool reportOptions = false;
+        int compactXiOptionsEnd = -1;
         bool promptOptions = false;
         bool isLegacyTen = false;
         bool isVersionEleven = false;
@@ -130,8 +131,17 @@ internal sealed partial class CrystalReportProgram {
                     Require(record.ReadInt32() == 0 && record.Remaining == 0, "Interactive sort override");
                     break;
                 case 0x0160: // ReportOptions
-                    Require(!reportOptions && ReadReportOptions(record, isLegacyTen), "Unqualified report options");
+                    bool compactXiOptions = isVersionEleven && record.Remaining == 39;
+                    Require(!reportOptions && ReadReportOptions(record, isLegacyTen, compactXiOptions), "Unqualified report options");
                     reportOptions = true;
+                    if (compactXiOptions) compactXiOptionsEnd = records.Position;
+                    break;
+                case 0x0170:
+                    // The observed XI pair carries no active options and belongs to the preceding compact record.
+                    Require(recordOffset == compactXiOptionsEnd && record.Matches(new byte[18]) && records.Remaining > 0,
+                        "Unqualified legacy report metadata");
+                    var end = records.ReadRecord(out ushort endTag, out ushort? endSchema);
+                    Require(endTag == 0x0171 && endSchema == Schema && end.Remaining == 0, "Unqualified legacy report metadata");
                     break;
                 case 0x016d:
                     Require(!promptOptions, "Duplicate prompt metadata");
@@ -576,14 +586,16 @@ internal sealed partial class CrystalReportProgram {
     private string ReadString(CrystalRecordReader reader, bool allowWhitespace = false) =>
         reader.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowWhitespace);
 
-    private static bool ReadReportOptions(CrystalRecordReader record, bool isLegacyTen) {
+    private static bool ReadReportOptions(CrystalRecordReader record, bool isLegacyTen, bool compactXiOptions) {
         bool shortOptions = isLegacyTen && record.Remaining == 35;
-        if ((!shortOptions && record.Remaining is not (43 or 45)) || !record.Consume([0, 1, 2, 0, 0])) return false;
+        if ((!shortOptions && !compactXiOptions && record.Remaining is not (43 or 45))
+            || !record.Consume([0, 1, 2, 0, 0])) return false;
         int saveData = record.ReadUInt16();
         int saveSummaries = record.ReadUInt16();
         if ((saveData, saveSummaries) is not ((0, 0) or (1, 1))
             || !record.Consume([0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0])) return false;
         if (shortOptions) return saveData == 1 && record.Remaining == 0;
+        if (compactXiOptions) return record.Matches([0, 1, 0, 1]);
         return record.Consume([0, 1, 0, 1, 0, 0, 0, 0]) && (record.Remaining == 0 || record.Matches([0, 0]));
     }
 

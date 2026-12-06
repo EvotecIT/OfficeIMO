@@ -15,10 +15,11 @@ public sealed partial class CrystalReportProgramTests {
     private const string LegacyOversizedFormulaRows = "D1h7vJPmxdXcoXcbo49osi/AQPeb5EfH8MhtZz/HOtql";
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void NativeCrystalElevenReadsTypedDatabaseRowsWithAnActiveCacheOrInactiveLegacySpan(bool hasFormulaCache) {
-        using var native = LegacySavedRowsReport(cacheVariant: hasFormulaCache ? -1 : 7).Source;
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void NativeCrystalElevenReadsTypedDatabaseRowsWithAnActiveCacheOrInactiveLegacySpan(bool hasFormulaCache, bool compactOptions) {
+        using var native = LegacySavedRowsReport(cacheVariant: hasFormulaCache ? -1 : 7, compactOptions: compactOptions).Source;
         var (definition, data) = CrystalReportImport.LoadReport(native, new byte[16], useSavedData: true, 200);
         using var saved = Assert.IsType<DataTable>(data);
         var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions {
@@ -74,7 +75,8 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(nameof(limits.MaxResourceBytes), failure.LimitName);
     }
 
-    private static (MemoryStream Source, int MetadataBytes) LegacySavedRowsReport(string databaseBatch = LegacySavedRows, int cacheVariant = -1) {
+    private static (MemoryStream Source, int MetadataBytes) LegacySavedRowsReport(string databaseBatch = LegacySavedRows, int cacheVariant = -1,
+        bool compactOptions = false) {
         byte[] cachedRows = Convert.FromBase64String(databaseBatch);
         byte[] formulas = Convert.FromBase64String(cacheVariant switch {
             2 => LegacyWrongFormulaHeader,
@@ -91,7 +93,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Formula("Record Selection", 1), .. Formula("Group Selection", 2),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(1), Word(1),
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
-                [0, 1, 0, 1, 0, 0, 0, 0])
+                compactOptions ? [0, 1, 0, 1] : [0, 1, 0, 1, 0, 0, 0, 0])
         ];
         byte[] directory = FixtureRecord(0x2d, 0x0701, Word(21), Dword(inactiveFormulaSpan ? 0 : 9), Dword(2), new byte[12],
             Dword(3), Word(0x0900), Dword(0), Word(0x0900), Dword(inactiveFormulaSpan ? 0 : 4), Word(cacheVariant == 6 ? 0x0800 : 0x0900),

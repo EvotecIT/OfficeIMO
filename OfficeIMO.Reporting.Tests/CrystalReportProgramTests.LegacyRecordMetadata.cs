@@ -1,6 +1,7 @@
 using System.Data;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Tests;
 
@@ -46,6 +47,78 @@ public sealed partial class CrystalReportProgramTests {
         var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains("Unexpected prompt metadata", error.Message);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(1, false)]
+    public void NativeCompactXiOptionsPreserveSortedTypedRowsAndPositionedDetails(int savedFlags, bool metadataPair) {
+        using var native = CompactXiOptionsReport(saveData: savedFlags, saveSummaries: savedFlags,
+            metadata: metadataPair ? [.. Record(0x0170, new byte[18]), .. Record(0x0171)] : []);
+        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(int));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Rows.Add(30, "Later");
+        rows.Rows.Add(2, "Earlier");
+        var result = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf).Prepare(new ReportRunOptions {
+            Data = { ["Records"] = rows }
+        }).Run();
+        Assert.Equal(new[] { 2, 30 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
+        Assert.Equal(new[] { "Earlier", "Later" }, Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(text => text.Value));
+    }
+
+    [Theory]
+    [InlineData(1, 1, 1, 0)]
+    [InlineData(0, 1, 0, 0)]
+    [InlineData(0, 1, 1, 1)]
+    public void NativeCompactXiOptionsRejectUnqualifiedProducerFlagsAndTail(int minor, int saveData, int saveSummaries, byte tail) {
+        using var native = CompactXiOptionsReport(minor, saveData, saveSummaries, tail);
+        AssertCompactXiFailure(native, "Unqualified report options");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void NativeCompactXiOptionsRequireAnyLegacyMetadataToBeAnAdjacentEmptyPair(int variant) {
+        byte[] emptyOpen = Record(0x0170, new byte[18]);
+        byte[] metadata = variant switch {
+            0 => [.. Record(0x0170, [1, .. new byte[17]]), .. Record(0x0171)],
+            1 => emptyOpen,
+            2 => [.. Record(0x0178), .. emptyOpen, .. Record(0x0171)],
+            _ => [.. emptyOpen, .. Record(0x0171, [1])]
+        };
+        using var native = CompactXiOptionsReport(metadata: metadata);
+        AssertCompactXiFailure(native, "Unqualified legacy report metadata");
+    }
+
+    private static void AssertCompactXiFailure(Stream native, string reason) {
+        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 200));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains(reason, error.Message, StringComparison.Ordinal);
+    }
+
+    private static MemoryStream CompactXiOptionsReport(int minor = 0, int saveData = 1, int saveSummaries = 1, byte tail = 0,
+        byte[]? metadata = null) {
+        byte[] definition = [
+            .. Record(0x0064, Word(11), Word(minor), new byte[3], Name("Shipment register")),
+            .. Record(0x016d, new byte[32]),
+            .. Field("Code", CrystalSavedFieldType.Int32),
+            .. Field("Label", CrystalSavedFieldType.String),
+            .. Formula("Record Selection", 1), .. Formula("Group Selection", 2),
+            .. Sort("Items.Code", 0),
+            .. Record(0x0160, [0, 1, 2, 0, 0], Word(saveData), Word(saveSummaries),
+                [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 1, tail, 1]),
+            .. metadata ?? [],
+            .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false)
+        ];
+        return new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(definition))
+        ]));
     }
 
     private static MemoryStream CompactPromptDirectoryReport(int major = 11, int minor = 0, bool nonEmptyDirectory = false,
