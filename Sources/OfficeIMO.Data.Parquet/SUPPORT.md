@@ -44,8 +44,10 @@ safety limit against malformed or hostile files, not a cache size: the reader
 counts decoded values at their .NET size, and the 1 GiB default fits row groups
 of 64 to 128 MB uncompressed. Raise it for larger row groups from trusted sources. The row writer buffers one row group and
 closes it at 1,000,000 rows or 64 MiB of uncompressed values, and retains
-metadata for the footer. Its `MaxBufferedBytes` is a safety limit too: a row
-that would take the group past it starts the next group, and only a row that
+metadata for the footer. Its `MaxBufferedBytes` is a safety limit too: a row,
+nested or not,
+that would take the group past it starts the next group with the values it was
+already converted to, so the source row is read once, and only a row that
 does not fit on its own is rejected. The column writer checks each column
 against the same limit while converting it, and a row group against
 `RowsPerGroup`, so files it writes stay readable with the default reader limits. The writer also enforces footer byte and metadata item limits. For especially wide or large values,
