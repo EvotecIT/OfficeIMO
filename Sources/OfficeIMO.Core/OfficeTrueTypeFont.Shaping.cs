@@ -169,10 +169,7 @@ public sealed partial class OfficeTrueTypeFont {
             if (glyph.TextIndex < 0 ||
                 glyph.TextIndex > text.Length ||
                 glyph.UnicodeText.Length > text.Length - glyph.TextIndex ||
-                !string.Equals(
-                    text.Substring(glyph.TextIndex, glyph.UnicodeText.Length),
-                    glyph.UnicodeText,
-                    StringComparison.Ordinal)) {
+                string.CompareOrdinal(text, glyph.TextIndex, glyph.UnicodeText, 0, glyph.UnicodeText.Length) != 0) {
                 throw new ArgumentException(
                     "Drawing text shaping provider returned a Unicode mapping outside the source text.",
                     nameof(result));

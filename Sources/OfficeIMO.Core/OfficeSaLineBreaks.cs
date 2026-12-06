@@ -48,10 +48,6 @@ internal static class OfficeSaLineBreaks {
 
     private static void AddBoundaries(int[] scalars, int start, int length, IReadOnlyList<int> boundaries,
         DictionaryTrie dictionary, OfficeUnicodeLineBreaker.BreakAction[] actions, CancellationToken cancellationToken) {
-        var nextGrapheme = new int[length + 1];
-        for (int index = 0; index + 1 < boundaries.Count; index++)
-            nextGrapheme[boundaries[index]] = boundaries[index + 1];
-
         var unknown = new int[length + 1];
         var words = new int[length + 1];
         var next = new int[length + 1];
@@ -70,7 +66,8 @@ internal static class OfficeSaLineBreaks {
                 node = dictionary.Follow(node, scalars[start + position]);
                 if (node < 0) break;
                 int after = position + 1;
-                if (after != length && nextGrapheme[after] == 0 || !dictionary.IsWord(node)) continue;
+                // Only grapheme boundaries have a state after the backward pass has visited them.
+                if ((after != length && next[after] == 0) || !dictionary.IsWord(node)) continue;
                 int candidateWords = words[after] + 1;
                 if (unknown[after] > unknown[first] ||
                     unknown[after] == unknown[first] && candidateWords > words[first]) continue;
