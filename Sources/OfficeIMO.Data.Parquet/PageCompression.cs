@@ -112,12 +112,27 @@ internal static class Snappy {
 
     internal const int TableSize = 1 << 14;
 
-    /// <summary>Compresses one block; a caller encoding many pages can pass the same table to every call.</summary>
-    /// <summary>Compresses the first <paramref name="length"/> bytes of <paramref name="data"/> and appends the block to <paramref name="output"/>.</summary>
-    internal static void Encode(byte[] data, int length, Stream output, CancellationToken token, int[]? table = null) {
-        Wire.VarUInt(output, (uint)length);
+    /// <summary>
+    /// Compresses the first <paramref name="length"/> bytes of <paramref name="data"/> into <paramref name="output"/>, which
+    /// must be empty; a caller encoding many pages can pass the same table to every call.
+    /// </summary>
+    internal static void Encode(byte[] data, int length, MemoryStream output, CancellationToken token, int[]? table = null) {
+        // A block never grows beyond its length plus one literal header per 60 bytes and the length prefix.
+        long bound = 32L + length + length / 6;
+        if (output.Capacity < bound) output.Capacity = (int)Math.Min(bound, int.MaxValue);
+        output.SetLength(output.Capacity);
+        byte[] buffer = output.GetBuffer();
+        int at = 0;
+        for (uint rest = (uint)length; ; rest >>= 7) {
+            if (rest < 128) {
+                buffer[at++] = (byte)rest;
+                break;
+            }
+            buffer[at++] = (byte)(rest | 128);
+        }
         if (length < 4) {
-            Literal(output, data, 0, length);
+            at = Literal(buffer, at, data, 0, length);
+            output.SetLength(at);
             return;
         }
         int[] previous;
@@ -129,49 +144,62 @@ internal static class Snappy {
         }
         int anchor = 0;
         int offset = 0;
+        int checkpoint = 0;
+        // After 32 misses in a row each step grows by one byte, so data that doesn't compress is crossed quickly.
+        int skip = 32;
         while (offset <= length - 4) {
-            if ((offset & 4095) == 0) token.ThrowIfCancellationRequested();
+            if (offset >= checkpoint) {
+                token.ThrowIfCancellationRequested();
+                checkpoint = offset + 65536;
+            }
             uint word = Word(data, offset);
             int slot = (int)(unchecked(word * 0x9E3779B1U) >> 18);
             int match = previous[slot] - 1;
             previous[slot] = offset + 1;
             if (match < 0 || offset - match > ushort.MaxValue || Word(data, match) != word) {
-                offset++;
+                offset += skip++ >> 5;
                 continue;
             }
+            skip = 32;
 
-            Literal(output, data, anchor, offset - anchor);
+            at = Literal(buffer, at, data, anchor, offset - anchor);
             int distance = offset - match;
             int matched = 4;
-            while (offset + matched < length && data[match + matched] == data[offset + matched]) {
-                if ((matched & 4095) == 0) token.ThrowIfCancellationRequested();
-                matched++;
-            }
+            while (offset + matched < length && data[match + matched] == data[offset + matched]) matched++;
             offset += matched;
             anchor = offset;
             while (matched > 0) {
-                int take = Math.Min(64, matched);
-                output.WriteByte((byte)(((take - 1) << 2) | 2));
-                Wire.WriteUInt(output, (uint)distance, 2);
+                // Keep at least four bytes for the last copy, which a copy can't be shorter than.
+                int take = matched > 64 ? (matched - 64 < 4 ? 60 : 64) : matched;
+                if (take <= 11 && distance < 2048) {
+                    buffer[at++] = (byte)(1 | ((take - 4) << 2) | ((distance >> 8) << 5));
+                    buffer[at++] = (byte)distance;
+                } else {
+                    buffer[at++] = (byte)(2 | ((take - 1) << 2));
+                    buffer[at++] = (byte)distance;
+                    buffer[at++] = (byte)(distance >> 8);
+                }
                 matched -= take;
             }
         }
-        Literal(output, data, anchor, length - anchor);
+        at = Literal(buffer, at, data, anchor, length - anchor);
+        output.SetLength(at);
     }
 
     private static uint Word(byte[] data, int index) =>
         (uint)data[index] | ((uint)data[index + 1] << 8) | ((uint)data[index + 2] << 16) | ((uint)data[index + 3] << 24);
 
-    private static void Literal(Stream output, byte[] data, int offset, int count) {
-        if (count == 0) return;
+    private static int Literal(byte[] buffer, int at, byte[] data, int offset, int count) {
+        if (count == 0) return at;
         int stored = count - 1;
         if (stored < 60) {
-            output.WriteByte((byte)(stored << 2));
+            buffer[at++] = (byte)(stored << 2);
         } else {
             int bytes = (Encodings.Width(stored) + 7) / 8;
-            output.WriteByte((byte)((59 + bytes) << 2));
-            Wire.WriteUInt(output, (uint)stored, bytes);
+            buffer[at++] = (byte)((59 + bytes) << 2);
+            for (int i = 0; i < bytes; i++) buffer[at++] = (byte)(stored >> (8 * i));
         }
-        output.Write(data, offset, count);
+        Buffer.BlockCopy(data, offset, buffer, at, count);
+        return at + count;
     }
 }
