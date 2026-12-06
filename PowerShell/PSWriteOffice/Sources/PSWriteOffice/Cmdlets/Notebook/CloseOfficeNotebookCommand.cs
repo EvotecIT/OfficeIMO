@@ -1,5 +1,5 @@
 using System.Management.Automation;
-using OfficeIMO.Notebook;
+using OfficeIMO.Jupyter;
 
 namespace PSWriteOffice.Cmdlets.Notebook;
 
@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 public sealed class CloseOfficeNotebookCommand : PSCmdlet {
     /// <summary>Live notebook to close.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
-    public NotebookDocument Document { get; set; } = null!;
+    public JupyterDocument Document { get; set; } = null!;
 
     /// <inheritdoc />
     protected override void ProcessRecord() => Document.Dispose();

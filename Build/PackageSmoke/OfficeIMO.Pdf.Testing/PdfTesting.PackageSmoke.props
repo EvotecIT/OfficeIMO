@@ -1,7 +1,7 @@
 <Project>
   <!-- Shared settings for the xUnit, NUnit and MSTest consumers of the packed OfficeIMO.Pdf.Testing package. -->
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">net472;$(TargetFrameworks)</TargetFrameworks>
     <EnableOfficeIMOPdfTestingPackageSmoke Condition="'$(EnableOfficeIMOPdfTestingPackageSmoke)' == ''">false</EnableOfficeIMOPdfTestingPackageSmoke>
     <OfficeIMOPdfTestingPackageVersion Condition="'$(OfficeIMOPdfTestingPackageVersion)' == ''">3.6.0-smoke</OfficeIMOPdfTestingPackageVersion>

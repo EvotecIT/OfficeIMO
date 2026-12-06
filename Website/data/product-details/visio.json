@@ -16,7 +16,7 @@
   "relatedPackages": [
     { "name": "OfficeIMO.Word", "description": "Pair diagrams with generated reports", "install": "dotnet add package OfficeIMO.Word" },
     { "name": "OfficeIMO.PowerPoint", "description": "Turn diagram data into slide decks", "install": "dotnet add package OfficeIMO.PowerPoint" },
-    { "name": "OfficeIMO.CSV", "description": "Feed diagrams from schema-aware flat files", "install": "dotnet add package OfficeIMO.CSV" },
+    { "name": "OfficeIMO.Csv", "description": "Feed diagrams from schema-aware flat files", "install": "dotnet add package OfficeIMO.Csv" },
     { "name": "OfficeIMO.Reader.Visio", "description": "Index Visio diagrams through Reader contracts", "install": "dotnet add package OfficeIMO.Reader.Visio" }
   ]
 }

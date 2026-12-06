@@ -1,0 +1,68 @@
+using OfficeIMO.Epub;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using OfficeIMO.Workflows;
+
+namespace OfficeIMO.Tool.Agent;
+
+internal static class AgentJson {
+    internal static string Serialize<T>(T value) {
+        JsonTypeInfo typeInfo = GetTypeInfo(value);
+        return JsonSerializer.Serialize(value, typeInfo);
+    }
+
+    internal static JsonElement SerializeToElement<T>(T value) {
+        JsonTypeInfo typeInfo = GetTypeInfo(value);
+        return JsonSerializer.SerializeToElement(value, typeInfo);
+    }
+
+    internal static int Measure<T>(T value) => Serialize(value).Length;
+
+    internal static JsonSerializerOptions CreateSerializerOptions() {
+        var options = new JsonSerializerOptions(ModelContextProtocol.McpJsonUtilities.DefaultOptions);
+        options.Converters.Insert(0, new JsonStringEnumConverter<PdfEpubLayout>(namingPolicy: null, allowIntegerValues: false));
+        options.Converters.Insert(0, new JsonStringEnumConverter<EpubReaderProfile>(namingPolicy: null, allowIntegerValues: false));
+        options.TypeInfoResolverChain.Insert(0, AgentJsonContext.Default);
+        return options;
+    }
+
+    internal static string Limit(string? value, int maximumCharacters) {
+        if (string.IsNullOrEmpty(value) || value!.Length <= maximumCharacters) {
+            return value ?? string.Empty;
+        }
+        if (maximumCharacters <= 1) return value.Substring(0, maximumCharacters);
+        return value.Substring(0, maximumCharacters - 1) + "…";
+    }
+
+    private static JsonTypeInfo GetTypeInfo<T>(T value) {
+        Type type = value?.GetType() ?? typeof(T);
+        return AgentJsonContext.Default.GetTypeInfo(type)
+            ?? throw new NotSupportedException(
+                "Compact agent JSON does not support type '" + type.FullName + "'.");
+    }
+}
+
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    GenerationMode = JsonSourceGenerationMode.Metadata)]
+[JsonSerializable(typeof(AgentInspectResult))]
+[JsonSerializable(typeof(AgentSearchResult))]
+[JsonSerializable(typeof(AgentEmailSearchResult))]
+[JsonSerializable(typeof(AgentEmailInspectResult))]
+[JsonSerializable(typeof(AgentFetchResult))]
+[JsonSerializable(typeof(AgentCapabilitiesResult))]
+[JsonSerializable(typeof(AgentOperationCapabilitySummary))]
+[JsonSerializable(typeof(AgentConvertResult))]
+[JsonSerializable(typeof(AgentAccessibilityResult))]
+[JsonSerializable(typeof(OfficeIMO.Workflows.HiddenDataResultDto))]
+[JsonSerializable(typeof(OfficeIMO.Tool.Commands.OneNote.OneNoteFileExtractionResultDto))]
+[JsonSerializable(typeof(OfficeIMO.IWork.IWorkConversionOptions))]
+[JsonSerializable(typeof(EpubReaderProfile?))]
+[JsonSerializable(typeof(PdfEpubLayout?))]
+[JsonSerializable(typeof(AgentPdfWorkflowResult))]
+[JsonSerializable(typeof(AgentPdfOcrProvidersResult))]
+[JsonSerializable(typeof(AgentPdfPrintPlanResult))]
+[JsonSerializable(typeof(OfficeIMO.Ocr.OcrEngineDescriptor[]))]
+internal sealed partial class AgentJsonContext : JsonSerializerContext;

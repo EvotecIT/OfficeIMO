@@ -5,21 +5,21 @@ on:
     paths:
       - '.github/workflows/ci-coverage.yml'
       - '.github/workflows/path-identity-contracts.yml'
-      - 'OfficeIMO.Core/IO/**'
-      - 'OfficeIMO.Core/Internal/OfficeFileCommit*.cs'
-      - 'OfficeIMO.Core/Internal/OfficeTemporaryFile.cs'
-      - 'OfficeIMO.Core/OfficeIMO.Core.csproj'
-      - 'OfficeIMO.Email/OfficeIMO.Email.csproj'
-      - 'OfficeIMO.Email/Store/Mutation/**'
-      - 'OfficeIMO.Email/Store/Reading/**'
-      - 'OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj'
-      - 'OfficeIMO.Email.Tests/Store/Pst/PstMutationTransactionTests.cs'
-      - 'OfficeIMO.GoogleWorkspace.Drive/**'
-      - 'OfficeIMO.Shared.Tests/PathIdentityContracts.cs'
-      - 'OfficeIMO.Shared.Tests/PathIdentityPublicationContracts.cs'
-      - 'OfficeIMO.Shared.Tests/UnixPublicationRaceContracts.cs'
-      - 'OfficeIMO.Shared.Tests/Native/UnixPublicationRace.c'
-      - 'OfficeIMO.Tool/OfficeImoToolPathSafety.cs'
+      - 'Sources/OfficeIMO.Core/IO/**'
+      - 'Sources/OfficeIMO.Core/Internal/OfficeFileCommit*.cs'
+      - 'Sources/OfficeIMO.Core/Internal/OfficeTemporaryFile.cs'
+      - 'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj'
+      - 'Sources/OfficeIMO.Email/OfficeIMO.Email.csproj'
+      - 'Sources/OfficeIMO.Email/Store/Mutation/**'
+      - 'Sources/OfficeIMO.Email/Store/Reading/**'
+      - 'Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj'
+      - 'Sources/OfficeIMO.Email.Tests/Store/Pst/PstMutationTransactionTests.cs'
+      - 'Sources/OfficeIMO.GoogleWorkspace/**'
+      - 'Sources/OfficeIMO.Shared.Tests/PathIdentityContracts.cs'
+      - 'Sources/OfficeIMO.Shared.Tests/PathIdentityPublicationContracts.cs'
+      - 'Sources/OfficeIMO.Shared.Tests/UnixPublicationRaceContracts.cs'
+      - 'Sources/OfficeIMO.Shared.Tests/Native/UnixPublicationRace.c'
+      - 'Sources/OfficeIMO.Tool/OfficeImoToolPathSafety.cs'
   push:
     branches:
       - master
@@ -46,8 +46,8 @@ jobs:
       fail-fast: false
       matrix: >-
         ${{ fromJSON(github.event_name == 'pull_request' &&
-        '{"include":[{"name":"Windows x64 / net472","runner":"windows-latest","framework":"net472","architecture":"x64"},{"name":"Windows x64 / net8","runner":"windows-latest","framework":"net8.0","architecture":"x64"},{"name":"Windows x86 / net8","runner":"windows-latest","framework":"net8.0","architecture":"x86"},{"name":"Windows ARM64 / net8","runner":"windows-11-arm","framework":"net8.0","architecture":"arm64"},{"name":"Linux x64 / net8","runner":"ubuntu-24.04","framework":"net8.0","architecture":"x64"},{"name":"Linux ARM64 / net8","runner":"ubuntu-24.04-arm","framework":"net8.0","architecture":"arm64"}]}' ||
-        '{"include":[{"name":"Windows x64 / net472","runner":"windows-latest","framework":"net472","architecture":"x64"},{"name":"Windows x64 / net8","runner":"windows-latest","framework":"net8.0","architecture":"x64"},{"name":"Windows x86 / net8","runner":"windows-latest","framework":"net8.0","architecture":"x86"},{"name":"Windows ARM64 / net8","runner":"windows-11-arm","framework":"net8.0","architecture":"arm64"},{"name":"Linux x64 / net8","runner":"ubuntu-24.04","framework":"net8.0","architecture":"x64"},{"name":"Linux ARM64 / net8","runner":"ubuntu-24.04-arm","framework":"net8.0","architecture":"arm64"},{"name":"macOS Intel / net8","runner":"macos-15-intel","framework":"net8.0","architecture":"x64"},{"name":"macOS ARM64 / net8","runner":"macos-15","framework":"net8.0","architecture":"arm64"},{"name":"macOS Rosetta x64 / net8","runner":"macos-15","framework":"net8.0","architecture":"x64"}]}') }}
+        '{"include":[{"name":"Windows x64 / net472","runner":"windows-latest","framework":"net472","architecture":"x64"},{"name":"Windows x64 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x64"},{"name":"Windows x86 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x86"},{"name":"Windows ARM64 / net10","runner":"windows-11-arm","framework":"net10.0","architecture":"arm64"},{"name":"Linux x64 / net10","runner":"ubuntu-24.04","framework":"net10.0","architecture":"x64"},{"name":"Linux ARM64 / net10","runner":"ubuntu-24.04-arm","framework":"net10.0","architecture":"arm64"}]}' ||
+        '{"include":[{"name":"Windows x64 / net472","runner":"windows-latest","framework":"net472","architecture":"x64"},{"name":"Windows x64 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x64"},{"name":"Windows x86 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x86"},{"name":"Windows ARM64 / net10","runner":"windows-11-arm","framework":"net10.0","architecture":"arm64"},{"name":"Linux x64 / net10","runner":"ubuntu-24.04","framework":"net10.0","architecture":"x64"},{"name":"Linux ARM64 / net10","runner":"ubuntu-24.04-arm","framework":"net10.0","architecture":"arm64"},{"name":"macOS Intel / net10","runner":"macos-15-intel","framework":"net10.0","architecture":"x64"},{"name":"macOS ARM64 / net10","runner":"macos-15","framework":"net10.0","architecture":"arm64"},{"name":"macOS Rosetta x64 / net10","runner":"macos-15","framework":"net10.0","architecture":"x64"}]}') }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -57,7 +57,6 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           architecture: ${{ matrix.architecture }}
-          dotnet-version: 8.0.x
           global-json-file: global.json
 
       # Keep the target runtime x86, but compile the large reference graph in a 64-bit host.
@@ -74,16 +73,16 @@ jobs:
           global-json-file: global.json
 
       - name: Restore focused contracts
-        run: dotnet restore OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }}
+        run: dotnet restore Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }}
 
       - name: Restore PST mutation contracts
-        run: dotnet restore OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }}
+        run: dotnet restore Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }}
 
       - name: Build netstandard compatibility asset
-        run: dotnet build OfficeIMO.Core/OfficeIMO.Core.csproj -c Release -f netstandard2.0 --no-restore --nologo
+        run: dotnet build Sources/OfficeIMO.Core/OfficeIMO.Core.csproj -c Release -f netstandard2.0 --no-restore --nologo
 
       - name: Run physical identity contracts
-        run: dotnet test OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter "FullyQualifiedName~PathIdentityContracts|FullyQualifiedName~PathIdentityPublicationContracts" --nologo
+        run: dotnet test Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter "FullyQualifiedName~PathIdentityContracts|FullyQualifiedName~PathIdentityPublicationContracts" --nologo
 
       # The resolver is specific to this test process.
       - name: Run Linux publication race contracts
@@ -91,13 +90,13 @@ jobs:
         shell: bash
         run: |
           probe="$RUNNER_TEMP/officeimo-publication-race.so"
-          cc -Wall -Wextra -Werror -shared -fPIC OfficeIMO.Shared.Tests/Native/UnixPublicationRace.c -o "$probe"
-          OFFICEIMO_UNIX_PUBLICATION_PROBE="$probe" dotnet test OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj \
+          cc -Wall -Wextra -Werror -shared -fPIC Sources/OfficeIMO.Shared.Tests/Native/UnixPublicationRace.c -o "$probe"
+          OFFICEIMO_UNIX_PUBLICATION_PROBE="$probe" dotnet test Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj \
             -c Release -f ${{ matrix.framework }} --no-build --no-restore \
             --filter FullyQualifiedName~UnixPublicationRaceContracts --nologo
 
       - name: Run PST mutation contracts
-        run: dotnet test OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter FullyQualifiedName~PstMutationTransactionTests --nologo
+        run: dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter FullyQualifiedName~PstMutationTransactionTests --nologo
 
   ci-validation:
     name: CI validation

@@ -7,7 +7,7 @@ using OfficeIMO.Adf;
 using DBAClientX.Dbf;
 using OfficeIMO.AsciiDoc;
 using OfficeIMO.Confluence;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Chm;
 using OfficeIMO.Drawing;
 using OfficeIMO.DjVu;

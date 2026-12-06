@@ -11,7 +11,7 @@ rescans everything already added) shows up as a rising row. A trivial cmdlet giv
 
 The module is loaded from this checkout's Release development binaries, so build them first:
 
-    dotnet build Sources/PSWriteOffice/PSWriteOffice.csproj -c Release -f net8.0
+    dotnet build Sources/PSWriteOffice/PSWriteOffice.csproj -c Release -f net10.0
 
 .EXAMPLE
 pwsh -NoLogo -NoProfile -File ./Benchmarks/Measure-CmdletSessionGrowth.ps1

@@ -56,4 +56,4 @@ Loading and saving keep stored schedule values. Calculation is explicit: `Calcul
 
 Native curves, formulas, lookups, enterprise fields, and view or style definitions stay opaque rather than decoded. Files with a read password or write reservation are rejected, macros and embedded content are inventoried but never executed, and linked projects are never fetched; external scheduling uses a caller-supplied resolver.
 
-Start with the [Project guide](/docs/project/) or check the [format and operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Project/SUPPORT.md).
+Start with the [Project guide](/docs/project/) or check the [format and operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md).

@@ -2518,7 +2518,7 @@
     },
     "xlsbNormalRecheck": {
       "baseSource": "887a8591a6cfaae7bf97b1ecafdc5f8704fcbe61",
-      "file": "OfficeIMO.Excel.Benchmarks/MarkPflug65KExcelBenchmarks.cs",
+      "file": "Sources/OfficeIMO.Excel.Benchmarks/MarkPflug65KExcelBenchmarks.cs",
       "patch": "diff --git a/OfficeIMO.Excel.Benchmarks/MarkPflug65KExcelBenchmarks.cs b/OfficeIMO.Excel.Benchmarks/MarkPflug65KExcelBenchmarks.cs\nindex b13ae8121e..f2fa62112d 100644\n--- a/OfficeIMO.Excel.Benchmarks/MarkPflug65KExcelBenchmarks.cs\n+++ b/OfficeIMO.Excel.Benchmarks/MarkPflug65KExcelBenchmarks.cs\n@@ -404,6 +404,8 @@ public partial class MarkPflug65KXlsbBenchmarks {\n \n     [GlobalSetup]\n     public void Setup() {\n+        string? priority = Environment.GetEnvironmentVariable(\"OFFICEIMO_BENCHMARK_PROCESS_PRIORITY\");\n+        if (!string.IsNullOrEmpty(priority)) BenchmarkProcessorAffinity.ApplyPriority(priority);\n         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);\n         MarkPflug65KFixture.EnsureAuthentic(MarkPflug65KFixture.XlsbFileName);\n         _expected = MarkPflug65KXlsxBenchmarks.ExpectedObservation();\n",
       "maintainedEquivalentFileCommit": "f3268067b6bd234958177a951a921b18194e02a7",
       "originalGitBlob": "b13ae8121e1617f0c7e456e03b23a074eee500d1",
@@ -2551,14 +2551,14 @@
       "<CANDIDATE_EXCEL_BIN>": "Current unpatched Excel benchmark output",
       "<PATCHED_XLSB_BIN>": "Current workbook runtime with only patched XLSB benchmark DLL/PDB overlay"
     },
-    "buildValidationCommandTemplates": "# Run from detached source 376ab595af920f1666b725400406cc544642fc47\ndotnet build OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj -c Release -f net10.0 -m:2 -nodeReuse:false -p:UseSharedCompilation=false --artifacts-path <SCRATCH>/build/baseline\n\n# Run from detached source 887a8591a6cfaae7bf97b1ecafdc5f8704fcbe61\ndotnet build OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj -c Release -f net10.0 -m:2 -nodeReuse:false -p:UseSharedCompilation=false --artifacts-path <SCRATCH>/build/current\ndotnet build OfficeIMO.CSV.Benchmarks.Modern/OfficeIMO.CSV.Benchmarks.Modern.csproj -c Release -f net10.0 -m:2 -nodeReuse:false -p:UseSharedCompilation=false --artifacts-path <SCRATCH>/build/current\n\n# Run once on the first affinity domain before any accepted timing\ndotnet <CANDIDATE_CSV_BIN>/OfficeIMO.CSV.Benchmarks.Modern.dll --validate\ndotnet <CANDIDATE_EXCEL_BIN>/OfficeIMO.Excel.Benchmarks.dll --validate-prime-readers\n\n# Rebuild from the same candidate using the temporary XLSB setup patch below\ndotnet build OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj -c Release -f net10.0 -m:2 -nodeReuse:false -p:UseSharedCompilation=false --artifacts-path <SCRATCH>/build/current",
+    "buildValidationCommandTemplates": "# Run from detached source 376ab595af920f1666b725400406cc544642fc47\ndotnet build Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj -c Release -f net10.0 -m:2 -nodeReuse:false -p:UseSharedCompilation=false --artifacts-path <SCRATCH>/build/baseline\n\n# Run from detached source 887a8591a6cfaae7bf97b1ecafdc5f8704fcbe61\ndotnet build Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj -c Release -f net10.0 -m:2 -nodeReuse:false -p:UseSharedCompilation=false --artifacts-path <SCRATCH>/build/current\ndotnet build Sources/OfficeIMO.CSV.Benchmarks.Modern/OfficeIMO.CSV.Benchmarks.Modern.csproj -c Release -f net10.0 -m:2 -nodeReuse:false -p:UseSharedCompilation=false --artifacts-path <SCRATCH>/build/current\n\n# Run once on the first affinity domain before any accepted timing\ndotnet <CANDIDATE_CSV_BIN>/OfficeIMO.CSV.Benchmarks.Modern.dll --validate\ndotnet <CANDIDATE_EXCEL_BIN>/OfficeIMO.Excel.Benchmarks.dll --validate-prime-readers\n\n# Rebuild from the same candidate using the temporary XLSB setup patch below\ndotnet build Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj -c Release -f net10.0 -m:2 -nodeReuse:false -p:UseSharedCompilation=false --artifacts-path <SCRATCH>/build/current",
     "buildValidationProvenance": "Expanded retained script templates and corresponding logs; these do not have the JSON process-launch records used for timing.",
     "timingLaunchRecordsLocation": "processes[].launchRecord"
   },
   "sharedFileClaimWindowsProof": {
     "sourceHead": "9c3d0981cb341933777844a99c34c78b4beaf6d4",
     "tree": "56333cc186f185e7eadc00ffed76976ad30acf7e",
-    "file": "OfficeIMO.SharedSource/IO/OfficeFileCommitClaim.cs",
+    "file": "Sources/OfficeIMO.SharedSource/IO/OfficeFileCommitClaim.cs",
     "gitBlob": "f514b48d08b42e39106340265abb042bea80a9dd",
     "repositorySha256": "f9f23115d66e7e5973d1b882195ee65eddf755fce6a7377dfa27f7007066bf15",
     "checkoutCrlfSha256": "a0868ada4fe3ed104e4f8625b40fd6e0e4b5c5062937b80821d82e26f408fba9",

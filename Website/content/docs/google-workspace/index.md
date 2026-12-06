@@ -7,7 +7,6 @@ packages:
   - OfficeIMO.Word.GoogleDocs
   - OfficeIMO.Excel.GoogleSheets
   - OfficeIMO.PowerPoint.GoogleSlides
-  - OfficeIMO.GoogleWorkspace.Drive
 cmdlets:
   - New-OfficeGoogleWorkspaceSession
   - Export-OfficeWordGoogleDocument
@@ -20,7 +19,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-`OfficeIMO.GoogleWorkspace` holds the session, credentials, transport, retries, diagnostics, and fidelity policy. Format packages translate one OfficeIMO document type each: `OfficeIMO.Word.GoogleDocs`, `OfficeIMO.Excel.GoogleSheets`, and `OfficeIMO.PowerPoint.GoogleSlides`. `OfficeIMO.GoogleWorkspace.Drive` covers files and folders, `OfficeIMO.GoogleWorkspace.Auth.GoogleApis` adapts Google client-library credentials, and `OfficeIMO.GoogleWorkspace.Sync` reads change feeds.
+`OfficeIMO.GoogleWorkspace` holds the session, credentials, transport, retries, diagnostics, and fidelity policy, plus the Drive client (files and folders) and change-feed synchronization. Format packages translate one OfficeIMO document type each: `OfficeIMO.Word.GoogleDocs`, `OfficeIMO.Excel.GoogleSheets`, and `OfficeIMO.PowerPoint.GoogleSlides`. `OfficeIMO.GoogleWorkspace.Auth.GoogleApis` adapts Google client-library credentials.
 
 | You want to | Page |
 |---|---|

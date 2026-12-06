@@ -1,6 +1,6 @@
 # OfficeIMO Studio guide
 
-How the Windows and Linux Studio works in more detail than its [README](../OfficeIMO.Studio/README.md): the workspace and its tools, saved jobs, book publishing, the document assistant, OCR and printing, ownership of capabilities, localization and distribution.
+How the Windows and Linux Studio works in more detail than its [README](../Sources/OfficeIMO.Studio/README.md): the workspace and its tools, saved jobs, book publishing, the document assistant, OCR and printing, ownership of capabilities, localization and distribution.
 
 ## Overview
 
@@ -60,7 +60,7 @@ OfficeIMO Studio is the Windows and Linux desktop application for OfficeIMO's do
 - Split the current document, including unsaved edits, after reviewing each part's filename and source page range. Split every few pages or start a new file at each top-level bookmark, named after the bookmark. Parts are saved together in a new local `Split PDFs` folder, using a numbered folder if the name is occupied. The result dialog opens individual PDFs; Jobs keeps the output and any recovery records. Splitting leaves the source and its pending edits intact.
 - Review PDF imports before changing the document: choose each source's page ranges, omit sources, arrange their order, and choose the insertion page. Imports use the captured copies shown in the review, accept PDF passwords through the existing password prompt, and remain one undoable change. A batch accepts up to 1,000 PDFs, 512 MiB of input, and 100,000 selected pages. The reader stays on the same original page after insertion, and Jobs records the import attempt.
 - Fill, flatten, and author supported AcroForm controls. In **Forms**, text, check boxes, drop-downs, radio groups, and list boxes are editable on the page. Repeated copies of a field share one draft, and drafts stay visible as you move between fields. Tab and Shift+Tab follow field order; arrow keys move between radio choices on the current page. Multi-select lists toggle each selection without requiring a modifier key. Radio widgets with ambiguous appearance states remain in the inspector. Import and export form data as XFDF from the Forms menu. Drafts are applied when you save.
-- In **Forms**, choose **Recognize form values** to read visible text inside existing fields with the configured OCR engine and languages. Review the captured field region or full page, correct the proposal, and accept each value explicitly. A correction clears its acceptance. Read-only fields, unsupported script rules, invalid lengths, comb values and choices remain blocked; supported numeric rules use the [bounded review policy](../OfficeIMO.Pdf.Ocr/README.md#review-values-for-existing-form-fields). Resolve manual drafts before recognition or applying proposals. **Apply accepted values** creates one undoable edit; save or save a copy separately. Changed documents require a fresh recognition review.
+- In **Forms**, choose **Recognize form values** to read visible text inside existing fields with the configured OCR engine and languages. Review the captured field region or full page, correct the proposal, and accept each value explicitly. A correction clears its acceptance. Read-only fields, unsupported script rules, invalid lengths, comb values and choices remain blocked; supported numeric rules use the [bounded review policy](../Sources/OfficeIMO.Pdf.Ocr/README.md#review-values-for-existing-form-fields). Resolve manual drafts before recognition or applying proposals. **Apply accepted values** creates one undoable edit; save or save a copy separately. Changed documents require a fresh recognition review.
 - **Fill and sign** from the Forms command row: type, draw, or pick an image of your signature or initials, optionally keep them for next time on this computer, and place them with one click or by dragging a box. **Date** places today's date. Where a PDF only accepts annotations, as many forms do, drawn signatures are placed as ink and typed signatures and dates as text; picture signatures need a PDF that allows page content. These are visual signatures; use Protect for certificate signatures.
 - Review password-protected and unencrypted copies before saving. Studio captures the current document and chosen protection settings, shows permission and destination consequences, and records verified output or interrupted provider-write recovery in Jobs. Open the result or reveal its local folder from the result dialog. PDFs with content-copy restrictions can be viewed with the document-open password; text search follows extraction permissions, while text selection and object inspection require content-copy permission or owner access.
 - Review a certificate-signed copy with the selected certificate, captured document edits, and an appearance preview. Signing runs only after approval and preserves the open document. Apply or discard pending form edits before reviewing a signed, protected, extracted, or split copy; retained or conflicting drafts also need resolution. The result separates signature-math and digest checks from certificate-chain, revocation, and timestamp evidence, with output and recovery actions in Jobs. **Certify this document** makes the signature a certification signature and records which later changes (none, form filling, or form filling and comments) keep it valid; certification is available only on an unsigned document. The PDF engine currently rejects adding another signature to an already-signed document.
@@ -125,7 +125,7 @@ still follows its selected destination conflict policy. Planning does not reserv
 destinations or establish output fidelity, and execution checks the current files
 again. This local-path workflow remains unavailable in editions that require
 picked-file access; their existing selected-file conversion queue stays available.
-See the [job examples](../OfficeIMO.Workflows/Examples/ConversionJobs/README.md)
+See the [job examples](../Sources/OfficeIMO.Workflows/Examples/ConversionJobs/README.md)
 for the equivalent terminal and PowerShell journeys.
 
 ## Book publishing
@@ -246,8 +246,8 @@ Studio's reusable document behavior stays in OfficeIMO packages, while presentat
 Set `OFFICEIMO_STUDIO_DATA_ROOT` to an explicit directory when running an isolated Studio profile, for example during UI validation. This redirects preferences, recovery, diagnostics and Studio authentication stores together.
 
 ```powershell
-dotnet run --project OfficeIMO.Studio/OfficeIMO.Studio.csproj
-dotnet test OfficeIMO.Studio.Tests/OfficeIMO.Studio.Tests.csproj -c Release
+dotnet run --project Sources/OfficeIMO.Studio/OfficeIMO.Studio.csproj
+dotnet test Sources/OfficeIMO.Studio.Tests/OfficeIMO.Studio.Tests.csproj -c Release
 ```
 
 The document workspace currently opens PDF files directly. Other supported formats enter through conversion or mixed-source assembly.

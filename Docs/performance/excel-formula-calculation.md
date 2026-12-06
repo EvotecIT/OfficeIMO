@@ -68,7 +68,7 @@ host; no fresh native interoperability result is claimed by this performance run
 
 ## Reproduction
 
-The maintained [FormulaCalculationBenchmarks](../../Benchmarks/ExcelReaderTyped/FormulaCalculationBenchmarks.cs)
+The maintained [FormulaCalculationBenchmarks](../../Sources/Benchmarks/ExcelReaderTyped/FormulaCalculationBenchmarks.cs)
 fixture exercises the same four report shapes in the existing opt-in benchmark
 project. Its README documents running it and selecting saved baseline/current
 assemblies. BenchmarkDotNet owns measurement for that suite; the captured
@@ -116,7 +116,7 @@ processor placement and finite sample counts limit timing precision.
 
 ## Binary lookup scale
 
-The maintained [FormulaLookupScaleBenchmarks](../../Benchmarks/ExcelReaderTyped/FormulaLookupScaleBenchmarks.cs)
+The maintained [FormulaLookupScaleBenchmarks](../../Sources/Benchmarks/ExcelReaderTyped/FormulaLookupScaleBenchmarks.cs)
 compares 256 linear and binary XLOOKUPs over identical sorted numeric sources at
 512 and 8,192 keys. Setup and full result validation are outside timing. Each
 processor domain ran the complete four-case matrix with BenchmarkDotNet 0.15.8
@@ -141,7 +141,7 @@ and processor cohorts separate when interpreting variation.
 
 All final report operations and scale cases pass output validation. No persistent
 lookup index, parser cache, timing assertion or memory budget is added to ordinary
-correctness CI. The [native Excel lookup corpus](../../OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus/lookup-conformance.provenance.json)
+correctness CI. The [native Excel lookup corpus](../../Sources/OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus/lookup-conformance.provenance.json)
 separately qualifies 223 formulas, 247 typed result cells and 12 spill ranges after
 save/reopen. The timed engine in both report lanes is OfficeIMO; desktop Excel
 produces the independent correctness fixture.

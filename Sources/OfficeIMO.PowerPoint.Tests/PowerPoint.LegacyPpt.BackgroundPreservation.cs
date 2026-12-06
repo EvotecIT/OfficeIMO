@@ -1,0 +1,628 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.LegacyPpt;
+using OfficeIMO.PowerPoint.LegacyPpt.Model;
+using OfficeIMO.Tests.Pdf;
+using A = DocumentFormat.OpenXml.Drawing;
+using P = DocumentFormat.OpenXml.Presentation;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public class PowerPointLegacyPptBackgroundPreservationTests {
+        [Fact]
+        public void NativeWriter_ResolvesBackgroundStyleFromSlideThemeOverride() {
+            byte[] binary;
+            using (PowerPointDocument presentation =
+                   PowerPointDocument.Create()) {
+                PowerPointSlide slide = presentation.AddSlide(
+                    PowerPointSlideLayoutType.Blank);
+                A.ThemeElements masterElements = PowerPointPackageFixture.ReadMasterTheme(slide);
+                A.FormatScheme format = (A.FormatScheme)masterElements
+                    .FormatScheme!.CloneNode(true);
+                A.BackgroundFillStyleList fills = format
+                    .GetFirstChild<A.BackgroundFillStyleList>()!;
+                fills.RemoveAllChildren();
+                fills.Append(new A.SolidFill(
+                    new A.RgbColorModelHex { Val = "12AB34" }));
+                PowerPointPackageFixture.AddThemeOverride(slide.PartRef, new A.ThemeOverride(
+                    masterElements.ColorScheme!.CloneNode(true),
+                    masterElements.FontScheme!.CloneNode(true), format));
+                PowerPointPackageFixture.SetBackground(slide.PartRef,
+                new P.Background(new P.BackgroundStyleReference(
+                        new A.SchemeColor {
+                            Val = A.SchemeColorValues.PhColor
+                        }) { Index = 1001U }));
+
+                LegacyPptWritePreflightReport preflight = presentation
+                    .AnalyzeLegacyPptWrite();
+                Assert.True(preflight.CanWrite,
+                    string.Join(Environment.NewLine, preflight.Findings));
+                binary = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            }
+
+            LegacyPptBackground background = Assert.IsType<
+                LegacyPptBackground>(Assert.Single(
+                    LegacyPptDocument.Load(binary).Slides).Background);
+            Assert.Equal(LegacyPptBackgroundKind.Solid, background.Kind);
+            Assert.Equal("12AB34", background.ForegroundColor);
+        }
+
+        [Fact]
+        public void NativeWriter_ReportsOutOfRangeBackgroundStyleIndex() {
+            using PowerPointDocument presentation =
+                PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide(
+                PowerPointSlideLayoutType.Blank);
+            PowerPointPackageFixture.SetBackground(slide.PartRef,
+                new P.Background(new P.BackgroundStyleReference {
+                    Index = uint.MaxValue
+                }));
+
+            LegacyPptWritePreflightReport preflight = presentation
+                .AnalyzeLegacyPptWrite();
+
+            Assert.False(preflight.CanWrite);
+            Assert.Contains(preflight.Findings, finding =>
+                finding.Code == "ppt-write-background"
+                && finding.Description.Contains("cannot be resolved",
+                    StringComparison.OrdinalIgnoreCase));
+        }
+
+        [Fact]
+        public void NativeWriter_WritesDeduplicatedPictureBackgrounds() {
+            byte[] imageBytes = PdfPngTestImages.CreateRgbPng(37, 99, 235);
+            byte[] binary;
+            using (PowerPointDocument created =
+                   PowerPointDocument.Create()) {
+                for (int index = 0; index < 2; index++) {
+                    PowerPointSlide slide = created.AddSlide(
+                        PowerPointSlideLayoutType.Blank);
+                    using var image = new MemoryStream(imageBytes,
+                        writable: false);
+                    slide.BackgroundImage(image,
+                        OfficeIMO.Drawing.OfficeImageFormat.Png);
+                }
+
+                LegacyPptWritePreflightReport preflight = created
+                    .AnalyzeLegacyPptWrite();
+                Assert.True(preflight.CanWrite,
+                    string.Join(Environment.NewLine, preflight.Findings));
+                binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            }
+
+            LegacyPptDocument neutral = LegacyPptDocument.Load(binary);
+            Assert.Equal(2, neutral.Slides.Count);
+            Assert.All(neutral.Slides, slide => {
+                LegacyPptBackground background = Assert.IsType<
+                    LegacyPptBackground>(slide.Background);
+                Assert.Equal(LegacyPptBackgroundKind.Picture,
+                    background.Kind);
+                Assert.Equal(1, background.PictureStoreIndex);
+                Assert.Equal(imageBytes, background.Picture!.ImageBytes);
+            });
+            Assert.Equal(2U, Assert.Single(neutral.BlipStoreEntries)
+                .ReferenceCount);
+
+            using var input = new MemoryStream(binary, writable: false);
+            using PowerPointDocument projected =
+                PowerPointDocument.Load(input);
+            Assert.All(projected.Slides, slide => {
+                PowerPointSlideBackground background = slide.GetBackground();
+                Assert.Equal(PowerPointSlideBackgroundKind.Image,
+                    background.Kind);
+                Assert.Equal("image/png", background.ImageContentType);
+                Assert.Equal(imageBytes, background.ImageBytes);
+            });
+            Assert.Empty(projected.ValidateWithSchema());
+            Assert.Equal(binary,
+                projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+        }
+
+        [Fact]
+        public void NativeWriter_BlocksNonRepresentablePictureBackgroundPlacementAndEffects() {
+            byte[] imageBytes = PdfPngTestImages.CreateRgbPng(37, 99, 235);
+            using PowerPointDocument presentation =
+                PowerPointDocument.Create();
+            for (int index = 0; index < 3; index++) AddPictureBackgroundSlide(presentation, imageBytes);
+            using var input = new MemoryStream();
+            PowerPointPackageFixture.WriteBytes(input, presentation.ToBytes());
+            input.Position = 0;
+            using (var package = PresentationDocument.Open(input, true)) {
+                SlidePart[] slides = package.PresentationPart!.SlideParts.ToArray();
+                A.BlipFill GetBackground(SlidePart slide) => slide.Slide!.CommonSlideData!
+                    .Background!.BackgroundProperties!.GetFirstChild<A.BlipFill>()!;
+
+                A.BlipFill tiled = GetBackground(slides[0]);
+                tiled.RemoveAllChildren<A.Stretch>();
+                tiled.Append(new A.Tile());
+                GetBackground(slides[1]).SourceRectangle = new A.SourceRectangle { Left = 10000 };
+                GetBackground(slides[2]).Blip!.Append(new A.Grayscale());
+            }
+            input.Position = 0;
+            using var loaded = PowerPointDocument.Load(input);
+            LegacyPptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
+
+            Assert.False(preflight.CanWrite);
+            Assert.Contains(preflight.Findings, finding =>
+                finding.Code == "ppt-write-background"
+                && finding.Description.Contains("tiled placement",
+                    StringComparison.Ordinal));
+            Assert.Contains(preflight.Findings, finding =>
+                finding.Code == "ppt-write-background"
+                && finding.Description.Contains("source cropping",
+                    StringComparison.Ordinal));
+            Assert.Contains(preflight.Findings, finding =>
+                finding.Code == "ppt-write-background"
+                && finding.Description.Contains("image effects",
+                    StringComparison.Ordinal));
+        }
+
+        private static PowerPointSlide AddPictureBackgroundSlide(
+            PowerPointDocument presentation, byte[] imageBytes) {
+            PowerPointSlide slide = presentation.AddSlide(
+                PowerPointSlideLayoutType.Blank);
+            using var image = new MemoryStream(imageBytes, writable: false);
+            slide.BackgroundImage(image,
+                OfficeIMO.Drawing.OfficeImageFormat.Png);
+            return slide;
+        }
+
+        [Fact]
+        public void ImportedSlideBackgroundEdit_AppendsPreservingIncrementalRecord() {
+            byte[] sourceBytes;
+            using (PowerPointDocument created =
+                   PowerPointDocument.Create()) {
+                PowerPointSlide slide = created.AddSlide(
+                    PowerPointSlideLayoutType.Blank);
+                slide.BackgroundColor = OfficeColor.Parse("112233");
+                sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            }
+            LegacyPptDocument original = LegacyPptDocument.Load(sourceBytes);
+
+            using var input = new MemoryStream(sourceBytes);
+            using PowerPointDocument imported =
+                PowerPointDocument.Load(input);
+            imported.Slides[0].BackgroundColor = OfficeColor.Parse("445566");
+
+            LegacyPptWritePreflightReport preflight = imported
+                .AnalyzeLegacyPptWrite();
+            Assert.True(preflight.CanWrite,
+                string.Join(Environment.NewLine, preflight.Findings));
+            byte[] savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            LegacyPptDocument saved = LegacyPptDocument.Load(savedBytes);
+            LegacyPptBackground background = Assert.IsType<LegacyPptBackground>(
+                Assert.Single(saved.Slides).Background);
+
+            Assert.Equal(LegacyPptBackgroundKind.Solid, background.Kind);
+            Assert.Equal("445566", background.ForegroundColor);
+            Assert.True(saved.Package.DocumentStream.AsSpan(0,
+                    original.Package.DocumentStream.Length)
+                .SequenceEqual(original.Package.DocumentStream));
+            Assert.Equal(original.Package.UserEdits.Count + 1,
+                saved.Package.UserEdits.Count);
+
+            using var reopenedInput = new MemoryStream(savedBytes);
+            using PowerPointDocument reopened =
+                PowerPointDocument.Load(reopenedInput);
+            PowerPointSlideBackground projected = reopened.Slides[0]
+                .GetBackground();
+            Assert.Equal(PowerPointSlideBackgroundKind.SolidColor,
+                projected.Kind);
+            Assert.Equal("445566", projected.Color);
+            Assert.Empty(reopened.ValidateWithSchema());
+        }
+
+        [Fact]
+        public void ImportedSlidePictureBackgroundEdit_AppendsPreservingBlipStoreEdit() {
+            byte[] imageBytes = PdfPngTestImages.CreateRgbPng(233, 113, 50);
+            byte[] sourceBytes;
+            using (PowerPointDocument created =
+                   PowerPointDocument.Create()) {
+                created.AddSlide(PowerPointSlideLayoutType.Blank).BackgroundColor =
+                    OfficeColor.Parse("112233");
+                sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            }
+            LegacyPptDocument original = LegacyPptDocument.Load(
+                sourceBytes);
+
+            using var input = new MemoryStream(sourceBytes, writable: false);
+            using PowerPointDocument imported =
+                PowerPointDocument.Load(input);
+            using (var image = new MemoryStream(imageBytes,
+                       writable: false)) {
+                imported.Slides[0].BackgroundImage(image,
+                    OfficeIMO.Drawing.OfficeImageFormat.Png);
+            }
+
+            LegacyPptWritePreflightReport preflight = imported
+                .AnalyzeLegacyPptWrite();
+            Assert.True(preflight.CanWrite,
+                string.Join(Environment.NewLine, preflight.Findings));
+            byte[] savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            LegacyPptDocument saved = LegacyPptDocument.Load(
+                savedBytes);
+            LegacyPptBackground background = Assert.IsType<
+                LegacyPptBackground>(Assert.Single(saved.Slides).Background);
+            Assert.Equal(LegacyPptBackgroundKind.Picture, background.Kind);
+            Assert.Equal(1, background.PictureStoreIndex);
+            Assert.Equal(imageBytes, background.Picture!.ImageBytes);
+            Assert.Equal(1U, Assert.Single(saved.BlipStoreEntries)
+                .ReferenceCount);
+            Assert.True(saved.Package.DocumentStream.AsSpan(0,
+                    original.Package.DocumentStream.Length)
+                .SequenceEqual(original.Package.DocumentStream));
+            Assert.Equal(original.Package.UserEdits.Count + 1,
+                saved.Package.UserEdits.Count);
+
+            using var reopenedInput = new MemoryStream(savedBytes,
+                writable: false);
+            using PowerPointDocument reopened =
+                PowerPointDocument.Load(reopenedInput);
+            Assert.Equal(imageBytes,
+                Assert.Single(reopened.Slides).GetBackground().ImageBytes);
+            Assert.Empty(reopened.ValidateWithSchema());
+            Assert.Equal(savedBytes,
+                reopened.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+        }
+
+        [Fact]
+        public void ImportedPictureBackgroundReplacementAndRemoval_BalanceBlipReferences() {
+            byte[] originalImage = PdfPngTestImages.CreateRgbPng(20, 80, 140);
+            byte[] replacementImage = PdfPngTestImages.CreateRgbPng(140, 80, 20);
+            byte[] sourceBytes;
+            using (PowerPointDocument created =
+                   PowerPointDocument.Create()) {
+                AddPictureBackgroundSlide(created, originalImage);
+                sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            }
+            LegacyPptDocument original = LegacyPptDocument.Load(
+                sourceBytes);
+            byte[] originalPictures = Assert.IsType<byte[]>(
+                original.Package.PicturesStream);
+
+            using (var replacementInput = new MemoryStream(sourceBytes,
+                       writable: false))
+            using (PowerPointDocument replacement =
+                   PowerPointDocument.Load(replacementInput)) {
+                using var image = new MemoryStream(replacementImage,
+                    writable: false);
+                replacement.Slides[0].BackgroundImage(image,
+                    OfficeIMO.Drawing.OfficeImageFormat.Png);
+                LegacyPptWritePreflightReport preflight = replacement
+                    .AnalyzeLegacyPptWrite();
+                Assert.True(preflight.CanWrite,
+                    string.Join(Environment.NewLine, preflight.Findings));
+
+                byte[] replacedBytes = replacement.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+                LegacyPptDocument replaced = LegacyPptDocument.Load(
+                    replacedBytes);
+                Assert.True(replaced.Package.DocumentStream.AsSpan(0,
+                        original.Package.DocumentStream.Length)
+                    .SequenceEqual(original.Package.DocumentStream));
+                Assert.True(replaced.Package.PicturesStream!.AsSpan(0,
+                        originalPictures.Length)
+                    .SequenceEqual(originalPictures));
+                Assert.Collection(replaced.BlipStoreEntries,
+                    entry => {
+                        Assert.Equal(0U, entry.ReferenceCount);
+                        Assert.Equal(originalImage, entry.ImageBytes);
+                    },
+                    entry => {
+                        Assert.Equal(1U, entry.ReferenceCount);
+                        Assert.Equal(replacementImage, entry.ImageBytes);
+                    });
+                LegacyPptBackground background = Assert.IsType<
+                    LegacyPptBackground>(Assert.Single(replaced.Slides)
+                    .Background);
+                Assert.Equal(2, background.PictureStoreIndex);
+                Assert.Equal(replacementImage,
+                    background.Picture!.ImageBytes);
+            }
+
+            using var removalInput = new MemoryStream(sourceBytes,
+                writable: false);
+            using PowerPointDocument removal = PowerPointDocument.Load(
+                removalInput);
+            removal.Slides[0].BackgroundColor = OfficeColor.Parse("445566");
+            LegacyPptWritePreflightReport removalPreflight = removal
+                .AnalyzeLegacyPptWrite();
+            Assert.True(removalPreflight.CanWrite,
+                string.Join(Environment.NewLine,
+                    removalPreflight.Findings));
+            LegacyPptDocument removed = LegacyPptDocument.Load(
+                removal.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            Assert.Equal(originalPictures, removed.Package.PicturesStream);
+            Assert.Equal(0U, Assert.Single(removed.BlipStoreEntries)
+                .ReferenceCount);
+            LegacyPptBackground solid = Assert.IsType<LegacyPptBackground>(
+                Assert.Single(removed.Slides).Background);
+            Assert.Equal(LegacyPptBackgroundKind.Solid, solid.Kind);
+            Assert.Equal("445566", solid.ForegroundColor);
+        }
+
+        [Fact]
+        public void ImportedInPlaceBackgroundImagePartReplacement_IsNotSilentlyDiscarded() {
+            byte[] originalImage = PdfPngTestImages.CreateRgbPng(15, 45, 75);
+            byte[] replacementImage = PdfPngTestImages.CreateRgbPng(75, 45, 15);
+            byte[] sourceBytes;
+            using (PowerPointDocument created =
+                   PowerPointDocument.Create()) {
+                AddPictureBackgroundSlide(created, originalImage);
+                sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            }
+
+            using var input = new MemoryStream(sourceBytes, writable: false);
+            using PowerPointDocument imported = PowerPointDocument.Load(
+                input);
+            PowerPointSlide slide = imported.Slides[0];
+            string relationshipId = PowerPointPackageFixture.ReadSlideMarkup(slide).CommonSlideData!
+                .Background!.BackgroundProperties!.GetFirstChild<A.BlipFill>()!.Blip!.Embed!.Value!;
+            Assert.True(slide.PartRef.TryGetRelationship(relationshipId, out var image));
+            Assert.Equal("image/png", image.TargetPart.ContentType);
+            image.TargetPart.ReplaceBytes(replacementImage);
+
+            LegacyPptWritePreflightReport preflight = imported
+                .AnalyzeLegacyPptWrite();
+            Assert.True(preflight.CanWrite,
+                string.Join(Environment.NewLine, preflight.Findings));
+            LegacyPptDocument saved = LegacyPptDocument.Load(
+                imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+
+            Assert.Collection(saved.BlipStoreEntries,
+                entry => Assert.Equal(0U, entry.ReferenceCount),
+                entry => {
+                    Assert.Equal(1U, entry.ReferenceCount);
+                    Assert.Equal(replacementImage, entry.ImageBytes);
+                });
+            Assert.Equal(replacementImage, Assert.IsType<LegacyPptBackground>(
+                Assert.Single(saved.Slides).Background).Picture!.ImageBytes);
+        }
+
+        [Fact]
+        public void ImportedLayoutBackgroundEdit_MaterializesIntoAffectedSlides() {
+            byte[] sourceBytes;
+            using (PowerPointDocument created =
+                   PowerPointDocument.Create()) {
+                created.AddSlide(PowerPointSlideLayoutType.Blank);
+                created.AddSlide(PowerPointSlideLayoutType.Blank);
+                sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            }
+            LegacyPptDocument original = LegacyPptDocument.Load(sourceBytes);
+
+            using var input = new MemoryStream(sourceBytes);
+            using PowerPointDocument imported =
+                PowerPointDocument.Load(input);
+            PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(imported.Slides[0]);
+            Assert.All(imported.Slides, slide => Assert.Equal(layoutPart, PowerPointPackageFixture.LayoutPart(slide)));
+            Assert.All(imported.LegacyPptProjectionMap!.Slides,
+                slide => Assert.False(slide.HasExplicitBackground));
+            Assert.True(imported.LegacyPptProjectionMap
+                .IsEditableProjectedLayoutBackgroundPart(
+                    layoutPart.Name));
+            PowerPointPackageFixture.SetBackground(layoutPart,
+                new P.Background(new P.BackgroundProperties(
+                    new A.SolidFill(
+                        new A.RgbColorModelHex { Val = "315274" }))));
+
+            LegacyPptWritePreflightReport preflight = imported
+                .AnalyzeLegacyPptWrite();
+            Assert.True(preflight.CanWrite,
+                string.Join(Environment.NewLine, preflight.Findings));
+            byte[] savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            LegacyPptDocument saved = LegacyPptDocument.Load(savedBytes);
+
+            Assert.Equal(2, saved.Slides.Count);
+            Assert.All(saved.Slides, slide => {
+                Assert.False(slide.FollowsMasterBackground);
+                Assert.Equal("315274", Assert.IsType<LegacyPptBackground>(
+                    slide.Background).ForegroundColor);
+            });
+            Assert.Equal(original.Package.UserEdits.Count + 1,
+                saved.Package.UserEdits.Count);
+            Assert.True(saved.Package.DocumentStream.AsSpan(0,
+                    original.Package.DocumentStream.Length)
+                .SequenceEqual(original.Package.DocumentStream));
+
+            using var reopenedInput = new MemoryStream(savedBytes);
+            using PowerPointDocument reopened =
+                PowerPointDocument.Load(reopenedInput);
+            Assert.All(reopened.Slides, slide => {
+                PowerPointSlideBackground background = slide.GetBackground();
+                Assert.Equal(PowerPointSlideBackgroundKind.SolidColor,
+                    background.Kind);
+                Assert.Equal("315274", background.Color);
+            });
+            Assert.Empty(reopened.ValidateWithSchema());
+        }
+
+        [Fact]
+        public void ImportedLayoutPictureBackgroundEdit_MaterializesAndDeduplicatesBlip() {
+            byte[] imageBytes = PdfPngTestImages.CreateRgbPng(121, 51, 201);
+            byte[] sourceBytes;
+            using (PowerPointDocument created =
+                   PowerPointDocument.Create()) {
+                created.AddSlide(PowerPointSlideLayoutType.Blank);
+                created.AddSlide(PowerPointSlideLayoutType.Blank);
+                sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            }
+            LegacyPptDocument original = LegacyPptDocument.Load(
+                sourceBytes);
+
+            using var input = new MemoryStream(sourceBytes, writable: false);
+            using PowerPointDocument imported = PowerPointDocument.Load(
+                input);
+            PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(imported.Slides[0]);
+            const string partName = "/ppt/media/fixture-layout-bg.png";
+            imported.EditablePackage!.CreateBinaryPart(partName, "image/png", imageBytes);
+            string imageId = imported.EditablePackage.AddRelationship(layoutPart.Name,
+                OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image", partName);
+            PowerPointPackageFixture.SetBackground(layoutPart, new P.Background(new P.BackgroundProperties(
+                new A.BlipFill(new A.Blip { Embed = imageId }, new A.Stretch(new A.FillRectangle())))));
+
+            LegacyPptWritePreflightReport preflight = imported
+                .AnalyzeLegacyPptWrite();
+            Assert.True(preflight.CanWrite,
+                string.Join(Environment.NewLine, preflight.Findings));
+            byte[] savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            LegacyPptDocument saved = LegacyPptDocument.Load(savedBytes);
+
+            Assert.True(saved.Package.DocumentStream.AsSpan(0,
+                    original.Package.DocumentStream.Length)
+                .SequenceEqual(original.Package.DocumentStream));
+            Assert.Equal(2U, Assert.Single(saved.BlipStoreEntries)
+                .ReferenceCount);
+            Assert.All(saved.Slides, slide => {
+                Assert.False(slide.FollowsMasterBackground);
+                LegacyPptBackground background = Assert.IsType<
+                    LegacyPptBackground>(slide.Background);
+                Assert.Equal(LegacyPptBackgroundKind.Picture,
+                    background.Kind);
+                Assert.Equal(imageBytes, background.Picture!.ImageBytes);
+            });
+        }
+
+        [Fact]
+        public void NativeWriter_RoundTripsPathGradientsAndLinearOpacityRamp() {
+            using PowerPointDocument presentation =
+                PowerPointDocument.Create();
+            PowerPointSlide center = presentation.AddSlide(
+                PowerPointSlideLayoutType.Blank);
+            PowerPointSlide shape = presentation.AddSlide(
+                PowerPointSlideLayoutType.Blank);
+            PowerPointPackageFixture.SetBackground(center.PartRef,
+                CreatePathGradientBackground(A.PathShadeValues.Circle,
+                    ("112233", 0, 25000),
+                    ("778899", 50000, 50000),
+                    ("DDEEFF", 100000, 75000)));
+            PowerPointPackageFixture.SetBackground(shape.PartRef,
+                CreatePathGradientBackground(A.PathShadeValues.Shape,
+                    ("102030", 0, 100000),
+                    ("A0B0C0", 100000, 100000)));
+
+            LegacyPptWritePreflightReport preflight = presentation
+                .AnalyzeLegacyPptWrite();
+            Assert.True(preflight.CanWrite,
+                string.Join(Environment.NewLine, preflight.Findings));
+            byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            LegacyPptDocument binary = LegacyPptDocument.Load(bytes);
+
+            LegacyPptBackground centerBackground = Assert.IsType<
+                LegacyPptBackground>(binary.Slides[0].Background);
+            Assert.Equal(LegacyPptBackgroundKind.CenterGradient,
+                centerBackground.Kind);
+            Assert.Equal(3, centerBackground.GradientStops.Count);
+            Assert.InRange(centerBackground.ForegroundOpacity!.Value,
+                0.250D, 0.252D);
+            Assert.InRange(centerBackground.BackgroundOpacity!.Value,
+                0.748D, 0.750D);
+            Assert.Equal(LegacyPptBackgroundKind.ShapeGradient,
+                Assert.IsType<LegacyPptBackground>(binary.Slides[1].Background)
+                    .Kind);
+
+            using var stream = new MemoryStream(bytes);
+            using PowerPointDocument reopened =
+                PowerPointDocument.Load(stream);
+            A.GradientFill projectedCenter = Assert.IsType<A.GradientFill>(
+                PowerPointPackageFixture.ReadSlideMarkup(reopened.Slides[0]).CommonSlideData!.Background!
+                    .BackgroundProperties!.GetFirstChild<A.GradientFill>());
+            Assert.Equal(A.PathShadeValues.Circle, projectedCenter
+                .GetFirstChild<A.PathGradientFill>()!.Path!.Value);
+            int[] projectedAlpha = projectedCenter
+                .GetFirstChild<A.GradientStopList>()!
+                .Elements<A.GradientStop>()
+                .Select(stop => stop.GetFirstChild<A.RgbColorModelHex>()!
+                    .GetFirstChild<A.Alpha>()!.Val!.Value)
+                .ToArray();
+            Assert.Collection(projectedAlpha,
+                alpha => Assert.InRange(alpha, 25090, 25110),
+                alpha => Assert.InRange(alpha, 49990, 50010),
+                alpha => Assert.InRange(alpha, 74890, 74910));
+            A.GradientFill projectedShape = Assert.IsType<A.GradientFill>(
+                PowerPointPackageFixture.ReadSlideMarkup(reopened.Slides[1]).CommonSlideData!.Background!
+                    .BackgroundProperties!.GetFirstChild<A.GradientFill>());
+            Assert.Equal(A.PathShadeValues.Shape, projectedShape
+                .GetFirstChild<A.PathGradientFill>()!.Path!.Value);
+            Assert.Empty(reopened.ValidateWithSchema());
+        }
+
+        [Fact]
+        public void NativeWriter_BlocksNonLinearGradientOpacity() {
+            using PowerPointDocument presentation =
+                PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide(
+                PowerPointSlideLayoutType.Blank);
+            PowerPointPackageFixture.SetBackground(slide.PartRef,
+                CreatePathGradientBackground(A.PathShadeValues.Circle,
+                    ("112233", 0, 20000),
+                    ("778899", 50000, 90000),
+                    ("DDEEFF", 100000, 40000)));
+
+            LegacyPptWritePreflightReport preflight = presentation
+                .AnalyzeLegacyPptWrite();
+
+            Assert.False(preflight.CanWrite);
+            Assert.Contains(preflight.Findings, finding =>
+                finding.Code == "ppt-write-background"
+                && finding.Description.Contains("non-linear stop opacity",
+                    StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void ImportedSlidePathGradientEdit_AppendsPreservingRecord() {
+            byte[] sourceBytes;
+            using (PowerPointDocument created =
+                   PowerPointDocument.Create()) {
+                created.AddSlide(PowerPointSlideLayoutType.Blank).BackgroundColor =
+                    OfficeColor.Parse("112233");
+                sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            }
+            LegacyPptDocument original =
+                LegacyPptDocument.Load(sourceBytes);
+
+            using var input = new MemoryStream(sourceBytes);
+            using PowerPointDocument imported =
+                PowerPointDocument.Load(input);
+            PowerPointPackageFixture.SetBackground(imported.Slides[0].PartRef,
+                CreatePathGradientBackground(A.PathShadeValues.Circle,
+                    ("224466", 0, 100000),
+                    ("AACCEE", 100000, 100000)));
+
+            LegacyPptWritePreflightReport preflight = imported
+                .AnalyzeLegacyPptWrite();
+            Assert.True(preflight.CanWrite,
+                string.Join(Environment.NewLine, preflight.Findings));
+            byte[] savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            LegacyPptDocument saved =
+                LegacyPptDocument.Load(savedBytes);
+
+            Assert.Equal(LegacyPptBackgroundKind.CenterGradient,
+                Assert.IsType<LegacyPptBackground>(
+                    Assert.Single(saved.Slides).Background).Kind);
+            Assert.True(saved.Package.DocumentStream.AsSpan(0,
+                    original.Package.DocumentStream.Length)
+                .SequenceEqual(original.Package.DocumentStream));
+            Assert.Equal(original.Package.UserEdits.Count + 1,
+                saved.Package.UserEdits.Count);
+        }
+
+        private static P.Background CreatePathGradientBackground(
+            A.PathShadeValues path,
+            params (string Color, int Position, int Alpha)[] stops) {
+            var stopList = new A.GradientStopList();
+            foreach ((string color, int position, int alpha) in stops) {
+                stopList.Append(new A.GradientStop(
+                    new A.RgbColorModelHex(
+                        new A.Alpha { Val = alpha }) { Val = color }) {
+                    Position = position
+                });
+            }
+            return new P.Background(new P.BackgroundProperties(
+                new A.GradientFill(stopList,
+                    new A.PathGradientFill { Path = path }) {
+                    RotateWithShape = true
+                }));
+        }
+    }
+}

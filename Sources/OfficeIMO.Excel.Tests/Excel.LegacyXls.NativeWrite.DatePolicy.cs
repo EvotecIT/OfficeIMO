@@ -1,0 +1,60 @@
+using OfficeIMO.Excel;
+using OfficeIMO.Excel.LegacyXls;
+using OfficeIMO.Excel.LegacyXls.Model;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public partial class Excel {
+        [Fact]
+        public void LegacyXls_NativeSave_BlocksInvalidOpenXmlDateCellsBeforeWriting() {
+            AssertNativeXlsSaveNotSupported("date value 'not-a-date'", (document, sheet) => {
+                sheet.Cell(1, 1).Value("not-a-date");
+                SetOpenXmlDateCell(sheet, "A1", "not-a-date");
+            });
+        }
+
+        [Fact]
+        public void LegacyXls_NativeSave_BlocksInvalidOpenXmlFormulaCachedDatesBeforeWriting() {
+            AssertNativeXlsSaveNotSupported("cached date result 'not-a-date'", (document, sheet) => {
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Formula("A1+1");
+
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                    .Single(item => string.Equals(item.Reference, "A2", StringComparison.OrdinalIgnoreCase));
+                cell.ValueType = ExcelCellValueType.Date;
+                cell.ValueText = "not-a-date";
+            });
+        }
+
+        [Fact]
+        public void LegacyXls_NativeSave_WritesOpenXmlFormulaCachedDates() {
+            string openXmlPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
+            string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
+
+            try {
+                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = document.AddSheet("FormulaDates");
+                    sheet.Cell(1, 1).Value("2026-01-02T00:00:00");
+                    sheet.Cell(1, 1).Formula("DATE(2026,1,2)");
+
+                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                        .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
+                    cell.ValueType = ExcelCellValueType.Date;
+                    cell.ValueText = "2026-01-02T00:00:00";
+
+                    document.Save(xlsOutputPath);
+                }
+
+                using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
+                result.EnsureNoImportErrors();
+                Assert.False(result.HasUnsupportedFeatures, FormatUnsupportedFeatures(result.UnsupportedFeatures));
+
+                LegacyXlsWorksheet worksheet = Assert.Single(result.Workbook.Worksheets);
+                AssertNumericFormula(worksheet, 1, new DateTime(2026, 1, 2).ToOADate(), "DATE(2026,1,2)");
+            } finally {
+                TryDelete(openXmlPath);
+                TryDelete(xlsOutputPath);
+            }
+        }
+    }
+}

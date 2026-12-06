@@ -106,7 +106,7 @@ public sealed class UpdateOfficeExcelTextCommand : PSCmdlet {
                 continue;
             }
 
-            sheet.Cell(cell.Row, cell.Column).SetValue(updated);
+            sheet.Cell(cell.Row, cell.Column).Value(updated);
             count += cellReplacements;
         }
 

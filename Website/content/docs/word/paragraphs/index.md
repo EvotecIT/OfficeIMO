@@ -64,9 +64,9 @@ using OfficeIMO.Word;
 using WordDocument document = WordDocument.Create("formatting.docx");
 
 WordParagraph paragraph = document.AddParagraph("Status: ");
-paragraph.AddText("approved").SetBold().SetColor(OfficeColor.Parse("2E7D32"));
+paragraph.AddText("approved").Bold().Color(OfficeColor.Parse("2E7D32"));
 paragraph.AddText(", effective ");
-paragraph.AddText("immediately").SetItalic();
+paragraph.AddText("immediately").Italic();
 
 WordParagraph note = document.AddParagraph("Read this first");
 note.FontFamily = "Arial";

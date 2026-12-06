@@ -17,7 +17,7 @@
     "packageMoves": 2
   },
   "project": {
-    "path": "OfficeIMO/OfficeIMO.csproj (new)",
+    "path": "Sources/OfficeIMO/OfficeIMO.csproj (new)",
     "packageId": "OfficeIMO",
     "targetFrameworks": [
       "netstandard2.0",
@@ -90,7 +90,7 @@
       "action": "move",
       "new": "OfficeIMO.OfficeConverter.Convert(string source, string destination, OfficeConversionOptions options = null)",
       "reason": "OfficeConverter is the single file-to-file and batch entry point; it absorbs OfficeWorkflow.Convert, the OfficeDocumentPdfConverter facades and the *ToPdfBytes helpers.",
-      "file": "OfficeIMO.Workflows/OfficeWorkflow.cs",
+      "file": "Sources/OfficeIMO.Workflows/OfficeWorkflow.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -101,7 +101,7 @@
       "action": "move",
       "new": "OfficeIMO.OfficeConverter.ConvertAsync(IEnumerable<string> sources, string outputDirectory, OfficeDocumentFormat target, OfficeBatchOptions options = null)",
       "reason": "OfficeConverter is the single file-to-file and batch entry point; it absorbs OfficeWorkflow.Convert, the OfficeDocumentPdfConverter facades and the *ToPdfBytes helpers.",
-      "file": "OfficeIMO.Workflows/OfficeWorkflow.cs",
+      "file": "Sources/OfficeIMO.Workflows/OfficeWorkflow.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied",
@@ -114,7 +114,7 @@
       "action": "move",
       "new": "OfficeIMO.OfficeConverter.ConvertAsync(IEnumerable<string> sources, string outputDirectory, OfficeDocumentFormat target, OfficeBatchOptions options = null)",
       "reason": "OfficeConverter is the single file-to-file and batch entry point; it absorbs OfficeWorkflow.Convert, the OfficeDocumentPdfConverter facades and the *ToPdfBytes helpers.",
-      "file": "OfficeIMO.Workflows/OfficeWorkflow.cs",
+      "file": "Sources/OfficeIMO.Workflows/OfficeWorkflow.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied",
@@ -127,7 +127,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeBatchOptions",
       "reason": "Studio and the CLI save jobs as the same OfficeBatchOptions.",
-      "file": "OfficeIMO.Workflows/OfficeConversionBatchBuilder.cs",
+      "file": "Sources/OfficeIMO.Workflows/OfficeConversionBatchBuilder.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -138,7 +138,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeConverter",
       "reason": "OfficeConverter is the single file-to-file and batch entry point; it absorbs OfficeWorkflow.Convert, the OfficeDocumentPdfConverter facades and the *ToPdfBytes helpers.",
-      "file": "OfficeIMO.Reader.All/OfficeDocumentPdfConverter.cs",
+      "file": "Sources/OfficeIMO.Reader.All/OfficeDocumentPdfConverter.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -160,7 +160,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO/Batches/OfficeBatchReportSerializer.cs",
+      "file": "Sources/OfficeIMO/Batches/OfficeBatchReportSerializer.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -172,7 +172,7 @@
       "kind": "behavior",
       "action": "change",
       "reason": "The front door uses the existing OfficeIMO.PowerPoint.Html adapter, retains native load and HTML fidelity diagnostics, snapshots reusable settings, and applies its existing output limits, cancellation and atomic publication. Advanced HTML settings remain execution-only in saved jobs and are rejected explicitly rather than silently discarded.",
-      "file": "OfficeIMO/OfficeConverter.PowerPointHtml.cs",
+      "file": "Sources/OfficeIMO/OfficeConverter.PowerPointHtml.cs",
       "category": "conversion",
       "phase": "M4",
       "applied": "applied"
@@ -391,7 +391,7 @@
       "reason": "These types implement rendering, parsing, package metadata or serialization behind the documented object model. Public models, syntax nodes, exceptions, attributes and virtual contracts remain visible.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO/Batches/OfficeBatchReportSerializer.cs"
+        "Sources/OfficeIMO/Batches/OfficeBatchReportSerializer.cs"
       ]
     },
     {
@@ -399,7 +399,7 @@
       "reason": "Callers were identified from actual C# identifier syntax in existing projects. Public third-party plug-in contracts remain public and receive no friend access.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO/OfficeIMO.csproj"
+        "Sources/OfficeIMO/OfficeIMO.csproj"
       ],
       "friendAssemblies": [
         "OfficeIMO.Tool"
@@ -412,8 +412,8 @@
       "files": [
         "Build/ApiMap/PublicApi.targets",
         "Directory.Build.targets",
-        "OfficeIMO/PublicAPI.Shipped.txt",
-        "OfficeIMO/PublicAPI.Unshipped.txt"
+        "Sources/OfficeIMO/PublicAPI.Shipped.txt",
+        "Sources/OfficeIMO/PublicAPI.Unshipped.txt"
       ]
     },
     {
@@ -425,7 +425,7 @@
       "reason": "The native conversion corpus uses source.ToPdf(options, out report) for Word/Excel/PowerPoint/HTML and preserves unified diagnostics. The public disposable PDF loader accepts a path; fixture output uses SaveAsPdf. Tier2 adapter result APIs remain until M4."
     },
     {
-      "old": "OfficeIMO.Examples/Visio/QueryAndSelection.cs dereferenced VisioConnector.To without checking unresolved endpoints",
+      "old": "Sources/OfficeIMO.Examples/Visio/QueryAndSelection.cs dereferenced VisioConnector.To without checking unresolved endpoints",
       "new": "The filter skips unresolved target endpoints before inspecting target shape data",
       "action": "fix-consumer",
       "phase": "B",
@@ -448,7 +448,7 @@
       "reason": "The front-door net472 dependency build exposed missing ZipArchive and ZipArchiveEntry types in OfficeIMO.Visio. Add the built-in System.IO.Compression reference for net472, matching the existing library framework-reference pattern. No target, Windows condition, package lock mechanism or external runtime dependency changes.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Visio/OfficeIMO.Visio.csproj"
+        "Sources/OfficeIMO.Visio/OfficeIMO.Visio.csproj"
       ]
     },
     {
@@ -466,10 +466,10 @@
       "change": "Replace the final source extension in batch output names (CSHARP09)",
       "reason": "Sales.docx produces Sales.pdf. Preflight and execution share the same physical destination calculation. Source-root-relative folders and explicit native target extensions are preserved; ordinary Fail/Replace/Rename publication remains with the canonical publisher. Durable destinations cannot be shared by distinct selected inputs. The naming rule participates in the checkpoint fingerprint, so old append-style plans are rejected without rewriting receipts or artifacts. Duplicate admission uses stable publication-entry identity even when staging creates a previously missing directory or final file.",
       "files": [
-        "OfficeIMO/Batches/OfficeBatchExecutor.Planning.cs",
-        "OfficeIMO/Batches/OfficeBatchExecutor.cs",
-        "OfficeIMO/Batches/OfficeBatchExecutor.Configuration.cs",
-        "OfficeIMO/Batches/OfficeBatchOptions.cs"
+        "Sources/OfficeIMO/Batches/OfficeBatchExecutor.Planning.cs",
+        "Sources/OfficeIMO/Batches/OfficeBatchExecutor.cs",
+        "Sources/OfficeIMO/Batches/OfficeBatchExecutor.Configuration.cs",
+        "Sources/OfficeIMO/Batches/OfficeBatchOptions.cs"
       ],
       "phase": "B",
       "applied": "phase-b-applied",
@@ -482,8 +482,8 @@
       "new": null,
       "reason": "Report-store cleanup is cross-assembly plumbing used through existing Studio/test friend access. It is not part of the documented batch result contract.",
       "files": [
-        "OfficeIMO/Batches/OfficeBatchReport.Persistence.cs",
-        "OfficeIMO/PublicAPI.Shipped.txt"
+        "Sources/OfficeIMO/Batches/OfficeBatchReport.Persistence.cs",
+        "Sources/OfficeIMO/PublicAPI.Shipped.txt"
       ],
       "applied": "phase-b-applied"
     },
@@ -494,11 +494,11 @@
       "new": "Physical lengths serialize as exact signed EMUs; colors retain symbolic roles and normalized literal precision in batch and workflow rendering identities",
       "reason": "Distinct physical settings must reject checkpoint reuse even when their display formatting is equal. Both raw PDF metadata and outer settings use one internal converter.",
       "files": [
-        "OfficeIMO/Batches/OfficeBatchExecutor.Configuration.cs",
-        "OfficeIMO/Batches/OfficeBatchConfigurationJsonContext.cs",
-        "OfficeIMO.Workflows/OfficeWorkflowCheckpointSettings.cs",
-        "OfficeIMO.Workflows/OfficeWorkflowCheckpointJsonContext.cs",
-        "OfficeIMO.Tests/OfficeConverter.RegistrationTests.cs"
+        "Sources/OfficeIMO/Batches/OfficeBatchExecutor.Configuration.cs",
+        "Sources/OfficeIMO/Batches/OfficeBatchConfigurationJsonContext.cs",
+        "Sources/OfficeIMO.Workflows/OfficeWorkflowCheckpointSettings.cs",
+        "Sources/OfficeIMO.Workflows/OfficeWorkflowCheckpointJsonContext.cs",
+        "Sources/OfficeIMO.Tests/OfficeConverter.RegistrationTests.cs"
       ],
       "applied": "phase-b-applied",
       "note": "Both raw PDF metadata and outer settings register the shared internal converters. Existing built-in settings-change proof remains; registered RTF covers a theme, one-EMU and sub-byte color changes while preserving saved artifacts. Source-format imports retain neutral defaults."
@@ -522,9 +522,9 @@
       "change": "Add a bounded front-door NativeAOT smoke host using the shared conversion-batch scenario.",
       "reason": "The fully rooted production host retains a separate .NET10 qualification. The bounded net8/net10 host exercises the front door, registered workflows, seven option bags, encrypted output, verified reuse and exact geometry/color fingerprint rejection without duplicating scenario logic.",
       "files": [
-        "OfficeIMO.AotSmoke/OfficeIMO.AotSmoke.csproj",
-        "OfficeIMO.AotSmoke/Program.cs",
-        "OfficeIMO.All.AotSmoke/ConversionBatchScenario.cs"
+        "Sources/OfficeIMO.AotSmoke/OfficeIMO.AotSmoke.csproj",
+        "Sources/OfficeIMO.AotSmoke/Program.cs",
+        "Sources/OfficeIMO.All.AotSmoke/ConversionBatchScenario.cs"
       ],
       "note": "Native .NET10 publish/run passes. The macOS .NET8 profile completes native code generation but Apple Xcode27.1 linking fails with too many large addends, including the size-optimization experiment. This is retained as an explicit qualification limit; target frameworks and trimming/AOT analyzers remain enabled. Unique source stems reflect the adopted extension-replacement batch naming contract."
     },
@@ -536,11 +536,11 @@
       "new": "Expect one.pdf and use that destination in publication guards and durable-resume fixtures.",
       "reason": "The adopted extension-replacement naming rule also applies to existing workflow consumers. Preserve receipt, tamper, cancellation, symlink and publication safety assertions.",
       "files": [
-        "OfficeIMO.Workflows.Tests/BookPublishingBatchTests.cs",
-        "OfficeIMO.Workflows.Tests/DrawBatchWorkflowTests.cs",
-        "OfficeIMO.Workflows.Tests/OfficeConversionBatchExecutorTests.cs",
-        "OfficeIMO.Workflows.Tests/PublisherPdfWorkflowTests.cs",
-        "OfficeIMO.Workflows.Tests/VisioPdfWorkflowTests.cs"
+        "Sources/OfficeIMO.Workflows.Tests/BookPublishingBatchTests.cs",
+        "Sources/OfficeIMO.Workflows.Tests/DrawBatchWorkflowTests.cs",
+        "Sources/OfficeIMO.Workflows.Tests/OfficeConversionBatchExecutorTests.cs",
+        "Sources/OfficeIMO.Workflows.Tests/PublisherPdfWorkflowTests.cs",
+        "Sources/OfficeIMO.Workflows.Tests/VisioPdfWorkflowTests.cs"
       ]
     },
     {
@@ -551,12 +551,12 @@
       "new": "Use source.pdf in saved-job, publication, recovery, history and CLI output assertions.",
       "reason": "The extension-replacement naming rule applies to every batch consumer; source inputs and all output integrity assertions remain unchanged.",
       "files": [
-        "OfficeIMO.Studio.Tests/PdfBatchExportVisualTests.cs",
-        "OfficeIMO.Studio.Tests/RedactionReviewTests.cs",
-        "OfficeIMO.Studio.Tests/StudioConversionRunHistoryTests.cs",
-        "OfficeIMO.Studio.Tests/StudioConversionRunStoreTests.cs",
-        "OfficeIMO.Studio.Tests/StudioSavedFolderJobTests.cs",
-        "OfficeIMO.Studio.Tests/StudioWorkflowJobIntegrationTests.cs"
+        "Sources/OfficeIMO.Studio.Tests/PdfBatchExportVisualTests.cs",
+        "Sources/OfficeIMO.Studio.Tests/RedactionReviewTests.cs",
+        "Sources/OfficeIMO.Studio.Tests/StudioConversionRunHistoryTests.cs",
+        "Sources/OfficeIMO.Studio.Tests/StudioConversionRunStoreTests.cs",
+        "Sources/OfficeIMO.Studio.Tests/StudioSavedFolderJobTests.cs",
+        "Sources/OfficeIMO.Studio.Tests/StudioWorkflowJobIntegrationTests.cs"
       ]
     },
     {
@@ -567,7 +567,7 @@
       "new": "Use explicit standard Courier10pt with2xleading in the existing2000-mark capacity fixture.",
       "reason": "The fixture proves distinct-mark capacity, idempotent repeated searches and review identity/reason retention. Its exact glyph regions must be disjoint; real safety guards and document defaults are unchanged.",
       "files": [
-        "OfficeIMO.Studio.Tests/RedactionReviewTests.cs"
+        "Sources/OfficeIMO.Studio.Tests/RedactionReviewTests.cs"
       ]
     },
     {
@@ -578,8 +578,8 @@
       "new": "Expect drawing.pdf/layers.pdf/source.xlsx; keep group-move text outside horizontal snap guides and use explicit disjoint-line leading in selection fixtures.",
       "reason": "Preserve publication/checkpoint assertions, original group translation tolerance, exact group offset/undo and strict interline gap assertions under current defaults. No production behavior or typography default is changed.",
       "files": [
-        "OfficeIMO.Studio.Tests/StudioAnnotationSelectionTests.cs",
-        "OfficeIMO.Studio.Tests/PdfEditorCommandTests.cs"
+        "Sources/OfficeIMO.Studio.Tests/StudioAnnotationSelectionTests.cs",
+        "Sources/OfficeIMO.Studio.Tests/PdfEditorCommandTests.cs"
       ]
     },
     {
@@ -590,7 +590,7 @@
     {
       "subject": "Native OCR CSV projection options",
       "note": "OfficeConversionOptions.CsvSave uses existing OfficeIMO.CSV.CsvSaveOptions, snapshots with Clone, and rejects portable serialization. Real consumer: native OCR projection dispatch in OfficeImageExporter and canonical Convert typed binding. Omitted CSV options escape spreadsheet formulas; supplied complete options retain their policy. The first detected source row is written once as data.",
-      "file": "OfficeIMO/OfficeConversionOptions.cs",
+      "file": "Sources/OfficeIMO/OfficeConversionOptions.cs",
       "category": "conversion",
       "applied": "applied"
     }
@@ -607,7 +607,7 @@
     {
       "type": "OfficeIMO.OfficeBatchReportSerializer",
       "file": [
-        "OfficeIMO/Batches/OfficeBatchReportSerializer.cs"
+        "Sources/OfficeIMO/Batches/OfficeBatchReportSerializer.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -621,7 +621,7 @@
     {
       "type": "OfficeIMO.OfficeBatchReportCollector",
       "file": [
-        "OfficeIMO/Batches/OfficeBatchReportCollector.cs"
+        "Sources/OfficeIMO/Batches/OfficeBatchReportCollector.cs"
       ],
       "why": "Undocumented bounded collection used only by the batch engine and its friend tests. The public observation contract remains IProgress<OfficeBatchItemReport>; consumers receive OfficeBatchReport.",
       "applied": "phase-b-applied",
@@ -634,7 +634,7 @@
     },
     {
       "member": "OfficeIMO.OfficeBatchReport.TryDeleteFinished(string path)",
-      "file": "OfficeIMO/Batches/OfficeBatchReport.Persistence.cs",
+      "file": "Sources/OfficeIMO/Batches/OfficeBatchReport.Persistence.cs",
       "analysis": {
         "id": "M:OfficeIMO.OfficeBatchReport.TryDeleteFinished(System.String)",
         "source": "Build/ApiMap/SurfaceAnalysis"

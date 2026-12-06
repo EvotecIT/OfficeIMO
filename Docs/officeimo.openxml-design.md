@@ -26,7 +26,7 @@ Fidelity is part of the bar:
 | Capability | Owner |
 | --- | --- |
 | ZIP container read, exact Deflate framing, CRC-32 | `OfficeIMO.Core` (`Internal/OpenXml`, `Internal/Packaging`, `Internal/Compression`) |
-| ZIP writer and Deflate encoder | `OfficeIMO.SharedSource/Packaging`, compiled into `OfficeIMO.Core` for .NET 8 and later and into `OfficeIMO.Excel` for older targets |
+| ZIP writer and Deflate encoder | `Sources/OfficeIMO.SharedSource/Packaging`, compiled into `OfficeIMO.Core` for .NET 8 and later and into `OfficeIMO.Excel` for older targets |
 | OPC: part names and identity, content types, relationships, core properties | `OfficeIMO.Core` (`OfficeOpcPackage`, `OfficeOpcPartNames`) |
 | XML pull reader, namespace table, markup compatibility | `OfficeIMO.Core` (`OfficeXmlPullReader`, `OfficeXmlNamespaces`) |
 | Editable element tree, UTF-8 writer, editable package | `OfficeIMO.Core` (`OfficeXmlTree`, `OfficeXmlUtf8Writer`, `OfficeOpcEditablePackage`) |
@@ -123,16 +123,15 @@ An engine moves one feature at a time onto the owned layer, and keeps a path tha
 
 An opt-in corpus check (`OFFICEIMO_PPTX_CORPUS`) compares text replacement in the package with replacement through the slide model.
 
-`WordDocument` goes further, because its target is no SDK at all outside one bridge:
+`WordDocument` no longer uses the SDK at all; the engine package doesn't reference it:
 
-- **Load.** An eligible unsigned Transitional DOCX, DOCM, DOTX or DOTM loads into `WordPackageModel`. The owned package holds the main document as an element tree.
+- **Load.** Every DOCX, DOCM, DOTX and DOTM loads into `WordPackageModel`. The owned package holds each part as an element tree. Input that isn't a package fails with `OfficePackageSecurityException`.
 - **Create.** `WordDocument.Create` holds the default package for the selected modern Word type on the same owned layer.
-- **Owned members.** Body paragraphs, their runs, text and basic run formatting (bold, italic, underline, strike, size, colour, font, highlight, caps), paragraph styles, alignment, indentation and spacing read and write the owned tree, with the XML the SDK path writes. Built-in styles resolve to the document's own definitions, localized ones included, through the styles part; a style the document lacks, or a heading next to a table of contents, goes through the SDK, which adds or updates them. Equivalence tests run the same steps through both paths.
+- **Owned members.** Every public member reads and writes the owned tree. Built-in styles resolve to the document's own definitions, localized ones included, through the styles part, and missing ones are added from the owned style catalog.
 - **Package and document properties.** Background images, document-wide endnote placement, and core properties use the owned XML.
-- **Bridge.** Operations that still require SDK types use `OfficeIMO.Word/OpenXmlSdk`. The bridge takes the current package bytes and opens the SDK over them, and the SDK package becomes the document. Paragraph objects resolve their SDK elements by position. `OpenXmlSdkFallbacks` names the member behind each opening.
 - **Save.** The owned writer commits pending custom properties and variables, repairs table structure, supplies default section properties, orders numbering and writes relative relationship targets where possible. An eligible save to DOCM, DOTX or DOTM changes the main-part content type in the saved copy. Password-protected output encrypts the completed package.
 - **Unmodelled content.** Elements and parts the owned layer doesn't model are kept as read and written back untouched.
-- **Ratchet.** `WordOpenXmlSdkRatchet` counts the source files outside the bridge whose compiled code uses SDK types, read from the assembly and its PDB. The count may only go down; it reaches zero when the engine is off the SDK.
+- **Tests.** Test projects keep the SDK only to author fixtures as saved bytes and to read or validate saved output independently of OfficeIMO.
 
 `ExcelDocument` has also finished the move: it references neither the SDK nor `System.IO.Packaging`. A workbook still defers opening its full package, with edits as well as saves:
 

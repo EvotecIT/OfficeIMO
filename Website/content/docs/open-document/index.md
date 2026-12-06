@@ -103,4 +103,4 @@ officeimo hidden-data remove Report.odt --output Report-shared.odt
 | ODP / FODP | Presentations: text, shapes, images, tables, masters and layouts, speaker notes, transitions, basic animations |
 | ODG / FODG | Drawings: shapes, paths, connectors, text boxes, images, layers |
 
-Unknown XML, vendor extensions and embedded content are preserved when their part is not replaced. Conversions report what they could not carry, so a pipeline can enforce its own fidelity policy. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.OpenDocument/README.md) lists the full editing surface.
+Unknown XML, vendor extensions and embedded content are preserved when their part is not replaced. Conversions report what they could not carry, so a pipeline can enforce its own fidelity policy. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OpenDocument/README.md) lists the full editing surface.

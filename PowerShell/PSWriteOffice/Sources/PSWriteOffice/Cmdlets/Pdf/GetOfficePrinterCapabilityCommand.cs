@@ -5,7 +5,7 @@ using OfficeIMO.Workflows;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.4 or newer.</summary>
+/// <summary>Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer.</summary>
 /// <para>Name accepts an installed queue name or an ipp:// or ipps:// printer URI. Reading capabilities does not change printer settings.</para>
 /// <example><summary>Read the capabilities of a queue and of an IPP printer.</summary><prefix>PS&gt; </prefix>
 /// <code>Get-OfficePrinterCapability -Name 'Office printer'
@@ -24,7 +24,7 @@ public sealed class GetOfficePrinterCapabilityCommand : AsyncPSCmdlet {
     protected override async Task ProcessRecordAsync() {
 #if FRAMEWORK
         await Task.CompletedTask;
-        throw new PlatformNotSupportedException("Printer discovery requires PowerShell 7.4 or newer.");
+        throw new PlatformNotSupportedException("Printer discovery requires PowerShell 7.6 or newer.");
 #else
         WriteObject(await new PdfPrinterService().GetCapabilitiesAsync(Name, CancelToken));
 #endif

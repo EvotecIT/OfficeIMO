@@ -1,6 +1,6 @@
 # OfficeIMO.Word guide
 
-This guide covers the `OfficeIMO.Word` API beyond the common tasks in the [package README](../OfficeIMO.Word/README.md), which also shows installation. Exact coverage and limits are in the [compatibility matrix](../OfficeIMO.Word/COMPATIBILITY.md).
+This guide covers the `OfficeIMO.Word` API beyond the common tasks in the [package README](../Sources/OfficeIMO.Word/README.md), which also shows installation. Exact coverage and limits are in the [compatibility matrix](../Sources/OfficeIMO.Word/COMPATIBILITY.md).
 
 ## Charts
 
@@ -95,10 +95,10 @@ document.ReplaceAll(new Regex(@"\[(.+?)\]\((.+?)\)"),
 
 WordRange amount = document.Find("1,000 EUR").Ranges[0];
 amount.AddBookmark("Amount");                   // spans exactly "1,000 EUR"; REF fields show it
-amount.AddComment("Przemysław", "PK", c => c.AddText("Confirm with ").AddText("finance").SetBold());
+amount.AddComment("Przemysław", "PK", c => c.AddText("Confirm with ").AddText("finance").Bold());
 document.Bookmarks.First(b => b.Name == "Amount").Text = "2,500 EUR";
 
-foreach (WordRange hit in document.Find("OfficeIMO").Ranges) hit.Format(run => run.SetBold());
+foreach (WordRange hit in document.Find("OfficeIMO").Ranges) hit.Format(run => run.Bold());
 document.Find("officeimo.com").Ranges[0].AddHyperLink(new Uri("https://officeimo.com"));
 document.Save();
 ```
@@ -140,7 +140,7 @@ using OfficeIMO;
 using OfficeIMO.Word;
 
 using var document = WordDocument.Create("Report.docx");
-document.Theme.SetColor(WordThemeColor.Accent1, OfficeColor.Parse("#0B5394"));
+document.Theme.Color(WordThemeColor.Accent1, OfficeColor.Parse("#0B5394"));
 document.Theme.MajorFont = "Georgia";
 
 WordStyle heading = document.Styles.GetOrAdd(WordParagraphStyles.Heading1);
@@ -153,8 +153,8 @@ note.ShadingFillColor = OfficeColor.Parse("#FFF2CC");
 WordStyle term = document.Styles.AddCharacterStyle("Term", "Key Term");
 term.Bold = true;
 
-document.AddParagraph("Results").SetStyle(heading);
-document.AddParagraph("Unaudited. ").SetStyle(note).AddText("Draft").SetCharacterStyle(term);
+document.AddParagraph("Results").Style(heading);
+document.AddParagraph("Unaudited. ").Style(note).AddText("Draft").CharacterStyle(term);
 document.Save();
 ```
 
@@ -385,7 +385,7 @@ paper.ApplyTypography(document);
 document.Save();
 ```
 
-`WordPaperText.WithIdentifierBreaks(value)` adds invisible breaks at Latin case/digit boundaries; the separator overload above keeps hostname labels intact. Use `RemoveOptionalBreaks` when exporting plain text. For count charts, `chart.SetPaperStyle().SetCountAxis()` applies paper typography and a whole-number value axis.
+`WordPaperText.WithIdentifierBreaks(value)` adds invisible breaks at Latin case/digit boundaries; the separator overload above keeps hostname labels intact. Use `RemoveOptionalBreaks` when exporting plain text. For count charts, `chart.PaperStyle().CountAxis()` applies paper typography and a whole-number value axis.
 
 Run width and tracking are readable and writable on `WordParagraph`:
 
@@ -449,7 +449,7 @@ using OfficeIMO.Word;
 
 using var document = WordDocument.Create("report.docx");
 
-document.AddParagraph("Quarterly report").SetStyle(WordParagraphStyles.Heading1);
+document.AddParagraph("Quarterly report").Style(WordParagraphStyles.Heading1);
 document.AddParagraph("Created with OfficeIMO.Word.");
 document.AddCallout(OfficeCalloutKind.Info, "Review", "Check the quarterly totals.");
 document.AddCodeBlock("return total;", "csharp");
@@ -510,7 +510,7 @@ paragraph.OutlineLevel = 9; // Body text; heading levels 1-9 use values 0-8.
 
 `OutlineLevel` returns directly authored formatting. Word fixes the effective outline level of paragraphs using built-in Heading1–Heading9 styles to the corresponding heading level, even if a different direct value is stored.
 
-PDF conversion honors an explicit `PageBreakBeforeOverride = false` even when the paragraph's style starts paragraphs on a new page. Storing line-number suppression, hyphenation suppression, mirrored indentation, or outline levels does not establish PDF rendering support for those features; see the [Word PDF conversion contract](../OfficeIMO.Word.Pdf/README.md) and [native DOC limits](../Docs/officeimo.word.legacy-doc-compatibility.md).
+PDF conversion honors an explicit `PageBreakBeforeOverride = false` even when the paragraph's style starts paragraphs on a new page. Storing line-number suppression, hyphenation suppression, mirrored indentation, or outline levels does not establish PDF rendering support for those features; see the [Word PDF conversion contract](../Sources/OfficeIMO.Word.Pdf/README.md) and [native DOC limits](../Docs/officeimo.word.legacy-doc-compatibility.md).
 
 `document.CompatibilitySettings.SplitPageBreakAndParagraphMark` controls the blank line after a manual page break that ends a paragraph. In older Word layout, enabling it moves the paragraph mark and its line height onto the next page. DOCX retains both explicit values; Word 2013 compatibility mode ignores the stored option during layout. Native DOC import uses the legacy enabled behavior and retains that layout when saved as DOCX. Native DOC saving rejects an explicitly disabled value; save as DOCX to retain it.
 
@@ -534,7 +534,7 @@ Presets include Letter, Legal, Statement, Executive, A3–A6, JIS B4/B5, Tabloid
 
 `Width` and `Height` expose custom dimensions as nullable `OfficeLength` values. Changing `Orientation` swaps those dimensions. The preset getter recognizes matching dimensions when a producer omits the optional printer code, with a one-twip tolerance for unit rounding. Native DOC retains physical dimensions and orientation; its imported page settings do not carry the DOCX printer code. PDF conversion preserves stored width and height, including a wide custom page without an orientation flag, and supports explicit export orientation overrides.
 
-Set `section.PageSetup.Margins.Gutter = OfficeLength.Points(18)` to reserve binding space. `document.Settings.GutterAtTop` places that space above the body; otherwise `section.RtlGutter` selects the right edge and the default is the left edge. `document.Settings.MirrorMargins` stores the document's facing-page margin setting. These settings survive DOCX and supported native DOC saves. Present on/off XML elements without a `val` attribute remain enabled. The [PDF conversion contract](../OfficeIMO.Word.Pdf/README.md) describes rendering support separately.
+Set `section.PageSetup.Margins.Gutter = OfficeLength.Points(18)` to reserve binding space. `document.Settings.GutterAtTop` places that space above the body; otherwise `section.RtlGutter` selects the right edge and the default is the left edge. `document.Settings.MirrorMargins` stores the document's facing-page margin setting. These settings survive DOCX and supported native DOC saves. Present on/off XML elements without a `val` attribute remain enabled. The [PDF conversion contract](../Sources/OfficeIMO.Word.Pdf/README.md) describes rendering support separately.
 
 Page dimensions, section margins, paragraph indentation and before/after spacing, cell padding, and `WordTableRow.Height`/`MinimumHeight` accept `OfficeLength`. DOCX stores these values as whole twips, so fractional values round when assigned. A null indentation, spacing or cell-padding value removes the direct override.
 
@@ -577,7 +577,7 @@ The property takes a snapshot, rounds lengths to whole twips and synchronizes th
 
 An omitted `SpaceAfter` has an effective gap of zero for unequal columns. `ColumnsSpace` applies to equal-width columns. DOCX retains the omitted individual value; native DOC writes its effective zero explicitly.
 
-DOCX preserves these settings. Native DOC preserves indexed widths and individual gaps, with up to 44 columns, widths from 718 through 32767 twips and gaps from zero through 32767 twips. Saving a layout outside those native limits fails before creating output. Invalid or incomplete native indexed records produce an import diagnostic. PDF column flow is described separately in the [conversion contract](../OfficeIMO.Word.Pdf/README.md).
+DOCX preserves these settings. Native DOC preserves indexed widths and individual gaps, with up to 44 columns, widths from 718 through 32767 twips and gaps from zero through 32767 twips. Saving a layout outside those native limits fails before creating output. Invalid or incomplete native indexed records produce an import diagnostic. PDF column flow is described separately in the [conversion contract](../Sources/OfficeIMO.Word.Pdf/README.md).
 
 ## Hidden text
 
@@ -813,7 +813,7 @@ document.UpdateFields(new WordFieldUpdateOptions {
 }.WithPdfLayoutPagination());
 ```
 
-Each table of contents becomes a complete TOC field with one hyperlinked entry per heading and a `PAGEREF` page number, and the document is no longer flagged to update fields on open. Reference `OfficeIMO.Word.Pdf` and add `using OfficeIMO.Word.Pdf;` for `WithPdfLayoutPagination()`. This explicit engine selection lays out a copy of the document, so it costs about as much as a PDF conversion; without it, `PAGEREF`, `NUMPAGES` and body `PAGE` fields use explicit page and section breaks. Pass the PDF export options, `WithPdfLayoutPagination(pdfOptions)`, when the application supplies its own fonts: the page numbers then come from the same layout as `SaveAsPdf` with those options, including font registrations, substitutions and the resource policy ([example](../OfficeIMO.Word.Pdf/README.md#table-of-contents-page-numbers-from-the-same-layout)). Headings are paragraphs with `Heading1`-`Heading9` styles, heading styles copied by a merge (such as `heading 1_0`), or outline levels from the paragraph or its style.
+Each table of contents becomes a complete TOC field with one hyperlinked entry per heading and a `PAGEREF` page number, and the document is no longer flagged to update fields on open. Reference `OfficeIMO.Word.Pdf` and add `using OfficeIMO.Word.Pdf;` for `WithPdfLayoutPagination()`. This explicit engine selection lays out a copy of the document, so it costs about as much as a PDF conversion; without it, `PAGEREF`, `NUMPAGES` and body `PAGE` fields use explicit page and section breaks. Pass the PDF export options, `WithPdfLayoutPagination(pdfOptions)`, when the application supplies its own fonts: the page numbers then come from the same layout as `SaveAsPdf` with those options, including font registrations, substitutions and the resource policy ([example](../Sources/OfficeIMO.Word.Pdf/README.md#table-of-contents-page-numbers-from-the-same-layout)). Headings are paragraphs with `Heading1`-`Heading9` styles, heading styles copied by a merge (such as `heading 1_0`), or outline levels from the paragraph or its style.
 
 `TablesOfContentsOnly` regenerates the tables of contents the same way but refreshes only the fields inside them, their `PAGEREF` page numbers, and leaves every other field result as it is.
 
@@ -904,7 +904,7 @@ merge.AddField(new WordFieldBuilder(WordFieldType.MergeField)
 
 var totalField = new WordFieldBuilder(WordFieldType.MergeField)
     .AddInstruction("OrderTotal")
-    .SetFormat(WordFieldFormat.Arabic);
+    .Format(WordFieldFormat.Arabic);
 merge.AddField(totalField);
 ```
 
@@ -1019,7 +1019,7 @@ using var document = WordDocument.Load("automation.docm");
 OfficeVbaProject project = document.ReadVbaProject()!;
 project.SetModuleSource("Helpers",
     "Public Function Value() As Long\r\nValue = 73\r\nEnd Function\r\n");
-document.SetVbaProject(project);
+document.VbaProject(project);
 document.Save("updated.docm");
 ```
 
@@ -1207,7 +1207,7 @@ The importer never saves back to these source formats, executes macros or embedd
 
 `Structured` means the input passed the documented profile grammar, not that conversion is lossless. Inspect `Report.Findings`, or call `imported.ThrowIfLoss()` when salvage recovery, inert content, or any known approximation must fail the workflow. Detection combines stable signatures and validated grammar with an optional source name; resource limits and cancellation apply before and during parsing.
 
-WordPerfect 5 and 6 use separate record grammars. Encrypted documents and malformed record gates, references, or table grids fail import. Deleted WordPerfect 6 undo text is excluded. Basic WPG1 vectors are rasterized at 96 DPI; `Image.GetSourceBytes()` and `Image.GetPngBytes()` return independent copies. `Limits.MaxResourceBytes` bounds graphics bytes and `Limits.MaxImagePixels` bounds total generated pixels across body and referenced stories. The five attributed WordPerfect fixtures and WPG1 fixture in `OfficeIMO.LegacyImport.Tests/Fixtures/WordPerfect` provide independent source evidence; specification-built tests cover tables, notes, malformed input, and shared budgets. Complete source-format preservation and pixel-identical layout are outside these profiles.
+WordPerfect 5 and 6 use separate record grammars. Encrypted documents and malformed record gates, references, or table grids fail import. Deleted WordPerfect 6 undo text is excluded. Basic WPG1 vectors are rasterized at 96 DPI; `Image.GetSourceBytes()` and `Image.GetPngBytes()` return independent copies. `Limits.MaxResourceBytes` bounds graphics bytes and `Limits.MaxImagePixels` bounds total generated pixels across body and referenced stories. The five attributed WordPerfect fixtures and WPG1 fixture in `Sources/OfficeIMO.LegacyImport.Tests/Fixtures/WordPerfect` provide independent source evidence; specification-built tests cover tables, notes, malformed input, and shared budgets. Complete source-format preservation and pixel-identical layout are outside these profiles.
 
 ### Protection
 
@@ -1263,7 +1263,7 @@ updates retain existing marker formatting.
 
 Use `WordDocument.AddChart(OfficeChartType, OfficeChartData, ...)` or the corresponding
 `WordParagraph.AddChart(...)` overload to create a native chart
-with an embedded Excel worksheet. `WordChart.SetData(kind, data)` updates its caches and
+with an embedded Excel worksheet. `WordChart.Data(kind, data)` updates its caches and
 worksheet together, preserving the drawing dimensions, title, name, and alternative text.
 Existing embedded packages must be XLSX; updates reject other package formats before changing
 native data or package bytes.
@@ -1302,7 +1302,7 @@ WordChart chart = document.AddChart(OfficeChartType.Doughnut, data, new OfficeCh
     Height = OfficeLength.Pixels(240)
 });
 chart.Name = "Status distribution";
-chart.SetRadialLayout(new OfficeChartRadialLayout(firstSliceAngleDegrees: 90, doughnutHolePercent: 70));
+chart.RadialLayout(new OfficeChartRadialLayout(firstSliceAngleDegrees: 90, doughnutHolePercent: 70));
 chart.AltText = "Eight passed, two could not be evaluated, and one failed.";
 document.Save("status.docx");
 ```
@@ -1315,7 +1315,7 @@ category combinations, secondary-axis assignments, native plotting order, and po
 Word page images and Markdown SVG fallbacks use this projection. PDF uses it for bubble and
 combination charts; its existing single-family route retains its separate cached-data limits.
 Secondary value axes retain their own linear bounds, major/minor tick units and appearance, numeric label format, and title.
-Use `chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 1,
+Use `chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 1,
 majorUnit: 0.2, numberFormat: "0%").WithTitle("Completion rate"))` on a chart with a secondary series.
 Independent secondary colours, line styles and gridlines, and logarithmic or reversed scales still reject this snapshot.
 
@@ -1422,7 +1422,7 @@ of diagrams in the body, even when relationship IDs are reused.
 
 PDF and page images repeat the diagram with the containing story. Supported
 cached preset geometry is used when present; unsupported appearance still
-carries the [SmartArt projection limits](../OfficeIMO.Word.Pdf/README.md#page-images-with-pdf-pagination).
+carries the [SmartArt projection limits](../Sources/OfficeIMO.Word.Pdf/README.md#page-images-with-pdf-pagination).
 
 ## Managed image export
 
@@ -1446,7 +1446,7 @@ options.RasterEncoding.Jpeg.Quality = 90;
 OfficeConversionReport report = document.SaveAsImage("page-1.jpg", options);
 ```
 
-Image export shares Word-to-PDF pagination, line breaks, fonts, headings and table borders. Paragraphs and cells flow across pages without preview ellipsis. `WordImageExportOptions.LayoutOptions` accepts the same `WordPdfExportOptions` as PDF conversion. For PDF and images from one conversion, use the [page-image route](../OfficeIMO.Word.Pdf/README.md#page-images-with-pdf-pagination).
+Image export shares Word-to-PDF pagination, line breaks, fonts, headings and table borders. Paragraphs and cells flow across pages without preview ellipsis. `WordImageExportOptions.LayoutOptions` accepts the same `WordPdfExportOptions` as PDF conversion. For PDF and images from one conversion, use the [page-image route](../Sources/OfficeIMO.Word.Pdf/README.md#page-images-with-pdf-pagination).
 
 `OfficeIMO.Word` owns the Word page adapter and references the first-party managed `OfficeIMO.Pdf` layout and page renderer. No Office installation or external conversion executable is required. `CreateVisualSnapshots()` exposes the resulting Drawing scenes and `TextSpans` with page text geometry.
 

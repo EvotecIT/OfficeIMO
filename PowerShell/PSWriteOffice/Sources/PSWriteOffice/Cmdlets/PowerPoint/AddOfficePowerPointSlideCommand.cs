@@ -101,8 +101,8 @@ public sealed class AddOfficePowerPointSlideCommand : OfficeDocumentCmdlet<Power
             options.ApplyTheme = false;
             var result = content.Complete(slide, options, physicalSlides => {
                 foreach (var physical in physicalSlides) {
-                    if (image != null) physical.SetBackgroundImage(image);
-                    else if (backgroundBound) physical.SetBackgroundColor(Background);
+                    if (image != null) physical.BackgroundImage(image);
+                    else if (backgroundBound) physical.BackgroundColor(Background);
                     if (transitionBound) physical.Transition = Transition;
                 }
             });

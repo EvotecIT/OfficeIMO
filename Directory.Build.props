@@ -5,7 +5,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Do not elevate informational messages (e.g., preview SDK notice). -->
-    <OfficeIMOSharedSourceDir>$(MSBuildThisFileDirectory)OfficeIMO.SharedSource</OfficeIMOSharedSourceDir>
+    <OfficeIMOSharedSourceDir>$(MSBuildThisFileDirectory)Sources/OfficeIMO.SharedSource</OfficeIMOSharedSourceDir>
+    <!-- Build-time source generator for the fluent methods of [Fluent] models. Referenced with PrivateAssets="all",
+         so it is not a dependency of any package. -->
+    <PowerForgeGeneratorsVersion>3.0.201</PowerForgeGeneratorsVersion>
     <OfficeIMOTrimmingPolyfillsFile>$(OfficeIMOSharedSourceDir)\Compatibility\TrimmingAttributes.cs</OfficeIMOTrimmingPolyfillsFile>
   </PropertyGroup>
 
@@ -23,7 +26,7 @@
              Condition="Exists('$(OfficeIMOTrimmingPolyfillsFile)')" />
   </ItemGroup>
 
-  <!-- ArgumentNullException.ThrowIfNull and related guard helpers for targets older than net8.0. -->
+  <!-- ArgumentNullException.ThrowIfNull and related guard helpers for targets older than .NET 8. -->
   <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
     <Compile Include="$(OfficeIMOSharedSourceDir)\Compatibility\ArgumentExceptions\*.cs"
              Link="Shared\Compatibility\ArgumentExceptions\%(Filename)%(Extension)" />

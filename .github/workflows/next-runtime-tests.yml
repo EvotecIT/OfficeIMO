@@ -1,14 +1,28 @@
 name: Test on the next .NET runtime
 
-# Runs the net10.0 test builds on a newer .NET runtime by rolling them forward, so
-# behaviour changes in the next runtime show up before consumers upgrade.
+# Runs the net10.0 test builds on .NET 11 (or a channel chosen by hand) by rolling them
+# forward, so behaviour changes in the newer runtime show up before consumers upgrade.
+# The packages keep targeting net10.0; this lane needs no net11.0 build.
 on:
+  push:
+    branches: [master]
+    paths:
+      - 'Sources/**'
+      - 'Directory.Build.*'
+      - 'global.json'
+      - '.github/workflows/next-runtime-tests.yml'
+  schedule:
+    - cron: '17 4 * * 1'
   workflow_dispatch:
     inputs:
       channel:
         description: .NET runtime channel to roll the net10.0 tests forward to
         required: true
         default: '11.0'
+
+concurrency:
+  group: next-runtime-tests-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -19,9 +33,13 @@ jobs:
       fail-fast: false
       matrix:
         project:
+          - OfficeIMO.Word.Tests
+          - OfficeIMO.PowerPoint.Tests
+          - OfficeIMO.Pdf.Tests
+          - OfficeIMO.Markdown.Tests
           - OfficeIMO.Drawing.Tests
           - OfficeIMO.Excel.Tests
-          - OfficeIMO.CSV.Tests
+          - OfficeIMO.Csv.Tests
           - OfficeIMO.Data.Conversions.Tests
           - OfficeIMO.Email.Tests
           - OfficeIMO.Project.Tests
@@ -31,7 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      CHANNEL: ${{ inputs.channel }}
+      CHANNEL: ${{ inputs.channel || '11.0' }}
       PROJECT: ${{ matrix.project }}
     steps:
       - uses: actions/checkout@v7
@@ -41,19 +59,19 @@ jobs:
         with:
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
-      - name: Install the .NET ${{ inputs.channel }} runtime
+      - name: Install the .NET ${{ inputs.channel || '11.0' }} runtime
         run: |
           curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
           bash "$RUNNER_TEMP/dotnet-install.sh" --runtime dotnet --channel "$CHANNEL" --install-dir "$RUNNER_TEMP/dotnet-next" --no-path
       - name: Build ${{ matrix.project }} for net10.0
-        run: dotnet build "$PROJECT/$PROJECT.csproj" --configuration Release --framework net10.0 -m:1
-      - name: Test ${{ matrix.project }} on .NET ${{ inputs.channel }}
+        run: dotnet build "Sources/$PROJECT/$PROJECT.csproj" --configuration Release --framework net10.0 -m:1
+      - name: Test ${{ matrix.project }} on .NET ${{ inputs.channel || '11.0' }}
         run: |
           # The separate runtime directory holds only the newer runtime, so Major roll-forward
           # cannot fall back to net10.0; vstest launches the test host with the same host.
           vstest="$DOTNET_ROOT/sdk/$(dotnet --version)/vstest.console.dll"
           DOTNET_ROOT="$RUNNER_TEMP/dotnet-next" DOTNET_ROLL_FORWARD=Major \
-            "$RUNNER_TEMP/dotnet-next/dotnet" "$vstest" "$PROJECT/bin/Release/net10.0/$PROJECT.dll" \
+            "$RUNNER_TEMP/dotnet-next/dotnet" "$vstest" "Sources/$PROJECT/bin/Release/net10.0/$PROJECT.dll" \
             --TestCaseFilter:"Category!=Performance" --logger:"trx;LogFileName=$PROJECT.trx" --ResultsDirectory:TestResults
       - uses: actions/upload-artifact@v7
         if: always()

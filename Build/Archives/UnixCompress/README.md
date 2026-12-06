@@ -2,7 +2,7 @@
 
 The [wire brief](WIRE.md) describes the measured profile. The replay
 contains 79 archive cases, including 16 ncompress-produced streams,
-and 148 archive/plaintext hashes. The managed suite retains a [curated subset](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentUnixCompress).
+and 148 archive/plaintext hashes. The managed suite retains a [curated subset](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentUnixCompress).
 Only native tools and public documentation were used to determine the
 wire behavior.
 

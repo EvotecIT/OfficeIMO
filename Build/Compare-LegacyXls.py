@@ -29,7 +29,9 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 PROBE = Path(__file__).resolve().with_name("LegacyXlsProof") / "Capture.cs"
-TEST_PROJECT = "OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"
+TEST_PROJECT = Path("OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj")
+NORMAL_LOAD = Path("OfficeIMO.Excel.Tests/Excel.LegacyXls.NormalLoad.cs")
+CORE_ASSEMBLY = Path("OfficeIMO.Core/bin/Release/net10.0/OfficeIMO.Core.dll")
 TEST_CLASS = "OfficeIMO.Tests.Excel.LegacyXls"
 DELETE_HELPER = (
     "        private static void TryDelete(string path) {\n"
@@ -40,6 +42,12 @@ DELETE_HELPER = (
 )
 
 
+def source_path(checkout, relative):
+    # Project folders moved under Sources/; a baseline checkout from before the move keeps them at the root.
+    moved = checkout / "Sources"
+    return (moved if (moved / relative.parts[0]).is_dir() else checkout) / relative
+
+
 def capture(checkout, output, build_lock):
     if build_lock:
         subprocess.run([
@@ -48,7 +56,8 @@ def capture(checkout, output, build_lock):
         ], check=True)
         return
     output.mkdir(parents=True)
-    capture_source = checkout / "OfficeIMO.Excel.Tests/Excel.LegacyXls.NormalLoad.cs"
+    capture_source = source_path(checkout, NORMAL_LOAD)
+    test_project = str(source_path(checkout, TEST_PROJECT))
     source = capture_source.read_text(encoding="utf-8")
     if source.count(DELETE_HELPER) != 1:
         raise RuntimeError("The existing LegacyXls cleanup helper changed")
@@ -70,11 +79,11 @@ def capture(checkout, output, build_lock):
     env = dict(os.environ, OFFICEIMO_LEGACY_XLS_PROOF_OUTPUT=str(output),
                OFFICEIMO_TEST_REPOSITORY_ROOT=str(checkout), TZ="UTC")
     subprocess.run([
-        "dotnet", "build", TEST_PROJECT, "-c", "Release", "-f", "net10.0", "-m:2",
+        "dotnet", "build", test_project, "-c", "Release", "-f", "net10.0", "-m:2",
         "-p:CustomAfterMicrosoftCommonTargets=" + str(hooks),
     ], cwd=checkout, env=env, check=True)
     subprocess.run([
-        "dotnet", "test", TEST_PROJECT, "-c", "Release", "-f", "net10.0", "--no-build", "-m:2",
+        "dotnet", "test", test_project, "-c", "Release", "-f", "net10.0", "--no-build", "-m:2",
         "--filter", (
             f"(FullyQualifiedName~{TEST_CLASS}|FullyQualifiedName~ExcelOpenXmlSdkBoundary"
             "|FullyQualifiedName~OfficeIMO.Tests.Excel.WorkbookWriter_Xls"
@@ -87,7 +96,7 @@ def capture(checkout, output, build_lock):
     if encrypted.is_file():
         subprocess.run([
             "pwsh", "-NoLogo", "-NoProfile", "-File", str(PROBE.with_name("Decrypt-Fixture.ps1")),
-            "-CoreAssembly", str(checkout / "OfficeIMO.Core/bin/Release/net10.0/OfficeIMO.Core.dll"),
+            "-CoreAssembly", str(source_path(checkout, CORE_ASSEMBLY)),
             "-Package", str(encrypted),
         ], check=True)
     if revision != subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip():

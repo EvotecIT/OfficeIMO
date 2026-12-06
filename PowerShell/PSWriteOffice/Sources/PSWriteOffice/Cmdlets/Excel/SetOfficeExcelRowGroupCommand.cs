@@ -86,7 +86,7 @@ public sealed class SetOfficeExcelRowGroupCommand : PSCmdlet {
         int first = StartRow;
         int last = EndRow ?? first;
         if (last < first) throw new PSArgumentException("The group end must follow its start.");
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(SummaryAbove))) sheet.SetOutlineSummary(summaryBelow: !SummaryAbove);
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(SummaryAbove))) sheet.OutlineSummary(summaryBelow: !SummaryAbove);
         if (Clear) sheet.ClearRowGroup(first, last, unhide: !KeepHidden);
         else sheet.GroupRows(first, last, (byte)OutlineLevel, Collapsed, Hidden);
         if (PassThru) WriteObject(sheet);

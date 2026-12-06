@@ -8,14 +8,14 @@
     <ServerGarbageCollection>false</ServerGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
-    <ProjectReference Include="../../OfficeIMO.Pdf.Word/OfficeIMO.Pdf.Word.csproj" />
-    <ProjectReference Include="../../OfficeIMO.Pdf.Excel/OfficeIMO.Pdf.Excel.csproj" />
-    <ProjectReference Include="../../OfficeIMO.Pdf.PowerPoint/OfficeIMO.Pdf.PowerPoint.csproj" />
-    <ProjectReference Include="../../OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj" />
-    <ProjectReference Include="../../OfficeIMO.Rtf.Pdf/OfficeIMO.Rtf.Pdf.csproj" />
-    <ProjectReference Include="../../OfficeIMO.OpenDocument.Odt.Pdf/OfficeIMO.OpenDocument.Odt.Pdf.csproj" />
-    <ProjectReference Include="../../OfficeIMO.OpenDocument.Ods.Pdf/OfficeIMO.OpenDocument.Ods.Pdf.csproj" />
-    <ProjectReference Include="../../OfficeIMO.OpenDocument.Odp.Pdf/OfficeIMO.OpenDocument.Odp.Pdf.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Pdf.Word/OfficeIMO.Pdf.Word.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Pdf.Excel/OfficeIMO.Pdf.Excel.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Pdf.PowerPoint/OfficeIMO.Pdf.PowerPoint.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Rtf.Pdf/OfficeIMO.Rtf.Pdf.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.OpenDocument.Odt.Pdf/OfficeIMO.OpenDocument.Odt.Pdf.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.OpenDocument.Ods.Pdf/OfficeIMO.OpenDocument.Ods.Pdf.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.OpenDocument.Odp.Pdf/OfficeIMO.OpenDocument.Odp.Pdf.csproj" />
   </ItemGroup>
 </Project>

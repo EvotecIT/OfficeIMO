@@ -17,18 +17,16 @@ $configPath = Join-Path $workingPath 'NuGet.Config'
 try {
     New-Item -ItemType Directory -Path $feed | Out-Null
     $projects = @(
-        'OfficeIMO.Core/OfficeIMO.Core.csproj',
-        'OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.csproj',
-        'OfficeIMO.GoogleWorkspace.Drive/OfficeIMO.GoogleWorkspace.Drive.csproj',
-        'OfficeIMO.GoogleWorkspace.Sync/OfficeIMO.GoogleWorkspace.Sync.csproj',
-        'OfficeIMO.GoogleWorkspace.Auth.GoogleApis/OfficeIMO.GoogleWorkspace.Auth.GoogleApis.csproj'
+        'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj',
+        'Sources/OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.csproj',
+        'Sources/OfficeIMO.GoogleWorkspace.Auth.GoogleApis/OfficeIMO.GoogleWorkspace.Auth.GoogleApis.csproj'
     )
     foreach ($project in $projects) {
         dotnet pack (Join-Path $repositoryRoot $project) -c Release -p:PackageVersion=$Version -o $feed
     }
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    foreach ($id in @('OfficeIMO.GoogleWorkspace', 'OfficeIMO.GoogleWorkspace.Drive', 'OfficeIMO.GoogleWorkspace.Sync')) {
+    foreach ($id in @('OfficeIMO.GoogleWorkspace')) {
         $package = Get-Item (Join-Path $feed "$id.$Version.nupkg")
         $archive = [IO.Compression.ZipFile]::OpenRead($package.FullName)
         try {
@@ -59,7 +57,7 @@ try {
     $project = Join-Path $repositoryRoot 'Build/PackageSmoke/OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.PackageSmoke.csproj'
     $properties = @('-p:EnableOfficeIMOGooglePackageSmoke=true', "-p:OfficeIMOGooglePackageVersion=$Version")
     dotnet restore $project @properties --configfile $configPath --packages $packages --no-cache --force-evaluate
-    foreach ($framework in @('net472', 'net8.0', 'net10.0')) {
+    foreach ($framework in @('net472', 'net10.0')) {
         dotnet run --project $project -c Release -f $framework --no-restore @properties
     }
 } finally {

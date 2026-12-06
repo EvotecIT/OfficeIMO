@@ -1,0 +1,264 @@
+using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+
+namespace OfficeIMO.Word {
+    /// <summary>Represents a structured document tag (content control) in a Word document.</summary>
+    [PowerForge.Fluent.Fluent]
+    public class WordStructuredDocumentTag : WordElement {
+        private const int W = OfficeXmlNamespaces.WordprocessingML;
+        internal WordDocument Document { get; }
+        private readonly OfficeXmlNode _node;
+        internal OfficeXmlNode Node => Document.ReadRetainedNode(_node);
+        private readonly bool _isBlock;
+        internal OfficeXmlNode BlockNode => _isBlock ? Node : default;
+
+        internal WordStructuredDocumentTag(WordDocument document, OfficeXmlNode node, bool isBlock = false) {
+            Document = document;
+            _node = Document.TrackRetainedNode(node);
+            _isBlock = isBlock;
+        }
+
+        /// <summary>Gets the alias associated with this content control.</summary>
+        public string? Alias => ReadAlias(Node);
+
+        /// <summary>Gets or sets the tag value for this content control.</summary>
+        public string? Tag {
+            get => ReadTag(Node);
+            set => WriteTag(Document, Node, value);
+        }
+
+        /// <summary>Gets or sets the inner text of the content control.</summary>
+        public string? Text {
+            get => ReadText(Node, _isBlock);
+            set => WriteText(Document, Node, value ?? string.Empty, _isBlock, preserveExistingSpace: true);
+        }
+
+        /// <summary>Gets or sets whether the content control text is bold.</summary>
+        public bool Bold {
+            get => !RunProperties.WChild("b").IsNone;
+            set => ToggleRunProperty(value, "b", "bCs");
+        }
+
+        /// <summary>Gets or sets whether the content control text is italic.</summary>
+        public bool Italic {
+            get => !RunProperties.WChild("i").IsNone;
+            set => ToggleRunProperty(value, "i", "iCs");
+        }
+
+        /// <summary>Gets or sets the underline style for the content control text.</summary>
+        public WordUnderlineStyle? Underline {
+            get {
+                string? token = RunProperties.WChild("u").WVal();
+                return token == null ? null : WordXmlEdits.Token(WordUnderlineStyleTokens.TryParse(token, out WordUnderlineStyle style), style, token);
+            }
+            set {
+                OfficeXmlNode properties = EditRunProperties();
+                if (value.HasValue)
+                    properties.GetOrAddChild(W, "u", WRPrView.Order).SetAttribute(W, "val", WordUnderlineStyleTokens.ToToken(value.Value));
+                else
+                    WordXmlEdits.RemoveChild(properties, "u");
+            }
+        }
+
+        /// <summary>Gets or sets the font size for the content control text.</summary>
+        public OfficeLength? FontSize {
+            get => RunProperties.WChild("sz").WInt32("val") is int size ? OfficeLength.Emus((long)size * 6350) : null;
+            set => SetRunValue("sz", value.HasValue ? checked((int)value.Value.ToHalfPoints()).ToString(CultureInfo.InvariantCulture) : null);
+        }
+
+        /// <summary>Gets or sets the font family for the content control text.</summary>
+        public string? FontFamily {
+            get => RunProperties.WChild("rFonts").WAttr("ascii");
+            set {
+                OfficeXmlNode fonts = EditRunProperties().GetOrAddChild(W, "rFonts", WRPrView.Order);
+                string? family = string.IsNullOrEmpty(value) ? null : value;
+                fonts.SetAttribute(W, "ascii", family);
+                fonts.SetAttribute(W, "hAnsi", family);
+                fonts.SetAttribute(W, "eastAsia", family);
+                fonts.SetAttribute(W, "cs", family);
+            }
+        }
+
+        /// <summary>Gets or sets the content control's text color.</summary>
+        public OfficeColor? Color {
+            get {
+                OfficeXmlNode color = RunProperties.WChild("color");
+                return color.IsNone ? null : WordRunColor.Read(color.WAttr("themeColor"), color.HasAttribute(W, "themeTint"),
+                    color.HasAttribute(W, "themeShade"), color.WVal());
+            }
+            set {
+                OfficeXmlNode properties = EditRunProperties();
+                if (!value.HasValue) {
+                    WordXmlEdits.RemoveChild(properties, "color");
+                    return;
+                }
+                OfficeXmlNode color = WordXmlEdits.ReplaceChild(properties, "color", WRPrView.Order,
+                    WordRunColor.Resolve(value.Value, Document).ToRgbHex());
+                color.SetAttribute(W, "themeColor", WordRunColor.ThemeColorToken(value.Value));
+            }
+        }
+
+        /// <summary>Gets or sets the highlight color applied to the content control text.</summary>
+        public WordHighlightColor? Highlight {
+            get {
+                string? token = RunProperties.WChild("highlight").WVal();
+                return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordHighlightColor color), color, token);
+            }
+            set => SetRunValue("highlight", value.HasValue ? value.Value.ToOpenXmlToken() : null);
+        }
+
+        /// <summary>Removes the structured document tag from the document.</summary>
+        public void Remove() => Remove(Document, Node);
+
+        /// <summary>
+        /// Sets the content control text to bold and returns the instance for chaining.
+        /// </summary>
+        /// <param name="isBold">Whether the text should be bold.</param>
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetBold(bool isBold = true) {
+            Bold = isBold;
+            return this;
+        }
+
+        /// <summary>
+        /// Sets the content control text to italic and returns the instance for chaining.
+        /// </summary>
+        /// <param name="isItalic">Whether the text should be italic.</param>
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetItalic(bool isItalic = true) {
+            Italic = isItalic;
+            return this;
+        }
+
+        /// <summary>
+        /// Sets the underline style and returns the instance for chaining.
+        /// </summary>
+        /// <param name="underline">Underline style, or <c>null</c> to clear.</param>
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetUnderline(WordUnderlineStyle? underline) {
+            Underline = underline;
+            return this;
+        }
+
+        /// <summary>
+        /// Sets the font size in points and returns the instance for chaining.
+        /// </summary>
+        /// <param name="fontSize">Font size in points.</param>
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetFontSize(global::OfficeIMO.OfficeLength fontSize) {
+            FontSize = fontSize;
+            return this;
+        }
+
+        /// <summary>
+        /// Sets the font family and returns the instance for chaining.
+        /// </summary>
+        /// <param name="fontFamily">Name of the font family.</param>
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetFontFamily(string fontFamily) {
+            FontFamily = fontFamily;
+            return this;
+        }
+
+        /// <summary>
+        /// Sets the text color and returns the instance for chaining.
+        /// </summary>
+        /// <param name="color">Text color, or <c>null</c> to clear.</param>
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetColor(OfficeColor? color) {
+            Color = color;
+            return this;
+        }
+
+        /// <summary>
+        /// Sets the highlight color and returns the instance for chaining.
+        /// </summary>
+        /// <param name="highlight">Highlight color, or <c>null</c> to clear.</param>
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetHighlight(WordHighlightColor? highlight) {
+            Highlight = highlight;
+            return this;
+        }
+
+        private OfficeXmlNode RunProperties => GetRun(Node, _isBlock, create: false).WChild("rPr");
+
+        private OfficeXmlNode EditRunProperties() {
+            MarkChanged(Document, Node);
+            return GetRun(Node, _isBlock, create: true).GetOrPrependChild(W, "rPr");
+        }
+
+        private void SetRunValue(string name, string? value) {
+            OfficeXmlNode properties = EditRunProperties();
+            if (value == null) WordXmlEdits.RemoveChild(properties, name);
+            else WordXmlEdits.ReplaceChild(properties, name, WRPrView.Order, value);
+        }
+
+        private void ToggleRunProperty(bool value, string latin, string complex) {
+            OfficeXmlNode properties = EditRunProperties();
+            if (value) {
+                WordXmlEdits.ReplaceChild(properties, latin, WRPrView.Order);
+                WordXmlEdits.ReplaceChild(properties, complex, WRPrView.Order);
+            } else {
+                WordXmlEdits.RemoveChild(properties, complex);
+                WordXmlEdits.RemoveChild(properties, latin);
+            }
+        }
+
+        internal static string? ReadAlias(OfficeXmlNode node) => node.WChild("sdtPr").WChild("alias").WVal();
+
+        internal static string? ReadTag(OfficeXmlNode node) => node.WChild("sdtPr").WChild("tag").WVal();
+
+        internal static void WriteTag(WordDocument document, OfficeXmlNode node, string? value) {
+            OfficeXmlNode properties = node.GetOrPrependChild(W, "sdtPr");
+            Child(properties, "tag", create: true).SetAttribute(W, "val", value);
+            MarkChanged(document, node);
+        }
+
+        internal static string? ReadText(OfficeXmlNode node, bool block = false) {
+            OfficeXmlNode text = GetRun(node, block, create: false).WChild("t");
+            return text.IsNone ? null : text.InnerText;
+        }
+
+        internal static void WriteText(WordDocument document, OfficeXmlNode node, string value, bool block = false,
+            bool preserveExistingSpace = false) {
+            OfficeXmlNode run = GetRun(node, block, create: true);
+            OfficeXmlNode text = run.WChild("t");
+            if (text.IsNone) {
+                text = Child(run, "t", create: true);
+                text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+            } else if (!preserveExistingSpace) {
+                text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+            }
+            text.SetInnerText(value);
+            MarkChanged(document, node);
+        }
+
+        internal static void Remove(WordDocument document, OfficeXmlNode node) {
+            document.RemoveContentWithOwnedParts(node);
+            MarkChanged(document, node);
+        }
+
+        internal static void MarkChanged(WordDocument document, OfficeXmlNode node) {
+            if (node.Tree != null && document._ownedModel is { } model) {
+                WordOwnedEdits.PrepareBodyEdit(model);
+                model.NoteBodyFieldAdded();
+                model.MarkChanged();
+            }
+        }
+
+        private static OfficeXmlNode GetRun(OfficeXmlNode node, bool block, bool create) {
+            OfficeXmlNode content = Child(node, "sdtContent", create);
+            if (block) content = Child(content, "p", create);
+            return Child(content, "r", create);
+        }
+
+        internal static OfficeXmlNode Child(OfficeXmlNode parent, string name, bool create) {
+            OfficeXmlNode node = parent.WChild(name);
+            return node.IsNone && create
+                ? WordParagraph.InsertBeforeTerminalExtension(parent, parent.CreateElement(W, name))
+                : node;
+        }
+    }
+}

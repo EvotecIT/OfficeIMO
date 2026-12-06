@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fontPath": "OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Regular.woff2",
-  "boldFontPath": "OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf",
+  "fontPath": "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Regular.woff2",
+  "boldFontPath": "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf",
   "fontFamily": "Arial",
   "dpi": 96,
   "cases": [
@@ -59,7 +59,7 @@
     {
       "id": "delivery-register",
       "format": "html",
-      "source": "OfficeIMO.Examples/Converters/Html/Content/Reports/delivery-register.html",
+      "source": "Sources/OfficeIMO.Examples/Converters/Html/Content/Reports/delivery-register.html",
       "evidence": "Two authored register pages with 40 action IDs, a completion chart, typed effort cells and sub/superscripts. Source CSS fixes the section inset at 24px and table rows at 21px. The pinned face's rounded ascent/descent and half-leading place first-row baselines at 203px and 119px after the inline SVG descent, independently confirmed in Chromium. Header, first/last row and footer baselines are checked independently in PDF and SVG. Dense 11px table text allows 3 percent differing pixels for rasterizer hinting, with mean channel error capped at 3.",
       "visualTolerance": { "channel": 32, "differentRatio": 0.03, "meanAbsoluteError": 3 },
       "pages": [

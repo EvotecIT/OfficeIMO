@@ -1,5 +1,5 @@
 param(
-    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.Excel\ExcelOpenXmlValueTypes.Generated.cs')
+    [string] $OutputPath = (Join-Path $PSScriptRoot '..\Sources\OfficeIMO.Excel\ExcelOpenXmlValueTypes.Generated.cs')
 )
 
 $types = @(
@@ -44,5 +44,4 @@ $sharedTypes = @(
     -OutputPath $OutputPath `
     -GeneratorName 'Build/Generate-ExcelOpenXmlValueTypes.ps1' `
     -EmitTokenParsers `
-    -TokenOnlyTypes (@($types) + @($sharedTypes)) `
-    -TokenOnlyMarkupKind 'spreadsheet'
+    -MarkupKind 'spreadsheet'

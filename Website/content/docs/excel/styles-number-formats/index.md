@@ -25,21 +25,21 @@ using OfficeIMO.Excel;
 using var book = ExcelDocument.Create("Budget.xlsx");
 ExcelSheet sheet = book.AddSheet("Budget");
 
-sheet.Range("A1:C3").SetValues(new object?[,] {
+sheet.Range("A1:C3").Values(new object?[,] {
     { "Item", "Cost", "Share" },
     { "Laptops", 18_500m, 0.72 },
     { "Licenses", 7_250m, 0.28 },
 });
 
 sheet.Range("A1:C1")
-    .SetBold()
-    .SetFillColor(OfficeColor.Parse("D9EAF7"))
-    .SetHorizontalAlignment(ExcelHorizontalAlignment.Center)
-    .SetBorder(ExcelBorderStyle.Thin, OfficeColor.Parse("8EA9C1"));
+    .Bold()
+    .FillColor(OfficeColor.Parse("D9EAF7"))
+    .HorizontalAlignment(ExcelHorizontalAlignment.Center)
+    .Border(ExcelBorderStyle.Thin, OfficeColor.Parse("8EA9C1"));
 
-sheet.Range("B2:B3").SetNumberFormat("#,##0.00");
-sheet.Range("C2:C3").SetNumberFormat("0.0%");
-sheet.Cell("A3").SetItalic().SetColor(OfficeColor.Parse("595959"));
+sheet.Range("B2:B3").NumberFormat("#,##0.00");
+sheet.Range("C2:C3").NumberFormat("0.0%");
+sheet.Cell("A3").Italic().Color(OfficeColor.Parse("595959"));
 
 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));
 sheet.View.Freeze(topRows: 1);
@@ -82,7 +82,7 @@ sheet.AddTable(rows, new OfficeTableOptions { Name = "Regions" });
 
 sheet.ColumnStyleByHeader("Revenue").Currency(decimals: 0);
 sheet.ColumnStyleByHeader("Margin").Percent(decimals: 1);
-sheet.ColumnStyleByHeader("Status").SetFillColorWhenTextEquals("Overdue", OfficeColor.Parse("FEE2E2"));
+sheet.ColumnStyleByHeader("Status").FillColorWhenTextEquals("Overdue", OfficeColor.Parse("FEE2E2"));
 sheet.AutoFitColumns();
 
 book.Save();
@@ -111,7 +111,7 @@ using OfficeIMO.Excel;
 
 using var book = ExcelDocument.Create("Scores.xlsx");
 ExcelSheet sheet = book.AddSheet("Scores");
-sheet.Range("A1:B4").SetValues(new object?[,] {
+sheet.Range("A1:B4").Values(new object?[,] {
     { "Team", "Score" }, { "Blue", 82 }, { "Green", 64 }, { "Red", 91 }
 });
 

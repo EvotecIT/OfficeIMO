@@ -171,9 +171,9 @@ foreach ($forbiddenClaim in $forbiddenClaims) {
 }
 
 $projectRequirements = [ordered]@{
-    'OfficeIMO.Word\OfficeIMO.Word.csproj' = @('doc', 'docx', 'word')
-    'OfficeIMO.Excel\OfficeIMO.Excel.csproj' = @('xls', 'xlsx', 'xlsb', 'excel')
-    'OfficeIMO.PowerPoint\OfficeIMO.PowerPoint.csproj' = @('ppt', 'pptx', 'powerpoint')
+    'Sources\OfficeIMO.Word\OfficeIMO.Word.csproj' = @('doc', 'docx', 'word')
+    'Sources\OfficeIMO.Excel\OfficeIMO.Excel.csproj' = @('xls', 'xlsx', 'xlsb', 'excel')
+    'Sources\OfficeIMO.PowerPoint\OfficeIMO.PowerPoint.csproj' = @('ppt', 'pptx', 'powerpoint')
 }
 foreach ($relativeProjectPath in $projectRequirements.Keys) {
     [xml] $project = Get-Content -LiteralPath (Join-Path $repositoryRootPath $relativeProjectPath) -Raw
@@ -188,7 +188,7 @@ foreach ($relativeProjectPath in $projectRequirements.Keys) {
             throw "Project '$relativeProjectPath' package tags are missing '$tag'."
         }
     }
-    if ($relativeProjectPath -eq 'OfficeIMO.Excel\OfficeIMO.Excel.csproj' -and
+    if ($relativeProjectPath -eq 'Sources\OfficeIMO.Excel\OfficeIMO.Excel.csproj' -and
         ($description -notmatch '(?i)\bXLT\b.{0,80}\b(classification|import)\b' -or
          $description -match '(?i)creating,\s*reading,\s*editing,\s*and\s*converting[^.;]*\bXLT\b')) {
         throw 'OfficeIMO.Excel package metadata must describe legacy XLT as classification/import support, not general authoring.'

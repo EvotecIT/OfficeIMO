@@ -129,12 +129,12 @@ Build-Module -ModuleName 'PSWriteOffice' -Path "$PSScriptRoot/../.." -RunMode $R
         ResolveBinaryConflictsName        = 'PSWriteOffice'
         NETProjectName                    = 'PSWriteOffice'
         NETConfiguration                  = 'Release'
-        NETFramework                      = @('net8.0'; if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) { 'net472' })
+        NETFramework                      = @('net10.0'; if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) { 'net472' })
         NETHandleAssemblyWithSameName     = $true
         NETProjectPath                    = 'Sources\PSWriteOffice\PSWriteOffice.csproj'
         NETAssemblyLoadContext            = $true
         NETAssemblyTypeAcceleratorMode    = 'Assembly'
-        NETAssemblyTypeAcceleratorAssemblies = @('OfficeIMO.Core', 'OfficeIMO.Word', 'OfficeIMO.Excel', 'OfficeIMO.PowerPoint', 'OfficeIMO.Pdf', 'OfficeIMO.Notebook', 'OfficeIMO.Notebook.Import')
+        NETAssemblyTypeAcceleratorAssemblies = @('OfficeIMO.Core', 'OfficeIMO.Word', 'OfficeIMO.Excel', 'OfficeIMO.PowerPoint', 'OfficeIMO.Pdf', 'OfficeIMO.Jupyter', 'OfficeIMO.Jupyter.Import')
         NETDevelopmentBinaries            = $true
         NETDevelopmentBinariesMode        = 'Auto'
         NETDevelopmentSourceBootstrapperMode = 'ReplaceSingleFile'

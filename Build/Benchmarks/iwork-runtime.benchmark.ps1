@@ -1,5 +1,5 @@
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'OfficeIMO.IWork.Benchmarks/bin/Release/net8.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.IWork.Benchmarks/bin/Release/net10.0')
 $factors = Get-BenchmarkInput Factors 1, 10, 100 -Int
 $measureRetainedMemory = Get-BenchmarkInput MeasureRetainedMemory $false -Bool
 $nativeCopyCase = Get-BenchmarkInput NativeCopyCase $false -Bool
@@ -41,9 +41,9 @@ New-BenchmarkSuite 'officeimo-iwork-runtime' {
                 $units = if ($factor -eq 0) { switch ($kind) { Pages { 3 } Numbers { 9 } Keynote { 2 } } } elseif ($factor -eq -1) { 1000 } elseif ($factor -eq -2) { 512 } else { $base * $factor }
                 $key = "$kind-$size"
                 $workloads[$key] = if ($factor -eq 0) {
-                    [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::new($kind, (Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/IWorkCorpus'))
+                    [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::new($kind, (Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus'))
                 } elseif ($factor -eq -1) { [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::CreateNativeKeynote($units) }
-                elseif ($factor -eq -2) { [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::OpenLargeNativeKeynote((Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/IWorkCorpus')) }
+                elseif ($factor -eq -2) { [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::OpenLargeNativeKeynote((Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus')) }
                 else { [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::new($kind, $units) }
                 $conversionPolicy = if ($phaseCancellationCase -and $factor -eq -2) { 'CancelledPreloadedProjection' }
                     elseif ($phaseCancellationCase) { 'CancelledPreloadedProjectionOrNativeEncoding' }
@@ -59,9 +59,9 @@ New-BenchmarkSuite 'officeimo-iwork-runtime' {
         if ($nativeCopyCase) { $key = 'Keynote-1' }
         if (-not $workloads.ContainsKey($key)) {
             $workloads[$key] = if ($case.Source -eq 'Native') {
-                [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::new($case.Kind, (Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/IWorkCorpus'))
+                [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::new($case.Kind, (Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus'))
             } elseif ($case.Source -eq 'NativeCreated') { [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::CreateNativeKeynote($case.Units) }
-            elseif ($case.Source -eq 'NativeLarge') { [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::OpenLargeNativeKeynote((Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/IWorkCorpus')) }
+            elseif ($case.Source -eq 'NativeLarge') { [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::OpenLargeNativeKeynote((Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus')) }
             else { [OfficeIMO.IWork.Benchmarks.IWorkRuntimeWorkload]::new($case.Kind, $case.Units) }
         }
         $run.Workload = $workloads[$key]

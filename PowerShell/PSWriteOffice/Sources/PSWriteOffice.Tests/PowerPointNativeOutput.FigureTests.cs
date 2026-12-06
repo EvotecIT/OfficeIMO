@@ -20,11 +20,11 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                 if ($asChart) { $script:figure = PowerPointChart -Title 'Repeated chart' -PassThru }
                 else { $script:figure = PowerPointImage -Path $imagePath -PassThru }
                 $figure.AltText = 'Repeated context'
-                $figure.SetHyperlink([uri]'https://contoso.com/repeated-figure')
-                $figure.SetClickSound([IO.MemoryStream]::new([byte[]](1,2,3,4)), 'repeated')
+                $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::Hyperlink($figure, [uri]'https://contoso.com/repeated-figure', $null)
+                $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::ClickSound($figure, [IO.MemoryStream]::new([byte[]](1,2,3,4)), 'repeated', 'audio/wav', '.wav')
             }
             $figure.AltText = 'First page edited'
-            if ($asChart) { $figure.SetTitle('First chart edited') | Out-Null }
+            if ($asChart) { [OfficeIMO.PowerPoint.PowerPointChartFluent]::Title($figure, 'First chart edited') | Out-Null }
             """);
         Assert.Equal(4, deck.Slides.Count);
         var figure = Assert.IsAssignableFrom<PowerPointShape>(System.Management.Automation.PSObject.AsPSObject(runspace.SessionStateProxy.GetVariable("figure")).BaseObject);
@@ -64,18 +64,18 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                 if ($asChart) {
                     $data = @([pscustomobject]@{ Period='Q1'; Metric=12 }, [pscustomobject]@{ Period='Q2'; Metric=18 }, [pscustomobject]@{ Period='Q3'; Metric=14 })
                     $script:figure = PowerPointChart -InputObject $data -Category Period -Value Metric -Title 'Initial title' -PassThru
-                    $figure.SetTitle('Edited before arrangement') | Out-Null
+                    [OfficeIMO.PowerPoint.PowerPointChartFluent]::Title($figure, 'Edited before arrangement') | Out-Null
                 } else {
                     $script:figure = PowerPointImage -Path $imagePath -PassThru
                 }
                 $figure.AltText = 'Edited before arrangement'
-                $figure.SetHyperlink([uri]'https://contoso.com/before-figure-arrangement')
-                $figure.SetClickSound([IO.MemoryStream]::new([byte[]](1,2,3,4)), 'figure')
+                $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::Hyperlink($figure, [uri]'https://contoso.com/before-figure-arrangement', $null)
+                $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::ClickSound($figure, [IO.MemoryStream]::new([byte[]](1,2,3,4)), 'figure', 'audio/wav', '.wav')
             }
             $script:arrangedLink = $figure.Hyperlink.AbsoluteUri
             $figure.AltText = 'Edited after arrangement'
-            $figure.SetHyperlink([uri]'https://contoso.com/after-figure-arrangement')
-            if ($asChart) { $figure.SetTitle('Edited after arrangement') | Out-Null }
+            $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::Hyperlink($figure, [uri]'https://contoso.com/after-figure-arrangement', $null)
+            if ($asChart) { [OfficeIMO.PowerPoint.PowerPointChartFluent]::Title($figure, 'Edited after arrangement') | Out-Null }
             """);
         var figure = Assert.IsAssignableFrom<PowerPointShape>(System.Management.Automation.PSObject.AsPSObject(runspace.SessionStateProxy.GetVariable("figure")).BaseObject);
         int index = leadingLists ? 1 : 0;

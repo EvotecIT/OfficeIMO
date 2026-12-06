@@ -1,10 +1,10 @@
 # Word (DOCX) suites beyond the core create, report, read and replace comparisons in LibraryComparisonDefinitions.ps1.
 param(
-    [ValidateSet('net8.0', 'net10.0')]
+    [ValidateSet('net10.0')]
     [string] $Framework = 'net10.0'
 )
 
-$project = 'OfficeIMO.Word.Benchmarks\OfficeIMO.Word.Benchmarks.csproj'
+$project = 'Sources\OfficeIMO.Word.Benchmarks\OfficeIMO.Word.Benchmarks.csproj'
 $platforms = @('windows', 'linux', 'macos')
 # OneDocument ships net10.0 only, so its lanes and library name are declared only for that target.
 $one = $Framework -eq 'net10.0'

@@ -58,7 +58,7 @@ function Get-DocumentationUrl {
 
     switch -Regex ($Name) {
         '^PSWriteOffice$' { return '/docs/pswriteoffice/' }
-        '^OfficeIMO\.Notebook\.PowerShell$' { return 'https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Notebook.PowerShell/README.md' }
+        '^OfficeIMO\.Notebook\.PowerShell$' { return 'https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Jupyter.PowerShell/README.md' }
         '^OfficeIMO\.Tool$' { return '/docs/cli/' }
         '^OfficeIMO\.(?:IWork|Reader\.IWork|Word\.IWork|Excel\.IWork|PowerPoint\.IWork)$' { return '/docs/iwork/' }
         '^OfficeIMO\.Word' { return '/docs/word/' }
@@ -73,9 +73,9 @@ function Get-DocumentationUrl {
         '^OfficeIMO\.Markdown' { return '/docs/markdown/' }
         '^OfficeIMO\.Rtf' { return '/docs/rtf/' }
         '^OfficeIMO\.Epub' { return '/docs/epub/' }
-        '^OfficeIMO\.Comic$' { return 'https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Comic/README.md' }
-        '^OfficeIMO\.Fb2$' { return 'https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Fb2/README.md' }
-        '^OfficeIMO\.Mobi$' { return 'https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Mobi/README.md' }
+        '^OfficeIMO\.Comic$' { return 'https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Comic/README.md' }
+        '^OfficeIMO\.Fb2$' { return 'https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Fb2/README.md' }
+        '^OfficeIMO\.Mobi$' { return 'https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Mobi/README.md' }
         '^OfficeIMO\.Data\.Conversions' { return '/docs/data-conversions/' }
         '^OfficeIMO\.CSV' { return '/docs/csv/' }
         '^OfficeIMO\.Yaml' { return '/docs/yaml/' }

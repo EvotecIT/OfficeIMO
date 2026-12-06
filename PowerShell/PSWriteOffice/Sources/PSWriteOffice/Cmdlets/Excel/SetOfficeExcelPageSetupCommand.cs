@@ -129,22 +129,22 @@ public sealed class SetOfficeExcelPageSetupCommand : PSCmdlet {
         var page = sheet.PageSetup;
         if (Preset.HasValue) page.ApplyLayout(new ExcelPrintLayoutOptions { Preset = Preset.Value, SuppressPresetPrintTitles = NoPresetPrintTitles });
         if (Orientation.HasValue) page.Orientation = Orientation;
-        if (MarginPreset.HasValue) page.SetMargins(MarginPreset.Value);
+        if (MarginPreset.HasValue) page.Margins(MarginPreset.Value);
         if (MarginLeft.HasValue || MarginRight.HasValue || MarginTop.HasValue || MarginBottom.HasValue || MarginHeader.HasValue || MarginFooter.HasValue) {
             var margins = page.Margins;
-            page.SetMargins(MarginLeft ?? margins?.Left ?? OfficeLength.Inches(0.7), MarginRight ?? margins?.Right ?? OfficeLength.Inches(0.7), MarginTop ?? margins?.Top ?? OfficeLength.Inches(0.75), MarginBottom ?? margins?.Bottom ?? OfficeLength.Inches(0.75), MarginHeader ?? margins?.Header, MarginFooter ?? margins?.Footer);
+            page.Margins(MarginLeft ?? margins?.Left ?? OfficeLength.Inches(0.7), MarginRight ?? margins?.Right ?? OfficeLength.Inches(0.7), MarginTop ?? margins?.Top ?? OfficeLength.Inches(0.75), MarginBottom ?? margins?.Bottom ?? OfficeLength.Inches(0.75), MarginHeader ?? margins?.Header, MarginFooter ?? margins?.Footer);
         }
         if (FitToWidth.HasValue) page.FitToWidth = FitToWidth;
         if (FitToHeight.HasValue) page.FitToHeight = FitToHeight;
         if (Scale.HasValue) page.Scale = Scale;
         if (PageOrder.HasValue) page.PageOrder = PageOrder;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(PrintArea))) page.PrintArea = PrintArea;
-        if (NoPrintTitles) page.SetPrintTitles(null, null);
+        if (NoPrintTitles) page.PrintTitles(null, null);
         else if (RepeatRows != null || RepeatColumns != null) {
             var titles = page.PrintTitles;
             var rows = RepeatRows == null ? ((int?, int?))(titles.FirstRow, titles.LastRow) : ExcelCommandTargets.Rows(RepeatRows);
             var columns = RepeatColumns == null ? ((int?, int?))(titles.FirstColumn, titles.LastColumn) : ExcelCommandTargets.Columns(RepeatColumns);
-            page.SetPrintTitles(rows.Item1, rows.Item2, columns.Item1, columns.Item2);
+            page.PrintTitles(rows.Item1, rows.Item2, columns.Item1, columns.Item2);
         }
         if (PassThru) WriteObject(sheet);
     }

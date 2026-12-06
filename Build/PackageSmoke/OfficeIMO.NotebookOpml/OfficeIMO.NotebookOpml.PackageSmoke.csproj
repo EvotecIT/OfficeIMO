@@ -1,19 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">$(TargetFrameworks);net472</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <LangVersion>Latest</LangVersion>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(OfficeIMODocumentPackageVersion)' != ''">
-    <PackageReference Include="OfficeIMO.Notebook" Version="[$(OfficeIMODocumentPackageVersion)]" />
-    <PackageReference Include="OfficeIMO.Notebook.Import" Version="[$(OfficeIMODocumentPackageVersion)]" />
-    <PackageReference Include="OfficeIMO.Notebook.Html" Version="[$(OfficeIMODocumentPackageVersion)]" />
-    <PackageReference Include="OfficeIMO.Notebook.Pdf" Version="[$(OfficeIMODocumentPackageVersion)]" />
+    <PackageReference Include="OfficeIMO.Jupyter" Version="[$(OfficeIMODocumentPackageVersion)]" />
+    <PackageReference Include="OfficeIMO.Jupyter.Import" Version="[$(OfficeIMODocumentPackageVersion)]" />
+    <PackageReference Include="OfficeIMO.Jupyter.Html" Version="[$(OfficeIMODocumentPackageVersion)]" />
+    <PackageReference Include="OfficeIMO.Jupyter.Pdf" Version="[$(OfficeIMODocumentPackageVersion)]" />
     <PackageReference Include="OfficeIMO.Opml" Version="[$(OfficeIMODocumentPackageVersion)]" />
-    <PackageReference Include="OfficeIMO.Reader.Notebook" Version="[$(OfficeIMODocumentPackageVersion)]" />
+    <PackageReference Include="OfficeIMO.Reader.Jupyter" Version="[$(OfficeIMODocumentPackageVersion)]" />
     <PackageReference Include="OfficeIMO.Reader.Opml" Version="[$(OfficeIMODocumentPackageVersion)]" />
   </ItemGroup>
 

@@ -1,0 +1,205 @@
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel;
+using Xunit;
+using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
+
+namespace OfficeIMO.Tests {
+    public partial class Excel {
+        [Theory]
+        [InlineData("validation")]
+        [InlineData("conditional-formatting")]
+        [InlineData("allowed-edit")]
+        [InlineData("ignored-error")]
+        public void Test_RangeMove_RejectsPartiallyIntersectingRangeMetadata(string kind) {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Value(2);
+            switch (kind) {
+                case "validation":
+                    InsertWorksheetMarkup(sheet, new DataValidations(
+                        new DataValidation {
+                            Type = DataValidationValues.Whole,
+                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:B1" }
+                        }) { Count = 1U });
+                    break;
+                case "conditional-formatting":
+                    sheet.Range("A1:B1").ConditionalFormat().Formula("A1>0");
+                    break;
+                case "allowed-edit":
+                    sheet.Protect();
+                    sheet.SetAllowedEditRange("Inputs", new[] { "A1:B1" });
+                    break;
+                case "ignored-error":
+                    sheet.AddIgnoredErrorRegion(new[] { "A1:B1" }, ExcelIgnoredErrorKind.NumberStoredAsText);
+                    break;
+            }
+
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
+                () => sheet.PlanMoveRange("A1", "D1"));
+
+            Assert.Contains("range metadata", exception.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(1, sheet.Cell(1, 1).GetValue<int>());
+            Assert.Equal(2, sheet.Cell(1, 2).GetValue<int>());
+        }
+
+        [Fact]
+        public void Test_RangeMove_ReplacesDestinationLegacyAndThreadedComments() {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value("Legacy source");
+            sheet.Cell(1, 2).Value("Threaded source");
+            sheet.SetComment("A1", "Keep legacy", "Tester");
+            sheet.SetComment("E1", "Replace legacy", "Tester");
+            sheet.AddThreadedComment("B1", "Keep threaded", "Tester");
+            sheet.AddThreadedComment("F1", "Replace threaded", "Tester");
+
+            sheet.Range("A1:B1").MoveTo("E1");
+
+            ExcelCommentInfo legacy = Assert.Single(sheet.GetComments());
+            Assert.Equal("E1", legacy.CellReference);
+            Assert.Equal("Keep legacy", legacy.Text);
+            ExcelThreadedCommentInfo threaded = Assert.Single(sheet.GetThreadedComments());
+            Assert.Equal("F1", threaded.CellReference);
+            Assert.Equal("Keep threaded", threaded.Text);
+            Assert.Single(sheet.SdkWorksheetPart().VmlDrawingParts);
+            Assert.Empty(document.ValidateDocument());
+        }
+
+        [Fact]
+        public void Test_MutationSnapshot_RestoresNamedSheetViews() {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Data");
+            SetRawNamedSheetViewFilter(sheet, "A1:B2");
+            using var cancellation = new CancellationTokenSource();
+
+            Assert.Throws<OperationCanceledException>(() => sheet.ApplyTransactionalMutation(_ => {
+                SetRawNamedSheetViewFilter(sheet, "C1:D2");
+                cancellation.Cancel();
+            }, 0, new ExcelMutationPlanOptions(), cancellation.Token));
+
+            Assert.Equal("A1:B2", SavedNamedSheetViewFilterRange(sheet));
+        }
+
+        [Fact]
+        public void Test_ColumnAndCellEdits_HonorDrawingPlacementModes() {
+            string lastColumn = (ExcelA1.MaxColumns - 1).ToString();
+            using (ExcelDocument document = LoadSheetWithTwoCellChartAnchor(Xdr.EditAsValues.Absolute, lastColumn, lastColumn)) {
+                ExcelSheet absoluteSheet = document["Data"];
+
+                absoluteSheet.InsertColumnsTransactional(1);
+
+                Assert.Equal((lastColumn, lastColumn), SavedTwoCellAnchorColumns(absoluteSheet));
+            }
+
+            using (ExcelDocument document = LoadSheetWithTwoCellChartAnchor(Xdr.EditAsValues.OneCell, "3", "8")) {
+                ExcelSheet columnMoveOnlySheet = document["Data"];
+
+                columnMoveOnlySheet.InsertColumnsTransactional(4);
+
+                Assert.Equal(("4", "9"), SavedTwoCellAnchorColumns(columnMoveOnlySheet));
+            }
+
+            using (ExcelDocument document = LoadSheetWithTwoCellChartAnchor(Xdr.EditAsValues.OneCell, "3", "8")) {
+                ExcelSheet cellMoveOnlySheet = document["Data"];
+
+                cellMoveOnlySheet.InsertCells("D5", ExcelCellShiftDirection.Right);
+
+                Assert.Equal(("4", "9"), SavedTwoCellAnchorColumns(cellMoveOnlySheet));
+            }
+        }
+
+        private static ExcelDocument LoadSheetWithTwoCellChartAnchor(Xdr.EditAsValues editAs, string fromColumn, string toColumn) {
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = created.AddSheet("Data");
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("One");
+            sheet.Cell(2, 2).Value(1);
+            sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+            return SdkPackageSnapshot.EditAndLoad(created, package => {
+                Xdr.WorksheetDrawing drawing = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.WorksheetDrawing!;
+                Xdr.OneCellAnchor oneCellAnchor = Assert.Single(drawing.Elements<Xdr.OneCellAnchor>());
+                var anchor = new Xdr.TwoCellAnchor(
+                    new Xdr.FromMarker(
+                        new Xdr.ColumnId(fromColumn),
+                        new Xdr.ColumnOffset("0"),
+                        new Xdr.RowId("4"),
+                        new Xdr.RowOffset("0")),
+                    new Xdr.ToMarker(
+                        new Xdr.ColumnId(toColumn),
+                        new Xdr.ColumnOffset("0"),
+                        new Xdr.RowId("7"),
+                        new Xdr.RowOffset("0")),
+                    oneCellAnchor.GetFirstChild<Xdr.GraphicFrame>()!.CloneNode(true),
+                    new Xdr.ClientData()) {
+                    EditAs = editAs
+                };
+                oneCellAnchor.Remove();
+                drawing.Append(anchor);
+            });
+        }
+
+        private static (string From, string To) SavedTwoCellAnchorColumns(ExcelSheet sheet) {
+            Xdr.TwoCellAnchor anchor = Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!.Elements<Xdr.TwoCellAnchor>());
+            return (anchor.FromMarker!.ColumnId!.Text, anchor.ToMarker!.ColumnId!.Text);
+        }
+
+        [Fact]
+        public void Test_FileBackedCloneDestinationObservesCancellationDuringWrites() {
+            using var destination = new MemoryStream();
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+            using var bounded = new ExcelBoundedSeekableStream(
+                destination,
+                maximumBytes: 1024,
+                leaveOpen: true,
+                cancellation.Token);
+
+            Assert.Throws<OperationCanceledException>(() => bounded.WriteByte(1));
+            Assert.Equal(0, destination.Length);
+        }
+
+        [Theory]
+        [InlineData((ExcelIgnoredErrorKind)512)]
+        [InlineData(ExcelIgnoredErrorKind.NumberStoredAsText | (ExcelIgnoredErrorKind)512)]
+        public void Test_IgnoredErrors_RejectUndefinedFlags(ExcelIgnoredErrorKind errors) {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddIgnoredErrorRegion(new[] { "A1" }, errors));
+            Assert.Empty(sheet.GetIgnoredErrorRegions());
+        }
+
+        [Fact]
+        public void Test_FormulaDependencies_FilterWhitespaceSeparatedCellLikeFunctions() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value(10);
+            sheet.Cell(1, 2).Formula("LOG10 (A1)");
+
+            ExcelFormulaDependencyNode node = Assert.IsType<ExcelFormulaDependencyNode>(
+                document.InspectFormulas().DependencyGraph.FindNode("Data", "B1"));
+
+            Assert.Equal(new[] { "Data!A1" }, node.Dependencies);
+            Assert.Empty(node.FormulaDependencies);
+        }
+
+        [Fact]
+        public void Test_AutoFilterState_UsesTop10SchemaDefaults() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Range("A1:B2").AutoFilter();
+            var worksheet = sheet.WorksheetMetadataRoot;
+            AppendRawMarkup(worksheet.Child(worksheet.NamespaceId, "autoFilter"), new FilterColumn(new Top10 { Val = 5D }) { ColumnId = 0U });
+
+            ExcelAutoFilterColumnInfo state = Assert.Single(Assert.Single(sheet.GetAutoFilters()).Columns);
+
+            Assert.True(state.Top);
+            Assert.False(state.Percent);
+            Assert.Equal(5D, state.TopValue);
+        }
+    }
+}

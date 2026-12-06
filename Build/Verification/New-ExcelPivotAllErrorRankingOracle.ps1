@@ -7,7 +7,7 @@ param([string] $OutputDirectory)
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $targetDirectory = if ($OutputDirectory) { $OutputDirectory }
-    else { Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelPivotCorpus/AllErrorRanking' }
+    else { Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelPivotCorpus/AllErrorRanking' }
 New-Item -ItemType Directory -Path $targetDirectory -Force | Out-Null
 $targetDirectory = (Resolve-Path -LiteralPath $targetDirectory).Path
 $mutex = [Threading.Mutex]::new($false, 'Local\OfficeIMO.Excel.Tests.DesktopCom')

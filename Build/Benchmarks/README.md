@@ -12,14 +12,14 @@ Run from an unchanged checkout. PowerForge records source provenance and rejects
 
 Outputs include samples, summaries, comparison tables and environment metadata under the selected output folder. `OperationAllocatedBytes` measures managed allocations across the operation; it is not peak or retained memory. Elapsed time includes harness overhead, which matters for very short reuse operations. These measurements cover local evidence preparation and readiness only. They do not measure inference latency, model accuracy, OCR, or end-to-end UI responsiveness.
 
-The separate [iWork runtime lane](../../OfficeIMO.IWork.Benchmarks/README.md) measures Pages, Numbers and Keynote load/projection and conversion/save workloads with saved-package semantic validation.
+The separate [iWork runtime lane](../../Sources/OfficeIMO.IWork.Benchmarks/README.md) measures Pages, Numbers and Keynote load/projection and conversion/save workloads with saved-package semantic validation.
 
 ## PDF redaction workflow
 
 Build the opt-in workload and run it from a fresh PowerShell 7 process with PSPublishModule installed:
 
 ```powershell
-dotnet build OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net8.0
+dotnet build Sources/OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net10.0
 ./Build/Benchmarks/Run-PdfRedactionRuntimeBenchmarks.ps1 -OutputRoot ./Ignore/Benchmarks/PdfRedactionRuntime
 ```
 
@@ -40,7 +40,7 @@ PowerShell 7 process with PSPublishModule 3.0.168 or newer and Poppler's `pdftot
 available:
 
 ```powershell
-dotnet build OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net10.0
+dotnet build Sources/OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net10.0
 ./Build/Benchmarks/Run-PdfRuntimeBenchmarks.ps1 -OutputRoot ./Ignore/Benchmarks/PdfRuntime
 ```
 
@@ -183,7 +183,7 @@ projection and glyph rasterization rather than a separate public font phase.
 Build `OfficeIMO.AI` in Release and run from a fresh PowerShell process on .NET 10 or newer with PSPublishModule installed:
 
 ```powershell
-dotnet build OfficeIMO.AI/OfficeIMO.AI.csproj -c Release
+dotnet build Sources/OfficeIMO.AI/OfficeIMO.AI.csproj -c Release
 ./Build/Benchmarks/Run-AiPackingBenchmarks.ps1
 ```
 
@@ -197,10 +197,10 @@ Run the cross-platform comparison of the Excel and CSV readers and writers from 
 ./Build/Benchmarks/Run-ExcelCsvComparison.ps1
 ```
 
-It builds `OfficeIMO.Excel.Benchmarks` and `OfficeIMO.CSV.Benchmarks` in Release and runs these BenchmarkDotNet lanes in-process: the 65K sales XLSX and XLSB reads (OfficeIMO default and single-pass against each library's primary reader), the generated 50,000-row XLSX/XLSB/XLS read and parse, the generated XLSX/XLSB/XLS writers, PackageAssets Plain, Quotes and SpacesQuotes, 65K CSV, the generated 50,000-row CSV lanes, and CSV writing from typed objects, a DataTable and a data reader to a UTF-8 stream and a TextWriter for quoting-heavy text, numbers, dates and a wide shape. CsvHelper 34 replaced the APIs of `OfficeIMO.CSV.Benchmarks`, so its write, 65K and PackageAssets lanes run from `OfficeIMO.CSV.Benchmarks.Modern`. The write lanes require every library's output to be byte-identical to OfficeIMO's and check it value by value. Each lane uses the existing benchmark classes, so every library reads or writes the same data and the classes validate the output before timing. A failed validation leaves that case without results, and the lane is reported as partial. Restricted libraries in `Build/benchmark-libraries.json`, such as EPPlus, run only after `-IncludeLibrary` or `-AcceptLibraryLicense` (EPPlus also reads your own `EPPlusLicense` declaration); otherwise the lane notes their exclusion.
+It builds `OfficeIMO.Excel.Benchmarks` and `OfficeIMO.Csv.Benchmarks` in Release and runs these BenchmarkDotNet lanes in-process: the 65K sales XLSX and XLSB reads (OfficeIMO default and single-pass against each library's primary reader), the generated 50,000-row XLSX/XLSB/XLS read and parse, the generated XLSX/XLSB/XLS writers, PackageAssets Plain, Quotes and SpacesQuotes, 65K CSV, the generated 50,000-row CSV lanes, and CSV writing from typed objects, a DataTable and a data reader to a UTF-8 stream and a TextWriter for quoting-heavy text, numbers, dates and a wide shape. CsvHelper 34 replaced the APIs of `OfficeIMO.Csv.Benchmarks`, so its write, 65K and PackageAssets lanes run from `OfficeIMO.Csv.Benchmarks.Modern`. The write lanes require every library's output to be byte-identical to OfficeIMO's and check it value by value. Each lane uses the existing benchmark classes, so every library reads or writes the same data and the classes validate the output before timing. A failed validation leaves that case without results, and the lane is reported as partial. Restricted libraries in `Build/benchmark-libraries.json`, such as EPPlus, run only after `-IncludeLibrary` or `-AcceptLibraryLicense` (EPPlus also reads your own `EPPlusLicense` declaration); otherwise the lane notes their exclusion.
 
 The XLBench read-all and 20-sheet lanes run when `-XLBenchRoot` (or `OFFICEIMO_XLBENCH_ROOT`) points to an XLBench checkout whose project accepts an `OfficeImoSource` project reference; otherwise they are skipped and marked as skipped. Fixtures are downloaded and hash-checked, or generated, by the benchmark classes. With `EVOTEC_SCRATCH_ROOT` set, output and fixtures go under `officeimo-comparison` there; otherwise they go under `Ignore/Benchmarks/ExcelCsvComparison`. `-Lane`, `-WarmupCount`, `-IterationCount` (default 3 and 12), `-Framework`, `-OutputRoot`, `-FixtureRoot`, `-SkipBuild` and `-Plan` select other runs. `-AffinityMask` pins the run on Windows and Linux; macOS has no affinity API, so runs there are unpinned.
 
-`-LatestCompetitors` is the competitor watch: it restores ExcelReader.NET, Sep, Sylvan and CsvHelper at their newest stable NuGet versions into `latest-competitors` under the scratch root, separate from the shared package cache and the ordinary build, and runs the selected lanes against them. CsvHelper floats within 33.x in `OfficeIMO.CSV.Benchmarks` and to the newest release in the Modern project. Every run appends one entry per watched library case to `competitor-ledger.json` and `competitor-ledger.md` under the scratch root, with the date, commit, mode, lane, package version, mean and ratio to OfficeIMO. A newer major version that changes a library's API fails the build instead of measuring something else; port the lanes, as the Modern project did for CsvHelper 34.
+`-LatestCompetitors` is the competitor watch: it restores ExcelReader.NET, Sep, Sylvan and CsvHelper at their newest stable NuGet versions into `latest-competitors` under the scratch root, separate from the shared package cache and the ordinary build, and runs the selected lanes against them. CsvHelper floats within 33.x in `OfficeIMO.Csv.Benchmarks` and to the newest release in the Modern project. Every run appends one entry per watched library case to `competitor-ledger.json` and `competitor-ledger.md` under the scratch root, with the date, commit, mode, lane, package version, mean and ratio to OfficeIMO. A newer major version that changes a library's API fails the build instead of measuring something else; port the lanes, as the Modern project did for CsvHelper 34.
 
 Each run writes `results.md` and `results.json` with the host, processor, vector support, runtime, commit, the status of every lane, and the mean, median, standard error and allocation of each case. `x OfficeIMO` divides a case's mean by the matching OfficeIMO lane in the same lane and parameters. Compare runs only on the same hardware class and runtime, with other work idle. The BenchmarkDotNet logs and reports stay in the output folder.

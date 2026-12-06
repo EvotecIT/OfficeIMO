@@ -49,7 +49,7 @@ document.Save();
 
 The same artifact can be passed to `sheet.AddVisualArtifact("B4:I18", artifact)` and `slide.AddVisualArtifact(...)`. Word fits an unsized visual to the paragraph's available content width.
 
-Limits: the default `RasterizeWhenNeeded` policy falls back to PNG when SVG import is incomplete, which is reported as an approximation and loses vector editability; choose `PreserveVector` or `RequireVector` to change that. Cropped `Cover` fitting is not supported. Native Visio output does not draw static watermarks and recomputes the layout of flow and sequence diagrams; both are reported. See the [OfficeIMO.ChartForgeX README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.ChartForgeX/README.md).
+Limits: the default `RasterizeWhenNeeded` policy falls back to PNG when SVG import is incomplete, which is reported as an approximation and loses vector editability; choose `PreserveVector` or `RequireVector` to change that. Cropped `Cover` fitting is not supported. Native Visio output does not draw static watermarks and recomputes the layout of flow and sequence diagrams; both are reported. See the [OfficeIMO.ChartForgeX README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.ChartForgeX/README.md).
 
 ## QR codes and barcodes with CodeGlyphX
 
@@ -72,7 +72,7 @@ document.Save();
 
 The same calls exist for worksheets (`sheet.AddQrCode("B2", payload)`), slides (`slide.AddQrCode(payload, box)`) and PDF content (`content.AddQrCode(payload)`). `AddBarcode` takes any CodeGlyphX `SymbolFormat`, including Code 128, GS1-128, EAN, UPC-A, Data Matrix, PDF417 and Aztec. An optional callback sets the size, quiet zone, colors, QR error correction, the text under linear barcodes and the alternative text, which defaults to the symbology and the payload.
 
-Word, Excel and PowerPoint receive an SVG picture with a PNG fallback, as Office writes it, and PDF receives vector paths. When OfficeIMO converts a Word, Excel or PowerPoint file to PDF, the code is placed as a print-resolution image with the same module geometry. See the [OfficeIMO.Drawing.CodeGlyphX README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Drawing.CodeGlyphX/README.md) for the defaults.
+Word, Excel and PowerPoint receive an SVG picture with a PNG fallback, as Office writes it, and PDF receives vector paths. When OfficeIMO converts a Word, Excel or PowerPoint file to PDF, the code is placed as a print-resolution image with the same module geometry. See the [OfficeIMO.CodeGlyphX README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.CodeGlyphX/README.md) for the defaults.
 
 In PowerShell, `WordBarcode`, `ExcelBarcode`, `PowerPointBarcode` and `PdfBarcode` take the same options as parameters:
 
@@ -109,7 +109,7 @@ word.Save("report.docx");
 document.SaveAsPdf("report.pdf");
 ```
 
-Limits: supported Mermaid grammar and its static approximations are defined by ChartForgeX. Invalid or unsupported diagrams keep their source fence and report a diagnostic. Mermaid's browser runtime is not used. See the [OfficeIMO.ChartForgeX.Markdown README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.ChartForgeX.Markdown/README.md).
+Limits: supported Mermaid grammar and its static approximations are defined by ChartForgeX. Invalid or unsupported diagrams keep their source fence and report a diagnostic. Mermaid's browser runtime is not used. See the [OfficeIMO.ChartForgeX.Markdown README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.ChartForgeX.Markdown/README.md).
 
 ## OCR
 
@@ -165,7 +165,7 @@ IOcrEngine engine = new ProcessOcrEngine(new ProcessOcrEngineOptions {
 
 Hosted or in-process recognizers can implement `IOcrEngine` directly or wrap an existing SDK with `DelegateOcrEngine`.
 
-Limits: confidence values and review thresholds are starting settings, not calibrated accuracy; high-confidence output can still omit text or misorder columns. Tesseract TSV has no character boxes, so the Tesseract provider returns line and word spans only. Executable paths, arguments, and provider options are trusted host configuration and must not come from document content. See the READMEs for [OfficeIMO.Ocr](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Ocr/README.md), [OfficeIMO.Ocr.Process](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Ocr.Process/README.md), and [OfficeIMO.Ocr.Tesseract](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Ocr.Tesseract/README.md).
+Limits: confidence values and review thresholds are starting settings, not calibrated accuracy; high-confidence output can still omit text or misorder columns. Tesseract TSV has no character boxes, so the Tesseract provider returns line and word spans only. Executable paths, arguments, and provider options are trusted host configuration and must not come from document content. See the READMEs for [OfficeIMO.Ocr](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Ocr/README.md), [OfficeIMO.Ocr.Process](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Ocr.Process/README.md), and [OfficeIMO.Ocr.Tesseract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Ocr.Tesseract/README.md).
 
 ## C2PA Content Credentials
 
@@ -194,4 +194,4 @@ foreach (string finding in result.Findings)
 
 `Valid` means a manifest was found, verified, and produced no findings. `Untrusted`, `Invalid`, `NotPresent`, `ProviderUnavailable`, `Indeterminate`, and `Error` are reported separately. Remote manifest and OCSP fetching are disabled by default. `C2paToolProvenanceSigner` signs through `c2patool` 0.27.0 or newer with a signer process backed by your HSM, KMS, or signing service, and installs the signed asset atomically.
 
-Limits: the adapter does not emit watermark actions, because they require soft-binding assertions that OfficeIMO does not create. Built-in test credentials are for development only and are marked as such in results. See the [OfficeIMO.Provenance.C2pa README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Provenance.C2pa/README.md).
+Limits: the adapter does not emit watermark actions, because they require soft-binding assertions that OfficeIMO does not create. Built-in test credentials are for development only and are marked as such in results. See the [OfficeIMO.Provenance.C2pa README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Provenance.C2pa/README.md).

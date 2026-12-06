@@ -12,7 +12,7 @@ reference content; the input tree is removed.
 #>
 [CmdletBinding()]
 param(
-    [string] $Destination = (Join-Path $PSScriptRoot '../../OfficeIMO.Archives.Tests/Fixtures/IndependentTarWrappers'),
+    [string] $Destination = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentTarWrappers'),
     [string] $Tar = 'bsdtar',
     [string] $Zstd = 'zstd',
     [string] $Xz = 'xz',

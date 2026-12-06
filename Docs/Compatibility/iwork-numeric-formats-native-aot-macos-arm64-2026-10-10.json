@@ -134,7 +134,7 @@
     "confirmationUsed": false,
     "remainingActionableFindings": 0
   },
-  "nativeApplicationEvidence": "../../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/iwork-created-numeric-formats.json",
+  "nativeApplicationEvidence": "../../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/iwork-created-numeric-formats.json",
   "qualificationLimits": [
     "Actual macOS arm64 NativeAOT execution of the recorded bounded profiles; other architectures and frameworks require separate evidence.",
     "Apple Number/Percentage/Scientific inspector selection, numeric edits, save/reopen and native exports separately qualify the bounded explicit numeric creation profile in Numbers 14.5 and Pages/Keynote 15.4.",

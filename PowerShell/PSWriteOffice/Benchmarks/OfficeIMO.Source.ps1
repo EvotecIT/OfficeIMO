@@ -8,8 +8,8 @@ function Resolve-OfficeIMOSourceRoot {
     $resolvedRoot = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
     $requiredSourceFiles = @(
         'OfficeIMO.slnx',
-        'OfficeIMO.CSV/OfficeIMO.CSV.csproj',
-        'OfficeIMO.Excel/OfficeIMO.Excel.csproj'
+        'Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj',
+        'Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj'
     )
     $missingSourceFiles = @(
         foreach ($relativePath in $requiredSourceFiles) {

@@ -290,7 +290,7 @@
     }
   ],
   "managedValidation": {
-    "OfficeIMO.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.IWork.Tests/net8.0": {
       "total": 3027,
       "passed": 3027,
       "failed": 0,
@@ -301,7 +301,7 @@
         "OfficeIMO.Word.IWork.dll": "B1103A887C007F548AECB750AC9FC1A14CFFFBD9875AFBD9E6E70694246851C4"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net8.0": {
       "total": 140,
       "passed": 140,
       "failed": 0,
@@ -312,7 +312,7 @@
         "OfficeIMO.Word.IWork.dll": "892297C3B20136F7D1C74C479004DA2755A7AD9CC30A5AF8B93AD5492B4FC56D"
       }
     },
-    "OfficeIMO.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.IWork.Tests/net10.0": {
       "total": 3027,
       "passed": 3027,
       "failed": 0,
@@ -323,7 +323,7 @@
         "OfficeIMO.Word.IWork.dll": "8A2602CAFD62E0EC9A07D09D198366466264944DAD0842D2AD5BA749E914EE5F"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net10.0": {
       "total": 140,
       "passed": 140,
       "failed": 0,
@@ -360,7 +360,7 @@
   ],
   "nativeReference": {
     "producer": "Apple Pages 15.4 (7051.0.79)",
-    "manifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-list-marker-size-roundtrip-v15.4.json",
+    "manifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-list-marker-size-roundtrip-v15.4.json",
     "manifestSha256": "96B98C3F381B05DD919C5C43B5D82D2E598374C9E247344B7A06748367B6A35A",
     "artifactCount": 20,
     "artifactBytes": 1436292,
@@ -399,16 +399,16 @@
     "Composed PDF NativeAOT, other architectures and signed sandbox/device host acceptance remain separately unqualified."
   ],
   "commands": {
-    "publish": "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-graph> --no-restore -o <native-output> -p:UseSharedCompilation=false -m:1",
+    "publish": "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-graph> --no-restore -o <native-output> -p:UseSharedCompilation=false -m:1",
     "execute": "Execute the produced Mach-O directly with all64 declared fixtures; retain unchanged native-runtime guard assertions."
   },
   "sourceFilesSha256": {
     "Build/IWork/verify-pages-marker-size-roundtrip.py": "CA9D8F4125FA6E603484D218AC9E90E756C830FFC19F8882120FED39BBE81667",
-    "OfficeIMO.IWork.AotSmoke/NativePagesListCounterSmoke.cs": "83FCF9B1E145EAFE13D25D78D7C157211E4D406E52CFDC808E3CD789F9C32C49",
-    "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj": "0185B175EBF654AEEA69659E0FA68E351DB642984594913F81FE6EECBAC8B3A9",
-    "OfficeIMO.IWork.Tests/IWorkNativeListContinuationTests.cs": "B6B64DB6E50C1F3B765400136EE75C6695F778F3372B496A24CAE35D7068418A",
-    "OfficeIMO.IWork/Internal/IWorkDecimalListLayout.cs": "D9A7D82FAAFDE5BF7089BCB3BC5B23673EEF3BA672F057DFA820737D25F4BA12",
-    "OfficeIMO.Word.IWork/WordIWorkConverter.cs": "F7B813C65FA552D84E1E26337D6FEEAF328CE19E5AC83CB3450F73D1DC0B9363",
-    "OfficeIMO.IWork.AotSmoke/Program.cs": "F8EE5A28AF86B1DEDC31ECF1D3D2FEB3BE379847DB5DAD87FB79AE03D64CDFEF"
+    "Sources/OfficeIMO.IWork.AotSmoke/NativePagesListCounterSmoke.cs": "83FCF9B1E145EAFE13D25D78D7C157211E4D406E52CFDC808E3CD789F9C32C49",
+    "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj": "0185B175EBF654AEEA69659E0FA68E351DB642984594913F81FE6EECBAC8B3A9",
+    "Sources/OfficeIMO.IWork.Tests/IWorkNativeListContinuationTests.cs": "B6B64DB6E50C1F3B765400136EE75C6695F778F3372B496A24CAE35D7068418A",
+    "Sources/OfficeIMO.IWork/Internal/IWorkDecimalListLayout.cs": "D9A7D82FAAFDE5BF7089BCB3BC5B23673EEF3BA672F057DFA820737D25F4BA12",
+    "Sources/OfficeIMO.Word.IWork/WordIWorkConverter.cs": "F7B813C65FA552D84E1E26337D6FEEAF328CE19E5AC83CB3450F73D1DC0B9363",
+    "Sources/OfficeIMO.IWork.AotSmoke/Program.cs": "F8EE5A28AF86B1DEDC31ECF1D3D2FEB3BE379847DB5DAD87FB79AE03D64CDFEF"
   }
 }

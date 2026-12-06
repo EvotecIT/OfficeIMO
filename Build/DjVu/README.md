@@ -1,6 +1,6 @@
 # DjVu fixture and reference validation
 
-Normal tests consume the fixed fixtures in `OfficeIMO.DjVu.Tests/Fixtures`. Their manifest records producer roles, ownership, sizes and SHA-256 hashes. Native encoders and decoders are opt-in validation tools; product packages, normal tests and ordinary builds do not invoke or download them.
+Normal tests consume the fixed fixtures in `Sources/OfficeIMO.DjVu.Tests/Fixtures`. Their manifest records producer roles, ownership, sizes and SHA-256 hashes. Native encoders and decoders are opt-in validation tools; product packages, normal tests and ordinary builds do not invoke or download them.
 
 To independently produce the authored colour, grayscale, background-sampling, palette, rotated text, outline and compressed-byte cases, supply installed DjVuLibre tools and a new scratch directory:
 
@@ -22,7 +22,7 @@ c++ -std=c++14 -DHAVE_CONFIG_H -I"$DJVU_SOURCE/libdjvu" -I"$DJVU_BUILD" \
 
 The producer uses native ZP arithmetic encoding for authored record sequences and independently decodes their dimensions, symbols and placements with DjVuLibre. Its large masked page qualifies the empty column used by the regression test; it is not an exact-raster claim for the entire page. Fixed tests enforce comment limits across records and shared decoder budgets, and preserve empty-symbol geometry and clipped-region pixels. They do not impose host timing thresholds.
 
-The progressive gradient and constructed MMR fixtures remain fixed inputs. MMR reference pixels come from DjVuLibre decoding; they are not proof of an independent MMR encoder. Archive fixtures retain original page FORM bytes from an identified public-domain source; the archive manifest records extraction offsets and source identity. Full archival books and specification documents are supplied separately to the [all-page comparison runner](../../OfficeIMO.DjVu.Verification/README.md).
+The progressive gradient and constructed MMR fixtures remain fixed inputs. MMR reference pixels come from DjVuLibre decoding; they are not proof of an independent MMR encoder. Archive fixtures retain original page FORM bytes from an identified public-domain source; the archive manifest records extraction offsets and source identity. Full archival books and specification documents are supplied separately to the [all-page comparison runner](../../Sources/OfficeIMO.DjVu.Verification/README.md).
 
 The [dated summary](Evidence/2026-10-09/rendering-summary.json) records complete native comparisons and the short-edge case outside the declared acceptance profile. It is qualification evidence for those source bytes, not a format-wide correctness claim.
 

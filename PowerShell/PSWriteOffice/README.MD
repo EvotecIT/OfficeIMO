@@ -15,9 +15,9 @@ PSWriteOffice is built on [OfficeIMO](https://github.com/EvotecIT/OfficeIMO) and
 Install-Module PSWriteOffice -Scope CurrentUser
 ```
 
-PSWriteOffice runs on PowerShell 7.4 and later (including 7.6), and on Windows PowerShell 5.1. Upgrading from 3.5 or earlier? The [migration guide](../../MIGRATION.md) maps every renamed and merged command, and calling a removed command prints its replacement.
+PSWriteOffice runs on PowerShell 7.6 and later (including 7.6), and on Windows PowerShell 5.1. Upgrading from 3.5 or earlier? The [migration guide](../../MIGRATION.md) maps every renamed and merged command, and calling a removed command prints its replacement.
 
-`Export-OfficeProjectReport` and the printing commands (`Get-OfficePrinter`, `Get-OfficePrinterCapability`, `Send-OfficePrinter`, `Get-OfficePrintJob` and `Stop-OfficePrintJob`) require PowerShell 7.4 or later. Run `Get-Help about_PSWriteOffice` for the document workflow, or `Get-Help <command> -Full` for parameters and examples.
+`Export-OfficeProjectReport` and the printing commands (`Get-OfficePrinter`, `Get-OfficePrinterCapability`, `Send-OfficePrinter`, `Get-OfficePrintJob` and `Stop-OfficePrintJob`) require PowerShell 7.6 or later. Run `Get-Help about_PSWriteOffice` for the document workflow, or `Get-Help <command> -Full` for parameters and examples.
 
 ## One line each
 
@@ -284,7 +284,7 @@ Get-Command -Module PSWriteOffice -Noun OfficeExcel*
 - [Examples](Examples), runnable scripts for every format.
 - [Migration guide](../../MIGRATION.md) for scripts written against 3.5 and earlier.
 
-Electronic invoices are no longer part of PSWriteOffice; use the [OfficeIMO.Invoicing](../../OfficeIMO.Invoicing/README.md) packages from .NET.
+Electronic invoices are no longer part of PSWriteOffice; use the [OfficeIMO.Invoicing](../../Sources/OfficeIMO.Invoicing/README.md) packages from .NET.
 
 ## Contributing
 

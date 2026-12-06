@@ -7,7 +7,7 @@ using PSWriteOffice.Services.Google;
 namespace PSWriteOffice.Cmdlets.Google;
 
 /// <summary>Creates a native Google Workspace session from a service-account key.</summary>
-/// <para>Authenticates the requested scopes through the native JWT credential source. The returned session owns no browser or persistent token store. Dispose its CredentialSource when finished. Service-account PEM import requires PowerShell 7.4 or newer.</para>
+/// <para>Authenticates the requested scopes through the native JWT credential source. The returned session owns no browser or persistent token store. Dispose its CredentialSource when finished. Service-account PEM import requires PowerShell 7.6 or newer.</para>
 /// <example><summary>Create a delegated reporting session.</summary><code>$session = New-OfficeGoogleWorkspaceSession -KeyPath ./Secrets/reporting.json -Subject reports@example.com -Scope Documents,DriveFile
 /// try { Export-OfficeWordGoogleDocument -Path ./Report.docx -Session $session } finally { $session.CredentialSource.Dispose() }</code></example>
 [Cmdlet(VerbsCommon.New, "OfficeGoogleWorkspaceSession", DefaultParameterSetName = "ServiceAccount")]

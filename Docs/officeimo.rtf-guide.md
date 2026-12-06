@@ -1,6 +1,6 @@
 # OfficeIMO.Rtf guide
 
-This guide covers the `OfficeIMO.Rtf` API beyond the [package README](../OfficeIMO.Rtf/README.md), which shows installation and a quick start.
+This guide covers the `OfficeIMO.Rtf` API beyond the [package README](../Sources/OfficeIMO.Rtf/README.md), which shows installation and a quick start.
 
 ## Create and read RTF
 

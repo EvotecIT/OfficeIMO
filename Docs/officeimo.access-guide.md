@@ -1,6 +1,6 @@
 # OfficeIMO.Access guide
 
-This guide covers the `OfficeIMO.Access` API beyond the [package README](../OfficeIMO.Access/README.md), which shows installation and a quick start.
+This guide covers the `OfficeIMO.Access` API beyond the [package README](../Sources/OfficeIMO.Access/README.md), which shows installation and a quick start.
 
 ## Create a native database
 
@@ -27,7 +27,7 @@ Use `Format = AccessFileFormat.Mdb` and an `.mdb` path to create Jet 4 output. C
 
 Models retain supplied values and typed references. Modeled rows distinguish omission from explicit null. Saving allocates omitted sequential AutoNumber values in the output without modifying model rows, checks primary/unique keys and enforced single-field relationships, and persists omitted Yes/No as false. Explicit null Yes/No or AutoNumber values are rejected. Reader leases block mutation; an uncommitted update rolls back on disposal.
 
-`AddDecimal(name, precision, scale)` declares exact Decimal storage without rounding. `AddUnique(name, columns)` and `Add(name, columns)` create unique and ordinary indexes. Creation supports Byte, Int16, Int32/AutoNumber and a bounded General legacy ASCII text subset as index keys. Unicode text values are supported; indexed Unicode outside that subset is rejected. Tables support up to 255 columns, 32 indexes including relationship indexes, and a 4060-byte row. The default `MaxOutputBytes` is 64 MiB. See [the creation limits](../OfficeIMO.Access/SUPPORT.md#native-creation-contract) before choosing schemas.
+`AddDecimal(name, precision, scale)` declares exact Decimal storage without rounding. `AddUnique(name, columns)` and `Add(name, columns)` create unique and ordinary indexes. Creation supports Byte, Int16, Int32/AutoNumber and a bounded General legacy ASCII text subset as index keys. Unicode text values are supported; indexed Unicode outside that subset is rejected. Tables support up to 255 columns, 32 indexes including relationship indexes, and a 4060-byte row. The default `MaxOutputBytes` is 64 MiB. See [the creation limits](../Sources/OfficeIMO.Access/SUPPORT.md#native-creation-contract) before choosing schemas.
 
 ## Read a native table
 
@@ -159,7 +159,7 @@ database.Save("edited.accdb");
 
 `GetVbaProject` returns a detached shared Core model. Its edits become database changes only after `SetVbaProject`; persistence requires `Save`. Standard and standalone class modules support source replacement, addition, removal and rename. An existing native application without VBA accepts a project from `OfficeVbaProject.Create`. Missing or opaque source and unsupported storage layouts fail before database mutation.
 
-The executable public workflow is `dotnet run --project OfficeIMO.Access.Verification -- --edit-vba OfficeIMO.Access.Tests/Fixtures <new-output-folder>`. On a Windows machine with Access installed, `OfficeIMO.Access.Verification/Test-NativeVbaEditing.ps1 -OutputRoot <output-folder>` independently reopens and compiles those synthetic outputs with macros disabled.
+The executable public workflow is `dotnet run --project Sources/OfficeIMO.Access.Verification -- --edit-vba Sources/OfficeIMO.Access.Tests/Fixtures <new-output-folder>`. On a Windows machine with Access installed, `Sources/OfficeIMO.Access.Verification/Test-NativeVbaEditing.ps1 -OutputRoot <output-folder>` independently reopens and compiles those synthetic outputs with macros disabled.
 
 Existing form/report code-behind is available through its native module name, such as `Form_Orders` or `Report_Invoices`, with `OfficeVbaModuleKind.Document`. Replace its source with `SetModuleSource`; its native `VB_Base` and host binding are preserved. `SetCodeBehind` creates or replaces code-behind on an existing native form or report, including its first class module. A new class requires an ASCII VBA identifier of at most 31 characters including `Form_` or `Report_`; other object names reject creation. Host module rename/removal remains unqualified. Its `OfficeVbaWriteOptions` limits apply to both the existing project load and the staged output.
 
@@ -173,7 +173,7 @@ database.Save("orders-edited.accdb");
 
 Event authoring is qualified for ACE expanded version-21 designers: form/report Open, label/text-box/combo-box Click, and text-box/combo-box AfterUpdate. Bindings remain inert; setting an event does not create or run a handler. `[Event Procedure]` requires existing code-behind. Null or empty clears a binding. Replacing Click also removes its associated embedded macro; unrelated native records remain exact. Jet version-19 designers, nonempty designer deltas, other control/event layouts and new embedded actions reject event edits.
 
-The executable host workflow is `dotnet run --project OfficeIMO.Access.Verification -- --edit-vba-hosts OfficeIMO.Access.Tests/Fixtures <new-output-folder>`. `Test-NativeVbaHosts.ps1 -OutputRoot <output-folder>` and `Test-NativeVbaHostEvents.ps1 -OutputRoot <output-folder>` independently verify native class source, event state and VBE compilation with macros disabled.
+The executable host workflow is `dotnet run --project Sources/OfficeIMO.Access.Verification -- --edit-vba-hosts Sources/OfficeIMO.Access.Tests/Fixtures <new-output-folder>`. `Test-NativeVbaHosts.ps1 -OutputRoot <output-folder>` and `Test-NativeVbaHostEvents.ps1 -OutputRoot <output-folder>` independently verify native class source, event state and VBE compilation with macros disabled.
 
 Native editing is qualified for unprotected Jet 4 and ACE 12/14 application storage. Module catalog IDs, storage slots, permission records and unrelated application payloads remain preserved. Unknown permission/index/signature carriers reject editing; signature validation and signed-project authoring are unavailable. The default `MaximumRecoveryBytes` is 64 MiB. Old unreachable pages remain allocated; this operation does not compact the database.
 
@@ -204,7 +204,7 @@ source.SaveEditedTableCopy("contacts-edited.accdb", "Contacts", new[] {
 });
 ```
 
-Mixed insert, update, and delete batches like this one require a closed Jet 4 MDB or ACE 12 ACCDB with a single ascending Int32 primary index and qualified Int32 and Short Text fields. Update-only batches can also edit qualified unindexed scalar fields in ACE 12, 14, 16, and 17 ACCDBs with secondary indexes at header subversion 0. Provide the primary key separately from field values. An omitted insert field becomes null where allowed, and an omitted update field keeps its current value. The source and in-memory document are unchanged. The new path must have the same extension and be absent. See the [editing contract](../OfficeIMO.Access/SUPPORT.md#offline-row-editing) for table and index limits.
+Mixed insert, update, and delete batches like this one require a closed Jet 4 MDB or ACE 12 ACCDB with a single ascending Int32 primary index and qualified Int32 and Short Text fields. Update-only batches can also edit qualified unindexed scalar fields in ACE 12, 14, 16, and 17 ACCDBs with secondary indexes at header subversion 0. Provide the primary key separately from field values. An omitted insert field becomes null where allowed, and an omitted update field keeps its current value. The source and in-memory document are unchanged. The new path must have the same extension and be absent. See the [editing contract](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing) for table and index limits.
 
 ## Audit, compare and export
 
@@ -217,7 +217,7 @@ officeimo access export-attachments application.accdb --table Documents --column
 officeimo access compare application.accdb application-edited.accdb --table Contacts
 ```
 
-The commands write JSON to standard output. Table export accepts a new CSV or XLSX file. Attachment export accepts a new directory and returns a manifest identifying the generated file names, stored names, and source rows. Run the matching inspection and comparison from .NET with `AccessAudit.Inspect` and `AccessAudit.Compare`. See [audit and extraction limits](../OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction).
+The commands write JSON to standard output. Table export accepts a new CSV or XLSX file. Attachment export accepts a new directory and returns a manifest identifying the generated file names, stored names, and source rows. Run the matching inspection and comparison from .NET with `AccessAudit.Inspect` and `AccessAudit.Compare`. See [audit and extraction limits](../Sources/OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction).
 
 ## Preserve an unchanged database
 
@@ -232,13 +232,13 @@ Same-profile preservation copies the immutable loaded snapshot byte for byte, in
 
 `AssessSave` returns an immutable report tied to the document identity and revision and checks native output limits before destination I/O. It names known profile losses for complex fields, rich text, calculated fields, Large Number and Date/Time Extended. General schema editing, profile conversion, authored queries/designers/macros and protection and signature operations remain unsupported. Allowing conversion loss does not enable an unavailable codec. Persistence is explicit; `SaveOnDispose` is unavailable.
 
-See [support and independent evidence](../OfficeIMO.Access/SUPPORT.md), the [generated operation matrix](../OfficeIMO.Access/CAPABILITIES.md), and [remaining VBA host integration](../Docs/ROADMAP.md#vba-host-integration).
+See [support and independent evidence](../Sources/OfficeIMO.Access/SUPPORT.md), the [generated operation matrix](../Sources/OfficeIMO.Access/CAPABILITIES.md), and [remaining VBA host integration](../Docs/ROADMAP.md#vba-host-integration).
 
 ## Verification
 
 ```sh
-dotnet build OfficeIMO.Access/OfficeIMO.Access.csproj -c Release
-dotnet run --project OfficeIMO.Access.Verification/OfficeIMO.Access.Verification.csproj -- OfficeIMO.Access.Tests/Fixtures
+dotnet build Sources/OfficeIMO.Access/OfficeIMO.Access.csproj -c Release
+dotnet run --project Sources/OfficeIMO.Access.Verification/OfficeIMO.Access.Verification.csproj -- Sources/OfficeIMO.Access.Tests/Fixtures
 ```
 
-The verification executable compiles the public examples and checks them against synthetic files independently produced and consumed by Microsoft Access/DAO. The library targets `netstandard2.0`, `net8.0`, `net10.0` and Windows `net472`.
+The verification executable compiles the public examples and checks them against synthetic files independently produced and consumed by Microsoft Access/DAO. The library targets `netstandard2.0`, `net10.0` and Windows `net472`.

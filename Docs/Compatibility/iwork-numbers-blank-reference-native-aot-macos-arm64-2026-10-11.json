@@ -136,7 +136,7 @@
     }
   ],
   "managedValidation": {
-    "OfficeIMO.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.IWork.Tests/net8.0": {
       "total": 3000,
       "passed": 3000,
       "failed": 0,
@@ -145,7 +145,7 @@
       "loadedIWorkOwnerSha256": "EB0AE6CF1E05AEC514E218A96E74A927C8E55EE239D0B593B7B629FBAC175F96",
       "loadedExcelOwnerSha256": "196BA95C8970035F74DE41FD7757B625D884365B16DED5C3F1A160B487D78ACE"
     },
-    "OfficeIMO.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.IWork.Tests/net10.0": {
       "total": 3000,
       "passed": 3000,
       "failed": 0,
@@ -154,7 +154,7 @@
       "loadedIWorkOwnerSha256": "EB8114AEE6A590253FE26B1148D9A3252D2E91247FB9562E28BA988D7A7A35E6",
       "loadedExcelOwnerSha256": "7D62525AB07FC0316A469B6B992FD01973180A5DFBAFF3B966EBA32738B245AD"
     },
-    "OfficeIMO.Excel.Tests/net8.0": {
+    "Sources/OfficeIMO.Excel.Tests/net8.0": {
       "total": 5876,
       "passed": 5871,
       "failed": 0,
@@ -163,7 +163,7 @@
       "loadedIWorkOwnerSha256": null,
       "loadedExcelOwnerSha256": "DD3A4080D060FA9A336C9334D4393D2273CE238B1B680A22D0DC63298A8F578B"
     },
-    "OfficeIMO.Excel.Tests/net10.0": {
+    "Sources/OfficeIMO.Excel.Tests/net10.0": {
       "total": 5876,
       "passed": 5871,
       "failed": 0,
@@ -172,7 +172,7 @@
       "loadedIWorkOwnerSha256": null,
       "loadedExcelOwnerSha256": "E7BECE5E940425D2F92D70C9318F3D9DCF645578383901B01C4129F2D5FB4E35"
     },
-    "OfficeIMO.Workflows.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net8.0": {
       "total": 125,
       "passed": 125,
       "failed": 0,
@@ -181,7 +181,7 @@
       "loadedIWorkOwnerSha256": "8248A01077CCADCA6D4AC91199A338FE0971185B21B70F81B33266F32118461A",
       "loadedExcelOwnerSha256": "DD3A4080D060FA9A336C9334D4393D2273CE238B1B680A22D0DC63298A8F578B"
     },
-    "OfficeIMO.Workflows.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net10.0": {
       "total": 125,
       "passed": 125,
       "failed": 0,
@@ -209,7 +209,7 @@
   ],
   "nativeReference": {
     "producer": "Numbers14.5 (7045.0.17)",
-    "manifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-blank-reference-v14.5-decode.json",
+    "manifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-blank-reference-v14.5-decode.json",
     "manifestSha256": "F5876E5856E3A12DC3862A933D7BA4488EC1B912F80DE221AFE4825392F6FDFF",
     "sourceProvenance": {
       "baseline": "Controlled Apple XLSX import from numbers-integer-text-reference-v14.5.xlsx, with four blank-only error controls in six edited cells; saved, closed and reopened in Numbers.",
@@ -455,12 +455,12 @@
     "No push, PR, merge, public package publication or deployment."
   ],
   "commands": [
-    "dotnet test OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
-    "dotnet test OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
-    "dotnet test OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
+    "dotnet test Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
+    "dotnet test Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
+    "dotnet test Sources/OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
     "dotnet build OfficeIMO.<IWork|Excel>/OfficeIMO.<IWork|Excel>.csproj -c Release -f netstandard2.0 --artifacts-path <warm-artifacts> --no-restore",
-    "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-aot-artifacts> --no-restore -o <publish-directory>",
+    "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-aot-artifacts> --no-restore -o <publish-directory>",
     "<publish-directory>/OfficeIMO.IWork.AotSmoke",
-    "python Build/IWork/verify-numbers-blank-references.py OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports --out <independent-receipt.json>"
+    "python Build/IWork/verify-numbers-blank-references.py Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports --out <independent-receipt.json>"
   ]
 }

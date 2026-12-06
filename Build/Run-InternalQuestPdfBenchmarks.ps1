@@ -6,7 +6,7 @@ param(
     [ValidateSet('diagnostic', 'standard', 'full')]
     [Alias('Profile', 'RunMode')]
     [string] $BenchmarkProfile = 'diagnostic',
-    [ValidateSet('net8.0', 'net10.0')]
+    [ValidateSet('net10.0')]
     [string] $Framework = 'net10.0',
     [UInt64] $AffinityMask = 0,
     # Pass questpdf-latest once you have reviewed that release's licence; your licence type comes from

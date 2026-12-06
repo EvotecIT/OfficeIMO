@@ -1,5 +1,5 @@
 param(
-    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../OfficeIMO.IWork.Benchmarks/bin/Release/net8.0'),
+    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.IWork.Benchmarks/bin/Release/net10.0'),
     [string] $OutputRoot = (Join-Path $PSScriptRoot '../../Ignore/Benchmarks/IWorkRuntime'),
     [string] $ModulePath = 'PSPublishModule',
     [ValidateSet('Small', 'Medium', 'Large', 'Native', 'NativeCreated', 'NativeLarge')] [string[]] $Scale = @('Small', 'Medium', 'Large'),

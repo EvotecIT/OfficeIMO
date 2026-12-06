@@ -139,4 +139,4 @@ foreach (string issue in issues) {
 }
 ```
 
-More data-driven examples (identity, inventory, Kubernetes, network segmentation, incident runbooks) are in [OfficeIMO.Examples/Visio](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Examples/Visio).
+More data-driven examples (identity, inventory, Kubernetes, network segmentation, incident runbooks) are in [Sources/OfficeIMO.Examples/Visio](https://github.com/EvotecIT/OfficeIMO/tree/master/Sources/OfficeIMO.Examples/Visio).

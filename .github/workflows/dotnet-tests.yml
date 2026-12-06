@@ -86,7 +86,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest]
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -96,7 +96,7 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - uses: ./.github/actions/nuget-cache
       - name: Test ImageIO boundary
-        run: dotnet test OfficeIMO.Drawing.ImageIO.Tests/OfficeIMO.Drawing.ImageIO.Tests.csproj -c Release -f ${{ matrix.framework }} -m:2 -nodeReuse:false -p:UseSharedCompilation=false --logger trx
+        run: dotnet test Sources/OfficeIMO.Drawing.ImageIO.Tests/OfficeIMO.Drawing.ImageIO.Tests.csproj -c Release -f ${{ matrix.framework }} -m:2 -nodeReuse:false -p:UseSharedCompilation=false --logger trx
       - name: Publish and run the HEIC NativeAOT contract
         if: matrix.framework == 'net10.0'
         shell: pwsh
@@ -105,7 +105,7 @@ jobs:
           dotnet publish Build/Verification/HeicSmoke/HeicSmoke.csproj -c Release -f net10.0 -r $rid -p:PublishAot=true -p:TargetFrameworks=net10.0 -o artifacts/heic-native -m:2 -nodeReuse:false -p:UseSharedCompilation=false
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $smoke = Join-Path $PWD 'artifacts/heic-native/HeicSmoke'
-          & $smoke ./OfficeIMO.TestAssets/Images/Heic ./artifacts/heic-native-output
+          & $smoke ./Sources/OfficeIMO.TestAssets/Images/Heic ./artifacts/heic-native-output
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($fixture in @('basic-8bit-srgb', 'orientation-6', 'display-p3-10bit')) {
             & $smoke --compare "artifacts/heic-native-output/$fixture.reference.png" "artifacts/heic-native-output/$fixture.composed.png"
@@ -122,7 +122,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
         include:
           - os: windows-latest
             framework: net472
@@ -132,11 +132,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Test bounded Cabinet and passive MSI extraction
-        run: dotnet test OfficeIMO.Archives.Tests/OfficeIMO.Archives.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} --artifacts-path "${{ runner.temp }}/officeimo-archives/artifacts" -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=archives.trx' --results-directory "${{ runner.temp }}/officeimo-archives/results"
+        run: dotnet test Sources/OfficeIMO.Archives.Tests/OfficeIMO.Archives.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} --artifacts-path "${{ runner.temp }}/officeimo-archives/artifacts" -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=archives.trx' --results-directory "${{ runner.temp }}/officeimo-archives/results"
       - name: Qualify unsigned archive runtime consumers on Windows
         if: matrix.os == 'windows-latest' && matrix.framework == 'net10.0'
         shell: pwsh
@@ -149,7 +148,7 @@ jobs:
           $null = New-Item -ItemType Directory -Force -Path $feed
           $version = '3.5.1.9999' # Private CI candidate; isolated below and never published.
           foreach ($project in @('OfficeIMO.Core', 'OfficeIMO.Archives', 'OfficeIMO.Reader.Core', 'OfficeIMO.Reader.Archives')) {
-              dotnet pack "$project/$project.csproj" -c Release --artifacts-path "$root/artifacts" --output $feed "-p:Version=$version" -m:1
+              dotnet pack "Sources/$project/$project.csproj" -c Release --artifacts-path "$root/artifacts" --output $feed "-p:Version=$version" -m:1
               if ($LASTEXITCODE -ne 0) { throw "Candidate pack failed: $project" }
           }
           & Build/Archives/Invoke-WindowsQualification.ps1 -OutputPath "$root/qualification" -FeedPath $feed -Version $version
@@ -181,16 +180,15 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Test compiled archives, conversions, and rich Reader projection
-        run: dotnet test OfficeIMO.Chm.Tests/OfficeIMO.Chm.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=chm.trx' --results-directory TestResults/Chm
+        run: dotnet test Sources/OfficeIMO.Chm.Tests/OfficeIMO.Chm.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=chm.trx' --results-directory TestResults/Chm
       - name: Upload test results
         if: ${{ !cancelled() && (failure() || github.event_name == 'workflow_dispatch') }}
         uses: actions/upload-artifact@v7
@@ -211,12 +209,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Test bounded legacy import and conversion contracts
@@ -224,7 +221,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test OfficeIMO.LegacyImport.Tests/OfficeIMO.LegacyImport.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=legacy-imports.trx' --results-directory TestResults/LegacyImports
+          dotnet test Sources/OfficeIMO.LegacyImport.Tests/OfficeIMO.LegacyImport.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=legacy-imports.trx' --results-directory TestResults/LegacyImports
       - name: Upload test results
         if: ${{ !cancelled() && (failure() || github.event_name == 'workflow_dispatch') }}
         uses: actions/upload-artifact@v7
@@ -244,39 +241,38 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Cache HtmlTinkerX browser installations
         uses: actions/cache@v6
         with:
           path: ~/AppData/Local/ms-playwright
-          key: browser-exports-Windows-${{ runner.arch }}-${{ hashFiles('Build/BrowserExports/OfficeIMO.Browser.Interop.csproj', 'OfficeIMO.JavaScript.Assets.Tests/OfficeIMO.JavaScript.Assets.Tests.csproj') }}
+          key: browser-exports-Windows-${{ runner.arch }}-${{ hashFiles('Build/BrowserExports/OfficeIMO.Browser.Interop.csproj', 'Sources/OfficeIMO.JavaScript.Assets.Tests/OfficeIMO.JavaScript.Assets.Tests.csproj') }}
           restore-keys: |
             browser-exports-Windows-${{ runner.arch }}-
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: OfficeIMO.JavaScript/package-lock.json
+          cache-dependency-path: Sources/OfficeIMO.JavaScript/package-lock.json
       - name: Check TypeScript, classic bundles and embedded assets
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          npm ci --ignore-scripts --no-audit --no-fund --prefix OfficeIMO.JavaScript
-          npm --prefix OfficeIMO.JavaScript --script-shell pwsh test
-          npm --prefix OfficeIMO.JavaScript --script-shell pwsh run test:consumer
+          npm ci --ignore-scripts --no-audit --no-fund --prefix Sources/OfficeIMO.JavaScript
+          npm --prefix Sources/OfficeIMO.JavaScript --script-shell pwsh test
+          npm --prefix Sources/OfficeIMO.JavaScript --script-shell pwsh run test:consumer
           & ./Build/BrowserExports/Test-NpmPackageChanges.ps1 -ScratchRoot $env:RUNNER_TEMP
           & ./Build/BrowserExports/Test-NpmReleaseEligibility.ps1
-          dotnet test OfficeIMO.JavaScript.Assets.Tests/OfficeIMO.JavaScript.Assets.Tests.csproj -c Release --logger trx
+          dotnet test Sources/OfficeIMO.JavaScript.Assets.Tests/OfficeIMO.JavaScript.Assets.Tests.csproj -c Release --logger trx
       - name: Verify browser workbooks, CSV vectors and offline examples
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $evidence = Join-Path $env:RUNNER_TEMP 'officeimo-browser-exports'
-          npm --prefix OfficeIMO.JavaScript --script-shell pwsh run test:browser -- (Join-Path $evidence 'browser')
+          npm --prefix Sources/OfficeIMO.JavaScript --script-shell pwsh run test:browser -- (Join-Path $evidence 'browser')
       - name: Verify isolated npm and NuGet consumers
         shell: pwsh
         run: |
@@ -284,7 +280,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $evidence = Join-Path $env:RUNNER_TEMP 'officeimo-browser-exports'
           ./Build/BrowserExports/Test-NpmConsumer.ps1 -EvidenceDirectory (Join-Path $evidence 'npm')
-          npm --prefix OfficeIMO.JavaScript --script-shell pwsh run test:datatables-types -- (Join-Path $evidence 'npm')
+          npm --prefix Sources/OfficeIMO.JavaScript --script-shell pwsh run test:datatables-types -- (Join-Path $evidence 'npm')
           dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release -- --validate-directory (Join-Path $evidence 'npm')
           ./Build/BrowserExports/Test-NugetConsumer.ps1 -EvidenceDirectory (Join-Path $evidence 'nuget')
       - name: Verify optional DataTables interoperability
@@ -326,12 +322,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Install the CUPS IPP Everywhere reference printer
@@ -345,7 +340,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           foreach ($format in 'Fb2', 'Mobi', 'Comic') {
-            $project = "OfficeIMO.$format.Tests/OfficeIMO.$format.Tests.csproj"
+            $project = "Sources/OfficeIMO.$format.Tests/OfficeIMO.$format.Tests.csproj"
             if (Test-Path -LiteralPath $project) {
               dotnet test $project --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger "trx;LogFileName=ebook-$format.trx" --results-directory TestResults/Workflows
             }
@@ -356,8 +351,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           # Persist TRX and the active-test sequence before the job's 30-minute limit.
-          dotnet test OfficeIMO.Workflows.Tests/OfficeIMO.Workflows.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=workflows.trx' --results-directory TestResults/Workflows --blame-hang --blame-hang-timeout 2m --blame-hang-dump-type none
-          dotnet test OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=iwork.trx' --results-directory TestResults/Workflows --blame-hang --blame-hang-timeout 2m --blame-hang-dump-type none
+          dotnet test Sources/OfficeIMO.Workflows.Tests/OfficeIMO.Workflows.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=workflows.trx' --results-directory TestResults/Workflows --blame-hang --blame-hang-timeout 2m --blame-hang-dump-type none
+          dotnet test Sources/OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=iwork.trx' --results-directory TestResults/Workflows --blame-hang --blame-hang-timeout 2m --blame-hang-dump-type none
       - name: Upload test results
         if: ${{ !cancelled() && (failure() || github.event_name == 'workflow_dispatch') }}
         uses: actions/upload-artifact@v7
@@ -382,7 +377,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Test document AI
@@ -390,7 +384,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test OfficeIMO.AI.Tests/OfficeIMO.AI.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --logger 'trx;LogFileName=document-ai.trx' --results-directory TestResults/DocumentAI
+          dotnet test Sources/OfficeIMO.AI.Tests/OfficeIMO.AI.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --logger 'trx;LogFileName=document-ai.trx' --results-directory TestResults/DocumentAI
       - name: Upload test results
         if: ${{ !cancelled() && (failure() || github.event_name == 'workflow_dispatch') }}
         uses: actions/upload-artifact@v7
@@ -417,7 +411,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Check Studio translations
@@ -431,12 +424,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           if ('${{ matrix.slice }}' -eq 'visual') {
-            dotnet test OfficeIMO.Studio.Core.Tests/OfficeIMO.Studio.Core.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --filter 'Category!=Performance' --logger 'trx;LogFileName=studio-core.trx' --results-directory TestResults/Studio
+            dotnet test Sources/OfficeIMO.Studio.Core.Tests/OfficeIMO.Studio.Core.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --filter 'Category!=Performance' --logger 'trx;LogFileName=studio-core.trx' --results-directory TestResults/Studio
             $filter = 'FullyQualifiedName~Visual|FullyQualifiedName~Render|FullyQualifiedName~Layout|FullyQualifiedName~Screenshot'
           } else {
             $filter = 'FullyQualifiedName!~Visual&FullyQualifiedName!~Render&FullyQualifiedName!~Layout&FullyQualifiedName!~Screenshot'
           }
-          dotnet test OfficeIMO.Studio.Tests/OfficeIMO.Studio.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --filter $filter --logger 'trx;LogFileName=studio-${{ matrix.slice }}.trx' --results-directory TestResults/Studio
+          dotnet test Sources/OfficeIMO.Studio.Tests/OfficeIMO.Studio.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --filter $filter --logger 'trx;LogFileName=studio-${{ matrix.slice }}.trx' --results-directory TestResults/Studio
       - name: Upload test results
         if: ${{ !cancelled() && (failure() || github.event_name == 'workflow_dispatch') }}
         uses: actions/upload-artifact@v7
@@ -482,7 +475,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - uses: actions/setup-java@v6
@@ -529,7 +521,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -556,9 +547,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           if ('${{ needs.changes.outputs.full }}' -eq 'true') {
-            dotnet test OfficeIMO.Provenance.C2pa.Tests/OfficeIMO.Provenance.C2pa.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
+            dotnet test Sources/OfficeIMO.Provenance.C2pa.Tests/OfficeIMO.Provenance.C2pa.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
           } else {
-            dotnet test OfficeIMO.Provenance.C2pa.Tests/OfficeIMO.Provenance.C2pa.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
+            dotnet test Sources/OfficeIMO.Provenance.C2pa.Tests/OfficeIMO.Provenance.C2pa.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
           }
 
       - name: Test entity recognition contracts
@@ -568,9 +559,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           if ('${{ needs.changes.outputs.full }}' -eq 'true') {
-            dotnet test OfficeIMO.Entities.Tests/OfficeIMO.Entities.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
+            dotnet test Sources/OfficeIMO.Entities.Tests/OfficeIMO.Entities.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
           } else {
-            dotnet test OfficeIMO.Entities.Tests/OfficeIMO.Entities.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
+            dotnet test Sources/OfficeIMO.Entities.Tests/OfficeIMO.Entities.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
           }
 
       - name: Test electronic invoice contracts
@@ -580,9 +571,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           if ('${{ needs.changes.outputs.full }}' -eq 'true') {
-            dotnet test OfficeIMO.Invoicing.Tests/OfficeIMO.Invoicing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
+            dotnet test Sources/OfficeIMO.Invoicing.Tests/OfficeIMO.Invoicing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
           } else {
-            dotnet test OfficeIMO.Invoicing.Tests/OfficeIMO.Invoicing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
+            dotnet test Sources/OfficeIMO.Invoicing.Tests/OfficeIMO.Invoicing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
           }
 
       - name: Test optional invoice PDF adapter
@@ -592,9 +583,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           if ('${{ needs.changes.outputs.full }}' -eq 'true') {
-            dotnet test OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
+            dotnet test Sources/OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
           } else {
-            dotnet test OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
+            dotnet test Sources/OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --no-restore --logger "console;verbosity=${{ env.TEST_VERBOSITY }}"
           }
 
       - name: Build public examples
@@ -603,7 +594,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          $project = 'OfficeIMO.Examples/OfficeIMO.Examples.csproj'
+          $project = 'Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj'
           dotnet restore $project
           dotnet build $project --configuration $env:BUILD_CONFIGURATION --no-restore
 
@@ -620,7 +611,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -629,7 +619,7 @@ jobs:
         run: ./Build/Test-HtmlPackages.ps1
 
       - name: Test the HTML PDF workbench
-        run: dotnet test Tools/OfficeIMO.Html.Pdf.Workbench.Tests/OfficeIMO.Html.Pdf.Workbench.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 -m:2 --logger trx
+        run: dotnet test Sources/OfficeIMO.Html.Pdf.Workbench.Tests/OfficeIMO.Html.Pdf.Workbench.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 -m:2 --logger trx
 
   typography-package-consumers:
     needs: changes
@@ -648,7 +638,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -658,8 +647,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test OfficeIMO.Drawing.HarfBuzz.Tests/OfficeIMO.Drawing.HarfBuzz.Tests.csproj --configuration Release --verbosity $env:TEST_VERBOSITY
-          dotnet test OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration Release --verbosity $env:TEST_VERBOSITY --filter "FullyQualifiedName~DrawingWoff2FontTests|FullyQualifiedName~DrawingCffFontTests|FullyQualifiedName~DrawingTrueTypeVariableFontTests"
+          dotnet test Sources/OfficeIMO.Drawing.HarfBuzz.Tests/OfficeIMO.Drawing.HarfBuzz.Tests.csproj --configuration Release --verbosity $env:TEST_VERBOSITY
+          dotnet test Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration Release --verbosity $env:TEST_VERBOSITY --filter "FullyQualifiedName~DrawingWoff2FontTests|FullyQualifiedName~DrawingCffFontTests|FullyQualifiedName~DrawingTrueTypeVariableFontTests"
           ./Build/Test-TypographyPackages.ps1
 
   pdf-testing-package-consumers:
@@ -679,7 +668,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -688,7 +676,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test OfficeIMO.Pdf.Testing.Tests/OfficeIMO.Pdf.Testing.Tests.csproj --configuration Release --verbosity $env:TEST_VERBOSITY
+          dotnet test Sources/OfficeIMO.Pdf.Testing.Tests/OfficeIMO.Pdf.Testing.Tests.csproj --configuration Release --verbosity $env:TEST_VERBOSITY
           ./Build/Test-PdfTestingPackages.ps1
 
   email-package-consumers:
@@ -704,7 +692,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -721,23 +708,23 @@ jobs:
           $ciPackageVersion = "0.0.0-ci.$env:GITHUB_RUN_ID.$env:GITHUB_RUN_ATTEMPT"
           New-Item -ItemType Directory -Force -Path $feed | Out-Null
           $projects = @(
-            'OfficeIMO.Core/OfficeIMO.Core.csproj',
-            'OfficeIMO.Yaml/OfficeIMO.Yaml.csproj',
-            'OfficeIMO.Toml/OfficeIMO.Toml.csproj',
-            'OfficeIMO.Markdown/OfficeIMO.Markdown.csproj',
-            'OfficeIMO.Rtf/OfficeIMO.Rtf.csproj',
-            'OfficeIMO.Email/OfficeIMO.Email.csproj',
-            'OfficeIMO.Html.Core/OfficeIMO.Html.Core.csproj',
-            'OfficeIMO.Html.AngleSharp/OfficeIMO.Html.AngleSharp.csproj',
-            'OfficeIMO.Html/OfficeIMO.Html.csproj',
-            'OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj',
-            'OfficeIMO.Email.Html/OfficeIMO.Email.Html.csproj',
-            'OfficeIMO.Markdown.Html/OfficeIMO.Markdown.Html.csproj',
-            'OfficeIMO.Mhtml/OfficeIMO.Mhtml.csproj',
-            'OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj',
-            'OfficeIMO.Reader.Html/OfficeIMO.Reader.Html.csproj',
-            'OfficeIMO.Reader.Email/OfficeIMO.Reader.Email.csproj',
-            'OfficeIMO.Reader.Image/OfficeIMO.Reader.Image.csproj'
+            'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj',
+            'Sources/OfficeIMO.Yaml/OfficeIMO.Yaml.csproj',
+            'Sources/OfficeIMO.Toml/OfficeIMO.Toml.csproj',
+            'Sources/OfficeIMO.Markdown/OfficeIMO.Markdown.csproj',
+            'Sources/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj',
+            'Sources/OfficeIMO.Email/OfficeIMO.Email.csproj',
+            'Sources/OfficeIMO.Html.Core/OfficeIMO.Html.Core.csproj',
+            'Sources/OfficeIMO.Html.AngleSharp/OfficeIMO.Html.AngleSharp.csproj',
+            'Sources/OfficeIMO.Html/OfficeIMO.Html.csproj',
+            'Sources/OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj',
+            'Sources/OfficeIMO.Email.Html/OfficeIMO.Email.Html.csproj',
+            'Sources/OfficeIMO.Markdown.Html/OfficeIMO.Markdown.Html.csproj',
+            'Sources/OfficeIMO.Mhtml/OfficeIMO.Mhtml.csproj',
+            'Sources/OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj',
+            'Sources/OfficeIMO.Reader.Html/OfficeIMO.Reader.Html.csproj',
+            'Sources/OfficeIMO.Reader.Email/OfficeIMO.Reader.Email.csproj',
+            'Sources/OfficeIMO.Reader.Image/OfficeIMO.Reader.Image.csproj'
           )
           foreach ($project in $projects) {
             dotnet restore $project --no-http-cache
@@ -852,7 +839,7 @@ jobs:
             }
           }
           dotnet run --project Build/PackageSmoke/OfficeIMO.Email/OfficeIMO.Email.PackageSmoke.csproj --configuration $env:BUILD_CONFIGURATION --framework net472 --no-restore @smokeProperties
-          dotnet run --project Build/PackageSmoke/OfficeIMO.Email/OfficeIMO.Email.PackageSmoke.csproj --configuration $env:BUILD_CONFIGURATION --framework net8.0 --no-restore @smokeProperties
+          dotnet run --project Build/PackageSmoke/OfficeIMO.Email/OfficeIMO.Email.PackageSmoke.csproj --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore @smokeProperties
           dotnet run --project Build/PackageSmoke/OfficeIMO.Email/OfficeIMO.Email.PackageSmoke.csproj --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore @smokeProperties
 
   google-workspace-package-consumers:
@@ -868,7 +855,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -889,7 +875,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -912,7 +897,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -921,13 +905,13 @@ jobs:
 
       - name: Build OpenDocument schema probe
         run: |
-          dotnet restore OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj
-          dotnet build OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
+          dotnet restore Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj
+          dotnet build Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
 
       - name: Emit representative ODF packages
         env:
           OFFICEIMO_ODF_SCHEMA_OUTPUT: ${{ runner.temp }}/officeimo-odf-artifacts
-        run: dotnet test OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-build --filter Category=OpenDocumentSchemaArtifact
+        run: dotnet test Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --filter Category=OpenDocumentSchemaArtifact
 
       - name: Validate pinned OASIS schemas
         run: bash Build/validate-opendocument-schema.sh "${{ runner.temp }}/officeimo-odf-artifacts" "${{ runner.temp }}/officeimo-odf-schema"
@@ -941,7 +925,7 @@ jobs:
       - name: Reopen LibreOffice outputs and verify semantics
         env:
           OFFICEIMO_ODF_INTEROP_INPUT: ${{ runner.temp }}/officeimo-odf-libreoffice
-        run: dotnet test OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-build --filter Category=OpenDocumentLibreOfficeArtifact
+        run: dotnet test Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --filter Category=OpenDocumentLibreOfficeArtifact
 
   binary-powerpoint-libreoffice:
     needs: changes
@@ -958,7 +942,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -967,13 +950,13 @@ jobs:
 
       - name: Build binary PowerPoint interoperability probe
         run: |
-          dotnet restore OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
-          dotnet build OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
+          dotnet restore Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
+          dotnet build Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
 
       - name: Emit representative PPT, POT, and PPS files
         env:
           OFFICEIMO_LEGACY_PPT_INTEROP_OUTPUT: ${{ runner.temp }}/officeimo-binary-powerpoint
-        run: dotnet test OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-build --filter Category=LegacyPptLibreOfficeArtifact
+        run: dotnet test Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --filter Category=LegacyPptLibreOfficeArtifact
 
       - name: Report LibreOffice test-oracle version
         run: soffice --version
@@ -984,7 +967,7 @@ jobs:
       - name: Reopen LibreOffice outputs and verify semantics
         env:
           OFFICEIMO_LEGACY_PPT_INTEROP_INPUT: ${{ runner.temp }}/officeimo-binary-powerpoint-libreoffice/roundtrip
-        run: dotnet test OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-build --filter Category=LegacyPptLibreOfficeReopen
+        run: dotnet test Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --filter Category=LegacyPptLibreOfficeReopen
 
   office-corpus-libreoffice:
     needs: changes
@@ -1001,7 +984,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1041,7 +1023,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1114,12 +1095,11 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
       - name: Restore security tests
-        run: dotnet restore OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj
+        run: dotnet restore Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj
 
       - name: Register Microsoft Office SIP and run managed interoperability proof
         shell: pwsh
@@ -1220,9 +1200,9 @@ jobs:
             $sipRegistered = $true
             $env:OFFICEIMO_RUN_VBA_SIP_INTEROP = '1'
             $env:OFFICEIMO_VBA_INTEROP_CORPUS = $corpusRoot
-            dotnet test OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj `
+            dotnet test Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj `
               --configuration $env:BUILD_CONFIGURATION `
-              --framework net8.0 `
+              --framework net10.0 `
               --no-restore `
               --filter 'FullyQualifiedName~ManagedProfilesMatchFrozenCorpusAndMicrosoftOfficeSipAcrossHosts' `
               --blame-hang `
@@ -1258,7 +1238,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1360,65 +1339,67 @@ jobs:
           projects=()
           add_project() { if ci_project_selected "$1"; then projects+=("${GITHUB_WORKSPACE}/$1"); fi; }
           if [ "${{ matrix.partition }}" = "other-projects" ]; then
-            add_project OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj
-            add_project OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj
-            add_project OfficeIMO.ChartForgeX.Markdown.Tests/OfficeIMO.ChartForgeX.Markdown.Tests.csproj
-            if [ "${{ matrix.framework }}" = "net10.0" ]; then
-              add_project OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj
-              add_project OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj
-            fi
-            add_project OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj
+            add_project Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj
+            add_project Sources/OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj
+            add_project Sources/OfficeIMO.ChartForgeX.Markdown.Tests/OfficeIMO.ChartForgeX.Markdown.Tests.csproj
+              if [ "${{ matrix.framework }}" = "net10.0" ]; then
+                add_project Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj
+                add_project Sources/OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj
+              fi
+            add_project Sources/OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj
           fi
           if [[ "${{ matrix.partition }}" == markdown-* ]]; then
-            add_project OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj
+            add_project Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj
           fi
           if [[ "${{ matrix.partition }}" == excel-* ]]; then
-            add_project OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
+            add_project Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
           fi
           if [[ "${{ matrix.partition }}" == "word-rtf-html" || "${{ matrix.partition }}" == "markdown-large" ]]; then
-            add_project OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj
+            add_project Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj
           fi
           if [ "${{ matrix.partition }}" = "word-rtf-html" ]; then
-            add_project OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj
-            add_project OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj
+            add_project Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj
+            add_project Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj
           fi
           if [ "${{ matrix.partition }}" = "email" ]; then
-            add_project OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj
+            add_project Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj
           fi
           if [[ "${{ matrix.partition }}" == pdf-* ]]; then
-            add_project OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj
+            add_project Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj
           fi
           if [ "${{ matrix.partition }}" = "other-projects" ]; then
-            add_project OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj
-            add_project OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj
-            add_project OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj
-            add_project OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj
-            add_project OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj
-            add_project OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
-            add_project OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj
-            add_project OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj
-            add_project OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj
-            add_project OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj
-            add_project OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj
-            add_project OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj
-            add_project OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
-            add_project OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj
-            add_project OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj
-            add_project OfficeIMO.Publisher.Tests/OfficeIMO.Publisher.Tests.csproj
-            add_project OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj
-            add_project OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj
-            add_project OfficeIMO.Notebook.Tests/OfficeIMO.Notebook.Tests.csproj
-            add_project OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj
-            add_project OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj
-            add_project OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj
-            add_project OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj
-            add_project OfficeIMO.MarkdownRenderer.Wpf.Tests/OfficeIMO.MarkdownRenderer.Wpf.Tests.csproj
-            add_project OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj
-            add_project OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj
-            add_project OfficeIMO.AsciiDoc.Tests/OfficeIMO.AsciiDoc.Tests.csproj
-            add_project OfficeIMO.AsciiDoc.Markdown.Tests/OfficeIMO.AsciiDoc.Markdown.Tests.csproj
-            add_project OfficeIMO.Latex.Tests/OfficeIMO.Latex.Tests.csproj
-            add_project OfficeIMO.Latex.Markdown.Tests/OfficeIMO.Latex.Markdown.Tests.csproj
+            add_project Sources/OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj
+            add_project Sources/OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj
+            add_project Sources/OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj
+            add_project Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj
+            add_project Sources/OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj
+            add_project Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
+            add_project Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj
+            add_project Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj
+            add_project Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj
+            add_project Sources/OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj
+            add_project Sources/OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj
+            add_project Sources/OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj
+            add_project Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
+            add_project Sources/OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj
+            add_project Sources/OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj
+            add_project Sources/OfficeIMO.Publisher.Tests/OfficeIMO.Publisher.Tests.csproj
+            add_project Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj
+            add_project Sources/OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj
+            add_project Sources/OfficeIMO.Jupyter.Tests/OfficeIMO.Jupyter.Tests.csproj
+            add_project Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj
+            add_project Sources/OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj
+            add_project Sources/OfficeIMO.Data.Parquet.Tests/OfficeIMO.Data.Parquet.Tests.csproj
+            add_project Sources/OfficeIMO.Data.Parquet.Oracle.Tests/OfficeIMO.Data.Parquet.Oracle.Tests.csproj
+            add_project Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj
+            add_project Sources/OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj
+            add_project Sources/OfficeIMO.MarkdownRenderer.Wpf.Tests/OfficeIMO.MarkdownRenderer.Wpf.Tests.csproj
+            add_project Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj
+            add_project Sources/OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj
+            add_project Sources/OfficeIMO.AsciiDoc.Tests/OfficeIMO.AsciiDoc.Tests.csproj
+            add_project Sources/OfficeIMO.AsciiDoc.Markdown.Tests/OfficeIMO.AsciiDoc.Markdown.Tests.csproj
+            add_project Sources/OfficeIMO.Latex.Tests/OfficeIMO.Latex.Tests.csproj
+            add_project Sources/OfficeIMO.Latex.Markdown.Tests/OfficeIMO.Latex.Markdown.Tests.csproj
           fi
           if [ "${#projects[@]}" -eq 0 ]; then
             echo "No affected test projects in ${{ matrix.partition }}."
@@ -1448,7 +1429,7 @@ jobs:
             local name="$1"
             echo ""
             echo "== OfficeIMO.Shared.Tests: ${name} =="
-            if ci_project_selected "OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj"; then dotnet test OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj"; then dotnet test Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_excel_tests() {
@@ -1456,7 +1437,7 @@ jobs:
             local filter="$2"
             echo ""
             echo "== OfficeIMO.Excel.Tests: ${name} =="
-            if ci_project_selected "OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"; then dotnet test OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "(${filter})&${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"; then dotnet test Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "(${filter})&${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_word_tests() {
@@ -1464,7 +1445,7 @@ jobs:
             local filter="$2"
             echo ""
             echo "== OfficeIMO.Word.Tests: ${name} =="
-            if ci_project_selected "OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj"; then dotnet test OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "(${filter})&${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj"; then dotnet test Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "(${filter})&${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_markdown_tests() {
@@ -1472,51 +1453,51 @@ jobs:
             local filter="$2"
             echo ""
             echo "== OfficeIMO.Markdown.Tests: ${name} =="
-            if ci_project_selected "OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj"; then dotnet test OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "(${filter})&${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj"; then dotnet test Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "(${filter})&${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_powerpoint_tests() {
             echo ""
             echo "== OfficeIMO.PowerPoint.Tests =="
-            if ci_project_selected "OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj"; then dotnet test OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj"; then dotnet test Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_visio_tests() {
             echo ""
             echo "== OfficeIMO.Visio.Tests =="
-            if ci_project_selected "OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj"; then dotnet test OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj"; then dotnet test Sources/OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_access_tests() {
-            if ci_project_selected "OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj"; then dotnet test OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj"; then dotnet test Sources/OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_publisher_tests() {
-            if ci_project_selected "OfficeIMO.Publisher.Tests/OfficeIMO.Publisher.Tests.csproj"; then dotnet test OfficeIMO.Publisher.Tests/OfficeIMO.Publisher.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Publisher.Tests/OfficeIMO.Publisher.Tests.csproj"; then dotnet test Sources/OfficeIMO.Publisher.Tests/OfficeIMO.Publisher.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_rtf_tests() {
             echo ""
             echo "== OfficeIMO.Rtf.Tests =="
-            if ci_project_selected "OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj"; then dotnet test OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj"; then dotnet test Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_html_tests() {
             echo ""
             echo "== OfficeIMO.Html.Tests =="
-            if ci_project_selected "OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj"; then dotnet test OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj"; then dotnet test Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_reader_tests() {
             echo ""
             echo "== OfficeIMO.Reader.Tests =="
-            if ci_project_selected "OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj"; then dotnet test OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj"; then dotnet test Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_email_tests() {
             echo ""
             echo "== OfficeIMO.Email.Tests =="
-            if ci_project_selected "OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj"; then dotnet test OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj"; then dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_pdf_tests() {
@@ -1524,31 +1505,31 @@ jobs:
             local filter="$2"
             echo ""
             echo "== OfficeIMO.Pdf.Tests: ${name} =="
-            if ci_project_selected "OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj"; then dotnet test OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "(${filter})&${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj"; then dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "(${filter})&${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_drawing_tests() {
             echo ""
             echo "== OfficeIMO.Drawing.Tests =="
-            if ci_project_selected "OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj"; then dotnet test OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj"; then dotnet test Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_googleworkspace_tests() {
             echo ""
             echo "== OfficeIMO.GoogleWorkspace.Tests =="
-            if ci_project_selected "OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj"; then dotnet test OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj"; then dotnet test Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_markup_tests() {
             echo ""
             echo "== OfficeIMO.Markup.Tests =="
-            if ci_project_selected "OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj"; then dotnet test OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj"; then dotnet test Sources/OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           run_opendocument_tests() {
             echo ""
             echo "== OfficeIMO.OpenDocument.Tests =="
-            if ci_project_selected "OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj"; then dotnet test OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            if ci_project_selected "Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj"; then dotnet test Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
           }
 
           audit_markdown_test_partitions() {
@@ -1556,7 +1537,7 @@ jobs:
             list_file="$(mktemp)"
             echo ""
             echo "== OfficeIMO.Markdown.Tests: partition coverage audit =="
-            if ci_project_selected "OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj"; then dotnet test OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity quiet --framework "${OFFICEIMO_TEST_FRAMEWORK}" --list-tests --filter "${test_filter}" > "${list_file}"; fi
+            if ci_project_selected "Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj"; then dotnet test Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity quiet --framework "${OFFICEIMO_TEST_FRAMEWORK}" --list-tests --filter "${test_filter}" > "${list_file}"; fi
             python3 - "${list_file}" <<'PY'
           import sys
 
@@ -1625,7 +1606,7 @@ jobs:
             excel-image-charts)
               run_excel_tests "excel-image" 'FullyQualifiedName~OfficeIMO.Tests.ExcelImageExport'
               run_excel_tests "excel-charts" 'FullyQualifiedName~OfficeIMO.Tests.Excel.Test_ExcelChart|FullyQualifiedName~OfficeIMO.Tests.Excel.SharedChartRenderer'
-              run_excel_tests "excel-closedxml-gap" 'FullyQualifiedName~OfficeIMO.Tests.Excel.Test_ClosedXmlGap'
+              run_excel_tests "excel-workbook-features" 'FullyQualifiedName~OfficeIMO.Tests.Excel.Test_WorkbookFeature'
               ;;
             excel-legacy-reader)
               run_excel_tests "excel-legacy-xls" 'FullyQualifiedName~OfficeIMO.Tests.Excel.LegacyXls'
@@ -1636,7 +1617,7 @@ jobs:
             excel-core-named)
               # excel-core takes every Excel test the other slices don't, so a new test class can't be left out of CI.
               run_excel_tests "excel-named-typed" 'FullyQualifiedName~OfficeIMO.Tests.ExcelCellAndRangeTests|FullyQualifiedName~OfficeIMO.Tests.ExcelDelimitedImportTests|FullyQualifiedName~OfficeIMO.Tests.ExcelFluent|FullyQualifiedName~OfficeIMO.Tests.ExcelInfoBuilderTests|FullyQualifiedName~OfficeIMO.Tests.ExcelNamed|FullyQualifiedName~OfficeIMO.Tests.ExcelPowerShell|FullyQualifiedName~OfficeIMO.Tests.ExcelRange|FullyQualifiedName~OfficeIMO.Tests.ExcelRows|FullyQualifiedName~OfficeIMO.Tests.ExcelSheet|FullyQualifiedName~OfficeIMO.Tests.ExcelCoerce|FullyQualifiedName~OfficeIMO.Tests.ExcelAllSeverityBatch16SecurityTests'
-              run_excel_tests "excel-core" '(FullyQualifiedName!~OfficeIMO.Tests.ExcelImageExport&FullyQualifiedName!~OfficeIMO.Tests.ExcelCellAndRangeTests&FullyQualifiedName!~OfficeIMO.Tests.ExcelDelimitedImportTests&FullyQualifiedName!~OfficeIMO.Tests.ExcelFluent&FullyQualifiedName!~OfficeIMO.Tests.ExcelInfoBuilderTests&FullyQualifiedName!~OfficeIMO.Tests.ExcelNamed&FullyQualifiedName!~OfficeIMO.Tests.ExcelPowerShell&FullyQualifiedName!~OfficeIMO.Tests.ExcelRange&FullyQualifiedName!~OfficeIMO.Tests.ExcelRows&FullyQualifiedName!~OfficeIMO.Tests.ExcelSheet&FullyQualifiedName!~OfficeIMO.Tests.ExcelCoerce&FullyQualifiedName!~OfficeIMO.Tests.ExcelAllSeverityBatch16SecurityTests&FullyQualifiedName!~OfficeIMO.Tests.Excel.Test_ExcelChart&FullyQualifiedName!~OfficeIMO.Tests.Excel.SharedChartRenderer&FullyQualifiedName!~OfficeIMO.Tests.Excel.Test_ClosedXmlGap&FullyQualifiedName!~OfficeIMO.Tests.Excel.LegacyXls&FullyQualifiedName!~OfficeIMO.Tests.Excel.PerformanceReview&FullyQualifiedName!~OfficeIMO.Tests.Excel.SaveAsPdf&FullyQualifiedName!~OfficeIMO.Tests.Excel.ToPdfDocument&FullyQualifiedName!~OfficeIMO.Tests.Excel.PdfTables&FullyQualifiedName!~OfficeIMO.Tests.Excel.ReportWorkflow&FullyQualifiedName!~OfficeIMO.Tests.Excel.Reader&FullyQualifiedName!~OfficeIMO.Tests.Excel.ReadRows&FullyQualifiedName!~OfficeIMO.Tests.Excel.ExcelHttp)'
+              run_excel_tests "excel-core" '(FullyQualifiedName!~OfficeIMO.Tests.ExcelImageExport&FullyQualifiedName!~OfficeIMO.Tests.ExcelCellAndRangeTests&FullyQualifiedName!~OfficeIMO.Tests.ExcelDelimitedImportTests&FullyQualifiedName!~OfficeIMO.Tests.ExcelFluent&FullyQualifiedName!~OfficeIMO.Tests.ExcelInfoBuilderTests&FullyQualifiedName!~OfficeIMO.Tests.ExcelNamed&FullyQualifiedName!~OfficeIMO.Tests.ExcelPowerShell&FullyQualifiedName!~OfficeIMO.Tests.ExcelRange&FullyQualifiedName!~OfficeIMO.Tests.ExcelRows&FullyQualifiedName!~OfficeIMO.Tests.ExcelSheet&FullyQualifiedName!~OfficeIMO.Tests.ExcelCoerce&FullyQualifiedName!~OfficeIMO.Tests.ExcelAllSeverityBatch16SecurityTests&FullyQualifiedName!~OfficeIMO.Tests.Excel.Test_ExcelChart&FullyQualifiedName!~OfficeIMO.Tests.Excel.SharedChartRenderer&FullyQualifiedName!~OfficeIMO.Tests.Excel.Test_WorkbookFeature&FullyQualifiedName!~OfficeIMO.Tests.Excel.LegacyXls&FullyQualifiedName!~OfficeIMO.Tests.Excel.PerformanceReview&FullyQualifiedName!~OfficeIMO.Tests.Excel.SaveAsPdf&FullyQualifiedName!~OfficeIMO.Tests.Excel.ToPdfDocument&FullyQualifiedName!~OfficeIMO.Tests.Excel.PdfTables&FullyQualifiedName!~OfficeIMO.Tests.Excel.ReportWorkflow&FullyQualifiedName!~OfficeIMO.Tests.Excel.Reader&FullyQualifiedName!~OfficeIMO.Tests.Excel.ReadRows&FullyQualifiedName!~OfficeIMO.Tests.Excel.ExcelHttp)'
               ;;
             word-rtf-html)
               # The word slice takes every Word test except the two classes markdown-large runs.
@@ -1648,48 +1629,50 @@ jobs:
               run_email_tests
               ;;
             other-projects)
-              if ci_project_selected "OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj"; then dotnet test OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj"; then dotnet test OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj"; then dotnet test OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj"; then dotnet test OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj"; then dotnet test OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj"; then dotnet test OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj"; then dotnet test Sources/OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj"; then dotnet test Sources/OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj"; then dotnet test Sources/OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj"; then dotnet test Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj"; then dotnet test Sources/OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj"; then dotnet test Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_drawing_tests
-              if ci_project_selected "OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"; then dotnet test OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj"; then dotnet test Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_googleworkspace_tests
-              if ci_project_selected "OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj"; then dotnet test OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj"; then dotnet test Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_markup_tests
-              if ci_project_selected "OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj"; then dotnet test OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj"; then dotnet test OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj"; then dotnet test Sources/OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj"; then dotnet test Sources/OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_opendocument_tests
-              if ci_project_selected "OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj"; then dotnet test OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj"; then dotnet test Sources/OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_powerpoint_tests
               run_visio_tests
               run_access_tests
               run_publisher_tests
               run_reader_tests
-              if ci_project_selected "OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj"; then dotnet test OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.Notebook.Tests/OfficeIMO.Notebook.Tests.csproj"; then dotnet test OfficeIMO.Notebook.Tests/OfficeIMO.Notebook.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj"; then dotnet test OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj"; then dotnet test OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj"; then dotnet test Sources/OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Jupyter.Tests/OfficeIMO.Jupyter.Tests.csproj"; then dotnet test Sources/OfficeIMO.Jupyter.Tests/OfficeIMO.Jupyter.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj"; then dotnet test Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj"; then dotnet test Sources/OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_shared_tests "shared-contracts"
-              if ci_project_selected "OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj"; then dotnet test OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.ChartForgeX.Markdown.Tests/OfficeIMO.ChartForgeX.Markdown.Tests.csproj"; then dotnet test OfficeIMO.ChartForgeX.Markdown.Tests/OfficeIMO.ChartForgeX.Markdown.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj"; then dotnet test OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj"; then dotnet test OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"; then dotnet test OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj"; then dotnet test Sources/OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.ChartForgeX.Markdown.Tests/OfficeIMO.ChartForgeX.Markdown.Tests.csproj"; then dotnet test Sources/OfficeIMO.ChartForgeX.Markdown.Tests/OfficeIMO.ChartForgeX.Markdown.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "Sources/OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj"; then dotnet test Sources/OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj"; then dotnet test Sources/OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Data.Parquet.Tests/OfficeIMO.Data.Parquet.Tests.csproj"; then dotnet test Sources/OfficeIMO.Data.Parquet.Tests/OfficeIMO.Data.Parquet.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Data.Parquet.Oracle.Tests/OfficeIMO.Data.Parquet.Oracle.Tests.csproj"; then dotnet test Sources/OfficeIMO.Data.Parquet.Oracle.Tests/OfficeIMO.Data.Parquet.Oracle.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj"; then dotnet test Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               # CSV parsing has AVX-512, AVX2 and Vector128 branches. The default run takes the widest one this
               # x64 runner supports; the second run disables AVX2 so the Vector128 fallback is exercised too.
-              if ci_project_selected "OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"; then
+              if ci_project_selected "Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj"; then
                 if grep -q -m1 avx512bw /proc/cpuinfo; then echo "CSV SIMD: runner supports AVX-512BW"; else echo "CSV SIMD: runner has no AVX-512BW; the default run covers AVX2"; fi
-                DOTNET_EnableAVX2=0 dotnet test OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger "trx;LogFileName=csv-vector128.trx"
+                DOTNET_EnableAVX2=0 dotnet test Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger "trx;LogFileName=csv-vector128.trx"
               fi
-              if ci_project_selected "OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj"; then dotnet test OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.MarkdownRenderer.Wpf.Tests/OfficeIMO.MarkdownRenderer.Wpf.Tests.csproj"; then dotnet test OfficeIMO.MarkdownRenderer.Wpf.Tests/OfficeIMO.MarkdownRenderer.Wpf.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.AsciiDoc.Tests/OfficeIMO.AsciiDoc.Tests.csproj"; then dotnet test OfficeIMO.AsciiDoc.Tests/OfficeIMO.AsciiDoc.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.AsciiDoc.Markdown.Tests/OfficeIMO.AsciiDoc.Markdown.Tests.csproj"; then dotnet test OfficeIMO.AsciiDoc.Markdown.Tests/OfficeIMO.AsciiDoc.Markdown.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.Latex.Tests/OfficeIMO.Latex.Tests.csproj"; then dotnet test OfficeIMO.Latex.Tests/OfficeIMO.Latex.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "OfficeIMO.Latex.Markdown.Tests/OfficeIMO.Latex.Markdown.Tests.csproj"; then dotnet test OfficeIMO.Latex.Markdown.Tests/OfficeIMO.Latex.Markdown.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj"; then dotnet test Sources/OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.MarkdownRenderer.Wpf.Tests/OfficeIMO.MarkdownRenderer.Wpf.Tests.csproj"; then dotnet test Sources/OfficeIMO.MarkdownRenderer.Wpf.Tests/OfficeIMO.MarkdownRenderer.Wpf.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.AsciiDoc.Tests/OfficeIMO.AsciiDoc.Tests.csproj"; then dotnet test Sources/OfficeIMO.AsciiDoc.Tests/OfficeIMO.AsciiDoc.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.AsciiDoc.Markdown.Tests/OfficeIMO.AsciiDoc.Markdown.Tests.csproj"; then dotnet test Sources/OfficeIMO.AsciiDoc.Markdown.Tests/OfficeIMO.AsciiDoc.Markdown.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Latex.Tests/OfficeIMO.Latex.Tests.csproj"; then dotnet test Sources/OfficeIMO.Latex.Tests/OfficeIMO.Latex.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Latex.Markdown.Tests/OfficeIMO.Latex.Markdown.Tests.csproj"; then dotnet test Sources/OfficeIMO.Latex.Markdown.Tests/OfficeIMO.Latex.Markdown.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               ;;
             *)
               echo "Unknown partition: ${OFFICEIMO_TEST_PARTITION}"
@@ -1756,7 +1739,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1767,7 +1749,7 @@ jobs:
           mkdir -p artifacts
           for runtime in "" "linux-x64"; do
             output="artifacts/unflagged-package-${runtime:-any}"
-            if dotnet pack OfficeIMO.Tool/OfficeIMO.Tool.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --output "$output" -p:PackageVersion=0.0.0-local ${runtime:+--runtime "$runtime"} > "$output.log" 2>&1; then
+            if dotnet pack Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --output "$output" -p:PackageVersion=0.0.0-local ${runtime:+--runtime "$runtime"} > "$output.log" 2>&1; then
               echo "::error::OfficeIMO.Tool packed without PowerForgePackaging=true (runtime '${runtime}')"; exit 1
             fi
             if ! grep -q "OfficeIMO.Tool packs its per-platform packages only with -p:PowerForgePackaging=true" "$output.log"; then
@@ -1777,7 +1759,7 @@ jobs:
               echo "::error::A rejected OfficeIMO.Tool pack left a package behind (runtime '${runtime}')"; exit 1
             fi
           done
-          dotnet pack OfficeIMO.Tool/OfficeIMO.Tool.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --output artifacts/tool-package -p:PackageVersion=0.0.0-local -p:PowerForgePackaging=true
+          dotnet pack Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --output artifacts/tool-package -p:PackageVersion=0.0.0-local -p:PowerForgePackaging=true
           python3 Build/validate_mcp_registry.py package artifacts/tool-package/OfficeIMO.Tool.0.0.0-local.nupkg
           dotnet tool install OfficeIMO.Tool --tool-path artifacts/tool-install --version 0.0.0-local --add-source artifacts/tool-package
 
@@ -1812,26 +1794,25 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
 
       - name: Restore test dependencies
         run: |
-          dotnet restore OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
-          dotnet restore OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
+          dotnet restore Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
+          dotnet restore Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
 
       - name: Build test project
         run: |
-          dotnet build OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
+          dotnet build Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
 
       - name: Run Excel image visual gate
         shell: pwsh
         env:
           OFFICEIMO_EXCEL_IMAGE_STRICT_CROSS_PLATFORM_BASELINES: '1'
-        run: ./Build/Test-ExcelImageVisualGate.ps1 -Configuration ${{ env.BUILD_CONFIGURATION }} -Framework net8.0 -Suite Smoke -NoRestore -NoBuild
+        run: ./Build/Test-ExcelImageVisualGate.ps1 -Configuration ${{ env.BUILD_CONFIGURATION }} -Framework net10.0 -Suite Smoke -NoRestore -NoBuild
 
   office-interoperability-gate:
     needs: changes
@@ -1846,7 +1827,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1854,34 +1834,34 @@ jobs:
       - name: Restore interoperability test dependencies
         run: |
           dotnet restore Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj
-          dotnet restore OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
-          dotnet restore OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
-          dotnet restore OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj
-          dotnet restore OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj
-          dotnet restore OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj
-          dotnet restore OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
-          dotnet restore OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj
-          dotnet restore OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj
-          dotnet restore OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj
+          dotnet restore Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
+          dotnet restore Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
+          dotnet restore Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj
+          dotnet restore Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj
+          dotnet restore Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj
+          dotnet restore Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
+          dotnet restore Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj
+          dotnet restore Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj
+          dotnet restore Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj
           dotnet restore Build/ProducerCorpus/ExternalEvidenceVerifier/ExternalEvidenceVerifier.csproj
 
       - name: Build interoperability test projects
         run: |
-          dotnet build Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Build/ProducerCorpus/ExternalEvidenceVerifier/ExternalEvidenceVerifier.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
+          dotnet build Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Build/ProducerCorpus/ExternalEvidenceVerifier/ExternalEvidenceVerifier.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
 
       - name: Run Office interoperability gate
         shell: pwsh
-        run: ./Build/Test-OfficeInteroperabilityGate.ps1 -Configuration ${{ env.BUILD_CONFIGURATION }} -Framework net8.0 -Suite Full -NoRestore -NoBuild
+        run: ./Build/Test-OfficeInteroperabilityGate.ps1 -Configuration ${{ env.BUILD_CONFIGURATION }} -Framework net10.0 -Suite Full -NoRestore -NoBuild
 
   test-ubuntu:
     name: 'Ubuntu'
@@ -1929,7 +1909,7 @@ jobs:
     name: 'macOS platform smoke'
     if: github.event_name != 'pull_request' && needs.changes.outputs.managed == 'true'
     runs-on: macos-latest
-    # Linux covers the full net8.0/net10.0 solution test contract. Hosted macOS
+    # Linux covers the full net10.0 solution test contract. Hosted macOS
     # runners are scarce for the organization, so keep this lane to one focused
     # platform smoke that proves macOS restore/build/test execution still works.
     # Full runs compile the whole macOS solution in build-matrix. Keep this
@@ -1941,7 +1921,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - framework: ${{ needs.changes.outputs.full == 'true' && 'net8.0' || 'net10.0' }}
+          - framework: net10.0
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -1949,7 +1929,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1961,7 +1940,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $projects = 'Word', 'Html', 'Pdf', 'Markdown', 'CSV', 'Email', 'Security', 'IWork', 'VerifyTests'
           foreach ($name in $projects) {
-            $project = if ($name -eq 'VerifyTests') { 'OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj' } else { "OfficeIMO.$name.Tests/OfficeIMO.$name.Tests.csproj" }
+            $project = if ($name -eq 'VerifyTests') { 'Sources/OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj' } else { "Sources/OfficeIMO.$name.Tests/OfficeIMO.$name.Tests.csproj" }
             dotnet restore $project
           }
 
@@ -1972,29 +1951,29 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $projects = 'Word', 'Html', 'Pdf', 'Markdown', 'CSV', 'Email', 'Security', 'IWork', 'VerifyTests'
           foreach ($name in $projects) {
-            $project = if ($name -eq 'VerifyTests') { 'OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj' } else { "OfficeIMO.$name.Tests/OfficeIMO.$name.Tests.csproj" }
+            $project = if ($name -eq 'VerifyTests') { 'Sources/OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj' } else { "Sources/OfficeIMO.$name.Tests/OfficeIMO.$name.Tests.csproj" }
             dotnet build $project -c $env:BUILD_CONFIGURATION -f $env:OFFICEIMO_SMOKE_FRAMEWORK --no-restore -m:1
           }
 
       - name: Run tests
         run: |
-          dotnet test OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName=OfficeIMO.Tests.Word.Test_WordDocument_SaveAsPdf" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
-          dotnet test OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~OfficeIMO.Tests.HtmlCoreTests" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
-          dotnet test OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName=OfficeIMO.Tests.HtmlRenderingTests.HtmlRenderingProfiles_StayDeterministicAcrossApprovedSizeDpiAndFontMatrix" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
-          dotnet test OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~OfficeIMO.Tests.Pdf.PdfReadStreamTests" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
-          dotnet test OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~OfficeIMO.Tests.Markdown.Test_SaveAsMarkdown_FileAndRead" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
-          dotnet test OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~OfficeIMO.CSV.Tests" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
-          dotnet test OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "(FullyQualifiedName~Emlx|FullyQualifiedName~MailboxDirectory|FullyQualifiedName~AppleMailboxPackage|FullyQualifiedName~Store.Tests.Olm|FullyQualifiedName~EmailStoreSelectedSourceTests|FullyQualifiedName~EmbeddedSemanticLossTests|FullyQualifiedName~SynthesizedTaskPayloadTests|FullyQualifiedName~ArchiveLossPolicyTests|FullyQualifiedName~NativeAppleExportTests|FullyQualifiedName~AppleSourceLossTests|FullyQualifiedName~IcsDocumentTests|FullyQualifiedName~VCardDocumentTests|FullyQualifiedName~EmailStoreNativeDirectoryExport|FullyQualifiedName~EmailSmimeTests)&Category!=Performance" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
-          dotnet test OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~CmsPlatformKeyTests|FullyQualifiedName~CmsSecurityTests.Envelope" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
+          dotnet test Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName=OfficeIMO.Tests.Word.Test_WordDocument_SaveAsPdf" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
+          dotnet test Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~OfficeIMO.Tests.HtmlCoreTests" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
+          dotnet test Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName=OfficeIMO.Tests.HtmlRenderingTests.HtmlRenderingProfiles_StayDeterministicAcrossApprovedSizeDpiAndFontMatrix" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
+          dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~OfficeIMO.Tests.Pdf.PdfReadStreamTests" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
+          dotnet test Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~OfficeIMO.Tests.Markdown.Test_SaveAsMarkdown_FileAndRead" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
+          dotnet test Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~OfficeIMO.Csv.Tests" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
+          dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "(FullyQualifiedName~Emlx|FullyQualifiedName~MailboxDirectory|FullyQualifiedName~AppleMailboxPackage|FullyQualifiedName~Store.Tests.Olm|FullyQualifiedName~EmailStoreSelectedSourceTests|FullyQualifiedName~EmbeddedSemanticLossTests|FullyQualifiedName~SynthesizedTaskPayloadTests|FullyQualifiedName~ArchiveLossPolicyTests|FullyQualifiedName~NativeAppleExportTests|FullyQualifiedName~AppleSourceLossTests|FullyQualifiedName~IcsDocumentTests|FullyQualifiedName~VCardDocumentTests|FullyQualifiedName~EmailStoreNativeDirectoryExport|FullyQualifiedName~EmailSmimeTests)&Category!=Performance" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
+          dotnet test Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~CmsPlatformKeyTests|FullyQualifiedName~CmsSecurityTests.Envelope" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
 
-          dotnet test OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
-          dotnet test OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~OfficeIMO.VerifyTests" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
+          dotnet test Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
+          dotnet test Sources/OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --verbosity ${{ env.TEST_VERBOSITY }} --framework ${{ matrix.framework }} --filter "FullyQualifiedName~OfficeIMO.VerifyTests" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
 
       - name: Qualify native macOS Keychain S/MIME
         env:
           OFFICEIMO_EMAIL_NATIVE_KEYCHAIN: '1'
           OFFICEIMO_EMAIL_KEYCHAIN_SCRATCH: ${{ runner.temp }}
-        run: dotnet test OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --framework ${{ matrix.framework }} --filter "FullyQualifiedName~NativeMacKeychainTests" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
+        run: dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-build --framework ${{ matrix.framework }} --filter "FullyQualifiedName~NativeMacKeychainTests" --logger "console;verbosity=${{ env.TEST_VERBOSITY }}" --logger trx
 
       - name: Summarize failing tests
         if: failure() && env.SUMMARIZE_FAILURES == 'true'
@@ -2070,7 +2049,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -2078,13 +2056,13 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore OfficeIMO.slnx
 
-      - name: Run AOT/Trim analyzers (net8.0)
+      - name: Run AOT/Trim analyzers (net10.0)
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          # Keep the net8 analyzer lane for solution projects that support it.
+          # Build Studio on its own to avoid concurrent Avalonia generation through Studio and Studio.Tests.
           $projects = dotnet sln OfficeIMO.slnx list | Where-Object {
-            $_ -match '\.csproj$' -and $_ -notmatch '(^|[\\/])OfficeIMO\.(Studio(\.Core|\.Native)?(\.Tests)?|AI(\.IntelligenceX|\.Tests|\.Example)?|Tool(\.Tests)?|Reporting(\.[A-Za-z]+)?)[\\/]'
+            $_ -match '\.csproj$' -and $_ -notmatch '(^|[\\/])OfficeIMO\.Studio(\.Tests)?[\\/]'
           } | ForEach-Object {
             (Resolve-Path -LiteralPath $_).Path
           }
@@ -2092,27 +2070,9 @@ jobs:
           $analyzerSolution = Join-Path $env:RUNNER_TEMP 'OfficeIMO.Aot.slnx'
           dotnet new sln --name OfficeIMO.Aot --output $env:RUNNER_TEMP --format slnx
           dotnet sln $analyzerSolution add @($projects)
-          $framework = '-p:OfficeIMOBuildTargetFramework=net8.0'
-          dotnet restore $analyzerSolution $framework
-          dotnet build $analyzerSolution --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
-
-      - name: Run AOT/Trim analyzers (net10.0)
-        shell: pwsh
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          # The preceding net8 restore replaces shared project.assets.json files.
-          # Restore the complete graph, then use the filtered solution to avoid
-          # concurrent Avalonia generation through Studio and Studio.Tests.
-          dotnet restore OfficeIMO.slnx
-          $analyzerSolution = Join-Path $env:RUNNER_TEMP 'OfficeIMO.Aot.slnx'
-          # The PSWriteOffice module projects target net8.0 (and net472) only.
-          dotnet sln $analyzerSolution remove PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj PowerShell/PSWriteOffice/Sources/PSWriteOffice.Tests/PSWriteOffice.Tests.csproj
-          dotnet sln $analyzerSolution add OfficeIMO.Studio.Core/OfficeIMO.Studio.Core.csproj OfficeIMO.Studio.Core.Tests/OfficeIMO.Studio.Core.Tests.csproj OfficeIMO.Studio.Native/OfficeIMO.Studio.Native.csproj OfficeIMO.AI/OfficeIMO.AI.csproj OfficeIMO.AI.IntelligenceX/OfficeIMO.AI.IntelligenceX.csproj OfficeIMO.AI.Tests/OfficeIMO.AI.Tests.csproj Examples/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj OfficeIMO.Tool/OfficeIMO.Tool.csproj OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj
-          $reportingProjects = @(dotnet sln OfficeIMO.slnx list | Where-Object { $_ -match '^OfficeIMO\.Reporting(\.[A-Za-z]+)?[\\/].+\.csproj$' })
-          dotnet sln $analyzerSolution add @reportingProjects
           $framework = '-p:OfficeIMOBuildTargetFramework=net10.0'
           dotnet build $analyzerSolution --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
-          dotnet build OfficeIMO.Studio/OfficeIMO.Studio.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
+          dotnet build Sources/OfficeIMO.Studio/OfficeIMO.Studio.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
 
   aot-linux-scenarios:
     needs: changes
@@ -2127,9 +2087,6 @@ jobs:
           - group: libraries
             label: libraries
             framework: ''
-          - group: iwork
-            label: iwork / net8.0
-            framework: net8.0
           - group: iwork
             label: iwork / net10.0
             framework: net10.0
@@ -2147,7 +2104,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -2261,9 +2217,6 @@ jobs:
             label: libraries
             framework: ''
           - group: iwork
-            label: iwork / net8.0
-            framework: net8.0
-          - group: iwork
             label: iwork / net10.0
             framework: net10.0
           - group: surfaces
@@ -2276,7 +2229,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -2319,7 +2271,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
         include:
           - os: windows-latest
             framework: net472
@@ -2329,7 +2281,6 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Read independent DBF fixtures and reopen CSV/XLSX output
@@ -2337,7 +2288,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test OfficeIMO.Reader.Dbf.Tests/OfficeIMO.Reader.Dbf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} --filter 'Category!=Performance' --logger 'trx;LogFileName=dbf.trx' --results-directory TestResults/Dbf
+          dotnet test Sources/OfficeIMO.Reader.Dbf.Tests/OfficeIMO.Reader.Dbf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} --filter 'Category!=Performance' --logger 'trx;LogFileName=dbf.trx' --results-directory TestResults/Dbf
       - name: Upload test results
         if: ${{ !cancelled() && (failure() || github.event_name == 'workflow_dispatch') }}
         uses: actions/upload-artifact@v7
@@ -2365,7 +2316,7 @@ jobs:
         with:
           global-json-file: global.json
       - name: Test workbook snapshots and command contracts
-        run: dotnet test OfficeIMO.Odbc.Tests/OfficeIMO.Odbc.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --filter "Category!=Performance" -m:1
+        run: dotnet test Sources/OfficeIMO.Odbc.Tests/OfficeIMO.Odbc.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --filter "Category!=Performance" -m:1
 
   pr-validation:
     name: PR validation

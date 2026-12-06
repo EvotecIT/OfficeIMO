@@ -11,7 +11,7 @@ Appends a Markdown, code, or raw cell to a live notebook.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Add-OfficeNotebookCell [-Kind] <NotebookCellKind> [-Source] <string> -Document <NotebookDocument> [-Language <string>] [-PassThru] [<CommonParameters>]
+Add-OfficeNotebookCell [-Kind] <JupyterCellKind> [-Source] <string> -Document <JupyterDocument> [-Language <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +31,7 @@ $cell = $notebook | Add-OfficeNotebookCell -Kind Code -Language PowerShell -Sour
 Live notebook to extend.
 
 ```yaml
-Type: NotebookDocument
+Type: JupyterDocument
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -47,7 +47,7 @@ Accept wildcard characters: False
 Kind of cell to append. The cmdlet accepts only Markdown, Code, and Raw. Unknown identifies unsupported kinds read from a notebook.
 
 ```yaml
-Type: NotebookCellKind
+Type: JupyterCellKind
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values: Markdown, Code, Raw
@@ -112,11 +112,11 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Notebook.NotebookDocument`
+- `OfficeIMO.Jupyter.JupyterDocument`
 
 ## OUTPUTS
 
-- `OfficeIMO.Notebook.NotebookCell`
+- `OfficeIMO.Jupyter.JupyterCell`
 
 ## RELATED LINKS
 

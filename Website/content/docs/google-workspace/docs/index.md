@@ -58,7 +58,7 @@ using var credentials = GoogleServiceAccountCredentialSource.FromFile("service-a
 var session = new GoogleWorkspaceSession(credentials, new GoogleWorkspaceSessionOptions { DefaultFolderId = "folder-id" });
 
 using WordDocument document = WordDocument.Create();
-document.AddParagraph("Quarterly review").SetStyle(WordParagraphStyles.Heading1);
+document.AddParagraph("Quarterly review").Style(WordParagraphStyles.Heading1);
 document.AddParagraph("Results and next steps.");
 
 var options = new GoogleDocsSaveOptions {

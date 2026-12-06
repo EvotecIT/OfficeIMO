@@ -1,0 +1,226 @@
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public partial class Excel {
+        [Fact]
+        [Trait("Category", "ExcelLinks")]
+        public void Excel_SetHyperlink_PreservesPublicAbiOverloads() {
+            Assert.NotNull(typeof(ExcelSheet).GetMethod(
+                nameof(ExcelSheet.SetHyperlink),
+                new[] { typeof(int), typeof(int), typeof(string), typeof(string), typeof(bool) }));
+            Assert.NotNull(typeof(ExcelSheet).GetMethod(
+                nameof(ExcelSheet.SetHyperlink),
+                new[] { typeof(string), typeof(string), typeof(string), typeof(bool) }));
+            Assert.NotNull(typeof(ExcelSheet).GetMethod(
+                nameof(ExcelSheet.SetInternalLink),
+                new[] { typeof(int), typeof(int), typeof(string), typeof(string), typeof(bool) }));
+            Assert.NotNull(typeof(ExcelSheet).GetMethod(
+                nameof(ExcelSheet.SetInternalLink),
+                new[] { typeof(int), typeof(int), typeof(ExcelSheet), typeof(string), typeof(string), typeof(bool) }));
+        }
+
+        [Fact]
+        [Trait("Category", "ExcelLinks")]
+        public void Excel_SetHyperlink_ReplacesExistingEntry() {
+            string filePath = Path.Combine(_directoryWithFiles, "ExcelHyperlinkReplace.xlsx");
+            if (File.Exists(filePath)) File.Delete(filePath);
+
+            using (var document = ExcelDocument.Create(filePath)) {
+                var sheet = document.AddSheet("Links");
+                sheet.SetHyperlink(1, 1, "https://initial.example/", display: "First");
+                sheet.SetHyperlink(1, 1, "https://final.example/", display: "Second");
+                document.Save();
+            }
+
+            using (var package = SpreadsheetDocument.Open(filePath, false)) {
+                var workbookPart = package.WorkbookPart!;
+                var sheetRef = workbookPart.Workbook.Sheets!.Elements<Sheet>().First(s => s.Name!.Value == "Links");
+                var worksheetPart = (WorksheetPart)workbookPart.GetPartById(sheetRef.Id!);
+                var hyperlinks = worksheetPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();
+                Assert.NotNull(hyperlinks);
+                var items = hyperlinks!.Elements<Hyperlink>().ToList();
+                Assert.Single(items);
+                var hyperlink = items[0];
+                Assert.Equal("A1", hyperlink.Reference!.Value);
+                var relationships = worksheetPart.HyperlinkRelationships.ToList();
+                Assert.Single(relationships);
+                Assert.Equal("https://final.example/", relationships[0].Uri.ToString());
+            }
+
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                Assert.Empty(document.ValidateOpenXml());
+            }
+        }
+
+        [Fact]
+        [Trait("Category", "ExcelLinks")]
+        public void Excel_SetInternalLink_ReplacesExistingEntry() {
+            string filePath = Path.Combine(_directoryWithFiles, "ExcelInternalLinkReplace.xlsx");
+            if (File.Exists(filePath)) File.Delete(filePath);
+
+            using (var document = ExcelDocument.Create(filePath)) {
+                var sheet = document.AddSheet("Links");
+                var target1 = document.AddSheet("Target1");
+                var target2 = document.AddSheet("Target2");
+                sheet.SetInternalLink(2, 1, target1, "A1", display: "First");
+                sheet.SetInternalLink(2, 1, target2, "B5", display: "Second");
+                document.Save();
+            }
+
+            using (var package = SpreadsheetDocument.Open(filePath, false)) {
+                var workbookPart = package.WorkbookPart!;
+                var sheetRef = workbookPart.Workbook.Sheets!.Elements<Sheet>().First(s => s.Name!.Value == "Links");
+                var worksheetPart = (WorksheetPart)workbookPart.GetPartById(sheetRef.Id!);
+                var hyperlinks = worksheetPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();
+                Assert.NotNull(hyperlinks);
+                var items = hyperlinks!.Elements<Hyperlink>().ToList();
+                Assert.Single(items);
+                var hyperlink = items[0];
+                Assert.Equal("A2", hyperlink.Reference!.Value);
+                Assert.Equal("'Target2'!B5", hyperlink.Location!.Value);
+                Assert.Null(hyperlink.Id);
+                Assert.Empty(worksheetPart.HyperlinkRelationships);
+            }
+
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                Assert.Empty(document.ValidateOpenXml());
+            }
+        }
+
+        [Fact]
+        [Trait("Category", "ExcelLinks")]
+        public void Excel_SetHyperlinks_WritesTooltips() {
+            string filePath = Path.Combine(_directoryWithFiles, "ExcelHyperlinkTooltips.xlsx");
+            if (File.Exists(filePath)) File.Delete(filePath);
+
+            using (var document = ExcelDocument.Create(filePath)) {
+                var sheet = document.AddSheet("Links");
+                var target = document.AddSheet("Target");
+                sheet.SetHyperlink(1, 1, "https://example.org/docs", display: "Docs", style: false, tooltip: "Open external docs");
+                sheet.SetInternalLink(2, 1, target, "B2", display: "Jump", style: false, tooltip: "Jump to target cell");
+                document.Save();
+            }
+
+            using (var package = SpreadsheetDocument.Open(filePath, false)) {
+                var workbookPart = package.WorkbookPart!;
+                var sheetRef = workbookPart.Workbook.Sheets!.Elements<Sheet>().First(s => s.Name!.Value == "Links");
+                var worksheetPart = (WorksheetPart)workbookPart.GetPartById(sheetRef.Id!);
+                var hyperlinks = worksheetPart.Worksheet.Elements<Hyperlinks>().Single();
+                var external = hyperlinks.Elements<Hyperlink>().Single(item => item.Reference!.Value == "A1");
+                var internalLink = hyperlinks.Elements<Hyperlink>().Single(item => item.Reference!.Value == "A2");
+                Assert.Equal("Open external docs", external.Tooltip!.Value);
+                Assert.Equal("Jump to target cell", internalLink.Tooltip!.Value);
+            }
+
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                var links = document.Sheets.First(sheet => sheet.Name == "Links").GetHyperlinks();
+                Assert.Equal("Open external docs", links["A1"].Tooltip);
+                Assert.Equal("Jump to target cell", links["A2"].Tooltip);
+                Assert.Empty(document.ValidateOpenXml());
+            }
+        }
+
+        [Fact]
+        [Trait("Category", "ExcelLinks")]
+        public void Excel_SetHyperlink_PreservesSharedRelationshipForOtherCells() {
+            string filePath = Path.Combine(_directoryWithFiles, "ExcelHyperlinkSharedRelationship.xlsx");
+            if (File.Exists(filePath)) File.Delete(filePath);
+
+            using (var document = ExcelDocument.Create(filePath)) {
+                var sheet = document.AddSheet("Links");
+                sheet.SetHyperlink(1, 1, "https://shared.example/", display: "Primary");
+                sheet.SetHyperlink(1, 2, "https://shared.example/", display: "Secondary");
+                document.Save();
+            }
+
+            using (var package = SpreadsheetDocument.Open(filePath, true)) {
+                var workbookPart = package.WorkbookPart!;
+                var sheetRef = workbookPart.Workbook.Sheets!.Elements<Sheet>().First(s => s.Name!.Value == "Links");
+                var worksheetPart = (WorksheetPart)workbookPart.GetPartById(sheetRef.Id!);
+                var hyperlinks = worksheetPart.Worksheet.Elements<Hyperlinks>().First();
+                var items = hyperlinks.Elements<Hyperlink>().ToList();
+                Assert.Equal(2, items.Count);
+                var sharedId = items[0].Id!.Value;
+                var redundantId = items[1].Id!.Value;
+                if (!string.Equals(sharedId, redundantId, StringComparison.OrdinalIgnoreCase)) {
+                    var redundantRelationship = worksheetPart.HyperlinkRelationships.First(r => r.Id == redundantId);
+                    worksheetPart.DeleteReferenceRelationship(redundantRelationship);
+                    items[1].Id = sharedId;
+                    worksheetPart.Worksheet.Save();
+                }
+            }
+
+            using (var document = ExcelDocument.Load(filePath)) {
+                var sheet = document.Sheets.First(s => s.Name == "Links");
+                sheet.SetHyperlink(1, 1, "https://updated.example/", display: "Updated");
+                document.Save();
+            }
+
+            using (var package = SpreadsheetDocument.Open(filePath, false)) {
+                var workbookPart = package.WorkbookPart!;
+                var sheetRef = workbookPart.Workbook.Sheets!.Elements<Sheet>().First(s => s.Name!.Value == "Links");
+                var worksheetPart = (WorksheetPart)workbookPart.GetPartById(sheetRef.Id!);
+                var hyperlinks = worksheetPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();
+                Assert.NotNull(hyperlinks);
+                var items = hyperlinks!.Elements<Hyperlink>().ToList();
+                Assert.Equal(2, items.Count);
+
+                var a1 = items.First(h => h.Reference!.Value == "A1");
+                Assert.Equal("https://updated.example/", worksheetPart.HyperlinkRelationships.First(r => r.Id == a1.Id!.Value).Uri.ToString());
+
+                var b1 = items.First(h => h.Reference!.Value == "B1");
+                Assert.False(string.IsNullOrEmpty(b1.Id?.Value));
+                var remainingRel = worksheetPart.HyperlinkRelationships.FirstOrDefault(r => r.Id == b1.Id!.Value);
+                Assert.NotNull(remainingRel);
+                Assert.Equal("https://shared.example/", remainingRel!.Uri.ToString());
+            }
+
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                Assert.Empty(document.ValidateOpenXml());
+            }
+        }
+
+        [Fact]
+        [Trait("Category", "ExcelLinks")]
+        public void Excel_HyperlinkWithUnparseableTarget_ReadsAndSavesTheStoredText() {
+            // An unclosed IPv6 host does not parse as a URI on any runtime.
+            const string Malformed = "http://[bad";
+            const string Placeholder = "https://placeholder.example/";
+            byte[] source;
+            using (var created = ExcelDocument.Create()) {
+                created.AddSheet("Links").SetHyperlink("A1", Placeholder, "Contact desk");
+                source = created.ToBytes();
+            }
+            Assert.False(Uri.TryCreate(Malformed, UriKind.RelativeOrAbsolute, out _));
+            byte[] malformed = ReplaceStoredText(source, Placeholder, Malformed);
+
+            byte[] saved;
+            using (var loaded = ExcelDocument.Load(new MemoryStream(malformed))) {
+                ExcelSheet sheet = loaded["Links"];
+                Assert.Equal(Malformed, sheet.GetHyperlinks()["A1"].Target);
+                sheet.Cell(2, 1).Value("Edited");
+                saved = loaded.ToBytes();
+            }
+
+            using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
+            Assert.Equal(Malformed, reloaded["Links"].GetHyperlinks()["A1"].Target);
+        }
+
+        private static byte[] ReplaceStoredText(byte[] package, string from, string to) {
+            using var output = new MemoryStream();
+            using (var source = new System.IO.Compression.ZipArchive(new MemoryStream(package), System.IO.Compression.ZipArchiveMode.Read))
+            using (var target = new System.IO.Compression.ZipArchive(output, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true)) {
+                foreach (System.IO.Compression.ZipArchiveEntry entry in source.Entries) {
+                    using var reader = new StreamReader(entry.Open());
+                    string text = reader.ReadToEnd();
+                    using var writer = new StreamWriter(target.CreateEntry(entry.FullName).Open());
+                    writer.Write(entry.FullName.EndsWith(".rels", StringComparison.Ordinal) ? text.Replace(from, to) : text);
+                }
+            }
+            return output.ToArray();
+        }
+    }
+}

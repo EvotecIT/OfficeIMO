@@ -21,7 +21,7 @@ public sealed class ExcelChartContractTests {
         var chart = sheet.AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Revenue", new[] { 100d, 150d }) }));
         chart.SetLegend(OfficeChartLegendPosition.Bottom, overlay: true);
-        chart.SetDataLabels(false, true, true, true, true, OfficeChartDataLabelPosition.InsideBase, "0.00", true);
+        chart.DataLabels(false, true, true, true, true, OfficeChartDataLabelPosition.InsideBase, "0.00", true);
         using var runspace = Open(book);
         runspace.SessionStateProxy.SetVariable("chart", chart);
         Assert.Empty(Invoke(runspace, "Set-OfficeExcelChartLegend -Chart $chart -Color Red; Set-OfficeExcelChartDataLabel -Chart $chart -Color Blue"));
@@ -66,13 +66,13 @@ public sealed class ExcelChartContractTests {
         rows.Rows.Add(100.125d, "First", "North", 0.125d, 0d);
         rows.Rows.Add(150.875d, "Second", "South", 0.205d, 0d);
         sheet.AddTable(rows, new OfficeTableOptions { Name = "Sales" }, row: 4, column: 3);
-        sheet.Range("C5:C6").SetNumberFormat("\"$\"#,##0.00");
-        sheet.Range("F5:F6").SetNumberFormat("0.0%");
-        sheet.Cell(5, 7).SetFormula("C5*2");
-        sheet.Cell(6, 7).SetFormula("C6*2");
-        sheet.Range("G5:G6").SetNumberFormat("0.0\" forecast\"");
+        sheet.Range("C5:C6").NumberFormat("\"$\"#,##0.00");
+        sheet.Range("F5:F6").NumberFormat("0.0%");
+        sheet.Cell(5, 7).Formula("C5*2");
+        sheet.Cell(6, 7).Formula("C6*2");
+        sheet.Range("G5:G6").NumberFormat("0.0\" forecast\"");
         book.Calculate();
-        sheet.Cell(20, 3).SetValue(999999d);
+        sheet.Cell(20, 3).Value(999999d);
         using var runspace = Open(book);
         var result = Invoke(runspace, """
             Add-OfficeExcelChart -Document $book -Sheet Sales -Table Sales -Category region -Value Cost,Forecast,Revenue -Address F2 -Width 18cm -Height 9cm -Title 'Margin' -Type BarClustered -Preset CompactComparison -PassThru
@@ -119,7 +119,7 @@ public sealed class ExcelChartContractTests {
         rows.Rows.Add("South", 150d, "Second", 60d, DBNull.Value, "unknown");
         sheet.AddTable(rows, new OfficeTableOptions { Name = "Sales" }, row: 3, column: 2);
         sheet.SetTableTotalsByName("Sales", new Dictionary<string, ExcelTableTotalsFunction> { ["Revenue"] = ExcelTableTotalsFunction.Sum });
-        sheet.Cell(30, 3).SetValue(999999d);
+        sheet.Cell(30, 3).Value(999999d);
         using var runspace = Open(book);
         Assert.Empty(Invoke(runspace, "Add-OfficeExcelChart -Document $book -Table Sales -Address H3"));
         using var artifact = Save(book);
@@ -131,7 +131,7 @@ public sealed class ExcelChartContractTests {
     public void PipelineRowsWriteOneTableWithoutOverwritingExistingCellsAndReturnOneNativeChart() {
         using var book = ExcelDocument.Create();
         var sheet = book.AddSheet("Sales");
-        sheet.Cell(8, 1).SetValue("Keep this row");
+        sheet.Cell(8, 1).Value("Keep this row");
         using var runspace = Open(book);
         var result = Invoke(runspace, """
             @(
@@ -180,10 +180,10 @@ public sealed class ExcelChartContractTests {
     public void HeaderlessRangeUsesTheWorkbookPipelineAndReturnsQuietly() {
         using var book = ExcelDocument.Create();
         var sheet = book.AddSheet("Sales");
-        sheet.Cell(3, 2).SetValue("North");
-        sheet.Cell(3, 3).SetValue(100d);
-        sheet.Cell(4, 2).SetValue("South");
-        sheet.Cell(4, 3).SetValue(150d);
+        sheet.Cell(3, 2).Value("North");
+        sheet.Cell(3, 3).Value(100d);
+        sheet.Cell(4, 2).Value("South");
+        sheet.Cell(4, 3).Value(150d);
         using var runspace = Open(book);
         Assert.Empty(Invoke(runspace, "$book | Add-OfficeExcelChart -Range B3:C4 -NoHeader -Address E3 -Width 480px -Height 240px"));
         using var artifact = Save(book);

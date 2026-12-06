@@ -107,11 +107,11 @@ if (args.Contains("--pdf-rich")) { await PdfRichInterop.RunAsync(repository, evi
 if (args.Contains("--datatables-session")) { await DataTablesComparisonSession.RunAsync(repository, evidence, args); return; }
 if (args.Contains("--datatables")) { await DataTablesInterop.RunAsync(repository, evidence, args); return; }
 if (args.Contains("--qualify")) { await ExportQualification.RunAsync(repository, evidence, args); return; }
-string vectorJson = File.ReadAllText(Path.Combine(repository, "OfficeIMO.TestAssets", "CSV", "browser-exports.json"));
+string vectorJson = File.ReadAllText(Path.Combine(repository, "Sources", "OfficeIMO.TestAssets", "CSV", "browser-exports.json"));
 string scenarios = File.ReadAllText(Path.Combine(repository, "Build", "BrowserExports", "scenarios.js"));
 string layers = File.ReadAllText(Path.Combine(repository, "Build", "BrowserExports", "layers.js"));
 string reportContracts = File.ReadAllText(Path.Combine(repository, "Build", "BrowserExports", "reports.js"));
-string fixtureJson = File.ReadAllText(Path.Combine(repository, "OfficeIMO.TestAssets", "JavaScript", "xlsx-writer.json"));
+string fixtureJson = File.ReadAllText(Path.Combine(repository, "Sources", "OfficeIMO.TestAssets", "JavaScript", "xlsx-writer.json"));
 string? moduleUrl = args.FirstOrDefault(a => a.StartsWith("--module-url=", StringComparison.Ordinal))?.Substring("--module-url=".Length);
 string host = Path.Combine(evidence, "fixture-host.html");
 File.WriteAllText(Path.Combine(evidence, JavaScriptAssets.Script.HashedFileName), JavaScriptAssets.Script.Content, new System.Text.UTF8Encoding(false));

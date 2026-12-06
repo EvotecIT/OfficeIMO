@@ -2,8 +2,8 @@
   "baseline": "f15d165d18430d34e9eac85fdc7c593fbf4d58b8; creation/scaffolding source matches pre-cache54bedbb15d. Candidate also includes table-mutation changes outside the measured operation.",
   "candidateHead": "1f5ffdbe7b89e883afa0a0ff3fbaa87768246b33",
   "candidateSourceHashes": {
-    "OfficeIMO.PowerPoint/PowerPointDocument.Lifecycle.cs": "52e6eb42c2af21e3179b8f8aad43df1d0751d9bf8ba7deb3d279f366e9327c1f",
-    "OfficeIMO.PowerPoint/PowerPointDocument.DefaultPackage.cs": "c16bb2762a5c9e59b97b1a2b69a5ea1b9373d3354c17ab8ebe56722310a4bbd1"
+    "Sources/OfficeIMO.PowerPoint/PowerPointDocument.Lifecycle.cs": "52e6eb42c2af21e3179b8f8aad43df1d0751d9bf8ba7deb3d279f366e9327c1f",
+    "Sources/OfficeIMO.PowerPoint/PowerPointDocument.DefaultPackage.cs": "c16bb2762a5c9e59b97b1a2b69a5ea1b9373d3354c17ab8ebe56722310a4bbd1"
   },
   "hostLoad": "13:24  up 1 day, 13:57, 1 user, load averages: 8.62 9.48 9.28",
   "runs": [

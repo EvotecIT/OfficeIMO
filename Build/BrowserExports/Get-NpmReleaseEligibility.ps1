@@ -12,7 +12,7 @@ if (-not $quality) {
   if (-not $runs.Count) { throw 'No successful master push quality run qualifies this source.' }
   $quality = [string]$runs[0].databaseId
 }
-$manifest = Get-Content OfficeIMO.JavaScript/package.json -Raw | ConvertFrom-Json
+$manifest = Get-Content Sources/OfficeIMO.JavaScript/package.json -Raw | ConvertFrom-Json
 $response = Invoke-WebRequest ('https://registry.npmjs.org/' + [Uri]::EscapeDataString($manifest.name)) -SkipHttpErrorCheck
 $eligible = $true
 if ($response.StatusCode -eq 404) {

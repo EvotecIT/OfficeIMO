@@ -1,0 +1,30 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.GoogleWorkspace\\OfficeIMO.GoogleWorkspace.csproj",
+      "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",
+      "Sources\\OfficeIMO.Html.Core\\OfficeIMO.Html.Core.csproj",
+      "Sources\\OfficeIMO.Html\\OfficeIMO.Html.csproj",
+      "Sources\\OfficeIMO.IWork\\OfficeIMO.IWork.csproj",
+      "Sources\\OfficeIMO.Markdown\\OfficeIMO.Markdown.csproj",
+      "Sources\\OfficeIMO.OpenDocument\\OfficeIMO.OpenDocument.csproj",
+      "Sources\\OfficeIMO.Pdf.Word\\OfficeIMO.Pdf.Word.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.PowerPoint\\OfficeIMO.PowerPoint.csproj",
+      "Sources\\OfficeIMO.Rtf\\OfficeIMO.Rtf.csproj",
+      "Sources\\OfficeIMO.Security\\OfficeIMO.Security.csproj",
+      "Sources\\OfficeIMO.VerifyTests\\OfficeIMO.VerifyTests.csproj",
+      "Sources\\OfficeIMO.Word.GoogleDocs\\OfficeIMO.Word.GoogleDocs.csproj",
+      "Sources\\OfficeIMO.Word.Html\\OfficeIMO.Word.Html.csproj",
+      "Sources\\OfficeIMO.Word.IWork\\OfficeIMO.Word.IWork.csproj",
+      "Sources\\OfficeIMO.Word.Markdown\\OfficeIMO.Word.Markdown.csproj",
+      "Sources\\OfficeIMO.Word.OpenDocument\\OfficeIMO.Word.OpenDocument.csproj",
+      "Sources\\OfficeIMO.Word.Pdf\\OfficeIMO.Word.Pdf.csproj",
+      "Sources\\OfficeIMO.Word.Rtf\\OfficeIMO.Word.Rtf.csproj",
+      "Sources\\OfficeIMO.Word.Tests\\OfficeIMO.Word.Tests.csproj",
+      "Sources\\OfficeIMO.Word\\OfficeIMO.Word.csproj"
+    ]
+  }
+}

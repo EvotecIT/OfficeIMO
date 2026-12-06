@@ -31,9 +31,9 @@
       "new": "Use source.pdf in saved-job, publication, recovery, history and CLI output assertions.",
       "reason": "The extension-replacement naming rule applies to every batch consumer; source inputs and all output integrity assertions remain unchanged.",
       "files": [
-        "OfficeIMO.Tool.Tests/ConversionBatchCommandTests.cs",
-        "OfficeIMO.Tool.Tests/ReliableBatchCommandTests.cs",
-        "OfficeIMO.Tool.Tests/SavedConversionJobCommandTests.cs"
+        "Sources/OfficeIMO.Tool.Tests/ConversionBatchCommandTests.cs",
+        "Sources/OfficeIMO.Tool.Tests/ReliableBatchCommandTests.cs",
+        "Sources/OfficeIMO.Tool.Tests/SavedConversionJobCommandTests.cs"
       ]
     },
     {
@@ -44,9 +44,9 @@
       "new": "Expect drawing.pdf/layers.pdf/source.xlsx; keep group-move text outside horizontal snap guides and use explicit disjoint-line leading in selection fixtures.",
       "reason": "Preserve publication/checkpoint assertions, original group translation tolerance, exact group offset/undo and strict interline gap assertions under current defaults. No production behavior or typography default is changed.",
       "files": [
-        "OfficeIMO.Tool.Tests/ConversionBatchCommandTests.cs",
-        "OfficeIMO.Tool.Tests/SavedConversionJobCommandTests.cs",
-        "OfficeIMO.Tool.Tests/ReliableBatchCommandTests.cs"
+        "Sources/OfficeIMO.Tool.Tests/ConversionBatchCommandTests.cs",
+        "Sources/OfficeIMO.Tool.Tests/SavedConversionJobCommandTests.cs",
+        "Sources/OfficeIMO.Tool.Tests/ReliableBatchCommandTests.cs"
       ]
     }
   ],

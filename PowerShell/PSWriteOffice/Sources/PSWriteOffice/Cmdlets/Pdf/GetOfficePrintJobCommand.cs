@@ -5,7 +5,7 @@ using OfficeIMO.Workflows;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.4 or newer.</summary>
+/// <summary>Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.</summary>
 /// <para>States are the same for every transport: Pending, Held, Processing, Stopped, Canceled, Aborted, Completed and Removed. Removed means the queue no longer reports the job: it finished and was purged, was deleted, or never existed.</para>
 /// <example><summary>Wait up to two minutes for a submitted job.</summary><prefix>PS&gt; </prefix>
 /// <code>$receipt = Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer'
@@ -37,7 +37,7 @@ public sealed class GetOfficePrintJobCommand : AsyncPSCmdlet {
     protected override async Task ProcessRecordAsync() {
 #if FRAMEWORK
         await Task.CompletedTask;
-        throw new PlatformNotSupportedException("Print job tracking requires PowerShell 7.4 or newer.");
+        throw new PlatformNotSupportedException("Print job tracking requires PowerShell 7.6 or newer.");
 #else
         var service = new PdfPrinterService();
         WriteObject(Wait

@@ -1,6 +1,6 @@
 # H10 frozen-page expansion, macOS arm64
 
-The [selection manifest](../../../../../OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/html-h10-page-selection.json) named these sources and acceptance markers before capture or OfficeIMO rendering. Capture used source commit `5ac589cd6`, an 816 x 900 CSS-pixel viewport, and live DOMContentLoaded plus 1000 ms. The archives are retained under `Ignore/HtmlUnknownPageQualification/` for exact offline replay; third-party page bytes are not committed. The manifest records each source and its rights link.
+The [selection manifest](../../../../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/html-h10-page-selection.json) named these sources and acceptance markers before capture or OfficeIMO rendering. Capture used source commit `5ac589cd6`, an 816 x 900 CSS-pixel viewport, and live DOMContentLoaded plus 1000 ms. The archives are retained under `Ignore/HtmlUnknownPageQualification/` for exact offline replay; third-party page bytes are not committed. The manifest records each source and its rights link.
 
 The initial clean replay used source commit `4d5009b3939f5e091f4af979f839d7aac3d1baa6` and matching owner/runner assemblies, Chromium `151.0.7922.34`, and PeachPDF `0.9.19`. Chromium replay had network access disabled. All eight PDF operations completed on each archive, with no runner failures. The H4 advanced held-out gate passed 8/8 after the PDF fix. The table below records that initial baseline; later NASA results appear below.
 
@@ -20,7 +20,7 @@ The NASA archive exposed two PDF conversion failures before `4d5009b39`: a missi
 
 The NASA page was predeclared held-out, but its first capture exposed the failures and informed the fix. It is now a development case; a new independently chosen source must replace its held-out role before a held-out acceptance claim. Resource/loss reports for each replay lane, editable Word/Excel/PowerPoint/OneNote/RTF/Markdown artifacts, visual comparisons beyond the inspected first pages, and supported-platform time/allocation/peak-memory budgets remain open in the [roadmap](../../../../../Docs/ROADMAP.md#unfamiliar-page-conversion-qualification). This evidence neither establishes general browser equivalence nor a blanket PeachPDF parity claim.
 
-Reproduce a page from its retained `source.mhtml` with `html-mhtml-evidence --mhtml <archive> --output <new-directory> --replay-browser --require-clean-source`, as documented in the [comparison runner](../../../../../OfficeIMO.Pdf.Benchmarks.Comparisons/README.md). The clean replay directories are `h10-w3c-guide-clean-4d5009b39`, `h10-nasa-voyager-clean-4d5009b39`, and `h10-playwright-todomvc-clean-4d5009b39` under `Ignore/HtmlUnknownPageQualification/`.
+Reproduce a page from its retained `source.mhtml` with `html-mhtml-evidence --mhtml <archive> --output <new-directory> --replay-browser --require-clean-source`, as documented in the [comparison runner](../../../../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/README.md). The clean replay directories are `h10-w3c-guide-clean-4d5009b39`, `h10-nasa-voyager-clean-4d5009b39`, and `h10-playwright-todomvc-clean-4d5009b39` under `Ignore/HtmlUnknownPageQualification/`.
 
 ## Explicit screen-resource and report follow-up
 

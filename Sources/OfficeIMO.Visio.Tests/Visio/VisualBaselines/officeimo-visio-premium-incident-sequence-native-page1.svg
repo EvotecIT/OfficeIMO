@@ -1,0 +1,250 @@
+<svg width="1407" height="916" viewBox="0 0 1406.4 915.84" role="img" aria-label="Premium Incident Sequence" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="1406.4" height="915.84" fill="#FFFFFF" />
+  <g data-officeimo-visio-page="Premium Incident Sequence">
+    <g data-visio-shape-id="title" data-visio-nameu="Text Box">
+      <path d="M 76.8 115.2 L 1329.6 115.2 L 1329.6 72 L 76.8 72 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+      <text x="703.2" y="90.667" font-family="Aptos Display" font-size="29.333" text-anchor="middle" dominant-baseline="middle" fill="#000000" font-weight="700">
+        <tspan x="703.2" dy="0">Payment Timeout - Detection and Recovery</tspan>
+      </text>
+    </g>
+    <g data-visio-shape-id="support" data-visio-nameu="Circle">
+      <path d="M 196.8 178.56 C 196.8 162.124 169.937 148.8 136.8 148.8 C 103.663 148.8 76.8 162.124 76.8 178.56 C 76.8 194.996 103.663 208.32 136.8 208.32 C 169.937 208.32 196.8 194.996 196.8 178.56 Z" data-officeimo-preserved-geometry="true" fill="#047857" stroke="#6EE7B7" stroke-width="1.92" />
+      <g data-officeimo-stencil-artwork="true" data-officeimo-stencil-key="person" opacity="0.42">
+        <circle cx="136.8" cy="159.728" r="3.238" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1.012" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M131.336 169.239Q136.8 163.775 142.264 169.239" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1.113" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <text x="136.8" y="177.227" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="136.8" dy="0">Support</tspan>
+      </text>
+    </g>
+    <g data-visio-shape-id="support-lifeline-end" data-visio-nameu="Circle">
+      <path d="M 138.72 841.92 C 138.72 840.86 137.86 840 136.8 840 C 135.74 840 134.88 840.86 134.88 841.92 C 134.88 842.98 135.74 843.84 136.8 843.84 C 137.86 843.84 138.72 842.98 138.72 841.92 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="monitor" data-visio-nameu="Rectangle">
+      <path d="M 360 208.32 L 480 208.32 L 480 148.8 L 360 148.8 Z" data-officeimo-preserved-geometry="true" fill="#1E40AF" stroke="#93C5FD" stroke-width="1.92" />
+      <g data-officeimo-stencil-artwork="true" data-officeimo-stencil-key="compute" opacity="0.42">
+        <rect x="413.119" y="158.514" width="13.761" height="9.714" rx="0.777" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+        <line x1="415.548" y1="162.156" x2="424.452" y2="162.156" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" />
+        <line x1="415.548" y1="164.989" x2="424.452" y2="164.989" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" />
+      </g>
+      <text x="420" y="177.227" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="420" dy="0">Monitor</tspan>
+      </text>
+    </g>
+    <g data-visio-shape-id="monitor-lifeline-end" data-visio-nameu="Circle">
+      <path d="M 421.92 841.92 C 421.92 840.86 421.06 840 420 840 C 418.94 840 418.08 840.86 418.08 841.92 C 418.08 842.98 418.94 843.84 420 843.84 C 421.06 843.84 421.92 842.98 421.92 841.92 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="api" data-visio-nameu="Rectangle">
+      <path d="M 643.2 208.32 L 763.2 208.32 L 763.2 148.8 L 643.2 148.8 Z" data-officeimo-preserved-geometry="true" fill="#1E293B" stroke="#CBD5E1" stroke-width="1.92" />
+      <text x="703.2" y="177.227" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="703.2" dy="0">Payments API</tspan>
+      </text>
+    </g>
+    <g data-visio-shape-id="api-lifeline-end" data-visio-nameu="Circle">
+      <path d="M 705.12 841.92 C 705.12 840.86 704.26 840 703.2 840 C 702.14 840 701.28 840.86 701.28 841.92 C 701.28 842.98 702.14 843.84 703.2 843.84 C 704.26 843.84 705.12 842.98 705.12 841.92 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="queue" data-visio-nameu="Rectangle">
+      <path d="M 926.4 208.32 L 1046.4 208.32 L 1046.4 148.8 L 926.4 148.8 Z" data-officeimo-preserved-geometry="true" fill="#1E40AF" stroke="#93C5FD" stroke-width="1.92" />
+      <g data-officeimo-stencil-artwork="true" data-officeimo-stencil-key="compute" opacity="0.42">
+        <rect x="979.519" y="158.514" width="13.761" height="9.714" rx="0.777" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+        <line x1="981.948" y1="162.156" x2="990.852" y2="162.156" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" />
+        <line x1="981.948" y1="164.989" x2="990.852" y2="164.989" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" />
+      </g>
+      <text x="986.4" y="177.227" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+        <tspan x="986.4" dy="0">Retry Queue</tspan>
+      </text>
+    </g>
+    <g data-visio-shape-id="queue-lifeline-end" data-visio-nameu="Circle">
+      <path d="M 988.32 841.92 C 988.32 840.86 987.46 840 986.4 840 C 985.34 840 984.48 840.86 984.48 841.92 C 984.48 842.98 985.34 843.84 986.4 843.84 C 987.46 843.84 988.32 842.98 988.32 841.92 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="ledger" data-visio-nameu="Data">
+      <path d="M 1229.44 208.32 L 1329.6 208.32 L 1309.76 148.8 L 1209.6 148.8 Z" data-officeimo-preserved-geometry="true" fill="#111827" stroke="#64748B" stroke-width="1.344" />
+      <g data-officeimo-stencil-artwork="true" data-officeimo-stencil-key="data" opacity="0.42">
+        <path d="M1263.327 159.615C1263.327 157.267 1275.873 157.267 1275.873 159.615L1275.873 167.126C1275.873 169.474 1263.327 169.474 1263.327 167.126Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M1263.327 159.615C1263.327 161.962 1275.873 161.962 1275.873 159.615" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <text x="1269.6" y="177.227" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#F1F5F9" font-weight="700">
+        <tspan x="1269.6" dy="0">Ledger</tspan>
+      </text>
+    </g>
+    <g data-visio-shape-id="ledger-lifeline-end" data-visio-nameu="Circle">
+      <path d="M 1271.52 841.92 C 1271.52 840.86 1270.66 840 1269.6 840 C 1268.54 840 1267.68 840.86 1267.68 841.92 C 1267.68 842.98 1268.54 843.84 1269.6 843.84 C 1270.66 843.84 1271.52 842.98 1271.52 841.92 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="support-active" data-visio-nameu="Rectangle">
+      <path d="M 129.12 793.613 L 144.48 793.613 L 144.48 250.867 L 129.12 250.867 Z" data-officeimo-preserved-geometry="true" fill="#6D28D9" stroke="#C4B5FD" stroke-width="1.92" />
+    </g>
+    <g data-visio-shape-id="api-active" data-visio-nameu="Rectangle">
+      <path d="M 695.52 722.573 L 710.88 722.573 L 710.88 321.907 L 695.52 321.907 Z" data-officeimo-preserved-geometry="true" fill="#6D28D9" stroke="#C4B5FD" stroke-width="1.92" />
+    </g>
+    <g data-visio-shape-id="queue-active" data-visio-nameu="Rectangle">
+      <path d="M 978.72 722.573 L 994.08 722.573 L 994.08 463.987 L 978.72 463.987 Z" data-officeimo-preserved-geometry="true" fill="#6D28D9" stroke="#C4B5FD" stroke-width="1.92" />
+    </g>
+    <g data-visio-shape-id="alert-from" data-visio-nameu="Circle">
+      <path d="M 421.92 273.6 C 421.92 272.54 421.06 271.68 420 271.68 C 418.94 271.68 418.08 272.54 418.08 273.6 C 418.08 274.66 418.94 275.52 420 275.52 C 421.06 275.52 421.92 274.66 421.92 273.6 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="alert-to" data-visio-nameu="Circle">
+      <path d="M 138.72 273.6 C 138.72 272.54 137.86 271.68 136.8 271.68 C 135.74 271.68 134.88 272.54 134.88 273.6 C 134.88 274.66 135.74 275.52 136.8 275.52 C 137.86 275.52 138.72 274.66 138.72 273.6 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="check-from" data-visio-nameu="Circle">
+      <path d="M 138.72 344.64 C 138.72 343.58 137.86 342.72 136.8 342.72 C 135.74 342.72 134.88 343.58 134.88 344.64 C 134.88 345.7 135.74 346.56 136.8 346.56 C 137.86 346.56 138.72 345.7 138.72 344.64 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="check-to" data-visio-nameu="Circle">
+      <path d="M 705.12 344.64 C 705.12 343.58 704.26 342.72 703.2 342.72 C 702.14 342.72 701.28 343.58 701.28 344.64 C 701.28 345.7 702.14 346.56 703.2 346.56 C 704.26 346.56 705.12 345.7 705.12 344.64 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="message-3-from" data-visio-nameu="Circle">
+      <path d="M 705.12 415.68 C 705.12 414.62 704.26 413.76 703.2 413.76 C 702.14 413.76 701.28 414.62 701.28 415.68 C 701.28 416.74 702.14 417.6 703.2 417.6 C 704.26 417.6 705.12 416.74 705.12 415.68 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="message-3-to" data-visio-nameu="Circle">
+      <path d="M 138.72 415.68 C 138.72 414.62 137.86 413.76 136.8 413.76 C 135.74 413.76 134.88 414.62 134.88 415.68 C 134.88 416.74 135.74 417.6 136.8 417.6 C 137.86 417.6 138.72 416.74 138.72 415.68 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="pause-from" data-visio-nameu="Circle">
+      <path d="M 138.72 486.72 C 138.72 485.66 137.86 484.8 136.8 484.8 C 135.74 484.8 134.88 485.66 134.88 486.72 C 134.88 487.78 135.74 488.64 136.8 488.64 C 137.86 488.64 138.72 487.78 138.72 486.72 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="pause-to" data-visio-nameu="Circle">
+      <path d="M 988.32 486.72 C 988.32 485.66 987.46 484.8 986.4 484.8 C 985.34 484.8 984.48 485.66 984.48 486.72 C 984.48 487.78 985.34 488.64 986.4 488.64 C 987.46 488.64 988.32 487.78 988.32 486.72 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="verify-from" data-visio-nameu="Circle">
+      <path d="M 705.12 557.76 C 705.12 556.7 704.26 555.84 703.2 555.84 C 702.14 555.84 701.28 556.7 701.28 557.76 C 701.28 558.82 702.14 559.68 703.2 559.68 C 704.26 559.68 705.12 558.82 705.12 557.76 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="verify-to" data-visio-nameu="Circle">
+      <path d="M 1271.52 557.76 C 1271.52 556.7 1270.66 555.84 1269.6 555.84 C 1268.54 555.84 1267.68 556.7 1267.68 557.76 C 1267.68 558.82 1268.54 559.68 1269.6 559.68 C 1270.66 559.68 1271.52 558.82 1271.52 557.76 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="message-6-from" data-visio-nameu="Circle">
+      <path d="M 1271.52 628.8 C 1271.52 627.74 1270.66 626.88 1269.6 626.88 C 1268.54 626.88 1267.68 627.74 1267.68 628.8 C 1267.68 629.86 1268.54 630.72 1269.6 630.72 C 1270.66 630.72 1271.52 629.86 1271.52 628.8 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="message-6-to" data-visio-nameu="Circle">
+      <path d="M 705.12 628.8 C 705.12 627.74 704.26 626.88 703.2 626.88 C 702.14 626.88 701.28 627.74 701.28 628.8 C 701.28 629.86 702.14 630.72 703.2 630.72 C 704.26 630.72 705.12 629.86 705.12 628.8 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="resume-from" data-visio-nameu="Circle">
+      <path d="M 988.32 699.84 C 988.32 698.78 987.46 697.92 986.4 697.92 C 985.34 697.92 984.48 698.78 984.48 699.84 C 984.48 700.9 985.34 701.76 986.4 701.76 C 987.46 701.76 988.32 700.9 988.32 699.84 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="resume-to" data-visio-nameu="Circle">
+      <path d="M 705.12 699.84 C 705.12 698.78 704.26 697.92 703.2 697.92 C 702.14 697.92 701.28 698.78 701.28 699.84 C 701.28 700.9 702.14 701.76 703.2 701.76 C 704.26 701.76 705.12 700.9 705.12 699.84 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="record-from" data-visio-nameu="Circle">
+      <path d="M 138.72 770.88 C 138.72 769.82 137.86 768.96 136.8 768.96 C 135.74 768.96 134.88 769.82 134.88 770.88 C 134.88 771.94 135.74 772.8 136.8 772.8 C 137.86 772.8 138.72 771.94 138.72 770.88 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="record-to" data-visio-nameu="Circle">
+      <path d="M 138.72 805.44 C 138.72 804.38 137.86 803.52 136.8 803.52 C 135.74 803.52 134.88 804.38 134.88 805.44 C 134.88 806.5 135.74 807.36 136.8 807.36 C 137.86 807.36 138.72 806.5 138.72 805.44 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="recovery-fragment" data-visio-nameu="Rectangle">
+      <path d="M 76.8 753.638 L 1329.6 753.638 L 1329.6 361.882 L 76.8 361.882 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-dasharray="7.68 3.84" />
+    </g>
+    <g data-visio-shape-id="recovery-fragment-label" data-visio-nameu="Text Box">
+      <path d="M 152.16 394.522 L 278.88 394.522 L 278.88 365.722 L 152.16 365.722 Z" data-officeimo-preserved-geometry="true" fill="#111827" stroke="none" />
+      <rect data-officeimo-text-background="true" x="154.92" y="369.988" width="81.048" height="20.267" fill="#111827" />
+      <text x="157.92" y="378.788" font-family="Aptos" font-size="13.333" text-anchor="start" dominant-baseline="middle" fill="#F1F5F9" font-weight="700">
+        <tspan x="157.92" dy="0">alt recovery</tspan>
+      </text>
+    </g>
+    <g data-visio-shape-id="latency-guard-label" data-visio-nameu="Text Box">
+      <path d="M 156 419.482 L 291.36 419.482 L 291.36 396.442 L 156 396.442 Z" data-officeimo-preserved-geometry="true" fill="#111827" stroke="none" />
+      <rect data-officeimo-text-background="true" x="158.76" y="399.562" width="93.787" height="16.8" fill="#111827" />
+      <text x="161.76" y="406.895" font-family="Aptos" font-size="10.667" text-anchor="start" dominant-baseline="middle" fill="#F1F5F9">
+        <tspan x="161.76" dy="0">[timeout elevated]</tspan>
+      </text>
+    </g>
+    <g data-visio-shape-id="settlement-partition-from" data-visio-nameu="Circle">
+      <path d="M 82.56 596.122 C 82.56 595.061 81.7 594.202 80.64 594.202 C 79.58 594.202 78.72 595.061 78.72 596.122 C 78.72 597.182 79.58 598.042 80.64 598.042 C 81.7 598.042 82.56 597.182 82.56 596.122 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="settlement-partition-to" data-visio-nameu="Circle">
+      <path d="M 1327.68 596.122 C 1327.68 595.061 1326.82 594.202 1325.76 594.202 C 1324.7 594.202 1323.84 595.061 1323.84 596.122 C 1323.84 597.182 1324.7 598.042 1325.76 598.042 C 1326.82 598.042 1327.68 597.182 1327.68 596.122 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
+    </g>
+    <g data-visio-shape-id="settlement-partition-label" data-visio-nameu="Text Box">
+      <path d="M 156 625.882 L 312.48 625.882 L 312.48 602.842 L 156 602.842 Z" data-officeimo-preserved-geometry="true" fill="#111827" stroke="none" />
+      <rect data-officeimo-text-background="true" x="158.76" y="605.962" width="114.373" height="16.8" fill="#111827" />
+      <text x="161.76" y="613.295" font-family="Aptos" font-size="10.667" text-anchor="start" dominant-baseline="middle" fill="#F1F5F9">
+        <tspan x="161.76" dy="0">[settlement confirmed]</tspan>
+      </text>
+    </g>
+    <g data-visio-shape-id="runbook-note" data-visio-nameu="Rectangle">
+      <path d="M 217.92 585.6 L 395.52 585.6 L 395.52 516.48 L 217.92 516.48 Z" data-officeimo-preserved-geometry="true" fill="#111827" stroke="#64748B" stroke-width="1.344" />
+      <text x="306.72" y="549.707" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#F1F5F9" font-weight="700">
+        <tspan x="306.72" dy="0">Runbook active</tspan>
+      </text>
+    </g>
+    <g data-visio-connector-id="support-lifeline">
+      <path d="M 136.8 208.32 L 136.8 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+    </g>
+    <g data-visio-connector-id="monitor-lifeline">
+      <path d="M 420 208.32 L 420 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+    </g>
+    <g data-visio-connector-id="api-lifeline">
+      <path d="M 703.2 208.32 L 703.2 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+    </g>
+    <g data-visio-connector-id="queue-lifeline">
+      <path d="M 986.4 208.32 L 986.4 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+    </g>
+    <g data-visio-connector-id="ledger-lifeline">
+      <path d="M 1269.6 208.32 L 1269.6 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+    </g>
+    <g data-visio-connector-id="alert">
+      <path d="M 418.08 273.6 L 138.72 273.6" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 138.72 273.6 L 145.928 270.129 L 145.928 277.071 Z" fill="#93C5FD" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="222.48" y="249.04" width="111.84" height="18.4" fill="#FFFFFF" />
+      <text x="278.4" y="257.04" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+        <tspan x="278.4" dy="0">Alert: timeout spike</tspan>
+      </text>
+    </g>
+    <g data-visio-connector-id="check">
+      <path d="M 138.72 344.64 L 701.28 344.64" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 701.28 344.64 L 694.072 348.111 L 694.072 341.169 Z" fill="#93C5FD" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="239.52" y="320.08" width="77.76" height="18.4" fill="#FFFFFF" />
+      <text x="278.4" y="328.08" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+        <tspan x="278.4" dy="0">Check health</tspan>
+      </text>
+    </g>
+    <g data-visio-connector-id="message-3">
+      <path d="M 701.28 415.68 L 138.72 415.68" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7.68 3.84" />
+      <path data-officeimo-connector-arrow="end" d="M 138.72 415.68 L 145.928 412.209 L 145.928 419.151 Z" fill="#D8B4FE" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="512.82" y="391.12" width="97.56" height="18.4" fill="#FFFFFF" />
+      <text x="561.6" y="399.12" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+        <tspan x="561.6" dy="0">Gateway latency</tspan>
+      </text>
+    </g>
+    <g data-visio-connector-id="pause">
+      <path d="M 138.72 486.72 L 984.48 486.72" fill="none" stroke="#5EEAD4" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 984.48 486.72 L 977.272 490.191 L 977.272 483.249 Z" fill="#5EEAD4" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="522.66" y="462.16" width="77.88" height="18.4" fill="#FFFFFF" />
+      <text x="561.6" y="470.16" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+        <tspan x="561.6" dy="0">Pause retries</tspan>
+      </text>
+    </g>
+    <g data-visio-connector-id="verify">
+      <path d="M 705.12 557.76 L 1267.68 557.76" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 1267.68 557.76 L 1260.472 561.231 L 1260.472 554.289 Z" fill="#93C5FD" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="795.9" y="533.2" width="97.8" height="18.4" fill="#FFFFFF" />
+      <text x="844.8" y="541.2" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+        <tspan x="844.8" dy="0">Verify settlement</tspan>
+      </text>
+    </g>
+    <g data-visio-connector-id="message-6">
+      <path d="M 1267.68 628.8 L 705.12 628.8" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7.68 3.84" />
+      <path data-officeimo-connector-arrow="end" d="M 705.12 628.8 L 712.328 625.329 L 712.328 632.271 Z" fill="#D8B4FE" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="812.88" y="604.24" width="63.84" height="18.4" fill="#FFFFFF" />
+      <text x="844.8" y="612.24" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+        <tspan x="844.8" dy="0">Consistent</tspan>
+      </text>
+    </g>
+    <g data-visio-connector-id="resume">
+      <path d="M 984.48 699.84 L 705.12 699.84" fill="none" stroke="#5EEAD4" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 705.12 699.84 L 712.328 696.369 L 712.328 703.311 Z" fill="#5EEAD4" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="775.74" y="675.28" width="138.12" height="18.4" fill="#FFFFFF" />
+      <text x="844.8" y="683.28" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+        <tspan x="844.8" dy="0">Resume controlled drain</tspan>
+      </text>
+    </g>
+    <g data-visio-connector-id="record">
+      <path d="M 138.72 770.88 L 208.8 770.88 L 208.8 805.44 L 138.72 805.44" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 138.72 805.44 L 145.928 801.969 L 145.928 808.911 Z" fill="#93C5FD" stroke="none" />
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="238.86" y="776.56" width="91.08" height="32.8" fill="#FFFFFF" />
+      <text x="284.4" y="784.56" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+        <tspan x="284.4" dy="0">Update incident</tspan>
+        <tspan x="284.4" dy="14.4">record</tspan>
+      </text>
+    </g>
+    <g data-visio-connector-id="settlement-partition">
+      <path d="M 82.56 596.122 L 1323.84 596.122" fill="none" stroke="#D8B4FE" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+    </g>
+  </g>
+</svg>

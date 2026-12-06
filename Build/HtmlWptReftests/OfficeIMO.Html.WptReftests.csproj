@@ -5,6 +5,6 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj" />
   </ItemGroup>
 </Project>

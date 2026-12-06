@@ -32,7 +32,7 @@ if ($ReviewedExampleId.Count -gt 0 -and -not $ManifestOnly) {
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $customDocumentsRoot = -not [string]::IsNullOrWhiteSpace($DocumentsRoot)
 if ([string]::IsNullOrWhiteSpace($DocumentsRoot)) {
-    $DocumentsRoot = Join-Path $repoRoot "OfficeIMO.Examples/bin/$Configuration/$Framework/Documents"
+    $DocumentsRoot = Join-Path $repoRoot "Sources/OfficeIMO.Examples/bin/$Configuration/$Framework/Documents"
 }
 $downloadRoot = Join-Path $repoRoot 'Website/static/downloads/showcase'
 $catalog = Get-Content -LiteralPath (Join-Path $repoRoot 'Website/data/showcase.json') -Raw | ConvertFrom-Json -Depth 40
@@ -72,9 +72,9 @@ if ($SourcesOnly) {
 
 if (-not $SkipGeneration -and -not $ManifestOnly -and -not $SourcesOnly) {
     if (@($selectedCards | Where-Object generator_switch).Count -gt 0) {
-        Invoke-ShowcaseDotNet @('build', (Join-Path $repoRoot 'OfficeIMO.Examples/OfficeIMO.Examples.csproj'), '-c', $Configuration, '-f', $Framework, '--nologo')
+        Invoke-ShowcaseDotNet @('build', (Join-Path $repoRoot 'Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj'), '-c', $Configuration, '-f', $Framework, '--nologo')
     }
-    $examplesAssembly = Join-Path $repoRoot "OfficeIMO.Examples/bin/$Configuration/$Framework/OfficeIMO.Examples.dll"
+    $examplesAssembly = Join-Path $repoRoot "Sources/OfficeIMO.Examples/bin/$Configuration/$Framework/OfficeIMO.Examples.dll"
     # PowerShell examples are scripts, not switches of the .NET example runner: run each one against the PSWriteOffice
     # version the command catalog was generated from and write its outputs under the shared Documents folder.
     foreach ($card in @($selectedCards | Where-Object { $_.source_path -and $_.source_path.EndsWith('.ps1', [StringComparison]::Ordinal) })) {

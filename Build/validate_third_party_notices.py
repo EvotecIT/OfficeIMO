@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 MANIFEST = "Build/third-party-material.json"
-SHARED_SOURCE = "OfficeIMO.SharedSource"
+SHARED_SOURCE = "Sources/OfficeIMO.SharedSource"
 ALL_PACKAGES = "*"
 
 MARKER = re.compile(

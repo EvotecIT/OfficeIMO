@@ -27,7 +27,7 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Quarterly report")
-        .AddParagraph(paragraph => paragraph.AddText("Generated without Office or a browser runtime."))))
+        .Paragraph(paragraph => paragraph.AddText("Generated without Office or a browser runtime."))))
     .Meta(title: "Quarterly report", author: "OfficeIMO")
     .Save("report.pdf");
 ```

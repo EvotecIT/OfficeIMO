@@ -38,7 +38,7 @@ These weights affect scheduling only.
 
 Each contract keeps its own restore and test process, `net472`, Release
 configuration, test filter and TRX directory. Failures are collected while the
-remaining contracts continue. The Drawing-CodeGlyphX contract still packs all
+remaining contracts continue. The CodeGlyphX contract still packs all
 five bridge/adaptor projects after its tests pass. The Windows matrix remains
 a dependency of `PR validation`; other jobs and full-run triggers are unchanged.
 Results and execution manifests are uploaded as `test-results-net472-Shard-*`.
@@ -70,7 +70,7 @@ Run the selector and its focused contracts locally:
 ```sh
 python -m unittest discover -s Build/Ci -p 'test_*.py'
 python Build/Ci/select.py --base origin/master
-python Build/Ci/select.py --files OfficeIMO.Word/WordDocument.cs
+python Build/Ci/select.py --files Sources/OfficeIMO.Word/WordDocument.cs
 python Build/Ci/select.py --full
 ```
 

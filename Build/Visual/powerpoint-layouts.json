@@ -1,5 +1,5 @@
 {
-  "$comment": "OfficeIMO 3.6 PowerPoint layout system. Geometry is owned here; colours, fonts and the base type scale come from the theme (Build/Visual/themes.json, provisional values in OfficeIMO.Core/Themes/OfficeTheme.BuiltIns.cs). 'abs' boxes are generated from 'grid' by Build/Visual/powerpoint-mockups.py --write-abs and verified on every run.",
+  "$comment": "OfficeIMO 3.6 PowerPoint layout system. Geometry is owned here; colours, fonts and the base type scale come from the theme (Build/Visual/themes.json, provisional values in Sources/OfficeIMO.Core/Themes/OfficeTheme.BuiltIns.cs). 'abs' boxes are generated from 'grid' by Build/Visual/powerpoint-mockups.py --write-abs and verified on every run.",
   "version": "3.6.0-design.1",
   "units": "Lengths carry units (pt, in). 1in = 72pt. Grid references are 1-based like every OfficeIMO position.",
 

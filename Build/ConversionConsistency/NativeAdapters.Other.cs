@@ -20,7 +20,7 @@ internal static partial class NativeAdapters {
                 var imageOptions = Images<OneNotePageBatchRenderingOptions>(suite, profile);
                 imageOptions.DefaultFont = new OfficeFontInfo(suite.FontFamily, 11D);
                 var pdfOptions = new OneNoteVisualPdfExportOptions {
-                    PdfOptions = new PdfCreateOptions().UseRenderingProfile(profile),
+                    PdfOptions = new PdfCreateOptions().RenderingProfile(profile),
                     PageRendering = imageOptions
                 };
                 using (PdfDocument pdf = document.ToVisualPdf(pdfOptions, out OfficeConversionReport pdfReport, token))
@@ -32,7 +32,7 @@ internal static partial class NativeAdapters {
                 var imageOptions = Images<VisioImageExportOptions>(suite, profile);
                 var pdfOptions = new VisioPdfExportOptions {
                     Mode = VisioPdfProjectionMode.SemanticReport,
-                    ProjectionOptions = new PdfProjectionOptions { PdfOptions = new PdfCreateOptions().UseRenderingProfile(profile) }
+                    ProjectionOptions = new PdfProjectionOptions { PdfOptions = new PdfCreateOptions().RenderingProfile(profile) }
                 };
                 using (PdfDocument pdf = document.ToPdf(pdfOptions, out OfficeConversionReport pdfReport, token))
                     return Capture(pdf, pdfReport,

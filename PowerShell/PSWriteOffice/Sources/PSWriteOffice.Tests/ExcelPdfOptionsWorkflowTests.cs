@@ -32,7 +32,7 @@ public sealed class ExcelPdfOptionsWorkflowTests {
         Assert.Null(options.Sheets[0].Sheet);
         Assert.Equal(2, options.Sheets[1].Position);
         using var reloaded = ExcelDocument.Create();
-        reloaded.AddSheet("Hidden Inputs").SetHidden(true);
+        reloaded.AddSheet("Hidden Inputs").Hidden(true);
         reloaded.AddSheet("Summary");
         var persisted = JsonSerializer.Deserialize<OfficeSheetSelector[]>(JsonSerializer.Serialize(options.Sheets));
         Assert.Equal(new[] { "Hidden Inputs", "Summary" }, OfficeSheetSelector.ResolveMany(reloaded, persisted).Select(sheet => sheet.Name));

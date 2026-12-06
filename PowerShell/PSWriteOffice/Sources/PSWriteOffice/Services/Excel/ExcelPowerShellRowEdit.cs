@@ -35,7 +35,7 @@ public sealed class ExcelPowerShellCellEdit
         get => _value;
         set
         {
-            _cell.SetValue(value);
+            _cell.Value(value);
             _value = value;
         }
     }
@@ -46,10 +46,10 @@ public sealed class ExcelPowerShellCellEdit
         : (T)LanguagePrimitives.ConvertTo(_value, typeof(T), _culture);
 
     /// <summary>Applies an Excel number format to the cell.</summary>
-    public void NumberFormat(string format) => _cell.SetNumberFormat(format);
+    public void NumberFormat(string format) => _cell.NumberFormat(format);
 
     /// <summary>Sets a formula on the cell.</summary>
-    public void Formula(string formula) => _cell.SetFormula(formula);
+    public void Formula(string formula) => _cell.Formula(formula);
 }
 
 /// <summary>

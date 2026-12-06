@@ -2,8 +2,8 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.Drawing;
-using OfficeIMO.Notebook;
-using OfficeIMO.Notebook.Pdf;
+using OfficeIMO.Jupyter;
+using OfficeIMO.Jupyter.Pdf;
 using OfficeIMO.Pdf;
 using OfficeIMO.Web.Converter.Models;
 using OfficeIMO.Web.Fonts.Notebook;
@@ -24,14 +24,14 @@ public sealed partial class BrowserConversionService {
     private static PdfConversionPayload ConvertNotebookToPdfBytes(SelectedDocument file, BrowserPdfProfile profile,
         BrowserNotebookSettings? settings) {
         settings ??= new BrowserNotebookSettings(false, false, string.Empty, string.Empty);
-        var load = NotebookLoadOptions.UntrustedDefaults;
+        var load = JupyterLoadOptions.UntrustedDefaults;
         load.MaxInputBytes = MaxPackageBytes;
-        using NotebookDocument notebook = NotebookDocument.Load(file.Bytes, load);
+        using JupyterDocument notebook = JupyterDocument.Load(file.Bytes, load);
         PdfCreateOptions pdf = BrowserPortablePdfProfile.CreateOptions(profile);
-        pdf.UseRenderingProfile(NotebookFonts.Value, OfficeRenderingProfileApplyMode.Overlay);
+        pdf.RenderingProfile(NotebookFonts.Value, OfficeRenderingProfileApplyMode.Overlay);
         pdf.EmbedStandardFontSnapshot(PdfStandardFont.Courier, NotebookFontAssets.MonospaceBytes, "LiberationMono");
         pdf.MaxGeneratedOutputBytes = BrowserPdfPolicy.MaxOutputBytes;
-        var options = new NotebookPdfExportOptions {
+        var options = new JupyterPdfExportOptions {
             IncludeCode = !settings.HideCode,
             IncludeOutputs = !settings.HideOutputs,
             Title = settings.Title,
@@ -47,7 +47,7 @@ public sealed partial class BrowserConversionService {
         PdfConversionReport findings = conversion.WithAdditionalWarnings(conversion.SourceConversionReports
             .SelectMany(static stage => stage.Diagnostics)
             .Select(static finding => new PdfConversionWarning(
-                finding.Format ?? "OfficeIMO.Notebook", finding.Code, finding.Location ?? string.Empty, finding.Message,
+                finding.Format ?? "OfficeIMO.Jupyter", finding.Code, finding.Location ?? string.Empty, finding.Message,
                 finding.Severity switch {
                     OfficeDiagnosticSeverity.Error => PdfConversionWarningSeverity.Error,
                     OfficeDiagnosticSeverity.Warning => PdfConversionWarningSeverity.Warning,
@@ -57,6 +57,6 @@ public sealed partial class BrowserConversionService {
         byte[] configuration = JsonSerializer.SerializeToUtf8Bytes(settings, BrowserReportJsonContext.Default.BrowserNotebookSettings);
         string optionsFingerprint = Convert.ToHexStringLower(SHA256.HashData(configuration));
         return new PdfConversionPayload(bytes, findings, serialization,
-            "OfficeIMO.Notebook.Pdf", "portable-deterministic", limits, optionsFingerprint, NotebookFontManifest);
+            "OfficeIMO.Jupyter.Pdf", "portable-deterministic", limits, optionsFingerprint, NotebookFontManifest);
     }
 }

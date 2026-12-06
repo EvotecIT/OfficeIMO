@@ -41,7 +41,7 @@ Console.WriteLine(result.ExtractMarkdown());
 using OfficeIMO.Pdf;
 
 PdfDocument.Load("Service-review.pdf")
-    .MergeWith("Appendix.pdf")
+    .Append("Appendix.pdf")
     .Pages.Rotate(90, "2")
     .Save("Review-pack.pdf");
 
@@ -49,7 +49,7 @@ IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Spl
 for (int i = 0; i < parts.Count; i++) parts[i].Save($"Review-pack-{i + 1}.pdf");
 ```
 
-Page operations return a new document and do not overwrite the source; save the result to a different path to keep the original. `PdfDocument.Merge(documents, options, out PdfMergeReport report)` combines several loaded documents under an explicit structure policy, and `pdf.Pages.SplitForProduction(...)` splits by page count, boundary text or target size.
+Page operations return a new document and do not overwrite the source; save the result to a different path to keep the original. `first.AppendResult(others, options)` combines several loaded documents under an explicit structure policy and returns the merge report with the merged document, and `pdf.Pages.SplitForProduction(...)` splits by page count, boundary text or target size.
 
 Stamp and watermark operations support text, images and imported pages. Annotation editors, page operations, metadata changes, and optimization produce mutation evidence where signatures or structural constraints matter.
 

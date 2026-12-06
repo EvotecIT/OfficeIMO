@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <!-- Native outputs carry their runtime; service it independently of the installed SDK. -->
+    <RuntimeFrameworkVersion Condition="'$(TargetFramework)' == 'net10.0'">10.0.15</RuntimeFrameworkVersion>
+    <PublishAot>true</PublishAot>
+    <IsPackable>false</IsPackable>
+
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OfficeIMO.Reader.All\OfficeIMO.Reader.All.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\OfficeIMO.TestAssets\Documents\IWorkCorpus\nim-iwork\simple.pages"
+          Link="simple.pages" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\OfficeIMO.Reader.Dbf.Tests\Fixtures\plain.dbf"
+          Link="plain.dbf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\OfficeIMO.DjVu.Tests\Fixtures\Authored\reader-book.djvu"
+          Link="reader-book.djvu" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\OfficeIMO.Publisher.Tests\Fixtures\Simple.pub"
+          Link="Simple.pub" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\OfficeIMO.Xps.Tests\Fixtures\MicrosoftWpf\Test_Document.xps"
+          Link="Test_Document.xps" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\OfficeIMO.Chm.Tests\Fixtures\svnbook-ms-htmlhelp.chm"
+          Link="svnbook-ms-htmlhelp.chm" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

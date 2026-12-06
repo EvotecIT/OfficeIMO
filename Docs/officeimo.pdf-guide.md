@@ -1,6 +1,6 @@
 # OfficeIMO.Pdf guide
 
-This guide shows every `OfficeIMO.Pdf` workflow with an example. Installation and the shortest examples are in the [package README](../OfficeIMO.Pdf/README.md); exact coverage and known limits are in [PDF current state](officeimo.pdf.current-state.md).
+This guide shows every `OfficeIMO.Pdf` workflow with an example. Installation and the shortest examples are in the [package README](../Sources/OfficeIMO.Pdf/README.md); exact coverage and known limits are in [PDF current state](officeimo.pdf.current-state.md).
 
 ## Embedded fonts and color emoji
 
@@ -8,9 +8,11 @@ Embedded fonts follow their OS/2 `fsType` licence, read the least restrictive wa
 
 Color emoji fonts keep their color. Text in a run with COLR glyphs (Segoe UI Emoji) or CBDT/sbix PNG glyphs (Noto Color Emoji, Apple Color Emoji) is written as invisible, searchable text, and each glyph's color layers or image are painted at the same position, so extraction and `ActualText` return the exact source. The artwork follows the text's rotation and skew, including in text watermarks, and translucent palette colors keep their alpha. COLR v1 gradients are painted as solid layers, and SVG glyphs are reported by the text encoding preflight.
 
+Mathematical letters and digits (U+1D400–U+1D7FF, such as `𝑎` or `𝐁`) that no available font covers are written as the base letter or digit in italic or bold, the way the character is styled, so an equation's linear text doesn't stop the document. A font that covers them keeps the original characters.
+
 ## Read a few pages of a large PDF
 
-For a large, stable PDF when you only need a few pages, use `PdfDocument.LoadSeekable(...)`.
+For a large, stable PDF when you only need a few pages, load it with `new PdfLoadOptions { InputMode = PdfInputMode.Seekable }`. Set `InputLength` as well to read a PDF embedded in a larger stream, starting at the stream's current position.
 Initial admission scans the complete PDF with a bounded read cache. Later page reads fetch the
 encoded ranges they need. Saving, fingerprinting and operations that need the exact source read
 the complete PDF. The library holds a path open until disposal when the operating system can
@@ -22,7 +24,7 @@ preserves the stream position during its reads.
 
 ## Rendering with ICC output profiles
 
-Pages with a supported destination ICC output profile and explicit transparency are composited before relative-colorimetric soft proofing. Their per-page reports include `render.colorspace.icc-output-intent-post-composition` as supported. SVG embeds the proofed raster surface; text extraction and the retained drawing scene keep their text and geometry. Other color-profile and transparency limitations remain diagnostic-driven; see the [producer corpus](../OfficeIMO.Pdf.Tests/Pdf/Fixtures/Rendering/OutputIntent/SOURCE.md) for the qualified cases.
+Pages with a supported destination ICC output profile and explicit transparency are composited before relative-colorimetric soft proofing. Their per-page reports include `render.colorspace.icc-output-intent-post-composition` as supported. SVG embeds the proofed raster surface; text extraction and the retained drawing scene keep their text and geometry. Other color-profile and transparency limitations remain diagnostic-driven; see the [producer corpus](../Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Rendering/OutputIntent/SOURCE.md) for the qualified cases.
 
 ## Extract PDF assets
 
@@ -56,7 +58,7 @@ Use `ExtractAssetsTo` to open a stream for each bundle file, or `ExtractEmbedded
 | Convert to or from Word, Excel, PowerPoint or HTML | [Convert](#convert) |
 | Run in a service, browser or container | [Deploy](#deploy) |
 
-For complete workflows, see the [weekly brief](../OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs), [equipment inspection](../OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs), and [branded invoice](../OfficeIMO.Examples/Showcase/Workflows/BrandedInvoice.cs). They create a report with embedded fonts and tags, an editable form with a permanent record, and matching invoice XML and PDF. The [examples guide](../OfficeIMO.Examples/README.md#run) shows how to run each workflow.
+For complete workflows, see the [weekly brief](../Sources/OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs), [equipment inspection](../Sources/OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs), and [branded invoice](../Sources/OfficeIMO.Examples/Showcase/Workflows/BrandedInvoice.cs). They create a report with embedded fonts and tags, an editable form with a permanent record, and matching invoice XML and PDF. The [examples guide](../Sources/OfficeIMO.Examples/README.md#run) shows how to run each workflow.
 
 ## Create PDFs
 
@@ -66,8 +68,8 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Service review")
-        .AddParagraph("All scheduled checks passed. Two follow-ups remain open.")
-        .AddTable(new[] {
+        .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
+        .Table(new[] {
             new[] { "Task", "Owner", "Due" },
             new[] { "Rotate certificates", "Platform", "4 Nov" } })))
     .Meta(title: "Service review", author: "Operations")
@@ -88,12 +90,12 @@ PdfDocument.Create(pdf => pdf.Page(page => page
         .Footer(f => f.Alignment(OfficeAlignment.Right).Text("Page {page} of {pages}"))
         .Content(layout => layout.Item(content => content
             .H1("Service report")
-            .AddParagraph(p => {
+            .Paragraph(p => {
                 p.AddText("Generated ");
-                p.AddText(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm 'UTC'")).SetBold();
+                p.AddText(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm 'UTC'")).Bold();
                 p.AddText(" with first-party PDF primitives.");
             })
-            .AddTable(new[] {
+            .Table(new[] {
                 new[] { "System", "Status", "Owner" },
                 new[] { "Identity", "Green", "Operations" },
                 new[] { "Messaging", "Yellow", "Exchange" }
@@ -120,15 +122,15 @@ Generated headers and footers can combine literal text, visually styled runs, an
 PdfDocument.Create(pdf => pdf.Page(page => page
     .Header(header => header
         .Text(text => text
-            .Run(PdfTextRun.Bolded("Confidential ", OfficeColor.FromRgb(180, 0, 0)))
+            .Run(PdfTextRun.Create("Confidential ", OfficeColor.FromRgb(180, 0, 0)).Bold())
             .Text("- page ")
-            .CurrentPage(PdfTextRun.Italicized(string.Empty))
+            .CurrentPage(PdfTextRun.Create(string.Empty).Italic())
             .Text(" of ")
-            .TotalPages(PdfTextRun.Italicized(string.Empty)))
-        .FirstPageText(text => text.Run(PdfTextRun.Bolded("Confidential cover")))
-        .EvenPagesText(text => text.Run(PdfTextRun.Underlined("Confidential even page"))))
+            .TotalPages(PdfTextRun.Create(string.Empty).Italic()))
+        .FirstPageText(text => text.Run(PdfTextRun.Create("Confidential cover").Bold()))
+        .EvenPagesText(text => text.Run(PdfTextRun.Create("Confidential even page").Underline())))
     .Content(layout => layout.Item(content => content
-        .AddParagraph(p => p.AddText("Generated report body."))))))
+        .Paragraph(p => p.AddText("Generated report body."))))))
     .Save("styled-header.pdf");
 ```
 
@@ -141,18 +143,18 @@ Use `DocumentPages()` or `DocumentPages(style)` for a page count across all docu
 ```csharp
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Operational summary")
-        .AddParagraph(p => {
+        .Paragraph(p => {
             p.AddText("Generated ");
-            p.AddText(DateTime.Today.ToString("yyyy-MM-dd")).SetBold();
+            p.AddText(DateTime.Today.ToString("yyyy-MM-dd")).Bold();
             p.AddText(" with links, lists, panels, and tables.");
         })
-        .AddList(new[] {
+        .List(new[] {
             "No runtime package dependencies", "Word-like document flow", "Reusable PDF primitives for adapters"
         })
         .Panel(panel => panel
             .H2("Review note")
-            .AddParagraph(p => p.AddText("Keep polished report designs in samples; keep reusable primitives in the engine.")))
-        .AddTable(new[] {
+            .Paragraph(p => p.AddText("Keep polished report designs in samples; keep reusable primitives in the engine.")))
+        .Table(new[] {
             new[] { "Area", "Status" },
             new[] { "Layout", "Ready" },
             new[] { "Reading", "Evolving" }
@@ -194,7 +196,7 @@ A single flow spacer is limited to 1,000 page or column traversal steps and cann
 ```csharp
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Draft report")
-        .AddParagraph(paragraph => paragraph.AddText("This document uses page-level options instead of post-processing."))),
+        .Paragraph(paragraph => paragraph.AddText("This document uses page-level options instead of post-processing."))),
     new PdfCreateOptions {
             PageSetup = {
                 Size = new PdfPageSize(OfficeIMO.OfficeLength.Centimeters(21), OfficeIMO.OfficeLength.Centimeters(29.7)),
@@ -221,12 +223,12 @@ Headers and footers can contain the same bounded paragraph, table, image and dra
 ```csharp
 var document = PdfDocument.Create(document => document.Page(page => {
     page.Header(header => header.Content(content => content
-        .AddTable(new[] { new[] { "Project", "Status" }, new[] { "Migration", "Active" } }),
+        .Table(new[] { new[] { "Project", "Status" }, new[] { "Migration", "Active" } }),
         distanceFromEdge: 18, bodyGap: 6));
     page.Footer(footer => footer.Content(context => content => content
-        .AddParagraph(paragraph => paragraph.AddText($"Page {context.PageNumber} of {context.DocumentPages}")),
+        .Paragraph(paragraph => paragraph.AddText($"Page {context.PageNumber} of {context.DocumentPages}")),
         distanceFromEdge: 18));
-    page.Content(content => content.AddParagraph(paragraph => paragraph.AddText("Report content")));
+    page.Content(content => content.Paragraph(paragraph => paragraph.AddText("Report content")));
 }));
 document.Save("report.pdf");
 ```
@@ -246,8 +248,8 @@ using OfficeIMO.Pdf;
 
 var document = PdfDocument.Create();
 PdfFootnoteDefinition note = document.Content.DefineFootnote(
-    body => body.AddParagraph("1. Additional information about this paragraph."));
-document.Content.AddParagraph(paragraph => {
+    body => body.Paragraph("1. Additional information about this paragraph."));
+document.Content.Paragraph(paragraph => {
     paragraph.AddText("The report includes a page note");
     paragraph.AddRuns(new[] { PdfTextRun.Superscript("1").WithFootnoteReference(note) });
 });
@@ -266,7 +268,7 @@ The first note admitted to a page selects that page's separator, notice and fina
 
 Explicit page breaks and new-page section boundaries finish pending note continuations before starting the following content. Automatic pagination can resume body content on the page containing the final note fragment.
 
-Page notes require single-column body flow and statically authored references. `AddDeferredTable` batches and replayable `Deferred` callbacks cannot introduce note references; use ordinary tables or static `Flow` content for those references. Deferred content without note references can share pages with notes when it follows the same body-layout constraints.
+Page notes require single-column body flow and statically authored references. `DeferredTable` batches and replayable `Deferred` callbacks cannot introduce note references; use ordinary tables or static `Flow` content for those references. Deferred content without note references can share pages with notes when it follows the same body-layout constraints.
 
 Multi-column or row composition, page canvases, references in running stories, floating or non-flow tables, rotated reference cells, repeating table-header references, recursive notes and unsupported note-flow constraints fail explicitly. An active note continuation cannot cross a change in usable page width. A reference and first note fragment that cannot fit in a fresh page body fail with a fitting error; `MaxGeneratedPages` also bounds continuation output.
 
@@ -285,7 +287,7 @@ byte[] bytes = PdfDocument.Create()
     .PageBreak()
     .Bookmark("findings")
     .H1("Findings")
-    .AddParagraph(paragraph => paragraph.AddText("Evidence and recommendations."))))
+    .Paragraph(paragraph => paragraph.AddText("Evidence and recommendations."))))
     .ToBytes();
 ```
 
@@ -306,12 +308,12 @@ PdfDocument.Create(pdf => pdf.Content(content => content
                 .Padding(10)
                 .KeepTogether()
                 .Content(summary => summary
-                    .AddParagraph(p => p.AddText("A styled, keep-together summary.")))))
+                    .Paragraph(p => p.AddText("A styled, keep-together summary.")))))
         .Section("Details", section => section
             .Columns(columns => {
-                columns.AddParagraph(p => p.AddText("First column"));
+                columns.Paragraph(p => p.AddText("First column"));
                 columns.ColumnBreak();
-                columns.AddParagraph(p => p.AddText("Second column"));
+                columns.Paragraph(p => p.AddText("Second column"));
             }, new PdfMultiColumnOptions { ColumnCount = 2, Gap = 18 }))), options)
     .Save("navigable-report.pdf");
 
@@ -324,7 +326,7 @@ Use `ColumnDefinitions` to give sequential columns different widths and gutters:
 ```csharp
 using var document = PdfDocument.Create();
 document.Content.Columns(content =>
-    content.AddParagraph(paragraph => paragraph.AddText("Text flows through each column in order.")),
+    content.Paragraph(paragraph => paragraph.AddText("Text flows through each column in order.")),
     new PdfMultiColumnOptions {
         BalanceLastPage = false,
         Gap = 18,
@@ -353,7 +355,7 @@ document.Content
     .Title("Community workshop handbook")
     .Subtitle("A practical reference for hosts and facilitators.")
     .H1("Before participants arrive")
-    .AddTable(new[] { new[] { "Segment", "Minutes" }, new[] { "Welcome", "10" } });
+    .Table(new[] { new[] { "Segment", "Minutes" }, new[] { "Welcome", "10" } });
 ```
 
 Use `PdfTheme.FromOfficeTheme(theme)` with `ApplyTheme` to copy those styles into the options and adjust them.
@@ -378,14 +380,14 @@ var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
 PdfDocument.Create(document => document
     .Settings(options => {
         options.PageSetup.Size = PdfPageSizes.A4;
-        options.PageSetup.Margins.Set(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)));
+        options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)));
     })
     .Content(content => content
         .H1("Work items")
         .Row(row => row
-            .FixedColumn(48, cell => cell.AddParagraph("ID"))
-            .AutoColumn(cell => cell.AddParagraph("Owner"), maximum: 100)
-            .RelativeColumn(cell => cell.AddParagraph("Description")))));
+            .FixedColumn(48, cell => cell.Paragraph("ID"))
+            .AutoColumn(cell => cell.Paragraph("Owner"), maximum: 100)
+            .RelativeColumn(cell => cell.Paragraph("Description")))));
 ```
 
 `Element(...)` is the uniform layout and semantics envelope. Its `Content(...)` callback receives the same `PdfContentBuilder`, so a reusable component or flow fragment does not need an element-specific API:
@@ -404,17 +406,17 @@ PdfDocument.Create(document => document
         .KeepTogether()
         .Content(article => article
             .H1("Accessible report")
-            .AddParagraph("One composition path from API to tagged output.")
+            .Paragraph("One composition path from API to tagged output.")
             .Row(row => row
-                .FixedColumn(64, cell => cell.AddParagraph("ID"))
-                .RelativeColumn(cell => cell.AddParagraph("Description")))))));
+                .FixedColumn(64, cell => cell.Paragraph("ID"))
+                .RelativeColumn(cell => cell.Paragraph("Description")))))));
 ```
 
 Decorated elements use a scoped flow frame rather than a second layout engine. Rows, sections, multi-column flow, layers, deferred content, nested elements, and explicit page breaks therefore retain their normal pagination behavior inside an element, while its background and borders continue across page fragments. `KeepTogether` and `KeepWithNext` are strict promises: content that depends on a dynamic page callback, automatic multi-column pagination, a deferred table, a generated table of contents, a canvas, or an explicit page boundary cannot be preflighted and is rejected when such a promise requires its complete height. Move that content outside the constrained element or flow instead of relying on best-effort pagination.
 
 Add `using OfficeIMO.Drawing;` when applying an `OfficeRenderingProfile`. `Managed` selects the shared dependency-light provider for its [horizontal static-font Arabic/Hebrew/Latin profile](officeimo.core-guide.md#managed-multilingual-shaping), including supported mark attachment and required Arabic ligatures. A declined run reports approximation loss, so `ThrowIfLoss()` rejects its fallback. Supply a profile containing your embedded font family, fallbacks, language and shaping provider when the document requires broader scripts or reproducible font selection.
 
-For a complete generated sample, see [`Pdf.AuthoringModel.cs`](../OfficeIMO.Examples/Pdf/Pdf.AuthoringModel.cs). The existing report, invoice, label-sheet, ticket, table-style, drawing, dashboard, and statement examples build on the same public content model.
+For a complete generated sample, see [`Pdf.AuthoringModel.cs`](../Sources/OfficeIMO.Examples/Pdf/Pdf.AuthoringModel.cs). The existing report, invoice, label-sheet, ticket, table-style, drawing, dashboard, and statement examples build on the same public content model.
 
 Rows make width intent explicit: `FixedColumn` uses points, `AutoColumn` measures content within optional bounds, `RelativeColumn` divides remaining space by weight, and `PercentColumn` consumes a percentage of the available row width. Use `Column(PdfColumnWidth, ...)` when the sizing value is created separately. Mixed rows reject a relative column when fixed, automatic, and percentage columns leave it no positive width. Automatic sizing measures panel text and padding as well as ordinary text and fixed-size primitives. Columns can contain the normal flow primitives, including rich text, lists, tables, images, drawings, form fields, annotations, and `Panel(...)` groups. Balanced automatic columns measure nested panels at their child widths and retain unfinished semantic and static flow groups with their following siblings. `PdfPanelStyle.LeftInset` and `RightInset` place the whole panel inside its containing frame, using `OfficeLength` values. The remaining width controls wrapping, maximum width and alignment on every page or column fragment. Negative insets extend the frame outward. Padding remains inside that frame. `PdfPanelStyle.RepeatFragmentDecoration` defaults to `true`: each page or column fragment repeats its vertical padding and top/bottom borders. Set it to `false` for a continuous panel whose top belongs to its first fragment and whose bottom belongs to its final fragment. Side borders and background continue across the fragments. Lists and table rows retain their legal breaks, including cell keep and widow rules within the padded content height.
 
@@ -424,7 +426,7 @@ Use a side border's `PdfPanelBorder.Offset` to move its stroke independently of 
 
 ```csharp
 using var document = PdfDocument.Create();
-document.Content.Panel(panel => panel.AddParagraph(p => p.AddText("Content in a continuous panel.")),
+document.Content.Panel(panel => panel.Paragraph(p => p.AddText("Content in a continuous panel.")),
         new PdfPanelStyle {
             RepeatFragmentDecoration = false,
             PaddingY = 4,
@@ -434,11 +436,11 @@ document.Content.Panel(panel => panel.AddParagraph(p => p.AddText("Content in a 
 ```
 When columns start partway down a page, kept paragraphs, lists, panels and static flow groups can move past the partial columns to a full physical page. Headings and kept blocks retain their following siblings for final-page balancing. `BalanceKeptParagraphLines` allows a kept paragraph longer than a balanced column to span columns on one physical page. A kept paragraph that fits the chosen column stays whole. This option defaults to `false`; ordinary sequential frames retain their keep-together behavior. `HonorKeepWithNextWhenBalancing` defaults to `true` and keeps a breakable paragraph or list's final line group with the following block while balancing. Set it to `false` for source formats whose older layout modes ignore this rule in balanced columns. Partial physical pages and ordinary full-height frames retain their normal keep-with-next rules. Decorated elements, semantic groups, static components, and static flow with position capture or keep-together rules work inside rows. Page boundaries, sections, layers, automatic multi-column layouts, contextual or conditional flow, and nested rows remain outer layout boundaries.
 
-Percentages are literal in every row. Use relative weights for proportional fill. `Panel` and `Element` preserve child blocks through the same container layout; `AddPanelParagraph` adds one ordinary paragraph inside that container. Keep-together content must fit a complete frame, including padding. Otherwise allow splitting.
+Percentages are literal in every row. Use relative weights for proportional fill. `Panel` and `Element` preserve child blocks through the same container layout; `PanelParagraph` adds one ordinary paragraph inside that container. Keep-together content must fit a complete frame, including padding. Otherwise allow splitting.
 
 ### Drawings, gradients and transparency
 
-Drawing text preserves numeric font descriptors when the matching faces are registered in `PdfCreateOptions.UseRenderingProfile(...)`. Measurement and embedded PDF text use the same selected font program. Foreground text and inherited underline/strikethrough paint use `OfficeColor.A`; an explicit decoration color uses its own alpha. Foreground transparency preserves logical text, placement and run backgrounds. Fully transparent glyphs remain searchable in the PDF.
+Drawing text preserves numeric font descriptors when the matching faces are registered in `PdfCreateOptions.RenderingProfile(...)`. Measurement and embedded PDF text use the same selected font program. Foreground text and inherited underline/strikethrough paint use `OfficeColor.A`; an explicit decoration color uses its own alpha. Foreground transparency preserves logical text, placement and run backgrounds. Fully transparent glyphs remain searchable in the PDF.
 
 Drawing strokes support native linear and radial gradient shading through their shared outlines, including caps, joins, dashes, opacity, clipping, and affine transforms. Line and open-path end markers retain their stroke brush, opacity, transform and clip. Triangle, stealth, diamond and oval ends paint filled geometry; open-arrow ends paint an outline. Running headers and footers report `HeaderFooterPageBoundsClipped` when shape or marker paint extends beyond the physical page after applying the actual clip. `HeaderFooterPaintBoundsUnmeasured` records unassessed page clipping when contour inspection exceeds its work limit. Linear-light RGB gradients use calibrated PDF RGB shading, preserving the color field without adding sampled color stops. Explicit print-condition conversion uses the existing bounded CMYK sampling path with the gradient's interpolation mode. Alpha masks remain scalar opacity fields. Radial gradients with an explicit Repeat or Reflect mode use vector function-based shading, including fields with no finite cycle bound. Color and alpha retain the same periodic field, within the existing 1,024-stop PDF gradient bound. Explicit print-condition conversion uses the shared bounded ICC gradient sampler, with up to 4,096 CMYK samples and independent scalar alpha. Component functions retain the periodic geometry without rasterizing the PDF field.
 
@@ -448,11 +450,11 @@ Gradient fills and strokes preserve color-stop alpha through native transparency
 
 Embedded SVG drawing images retain supported vector paths, gradients, clipping and text. PDF tiling patterns store a reusable cell instead of a copy of every tile. Repeated link annotations share a generation-wide expansion budget derived from the patterns' existing `maximumTileCount` limits; nested patterns and running content consume the same budget. Paint that the SVG reader can import but the PDF vector writer cannot express uses raster fallback and reports `SvgImageRasterFallback`; incomplete SVG imports fail explicitly. Canvas gradients interpolate premultiplied channels, including linear-light RGB gradients. Imported SVG/XPS retains separate colour and alpha interpolation.
 
-Drawing export retains bounded vector tiling patterns, isolated group opacity and blend modes, and alpha or explicit `PdfDeviceRgb` luminosity soft masks with transparent backdrops. Mask values remain separate from print color conversion. For colored luminosity masks, the PDF consumer chooses the DeviceRGB-to-gray conversion. The default sRGB luminosity standard and nontransparent mask backdrops reject export. Embedded drawing images preserve their interpolation setting. When reopening PDFs, the managed reader retains ordinary isolated Form groups with implicit or DeviceRGB blending space and no knockout. Invocation opacity applies once after overlapping paths, images, text, and nested forms are composed. Logical text extraction remains separate from that grouped paint. Other group blending spaces, non-isolated groups, and knockout semantics remain outside this reader contract. The [Cairo group fixtures](../OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/Transparency/SOURCE.md) provide independent-producer coverage for overlapping child alpha and nested groups.
+Drawing export retains bounded vector tiling patterns, isolated group opacity and blend modes, and alpha or explicit `PdfDeviceRgb` luminosity soft masks with transparent backdrops. Mask values remain separate from print color conversion. For colored luminosity masks, the PDF consumer chooses the DeviceRGB-to-gray conversion. The default sRGB luminosity standard and nontransparent mask backdrops reject export. Embedded drawing images preserve their interpolation setting. When reopening PDFs, the managed reader retains ordinary isolated Form groups with implicit or DeviceRGB blending space and no knockout. Invocation opacity applies once after overlapping paths, images, text, and nested forms are composed. Logical text extraction remains separate from that grouped paint. Other group blending spaces, non-isolated groups, and knockout semantics remain outside this reader contract. The [Cairo group fixtures](../Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/Transparency/SOURCE.md) provide independent-producer coverage for overlapping child alpha and nested groups.
 
 HTML and SVG adapters preserve positioned text without turning its line or advance measurements into an extra paint clip. Glyphs can extend beyond those layout boxes; authored CSS overflow and SVG clipping still constrain them. Explicit drawing text frames and public canvas text boxes retain their clipping behavior, including clipping link annotations to the visible frame.
 
-`OfficeDrawing.AddVerticalText(...)` draws native positioned glyphs in PDF when the selected shaping provider supplies vertical advances and complete logical text coverage, the chosen font is embedded, and an `/ActualText` wrapper owns extraction. The writer preserves shaped glyph substitutions and X/Y offsets, marks the original text for extraction, and clips paint to the drawing text box. Without that font/provider contract it retains searchable stacked text and reports `vertical-text-stacked-fallback`; `PdfConversionReport.ThrowIfLoss()` rejects that approximation. The [vertical PDF reference gate](../OfficeIMO.Pdf.Tests/Pdf/Fixtures/Vertical/SOURCE.md) records the tested CJK scope and independent render/extraction checks.
+`OfficeDrawing.AddVerticalText(...)` draws native positioned glyphs in PDF when the selected shaping provider supplies vertical advances and complete logical text coverage, the chosen font is embedded, and an `/ActualText` wrapper owns extraction. The writer preserves shaped glyph substitutions and X/Y offsets, marks the original text for extraction, and clips paint to the drawing text box. Without that font/provider contract it retains searchable stacked text and reports `vertical-text-stacked-fallback`; `PdfConversionReport.ThrowIfLoss()` rejects that approximation. The [vertical PDF reference gate](../Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Vertical/SOURCE.md) records the tested CJK scope and independent render/extraction checks.
 
 ### Text and fonts
 
@@ -465,7 +467,7 @@ These sections cover paragraph spacing, alignment, tabs, line breaking and the f
 ```csharp
 var options = new PdfCreateOptions { TextWhitespaceMode = PdfTextWhitespaceMode.Preserve };
 var document = PdfDocument.Create(options);
-document.Content.AddParagraph(p => p.AddText("  First   second"));
+document.Content.Paragraph(p => p.AddText("  First   second"));
 document.Save("preserved-spacing.pdf");
 ```
 
@@ -475,7 +477,7 @@ Paragraphs can use a fallback font size independently of the document default:
 
 ```csharp
 var document = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = 12 });
-document.Content.AddParagraph(p => p.AddText("First line\nSecond line"), style: new PdfParagraphStyle {
+document.Content.Paragraph(p => p.AddText("First line\nSecond line"), style: new PdfParagraphStyle {
     FontSize = 8,
     LineSpacing = PdfLineSpacing.Exactly(14),
     SpacingAfter = 0
@@ -505,7 +507,7 @@ var style = new PdfParagraphStyle {
 };
 var document = PdfDocument.Create();
 document.Compose(layout => layout.Content(content => content
-    .AddParagraph(paragraph => {
+    .Paragraph(paragraph => {
         paragraph.AddText("Distributed first line");
         paragraph.AddLineBreak();
         paragraph.AddText("Final line");
@@ -525,7 +527,7 @@ var style = new PdfParagraphStyle { LeftIndent = 36, FirstLineIndent = -36 };
 style.AddTabStop(-18);
 PdfDocument.Create()
     .Compose(layout => layout.Content(content => content
-        .AddParagraph(paragraph => {
+        .Paragraph(paragraph => {
             paragraph.AddText("1.\tFirst field");
             paragraph.AddLineBreak();
             paragraph.AddText("Continuation\tLater field");
@@ -554,7 +556,7 @@ An explicit decimal tab can select its decimal separator independently of groupi
 var style = new PdfParagraphStyle();
 style.AddTabStop(180, PdfTabAlignment.DecimalSeparator).DecimalSeparator = '.';
 using var pdf = PdfDocument.Create(new PdfCreateOptions { TextWhitespaceMode = PdfTextWhitespaceMode.Preserve });
-pdf.Content.AddParagraph(p => p.AddText("Total\t1,234.56"), style: style);
+pdf.Content.Paragraph(p => p.AddText("Total\t1,234.56"), style: style);
 ```
 
 This aligns the period at 180 points from the paragraph frame. A value without the selected separator is right-aligned at that stop. Leaving `DecimalSeparator` unset retains the first-period-or-comma behavior. The setting survives paragraph-style copies and table layout.
@@ -564,12 +566,12 @@ This aligns the period at 180 points from the paragraph frame. A value without t
 Run width and tracking adjust horizontal advances without changing font height:
 
 ```csharp
-var condensed = PdfTextRun.Normal("Condensed text", fontSize: 12)
-    .WithHorizontalTextScaling(75)
-    .WithCharacterSpacing(0.5);
+var condensed = PdfTextRun.Create("Condensed text", fontSize: 12)
+    .HorizontalTextScaling(75)
+    .CharacterSpacing(OfficeLength.Points(0.5));
 
 using var pdf = PdfDocument.Create();
-pdf.Content.AddParagraph(p => p.AddRuns(new[] { condensed, PdfTextRun.Normal(" Natural text") }));
+pdf.Content.Paragraph(p => p.AddRuns(new[] { condensed, PdfTextRun.Create(" Natural text") }));
 pdf.Save("run-spacing.pdf");
 ```
 
@@ -580,7 +582,7 @@ pdf.Save("run-spacing.pdf");
 Use `PdfInlineRule` for a horizontal band that fills the space remaining on a rich-text line:
 
 ```csharp
-document.Content.AddParagraph(paragraph => {
+document.Content.Paragraph(paragraph => {
     paragraph.AddText("Signature: ");
     paragraph.AddInline(new PdfInlineRule(height: 0.5, color: OfficeColor.Black,
         baselineOffset: -2));
@@ -602,7 +604,7 @@ var hyphenation = new PdfHyphenationLexicon(new[] {
 });
 
 PdfDocument.Create(pdf => pdf.Content(content => content
-        .AddParagraph(paragraph => {
+        .Paragraph(paragraph => {
             paragraph.AddText("Automation status ");
             paragraph.AddInlineImage(statusIcon, 12, 12, altText: "Healthy");
             paragraph.AddText(" remains available during long reporting runs.");
@@ -613,11 +615,11 @@ PdfDocument.Create(pdf => pdf.Content(content => content
 
 Inline elements participate in normal line wrapping. In tagged output, image and box alternative text is carried into the structure tree.
 
-Lines wrap at Unicode line-break opportunities (UAX #14), including after hyphens and slashes and between CJK characters. For pattern-based hyphenation without a word list, use `new PdfCreateOptions().UseAutomaticHyphenation("en-US")`. The embedded patterns cover US English (`en-US`) and reformed German (`de-DE`); other languages are not hyphenated. Automatic hyphenation and `UseTextHyphenationDictionary` share one hyphenation hook, so the last one configured applies.
+Lines wrap at Unicode line-break opportunities (UAX #14), including after hyphens and slashes and between CJK characters. For pattern-based hyphenation without a word list, use `new PdfCreateOptions().AutomaticHyphenation("en-US")`. The embedded patterns cover US English (`en-US`) and reformed German (`de-DE`); other languages are not hyphenated. Automatic hyphenation and `UseTextHyphenationDictionary` share one hyphenation hook, so the last one configured applies.
 
 #### Fonts and embedding
 
-Text set in a standard font slot (`Helvetica`, `Times` or `Courier`) uses an installed font from the default theme's fallback lists and embeds it as a subset: the body font chain (Aptos, Calibri, Carlito, Helvetica Neue, Arial, Liberation Sans) for `Helvetica`, Times-compatible faces (Times New Roman, Liberation Serif, Tinos) for `Times` and the monospace chain (Consolas, Menlo, Courier New, Liberation Mono) for `Courier`. Office converters back a slot they leave unregistered with a metric-compatible face first (Arial, Liberation Sans; Courier New, Liberation Mono), because such a slot stands for a source family like Arial. A family with real bold and italic faces is preferred, so emphasis survives the fallback. When a registered family lacks a bold face, PDF text adds weight to the selected outline; a missing italic face uses a slanted outline. Supplied physical faces take precedence. Fonts you register yourself (`UseFontFamily`, `RegisterFontFamily`, `UseOfficeFontFamily`) are never replaced, and sections that use the same face share one subset.
+Text set in a standard font slot (`Helvetica`, `Times` or `Courier`) uses an installed font from the default theme's fallback lists and embeds it as a subset: the body font chain (Aptos, Calibri, Carlito, Helvetica Neue, Arial, Liberation Sans) for `Helvetica`, Times-compatible faces (Times New Roman, Liberation Serif, Tinos) for `Times` and the monospace chain (Consolas, Menlo, Courier New, Liberation Mono) for `Courier`. Office converters back a slot they leave unregistered with a metric-compatible face first (Arial, Liberation Sans; Courier New, Liberation Mono), because such a slot stands for a source family like Arial. A family with real bold and italic faces is preferred, so emphasis survives the fallback. When a registered family lacks a bold face, PDF text adds weight to the selected outline; a missing italic face uses a slanted outline. Supplied physical faces take precedence. Fonts you register yourself (`FontFamily`, `RegisterFontFamily`, `OfficeFontFamily`) are never replaced, and sections that use the same face share one subset.
 
 Set `PdfCreateOptions.EmbedDefaultFonts = false` to write the non-embedded standard PDF fonts instead. When no font file from the fallback list is installed, the document still saves with the standard font and reports a `font-not-embedded` warning without loss, because only the appearance depends on the viewer. Slots reserved by a text fallback set stay free for the fallback fonts. Office converters follow their `ResourcePolicy`: when installed fonts are not allowed, they write the standard fonts.
 
@@ -649,7 +651,7 @@ See the [PDF font support contract](../Docs/officeimo.pdf.current-state.md#resou
 
 ```csharp
 PdfDocument.Create(pdf => pdf.Content(content => content
-    .AddParagraph(paragraph => {
+    .Paragraph(paragraph => {
         paragraph.RunDefaults.FontFamily = "Report Serif";
         paragraph.RunDefaults.StandardFont = null;
         paragraph.RunDefaults.FeatureSettings = OfficeTextFeatureSettings.Default.With("kern", 1);
@@ -738,7 +740,7 @@ var invoiceLines = new List<string[]> { new[] { "Item", "Description", "Amount" 
 for (int line = 1; line <= 120; line++) invoiceLines.Add(new[] { line.ToString(), "Consulting hour", "125.00" });
 invoiceLines.Add(new[] { "Total", "", amount.RunningToken });
 
-PdfDocument.Create(pdf => pdf.Content(content => content.AddTable(invoiceLines, style: invoiceStyle)))
+PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, style: invoiceStyle)))
     .Save("Invoice-lines.pdf");
 ```
 <!-- /powerforge:code -->
@@ -767,7 +769,7 @@ fragmentStyle.VerticalAlignments = new List<PdfCellVerticalAlign> { PdfCellVerti
 
 PdfDocument.Create().Compose(document => document.Page(page =>
     page.Content(content => content.Item(item =>
-        item.AddTable(new[] { new[] { lowerHalf } }, style: fragmentStyle)))))
+        item.Table(new[] { new[] { lowerHalf } }, style: fragmentStyle)))))
     .Save("cell-fragment.pdf");
 ```
 
@@ -988,8 +990,8 @@ using OfficeIMO.Pdf;
 
 byte[] bytes = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = 18 })
     .Compose(document => document.Content(content => content
-        .AddParagraph(p => { p.AddText("m"); p.AddText("-1").SetSuperscript(); p.AddText(" tail"); })
-        .AddParagraph(p => { p.AddText("H"); p.AddText("2").SetSubscript(); p.AddText("O"); })))
+        .Paragraph(p => { p.AddText("m"); p.AddText("-1").Superscript(); p.AddText(" tail"); })
+        .Paragraph(p => { p.AddText("H"); p.AddText("2").Subscript(); p.AddText("O"); })))
     .ToBytes();
 
 string text = PdfDocument.Load(new MemoryStream(bytes)).Pages[0].ExtractText();
@@ -1043,7 +1045,7 @@ foreach (PdfLogicalTableContinuationGroup table in tables.Where(item => item.Spa
 
 Cross-page recovery is conservative. It joins only adjacent boundary items with compatible geometry and content evidence, returns confidence and evidence flags, and leaves the original page-local logical model unchanged. Embedded program bytes are returned only when `IncludeEmbeddedProgramBytes` is explicitly enabled and remain subject to both `MaxEmbeddedProgramBytes` per font and `MaxTotalDecodedFontBytes` across embedded programs and ToUnicode maps. ToUnicode per-map and aggregate limit outcomes have separate diagnostics and inventory counts, so resource limits are not reported as malformed maps. Nested Form XObject discovery deduplicates shared resource contexts by their shallowest reachable depth and is bounded by `MaxFormResourceTraversals`. For image paint inspection, `AuthoredBlendMode` is null when the normal PDF default was not declared and retains an explicit or inherited authored `Normal` value.
 
-The predefined Adobe CMaps of the Adobe-GB1, Adobe-CNS1, Adobe-Japan1, Adobe-Korea1 and Adobe-KR character collections use bundled Adobe character maps for text extraction, redaction search and rendering when the font has no `ToUnicode` map. They include the legacy encodings such as `GBK-EUC-H`, `B5pc-H`, `90ms-RKSJ-H` and `KSCms-UHC-H`, the Unicode encodings such as `UniGB-UTF16-H`, `UniJIS-UTF8-H` and `UniKS-UCS2-H`, and their vertical and half-width variants. Codes are split by each CMap's codespace ranges, so one-byte ASCII, two-byte ideographs and four-byte UTF-16 surrogate pairs can share a string. The font's Adobe character collection must match the encoding. Widths are read by the mapped CID, so precise removal preserves neighboring text positions. Each CMap is decompressed from the package the first time a document names it; no external executable or download is required. See [third-party notices](../OfficeIMO.Pdf/THIRD-PARTY-NOTICES.md) for source and license information.
+The predefined Adobe CMaps of the Adobe-GB1, Adobe-CNS1, Adobe-Japan1, Adobe-Korea1 and Adobe-KR character collections use bundled Adobe character maps for text extraction, redaction search and rendering when the font has no `ToUnicode` map. They include the legacy encodings such as `GBK-EUC-H`, `B5pc-H`, `90ms-RKSJ-H` and `KSCms-UHC-H`, the Unicode encodings such as `UniGB-UTF16-H`, `UniJIS-UTF8-H` and `UniKS-UCS2-H`, and their vertical and half-width variants. Codes are split by each CMap's codespace ranges, so one-byte ASCII, two-byte ideographs and four-byte UTF-16 surrogate pairs can share a string. The font's Adobe character collection must match the encoding. Widths are read by the mapped CID, so precise removal preserves neighboring text positions. Each CMap is decompressed from the package the first time a document names it; no external executable or download is required. See [third-party notices](../Sources/OfficeIMO.Pdf/THIRD-PARTY-NOTICES.md) for source and license information.
 
 Managed previews of unembedded Adobe CJK faces use installed script-capable substitutes when available. No replacement fonts are bundled. Rendering retains the font-substitution diagnostic: readable text does not establish identical outlines, regional glyph forms or appearance. Supply matching fonts during `ToDrawing()` projection when a controlled rendering profile is required.
 
@@ -1081,7 +1083,7 @@ static async Task<PdfDocumentReadResult> ReadWithOcrAsync(
 }
 ```
 
-`NativeDocument` retains the native-only view for overlap evidence and comparison. Every parsed text block and inferred table exposes native-or-OCR provenance; OCR text also retains provider confidence and direct visual bounds. OCR table evidence requires repeated aligned columns, compact cell content, and stable row rhythm, so ordinary two-column prose remains separate reading-order content. The work is bounded by the OCR merge budgets and the shared `ReadOptions` pipeline limits. Word, Excel, PowerPoint, HTML, RTF, ODT, ODS, and ODP packages consume `Document` directly through their existing logical-PDF overloads. See the [`OfficeIMO.Pdf.Ocr` README](../OfficeIMO.Pdf.Ocr/README.md) for installation, searchable output, providers, and resource limits.
+`NativeDocument` retains the native-only view for overlap evidence and comparison. Every parsed text block and inferred table exposes native-or-OCR provenance; OCR text also retains provider confidence and direct visual bounds. OCR table evidence requires repeated aligned columns, compact cell content, and stable row rhythm, so ordinary two-column prose remains separate reading-order content. The work is bounded by the OCR merge budgets and the shared `ReadOptions` pipeline limits. Word, Excel, PowerPoint, HTML, RTF, ODT, ODS, and ODP packages consume `Document` directly through their existing logical-PDF overloads. See the [`OfficeIMO.Pdf.Ocr` README](../Sources/OfficeIMO.Pdf.Ocr/README.md) for installation, searchable output, providers, and resource limits.
 
 Native and hierarchy-free OCR text use the same direction policy. Automatic mode selects the page's first strong Unicode direction; set an explicit policy when a page is ambiguous or its dominant direction is known:
 
@@ -1100,7 +1102,7 @@ Structured reads, the default profile, read tagged tables from their structure w
 
 Tagged reconstruction is skipped, and geometric detection reads the page as it would without tags, when its tags do not hold together: children other than row groups, rows and cells, overlapping spans, a row whose cells reference content on two pages, cells that reference marked content the page does not contain, rows whose cell order contradicts the cells' positions, or no row with two filled cells (a layout table). `PdfDocumentReadResult.TaggedTableDiagnostics` lists each skipped table with its page and reason; geometry may or may not find a table there. Files without `/Marked true` skip this step and use geometry only.
 
-The structured reader handles repeated column gutters, mixed Latin/Hebrew/Arabic fragments, and dominant quarter-turn text layouts while retaining source-page geometry. Invisible searchable-text boxes use their selection geometry for line and table recovery. Reconstructed columns expose full source-page rectangles in `PdfLogicalTableColumn.VisualBounds`; at 90 or 270 degrees, distinct columns can share the same X projection in `From` and `To`. Continuation matching uses their actual progression axis. For OCR providers that merge columns into one line, opt into [`ReconstructLayout`](../OfficeIMO.Pdf.Ocr/README.md#reconstruct-columns-and-mixed-direction-text). The [Pango/Cairo layout corpus](../OfficeIMO.TestAssets/MultilingualLayout/README.md) records exact fixture coverage and recognition limits.
+The structured reader handles repeated column gutters, mixed Latin/Hebrew/Arabic fragments, and dominant quarter-turn text layouts while retaining source-page geometry. Invisible searchable-text boxes use their selection geometry for line and table recovery. Reconstructed columns expose full source-page rectangles in `PdfLogicalTableColumn.VisualBounds`; at 90 or 270 degrees, distinct columns can share the same X projection in `From` and `To`. Continuation matching uses their actual progression axis. For OCR providers that merge columns into one line, opt into [`ReconstructLayout`](../Sources/OfficeIMO.Pdf.Ocr/README.md#reconstruct-columns-and-mixed-direction-text). The [Pango/Cairo layout corpus](../Sources/OfficeIMO.TestAssets/MultilingualLayout/README.md) records exact fixture coverage and recognition limits.
 
 ### Inspect before automating
 
@@ -1243,7 +1245,7 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Load("input.pdf")
     .Pages.Extract("1-2,4")
-    .MergeWith("appendix.pdf")
+    .Append("appendix.pdf")
     .UpdateMetadata(title: "Merged report")
     .Stamp.Text("Reviewed")
     .Save("output.pdf");
@@ -1260,7 +1262,7 @@ string text = string.Join('\n', read.Pages.SelectMany(page => page.TextBlocks).S
 using OfficeIMO.Pdf;
 
 PdfDocument.Load("packet.pdf")
-    .MergeWith("appendix.pdf")
+    .Append("appendix.pdf")
     .Pages.Delete("2,5-6")
     .Pages.Duplicate("1")
     .Pages.Move(insertBeforePageNumber: 3, pageRanges: "7-8")
@@ -1276,7 +1278,7 @@ Load each source document, then merge the ordered models:
 ```csharp
 using var first = PdfDocument.Load("first.pdf");
 using var second = PdfDocument.Load("second.pdf");
-using PdfDocument merged = PdfDocument.Merge(new[] { first, second });
+using PdfDocument merged = first.Append(second);
 merged.Save("merged.pdf");
 ```
 
@@ -1284,7 +1286,7 @@ Tagged inputs keep their existing headings, reading order, language and page rel
 
 `Pages.Insert`, `Pages.Append`, and `Pages.Prepend` keep ordinary AcroForm fields live, including when the same source is imported repeatedly. Existing names stay unchanged; incoming collisions receive deterministic suffixes such as `Shared_source2` and `Shared_source2_2`. Hierarchical fields keep their real parent dictionaries; a colliding namespace is renamed once, so siblings remain together (for example, `Parent_source2.First` and `Parent_source2.Second`). Extraction and page organization retain surviving widgets and prune removed pages from field trees and calculation order. Form appearances, default resources and `NeedAppearances` are retained.
 
-General `Merge` keeps its historical `Forms = KeepPrimary` default, which removes incoming fields and widgets. Choose `Forms = PdfMergeStructureMode.Combine` to retain fields from every source. Tagged-form page import, XFA page rewrites, and renaming colliding fields with actions are refused. Signatures, DocMDP and usage rights retain their rewrite restrictions.
+A merge without explicit options keeps its historical `Forms = KeepPrimary` default, which removes incoming fields and widgets. Choose `Forms = PdfMergeStructureMode.Combine` to retain fields from every source. Tagged-form page import, XFA page rewrites, and renaming colliding fields with actions are refused. Signatures, DocMDP and usage rights retain their rewrite restrictions.
 
 When combining tagged forms, choose `Forms = PdfMergeStructureMode.Combine` and `FormFieldCollisions = PdfMergeCollisionMode.RenameIncoming` in `PdfMergePolicy`. Policies that discard tagged widgets are rejected so their accessibility links cannot silently point to removed fields.
 
@@ -1301,12 +1303,12 @@ PdfDocument second = PdfDocument.Load("second.pdf", new PdfLoadOptions {
     PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
 });
 
-using PdfDocument merged = PdfDocument.Merge(new[] { first, second },
-    new PdfMergeOptions(), out PdfMergeReport report);
+PdfMergeResult result = first.AppendResult(new[] { second }, new PdfMergeOptions());
+using PdfDocument merged = result.RequireValue();
 
 File.WriteAllBytes("merged.pdf", merged.ToBytes());
-Console.WriteLine(report.OutputHasEncryption); // False
-Console.WriteLine(report.Sources[1].PermissionRestrictionsIgnored); // True
+Console.WriteLine(result.Report.OutputHasEncryption); // False
+Console.WriteLine(result.Report.Sources[1].PermissionRestrictionsIgnored); // True
 ```
 
 `IgnoreRestrictions` is an authenticated permission override, not password recovery. The document must still decrypt with the supplied password; an unknown or incorrect password remains an error. Full rewrites of signed PDFs remain blocked because they would invalidate existing signatures.
@@ -1547,7 +1549,7 @@ PdfDocument.Load("contract.pdf")
         canvas.Text($"Page {page.PageNumber} of {page.PageCount}", 36, 24, 220, 24)
             .Table(new[] {
                 new[] { PdfTableCell.TextCell("Status"), PdfTableCell.TextCell("Reviewed") },
-                new[] { PdfTableCell.TextCell("Owner"), PdfTableCell.RichTextCell(new[] { PdfTextRun.Bolded("Legal") }) }
+                new[] { PdfTableCell.TextCell("Owner"), PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Legal").Bold() }) }
             }, 36, 620, page.Width - 72, 90);
     }, new PdfCanvasStampOptions {
         TargetPages = OfficePageSelector.Parse("1,last"),
@@ -1731,7 +1733,7 @@ Use `Forms.Fill` to retain editable fields, or `Forms.FillAndFlatten` to make th
 
 ### Fill and flatten a PDF form
 
-The [equipment inspection example](../OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs) saves a blank template, a completed editable copy and a permanent record.
+The [equipment inspection example](../Sources/OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs) saves a blank template, a completed editable copy and a permanent record.
 
 `Forms.FillResult` chooses the revision itself. When a full rewrite would break a signature, it appends the values as a new revision after the original bytes. This covers certified forms whose DocMDP level allows fill-in, and Reader-extended forms such as IRS and other government forms whose only signature is a usage-rights (`/UR3`) signature granting `/Form /FillIn`. Other changes to those forms stay blocked. Existing JavaScript and other actions are kept unchanged, and the plan reports `Input.ActiveContentPreserved`. On a hybrid AcroForm/XFA form the revision fills the AcroForm fields and reports `Input.XfaDataNotSynchronized`, because XFA-aware viewers such as Adobe Acrobat may keep showing the unchanged XFA data. Set `XfaHandling` to remove the XFA packet in the appended revision so XFA-aware viewers can use the AcroForm values. Removal can invalidate Adobe Reader usage rights; preserving the original signed bytes does not establish viewer acceptance of the changed form. Certified forms retain their XFA packet: removing it changes the form definition and is refused under DocMDP.
 
@@ -1853,8 +1855,8 @@ var encryption = new PdfStandardEncryptionOptions("reader-password") {
 };
 
 PdfDocument.Create(pdf => pdf.Content(content => content
-        .AddParagraph(p => p.AddText("Protected in the current host."))),
-        new PdfCreateOptions().SetEncryption(encryption))
+        .Paragraph(p => p.AddText("Protected in the current host."))),
+        new PdfCreateOptions().Encryption(encryption))
     .Save("protected.pdf");
 
 PdfDocument opened = PdfDocument.Load("protected.pdf", new PdfLoadOptions {
@@ -2139,7 +2141,7 @@ pdf.SaveAsImages("page-images", new PdfImageExportOptions {
 
 using PdfDocument authored = PdfDocument.Create(composer => composer.Content(content => content
     .H1("Authored PDF")
-    .AddParagraph(paragraph => paragraph.AddText("The authored model uses the same page renderer."))));
+    .Paragraph(paragraph => paragraph.AddText("The authored model uses the same page renderer."))));
 authored.SaveAsImages("authored-page-images");
 ```
 
@@ -2149,7 +2151,7 @@ When the PDF reader can prove a text span's code-to-glyph mapping, SVG export pr
 
 PDF text rendering retains affine text geometry, including shear combined with rotation or nonuniform scaling. Source clipping stays in page coordinates, and positioned character and word spacing retain their PDF origins. Glyph outlines transform before text strokes, so the text matrix does not distort stroke widths or dash spacing. Drawings read from PDF pages retain this geometry for raster and SVG export. PDF canvas authoring rejects imported affine glyph text explicitly; writing that drawing into a new PDF needs a qualified glyph-transform writer path. Dashed outline joins can still differ from native PDF renderers at closed-path seams or when a dash starts exactly at a corner.
 
-Scanned-page images support managed CCITT Group 3/4 decoding and packed 1-, 2-, and 4-bit DeviceGray samples. JPEG 2000 (`JPXDecode`) images decode with the managed ISO/IEC 15444-1 decoder, including JP2 palettes, channel definitions, ICC colour boxes and `SMaskInData`; JBIG2 images decode generic, refinement, symbol/text (arithmetic and Huffman) and pattern/halftone regions. Missing scan decoders and malformed scan data fail raster rendering instead of producing a blank successful page. See the [OCR integration](../OfficeIMO.Pdf.Ocr/README.md#scan-rendering-and-execution-limits) for the decoder limits and scan-to-searchable-PDF workflow.
+Scanned-page images support managed CCITT Group 3/4 decoding and packed 1-, 2-, and 4-bit DeviceGray samples. JPEG 2000 (`JPXDecode`) images decode with the managed ISO/IEC 15444-1 decoder, including JP2 palettes, channel definitions, ICC colour boxes and `SMaskInData`; JBIG2 images decode generic, refinement, symbol/text (arithmetic and Huffman) and pattern/halftone regions. Missing scan decoders and malformed scan data fail raster rendering instead of producing a blank successful page. See the [OCR integration](../Sources/OfficeIMO.Pdf.Ocr/README.md#scan-rendering-and-execution-limits) for the decoder limits and scan-to-searchable-PDF workflow.
 
 Convert a source document to `PdfDocument` and use the same paged-image bridge:
 
@@ -2235,7 +2237,7 @@ Words are read in reading order from every page, so reflowed lines and moved pag
 PdfSnapshot.Verify(invoice, "invoice");
 ```
 
-The first run writes received page images and a structure file next to the test. Approve them by rerunning with `OFFICEIMO_PDF_SNAPSHOT_ACCEPT=1` or by calling `PdfSnapshot.Accept(directory)`. Later runs fail with a structure diff and an HTML review gallery when text, layout or pixels change. Use `PdfVisualComparer.CompareImages` to compare saved page images directly. The [package README](../OfficeIMO.Pdf.Testing/README.md) covers options and portable fonts.
+The first run writes received page images and a structure file next to the test. Approve them by rerunning with `OFFICEIMO_PDF_SNAPSHOT_ACCEPT=1` or by calling `PdfSnapshot.Accept(directory)`. Later runs fail with a structure diff and an HTML review gallery when text, layout or pixels change. Use `PdfVisualComparer.CompareImages` to compare saved page images directly. The [package README](../Sources/OfficeIMO.Pdf.Testing/README.md) covers options and portable fonts.
 
 ## Compliance
 
@@ -2244,14 +2246,14 @@ using OfficeIMO.Pdf;
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Archive copy")
-        .AddParagraph("Retained for seven years.")),
-        new PdfCreateOptions().UsePdfA(PdfComplianceProfile.PdfA2B))
+        .Paragraph("Retained for seven years.")),
+        new PdfCreateOptions().PdfA(PdfComplianceProfile.PdfA2B))
     .Meta(title: "Archive copy")
     .CreateComplianceArtifact(PdfComplianceProfile.PdfA2B);
 File.WriteAllBytes("archive.pdf", artifact.ToBytes());
 ```
 
-`UsePdfA`, `UsePdfUa`, `ConfigurePdfX` and `UseFacturX` enable strict generation and saved-artifact checks for their profile. `CreateComplianceArtifact` keeps the exact output bytes with their readiness evidence, so an external validator result can be bound to the same bytes before you claim conformance.
+`PdfA`, `PdfUa`, `ConfigurePdfX` and `FacturX` enable strict generation and saved-artifact checks for their profile. `CreateComplianceArtifact` keeps the exact output bytes with their readiness evidence, so an external validator result can be bound to the same bytes before you claim conformance.
 
 ### Generate and assess validator-backed PDF/A
 
@@ -2259,11 +2261,11 @@ File.WriteAllBytes("archive.pdf", artifact.ToBytes());
 using OfficeIMO.Pdf;
 
 var options = new PdfCreateOptions()
-    .UsePdfA(PdfComplianceProfile.PdfA2B)
+    .PdfA(PdfComplianceProfile.PdfA2B)
     .EmbedStandardFont(PdfStandardFont.Helvetica, "SourceSerif4-Regular.otf", "Source Serif 4");
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
-        .AddParagraph(paragraph => paragraph.AddText("This artifact is ready for external validation."))), options)
+        .Paragraph(paragraph => paragraph.AddText("This artifact is ready for external validation."))), options)
     .Meta(title: "Archive copy")
     .CreateComplianceArtifact(PdfComplianceProfile.PdfA2B);
 
@@ -2290,7 +2292,7 @@ if (!proof.CanClaimConformance || !declaredClaims.CanClaimAllDeclaredConformance
 }
 ```
 
-Formal generation gates are available for PDF/A-2a/b/u, PDF/A-3a/b/u, PDF/A-4/4e/4f, PDF/UA-1, PDF/UA-2, PDF/X-1a:2003, PDF/X-4, Factur-X, and ZUGFeRD. `UsePdfA(...)` and `UsePdfUa(...)` enable strict generation and saved-artifact checks. When combined, both declared profiles must pass those checks. `RequireCompliance(...)` selects a strict gate without configuring its prerequisites. For metadata-only preparation, use `ConfigurePdfAGroundwork(...)` or `ConfigurePdfUaGroundwork(...)`. PDF/A-4 stores document metadata in XMP and omits the trailer Info dictionary. PDF/A-4f requires an emitted embedded file. Configured embedded files and emitted structure-associated files, including tagged Formula MathML supplements, count toward that requirement; supplements suppressed in untagged output do not. A conformance claim still requires a passing external result for the same profile, SHA-256, and byte length; validators are build-time tools and are not runtime dependencies of `OfficeIMO.Pdf`.
+Formal generation gates are available for PDF/A-2a/b/u, PDF/A-3a/b/u, PDF/A-4/4e/4f, PDF/UA-1, PDF/UA-2, PDF/X-1a:2003, PDF/X-4, Factur-X, and ZUGFeRD. `PdfA(...)` and `PdfUa(...)` enable strict generation and saved-artifact checks. When combined, both declared profiles must pass those checks. `RequireCompliance(...)` selects a strict gate without configuring its prerequisites. For metadata-only preparation, use `ConfigurePdfAGroundwork(...)` or `ConfigurePdfUaGroundwork(...)`. PDF/A-4 stores document metadata in XMP and omits the trailer Info dictionary. PDF/A-4f requires an emitted embedded file. Configured embedded files and emitted structure-associated files, including tagged Formula MathML supplements, count toward that requirement; supplements suppressed in untagged output do not. A conformance claim still requires a passing external result for the same profile, SHA-256, and byte length; validators are build-time tools and are not runtime dependencies of `OfficeIMO.Pdf`.
 
 For an opened PDF, `pdf.AssessCompliance(profile, cancellationToken)` checks readback readiness and observes cancellation during inspection. These checks do not independently verify the PDF/A-4f catalog `EmbeddedFiles` name tree or all PDF/A-2 and base PDF/A-4 attachment restrictions. Attachment recovery alone does not prove those requirements; validate the exact saved artifact externally before claiming conformance.
 
@@ -2345,7 +2347,7 @@ var options = new PdfCreateOptions()
     .EmbedStandardFont(PdfStandardFont.Helvetica, fontBytes, "Source Serif 4");
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
-        .AddParagraph(paragraph => paragraph.AddText("Generated colors are converted through the CMYK print condition."))),
+        .Paragraph(paragraph => paragraph.AddText("Generated colors are converted through the CMYK print condition."))),
         options)
     .Meta(title: "Print-ready report")
     .CreateComplianceArtifact(PdfComplianceProfile.PdfX4);
@@ -2398,7 +2400,7 @@ document.Content.Canvas(canvas => canvas.Structure(
     PdfCanvasStructureRole.Paragraph,
     paragraph => paragraph.Structure(
         PdfCanvasStructureRole.Span,
-        span => span.Text(new[] { PdfTextRun.Normal("Bonjour") },
+        span => span.Text(new[] { PdfTextRun.Create("Bonjour") },
             PdfCanvasTextStructureRole.Span, 36, 36, 160, 24),
         new PdfCanvasStructureOptions { Language = "fr-FR" })));
 ```
@@ -2419,9 +2421,9 @@ DateTimeOffset invoiceModifiedAt = File.GetLastWriteTimeUtc("factur-x.xml");
 byte[] fontBytes = File.ReadAllBytes("SourceSerif4-Regular.otf");
 
 PdfDocument.Create(pdf => pdf.Content(content => content
-        .AddParagraph(paragraph => paragraph.AddText("Invoice preview"))),
+        .Paragraph(paragraph => paragraph.AddText("Invoice preview"))),
     new PdfCreateOptions()
-        .UseFacturX(
+        .FacturX(
             invoiceXml,
             relationship: PdfAssociatedFileRelationship.Alternative,
             textFallbacks: PdfTextFallbackFeatures.None)
@@ -2447,18 +2449,18 @@ var invoice = PdfCiiInvoiceDocument.Load("invoice.xml")
     .WithIssueDate(new DateTime(2026, 9, 6));
 
 invoice.Save("updated-invoice.xml");
-var options = new PdfCreateOptions().UseFacturXDocument(invoice);
+var options = new PdfCreateOptions().FacturXDocument(invoice);
 ```
 
 `Load` also accepts a byte array or readable stream. `Save` accepts a path or stream; caller-owned streams remain open. `ToBytes()` returns a defensive copy. An unedited document keeps its original bytes. Edits return a new document with UTF-8 XML, preserving XML content but not its original lexical formatting.
 
 The model exposes `DocumentId`, `IssueDate`, `TypeCode`, `GuidelineId`, and `CurrencyCode`. It rejects DTDs, excessive input size or depth, and edits to signed, missing, ambiguous, or structured fields. Loading is not schema or business-rule validation. This API does not create complete invoices, calculate tax, edit PDF pages, or update payment references.
 
-`UseFacturXDocument` snapshots the XML through the existing `UseFacturX(byte[])` carrier configuration. Omit `conformanceLevel` to derive canonical XMP metadata from the XML guideline. An explicit conflicting profile, an unknown guideline, or an ambiguous declaration is rejected. Generation and exact PDF readback also check XML/XMP agreement when metadata and attachments are supplied separately. The low-level Factur-X/ZUGFeRD carrier methods accept at most 16 MiB of invoice XML, matching `PdfCiiInvoiceDocument.MaximumXmlBytes`. File overloads check this limit before buffering. Split or reduce a larger XML payload before attaching it; this limit does not establish schema or business-rule validity. The XMP `version` is `1.0`, not a Factur-X release number. The application must keep visible invoice content and XML consistent and validate the resulting invoice/PDF pair for its declared profile.
+`FacturXDocument` snapshots the XML through the existing `FacturX(byte[])` carrier configuration. Omit `conformanceLevel` to derive canonical XMP metadata from the XML guideline. An explicit conflicting profile, an unknown guideline, or an ambiguous declaration is rejected. Generation and exact PDF readback also check XML/XMP agreement when metadata and attachments are supplied separately. The low-level Factur-X/ZUGFeRD carrier methods accept at most 16 MiB of invoice XML, matching `PdfCiiInvoiceDocument.MaximumXmlBytes`. File overloads check this limit before buffering. Split or reduce a larger XML payload before attaching it; this limit does not establish schema or business-rule validity. The XMP `version` is `1.0`, not a Factur-X release number. The application must keep visible invoice content and XML consistent and validate the resulting invoice/PDF pair for its declared profile.
 
 ### Generate a visible invoice and its XML from one snapshot
 
-Use the optional [OfficeIMO.Invoicing.Pdf adapter](../OfficeIMO.Invoicing.Pdf/README.md) to render a typed invoice and embed its captured CII XML. The adapter owns `PdfInvoiceDocument`; `OfficeIMO.Pdf` depends only on `OfficeIMO.Core` and keeps its existing low-level XML carrier and bounded `PdfCiiInvoiceDocument` APIs.
+Use the optional [OfficeIMO.Invoicing.Pdf adapter](../Sources/OfficeIMO.Invoicing.Pdf/README.md) to render a typed invoice and embed its captured CII XML. The adapter owns `PdfInvoiceDocument`; `OfficeIMO.Pdf` depends only on `OfficeIMO.Core` and keeps its existing low-level XML carrier and bounded `PdfCiiInvoiceDocument` APIs.
 
 ## Convert
 
@@ -2503,18 +2505,18 @@ Reconstruction from a fixed-layout PDF is semantic: paragraphs, headings, lists 
 
 | Package | Role |
 | --- | --- |
-| [OfficeIMO.Word.Pdf](../OfficeIMO.Word.Pdf/README.md) | Maps Word documents into PDF primitives. |
-| [OfficeIMO.Excel.Pdf](../OfficeIMO.Excel.Pdf/README.md) | Exports Excel workbooks as PDF. |
-| [OfficeIMO.Markdown.Pdf](../OfficeIMO.Markdown.Pdf/README.md) | Exports Markdown documents as PDF. |
-| [OfficeIMO.PowerPoint.Pdf](../OfficeIMO.PowerPoint.Pdf/README.md) | Maps PowerPoint slides to PDF and imports PDF pages as visual slides or editable detected tables. |
-| [OfficeIMO.Html.Pdf](../OfficeIMO.Html.Pdf/README.md) | Bridges HTML to PDF and PDF to HTML. |
-| [OfficeIMO.Rtf.Pdf](../OfficeIMO.Rtf.Pdf/README.md) | Maps semantic RTF into PDF and logical PDF content back to RTF. |
-| [OfficeIMO.OneNote.Pdf](../OfficeIMO.OneNote.Pdf/README.md) | Explicitly projects offline OneNote hierarchy into a semantic PDF document with loss diagnostics. |
-| [OfficeIMO.AsciiDoc.Pdf](../OfficeIMO.AsciiDoc.Pdf/README.md) | Projects native AsciiDoc through the loss-aware Markdown bridge and combines parser, projection, and PDF diagnostics. |
-| [OfficeIMO.Latex.Pdf](../OfficeIMO.Latex.Pdf/README.md) | Projects the bounded LaTeX profile through the loss-aware Markdown bridge without executing TeX. |
-| [OfficeIMO.OpenDocument.Odt.Pdf](../OfficeIMO.OpenDocument.Odt.Pdf/README.md) | Provides direct ODT and PDF façades with combined OpenDocument and PDF diagnostics. |
-| [OfficeIMO.OpenDocument.Ods.Pdf](../OfficeIMO.OpenDocument.Ods.Pdf/README.md) | Provides direct ODS and PDF façades without Word or PowerPoint dependencies. |
-| [OfficeIMO.OpenDocument.Odp.Pdf](../OfficeIMO.OpenDocument.Odp.Pdf/README.md) | Provides direct ODP and PDF façades without Word or Excel dependencies. |
+| [OfficeIMO.Word.Pdf](../Sources/OfficeIMO.Word.Pdf/README.md) | Maps Word documents into PDF primitives. |
+| [OfficeIMO.Excel.Pdf](../Sources/OfficeIMO.Excel.Pdf/README.md) | Exports Excel workbooks as PDF. |
+| [OfficeIMO.Markdown.Pdf](../Sources/OfficeIMO.Markdown.Pdf/README.md) | Exports Markdown documents as PDF. |
+| [OfficeIMO.PowerPoint.Pdf](../Sources/OfficeIMO.PowerPoint.Pdf/README.md) | Maps PowerPoint slides to PDF and imports PDF pages as visual slides or editable detected tables. |
+| [OfficeIMO.Html.Pdf](../Sources/OfficeIMO.Html.Pdf/README.md) | Bridges HTML to PDF and PDF to HTML. |
+| [OfficeIMO.Rtf.Pdf](../Sources/OfficeIMO.Rtf.Pdf/README.md) | Maps semantic RTF into PDF and logical PDF content back to RTF. |
+| [OfficeIMO.OneNote.Pdf](../Sources/OfficeIMO.OneNote.Pdf/README.md) | Explicitly projects offline OneNote hierarchy into a semantic PDF document with loss diagnostics. |
+| [OfficeIMO.AsciiDoc.Pdf](../Sources/OfficeIMO.AsciiDoc.Pdf/README.md) | Projects native AsciiDoc through the loss-aware Markdown bridge and combines parser, projection, and PDF diagnostics. |
+| [OfficeIMO.Latex.Pdf](../Sources/OfficeIMO.Latex.Pdf/README.md) | Projects the bounded LaTeX profile through the loss-aware Markdown bridge without executing TeX. |
+| [OfficeIMO.OpenDocument.Odt.Pdf](../Sources/OfficeIMO.OpenDocument.Odt.Pdf/README.md) | Provides direct ODT and PDF façades with combined OpenDocument and PDF diagnostics. |
+| [OfficeIMO.OpenDocument.Ods.Pdf](../Sources/OfficeIMO.OpenDocument.Ods.Pdf/README.md) | Provides direct ODS and PDF façades without Word or PowerPoint dependencies. |
+| [OfficeIMO.OpenDocument.Odp.Pdf](../Sources/OfficeIMO.OpenDocument.Odp.Pdf/README.md) | Provides direct ODP and PDF façades without Word or Excel dependencies. |
 
 The generated [PDF conversion support matrix](../Docs/officeimo.pdf-conversion-support-matrix.md) records current direct and composed routes from the canonical [`Docs/pdf-conversion-scenarios.json`](../Docs/pdf-conversion-scenarios.json) manifest. `OfficeIMO.Pdf` projects the dependency-free `OfficeDocumentModel` through `PdfProjectionOptions`; `OfficeIMO.Reader.Pdf` keeps a thin compatibility bridge for existing `OfficeDocumentReadResult` workflows. Email, EPUB, and Visio are advertised as direct conversion only when their route-specific artifact gates are proven. Open PDF work is tracked in the repository [roadmap](../Docs/ROADMAP.md).
 
@@ -2530,7 +2532,7 @@ using var document = WordDocument.Load("proposal.docx");
 var options = new WordPdfExportOptions {
     TextFallbacks = PdfTextFallbackFeatures.Default,
     ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
-}.UseProfile(PdfExportProfile.PrintReady);
+}.Profile(PdfExportProfile.PrintReady);
 
 OfficeIMO.OfficeConversionReport report = document.SaveAsPdf("proposal.pdf", options);
 report.ThrowIfLoss();
@@ -2606,4 +2608,4 @@ Install only the packages your application needs:
 | Read scanned text | Optional `OfficeIMO.Pdf.Ocr` and an OCR provider | The selected provider and its language resources; Tesseract uses a separate process |
 | Sign or check certificate-based signatures | Optional `OfficeIMO.Security` | The selected security provider and the signing or trust configuration your application requires |
 
-NativeAOT, browser and container checks apply to the particular packages and workflows exercised. They do not guarantee every optional provider works in every host. See the [NativeAOT scenarios](../Build/Test-AotScenarios.ps1), [HTML deployment guide](../OfficeIMO.Html/README.md), and [PDF capability guide](../Docs/officeimo.pdf.current-state.md) for the tested routes and remaining limits. Browser rendering is an explicit choice; the managed PDF and template paths do not download or start a browser automatically.
+NativeAOT, browser and container checks apply to the particular packages and workflows exercised. They do not guarantee every optional provider works in every host. See the [NativeAOT scenarios](../Build/Test-AotScenarios.ps1), [HTML deployment guide](../Sources/OfficeIMO.Html/README.md), and [PDF capability guide](../Docs/officeimo.pdf.current-state.md) for the tested routes and remaining limits. Browser rendering is an explicit choice; the managed PDF and template paths do not download or start a browser automatically.

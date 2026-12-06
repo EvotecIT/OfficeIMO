@@ -1,6 +1,6 @@
 #region QuickStart
 using System.Globalization;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 CsvDocument.Create()
     .WithDelimiter(';')

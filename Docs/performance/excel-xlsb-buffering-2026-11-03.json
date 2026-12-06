@@ -7,31 +7,31 @@
   ],
   "candidate_source_files": [
     {
-      "path": "OfficeIMO.Excel.Benchmarks/ExcelBufferedXlsbWriteBenchmarks.cs",
+      "path": "Sources/OfficeIMO.Excel.Benchmarks/ExcelBufferedXlsbWriteBenchmarks.cs",
       "sha256": "d04011a0074635d72cf0f941a5aa5103b85751346bac5af85571b4952f9bdf7e"
     },
     {
-      "path": "OfficeIMO.Excel.Tests/Excel.InsertObjects.SelectorSnapshot.cs",
+      "path": "Sources/OfficeIMO.Excel.Tests/Excel.InsertObjects.SelectorSnapshot.cs",
       "sha256": "da8a354b5641006624ab07ab3d4e7a1ab19149d204fae3ebbdd78cb8e293d796"
     },
     {
-      "path": "OfficeIMO.Excel/ExcelDocument.DirectDataSet.TableModel.cs",
+      "path": "Sources/OfficeIMO.Excel/ExcelDocument.DirectDataSet.TableModel.cs",
       "sha256": "c764718f70c9e7d4065be650886810d867104179de915b68cb12d77fdf218274"
     },
     {
-      "path": "OfficeIMO.Excel/ExcelSheet.ObjectInsertion.Rows.cs",
+      "path": "Sources/OfficeIMO.Excel/ExcelSheet.ObjectInsertion.Rows.cs",
       "sha256": "23d9263119636a4e4763778680f1747badc633577ef877c93c0527efad0ce368"
     },
     {
-      "path": "OfficeIMO.Excel/ExcelSheet.ObjectInsertion.cs",
+      "path": "Sources/OfficeIMO.Excel/ExcelSheet.ObjectInsertion.cs",
       "sha256": "d1b3c6347da0d9390f1e216093519b195eafe0143a6af5feb45f512ffcef9dd7"
     },
     {
-      "path": "OfficeIMO.Excel/Xlsb/Write/XlsbDirectTabularPlan.BufferedCells.cs",
+      "path": "Sources/OfficeIMO.Excel/Xlsb/Write/XlsbDirectTabularPlan.BufferedCells.cs",
       "sha256": "a0c12eaab666e894fa2590dc83883c52eaf31f85d4f92ddbce7e9a2089446872"
     },
     {
-      "path": "OfficeIMO.Excel/Xlsb/Write/XlsbDirectTabularPlan.cs",
+      "path": "Sources/OfficeIMO.Excel/Xlsb/Write/XlsbDirectTabularPlan.cs",
       "sha256": "b964a1b62ed4a71eb57847b58809a531a33b850be16bcddb15aa74c447b8746e"
     }
   ],

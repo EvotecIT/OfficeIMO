@@ -170,22 +170,22 @@ public sealed class NewOfficePdfCommand : OfficeNewLifecycleCmdlet<PdfDocument> 
         }
 
         if (PageMode.HasValue || PageLayout.HasValue) {
-            options.SetCatalogView(PageMode, PageLayout);
+            options.CatalogView(PageMode, PageLayout);
         }
 
         if (IncludePageLabels.IsPresent || !string.IsNullOrWhiteSpace(PageLabelPrefix)) {
-            options.SetPageLabels(true, PageLabelPrefix);
+            options.PageLabels(true, PageLabelPrefix);
         }
 
         if (OpenActionPage.HasValue || OpenActionMode.HasValue || OpenActionTop.HasValue) {
-            options.SetOpenAction(
+            options.OpenAction(
                 OpenActionPage ?? 1,
                 OpenActionTop,
                 OpenActionMode ?? PdfOpenActionDestinationMode.Xyz);
         }
 
         if (FlattenVisualAnnotations.IsPresent) {
-            options.SetFlattenVisualAnnotations();
+            options.FlattenVisualAnnotations();
         }
 
         ConfigureViewerPreferences(options);
@@ -193,12 +193,12 @@ public sealed class NewOfficePdfCommand : OfficeNewLifecycleCmdlet<PdfDocument> 
 
         if (FontPath != null) {
             if (string.IsNullOrWhiteSpace(Font)) throw new PSArgumentException("FontPath requires the Font family name.");
-            options.UseFontFamily(Font!, PdfCommandUtilities.ResolveExistingFilePath(this, FontPath),
+            options.FontFamily(Font!, PdfCommandUtilities.ResolveExistingFilePath(this, FontPath),
                 ResolveOptionalFontPath(BoldFontPath), ResolveOptionalFontPath(ItalicFontPath), ResolveOptionalFontPath(BoldItalicFontPath));
         } else {
             if (BoldFontPath != null || ItalicFontPath != null || BoldItalicFontPath != null)
                 throw new PSArgumentException("Additional font faces require FontPath.");
-            if (Font != null) options.UseOfficeFontFamily(Font);
+            if (Font != null) options.OfficeFontFamily(Font);
         }
 
         return options;

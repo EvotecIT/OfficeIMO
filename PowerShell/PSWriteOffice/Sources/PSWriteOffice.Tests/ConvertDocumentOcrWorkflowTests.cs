@@ -2,7 +2,7 @@ using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using System.Text.Json;
 using OfficeIMO;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Ocr;
@@ -102,7 +102,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
     public void PdfPageAndDpiOverrideCapturedRecognitionSettingsWithoutMutatingCaller() {
         string source = Path.Combine(_root, "two-pages.pdf"), output = Path.Combine(_root, "page.txt");
         byte[] image = File.ReadAllBytes(Image("scan.png"));
-        File.WriteAllBytes(source, PdfDocument.Create(pdf => pdf.Content(content => content.AddImage(image, OfficeLength.Points(400), OfficeLength.Points(200)).PageBreak().AddImage(image, OfficeLength.Points(400), OfficeLength.Points(200)))).ToBytes());
+        File.WriteAllBytes(source, PdfDocument.Create(pdf => pdf.Content(content => content.Image(image, OfficeLength.Points(400), OfficeLength.Points(200)).PageBreak().Image(image, OfficeLength.Points(400), OfficeLength.Points(200)))).ToBytes());
         var requests = new List<OcrRequest>();
         var recognition = new OfficeOcrOptions { Provider = new DelegateOcrEngine("canonical-pages", (request, _) => { requests.Add(request); return Task.FromResult(Table()); }) };
         recognition.RecognitionOptions.ReadOptions.PageSelection = PdfPageSelection.From(1);

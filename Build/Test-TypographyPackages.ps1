@@ -13,8 +13,8 @@ New-Item -ItemType Directory -Path $feedPath -Force | Out-Null
 Push-Location $repositoryRoot
 try {
     $projects = @(
-        'OfficeIMO.Core/OfficeIMO.Core.csproj',
-        'OfficeIMO.Drawing.HarfBuzz/OfficeIMO.Drawing.HarfBuzz.csproj'
+        'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj',
+        'Sources/OfficeIMO.Drawing.HarfBuzz/OfficeIMO.Drawing.HarfBuzz.csproj'
     )
 
     foreach ($project in $projects) {
@@ -41,7 +41,7 @@ try {
     dotnet build $projectPath --configuration Release --framework netstandard2.0 --no-restore @properties
     if ($LASTEXITCODE -ne 0) { throw 'Packed typography consumer failed to compile on netstandard2.0.' }
 
-    $frameworks = if ($IsWindows) { @('net472', 'net8.0', 'net10.0') } else { @('net8.0', 'net10.0') }
+    $frameworks = @(if ($IsWindows) { 'net472', 'net10.0' } else { 'net10.0' })
     foreach ($framework in $frameworks) {
         dotnet run --project $projectPath --configuration Release --framework $framework --no-restore @properties
         if ($LASTEXITCODE -ne 0) { throw "Packed typography consumer failed on $framework." }

@@ -2,7 +2,7 @@
 
 The [wire specification](V29-COMPRESSED-SPLIT-WIRE.md) qualifies ordered, unencrypted, non-solid RAR4 volume sets using version 29, method `0x33`, and a 64 KiB dictionary. It describes the physical file-part checksums, packed byte stream, and exact end records. The replay uses the checked-in Python evidence and the pinned native tools. Its known-plaintext observer checks commands against supplied synthetic source bytes.
 
-The [fixture index](../../../../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/split-compressed-v29/cases.json) gives exact ordered volume filenames, archive hashes, selected member lengths and SHA-256 values, and how to assemble each control. Retained controls store the changed volume only.
+The [fixture index](../../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/split-compressed-v29/cases.json) gives exact ordered volume filenames, archive hashes, selected member lengths and SHA-256 values, and how to assemble each control. Retained controls store the changed volume only.
 
 | Fixture | Verified behavior |
 | --- | --- |

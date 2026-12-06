@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="OfficeIMO.ChartForgeX.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Build/Verification/PowerPoint/PowerPointDesktopReferenceRenderer.cs" Link="Verification/PowerPointDesktopReferenceRenderer.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../OfficeIMO.ChartForgeX/OfficeIMO.ChartForgeX.csproj" />
+    <ProjectReference Include="../OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj" />
+  </ItemGroup>
+</Project>

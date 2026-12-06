@@ -18,33 +18,33 @@ New-Item -ItemType Directory -Path $feedPath -Force | Out-Null
 
 try {
     $projects = @(
-        'OfficeIMO.Core/OfficeIMO.Core.csproj',
-        'OfficeIMO.Yaml/OfficeIMO.Yaml.csproj',
-        'OfficeIMO.Toml/OfficeIMO.Toml.csproj',
-        'OfficeIMO.Html.Core/OfficeIMO.Html.Core.csproj',
-        'OfficeIMO.Html.AngleSharp/OfficeIMO.Html.AngleSharp.csproj',
-        'OfficeIMO.Html/OfficeIMO.Html.csproj',
-        'OfficeIMO.Markdown/OfficeIMO.Markdown.csproj',
-        'OfficeIMO.Markdown.Html/OfficeIMO.Markdown.Html.csproj',
-        'OfficeIMO.Word/OfficeIMO.Word.csproj',
-        'OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj',
-        'OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj',
-        'OfficeIMO.Excel/OfficeIMO.Excel.csproj',
-        'OfficeIMO.Excel.Html/OfficeIMO.Excel.Html.csproj',
-        'OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj',
-        'OfficeIMO.PowerPoint.Html/OfficeIMO.PowerPoint.Html.csproj',
-        'OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj',
-        'OfficeIMO.Rtf/OfficeIMO.Rtf.csproj',
-        'OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj',
-        'OfficeIMO.Pdf/OfficeIMO.Pdf.csproj',
-        'OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj',
-        'OfficeIMO.Email/OfficeIMO.Email.csproj',
-        'OfficeIMO.Mhtml/OfficeIMO.Mhtml.csproj',
-        'OfficeIMO.Mhtml.Pdf/OfficeIMO.Mhtml.Pdf.csproj'
+        'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj',
+        'Sources/OfficeIMO.Yaml/OfficeIMO.Yaml.csproj',
+        'Sources/OfficeIMO.Toml/OfficeIMO.Toml.csproj',
+        'Sources/OfficeIMO.Html.Core/OfficeIMO.Html.Core.csproj',
+        'Sources/OfficeIMO.Html.AngleSharp/OfficeIMO.Html.AngleSharp.csproj',
+        'Sources/OfficeIMO.Html/OfficeIMO.Html.csproj',
+        'Sources/OfficeIMO.Markdown/OfficeIMO.Markdown.csproj',
+        'Sources/OfficeIMO.Markdown.Html/OfficeIMO.Markdown.Html.csproj',
+        'Sources/OfficeIMO.Word/OfficeIMO.Word.csproj',
+        'Sources/OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj',
+        'Sources/OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj',
+        'Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj',
+        'Sources/OfficeIMO.Excel.Html/OfficeIMO.Excel.Html.csproj',
+        'Sources/OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj',
+        'Sources/OfficeIMO.PowerPoint.Html/OfficeIMO.PowerPoint.Html.csproj',
+        'Sources/OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj',
+        'Sources/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj',
+        'Sources/OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj',
+        'Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj',
+        'Sources/OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj',
+        'Sources/OfficeIMO.Email/OfficeIMO.Email.csproj',
+        'Sources/OfficeIMO.Mhtml/OfficeIMO.Mhtml.csproj',
+        'Sources/OfficeIMO.Mhtml.Pdf/OfficeIMO.Mhtml.Pdf.csproj'
     )
     # Package the complete public framework graph on every host. Omitting net472
     # makes API compatibility compare its baseline against netstandard2.0 instead.
-    $packFrameworks = '--property:TargetFrameworks="netstandard2.0;net8.0;net10.0;net472"'
+    $packFrameworks = '--property:TargetFrameworks="netstandard2.0;net10.0;net472"'
     foreach ($project in $projects) {
         dotnet restore $project $packFrameworks --artifacts-path $buildPath --no-http-cache
         if ($LASTEXITCODE -ne 0) { throw "Restore failed for $project." }
@@ -66,7 +66,7 @@ try {
         'Build/PackageSmoke/OfficeIMO.Html.Document/OfficeIMO.Html.Document.PackageSmoke.csproj',
         'Build/PackageSmoke/OfficeIMO.Html/OfficeIMO.Html.PackageSmoke.csproj'
     )
-    $frameworks = if ($IsWindows) { @('net472', 'net8.0', 'net10.0') } else { @('net8.0', 'net10.0') }
+    $frameworks = @(if ($IsWindows) { 'net472', 'net10.0' } else { 'net10.0' })
     foreach ($projectPath in $consumerProjects) {
         dotnet restore $projectPath @properties --artifacts-path $buildPath --configfile $configPath --packages $packagesPath --no-http-cache --force-evaluate
         if ($LASTEXITCODE -ne 0) { throw "Packed HTML consumer restore failed for $projectPath." }

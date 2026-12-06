@@ -6,7 +6,7 @@ Creates native Excel evidence for hierarchical pivot axes and partial-key lookup
 param()
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$directory = Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelPivotCorpus'
+$directory = Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelPivotCorpus'
 [void](New-Item -ItemType Directory -Path $directory -Force)
 $profiles = @(
     @{ Name='Row2'; Rows=@('Region','City'); Columns=@(); Measures=1 },

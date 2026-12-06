@@ -110,7 +110,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scratch', type=Path, required=True)
     parser.add_argument('--jbig2-imageio', type=Path, required=True, help='Test-only Apache JBIG2 ImageIO 3.0.5 JAR')
-    parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[2] / 'OfficeIMO.Pdf.Tests/Pdf/Fixtures/Rendering/jbig2-state.json')
+    parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[2] / 'Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Rendering/jbig2-state.json')
     args = parser.parse_args()
     args.scratch.mkdir(parents=True, exist_ok=True)
     jar_hash = hashlib.sha256(args.jbig2_imageio.read_bytes()).hexdigest()

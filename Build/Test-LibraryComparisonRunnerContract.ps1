@@ -2,9 +2,9 @@ $ErrorActionPreference = 'Stop'
 
 $runner = Join-Path $PSScriptRoot 'Run-LibraryComparisonBenchmarks.ps1'
 $comparisonProject = Join-Path (Split-Path -Parent $PSScriptRoot) `
-    'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+    'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
 $pdfGenerationBenchmark = Join-Path (Split-Path -Parent $PSScriptRoot) `
-    'OfficeIMO.Pdf.Benchmarks.Comparisons\PdfGenerationBenchmarks.cs'
+    'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\PdfGenerationBenchmarks.cs'
 [xml] $comparisonProjectXml = Get-Content -LiteralPath $comparisonProject -Raw
 $pdfGenerationBenchmarkText = Get-Content -LiteralPath $pdfGenerationBenchmark -Raw
 $questPdfReference = @($comparisonProjectXml.Project.ItemGroup.PackageReference) |
@@ -245,10 +245,6 @@ $singleLibrary = @(& $runner -Workload pdfnative -Profile full -Publish -PlanOnl
 if ($singleLibrary[0].Publish -or -not $singleLibrary[0].WillCatalog) {
     throw 'A single-library comparison must be recorded without publication.'
 }
-$net8Xlsx = @(& $runner -Workload xlsx -Profile full -Framework net8.0 -PlanOnly)
-if ($net8Xlsx[0].CanRun -or 'net8.0' -in @($net8Xlsx[0].DeclaredFrameworks)) {
-    throw 'XLSX reading must not run on net8.0, where ExcelReader.NET resolves another version than the declared one.'
-}
 $diagnosticPublishBlocked = $false
 try {
     & $runner -Workload csv -Profile diagnostic -Publish -PlanOnly | Out-Null
@@ -288,14 +284,14 @@ foreach ($library in @($policy.libraries)) {
         throw "Benchmark library '$($library.id)' requires acceptance but does not say what the caller supplies."
     }
 }
-foreach ($framework in @('net8.0', 'net10.0')) {
+foreach ($framework in @('net10.0')) {
     foreach ($entry in (Get-LibraryComparisonDefinitions -Framework $framework).GetEnumerator()) {
         foreach ($name in @($entry.Value.Libraries)) {
             $null = Resolve-BenchmarkLibrary -Policy $policy -Name $name
         }
     }
 }
-foreach ($framework in @('net8.0', 'net10.0')) {
+foreach ($framework in @('net10.0')) {
     $publishedPlan = @(& $runner -Workload all -Profile full -Framework $framework -Publish -PlanOnly)
     foreach ($item in @($publishedPlan | Where-Object Publish)) {
         $restricted = @($item.Libraries | ForEach-Object { Resolve-BenchmarkLibrary -Policy $policy -Name $_ } |
@@ -318,14 +314,14 @@ if (-not $wordPlan[0].Publish -or 'DocX' -in @($wordPlan[0].Libraries) -or
 }
 $docxIncludeRejected = $false
 try {
-    & $runner -Workload wordcreate -Profile full -Framework net8.0 -IncludeLibrary docx -PlanOnly | Out-Null
+    & $runner -Workload wordcreate -Profile full -Framework net10.0 -IncludeLibrary docx -PlanOnly | Out-Null
 } catch {
     $docxIncludeRejected = $true
 }
 if (-not $docxIncludeRejected) {
     throw 'DocX must need -AcceptLibraryLicense docx, not only -IncludeLibrary.'
 }
-$localDocX = @(& $runner -Workload wordcreate -Profile full -Framework net8.0 -AcceptLibraryLicense docx -PlanOnly)
+$localDocX = @(& $runner -Workload wordcreate -Profile full -Framework net10.0 -AcceptLibraryLicense docx -PlanOnly)
 if ($localDocX[0].CatalogEligible -or $localDocX[0].Publish -or $localDocX[0].Environment.OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES -ne 'docx') {
     throw 'Accepting DocX must keep the Word run local.'
 }
@@ -375,10 +371,10 @@ if (-not $restrictedPublishBlocked) {
 }
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 foreach ($tag in @(
-        @{ Path = 'OfficeIMO.Excel.Benchmarks\MarkPflug65KExcelBenchmarks.cs'; Pattern = 'CategoryPrefix \+ "epplus"' },
-        @{ Path = 'OfficeIMO.Excel.Benchmarks\ExcelLibraryComparisonRunner.cs'; Pattern = '\["EPPlus"\] = "epplus"' },
-        @{ Path = 'OfficeIMO.Word.Benchmarks\WordCreateComparisonBenchmarks.cs'; Pattern = 'Library:docx' },
-        @{ Path = 'OfficeIMO.Word.Benchmarks\WordCreateComparisonBenchmarks.cs'; Pattern = 'IsEnabled\("docx"\)\) WordBenchmarkCorpus' })) {
+        @{ Path = 'Sources\OfficeIMO.Excel.Benchmarks\MarkPflug65KExcelBenchmarks.cs'; Pattern = 'CategoryPrefix \+ "epplus"' },
+        @{ Path = 'Sources\OfficeIMO.Excel.Benchmarks\ExcelLibraryComparisonRunner.cs'; Pattern = '\["EPPlus"\] = "epplus"' },
+        @{ Path = 'Sources\OfficeIMO.Word.Benchmarks\WordCreateComparisonBenchmarks.cs'; Pattern = 'Library:docx' },
+        @{ Path = 'Sources\OfficeIMO.Word.Benchmarks\WordCreateComparisonBenchmarks.cs'; Pattern = 'IsEnabled\("docx"\)\) WordBenchmarkCorpus' })) {
     if ((Get-Content -LiteralPath (Join-Path $repositoryRoot $tag.Path) -Raw) -notmatch $tag.Pattern) {
         throw "$($tag.Path) no longer marks its restricted library cases ($($tag.Pattern))."
     }
@@ -404,7 +400,7 @@ foreach ($taggedLibrary in $taggedLibraries) {
 # A restricted library runs only when the caller lists it (case-insensitively) in OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES;
 # which libraries are restricted is the filter's decision from the embedded policy, so the selection helper never
 # enables anything on its own. Each probe runs in its own process with its own environment.
-$selectionSource = Join-Path $repositoryRoot 'Benchmarks\BenchmarkLibrarySelection.cs'
+$selectionSource = Join-Path $repositoryRoot 'Sources\Benchmarks\BenchmarkLibrarySelection.cs'
 $selectionProbe = {
     param([string] $Enabled)
     $probe = @"

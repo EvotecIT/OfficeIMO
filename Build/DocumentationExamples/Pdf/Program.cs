@@ -1,4 +1,21 @@
+// The content builder drops the Add prefix after the pinned published package, so its consumer run uses the old names.
+#if !OFFICEIMO_DOCUMENTATION_PUBLISHED_PACKAGE
 #region Create
+using OfficeIMO.Pdf;
+
+PdfDocument.Create(pdf => pdf.Content(content => content
+        .H1("Service review")
+        .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
+        .Table(new[] {
+            new[] { "Task", "Owner", "Due" },
+            new[] { "Rotate certificates", "Platform", "4 Nov" } })))
+    .Meta(title: "Service review", author: "Operations")
+    .Save("Service-review.pdf");
+#endregion
+
+PdfDocument.Create(pdf => pdf.Content(content => content.H1("Appendix").Paragraph("Backup schedule.")))
+    .Save("Appendix.pdf");
+#else
 using OfficeIMO.Pdf;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
@@ -9,10 +26,9 @@ PdfDocument.Create(pdf => pdf.Content(content => content
             new[] { "Rotate certificates", "Platform", "4 Nov" } })))
     .Meta(title: "Service review", author: "Operations")
     .Save("Service-review.pdf");
-#endregion
-
 PdfDocument.Create(pdf => pdf.Content(content => content.H1("Appendix").AddParagraph("Backup schedule.")))
     .Save("Appendix.pdf");
+#endif
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Application")
         .TextField("Applicant.Name")
@@ -27,7 +43,18 @@ foreach (PdfLogicalPage page in result.Pages) {
 Console.WriteLine(result.ExtractMarkdown());
 #endregion
 
+// Append replaces MergeWith after the pinned published package, so its consumer run combines with the old name.
+#if !OFFICEIMO_DOCUMENTATION_PUBLISHED_PACKAGE
 #region Combine
+PdfDocument.Load("Service-review.pdf")
+    .Append("Appendix.pdf")
+    .Pages.Rotate(90, "2")
+    .Save("Review-pack.pdf");
+
+IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();
+for (int i = 0; i < parts.Count; i++) parts[i].Save($"Review-pack-{i + 1}.pdf");
+#endregion
+#else
 PdfDocument.Load("Service-review.pdf")
     .MergeWith("Appendix.pdf")
     .Pages.Rotate(90, "2")
@@ -35,7 +62,7 @@ PdfDocument.Load("Service-review.pdf")
 
 IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();
 for (int i = 0; i < parts.Count; i++) parts[i].Save($"Review-pack-{i + 1}.pdf");
-#endregion
+#endif
 
 #region FillForm
 PdfDocument.Load("Application.pdf")
@@ -74,7 +101,7 @@ var invoiceLines = new List<string[]> { new[] { "Item", "Description", "Amount" 
 for (int line = 1; line <= 120; line++) invoiceLines.Add(new[] { line.ToString(), "Consulting hour", "125.00" });
 invoiceLines.Add(new[] { "Total", "", amount.RunningToken });
 
-PdfDocument.Create(pdf => pdf.Content(content => content.AddTable(invoiceLines, style: invoiceStyle)))
+PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, style: invoiceStyle)))
     .Save("Invoice-lines.pdf");
 #endregion
 #endif

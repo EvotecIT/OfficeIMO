@@ -10,7 +10,7 @@ hashes in manifest.json.
 #>
 [CmdletBinding()]
 param(
-    [string] $Destination = (Join-Path $PSScriptRoot '../../OfficeIMO.Archives.Tests/Fixtures/IndependentXzLzip'),
+    [string] $Destination = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentXzLzip'),
     [string] $Xz = 'xz',
     [string] $Lzip = 'lzip'
 )

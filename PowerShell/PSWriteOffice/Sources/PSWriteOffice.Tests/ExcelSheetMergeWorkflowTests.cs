@@ -10,17 +10,17 @@ public sealed class ExcelSheetMergeWorkflowTests {
     [Fact]
     public void LiveSourcesUseTypedSelectorsAndTargetAddressWithoutTakingOwnership() {
         using var target = ExcelDocument.Create();
-        target.AddSheet("Other").Cell(1, 1).SetValue("Keep other sheet");
+        target.AddSheet("Other").Cell(1, 1).Value("Keep other sheet");
         ExcelSheet combined = target.AddSheet("Combined");
-        combined.Cell(4, 2).SetValue("Amount");
-        combined.Cell(4, 3).SetValue("Region");
+        combined.Cell(4, 2).Value("Amount");
+        combined.Cell(4, 3).Value("Region");
         using var source = ExcelDocument.Create();
-        source.AddSheet("Other").Cell(1, 1).SetValue("Do not import");
+        source.AddSheet("Other").Cell(1, 1).Value("Do not import");
         ExcelSheet incoming = source.AddSheet("Incoming");
-        incoming.Cell(1, 1).SetValue("Region");
-        incoming.Cell(1, 2).SetValue("Amount");
-        incoming.Cell(2, 1).SetValue("APAC");
-        incoming.Cell(2, 2).SetValue(150);
+        incoming.Cell(1, 1).Value("Region");
+        incoming.Cell(1, 2).Value("Amount");
+        incoming.Cell(2, 1).Value("APAC");
+        incoming.Cell(2, 2).Value(150);
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("book", target);
         runspace.SessionStateProxy.SetVariable("source", PSObject.AsPSObject(source));
@@ -55,14 +55,14 @@ public sealed class ExcelSheetMergeWorkflowTests {
             string sourcePath = Path.Combine(root, "source[1].xlsx");
             using (var target = ExcelDocument.Create()) {
                 var data = target.AddSheet("Data");
-                data.Cell(1, 1).SetValue("Region");
-                data.Cell(2, 1).SetValue("Keep");
+                data.Cell(1, 1).Value("Region");
+                data.Cell(2, 1).Value("Keep");
                 target.Save(targetPath);
             }
             using (var source = ExcelDocument.Create()) {
                 var data = source.AddSheet("Incoming");
-                data.Cell(1, 1).SetValue("Region");
-                data.Cell(2, 1).SetValue("APAC");
+                data.Cell(1, 1).Value("Region");
+                data.Cell(2, 1).Value("APAC");
                 source.Save(sourcePath);
             }
             byte[] targetBefore = File.ReadAllBytes(targetPath);
@@ -91,10 +91,10 @@ public sealed class ExcelSheetMergeWorkflowTests {
     public void SourceSelectorMustBelongToTheChosenSourceWorkbook() {
         using var target = ExcelDocument.Create();
         var targetSheet = target.AddSheet("Data");
-        targetSheet.Cell(1, 1).SetValue("Region");
-        targetSheet.Cell(2, 1).SetValue("Keep");
+        targetSheet.Cell(1, 1).Value("Region");
+        targetSheet.Cell(2, 1).Value("Keep");
         using var source = ExcelDocument.Create();
-        source.AddSheet("Data").Cell(1, 1).SetValue("Wrong source");
+        source.AddSheet("Data").Cell(1, 1).Value("Wrong source");
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("book", target);
         runspace.SessionStateProxy.SetVariable("source", source);

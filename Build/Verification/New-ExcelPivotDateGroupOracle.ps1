@@ -6,7 +6,7 @@ Creates an Excel-calculated pivot with years and months date grouping.
 param()
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$directory = Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelPivotCorpus'
+$directory = Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelPivotCorpus'
 $path = Join-Path $directory 'date-group-conformance.xlsx'
 $refreshPath = Join-Path $directory 'date-group-refresh-conformance.xlsx'
 $valuesFirstPath = Join-Path $directory 'date-group-values-first-conformance.xlsx'

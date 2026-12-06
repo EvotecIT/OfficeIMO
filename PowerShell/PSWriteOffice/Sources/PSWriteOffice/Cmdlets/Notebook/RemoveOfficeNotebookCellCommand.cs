@@ -1,5 +1,5 @@
 using System.Management.Automation;
-using OfficeIMO.Notebook;
+using OfficeIMO.Jupyter;
 
 namespace PSWriteOffice.Cmdlets.Notebook;
 
@@ -8,11 +8,11 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// $notebook | Remove-OfficeNotebookCell -Index 0 -WhatIf
 /// </code></example>
 [Cmdlet(VerbsCommon.Remove, "OfficeNotebookCell", SupportsShouldProcess = true)]
-[OutputType(typeof(NotebookDocument))]
+[OutputType(typeof(JupyterDocument))]
 public sealed class RemoveOfficeNotebookCellCommand : PSCmdlet {
     /// <summary>Live notebook containing the cell.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
-    public NotebookDocument Document { get; set; } = null!;
+    public JupyterDocument Document { get; set; } = null!;
 
     /// <summary>Zero-based position of the cell to remove.</summary>
     [Parameter(Mandatory = true, Position = 0), ValidateRange(0, int.MaxValue)]
@@ -24,7 +24,7 @@ public sealed class RemoveOfficeNotebookCellCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        NotebookCell cell = Document.Cells[Index];
+        JupyterCell cell = Document.Cells[Index];
         if (!ShouldProcess(cell.Id, "Remove notebook cell")) return;
         Document.RemoveCell(Index);
         if (PassThru) WriteObject(Document);

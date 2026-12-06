@@ -1,0 +1,97 @@
+using System.Data.Common;
+
+namespace OfficeIMO.Data.Parquet;
+
+/// <summary>Opens Parquet row readers and writes Parquet files from tabular sources.</summary>
+public static class ParquetDocument {
+    /// <summary>Opens a seekable Parquet stream. The reader owns the stream unless LeaveOpen is set.</summary>
+    public static ParquetReader Open(Stream source, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) {
+        var settings = Settings(source, options, cancellationToken);
+        return new ParquetReader(source, Footer.Read(source, settings, cancellationToken), settings, cancellationToken);
+    }
+
+    /// <summary>Opens a seekable Parquet stream for reading whole columns. The reader owns the stream unless LeaveOpen is set.</summary>
+    public static ParquetColumnReader OpenColumns(Stream source, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) {
+        var settings = Settings(source, options, cancellationToken);
+        return new ParquetColumnReader(source, Footer.Read(source, settings, cancellationToken), settings, cancellationToken);
+    }
+
+    /// <summary>Opens a Parquet file for reading whole columns. Disposing the reader closes its file stream.</summary>
+    public static ParquetColumnReader OpenColumns(string path, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var source = File.OpenRead(path);
+        try {
+            return OpenColumns(source, options, cancellationToken).OwnFile();
+        } catch {
+            source.Dispose();
+            throw;
+        }
+    }
+
+    private static ParquetReadOptions Settings(Stream source, ParquetReadOptions? options, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(source);
+        cancellationToken.ThrowIfCancellationRequested();
+        var settings = options == null ? new ParquetReadOptions() : new ParquetReadOptions {
+            Columns = options.Columns?.ToArray(), RowGroups = options.RowGroups?.ToArray(), MaxRowGroups = options.MaxRowGroups,
+            MaxFooterBytes = options.MaxFooterBytes, MaxMetadataItems = options.MaxMetadataItems, MaxPageBytes = options.MaxPageBytes, MaxRowsPerGroup = options.MaxRowsPerGroup,
+            MaxDecompressedBytes = options.MaxDecompressedBytes, MaxBufferedBytes = options.MaxBufferedBytes, LeaveOpen = options.LeaveOpen, TemporalAsInteger = options.TemporalAsInteger
+        };
+        if (settings.MaxPageBytes <= 0 || settings.MaxFooterBytes <= 0 || settings.MaxMetadataItems <= 0 || settings.MaxRowGroups <= 0
+            || settings.MaxRowsPerGroup <= 0 || settings.MaxDecompressedBytes <= 0 || settings.MaxBufferedBytes <= 0)
+            throw new ArgumentOutOfRangeException(nameof(options), "Parquet read limits must be positive.");
+        return settings;
+    }
+
+    /// <summary>Opens a Parquet file. Disposing the reader closes its file stream.</summary>
+    public static ParquetReader Open(string path, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var source = File.OpenRead(path);
+        try {
+            return Open(source, options, cancellationToken).OwnFile();
+        } catch {
+            source.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Writes records in column order. Supply a schema for nested values or to override inferred types.</summary>
+    public static void Write(Stream destination, DbDataReader source, IReadOnlyList<ParquetField>? schema = null,
+        ParquetWriteOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(source);
+        cancellationToken.ThrowIfCancellationRequested();
+        var fields = schema?.ToArray() ?? (source is ParquetReader parquet ? parquet.Schema.ToArray()
+            : Enumerable.Range(0, source.FieldCount).Select(i => Values.Infer(source.GetName(i), source.GetFieldType(i))).ToArray());
+        if (fields.Length != source.FieldCount) throw new ArgumentException("Schema must match the source column count.", nameof(schema));
+        ParquetWriter.Write(destination, fields, source, options, cancellationToken);
+    }
+
+    /// <summary>Starts a Parquet stream that is written one whole column at a time. Disposing the writer writes the footer.</summary>
+    public static ParquetColumnWriter CreateColumns(Stream destination, IReadOnlyList<ParquetField> schema, ParquetWriteOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(schema);
+        return new ParquetColumnWriter(ParquetWriter.Start(destination, schema.ToArray(), options, cancellationToken), null);
+    }
+
+    /// <summary>Creates a Parquet file that is written one whole column at a time. Disposing the writer writes the footer and closes the file.</summary>
+    public static ParquetColumnWriter CreateColumns(string path, IReadOnlyList<ParquetField> schema, ParquetWriteOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(schema);
+        cancellationToken.ThrowIfCancellationRequested();
+        var destination = File.Create(path);
+        try {
+            return new ParquetColumnWriter(ParquetWriter.Start(destination, schema.ToArray(), options, cancellationToken), destination);
+        } catch {
+            destination.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Writes an enumerable using an explicit schema and row projection, including in Native AOT applications.</summary>
+    public static void Write<T>(Stream destination, IEnumerable<T> source, IReadOnlyList<ParquetField> schema,
+        Func<T, IReadOnlyList<object?>> project, ParquetWriteOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(schema);
+        ArgumentNullException.ThrowIfNull(project);
+        ParquetWriter.Write(destination, schema.ToArray(), source.Select(project), options, cancellationToken);
+    }
+}

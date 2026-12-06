@@ -3,7 +3,7 @@
   "baselineCommit": "28881d6e68b71374d5ae40a81e9f365b76cf2e5c",
   "runtimeCommit": "9a2876d8eb0088725210a65311649b11a0b7e33a",
   "sourceSha256": {
-    "OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.UsedRange.cs": "2f6012bade1ef693106554aa7e8d228e67b31aae33446f34ba5c6741d6632d98"
+    "Sources/OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.UsedRange.cs": "2f6012bade1ef693106554aa7e8d228e67b31aae33446f34ba5c6741d6632d98"
   },
   "change": "Portable SIMD row-candidate search for net8/net10; exact token/boundary/row-cap checks, scalar tail and legacy fallback. Full index/XML validation, API, dependencies and grid loader unchanged.",
   "host": {

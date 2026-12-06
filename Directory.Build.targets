@@ -16,7 +16,7 @@
 
   <!-- Keep modern OfficeIMO library builds under trimming and NativeAOT analysis.
        Tool source checkouts nested by CI retain their own compatibility policy. -->
-  <PropertyGroup Condition="('$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0') And '$(IsTestProject)' != 'true' And '$(IsPackable)' != 'false' And '$(OutputType)' == 'Library' And $([System.String]::Copy('$(MSBuildProjectName)').StartsWith('OfficeIMO'))">
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0' And '$(IsTestProject)' != 'true' And '$(IsPackable)' != 'false' And '$(OutputType)' == 'Library' And $([System.String]::Copy('$(MSBuildProjectName)').StartsWith('OfficeIMO'))">
     <IsAotCompatible>true</IsAotCompatible>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
@@ -39,7 +39,7 @@
   <PropertyGroup Condition="
       '$(IsTestProject)' == 'true'
       Or '$(MSBuildProjectName)' == 'OfficeIMO.Word.Tests'
-      Or '$(MSBuildProjectName)' == 'OfficeIMO.CSV.Tests'
+      Or '$(MSBuildProjectName)' == 'OfficeIMO.Csv.Tests'
       Or '$(MSBuildProjectName)' == 'OfficeIMO.VerifyTests'
       Or '$(MSBuildProjectName)' == 'OfficeIMO.MarkdownRenderer.Wpf.Tests'
       Or $([System.String]::Copy('$(MSBuildProjectName)').Contains('.Benchmarks'))">
@@ -96,6 +96,15 @@
     <PackageValidationBaselineVersion>3.3.0</PackageValidationBaselineVersion>
     <CompatibilitySuppressionFilePath>$(MSBuildProjectDirectory)/CompatibilitySuppressions.xml</CompatibilitySuppressionFilePath>
   </PropertyGroup>
+
+  <!-- Fluent methods of the [Fluent] models are generated at build time by PowerForge.Generators and compiled into the
+       assembly. The generator is a build-time tool only: not referenced at run time and not a package dependency. -->
+  <PropertyGroup Condition="'$(OfficeIMOFluent)' == 'true'">
+    <DefineConstants>$(DefineConstants);OFFICEIMO_FLUENT</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(OfficeIMOFluent)' == 'true'">
+    <PackageReference Include="PowerForge.Generators" Version="[$(PowerForgeGeneratorsVersion)]" PrivateAssets="all" />
+  </ItemGroup>
 
   <!-- Keep intentional Tier 1 public API changes visible in source control. -->
   <Import Project="$(MSBuildThisFileDirectory)Build/ApiMap/PublicApi.targets" />

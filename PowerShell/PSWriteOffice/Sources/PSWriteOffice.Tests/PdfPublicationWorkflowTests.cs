@@ -20,7 +20,7 @@ public sealed class PdfPublicationWorkflowTests {
         Directory.CreateDirectory(root);
         try {
             string source = Path.Combine(root, "source.pdf"), destination = Path.Combine(root, "result.pdf");
-            using (var pdf = PdfDocument.Create(document => document.Content(content => content.AddParagraph("account:123")))) pdf.Save(source);
+            using (var pdf = PdfDocument.Create(document => document.Content(content => content.Paragraph("account:123")))) pdf.Save(source);
             byte[] sentinel = [4, 8, 15, 16, 23, 42];
             DateTime timestamp = new(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             int prompts = 0;

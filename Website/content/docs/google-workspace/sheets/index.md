@@ -59,10 +59,10 @@ var session = new GoogleWorkspaceSession(credentials, new GoogleWorkspaceSession
 
 using ExcelDocument workbook = ExcelDocument.Create();
 ExcelSheet summary = workbook.AddSheet("Summary");
-summary.Cell(1, 1).SetValue("Quarter");
-summary.Cell(1, 2).SetValue("Revenue");
-summary.Cell(2, 1).SetValue("Q1");
-summary.Cell(2, 2).SetValue(125000);
+summary.Cell(1, 1).Value("Quarter");
+summary.Cell(1, 2).Value("Revenue");
+summary.Cell(2, 1).Value("Q1");
+summary.Cell(2, 2).Value(125000);
 
 var options = new GoogleSheetsSaveOptions { Title = "Quarterly revenue" };
 options.Identity.WriteDeveloperMetadata = true;

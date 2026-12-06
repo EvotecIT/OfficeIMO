@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFrameworks>net10.0</TargetFrameworks>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+        <PackageReference Include="Verify.Xunit" Version="31.12.5" />
+        <PackageReference Include="xunit" Version="2.9.3" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="coverlet.collector" Version="10.0.1">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\OfficeIMO.Word\OfficeIMO.Word.csproj" />
+        <ProjectReference Include="..\OfficeIMO.PowerPoint\OfficeIMO.PowerPoint.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Folder Include="Word\verified" />
+    </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Open XML SDK authors fixtures and reads or validates saved packages independently of OfficeIMO. Test-only. -->
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestSupport\OpenXml\WordPartXml.cs" Link="Shared\WordPartXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordNodeXml.cs" Link="Shared\WordNodeXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordPackageXml.cs" Link="Shared\WordPackageXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordChartXml.cs" Link="Shared\WordChartXml.cs" />
+  </ItemGroup>
+</Project>

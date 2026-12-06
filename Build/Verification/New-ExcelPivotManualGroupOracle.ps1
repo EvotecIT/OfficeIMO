@@ -6,7 +6,7 @@ Creates an Excel-calculated pivot with manually grouped text items.
 param()
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$directory = Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelPivotCorpus'
+$directory = Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelPivotCorpus'
 $path = Join-Path $directory 'manual-group-conformance.xlsx'
 $refreshPath = Join-Path $directory 'manual-group-refresh-conformance.xlsx'
 $mutex = [Threading.Mutex]::new($false, 'Local\OfficeIMO.Excel.Tests.DesktopCom')

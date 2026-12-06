@@ -3,8 +3,8 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string] $Configuration = 'Release',
 
-    [ValidateSet('net8.0', 'net10.0')]
-    [string] $Framework = 'net8.0',
+    [ValidateSet('net10.0')]
+    [string] $Framework = 'net10.0',
 
     [string] $OutputDirectory,
 
@@ -16,7 +16,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $repositoryRoot 'Build/PdfQualityCorpus/OfficeIMO.PdfQualityCorpus.Tool.csproj'
-$fixtureRoot = Join-Path $repositoryRoot 'OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability'
+$fixtureRoot = Join-Path $repositoryRoot 'Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability'
 $manifest = Join-Path $fixtureRoot 'corpus-manifest.json'
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $repositoryRoot 'artifacts/pdf-quality-corpus'

@@ -16,7 +16,7 @@ function Get-LibraryComparisonDefinitions {
     #>
     [CmdletBinding()]
     param(
-        [ValidateSet('net8.0', 'net10.0')]
+        [ValidateSet('net10.0')]
         [string] $Framework = 'net10.0'
     )
 
@@ -31,10 +31,10 @@ function Get-LibraryComparisonDefinitions {
             Libraries = @('OfficeIMO')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'OfficeIMO-only snapshot/incremental profile; excluded from public library comparisons.'
-            Project = 'OfficeIMO.CSV.Benchmarks\OfficeIMO.CSV.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Csv.Benchmarks\OfficeIMO.Csv.Benchmarks.csproj'
             Filter = '*CsvLargeFirstRowBenchmarks*'
             ComparisonId = 'csv-million-first-row'
-            Suite = 'OfficeIMO.CSV.LargeFirstRow'
+            Suite = 'OfficeIMO.Csv.LargeFirstRow'
             CatalogEligible = $false
             FullRunArguments = @('--warmupCount', '6', '--iterationCount', '12', '--outliers', 'DontRemove')
             ExpectedCases = @(
@@ -51,10 +51,10 @@ function Get-LibraryComparisonDefinitions {
             Libraries = @('OfficeIMO')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'OfficeIMO-only snapshot/incremental profile; excluded from public library comparisons.'
-            Project = 'OfficeIMO.CSV.Benchmarks\OfficeIMO.CSV.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Csv.Benchmarks\OfficeIMO.Csv.Benchmarks.csproj'
             Filter = '*CsvAsyncReadBenchmarks*'
             ComparisonId = 'csv-async-read'
-            Suite = 'OfficeIMO.CSV.AsyncRead'
+            Suite = 'OfficeIMO.Csv.AsyncRead'
             CatalogEligible = $false
             FullRunArguments = @('--warmupCount', '6', '--iterationCount', '12', '--outliers', 'DontRemove')
             ExpectedCases = @(
@@ -75,10 +75,10 @@ function Get-LibraryComparisonDefinitions {
             Libraries = @('OfficeIMO')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'OfficeIMO-only snapshot/incremental profile; excluded from public library comparisons.'
-            Project = 'OfficeIMO.CSV.Benchmarks\OfficeIMO.CSV.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Csv.Benchmarks\OfficeIMO.Csv.Benchmarks.csproj'
             Filter = '*CsvWideAsyncReadBenchmarks*'
             ComparisonId = 'csv-wide-async-read'
-            Suite = 'OfficeIMO.CSV.WideAsyncRead'
+            Suite = 'OfficeIMO.Csv.WideAsyncRead'
             CatalogEligible = $false
             FullRunArguments = @('--warmupCount', '6', '--iterationCount', '12', '--outliers', 'DontRemove')
             ExpectedCases = @(
@@ -98,7 +98,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = '*PdfNativeOperationsBenchmarks*'
             ComparisonId = 'pdf-native-100-pages'
             Suite = 'OfficeIMO.Pdf.NativeOperations'
@@ -117,10 +117,10 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.CSV.Benchmarks\OfficeIMO.CSV.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Csv.Benchmarks\OfficeIMO.Csv.Benchmarks.csproj'
             Filter = '*MarkPflug65KCsvBenchmarks*'
             ComparisonId = 'markpflug-65k-csv-decoded'
-            Suite = 'OfficeIMO.CSV.MarkPflug65K'
+            Suite = 'OfficeIMO.Csv.MarkPflug65K'
             ExpectedCases = @('OfficeIMO', 'ExcelReaderNet', 'Sep', 'Sylvan', 'CsvHelper', 'DataplatDbatools', 'LumenWorks')
         }
         csvwrite = [pscustomobject]@{
@@ -130,10 +130,10 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.CSV.Benchmarks\OfficeIMO.CSV.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Csv.Benchmarks\OfficeIMO.Csv.Benchmarks.csproj'
             Filter = '*CsvDataReaderWriteBenchmarks*(RowCount: 25000,*'
             ComparisonId = 'csv-25k-datareader-write'
-            Suite = 'OfficeIMO.CSV.DataReaderWrite25K'
+            Suite = 'OfficeIMO.Csv.DataReaderWrite25K'
             ExpectedCases = @(
                 foreach ($shape in @('Mixed', 'Quoted', 'Multiline')) {
                     foreach ($scenario in @(
@@ -152,7 +152,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj'
             Filter = '*MarkPflug65KXlsBenchmarks*'
             ComparisonId = 'markpflug-65k-xls-typed'
             Suite = 'OfficeIMO.Excel.Xls.MarkPflug65K'
@@ -167,7 +167,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj'
             Filter = '*MarkPflug65KXlsxBenchmarks*'
             ComparisonId = 'markpflug-65k-xlsx-typed'
             Suite = 'OfficeIMO.Excel.Xlsx.MarkPflug65K'
@@ -205,7 +205,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj'
             Filter = '*ExcelDataReaderWriteBenchmarks*'
             ComparisonId = 'xlsx-25k-datareader-write'
             Suite = 'OfficeIMO.Excel.DataReaderWrite25K'
@@ -224,7 +224,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj'
             Filter = '*MarkPflug65KXlsbBenchmarks*'
             ComparisonId = 'markpflug-65k-xlsb-typed'
             Suite = 'OfficeIMO.Excel.Xlsb.MarkPflug65K'
@@ -249,7 +249,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Markdown.Benchmarks\OfficeIMO.Markdown.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Markdown.Benchmarks\OfficeIMO.Markdown.Benchmarks.csproj'
             Filter = '*MarkdownParseBenchmarks.*_ParseSemantic*_CommonMark'
             ComparisonId = 'markdown-commonmark-parse'
             Suite = 'OfficeIMO.Markdown.CommonMarkParse'
@@ -277,7 +277,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Markdown.Benchmarks\OfficeIMO.Markdown.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Markdown.Benchmarks\OfficeIMO.Markdown.Benchmarks.csproj'
             Filter = '*MarkdownHtmlBenchmarks.*_ToHtml_CommonMark'
             ComparisonId = 'markdown-commonmark-html'
             Suite = 'OfficeIMO.Markdown.CommonMarkHtml'
@@ -305,7 +305,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Markdown.Benchmarks\OfficeIMO.Markdown.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Markdown.Benchmarks\OfficeIMO.Markdown.Benchmarks.csproj'
             Filter = '*HtmlToMarkdownBenchmarks*'
             ComparisonId = 'html-to-markdown'
             Suite = 'OfficeIMO.Markdown.HtmlToMarkdown'
@@ -324,7 +324,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Rtf.Benchmarks.Comparisons\OfficeIMO.Rtf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Rtf.Benchmarks.Comparisons\OfficeIMO.Rtf.Benchmarks.Comparisons.csproj'
             Filter = '*RtfToHtmlComparisonBenchmarks*'
             ComparisonId = 'rtf-to-html'
             Suite = 'OfficeIMO.Rtf.HtmlComparison'
@@ -344,7 +344,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.OpenDocument.Benchmarks.Comparisons\OfficeIMO.OpenDocument.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.OpenDocument.Benchmarks.Comparisons\OfficeIMO.OpenDocument.Benchmarks.Comparisons.csproj'
             Filter = '*OdsCreateComparisonBenchmarks*'
             ComparisonId = 'opendocument-ods-create'
             Suite = 'OfficeIMO.OpenDocument.OdsCreate'
@@ -364,7 +364,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.OpenDocument.Benchmarks.Comparisons\OfficeIMO.OpenDocument.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.OpenDocument.Benchmarks.Comparisons\OfficeIMO.OpenDocument.Benchmarks.Comparisons.csproj'
             Filter = '*OdsReadComparisonBenchmarks*'
             ComparisonId = 'opendocument-ods-read'
             Suite = 'OfficeIMO.OpenDocument.OdsRead'
@@ -383,7 +383,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Email.Benchmarks.Comparisons\OfficeIMO.Email.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Email.Benchmarks.Comparisons\OfficeIMO.Email.Benchmarks.Comparisons.csproj'
             Filter = '*EmailMimeReadBenchmarks*'
             ComparisonId = 'email-mime-read'
             Suite = 'OfficeIMO.Email.MimeRead'
@@ -403,7 +403,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Email.Benchmarks.Comparisons\OfficeIMO.Email.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Email.Benchmarks.Comparisons\OfficeIMO.Email.Benchmarks.Comparisons.csproj'
             Filter = '*EmailMimeWriteBenchmarks*'
             ComparisonId = 'email-mime-write'
             Suite = 'OfficeIMO.Email.MimeWrite'
@@ -425,7 +425,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Epub.Benchmarks.Comparisons\OfficeIMO.Epub.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Epub.Benchmarks.Comparisons\OfficeIMO.Epub.Benchmarks.Comparisons.csproj'
             Filter = '*EpubReadComparisonBenchmarks*'
             ComparisonId = 'epub-open-read'
             Suite = 'OfficeIMO.Epub.OpenRead'
@@ -444,7 +444,7 @@ function Get-LibraryComparisonDefinitions {
             Libraries = @('OfficeIMO', 'System.IO.Compression'; if ($one) { 'OneArchive' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'OfficeIMO enforces path and expansion safety; the platform lane projects raw metadata without equivalent safety policy. Not a public like-for-like safety comparison.'
-            Project = 'OfficeIMO.Archives.Benchmarks\OfficeIMO.Archives.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Archives.Benchmarks\OfficeIMO.Archives.Benchmarks.csproj'
             Filter = '*ZipTraversalComparisonBenchmarks*'
             ComparisonId = 'zip-safe-traversal'
             Suite = 'OfficeIMO.Archives.SafeZipTraversal'
@@ -465,7 +465,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
             Filter = '*YamlParseEventsBenchmarks*'
             ComparisonId = 'yaml-parse-events'
             Suite = 'OfficeIMO.Yaml.ParseEvents'
@@ -485,7 +485,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
             Filter = '*YamlLoadTreeBenchmarks*'
             ComparisonId = 'yaml-load'
             Suite = 'OfficeIMO.Yaml.Load'
@@ -505,7 +505,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
             Filter = '*YamlLoadAndSaveBenchmarks*'
             ComparisonId = 'yaml-load-save'
             Suite = 'OfficeIMO.Yaml.LoadAndSave'
@@ -527,7 +527,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
             Filter = '*YamlEditAndSaveBenchmarks*'
             ComparisonId = 'yaml-edit-save'
             Suite = 'OfficeIMO.Yaml.EditAndSave'
@@ -549,7 +549,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
             Filter = '*YamlEmitBenchmarks*'
             ComparisonId = 'yaml-emit'
             Suite = 'OfficeIMO.Yaml.Emit'
@@ -571,7 +571,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
             Filter = '*YamlSerializeBenchmarks*'
             ComparisonId = 'yaml-serialize'
             Suite = 'OfficeIMO.Yaml.Serialize'
@@ -590,7 +590,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Yaml.Benchmarks\OfficeIMO.Yaml.Benchmarks.csproj'
             Filter = '*YamlDeserializeBenchmarks*'
             ComparisonId = 'yaml-deserialize'
             Suite = 'OfficeIMO.Yaml.Deserialize'
@@ -609,7 +609,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Toml.Benchmarks\OfficeIMO.Toml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Toml.Benchmarks\OfficeIMO.Toml.Benchmarks.csproj'
             Filter = '*TomlParseBenchmarks*'
             ComparisonId = 'toml-parse'
             Suite = 'OfficeIMO.Toml.Parse'
@@ -628,7 +628,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Toml.Benchmarks\OfficeIMO.Toml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Toml.Benchmarks\OfficeIMO.Toml.Benchmarks.csproj'
             Filter = '*TomlLoadBenchmarks*'
             ComparisonId = 'toml-load'
             Suite = 'OfficeIMO.Toml.Load'
@@ -647,7 +647,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Toml.Benchmarks\OfficeIMO.Toml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Toml.Benchmarks\OfficeIMO.Toml.Benchmarks.csproj'
             Filter = '*TomlLoadAndSaveBenchmarks*'
             ComparisonId = 'toml-load-save'
             Suite = 'OfficeIMO.Toml.LoadAndSave'
@@ -666,7 +666,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Toml.Benchmarks\OfficeIMO.Toml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Toml.Benchmarks\OfficeIMO.Toml.Benchmarks.csproj'
             Filter = '*TomlDeserializeBenchmarks*'
             ComparisonId = 'toml-deserialize'
             Suite = 'OfficeIMO.Toml.Deserialize'
@@ -685,7 +685,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Toml.Benchmarks\OfficeIMO.Toml.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Toml.Benchmarks\OfficeIMO.Toml.Benchmarks.csproj'
             Filter = '*TomlSerializeBenchmarks*'
             ComparisonId = 'toml-serialize'
             Suite = 'OfficeIMO.Toml.Serialize'
@@ -705,7 +705,7 @@ function Get-LibraryComparisonDefinitions {
             PublishRestriction = 'Allocation is not comparable: SkiaSharp and Magick.NET decode in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
             CollectNonPublishedEvidence = $true
-            Project = 'OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
             Filter = '*ImagePngDecodeBenchmarks*'
             ComparisonId = 'image-png-decode'
             Suite = 'OfficeIMO.Drawing.PngDecode'
@@ -719,7 +719,7 @@ function Get-LibraryComparisonDefinitions {
             PublishRestriction = 'Allocation is not comparable: SkiaSharp and Magick.NET decode in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
             CollectNonPublishedEvidence = $true
-            Project = 'OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
             Filter = '*ImageJpegDecodeBenchmarks*'
             ComparisonId = 'image-jpeg-decode'
             Suite = 'OfficeIMO.Drawing.JpegDecode'
@@ -733,7 +733,7 @@ function Get-LibraryComparisonDefinitions {
             PublishRestriction = 'Allocation is not comparable: SkiaSharp and Magick.NET encode in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
             CollectNonPublishedEvidence = $true
-            Project = 'OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
             Filter = '*ImagePngEncodeBenchmarks*'
             ComparisonId = 'image-png-encode'
             Suite = 'OfficeIMO.Drawing.PngEncode'
@@ -747,7 +747,7 @@ function Get-LibraryComparisonDefinitions {
             PublishRestriction = 'Allocation is not comparable: Magick.NET encodes and decodes in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
             CollectNonPublishedEvidence = $true
-            Project = 'OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
             Filter = '*ImageTiffLzw*Benchmarks*'
             ComparisonId = 'image-tiff-lzw'
             Suite = 'OfficeIMO.Drawing.TiffLzw'
@@ -760,7 +760,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
             Filter = '*ImageWebpLosslessDecodeBenchmarks*'
             ComparisonId = 'image-webp-lossless'
             Suite = 'OfficeIMO.Drawing.WebpLossless'
@@ -780,7 +780,7 @@ function Get-LibraryComparisonDefinitions {
             PublishRestriction = 'Not equivalent output: for the 512x512 pattern OfficeIMO writes about 80 KB where Magick.NET writes 1.8 KB and OneImage 7.4 KB, so the faster lane does far less compression work.'
             CatalogEligible = $false
             CollectNonPublishedEvidence = $true
-            Project = 'OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
             Filter = '*ImageWebpLosslessEncodeBenchmarks*'
             ComparisonId = 'image-webp-lossless-encode'
             Suite = 'OfficeIMO.Drawing.WebpLosslessEncode'
@@ -798,7 +798,7 @@ function Get-LibraryComparisonDefinitions {
             PublishRestriction = 'Allocation is not comparable: SkiaSharp and Magick.NET resize in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
             CollectNonPublishedEvidence = $true
-            Project = 'OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Drawing.Benchmarks.Comparisons\OfficeIMO.Drawing.Benchmarks.Comparisons.csproj'
             Filter = '*ImageResizeBenchmarks*'
             ComparisonId = 'image-resize'
             Suite = 'OfficeIMO.Drawing.Resize'
@@ -807,18 +807,18 @@ function Get-LibraryComparisonDefinitions {
         pdfgenerate = [pscustomobject]@{
             Area = 'pdf'
             Title = 'Structured PDF generation'
-            Libraries = @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'iText'; if ($one) { 'OnePDF' })
+            Libraries = @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'iText', 'miPDFlib'; if ($one) { 'OnePDF' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'Allocation is not comparable: QuestPDF lays out and draws through Skia in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
             CollectNonPublishedEvidence = $true
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = '*PdfGenerationBenchmarks*'
             ComparisonId = 'pdf-structured-generation'
             Suite = 'OfficeIMO.Pdf.StructuredGeneration'
             ExpectedCases = @(
                 foreach ($scale in @('Easy', 'Medium', 'High')) {
-                    foreach ($engine in @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'IText'; if ($one) { 'OnePdfLayout' })) {
+                    foreach ($engine in @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'IText', 'MiPdf'; if ($one) { 'OnePdfLayout' })) {
                         "$engine|Scale=$scale"
                     }
                 }
@@ -830,7 +830,7 @@ function Get-LibraryComparisonDefinitions {
             Libraries = @('OfficeIMO', 'QuestPDF', 'iText'; if ($one) { 'OnePDF' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'Existing invoice comparison is not qualified for the public catalog; retain the reviewed exclusion.'
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = '*PdfInvoiceGenerationBenchmarks*'
             ComparisonId = 'pdf-real-world-invoice'
             Suite = 'OfficeIMO.Pdf.RealWorldInvoice'
@@ -843,7 +843,7 @@ function Get-LibraryComparisonDefinitions {
             Libraries = @('OfficeIMO')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'OfficeIMO-only workflow; excluded from public library comparisons.'
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = '*PdfTypedInvoiceWorkflowBenchmarks*'
             ComparisonId = 'pdf-typed-invoice-workflow'
             Suite = 'OfficeIMO.Pdf.TypedInvoiceWorkflow'
@@ -858,7 +858,7 @@ function Get-LibraryComparisonDefinitions {
             PublishRestriction = 'Allocation is not comparable: Chromium renders in a separate browser process, so BenchmarkDotNet saw only the client side of that lane. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
             CollectNonPublishedEvidence = $true
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = '*PdfHtmlBenchmarks*'
             ComparisonId = 'pdf-html-generation'
             Suite = 'OfficeIMO.Pdf.HtmlGeneration'
@@ -877,7 +877,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = '*PdfHtmlPayloadBenchmarks*'
             ComparisonId = 'pdf-html-21k-payload'
             Suite = 'OfficeIMO.Pdf.Html21KiBPayload'
@@ -895,7 +895,7 @@ function Get-LibraryComparisonDefinitions {
             Libraries = @('OfficeIMO')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'OfficeIMO-only format route health; excluded from public library comparisons.'
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = '*Pdf*FormatConversionBenchmarks*'
             ComparisonId = 'officeimo-pdf-format-route-health'
             Suite = 'OfficeIMO.Pdf.FormatConversion'
@@ -923,18 +923,18 @@ function Get-LibraryComparisonDefinitions {
         pdfread = [pscustomobject]@{
             Area = 'pdf'
             Title = 'PDF text extraction'
-            Libraries = @('OfficeIMO', 'PdfPig', 'iText'; if ($one) { 'OnePDF' })
+            Libraries = @('OfficeIMO', 'PdfPig', 'iText', 'miPDFlib'; if ($one) { 'OnePDF' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = 'OfficeIMO.Pdf.Benchmarks.Comparisons.PdfReadBenchmarks.*'
             ComparisonId = 'pdf-text-extraction'
             Suite = 'OfficeIMO.Pdf.TextExtraction'
             ExpectedCases = @(
                 foreach ($scale in @('Easy', 'Medium', 'High')) {
                     foreach ($producer in @('OfficeIMO', 'QuestPDF', 'PeachPDF', 'MigraDoc', 'IText')) {
-                        foreach ($engine in @('OfficeIMO', 'PdfPig', 'IText'; if ($one) { 'OnePdf'; 'OnePdfParallel' })) {
+                        foreach ($engine in @('OfficeIMO', 'PdfPig', 'IText', 'MiPdf'; if ($one) { 'OnePdf'; 'OnePdfParallel' })) {
                             "$engine|Producer=$producer&Scale=$scale"
                         }
                     }
@@ -948,7 +948,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = 'OfficeIMO.Pdf.Benchmarks.Comparisons.PdfTableExtractionBenchmarks.*'
             ComparisonId = 'pdf-table-extraction'
             Suite = 'OfficeIMO.Pdf.TableExtraction'
@@ -962,13 +962,33 @@ function Get-LibraryComparisonDefinitions {
                 }
             )
         }
+        pdfmarkdown = [pscustomobject]@{
+            Area = 'pdf'
+            Title = 'PDF layout analysis to Markdown'
+            Libraries = @('OfficeIMO', 'miPDFlib')
+            ExpectedPlatforms = @('windows', 'linux', 'macos')
+            PublishRestriction = 'Equivalent output only on the one-page reports of four producers: from 20 pages up, or on OfficeIMO-produced input, miPDFlib does not recover every page title and table row, so the comparison is too narrow to publish.'
+            CatalogEligible = $false
+            CollectNonPublishedEvidence = $true
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Filter = 'OfficeIMO.Pdf.Benchmarks.Comparisons.PdfMarkdownExtractionBenchmarks.*'
+            ComparisonId = 'pdf-markdown-extraction'
+            Suite = 'OfficeIMO.Pdf.MarkdownExtraction'
+            ExpectedCases = @(
+                foreach ($producer in @('QuestPDF', 'PeachPDF', 'MigraDoc', 'IText')) {
+                    foreach ($engine in @('OfficeIMO', 'MiPdf')) {
+                        "$engine|Producer=$producer&Scale=Easy"
+                    }
+                }
+            )
+        }
         pdfstructuredread = [pscustomobject]@{
             Area = 'pdf'
             Title = 'PDF read profile route health'
             Libraries = @('OfficeIMO')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'OfficeIMO-only read profile route health; excluded from public library comparisons.'
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = '*PdfStructuredRead*Benchmarks*'
             ComparisonId = 'officeimo-pdf-read-profile-route-health'
             Suite = 'OfficeIMO.Pdf.ReadProfileRouteHealth'
@@ -987,7 +1007,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = '*PdfReverseConversionBenchmarks*'
             ComparisonId = 'pdf-reverse-conversion'
             Suite = 'OfficeIMO.Pdf.ReverseConversion'
@@ -1016,7 +1036,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = '*PdfCorpusReadBenchmarks*'
             ComparisonId = 'pdf-corpus-text-extraction'
             Suite = 'OfficeIMO.Pdf.CorpusTextExtraction'
@@ -1038,7 +1058,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = 'OfficeIMO.Pdf.Benchmarks.Comparisons.PdfSplitBenchmarks.*'
             ComparisonId = 'pdf-split-to-bytes'
             Suite = 'OfficeIMO.Pdf.SplitToBytes'
@@ -1063,7 +1083,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = 'OfficeIMO.Pdf.Benchmarks.Comparisons.PdfMergeBenchmarks.*'
             ComparisonId = 'pdf-merge-to-bytes'
             Suite = 'OfficeIMO.Pdf.MergeToBytes'
@@ -1086,7 +1106,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
             Filter = 'OfficeIMO.Pdf.Benchmarks.Comparisons.PdfPageSelectionBenchmarks.*'
             ComparisonId = 'pdf-page-selection-to-bytes'
             Suite = 'OfficeIMO.Pdf.PageSelectionToBytes'
@@ -1109,7 +1129,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Word.Benchmarks\OfficeIMO.Word.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Word.Benchmarks\OfficeIMO.Word.Benchmarks.csproj'
             Filter = '*WordCreateParagraphComparisonBenchmarks*'
             ComparisonId = 'word-docx-create-paragraphs'
             Suite = 'OfficeIMO.Word.CreateParagraphs'
@@ -1128,7 +1148,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Word.Benchmarks\OfficeIMO.Word.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Word.Benchmarks\OfficeIMO.Word.Benchmarks.csproj'
             Filter = '*WordCreateReportComparisonBenchmarks*'
             ComparisonId = 'word-docx-create-report'
             Suite = 'OfficeIMO.Word.CreateReport'
@@ -1153,7 +1173,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Word.Benchmarks\OfficeIMO.Word.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Word.Benchmarks\OfficeIMO.Word.Benchmarks.csproj'
             Filter = '*WordReadComparisonBenchmarks*'
             ComparisonId = 'word-docx-read-paragraphs'
             Suite = 'OfficeIMO.Word.ReadParagraphs'
@@ -1174,7 +1194,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.Word.Benchmarks\OfficeIMO.Word.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Word.Benchmarks\OfficeIMO.Word.Benchmarks.csproj'
             Filter = '*WordReplaceComparisonBenchmarks*'
             ComparisonId = 'word-docx-replace-and-save'
             Suite = 'OfficeIMO.Word.ReplaceAndSave'
@@ -1197,7 +1217,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler.csproj'
+            Project = 'Sources/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler.csproj'
             RunnerArguments = @('bench')
             Frameworks = @('net10.0')
             Filter = '*PowerPointCreateComparisonBenchmarks*'
@@ -1218,7 +1238,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler.csproj'
+            Project = 'Sources/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler.csproj'
             RunnerArguments = @('bench')
             Frameworks = @('net10.0')
             Filter = '*PowerPointEditComparisonBenchmarks*'

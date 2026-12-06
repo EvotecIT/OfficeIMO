@@ -1,0 +1,132 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.OpenXml.Internal;
+using System.Text.RegularExpressions;
+
+namespace OfficeIMO.Word {
+    // Provides functionality for creating, loading and manipulating Word documents.
+    public partial class WordDocument : IDisposable {
+
+        /// <summary>
+        /// Provides access to the document background settings.
+        /// </summary>
+        public WordBackground Background {
+            get => _background ??= new WordBackground(this);
+            set => _background = value;
+        }
+
+        private WordBackground? _background;
+
+        /// <summary>
+        /// Gets or sets compatibility settings for the document.
+        /// </summary>
+        public WordCompatibilitySettings CompatibilitySettings {
+            get => _compatibilitySettings ??= new WordCompatibilitySettings(this);
+            set => _compatibilitySettings = value;
+        }
+
+        private WordCompatibilitySettings? _compatibilitySettings;
+
+        internal void NotifyTableOfContentUpdateQueued(bool enabledUpdateFieldsOnOpen = false) {
+            _tableOfContentUpdateQueued = true;
+            if (enabledUpdateFieldsOnOpen) {
+                _tableOfContentEnabledUpdateFieldsOnOpen = true;
+            }
+        }
+
+        /// <summary>
+        /// Gets whether OfficeIMO itself turned on <c>UpdateFieldsOnOpen</c> to have Word rebuild a table of contents,
+        /// as opposed to the caller or the loaded file having set it.
+        /// </summary>
+        internal bool TableOfContentEnabledUpdateFieldsOnOpen => _tableOfContentEnabledUpdateFieldsOnOpen;
+
+        internal void ReleaseTableOfContentUpdateFieldsOnOpen() {
+            _tableOfContentEnabledUpdateFieldsOnOpen = false;
+        }
+
+        internal void ResetTableOfContentUpdateQueue() {
+            _tableOfContentUpdateQueued = false;
+            _tableOfContentEnabledUpdateFieldsOnOpen = false;
+        }
+
+        private bool _deferHeadingModified;
+        private bool _headingModifiedWhileDeferred;
+
+        /// <summary>
+        /// Runs a bulk edit that styles many headings and applies the heading notification once
+        /// afterwards. Each notification looks up the table of contents, which scans the body, so
+        /// notifying per heading makes bulk generation quadratic. The notification is idempotent
+        /// and only reads the final table-of-contents state, so one call at the end is equivalent.
+        /// </summary>
+        internal void RunWithDeferredHeadingModified(Action action) {
+            ArgumentNullException.ThrowIfNull(action);
+            if (_deferHeadingModified) {
+                action();
+                return;
+            }
+
+            bool headingModified;
+            _deferHeadingModified = true;
+            try {
+                action();
+            } finally {
+                _deferHeadingModified = false;
+                headingModified = _headingModifiedWhileDeferred;
+                _headingModifiedWhileDeferred = false;
+            }
+
+            if (headingModified) HeadingModified();
+        }
+
+        /// <summary>
+        /// Ensures heading edits keep the table-of-contents refresh state aligned with the document settings.
+        /// </summary>
+        internal void HeadingModified() {
+            if (_deferHeadingModified) {
+                _headingModifiedWhileDeferred = true;
+                return;
+            }
+
+            var updateOnOpen = Settings.UpdateFieldsOnOpen;
+
+            if (_tableOfContentUpdateQueued) {
+                if (updateOnOpen) {
+                    // Updates are already queued and Word will refresh them on open.
+                    return;
+                }
+
+                // Word will not refresh fields anymore, so drop the stale queued state before requeueing.
+                ResetTableOfContentUpdateQueue();
+            }
+
+            if (updateOnOpen) {
+                // Keep the queue flag in sync with Word's behaviour when UpdateFieldsOnOpen is set by the user.
+                _tableOfContentUpdateQueued = true;
+                return;
+            }
+
+            var tableOfContent = TableOfContent;
+            if (tableOfContent == null) {
+                return;
+            }
+
+            // Re-enable the automatic refresh by marking the table-of-contents fields dirty again.
+            tableOfContent.QueueUpdateOnOpen(force: true);
+        }
+
+        // A TOC created here holds only a placeholder until Word updates its field.
+        // Write the deterministic entries so every viewer shows a usable TOC; Word
+        // still refreshes the field and its page numbers on open.
+        private void RefreshGeneratedTableOfContent() {
+            WordTableOfContent? generated = _generatedTableOfContent;
+            if (generated == null) return;
+            WordPackageModel model = Model;
+            OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
+            if (!generated.BelongsToBody(body)) {
+                _generatedTableOfContent = null;
+                return;
+            }
+            generated.RefreshEntriesOnSave();
+        }
+    }
+}

@@ -4,7 +4,7 @@ description: "Point exports at a shared drive and folder, check that the folder 
 order: 65
 packages:
   - OfficeIMO.GoogleWorkspace
-  - OfficeIMO.GoogleWorkspace.Drive
+  - OfficeIMO.GoogleWorkspace
 search_terms:
   - shared drive
   - team drive
@@ -41,4 +41,4 @@ Console.WriteLine($"{sharedDrive.Name}: {folder.Name}");
 
 ## Track changes per shared drive
 
-`OfficeIMO.GoogleWorkspace.Sync` keeps a separate change cursor for the user feed and for each configured shared drive, so a failure on one drive does not move another drive's checkpoint. See [Track Google Drive Changes](/docs/google-workspace/sync/).
+The synchronization in `OfficeIMO.GoogleWorkspace` keeps a separate change cursor for the user feed and for each configured shared drive, so a failure on one drive does not move another drive's checkpoint. See [Track Google Drive Changes](/docs/google-workspace/sync/).

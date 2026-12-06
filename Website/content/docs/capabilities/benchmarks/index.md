@@ -36,7 +36,7 @@ Inside PowerShell, `-Workload csv,xlsx` selects both in one run.
 `OfficeIMO.Reader.Benchmarks` measures format detection, extraction, chunking, and transport across a mixed document corpus. The committed baseline records 25 cases across 14 formats with the runtime and machine context retained.
 
 ```shell
-dotnet run -c Release --project OfficeIMO.Reader.Benchmarks -- evidence --help
+dotnet run -c Release --project Sources/OfficeIMO.Reader.Benchmarks -- evidence --help
 ```
 
 ## Performance guardrails
@@ -44,8 +44,8 @@ dotnet run -c Release --project OfficeIMO.Reader.Benchmarks -- evidence --help
 PDF and RTF expose explicit budget-verification modes:
 
 ```shell
-dotnet run -c Release --project OfficeIMO.Pdf.Benchmarks -- --verify-budgets
-dotnet run -c Release --project OfficeIMO.Rtf.Benchmarks -- --verify-budgets
+dotnet run -c Release --project Sources/OfficeIMO.Pdf.Benchmarks -- --verify-budgets
+dotnet run -c Release --project Sources/OfficeIMO.Rtf.Benchmarks -- --verify-budgets
 ```
 
 The opt-in PDF Performance Evidence workflow checks allocation, retained memory,
@@ -61,7 +61,7 @@ accidentally make the measurement pass. Ordinary CI runs the Email correctness
 suite with `Category!=Performance`.
 
 ```shell
-dotnet test OfficeIMO.Email.Tests -c Release -f net8.0 -p:EmailPerformanceEvidence=true --filter "Category=Performance"
+dotnet test OfficeIMO.Email.Tests -c Release -f net10.0 -p:EmailPerformanceEvidence=true --filter "Category=Performance"
 ```
 
 The property enables the original retained-memory workload at compilation. Rebuild when changing it; omit `--no-build`. Return to ordinary correctness testing without the property.
@@ -72,8 +72,8 @@ The property enables the original retained-memory workload at compilation. Rebui
 
 The repository contains 16 benchmark projects. Some are comparison adapters, while others are OfficeIMO regression or guardrail suites:
 
-- Data and document workloads: [`OfficeIMO.CSV.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.CSV.Benchmarks), [`OfficeIMO.Excel.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Excel.Benchmarks), [`OfficeIMO.Reader.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Reader.Benchmarks), [`OfficeIMO.Word.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Word.Benchmarks), and [`OfficeIMO.PowerPoint.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.PowerPoint.Benchmarks).
-- Publishing and interchange workloads: [`OfficeIMO.Pdf.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Pdf.Benchmarks), [`OfficeIMO.Rtf.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Rtf.Benchmarks), [`OfficeIMO.Markdown.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Markdown.Benchmarks), [`OfficeIMO.Html.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Html.Benchmarks), [`OfficeIMO.OneNote.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.OneNote.Benchmarks), [`OfficeIMO.OpenDocument.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.OpenDocument.Benchmarks), and [`OfficeIMO.Drawing.CodeGlyphX.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Drawing.CodeGlyphX.Benchmarks).
+- Data and document workloads: [`OfficeIMO.Csv.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Csv.Benchmarks), [`OfficeIMO.Excel.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Excel.Benchmarks), [`OfficeIMO.Reader.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Reader.Benchmarks), [`OfficeIMO.Word.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Word.Benchmarks), and [`OfficeIMO.PowerPoint.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.PowerPoint.Benchmarks).
+- Publishing and interchange workloads: [`OfficeIMO.Pdf.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Pdf.Benchmarks), [`OfficeIMO.Rtf.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Rtf.Benchmarks), [`OfficeIMO.Markdown.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Markdown.Benchmarks), [`OfficeIMO.Html.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Html.Benchmarks), [`OfficeIMO.OneNote.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.OneNote.Benchmarks), [`OfficeIMO.OpenDocument.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.OpenDocument.Benchmarks), and [`OfficeIMO.CodeGlyphX.Benchmarks`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.CodeGlyphX.Benchmarks).
 - Cross-library adapters: [`OfficeIMO.Excel.Benchmarks.LegacyEpPlus`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Excel.Benchmarks.LegacyEpPlus), [`OfficeIMO.Excel.Benchmarks.NPOI`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Excel.Benchmarks.NPOI), [`OfficeIMO.Pdf.Benchmarks.Comparisons`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Pdf.Benchmarks.Comparisons), and [`OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler`](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler).
 
 This inventory describes current source, independent of a package release. Run a project with `--help` first; its checked-in command surface is the source of truth for filters and output options. A suite belongs in the public comparison selector only after a validated, provenance-complete result artifact has been committed to its catalog.

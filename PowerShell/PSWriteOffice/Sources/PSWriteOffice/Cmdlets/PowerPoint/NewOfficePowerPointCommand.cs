@@ -131,7 +131,7 @@ public sealed class NewOfficePowerPointCommand : OfficeNewLifecycleCmdlet<PowerP
     private PowerPointDocument CreateDocument(string? path, PowerPointCreateOptions options) {
         var document = path == null ? PowerPointDocument.Create(options) : PowerPointDocument.Create(path, options);
         try {
-            if (MyInvocation.BoundParameters.ContainsKey(nameof(SlideSize))) document.SlideSize.SetPreset(SlideSize);
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(SlideSize))) document.SlideSize.Preset(SlideSize);
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Accent))) {
                 OfficeTheme theme = document.GetTheme();
                 OfficeColor color = Accent.Resolve(theme);

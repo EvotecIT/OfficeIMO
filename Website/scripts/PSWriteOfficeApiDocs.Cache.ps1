@@ -48,7 +48,7 @@ function Test-PSWriteOfficeSnapshotInputs {
     # Match the producer's engine/build boundary. Generated exports are outputs,
     # not inputs; including them would invalidate their own producer revision.
     # Git magic keeps wildcard pathspecs intact through native Unix invocation.
-    $inputs = @('PowerShell/PSWriteOffice', ':(top)OfficeIMO.*', ':(top)Directory.Build.*',
+    $inputs = @('PowerShell/PSWriteOffice', ':(top)Sources', ':(top)Directory.Build.*',
         ':(top)Directory.Packages.*', 'global.json', 'NuGet.Config', 'nuget.config', 'Build',
         'Website/scripts/Sync-PSWriteOfficeApiDocs.ps1',
         ':(top)Website/scripts/PSWriteOfficeApiDocs.*.ps1',

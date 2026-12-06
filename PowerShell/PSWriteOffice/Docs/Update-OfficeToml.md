@@ -147,7 +147,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Toml.TomlPatchReport`
+- `OfficeIMO.Toml.OfficeEditReport`
 - `System.String`
 
 ## RELATED LINKS

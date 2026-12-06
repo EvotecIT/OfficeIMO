@@ -274,7 +274,7 @@ def native_auto(z):
 
 
 def existing_fixture_inputs(root):
-    fixture_root = root.resolve() / "OfficeIMO.Archives.Tests" / "Fixtures"
+    fixture_root = root.resolve() / "Sources" / "OfficeIMO.Archives.Tests" / "Fixtures"
     seven_zip_dir = fixture_root / "IndependentSevenZip"
     xz_dir = fixture_root / "IndependentXzLzip"
     text_x86 = xz_dir / "text-x86.xz"

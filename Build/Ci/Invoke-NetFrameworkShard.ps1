@@ -37,7 +37,7 @@ function Invoke-DotnetStep([string] $Name, [string[]] $Arguments) {
 foreach ($project in $projects) {
     $name = [string]$project.name
     $path = [string]$project.project
-    if ($name -notmatch '^[A-Za-z0-9-]+$' -or $path -notmatch '^OfficeIMO\.[A-Za-z0-9./-]+\.csproj$') {
+    if ($name -notmatch '^[A-Za-z0-9-]+$' -or $path -notmatch '^Sources/OfficeIMO\.[A-Za-z0-9./-]+\.csproj$') {
         throw "Invalid Windows contract: $name / $path"
     }
     $steps = [System.Collections.Generic.List[object]]::new()
@@ -52,10 +52,11 @@ foreach ($project in $projects) {
             "-bl:$DiagnosticsDirectory/$name-test-{}.binlog"
         )
         $steps.Add($test)
-        if ($test.exit_code -eq 0 -and $path -eq 'OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj') {
-            foreach ($adapter in @('Drawing', 'Word', 'Excel', 'PowerPoint', 'Pdf')) {
+        if ($test.exit_code -eq 0 -and $path -eq 'Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj') {
+            foreach ($adapter in @('CodeGlyphX', 'Word', 'Excel', 'PowerPoint', 'Pdf')) {
+                $package = if ($adapter -eq 'CodeGlyphX') { 'OfficeIMO.CodeGlyphX' } else { "OfficeIMO.$adapter.CodeGlyphX" }
                 $steps.Add((Invoke-DotnetStep "$name / pack $adapter" @(
-                    'pack', "OfficeIMO.$adapter.CodeGlyphX/OfficeIMO.$adapter.CodeGlyphX.csproj",
+                    'pack', "Sources/$package/$package.csproj",
                     '--configuration', $configuration, '--no-restore', '--output', 'artifacts/codeglyphx-packages',
                     "-bl:$DiagnosticsDirectory/$name-pack-$adapter-{}.binlog"
                 )))

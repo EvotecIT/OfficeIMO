@@ -30,7 +30,7 @@ These experiments measure one opaque bounded V1 sector. APPNOTE section 4.4.27 r
 
 ## Retained fixtures
 
-The [test corpus](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix)
+The [test corpus](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix)
 reuses byte-identical physical parts from existing specimens.
 
 | Replacements under `zip64-split` | Physical parts to retain |

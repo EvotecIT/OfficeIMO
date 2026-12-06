@@ -16,7 +16,7 @@ from observe import LibArchive, command_observations, describe, pinned_tools
 
 
 ROOT = Path(__file__).resolve().parent
-FIXTURES = ROOT.parents[3] / "OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/solid-v29"
+FIXTURES = ROOT.parents[3] / "Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/solid-v29"
 BRIEF_SHA = "462419e1677a8b4844c4a7616b757443f07c068705e25d009f75e4d84062f1d8"
 PRIMARY_SHA = "f84b203dcb101e9d5a4e5b0aeada62503984c6c43a9548f614197099ed90aa1f"
 LOW_SHA = "bcddb5e7366683a85639d7fbeb63661fe218caa06153d5bb6d1d0b04bef5104f"

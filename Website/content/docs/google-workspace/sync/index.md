@@ -3,7 +3,7 @@ title: "Track Google Drive Changes"
 description: "Read Google Drive change feeds for the user and shared drives with checkpoints, and apply sync plans with dry runs, approvals, and conflict reporting."
 order: 70
 packages:
-  - OfficeIMO.GoogleWorkspace.Sync
+  - OfficeIMO.GoogleWorkspace
   - OfficeIMO.GoogleWorkspace
 search_terms:
   - google drive changes
@@ -12,7 +12,7 @@ search_terms:
   - drive start page token
 ---
 
-`GoogleWorkspaceChangeTracker` in `OfficeIMO.GoogleWorkspace.Sync` reads the user change feed and any shared-drive feeds you name. Initialize the cursors once, store the checkpoint, and read complete pages on later runs. The checkpoint holds cursors and optional identity and revision data, never document content. Your application owns checkpoint storage, schedules, approval UI, and conflict decisions.
+`GoogleWorkspaceChangeTracker` in `OfficeIMO.GoogleWorkspace` reads the user change feed and any shared-drive feeds you name. Initialize the cursors once, store the checkpoint, and read complete pages on later runs. The checkpoint holds cursors and optional identity and revision data, never document content. Your application owns checkpoint storage, schedules, approval UI, and conflict decisions.
 
 ## Read changes since the last run
 

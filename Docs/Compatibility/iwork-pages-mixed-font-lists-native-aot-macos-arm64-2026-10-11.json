@@ -262,7 +262,7 @@
     }
   ],
   "managedValidation": {
-    "OfficeIMO.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.IWork.Tests/net8.0": {
       "total": 3016,
       "passed": 3016,
       "failed": 0,
@@ -275,7 +275,7 @@
         "OfficeIMO.PowerPoint.IWork": "7DE4155FCA5096117A91E56A8D57E7F5FA9055F82925C86DAD7EB701C4C95AA2"
       }
     },
-    "OfficeIMO.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.IWork.Tests/net10.0": {
       "total": 3016,
       "passed": 3016,
       "failed": 0,
@@ -288,7 +288,7 @@
         "OfficeIMO.PowerPoint.IWork": "FB80691ED6CED1E6F67494625916B61A875D39E49E56741F2CEDD0010F0B3242"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net8.0": {
       "total": 136,
       "passed": 136,
       "failed": 0,
@@ -302,7 +302,7 @@
         "OfficeIMO.PowerPoint.IWork": "D528C70F589C0426DC06EFB1F2CCB005E2AB54C0733BA8809B11266C5A940220"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net10.0": {
       "total": 136,
       "passed": 136,
       "failed": 0,
@@ -336,7 +336,7 @@
   "nativeReference": {
     "producer": "Pages 15.4 (7051.0.79)",
     "profile": "Three font families at 12 points, independent marker fonts, three decimal marker forms, nine levels, one-page body lists",
-    "manifest": "../../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-font-lists-v15.4.json",
+    "manifest": "../../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-font-lists-v15.4.json",
     "manifestSha256": "2615CCCC12832999687C724A19E77F45F93E29906492744941087B39A8098A16",
     "artifactCount": 32,
     "artifactBytes": 2335843,
@@ -377,16 +377,16 @@
     "No push, pull request, package publication or deployment occurred."
   ],
   "commands": [
-    "dotnet test OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
-    "dotnet test OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
-    "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-artifacts> --no-restore -o <native-publish>",
+    "dotnet test Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
+    "dotnet test Sources/OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
+    "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-artifacts> --no-restore -o <native-publish>",
     "<native-publish>/OfficeIMO.IWork.AotSmoke",
     "python Build/IWork/verify-pages-mixed-font-lists.py <native-evidence> --descriptor <pinned-Apple-descriptor> --out <receipt>"
   ],
   "sourceFilesSha256": {
-    "OfficeIMO.IWork/Creation/IWorkPagesNumberedList.cs": "39DBECECFA67EB8A359278D9AC77E1D763F0B3BD004D9A9899C542BD2126D365",
-    "OfficeIMO.IWork/Internal/Writing/IWorkPagesPackageWriter.cs": "3858E34A5631D01CA647624D7F8606EFAF81854B0532CFCF478F8CA80CB2F51B",
-    "OfficeIMO.IWork.AotSmoke/NativePagesMixedFontListSmoke.cs": "4F85B3F493F37C249882CFEDB311398371ACB124EED35E50C6B0F77FD9BA2924",
+    "Sources/OfficeIMO.IWork/Creation/IWorkPagesNumberedList.cs": "39DBECECFA67EB8A359278D9AC77E1D763F0B3BD004D9A9899C542BD2126D365",
+    "Sources/OfficeIMO.IWork/Internal/Writing/IWorkPagesPackageWriter.cs": "3858E34A5631D01CA647624D7F8606EFAF81854B0532CFCF478F8CA80CB2F51B",
+    "Sources/OfficeIMO.IWork.AotSmoke/NativePagesMixedFontListSmoke.cs": "4F85B3F493F37C249882CFEDB311398371ACB124EED35E50C6B0F77FD9BA2924",
     "Build/IWork/verify-pages-mixed-font-lists.py": "02F285A7F2B0A214B8E7282B0B75E6A94EB759CD40D73CD9643915B12CBB896E"
   },
   "publicReaderValidation": {

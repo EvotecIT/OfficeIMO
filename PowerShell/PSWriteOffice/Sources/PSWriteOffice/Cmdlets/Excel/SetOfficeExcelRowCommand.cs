@@ -143,8 +143,8 @@ public sealed class SetOfficeExcelRowCommand : PSWriteOffice.Cmdlets.OfficeMutat
             if (Formula) {
                 foreach (var item in cells) {
                     var cell = sheet.Cell(item.Row, item.Column);
-                    if (item.Value is string text && text.StartsWith("=", StringComparison.Ordinal)) cell.SetFormula(text);
-                    else cell.SetValue(item.Value);
+                    if (item.Value is string text && text.StartsWith("=", StringComparison.Ordinal)) cell.Formula(text);
+                    else cell.Value(item.Value);
                 }
             } else sheet.SetValues(cells);
         }

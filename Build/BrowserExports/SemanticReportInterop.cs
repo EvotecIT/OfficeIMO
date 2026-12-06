@@ -13,11 +13,11 @@ internal static class SemanticReportInterop {
         using var comparison = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "Build", "BrowserExports", "comparison-assets.json")));
         DataTablesInterop.VerifyAssets(comparisonAssets, comparison.RootElement);
         string fixture = Path.Combine(repository, "Build", "BrowserExports", "semantic-report-contracts.js");
-        string bundle = Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo.js");
+        string bundle = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo.js");
         var hashes = new Dictionary<string, string>();
         void Capture(string path) => hashes.TryAdd(path, Hash(path));
         Capture(fixture); Capture(bundle);
-        foreach (string path in Directory.EnumerateFiles(Path.Combine(repository, "OfficeIMO.JavaScript", "dist"), "*.js", SearchOption.AllDirectories)) Capture(path);
+        foreach (string path in Directory.EnumerateFiles(Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "dist"), "*.js", SearchOption.AllDirectories)) Capture(path);
         var canopyInputs = new Dictionary<string, string>();
         foreach (string name in new[] { "canopyx-reporting.js", "canopyx-reporting.css", "canopyx-filter-editor.js", "canopyx-filter-editor.css", "canopyx-export.js" }) {
             string path = Path.Combine(canopyAssets, name); Capture(path); canopyInputs.Add(name, File.ReadAllText(path));

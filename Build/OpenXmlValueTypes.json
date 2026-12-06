@@ -694,9 +694,9 @@
     "Vertical": "vert",
     "Vertical270": "vert270",
     "WordArtVertical": "wordArtVert",
-    "EastAsianVetical": "eaVert",
+    "EastAsianVertical": "eaVert",
     "MongolianVertical": "mongolianVert",
-    "WordArtLeftToRight": "wordArtVertRtl"
+    "WordArtVerticalRightToLeft": "wordArtVertRtl"
   },
   "PowerPointTextVerticalAlignment": {
     "Top": "t",

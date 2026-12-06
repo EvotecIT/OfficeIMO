@@ -9,7 +9,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/ContentSafety/OfficeContentSafetyInputGuard.cs",
+      "file": "Sources/OfficeIMO.Core/ContentSafety/OfficeContentSafetyInputGuard.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -22,7 +22,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryReader.cs",
+      "file": "Sources/OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryReader.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -35,7 +35,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryWriter.cs",
+      "file": "Sources/OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryWriter.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -48,7 +48,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Binary/OfficeArtPropertyTableReader.cs",
+      "file": "Sources/OfficeIMO.Core/Binary/OfficeArtPropertyTableReader.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -61,7 +61,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeArabicTextShaper.OpenType.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeArabicTextShaper.OpenType.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -74,7 +74,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Raster/OfficeBmpReader.cs",
+      "file": "Sources/OfficeIMO.Core/Raster/OfficeBmpReader.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -87,7 +87,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeCalloutRenderer.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeCalloutRenderer.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -100,7 +100,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeColorContrast.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeColorContrast.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -113,7 +113,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeColorTransforms.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeColorTransforms.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -126,7 +126,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeConditionalIconRenderer.Layout.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeConditionalIconRenderer.Layout.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -139,7 +139,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeDataBarRenderer.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeDataBarRenderer.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -152,7 +152,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeDiagramDrawingRenderer.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeDiagramDrawingRenderer.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -165,7 +165,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Raster/OfficeDibReader.cs",
+      "file": "Sources/OfficeIMO.Core/Raster/OfficeDibReader.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -178,7 +178,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeDrawingImageExportExtensions.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeDrawingImageExportExtensions.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -191,7 +191,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeFontContainerDecoder.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeFontContainerDecoder.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -204,7 +204,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeGeometry.Arcs.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeGeometry.Arcs.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -217,7 +217,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Raster/OfficeGifReader.cs",
+      "file": "Sources/OfficeIMO.Core/Raster/OfficeGifReader.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -230,7 +230,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeImageComposer.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeImageComposer.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -243,7 +243,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeImageExportBatchProcessor.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeImageExportBatchProcessor.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -256,7 +256,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeImageExportDiagnosticCodes.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeImageExportDiagnosticCodes.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -269,7 +269,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeImageExportFontDiagnostics.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeImageExportFontDiagnostics.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -282,7 +282,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeImageOrientationNormalizer.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeImageOrientationNormalizer.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -295,7 +295,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeImagePdfCompatibility.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeImagePdfCompatibility.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -308,7 +308,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Raster/OfficeRasterScaleLimiter.cs",
+      "file": "Sources/OfficeIMO.Core/Raster/OfficeRasterScaleLimiter.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -321,7 +321,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeRemoteImageLoader.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeRemoteImageLoader.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -334,7 +334,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeSparklineRenderer.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeSparklineRenderer.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -347,7 +347,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeStrokeDashStyleExtensions.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeStrokeDashStyleExtensions.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -360,7 +360,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeStrokeDashStyleMapper.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeStrokeDashStyleMapper.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -373,7 +373,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeSvgImageRenderer.Decode.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeSvgImageRenderer.Decode.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -386,7 +386,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeSvgPrimitiveWriter.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeSvgPrimitiveWriter.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -399,7 +399,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeTablePagination.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeTablePagination.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -412,7 +412,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeTextDecorationGeometry.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeTextDecorationGeometry.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -425,7 +425,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeTextElements.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeTextElements.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -438,7 +438,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeTextLigatures.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeTextLigatures.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -451,7 +451,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeTextLineBreaks.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeTextLineBreaks.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -464,7 +464,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeTextPlacement.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeTextPlacement.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -477,7 +477,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/OfficeConversionFidelityDiagnostic.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeConversionFidelityDiagnostic.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -490,7 +490,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Documents/OfficeDocumentModelIdentity.cs",
+      "file": "Sources/OfficeIMO.Core/Documents/OfficeDocumentModelIdentity.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -503,7 +503,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Provenance/OfficeProvenanceSigning.cs",
+      "file": "Sources/OfficeIMO.Core/Provenance/OfficeProvenanceSigning.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -516,7 +516,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Security/PackageSignatures/OfficePackageSignatureService.cs",
+      "file": "Sources/OfficeIMO.Core/Security/PackageSignatures/OfficePackageSignatureService.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -529,7 +529,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Security/VbaSignatures/OfficeVbaSignatureService.Signing.cs",
+      "file": "Sources/OfficeIMO.Core/Security/VbaSignatures/OfficeVbaSignatureService.Signing.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -542,7 +542,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Security/XmlPackageSignatures/OfficeXmlPackageSignatureService.cs",
+      "file": "Sources/OfficeIMO.Core/Security/XmlPackageSignatures/OfficeXmlPackageSignatureService.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -555,7 +555,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Core/Security/XmlDigitalSignatureContracts.cs",
+      "file": "Sources/OfficeIMO.Core/Security/XmlDigitalSignatureContracts.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -567,7 +567,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Only internal OfficeTablePagination produces it; actual Project, Workflows and Drawing.Tests callers already have friend access. No authored root or exposed retained signature.",
-      "file": "OfficeIMO.Core/OfficeTablePagination.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeTablePagination.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -584,7 +584,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Only internal OfficeCalloutRenderer accepts it; Excel comment rendering creates it privately. No authored root or incoming public signature.",
-      "file": "OfficeIMO.Core/OfficeCallout.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeCallout.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -601,7 +601,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Only internal OfficeCalloutRenderer accepts it; Excel comment rendering creates it privately. Hide with OfficeCallout.",
-      "file": "OfficeIMO.Core/OfficeCalloutStyle.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeCalloutStyle.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -618,7 +618,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Internal OfficeDataBarRenderer.Resolve returns it; PDF and Visio consume it in method bodies, not public signatures.",
-      "file": "OfficeIMO.Core/OfficeDataBarGeometry.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeDataBarGeometry.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -635,7 +635,7 @@
       "action": "keep",
       "new": "OfficeIMO.Drawing.OfficeDiagramSnapshot",
       "reason": "Retained PowerPointSmartArt public method exposes this exact result.",
-      "file": "OfficeIMO.Core/OfficeDiagramSnapshot.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeDiagramSnapshot.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-retained-public-contract",
@@ -647,12 +647,12 @@
       "note": "Reviewed documentation roots, retained public signatures and actual cross-assembly callers; implementation access uses existing friends.",
       "evidence": [
         {
-          "file": "OfficeIMO.PowerPoint/README.md",
+          "file": "Sources/OfficeIMO.PowerPoint/README.md",
           "line": 690,
           "evidence": "PowerPointSmartArt process = slide.AddSmartArt(...)"
         },
         {
-          "file": "OfficeIMO.PowerPoint/PowerPointSmartArt.cs",
+          "file": "Sources/OfficeIMO.PowerPoint/PowerPointSmartArt.cs",
           "line": 48,
           "evidence": "public bool TryGetOfficeDiagramSnapshot(out OfficeDiagramSnapshot snapshot)"
         }
@@ -664,7 +664,7 @@
       "action": "keep",
       "new": "OfficeIMO.Drawing.OfficeDiagramStyle",
       "reason": "Public Style property and constructor parameter of the retained diagram snapshot expose this model.",
-      "file": "OfficeIMO.Core/OfficeDiagramSnapshot.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeDiagramSnapshot.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-retained-public-contract",
@@ -676,17 +676,17 @@
       "note": "Reviewed documentation roots, retained public signatures and actual cross-assembly callers; implementation access uses existing friends.",
       "evidence": [
         {
-          "file": "OfficeIMO.PowerPoint/README.md",
+          "file": "Sources/OfficeIMO.PowerPoint/README.md",
           "line": 690,
           "evidence": "Documented PowerPointSmartArt authoring model"
         },
         {
-          "file": "OfficeIMO.PowerPoint/PowerPointSmartArt.cs",
+          "file": "Sources/OfficeIMO.PowerPoint/PowerPointSmartArt.cs",
           "line": 48,
           "evidence": "TryGetOfficeDiagramSnapshot returns OfficeDiagramSnapshot"
         },
         {
-          "file": "OfficeIMO.Core/OfficeDiagramSnapshot.cs",
+          "file": "Sources/OfficeIMO.Core/OfficeDiagramSnapshot.cs",
           "line": 124,
           "evidence": "public OfficeDiagramStyle? Style { get; }"
         }
@@ -698,7 +698,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Internal OfficeImageExportBatchOperation.SaveFiles/SaveFilesAsync returns it. Adapters publish OfficeConversionReport and use this result only internally.",
-      "file": "OfficeIMO.Core/OfficeImageExportBatchSaveResult.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeImageExportBatchSaveResult.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -715,7 +715,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Reachable only through the batch implementation result being hidden, private Workflows publication logic and internal batch construction.",
-      "file": "OfficeIMO.Core/OfficeImageExportSavedFile.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeImageExportSavedFile.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -732,7 +732,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Internal OfficeImageComposer consumes it. Excel and Rtf.Pdf create layers in method bodies. Self-factories are not authored support roots.",
-      "file": "OfficeIMO.Core/OfficeImageLayer.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeImageLayer.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -749,7 +749,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Used as local placement geometry by resize, Excel, PDF writer/signature/stamp and Visio code. No incoming public signature; public self-factories are not a support root.",
-      "file": "OfficeIMO.Core/OfficeImageRenderPlan.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeImageRenderPlan.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -766,7 +766,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Only internal OfficeRemoteImageLoader returns it; Word/Excel image import consumes the payload internally.",
-      "file": "OfficeIMO.Core/OfficeRemoteImage.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeRemoteImage.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -783,7 +783,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Only internal sparkline renderer and private Excel kind translation need it. Public ExcelSparklineType remains unchanged.",
-      "file": "OfficeIMO.Core/OfficeSparklineKind.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeSparklineKind.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -794,7 +794,7 @@
       },
       "note": "Reviewed documentation roots, retained public signatures and actual cross-assembly callers; implementation access uses existing friends. Public xUnit data signatures use a Boolean case selector for the same Column/WinLoss values because the enum is internal; existing saved-SVG assertions and both cases are retained.",
       "consumerFiles": [
-        "OfficeIMO.Drawing.Tests/Drawing.Sparklines.cs"
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.Sparklines.cs"
       ]
     },
     {
@@ -803,7 +803,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Only internal sparkline rendering and OfficeSparklineStyle.PointStyles expose it; hide with that family.",
-      "file": "OfficeIMO.Core/OfficeSparklinePointStyle.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeSparklinePointStyle.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -820,7 +820,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Private Excel style factory feeds internal OfficeSparklineRenderer. No authored or retained public signature root.",
-      "file": "OfficeIMO.Core/OfficeSparklineStyle.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeSparklineStyle.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -837,7 +837,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Resolve is a self-factory. Drawing, PDF and PowerPoint call it inside implementations; public text font/baseline contracts do not return or accept it.",
-      "file": "OfficeIMO.Core/OfficeTextFormatting.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeTextFormatting.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -854,7 +854,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Only OfficeTextZoneLayout properties and private Excel header/footer render helpers expose it; hide with that layout.",
-      "file": "OfficeIMO.Core/OfficeTextZoneLayout.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeTextZoneLayout.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -871,7 +871,7 @@
       "action": "internalize",
       "new": null,
       "reason": "CreateThreeColumn is a self-factory used by private Excel header/footer layout. No authored root or retained public signature.",
-      "file": "OfficeIMO.Core/OfficeTextZoneLayout.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeTextZoneLayout.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1015,7 +1015,7 @@
       "new": null,
       "replacement": "Use OfficeColor.ToRgbHex() for RGB. ToArgbHex(), ToHex() and ToCssColor() retain their distinct ARGB, RGBA and CSS contracts.",
       "reason": "The unused forwarding method adds no color conversion capability; remove its empty extension class.",
-      "file": "OfficeIMO.Core/OfficeColorExtensions.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeColorExtensions.cs",
       "category": "formatting",
       "phase": "3.6-shared-formatting",
       "applied": "implemented"
@@ -1027,7 +1027,7 @@
       "new": null,
       "replacement": "Use OfficeColor.ToRgbHex() for RGB. ToArgbHex(), ToHex() and ToCssColor() retain their distinct ARGB, RGBA and CSS contracts.",
       "reason": "The unused forwarding method adds no color conversion capability; remove its empty extension class.",
-      "file": "OfficeIMO.Core/OfficeColorExtensions.cs",
+      "file": "Sources/OfficeIMO.Core/OfficeColorExtensions.cs",
       "category": "formatting",
       "phase": "3.6-shared-formatting",
       "applied": "implemented"
@@ -1113,57 +1113,57 @@
       "reason": "These types implement rendering, parsing, package metadata or serialization behind the documented object model. Public models, syntax nodes, exceptions, attributes and virtual contracts remain visible.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryReader.cs",
-        "OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryWriter.cs",
-        "OfficeIMO.Core/Binary/OfficeArtPropertyTableReader.cs",
-        "OfficeIMO.Core/ContentSafety/OfficeContentSafetyInputGuard.cs",
-        "OfficeIMO.Core/Documents/OfficeDocumentModelIdentity.cs",
-        "OfficeIMO.Core/OfficeArabicTextShaper.OpenType.cs",
-        "OfficeIMO.Core/OfficeArabicTextShaper.cs",
-        "OfficeIMO.Core/OfficeCalloutRenderer.cs",
-        "OfficeIMO.Core/OfficeColorContrast.cs",
-        "OfficeIMO.Core/OfficeColorTransforms.cs",
-        "OfficeIMO.Core/OfficeConditionalIconRenderer.Layout.cs",
-        "OfficeIMO.Core/OfficeConditionalIconRenderer.cs",
-        "OfficeIMO.Core/OfficeConversionFidelityDiagnostic.cs",
-        "OfficeIMO.Core/OfficeDataBarRenderer.cs",
-        "OfficeIMO.Core/OfficeDiagramDrawingRenderer.cs",
-        "OfficeIMO.Core/OfficeDrawingImageExportExtensions.cs",
-        "OfficeIMO.Core/OfficeFontContainerDecoder.cs",
-        "OfficeIMO.Core/OfficeGeometry.Arcs.cs",
-        "OfficeIMO.Core/OfficeGeometry.ConnectorRouting.cs",
-        "OfficeIMO.Core/OfficeGeometry.ConstrainedRouting.cs",
-        "OfficeIMO.Core/OfficeGeometry.cs",
-        "OfficeIMO.Core/OfficeImageComposer.cs",
-        "OfficeIMO.Core/OfficeImageExportBatchProcessor.cs",
-        "OfficeIMO.Core/OfficeImageExportDiagnosticCodes.cs",
-        "OfficeIMO.Core/OfficeImageExportFontDiagnostics.cs",
-        "OfficeIMO.Core/OfficeImageOrientationNormalizer.cs",
-        "OfficeIMO.Core/OfficeImagePdfCompatibility.cs",
-        "OfficeIMO.Core/OfficeRemoteImageLoader.cs",
-        "OfficeIMO.Core/OfficeSparklineRenderer.cs",
-        "OfficeIMO.Core/OfficeStrokeDashStyleExtensions.cs",
-        "OfficeIMO.Core/OfficeStrokeDashStyleMapper.cs",
-        "OfficeIMO.Core/OfficeSvgImageRenderer.Decode.cs",
-        "OfficeIMO.Core/OfficeSvgImageRenderer.NearestNeighbor.cs",
-        "OfficeIMO.Core/OfficeSvgImageRenderer.cs",
-        "OfficeIMO.Core/OfficeSvgPrimitiveWriter.cs",
-        "OfficeIMO.Core/OfficeTablePagination.cs",
-        "OfficeIMO.Core/OfficeTextDecorationGeometry.cs",
-        "OfficeIMO.Core/OfficeTextElements.cs",
-        "OfficeIMO.Core/OfficeTextLigatures.cs",
-        "OfficeIMO.Core/OfficeTextLineBreaks.cs",
-        "OfficeIMO.Core/OfficeTextPlacement.cs",
-        "OfficeIMO.Core/Provenance/OfficeProvenanceSigning.cs",
-        "OfficeIMO.Core/Raster/OfficeBmpReader.cs",
-        "OfficeIMO.Core/Raster/OfficeDibReader.cs",
-        "OfficeIMO.Core/Raster/OfficeGifReader.cs",
-        "OfficeIMO.Core/Raster/OfficeRasterScaleLimiter.cs",
-        "OfficeIMO.Core/Security/PackageSignatures/OfficePackageSignatureService.cs",
-        "OfficeIMO.Core/Security/VbaSignatures/OfficeVbaSignatureService.Signing.cs",
-        "OfficeIMO.Core/Security/VbaSignatures/OfficeVbaSignatureService.cs",
-        "OfficeIMO.Core/Security/XmlDigitalSignatureContracts.cs",
-        "OfficeIMO.Core/Security/XmlPackageSignatures/OfficeXmlPackageSignatureService.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryReader.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryWriter.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtPropertyTableReader.cs",
+        "Sources/OfficeIMO.Core/ContentSafety/OfficeContentSafetyInputGuard.cs",
+        "Sources/OfficeIMO.Core/Documents/OfficeDocumentModelIdentity.cs",
+        "Sources/OfficeIMO.Core/OfficeArabicTextShaper.OpenType.cs",
+        "Sources/OfficeIMO.Core/OfficeArabicTextShaper.cs",
+        "Sources/OfficeIMO.Core/OfficeCalloutRenderer.cs",
+        "Sources/OfficeIMO.Core/OfficeColorContrast.cs",
+        "Sources/OfficeIMO.Core/OfficeColorTransforms.cs",
+        "Sources/OfficeIMO.Core/OfficeConditionalIconRenderer.Layout.cs",
+        "Sources/OfficeIMO.Core/OfficeConditionalIconRenderer.cs",
+        "Sources/OfficeIMO.Core/OfficeConversionFidelityDiagnostic.cs",
+        "Sources/OfficeIMO.Core/OfficeDataBarRenderer.cs",
+        "Sources/OfficeIMO.Core/OfficeDiagramDrawingRenderer.cs",
+        "Sources/OfficeIMO.Core/OfficeDrawingImageExportExtensions.cs",
+        "Sources/OfficeIMO.Core/OfficeFontContainerDecoder.cs",
+        "Sources/OfficeIMO.Core/OfficeGeometry.Arcs.cs",
+        "Sources/OfficeIMO.Core/OfficeGeometry.ConnectorRouting.cs",
+        "Sources/OfficeIMO.Core/OfficeGeometry.ConstrainedRouting.cs",
+        "Sources/OfficeIMO.Core/OfficeGeometry.cs",
+        "Sources/OfficeIMO.Core/OfficeImageComposer.cs",
+        "Sources/OfficeIMO.Core/OfficeImageExportBatchProcessor.cs",
+        "Sources/OfficeIMO.Core/OfficeImageExportDiagnosticCodes.cs",
+        "Sources/OfficeIMO.Core/OfficeImageExportFontDiagnostics.cs",
+        "Sources/OfficeIMO.Core/OfficeImageOrientationNormalizer.cs",
+        "Sources/OfficeIMO.Core/OfficeImagePdfCompatibility.cs",
+        "Sources/OfficeIMO.Core/OfficeRemoteImageLoader.cs",
+        "Sources/OfficeIMO.Core/OfficeSparklineRenderer.cs",
+        "Sources/OfficeIMO.Core/OfficeStrokeDashStyleExtensions.cs",
+        "Sources/OfficeIMO.Core/OfficeStrokeDashStyleMapper.cs",
+        "Sources/OfficeIMO.Core/OfficeSvgImageRenderer.Decode.cs",
+        "Sources/OfficeIMO.Core/OfficeSvgImageRenderer.NearestNeighbor.cs",
+        "Sources/OfficeIMO.Core/OfficeSvgImageRenderer.cs",
+        "Sources/OfficeIMO.Core/OfficeSvgPrimitiveWriter.cs",
+        "Sources/OfficeIMO.Core/OfficeTablePagination.cs",
+        "Sources/OfficeIMO.Core/OfficeTextDecorationGeometry.cs",
+        "Sources/OfficeIMO.Core/OfficeTextElements.cs",
+        "Sources/OfficeIMO.Core/OfficeTextLigatures.cs",
+        "Sources/OfficeIMO.Core/OfficeTextLineBreaks.cs",
+        "Sources/OfficeIMO.Core/OfficeTextPlacement.cs",
+        "Sources/OfficeIMO.Core/Provenance/OfficeProvenanceSigning.cs",
+        "Sources/OfficeIMO.Core/Raster/OfficeBmpReader.cs",
+        "Sources/OfficeIMO.Core/Raster/OfficeDibReader.cs",
+        "Sources/OfficeIMO.Core/Raster/OfficeGifReader.cs",
+        "Sources/OfficeIMO.Core/Raster/OfficeRasterScaleLimiter.cs",
+        "Sources/OfficeIMO.Core/Security/PackageSignatures/OfficePackageSignatureService.cs",
+        "Sources/OfficeIMO.Core/Security/VbaSignatures/OfficeVbaSignatureService.Signing.cs",
+        "Sources/OfficeIMO.Core/Security/VbaSignatures/OfficeVbaSignatureService.cs",
+        "Sources/OfficeIMO.Core/Security/XmlDigitalSignatureContracts.cs",
+        "Sources/OfficeIMO.Core/Security/XmlPackageSignatures/OfficeXmlPackageSignatureService.cs"
       ]
     },
     {
@@ -1171,7 +1171,7 @@
       "reason": "Callers were identified from actual C# identifier syntax in existing projects. Public third-party plug-in contracts remain public and receive no friend access.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Core/Properties/AssemblyInfo.cs"
+        "Sources/OfficeIMO.Core/Properties/AssemblyInfo.cs"
       ],
       "friendAssemblies": [
         "OfficeIMO.Bibliography.Tests",
@@ -1204,11 +1204,11 @@
       "files": [
         "Build/ApiMap/PublicApi.targets",
         "Directory.Build.targets",
-        "OfficeIMO.Core/PublicAPI.Shipped.txt",
-        "OfficeIMO.Core/PublicAPI.Unshipped.txt",
-        "OfficeIMO.Core/PublicAPI/net472/PublicAPI.Shipped.txt",
-        "OfficeIMO.Core/PublicAPI/net8.0/PublicAPI.Shipped.txt",
-        "OfficeIMO.Core/PublicAPI/netstandard2.0/PublicAPI.Shipped.txt"
+        "Sources/OfficeIMO.Core/PublicAPI.Shipped.txt",
+        "Sources/OfficeIMO.Core/PublicAPI.Unshipped.txt",
+        "Sources/OfficeIMO.Core/PublicAPI/net472/PublicAPI.Shipped.txt",
+        "Sources/OfficeIMO.Core/PublicAPI/net8.0/PublicAPI.Shipped.txt",
+        "Sources/OfficeIMO.Core/PublicAPI/netstandard2.0/PublicAPI.Shipped.txt"
       ]
     },
     {
@@ -1216,10 +1216,10 @@
       "reason": "Generated sources need their own nullable context so diagnostic string constants match the non-null public contract. The catalog values are unchanged.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Core/Diagnostics/generate_diagnostic_catalog.py",
-        "OfficeIMO.Core/Diagnostics/OfficeDiagnosticCodes.AF.Generated.cs",
-        "OfficeIMO.Core/Diagnostics/OfficeDiagnosticCodes.GP.Generated.cs",
-        "OfficeIMO.Core/Diagnostics/OfficeDiagnosticCodes.QZ.Generated.cs"
+        "Sources/OfficeIMO.Core/Diagnostics/generate_diagnostic_catalog.py",
+        "Sources/OfficeIMO.Core/Diagnostics/OfficeDiagnosticCodes.AF.Generated.cs",
+        "Sources/OfficeIMO.Core/Diagnostics/OfficeDiagnosticCodes.GP.Generated.cs",
+        "Sources/OfficeIMO.Core/Diagnostics/OfficeDiagnosticCodes.QZ.Generated.cs"
       ]
     },
     {
@@ -1235,8 +1235,8 @@
       "reason": "Refreshes the existing release restore graphs for the private build dependency, preserving their runtime identifiers, framework sets and platform-selection mechanism.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Core/packages.lock.json",
-        "OfficeIMO.Core/packages.nonwindows.lock.json"
+        "Sources/OfficeIMO.Core/packages.lock.json",
+        "Sources/OfficeIMO.Core/packages.nonwindows.lock.json"
       ]
     },
     {
@@ -1244,7 +1244,7 @@
       "reason": "The retired static ExcelDocument.WriteDataReader entry point no longer exists. Catalog projections retain the same route and fidelity.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Core/Compatibility/OfficeConversionCapabilityCatalog.cs",
+        "Sources/OfficeIMO.Core/Compatibility/OfficeConversionCapabilityCatalog.cs",
         "Docs/Compatibility/generated/conversion-routes.md",
         "Docs/Compatibility/generated/conversion-routes.json",
         "Docs/Compatibility/generated/package-operations.md",
@@ -1259,12 +1259,12 @@
       "change": "Image execution and persistence move from fluent bases into internal shared operations. Format, FileConflictPolicy and FailOnLoss are image options; eight shared renderer codes join the M1 diagnostic catalog. Conversion evidence preserves severity, loss, location and source format independently.",
       "reason": "The Tier 1 public image builders can be removed without duplicating execution code or removing the shared bases still used by Tier 2 packages.",
       "files": [
-        "OfficeIMO.Core/Internal/OfficeImageExportOperation.cs",
-        "OfficeIMO.Core/Internal/OfficeImageExportBatchOperation.cs",
-        "OfficeIMO.Core/Internal/OfficeImageExportEvidence.cs",
-        "OfficeIMO.Core/OfficeImageExportOptions.cs",
-        "OfficeIMO.Core/Diagnostics/diagnostic-code-map.json",
-        "OfficeIMO.Core/Diagnostics/OfficeDiagnosticCodes.GP.Generated.cs"
+        "Sources/OfficeIMO.Core/Internal/OfficeImageExportOperation.cs",
+        "Sources/OfficeIMO.Core/Internal/OfficeImageExportBatchOperation.cs",
+        "Sources/OfficeIMO.Core/Internal/OfficeImageExportEvidence.cs",
+        "Sources/OfficeIMO.Core/OfficeImageExportOptions.cs",
+        "Sources/OfficeIMO.Core/Diagnostics/diagnostic-code-map.json",
+        "Sources/OfficeIMO.Core/Diagnostics/OfficeDiagnosticCodes.GP.Generated.cs"
       ]
     },
     {
@@ -1273,7 +1273,7 @@
       "change": "The DOCX image routes identify OfficeIMO.Word.Pdf as their owning package, matching the moved Word page renderer. Compatibility artifacts and README projections are regenerated from the catalog.",
       "reason": "Mechanical consumer closure and shared-owner preservation for the approved API change.",
       "files": [
-        "OfficeIMO.Core/Compatibility/OfficeConversionCapabilityCatalog.cs",
+        "Sources/OfficeIMO.Core/Compatibility/OfficeConversionCapabilityCatalog.cs",
         "Docs/Compatibility/generated/conversion-routes.json",
         "Docs/Compatibility/generated/conversion-routes.md",
         "Website/data/office_conversion_routes.json",
@@ -1308,7 +1308,7 @@
     {
       "change": "Limit the ToHashSet compatibility extension to netstandard2.0",
       "reason": "The .NET Framework 4.7.2 BCL already provides ToHashSet. Compiling the full net472 Workflows graph exposed ambiguous comparer overloads when the fallback was also visible. Other older-framework fallbacks remain available.",
-      "file": "OfficeIMO.Core/Internal/OfficeRuntimeCompatibility.Collections.cs",
+      "file": "Sources/OfficeIMO.Core/Internal/OfficeRuntimeCompatibility.Collections.cs",
       "applied": "phase-b-applied"
     },
     {
@@ -1317,15 +1317,15 @@
       "phase": "B",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Core/OfficeColor.cs",
-        "OfficeIMO.Core/OfficeColor.ThemeRoles.cs",
-        "OfficeIMO.Core/OfficeColor.Normalized.cs",
-        "OfficeIMO.Core/README.md",
-        "OfficeIMO.Core/PublicAPI.Shipped.txt",
-        "OfficeIMO.Core/PublicAPI/net8.0/PublicAPI.Shipped.txt",
-        "OfficeIMO.Core/PublicAPI/netstandard2.0/PublicAPI.Shipped.txt",
-        "OfficeIMO.Core/PublicAPI/net472/PublicAPI.Shipped.txt",
-        "OfficeIMO.Drawing.Tests/Core.OfficeColor.Normalized.cs"
+        "Sources/OfficeIMO.Core/OfficeColor.cs",
+        "Sources/OfficeIMO.Core/OfficeColor.ThemeRoles.cs",
+        "Sources/OfficeIMO.Core/OfficeColor.Normalized.cs",
+        "Sources/OfficeIMO.Core/README.md",
+        "Sources/OfficeIMO.Core/PublicAPI.Shipped.txt",
+        "Sources/OfficeIMO.Core/PublicAPI/net8.0/PublicAPI.Shipped.txt",
+        "Sources/OfficeIMO.Core/PublicAPI/netstandard2.0/PublicAPI.Shipped.txt",
+        "Sources/OfficeIMO.Core/PublicAPI/net472/PublicAPI.Shipped.txt",
+        "Sources/OfficeIMO.Drawing.Tests/Core.OfficeColor.Normalized.cs"
       ],
       "note": "Core and Drawing.Tests are qualified on net8.0/net10.0, with netstandard2.0 and net472 compilation. The PDF public color migration remains separate.",
       "notes": "Normalized RGB literals retain exact finite channels in unmanaged value storage. Byte getters and hexadecimal/CSS formatting remain byte projections. Exact byte fractions retain existing equality and hash values; precise colors remain distinct cache keys. Alpha stays a byte. No new runtime dependency or framework change."
@@ -1337,8 +1337,8 @@
       "phase": "B",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Core/OfficeImageExportBuilder.cs",
-        "OfficeIMO.Core/OfficeImageExportBatchBuilder.cs"
+        "Sources/OfficeIMO.Core/OfficeImageExportBuilder.cs",
+        "Sources/OfficeIMO.Core/OfficeImageExportBatchBuilder.cs"
       ],
       "reason": "Remove the fluent image surface while retaining format renderers, Core execution/persistence, streaming, deadlines, limits and diagnostic evidence.",
       "qualification": "Static preparation only. Parent applies and qualifies every maintained target; no build or test was run."
@@ -1347,14 +1347,14 @@
       "change": "Map positional records through the shared automatic row plan",
       "reason": "Automatic reader, async, parallel and CSV projections bind an unambiguous public constructor after the existing property and alias resolution. Constructor values use the same conversions, culture, formats and redaction policy; mutable models retain the parameterless path. Explicit assignment maps keep their existing construction contract. Constructor metadata is preserved for trimming and NativeAOT. Getter-only constructor properties and record-struct primary constructors participate in the same plan; explicit public parameterless construction and plain mutable structs retain their paths. Missing mandatory constructor columns reject a constructor-bound value model instead of bypassing its validation through implicit default construction.",
       "files": [
-        "OfficeIMO.Core/Data/AutomaticRowMappingPlan.cs",
-        "OfficeIMO.Core/Data/AutomaticRowMappingPlan.Constructors.cs",
-        "OfficeIMO.Core/Data/RowMapping.cs",
-        "OfficeIMO.Core/Data/RowMapping.Async.cs",
-        "OfficeIMO.Core/Data/ParallelRowMapping.cs",
-        "OfficeIMO.CSV/CsvMappingExtensions.cs",
-        "OfficeIMO.Shared.Tests/RowMapping.RecordConstructors.cs",
-        "OfficeIMO.Core/README.md"
+        "Sources/OfficeIMO.Core/Data/AutomaticRowMappingPlan.cs",
+        "Sources/OfficeIMO.Core/Data/AutomaticRowMappingPlan.Constructors.cs",
+        "Sources/OfficeIMO.Core/Data/RowMapping.cs",
+        "Sources/OfficeIMO.Core/Data/RowMapping.Async.cs",
+        "Sources/OfficeIMO.Core/Data/ParallelRowMapping.cs",
+        "Sources/OfficeIMO.CSV/CsvMappingExtensions.cs",
+        "Sources/OfficeIMO.Shared.Tests/RowMapping.RecordConstructors.cs",
+        "Sources/OfficeIMO.Core/README.md"
       ],
       "phase": "B",
       "applied": "phase-b-applied"
@@ -1367,10 +1367,10 @@
       "applied": "phase-b-applied",
       "reason": "Add methods expose the created object. A repeated type-library identity returns its existing reference without changing native project bytes, name, path or edit state.",
       "files": [
-        "OfficeIMO.Core/Documents/Vba/OfficeVbaProject.cs",
-        "OfficeIMO.Security.Tests/OfficeVbaProjectTests.cs",
-        "OfficeIMO.Security.Tests/OfficeVbaIdentityBoundaryTests.cs",
-        "OfficeIMO.Core/README.md"
+        "Sources/OfficeIMO.Core/Documents/Vba/OfficeVbaProject.cs",
+        "Sources/OfficeIMO.Security.Tests/OfficeVbaProjectTests.cs",
+        "Sources/OfficeIMO.Security.Tests/OfficeVbaIdentityBoundaryTests.cs",
+        "Sources/OfficeIMO.Core/README.md"
       ]
     },
     {
@@ -1379,7 +1379,7 @@
       "phase": "B",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Core/OfficeChartOptions.cs"
+        "Sources/OfficeIMO.Core/OfficeChartOptions.cs"
       ]
     },
     {
@@ -1388,7 +1388,7 @@
       "old": "ObjectFlattener ExpandRows raw collection cells; explicit projection columns bypassing common Order",
       "new": "Shared lazy per-element formatting/null policy and common ordering of selected explicit columns",
       "reason": "Typed tables in Excel, PowerPoint and PDF apply each formatter once to its actual cell value and respect common table ordering.",
-      "file": "OfficeIMO.Core/Data/ObjectFlattener.cs",
+      "file": "Sources/OfficeIMO.Core/Data/ObjectFlattener.cs",
       "applied": "phase-b-applied",
       "note": "Expanded elements use the shared formatting/null policy once per cell. Explicit column ordering retains its selection whitelist even when filters select no columns. PDF native projection regressions and Word creation/spacing regressions pass on net10.0; full framework/AOT gates remain separate."
     },
@@ -1399,11 +1399,11 @@
       "new": "OfficeTheme text styles, paragraph spacing, rules, surfaces, page/footer settings and extended chart/table tokens; generated built-ins from Build/Visual/themes.json",
       "reason": "Creation options and native table/layout defaults share the full immutable visual identity instead of format-local constants.",
       "files": [
-        "OfficeIMO.Core/Themes/OfficeTheme.cs",
-        "OfficeIMO.Core/Themes/OfficeThemeChartStyle.cs",
-        "OfficeIMO.Core/Themes/OfficeThemeTableStyle.cs",
-        "OfficeIMO.Core/Themes/OfficeTheme.BuiltIns.Generated.cs",
-        "OfficeIMO.Core/Themes/generate_theme_builtins.py",
+        "Sources/OfficeIMO.Core/Themes/OfficeTheme.cs",
+        "Sources/OfficeIMO.Core/Themes/OfficeThemeChartStyle.cs",
+        "Sources/OfficeIMO.Core/Themes/OfficeThemeTableStyle.cs",
+        "Sources/OfficeIMO.Core/Themes/OfficeTheme.BuiltIns.Generated.cs",
+        "Sources/OfficeIMO.Core/Themes/generate_theme_builtins.py",
         "Build/Visual/themes.json"
       ],
       "applied": "phase-b-applied",
@@ -1416,15 +1416,15 @@
       "new": "OfficeChartSnapshot constructors and WithSize(OfficeLength width, OfficeLength height), Width and Height",
       "reason": "Shared chart snapshots are caller-visible geometry and use the same physical length contract as native authoring. Rendering converts to points at the drawing boundary.",
       "files": [
-        "OfficeIMO.Core/OfficeChartSnapshot.cs",
-        "OfficeIMO.Core/OfficeChartDrawingRenderer.cs",
-        "OfficeIMO.Core/PublicAPI.Shipped.txt",
-        "OfficeIMO.Drawing.Tests/Drawing.ChartPhysicalSize.cs"
+        "Sources/OfficeIMO.Core/OfficeChartSnapshot.cs",
+        "Sources/OfficeIMO.Core/OfficeChartDrawingRenderer.cs",
+        "Sources/OfficeIMO.Core/PublicAPI.Shipped.txt",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.ChartPhysicalSize.cs"
       ],
       "applied": "phase-b-applied",
       "note": "All explicit snapshot constructors and resize consumers use typed lengths; positive-size validation and immutable chart metadata remain. Exact EMUs survive construction and resize.",
       "consumerFiles": [
-        "OfficeIMO.Markdown.Tests/Markdown.WordChartSharedProjection.cs"
+        "Sources/OfficeIMO.Markdown.Tests/Markdown.WordChartSharedProjection.cs"
       ]
     },
     {
@@ -1435,65 +1435,65 @@
       "reason": "Shared native chart/diagram geometry uses physical lengths; drawing-coordinate font descriptors preserve unquantized local units required by DPI-scaled and nested mathematical layout.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Core/OfficeChartDrawingRenderer.AreaPaint.cs",
-        "OfficeIMO.Core/OfficeChartDrawingRenderer.Bubbles.cs",
-        "OfficeIMO.Core/OfficeChartDrawingRenderer.LineSeries.cs",
-        "OfficeIMO.Core/OfficeChartDrawingRenderer.PointStyles.cs",
-        "OfficeIMO.Core/OfficeChartDrawingRenderer.cs",
-        "OfficeIMO.Core/OfficeChartPointStyle.cs",
-        "OfficeIMO.Core/OfficeChartStyleBounds.cs",
-        "OfficeIMO.Core/OfficeDiagramDrawingRenderer.cs",
-        "OfficeIMO.Core/OfficeDiagramSnapshot.cs",
-        "OfficeIMO.Core/OfficeFontInfo.cs",
-        "OfficeIMO.Core/OfficeSeries.cs",
-        "OfficeIMO.Core/README.md",
-        "OfficeIMO.Drawing.Tests/Drawing.ChartAppearanceBounds.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.ChartBubbles.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.ChartPointStyles.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.ChartSeriesJoins.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.ChartSeriesPaint.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.ExportQuality.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.OfficeDiagram.cs",
-        "OfficeIMO.Excel.Pdf/ExcelPdfConverterExtensions.ChartRendering.cs",
-        "OfficeIMO.Excel.Tests/Excel.ChartPointStyles.cs",
-        "OfficeIMO.Excel.Tests/Excel.SharedChartAuthoring.cs",
-        "OfficeIMO.Excel/ExcelSheet.SharedCharts.cs",
-        "OfficeIMO.Excel/Imaging/ExcelRangeImageRenderer.Bubbles.cs",
-        "OfficeIMO.Excel/Imaging/ExcelRangeImageRenderer.cs",
-        "OfficeIMO.Html.Tests/Html.OfficeAdapters.cs",
-        "OfficeIMO.Html.Tests/Html.WordToHtml.Charts.cs",
-        "OfficeIMO.OpenDocument.Converters.Tests/SpreadsheetChartPointStyleConversionTests.cs",
-        "OfficeIMO.OpenDocument.Tests/OpenDocument.OdsChartAuthoring.cs",
-        "OfficeIMO.OpenDocument/Spreadsheet/OdsChartPointStyles.cs",
-        "OfficeIMO.Pdf.Tests/Pdf/PdfDocumentChartDrawingTests.cs",
-        "OfficeIMO.PowerPoint.Html/HtmlPowerPointConverterExtensions.Bubbles.cs",
-        "OfficeIMO.PowerPoint.Html/PowerPointHtmlChartPointStyleCodec.cs",
-        "OfficeIMO.PowerPoint.Pdf/PowerPointPdfConverterExtensions.SmartArt.cs",
-        "OfficeIMO.PowerPoint.Tests/PowerPoint.AdvancedWorkflows.cs",
-        "OfficeIMO.PowerPoint.Tests/PowerPoint.ChartAppearanceIntegrity.cs",
-        "OfficeIMO.PowerPoint.Tests/PowerPoint.ChartPointStyles.cs",
-        "OfficeIMO.PowerPoint.Tests/PowerPoint.ChartSeriesPaint.cs",
-        "OfficeIMO.PowerPoint.Tests/PowerPoint.SharedBubbleCharts.cs",
-        "OfficeIMO.PowerPoint.Tests/PowerPoint.SharedChartAuthoring.cs",
-        "OfficeIMO.PowerPoint/Imaging/PowerPointSlideImageRenderer.SmartArt.cs",
-        "OfficeIMO.PowerPoint/Layout/PowerPointLayoutEngine.Content.cs",
-        "OfficeIMO.PowerPoint/PowerPointChart.Snapshot.cs",
-        "OfficeIMO.PowerPoint/PowerPointChartSnapshotMapper.cs",
-        "OfficeIMO.PowerPoint/PowerPointSmartArt.cs",
-        "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartPointStyles.cs",
-        "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartSeriesReader.Bubbles.cs",
-        "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartSeriesReader.cs",
-        "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartWriter.Appearance.cs",
-        "OfficeIMO.Word.Tests/Word.ChartDoughnut.cs",
-        "OfficeIMO.Word.Tests/Word.ChartOfficeSnapshot.cs",
-        "OfficeIMO.Word.Tests/Word.ChartPointStyles.cs",
-        "OfficeIMO.Word.Tests/Word.ChartSeriesAppearanceReadback.cs",
-        "OfficeIMO.Word.Tests/Word.ChartSeriesPaint.cs",
-        "OfficeIMO.Word.Tests/Word.ChartSeriesQualification.cs",
-        "OfficeIMO.Word.Tests/Word.SharedChartAuthoring.cs",
-        "OfficeIMO.Word/README.md",
-        "OfficeIMO.Core/OfficeChartStyle.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.PublicContractSnapshots.cs"
+        "Sources/OfficeIMO.Core/OfficeChartDrawingRenderer.AreaPaint.cs",
+        "Sources/OfficeIMO.Core/OfficeChartDrawingRenderer.Bubbles.cs",
+        "Sources/OfficeIMO.Core/OfficeChartDrawingRenderer.LineSeries.cs",
+        "Sources/OfficeIMO.Core/OfficeChartDrawingRenderer.PointStyles.cs",
+        "Sources/OfficeIMO.Core/OfficeChartDrawingRenderer.cs",
+        "Sources/OfficeIMO.Core/OfficeChartPointStyle.cs",
+        "Sources/OfficeIMO.Core/OfficeChartStyleBounds.cs",
+        "Sources/OfficeIMO.Core/OfficeDiagramDrawingRenderer.cs",
+        "Sources/OfficeIMO.Core/OfficeDiagramSnapshot.cs",
+        "Sources/OfficeIMO.Core/OfficeFontInfo.cs",
+        "Sources/OfficeIMO.Core/OfficeSeries.cs",
+        "Sources/OfficeIMO.Core/README.md",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.ChartAppearanceBounds.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.ChartBubbles.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.ChartPointStyles.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.ChartSeriesJoins.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.ChartSeriesPaint.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.ExportQuality.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.OfficeDiagram.cs",
+        "Sources/OfficeIMO.Excel.Pdf/ExcelPdfConverterExtensions.ChartRendering.cs",
+        "Sources/OfficeIMO.Excel.Tests/Excel.ChartPointStyles.cs",
+        "Sources/OfficeIMO.Excel.Tests/Excel.SharedChartAuthoring.cs",
+        "Sources/OfficeIMO.Excel/ExcelSheet.SharedCharts.cs",
+        "Sources/OfficeIMO.Excel/Imaging/ExcelRangeImageRenderer.Bubbles.cs",
+        "Sources/OfficeIMO.Excel/Imaging/ExcelRangeImageRenderer.cs",
+        "Sources/OfficeIMO.Html.Tests/Html.OfficeAdapters.cs",
+        "Sources/OfficeIMO.Html.Tests/Html.WordToHtml.Charts.cs",
+        "Sources/OfficeIMO.OpenDocument.Converters.Tests/SpreadsheetChartPointStyleConversionTests.cs",
+        "Sources/OfficeIMO.OpenDocument.Tests/OpenDocument.OdsChartAuthoring.cs",
+        "Sources/OfficeIMO.OpenDocument/Spreadsheet/OdsChartPointStyles.cs",
+        "Sources/OfficeIMO.Pdf.Tests/Pdf/PdfDocumentChartDrawingTests.cs",
+        "Sources/OfficeIMO.PowerPoint.Html/HtmlPowerPointConverterExtensions.Bubbles.cs",
+        "Sources/OfficeIMO.PowerPoint.Html/PowerPointHtmlChartPointStyleCodec.cs",
+        "Sources/OfficeIMO.PowerPoint.Pdf/PowerPointPdfConverterExtensions.SmartArt.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/PowerPoint.AdvancedWorkflows.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/PowerPoint.ChartAppearanceIntegrity.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/PowerPoint.ChartPointStyles.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/PowerPoint.ChartSeriesPaint.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/PowerPoint.SharedBubbleCharts.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/PowerPoint.SharedChartAuthoring.cs",
+        "Sources/OfficeIMO.PowerPoint/Imaging/PowerPointSlideImageRenderer.SmartArt.cs",
+        "Sources/OfficeIMO.PowerPoint/Layout/PowerPointLayoutEngine.Content.cs",
+        "Sources/OfficeIMO.PowerPoint/PowerPointChart.Snapshot.cs",
+        "Sources/OfficeIMO.PowerPoint/PowerPointChartSnapshotMapper.cs",
+        "Sources/OfficeIMO.PowerPoint/PowerPointSmartArt.cs",
+        "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartPointStyles.cs",
+        "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartSeriesReader.Bubbles.cs",
+        "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartSeriesReader.cs",
+        "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartWriter.Appearance.cs",
+        "Sources/OfficeIMO.Word.Tests/Word.ChartDoughnut.cs",
+        "Sources/OfficeIMO.Word.Tests/Word.ChartOfficeSnapshot.cs",
+        "Sources/OfficeIMO.Word.Tests/Word.ChartPointStyles.cs",
+        "Sources/OfficeIMO.Word.Tests/Word.ChartSeriesAppearanceReadback.cs",
+        "Sources/OfficeIMO.Word.Tests/Word.ChartSeriesPaint.cs",
+        "Sources/OfficeIMO.Word.Tests/Word.ChartSeriesQualification.cs",
+        "Sources/OfficeIMO.Word.Tests/Word.SharedChartAuthoring.cs",
+        "Sources/OfficeIMO.Word/README.md",
+        "Sources/OfficeIMO.Core/OfficeChartStyle.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.PublicContractSnapshots.cs"
       ],
       "note": "OfficeFontInfo.Size and its numeric constructor/WithSize remain contextual drawing units. Runtime math contracts disproved the earlier physical-size classification; no drawing-unit-to-EMU quantization or duplicate descriptor is introduced. Remove the obsolete binary-compatible bubble factory and original point-style constructor and reflection pin; retain existing default/explicit-outline behavior assertions. MarkerSize is undergoing a separate source-unit review. The two OfficeChartStyle compiled-signature wrappers and their reflection-only constructor-count fact are removed; canonical creation contracts and behavior tests remain."
     },
@@ -1505,9 +1505,9 @@
       "reason": "DPI-scaled em sizes and nested math fractions are contextual local geometry, like OfficeDrawing paths and coordinates. Public physical document font APIs remain OfficeLength.",
       "applied": "phase-b-retained",
       "files": [
-        "OfficeIMO.Core/OfficeFontInfo.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.Math.Geometry.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.Math.OperatorSpacing.cs"
+        "Sources/OfficeIMO.Core/OfficeFontInfo.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.Math.Geometry.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.Math.OperatorSpacing.cs"
       ]
     },
     {
@@ -1518,11 +1518,11 @@
       "reason": "Untrusted chart metadata must not throw during physical length conversion or prevent native chart enumeration.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.PowerPoint.Html/PowerPointHtmlChartPointStyleCodec.cs",
-        "OfficeIMO.PowerPoint.Html/HtmlPowerPointConverterExtensions.cs",
-        "OfficeIMO.OpenDocument/Spreadsheet/OdsChartPointStyles.cs",
-        "OfficeIMO.Html.Tests/Html.OfficeAdapters.cs",
-        "OfficeIMO.OpenDocument.Tests/OpenDocument.OdsChartAuthoring.cs"
+        "Sources/OfficeIMO.PowerPoint.Html/PowerPointHtmlChartPointStyleCodec.cs",
+        "Sources/OfficeIMO.PowerPoint.Html/HtmlPowerPointConverterExtensions.cs",
+        "Sources/OfficeIMO.OpenDocument/Spreadsheet/OdsChartPointStyles.cs",
+        "Sources/OfficeIMO.Html.Tests/Html.OfficeAdapters.cs",
+        "Sources/OfficeIMO.OpenDocument.Tests/OpenDocument.OdsChartAuthoring.cs"
       ]
     },
     {
@@ -1533,31 +1533,31 @@
       "reason": "Shared chart markers follow the physical length contract without rounding fractional points before native serialization.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Core/OfficeChartDrawingRenderer.cs",
-        "OfficeIMO.Core/OfficeChartStyleBounds.cs",
-        "OfficeIMO.Core/OfficeSeries.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.ChartPhysicalSize.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.ExportQuality.cs",
-        "OfficeIMO.Examples/PowerPoint/EndToEndPowerPointProof.cs",
-        "OfficeIMO.Excel.Pdf/ExcelPdfConverterExtensions.ChartRendering.cs",
-        "OfficeIMO.Excel.Tests/Excel.ChartAppearanceIntegrity.cs",
-        "OfficeIMO.Excel.Tests/Excel.SharedChartAuthoring.cs",
-        "OfficeIMO.Excel/ExcelChart.ImageExport.cs",
-        "OfficeIMO.Excel/ExcelChart.SharedStyles.cs",
-        "OfficeIMO.Excel/ExcelChartSeries.cs",
-        "OfficeIMO.Excel/Imaging/ExcelRangeImageRenderer.cs",
-        "OfficeIMO.Pdf.Tests/Pdf/PdfDocumentChartDrawingTests.cs",
-        "OfficeIMO.PowerPoint.Tests/PowerPoint.ChartAppearanceIntegrity.cs",
-        "OfficeIMO.PowerPoint.Tests/PowerPoint.ChartAutomaticAppearance.cs",
-        "OfficeIMO.PowerPoint.Tests/PowerPoint.ChartReaderProjection.cs",
-        "OfficeIMO.PowerPoint.Tests/PowerPoint.ChartSeriesPaint.cs",
-        "OfficeIMO.PowerPoint.Tests/PowerPoint.SharedChartAuthoring.cs",
-        "OfficeIMO.PowerPoint/README.md",
-        "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartSeriesReader.cs",
-        "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartWriter.Appearance.cs",
-        "OfficeIMO.Word.Pdf/WordPdfConverterExtensions.Native.Charts.cs",
-        "OfficeIMO.Word.Tests/Word.ChartSeriesAppearanceReadback.cs",
-        "OfficeIMO.Word.Tests/Word.SharedChartAppearance.cs"
+        "Sources/OfficeIMO.Core/OfficeChartDrawingRenderer.cs",
+        "Sources/OfficeIMO.Core/OfficeChartStyleBounds.cs",
+        "Sources/OfficeIMO.Core/OfficeSeries.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.ChartPhysicalSize.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.ExportQuality.cs",
+        "Sources/OfficeIMO.Examples/PowerPoint/EndToEndPowerPointProof.cs",
+        "Sources/OfficeIMO.Excel.Pdf/ExcelPdfConverterExtensions.ChartRendering.cs",
+        "Sources/OfficeIMO.Excel.Tests/Excel.ChartAppearanceIntegrity.cs",
+        "Sources/OfficeIMO.Excel.Tests/Excel.SharedChartAuthoring.cs",
+        "Sources/OfficeIMO.Excel/ExcelChart.ImageExport.cs",
+        "Sources/OfficeIMO.Excel/ExcelChart.SharedStyles.cs",
+        "Sources/OfficeIMO.Excel/ExcelChartSeries.cs",
+        "Sources/OfficeIMO.Excel/Imaging/ExcelRangeImageRenderer.cs",
+        "Sources/OfficeIMO.Pdf.Tests/Pdf/PdfDocumentChartDrawingTests.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/PowerPoint.ChartAppearanceIntegrity.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/PowerPoint.ChartAutomaticAppearance.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/PowerPoint.ChartReaderProjection.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/PowerPoint.ChartSeriesPaint.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/PowerPoint.SharedChartAuthoring.cs",
+        "Sources/OfficeIMO.PowerPoint/README.md",
+        "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartSeriesReader.cs",
+        "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartWriter.Appearance.cs",
+        "Sources/OfficeIMO.Word.Pdf/WordPdfConverterExtensions.Native.Charts.cs",
+        "Sources/OfficeIMO.Word.Tests/Word.ChartSeriesAppearanceReadback.cs",
+        "Sources/OfficeIMO.Word.Tests/Word.SharedChartAppearance.cs"
       ],
       "note": "Core retains positive sizes without a native upper cap, null and exact EMUs through copies. Native writers preserve their existing format minimum/72-point maximum and round whole points away from zero. Contextual drawing font sizes stay numeric; no earlier font proposal or compatibility wrapper is restored."
     },
@@ -1569,8 +1569,8 @@
       "reason": "A physical page size carries explicit units consistently with document and image export geometry.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Core/OfficePageSize.cs",
-        "OfficeIMO.Core/OfficePageSizes.cs"
+        "Sources/OfficeIMO.Core/OfficePageSize.cs",
+        "Sources/OfficeIMO.Core/OfficePageSizes.cs"
       ],
       "note": "Remove FromMillimeters and ToPointWidth/ToPointHeight convenience helpers; consumers construct Millimeters/Inches lengths and read Width.ToPoints or Height.ToPoints. Portrait/landscape use typed lengths. Raster DPI/scale stay numeric with existing ceiling/minimum-pixel behavior. Preserve native artifact assertions, relative geometry and contextual font sizes; no aliases or golden changes."
     },
@@ -1583,7 +1583,7 @@
       "applied": "phase-b-applied",
       "note": "Existing absolute double.Epsilon/double.MaxValue theory moved to relative WidthFontFraction with original rows and bounded-paint/body/field assertions; expected immutable declaration is fraction plus null Width. Tiny absolute dotted fixture becomes one EMU. Absolute finite 0/-1 guards retained; impossible nonfinite absolute branch retired, all relative invalid-value checks retained. Numeric drawing coordinates, relative ratios, resource pixel counts and measured concealment thresholds remain unchanged.",
       "files": [
-        "OfficeIMO.Core/OfficeTextTabLineLeader.cs"
+        "Sources/OfficeIMO.Core/OfficeTextTabLineLeader.cs"
       ]
     },
     {
@@ -1595,7 +1595,7 @@
       "applied": "phase-b-applied",
       "note": "Keep absolute 15/20/30-point expectations as exact typed lengths and all fitting/body/field/ODF assertions. Keep physical finite 0/-1 and all relative invalid-value guards; retire only impossible absolute NaN/Infinity assignments. Numeric drawing coordinates, relative ratios, resource pixel counts and measured concealment thresholds remain unchanged.",
       "files": [
-        "OfficeIMO.Core/OfficeTextTabLeaderStyle.cs"
+        "Sources/OfficeIMO.Core/OfficeTextTabLeaderStyle.cs"
       ]
     },
     {
@@ -1606,9 +1606,9 @@
       "reason": "The native ODF consumer must retain valid positive declarations after the Core authoring-style migration.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.OpenDocument/Text/OdfTabLineLeader.cs",
-        "OfficeIMO.OpenDocument/Drawing/OdgPage.DrawingStyledTabLeaders.cs",
-        "OfficeIMO.OpenDocument/Drawing/OdgPage.DrawingTabs.cs"
+        "Sources/OfficeIMO.OpenDocument/Text/OdfTabLineLeader.cs",
+        "Sources/OfficeIMO.OpenDocument/Drawing/OdgPage.DrawingStyledTabLeaders.cs",
+        "Sources/OfficeIMO.OpenDocument/Drawing/OdgPage.DrawingTabs.cs"
       ],
       "note": "Saved ODG line/text controls fail before the fix. Preserve source XML, body text and tab positions; finite zero/negative and nonfinite validation is unchanged. Native values outside OfficeLength range retain the existing explicit unsupported path."
     },
@@ -1620,7 +1620,7 @@
       "new": "Both PDF image entries describe IReadOnlyList<OfficeImageExportResult>.",
       "reason": "The executable capability contract must match the canonical PDF export facade.",
       "files": [
-        "OfficeIMO.Core/Compatibility/OfficeConversionCapabilityCatalog.cs"
+        "Sources/OfficeIMO.Core/Compatibility/OfficeConversionCapabilityCatalog.cs"
       ]
     },
     {
@@ -1631,17 +1631,17 @@
       "new": "OfficeContentSafetyOptions.MaximumTinyFontSize: OfficeLength, default OfficeLength.Points(2).",
       "reason": "The content-safety classifier threshold is a physical font size. Preserve the inclusive zero-to-72-point option range and existing per-format native comparisons through ToPoints at their numeric boundary.",
       "files": [
-        "OfficeIMO.Core/ContentSafety/OfficeContentSafetyContracts.cs",
-        "OfficeIMO.Core/OfficeSvgDrawingReader.ContentSafety.Inspection.cs",
-        "OfficeIMO.Drawing.Tests/Drawing.Svg.ContentSafety.Adversarial.cs",
-        "OfficeIMO.Excel/ExcelDocument.ContentSafety.cs",
-        "OfficeIMO.Html/ContentSafety/HtmlContentSafety.cs",
-        "OfficeIMO.OpenDocument/Core/OdfDocument.ContentSafety.cs",
-        "OfficeIMO.Pdf/Core/PdfDocument.ContentSafety.cs",
-        "OfficeIMO.PowerPoint/PowerPointDocument.ContentSafety.cs",
-        "OfficeIMO.Rtf/Model/RtfDocument.ContentSafety.cs",
-        "OfficeIMO.Word/WordDocument.ContentSafety.cs",
-        "OfficeIMO.Workflows/OfficeRasterContentSafetyOptions.cs"
+        "Sources/OfficeIMO.Core/ContentSafety/OfficeContentSafetyContracts.cs",
+        "Sources/OfficeIMO.Core/OfficeSvgDrawingReader.ContentSafety.Inspection.cs",
+        "Sources/OfficeIMO.Drawing.Tests/Drawing.Svg.ContentSafety.Adversarial.cs",
+        "Sources/OfficeIMO.Excel/ExcelDocument.ContentSafety.cs",
+        "Sources/OfficeIMO.Html/ContentSafety/HtmlContentSafety.cs",
+        "Sources/OfficeIMO.OpenDocument/Core/OdfDocument.ContentSafety.cs",
+        "Sources/OfficeIMO.Pdf/Core/PdfDocument.ContentSafety.cs",
+        "Sources/OfficeIMO.PowerPoint/PowerPointDocument.ContentSafety.cs",
+        "Sources/OfficeIMO.Rtf/Model/RtfDocument.ContentSafety.cs",
+        "Sources/OfficeIMO.Word/WordDocument.ContentSafety.cs",
+        "Sources/OfficeIMO.Workflows/OfficeRasterContentSafetyOptions.cs"
       ],
       "note": "All native classifier scaling, risk ordering, evidence and exact defaults remain. Nonfinite values are rejected by the shared length factory before option assignment; finite negative and above-range values remain rejected by option validation. No PDF user-space reinterpretation is made."
     },
@@ -1650,7 +1650,7 @@
       "action": "add",
       "new": "OfficeTheme.FromDocument(string path)",
       "reason": "Read the referenced DrawingML palette and Latin heading/body fonts from DOCX/DOTX, XLSX/XLTX or PPTX/POTX without copying document content. PowerPoint uses its first declared slide master; composition sizes and spacing retain Modern defaults.",
-      "file": "OfficeIMO.Core/Themes/OfficeTheme.FromDocument.cs",
+      "file": "Sources/OfficeIMO.Core/Themes/OfficeTheme.FromDocument.cs",
       "applied": "implemented"
     },
     {
@@ -1665,7 +1665,7 @@
     {
       "type": "OfficeIMO.ContentSafety.OfficeContentSafetyInputGuard",
       "file": [
-        "OfficeIMO.Core/ContentSafety/OfficeContentSafetyInputGuard.cs"
+        "Sources/OfficeIMO.Core/ContentSafety/OfficeContentSafetyInputGuard.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1679,7 +1679,7 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtBlipStoreEntryReader",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryReader.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryReader.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1693,7 +1693,7 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtBlipStoreEntryWriter",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryWriter.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtBlipStoreEntryWriter.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1707,7 +1707,7 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtPropertyTableReader",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtPropertyTableReader.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtPropertyTableReader.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1721,8 +1721,8 @@
     {
       "type": "OfficeIMO.Drawing.OfficeArabicTextShaper",
       "file": [
-        "OfficeIMO.Core/OfficeArabicTextShaper.OpenType.cs",
-        "OfficeIMO.Core/OfficeArabicTextShaper.cs"
+        "Sources/OfficeIMO.Core/OfficeArabicTextShaper.OpenType.cs",
+        "Sources/OfficeIMO.Core/OfficeArabicTextShaper.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1736,7 +1736,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeBmpReader",
       "file": [
-        "OfficeIMO.Core/Raster/OfficeBmpReader.cs"
+        "Sources/OfficeIMO.Core/Raster/OfficeBmpReader.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1750,7 +1750,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeCalloutRenderer",
       "file": [
-        "OfficeIMO.Core/OfficeCalloutRenderer.cs"
+        "Sources/OfficeIMO.Core/OfficeCalloutRenderer.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1765,7 +1765,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeColorContrast",
       "file": [
-        "OfficeIMO.Core/OfficeColorContrast.cs"
+        "Sources/OfficeIMO.Core/OfficeColorContrast.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1779,7 +1779,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeColorTransforms",
       "file": [
-        "OfficeIMO.Core/OfficeColorTransforms.cs"
+        "Sources/OfficeIMO.Core/OfficeColorTransforms.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1793,8 +1793,8 @@
     {
       "type": "OfficeIMO.Drawing.OfficeConditionalIconRenderer",
       "file": [
-        "OfficeIMO.Core/OfficeConditionalIconRenderer.Layout.cs",
-        "OfficeIMO.Core/OfficeConditionalIconRenderer.cs"
+        "Sources/OfficeIMO.Core/OfficeConditionalIconRenderer.Layout.cs",
+        "Sources/OfficeIMO.Core/OfficeConditionalIconRenderer.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1808,7 +1808,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeDataBarRenderer",
       "file": [
-        "OfficeIMO.Core/OfficeDataBarRenderer.cs"
+        "Sources/OfficeIMO.Core/OfficeDataBarRenderer.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1822,7 +1822,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeDiagramDrawingRenderer",
       "file": [
-        "OfficeIMO.Core/OfficeDiagramDrawingRenderer.cs"
+        "Sources/OfficeIMO.Core/OfficeDiagramDrawingRenderer.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1836,7 +1836,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeDibReader",
       "file": [
-        "OfficeIMO.Core/Raster/OfficeDibReader.cs"
+        "Sources/OfficeIMO.Core/Raster/OfficeDibReader.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1850,7 +1850,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeDrawingImageExportExtensions",
       "file": [
-        "OfficeIMO.Core/OfficeDrawingImageExportExtensions.cs"
+        "Sources/OfficeIMO.Core/OfficeDrawingImageExportExtensions.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1864,7 +1864,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeFontContainerDecoder",
       "file": [
-        "OfficeIMO.Core/OfficeFontContainerDecoder.cs"
+        "Sources/OfficeIMO.Core/OfficeFontContainerDecoder.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1878,10 +1878,10 @@
     {
       "type": "OfficeIMO.Drawing.OfficeGeometry",
       "file": [
-        "OfficeIMO.Core/OfficeGeometry.Arcs.cs",
-        "OfficeIMO.Core/OfficeGeometry.ConnectorRouting.cs",
-        "OfficeIMO.Core/OfficeGeometry.ConstrainedRouting.cs",
-        "OfficeIMO.Core/OfficeGeometry.cs"
+        "Sources/OfficeIMO.Core/OfficeGeometry.Arcs.cs",
+        "Sources/OfficeIMO.Core/OfficeGeometry.ConnectorRouting.cs",
+        "Sources/OfficeIMO.Core/OfficeGeometry.ConstrainedRouting.cs",
+        "Sources/OfficeIMO.Core/OfficeGeometry.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1895,7 +1895,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeGifReader",
       "file": [
-        "OfficeIMO.Core/Raster/OfficeGifReader.cs"
+        "Sources/OfficeIMO.Core/Raster/OfficeGifReader.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1909,7 +1909,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeImageComposer",
       "file": [
-        "OfficeIMO.Core/OfficeImageComposer.cs"
+        "Sources/OfficeIMO.Core/OfficeImageComposer.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1923,7 +1923,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeImageExportBatchProcessor",
       "file": [
-        "OfficeIMO.Core/OfficeImageExportBatchProcessor.cs"
+        "Sources/OfficeIMO.Core/OfficeImageExportBatchProcessor.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1937,7 +1937,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeImageExportDiagnosticCodes",
       "file": [
-        "OfficeIMO.Core/OfficeImageExportDiagnosticCodes.cs"
+        "Sources/OfficeIMO.Core/OfficeImageExportDiagnosticCodes.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1951,7 +1951,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeImageExportFontDiagnostics",
       "file": [
-        "OfficeIMO.Core/OfficeImageExportFontDiagnostics.cs"
+        "Sources/OfficeIMO.Core/OfficeImageExportFontDiagnostics.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1965,7 +1965,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeImageOrientationNormalizer",
       "file": [
-        "OfficeIMO.Core/OfficeImageOrientationNormalizer.cs"
+        "Sources/OfficeIMO.Core/OfficeImageOrientationNormalizer.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1979,7 +1979,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeImagePdfCompatibility",
       "file": [
-        "OfficeIMO.Core/OfficeImagePdfCompatibility.cs"
+        "Sources/OfficeIMO.Core/OfficeImagePdfCompatibility.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -1993,7 +1993,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeRasterScaleLimiter",
       "file": [
-        "OfficeIMO.Core/Raster/OfficeRasterScaleLimiter.cs"
+        "Sources/OfficeIMO.Core/Raster/OfficeRasterScaleLimiter.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2007,7 +2007,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeRemoteImageLoader",
       "file": [
-        "OfficeIMO.Core/OfficeRemoteImageLoader.cs"
+        "Sources/OfficeIMO.Core/OfficeRemoteImageLoader.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2022,7 +2022,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeSparklineRenderer",
       "file": [
-        "OfficeIMO.Core/OfficeSparklineRenderer.cs"
+        "Sources/OfficeIMO.Core/OfficeSparklineRenderer.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2036,7 +2036,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeStrokeDashStyleExtensions",
       "file": [
-        "OfficeIMO.Core/OfficeStrokeDashStyleExtensions.cs"
+        "Sources/OfficeIMO.Core/OfficeStrokeDashStyleExtensions.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2050,7 +2050,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeStrokeDashStyleMapper",
       "file": [
-        "OfficeIMO.Core/OfficeStrokeDashStyleMapper.cs"
+        "Sources/OfficeIMO.Core/OfficeStrokeDashStyleMapper.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2064,9 +2064,9 @@
     {
       "type": "OfficeIMO.Drawing.OfficeSvgImageRenderer",
       "file": [
-        "OfficeIMO.Core/OfficeSvgImageRenderer.Decode.cs",
-        "OfficeIMO.Core/OfficeSvgImageRenderer.NearestNeighbor.cs",
-        "OfficeIMO.Core/OfficeSvgImageRenderer.cs"
+        "Sources/OfficeIMO.Core/OfficeSvgImageRenderer.Decode.cs",
+        "Sources/OfficeIMO.Core/OfficeSvgImageRenderer.NearestNeighbor.cs",
+        "Sources/OfficeIMO.Core/OfficeSvgImageRenderer.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2080,7 +2080,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeSvgPrimitiveWriter",
       "file": [
-        "OfficeIMO.Core/OfficeSvgPrimitiveWriter.cs"
+        "Sources/OfficeIMO.Core/OfficeSvgPrimitiveWriter.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2094,7 +2094,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeTablePagination",
       "file": [
-        "OfficeIMO.Core/OfficeTablePagination.cs"
+        "Sources/OfficeIMO.Core/OfficeTablePagination.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2108,7 +2108,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeTextDecorationGeometry",
       "file": [
-        "OfficeIMO.Core/OfficeTextDecorationGeometry.cs"
+        "Sources/OfficeIMO.Core/OfficeTextDecorationGeometry.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2122,7 +2122,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeTextElements",
       "file": [
-        "OfficeIMO.Core/OfficeTextElements.cs"
+        "Sources/OfficeIMO.Core/OfficeTextElements.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2136,7 +2136,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeTextLigatures",
       "file": [
-        "OfficeIMO.Core/OfficeTextLigatures.cs"
+        "Sources/OfficeIMO.Core/OfficeTextLigatures.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2150,7 +2150,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeTextLineBreaks",
       "file": [
-        "OfficeIMO.Core/OfficeTextLineBreaks.cs"
+        "Sources/OfficeIMO.Core/OfficeTextLineBreaks.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2164,7 +2164,7 @@
     {
       "type": "OfficeIMO.Drawing.OfficeTextPlacement",
       "file": [
-        "OfficeIMO.Core/OfficeTextPlacement.cs"
+        "Sources/OfficeIMO.Core/OfficeTextPlacement.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2178,7 +2178,7 @@
     {
       "type": "OfficeIMO.OfficeConversionFidelityDiagnostics",
       "file": [
-        "OfficeIMO.Core/OfficeConversionFidelityDiagnostic.cs"
+        "Sources/OfficeIMO.Core/OfficeConversionFidelityDiagnostic.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2192,7 +2192,7 @@
     {
       "type": "OfficeIMO.OfficeDocumentModelIdentity",
       "file": [
-        "OfficeIMO.Core/Documents/OfficeDocumentModelIdentity.cs"
+        "Sources/OfficeIMO.Core/Documents/OfficeDocumentModelIdentity.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2206,7 +2206,7 @@
     {
       "type": "OfficeIMO.Provenance.OfficeProvenanceDigitalSourceTypes",
       "file": [
-        "OfficeIMO.Core/Provenance/OfficeProvenanceSigning.cs"
+        "Sources/OfficeIMO.Core/Provenance/OfficeProvenanceSigning.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2220,7 +2220,7 @@
     {
       "type": "OfficeIMO.Security.OfficePackageSignatureService",
       "file": [
-        "OfficeIMO.Core/Security/PackageSignatures/OfficePackageSignatureService.cs"
+        "Sources/OfficeIMO.Core/Security/PackageSignatures/OfficePackageSignatureService.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2234,8 +2234,8 @@
     {
       "type": "OfficeIMO.Security.OfficeVbaSignatureService",
       "file": [
-        "OfficeIMO.Core/Security/VbaSignatures/OfficeVbaSignatureService.Signing.cs",
-        "OfficeIMO.Core/Security/VbaSignatures/OfficeVbaSignatureService.cs"
+        "Sources/OfficeIMO.Core/Security/VbaSignatures/OfficeVbaSignatureService.Signing.cs",
+        "Sources/OfficeIMO.Core/Security/VbaSignatures/OfficeVbaSignatureService.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2249,7 +2249,7 @@
     {
       "type": "OfficeIMO.Security.OfficeXmlPackageSignatureService",
       "file": [
-        "OfficeIMO.Core/Security/XmlPackageSignatures/OfficeXmlPackageSignatureService.cs"
+        "Sources/OfficeIMO.Core/Security/XmlPackageSignatures/OfficeXmlPackageSignatureService.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2263,7 +2263,7 @@
     {
       "type": "OfficeIMO.Security.XmlDigitalSignatureAlgorithms",
       "file": [
-        "OfficeIMO.Core/Security/XmlDigitalSignatureContracts.cs"
+        "Sources/OfficeIMO.Core/Security/XmlDigitalSignatureContracts.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -2277,7 +2277,7 @@
     {
       "type": "OfficeIMO.ContentSafety.OfficeContentSafetyBuilder",
       "file": [
-        "OfficeIMO.Core/ContentSafety/OfficeContentSafetyBuilder.cs"
+        "Sources/OfficeIMO.Core/ContentSafety/OfficeContentSafetyBuilder.cs"
       ],
       "why": "No documentation reference or exposed model signature; format-owned inspection collects findings through this implementation type.",
       "applied": "phase-b-applied",
@@ -2293,9 +2293,9 @@
       "type": "OfficeIMO.Data.ObjectFlattener",
       "id": "T:OfficeIMO.Data.ObjectFlattener",
       "files": [
-        "OfficeIMO.Core/Data/ObjectFlattener.cs",
-        "OfficeIMO.Core/Data/ObjectFlattener.Rows.cs",
-        "OfficeIMO.Core/Data/ObjectFlattener.Dictionary.cs"
+        "Sources/OfficeIMO.Core/Data/ObjectFlattener.cs",
+        "Sources/OfficeIMO.Core/Data/ObjectFlattener.Rows.cs",
+        "Sources/OfficeIMO.Core/Data/ObjectFlattener.Dictionary.cs"
       ],
       "reason": "Generated surface analysis identifies undocumented implementation plumbing. Documented table projection options, conversion reports and diagnostic models stay public. All real assembly consumers already have existing friend access.",
       "phase": "B",
@@ -2304,8 +2304,8 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtBlipStorage",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtBlipStoreEntry.cs",
-        "OfficeIMO.Core/Binary/OfficeArtBlipType.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtBlipStoreEntry.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtBlipType.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtBlipStorage",
@@ -2318,7 +2318,7 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtBlipStoreEntry",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtBlipStoreEntry.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtBlipStoreEntry.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtBlipStoreEntry",
@@ -2331,8 +2331,8 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtBlipType",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtBlipStoreEntry.cs",
-        "OfficeIMO.Core/Binary/OfficeArtBlipType.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtBlipStoreEntry.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtBlipType.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtBlipType",
@@ -2345,10 +2345,10 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtColorReference",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtColorReference.cs",
-        "OfficeIMO.Core/Binary/OfficeArtGradientStop.cs",
-        "OfficeIMO.Core/Binary/OfficeArtPictureProperties.cs",
-        "OfficeIMO.Core/Binary/OfficeArtShapeStyle.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtColorReference.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtGradientStop.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtPictureProperties.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeStyle.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtColorReference",
@@ -2361,8 +2361,8 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtGradientStop",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtGradientStop.cs",
-        "OfficeIMO.Core/Binary/OfficeArtShapeStyle.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtGradientStop.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeStyle.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtGradientStop",
@@ -2375,7 +2375,7 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtPictureProperties",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtPictureProperties.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtPictureProperties.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtPictureProperties",
@@ -2388,13 +2388,13 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtProperty",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtPictureProperties.cs",
-        "OfficeIMO.Core/Binary/OfficeArtProperty.cs",
-        "OfficeIMO.Core/Binary/OfficeArtShapeGeometry.cs",
-        "OfficeIMO.Core/Binary/OfficeArtShapeMetadata.cs",
-        "OfficeIMO.Core/Binary/OfficeArtShapeProtection.cs",
-        "OfficeIMO.Core/Binary/OfficeArtShapeStyle.cs",
-        "OfficeIMO.Core/Binary/OfficeArtShapeTransform.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtPictureProperties.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtProperty.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeGeometry.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeMetadata.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeProtection.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeStyle.cs",
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeTransform.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtProperty",
@@ -2407,7 +2407,7 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtShapeGeometry",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtShapeGeometry.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeGeometry.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtShapeGeometry",
@@ -2420,7 +2420,7 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtShapeMetadata",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtShapeMetadata.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeMetadata.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtShapeMetadata",
@@ -2433,7 +2433,7 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtShapeProtection",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtShapeProtection.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeProtection.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtShapeProtection",
@@ -2446,7 +2446,7 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtShapeStyle",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtShapeStyle.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeStyle.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtShapeStyle",
@@ -2459,7 +2459,7 @@
     {
       "type": "OfficeIMO.Drawing.Binary.OfficeArtShapeTransform",
       "file": [
-        "OfficeIMO.Core/Binary/OfficeArtShapeTransform.cs"
+        "Sources/OfficeIMO.Core/Binary/OfficeArtShapeTransform.cs"
       ],
       "analysis": {
         "id": "T:OfficeIMO.Drawing.Binary.OfficeArtShapeTransform",

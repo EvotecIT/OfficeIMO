@@ -5,7 +5,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$browserProjectPath = Join-Path $PSScriptRoot '../OfficeIMO.Html.Pdf.Browser/OfficeIMO.Html.Pdf.Browser.csproj'
+$browserProjectPath = Join-Path $PSScriptRoot '../Sources/OfficeIMO.Html.Pdf.Browser/OfficeIMO.Html.Pdf.Browser.csproj'
 [xml] $browserProject = Get-Content -LiteralPath $browserProjectPath -Raw
 $htmlTinkerXVersionText = [string] $browserProject.Project.PropertyGroup.HtmlTinkerXVersion
 if ([string]::IsNullOrWhiteSpace($htmlTinkerXVersionText) -or

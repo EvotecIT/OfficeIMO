@@ -163,7 +163,7 @@ Describe 'Notebook command workflows' {
     }
 
     It 'can opt in to saved controls with the HTML export switch' {
-        $sample = Join-Path $PSScriptRoot '../../../OfficeIMO.TestAssets/Notebook/AdvancedOutputs/Widgets/widget-list.ipynb'
+        $sample = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.TestAssets/Notebook/AdvancedOutputs/Widgets/widget-list.ipynb'
         $path = Join-Path $TestDrive 'widgets.html'
         $notebook = Open-OfficeNotebook -LiteralPath $sample
         try {
@@ -221,7 +221,7 @@ Describe 'Notebook command workflows' {
             Invoke-OfficeNotebook -CellIndex 2, 0 -StreamOutput -OutputPath $destination -NoClobber -ErrorAction Stop)
         $report = $items[-1]
         try {
-            $items[0].GetType().Name | Should -Be 'NotebookExecutionEvent'
+            $items[0].GetType().Name | Should -Be 'JupyterExecutionEvent'
             $report.Cells.Count | Should -Be 2
             $saved = Get-Content -LiteralPath $destination -Raw | ConvertFrom-Json
             $saved.cells[0].execution_count | Should -Be 1

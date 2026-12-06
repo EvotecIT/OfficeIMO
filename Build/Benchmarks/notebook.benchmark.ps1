@@ -13,7 +13,7 @@ $dotnet = Get-BenchmarkInput DotNetPath ''
 $pdfText = Get-BenchmarkInput PdfText ''
 $pdfImages = Get-BenchmarkInput PdfImages ''
 $inputsRoot = Get-BenchmarkInput InputsRoot -Required
-$assetRoot = Join-Path $PSScriptRoot '../../OfficeIMO.TestAssets/Notebook'
+$assetRoot = Join-Path $PSScriptRoot '../../Sources/OfficeIMO.TestAssets/Notebook'
 $fixtureRoot = Join-Path $assetRoot 'Jupyter'
 $importManifest = Join-Path $PSScriptRoot 'notebook-import-fixtures.json'
 $referenceScript = Join-Path $PSScriptRoot 'notebook-reference.py'
@@ -59,8 +59,8 @@ New-BenchmarkSuite "officeimo-notebook-$($family.ToLowerInvariant())" {
     Add-BenchmarkMetadata ValidatorSha256 (Get-FileHash -LiteralPath $verifyScript -Algorithm SHA256).Hash
     if ($availability.OfficeIMO) {
         Add-BenchmarkMetadata WorkloadSha256 (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash
-        $assemblies = @('OfficeIMO.Notebook', 'OfficeIMO.Notebook.Html', 'OfficeIMO.Notebook.Markdown', 'OfficeIMO.Notebook.Pdf')
-        if ($family -eq 'Import' -and $hasNotebookImport) { $assemblies += 'OfficeIMO.Notebook.Import', 'OfficeIMO.Yaml' }
+        $assemblies = @('OfficeIMO.Jupyter', 'OfficeIMO.Jupyter.Html', 'OfficeIMO.Jupyter.Markdown', 'OfficeIMO.Jupyter.Pdf')
+        if ($family -eq 'Import' -and $hasNotebookImport) { $assemblies += 'OfficeIMO.Jupyter.Import', 'OfficeIMO.Yaml' }
         if ($availability.Microsoft) { $assemblies += 'Microsoft.DotNet.Interactive.Documents' }
         if ($availability.Verso) { $assemblies += 'Verso', 'Verso.Abstractions' }
         foreach ($name in $assemblies) {

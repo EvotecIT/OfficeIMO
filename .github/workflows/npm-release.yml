@@ -72,7 +72,7 @@ jobs:
         if: steps.source.outputs.eligible == 'true'
         uses: EvotecIT/PSPublishModule/.github/actions/npm-release-version@3273d732c204108997734572ad8f1742dc322f33
         with:
-          package-json: OfficeIMO.JavaScript/package.json
+          package-json: Sources/OfficeIMO.JavaScript/package.json
           version: ${{ inputs.version }}
           quality-run-id: ${{ steps.source.outputs.quality-run-id }}
           quality-workflow: dotnet-tests.yml
@@ -110,17 +110,17 @@ jobs:
           $assets = Join-Path $env:RUNNER_TEMP 'officeimo-local-assets'
           $output = Join-Path $env:RUNNER_TEMP 'officeimo-npm-release'
           New-Item -ItemType Directory -Path $assets, $output | Out-Null
-          & npm --prefix OfficeIMO.JavaScript ci --ignore-scripts --no-audit --no-fund
+          & npm --prefix Sources/OfficeIMO.JavaScript ci --ignore-scripts --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { throw 'npm dependency installation failed.' }
-          & npm --prefix OfficeIMO.JavaScript test
+          & npm --prefix Sources/OfficeIMO.JavaScript test
           if ($LASTEXITCODE -ne 0) { throw 'JavaScript source, bundles or tests failed.' }
           # This small local pack checks the .NET carrier without publishing or signing it.
-          & dotnet pack OfficeIMO.JavaScript.Assets/OfficeIMO.JavaScript.Assets.csproj -c Release '-p:TargetFrameworks=net8.0' --artifacts-path "$assets/build" --output $assets -m:1
+          & dotnet pack Sources/OfficeIMO.JavaScript.Assets/OfficeIMO.JavaScript.Assets.csproj -c Release '-p:TargetFrameworks=net10.0' --artifacts-path "$assets/build" --output $assets -m:1
           if ($LASTEXITCODE -ne 0) { throw 'Local JavaScript Assets package build failed.' }
           $packages = @(Get-ChildItem -LiteralPath $assets -File -Filter 'OfficeIMO.JavaScript.Assets.*.nupkg')
           if ($packages.Count -ne 1) { throw 'Expected one local JavaScript Assets package.' }
           $null = & ./Build/BrowserExports/Test-NpmAssetParity.ps1 -PackagePath $packages[0].FullName
-          Push-Location OfficeIMO.JavaScript
+          Push-Location Sources/OfficeIMO.JavaScript
           try {
             & npm version $env:RELEASE_VERSION --no-git-tag-version --ignore-scripts --allow-same-version
             if ($LASTEXITCODE -ne 0) { throw 'Cannot stamp the reserved npm version.' }

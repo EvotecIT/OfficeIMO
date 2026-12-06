@@ -70,7 +70,7 @@ Run schema and business rules against the exact source bytes with pinned rule ar
 officeimo invoice validate invoice.xml --standards-release En16931_1_3_16 --rule-bundle ./rules/xrechnung.zip --saxon-jar ./saxon/saxon-he-12.10.jar
 ```
 
-`--peppol-rules` and `--facturx-rules` supply the other pinned rule sets, and `--java` selects the Java executable. The [standards validator guide](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Invoicing.Validation/README.md) lists the pinned downloads and runtime requirements.
+`--peppol-rules` and `--facturx-rules` supply the other pinned rule sets, and `--java` selects the Java executable. The [standards validator guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Invoicing/README.md#validate-against-xsd-and-schematron) lists the pinned downloads and runtime requirements.
 
 ## Related
 

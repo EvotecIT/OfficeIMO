@@ -3,9 +3,9 @@
 This opt-in contributor tool inventories native publications and synthesizes
 small, template-free PUB files. It stays outside the normal solution and does
 not expose a public Publisher creation API. Public bounded source saving belongs
-to [OfficeIMO.Publisher](../../../OfficeIMO.Publisher/README.md#save-a-native-publication);
+to [OfficeIMO.Publisher](../../../Sources/OfficeIMO.Publisher/README.md#save-a-native-publication);
 this probe remains a contributor tool for codec qualification. Native creation
-codecs and model projection live in [OfficeIMO.Publisher/Internal/NativeCreation](../../../OfficeIMO.Publisher/Internal/NativeCreation).
+codecs and model projection live in [Sources/OfficeIMO.Publisher/Internal/NativeCreation](../../../Sources/OfficeIMO.Publisher/Internal/NativeCreation).
 The probe retains specimen factories, CLI/file I/O, comparisons and source-input
 derivation helpers. It references the existing Publisher, PDF and shared binary
 codecs without adding runtime dependencies.
@@ -125,7 +125,7 @@ input. This command is not a preserving user operation or a native repair
 control. Public first-style edits rebuild 400 cell utilities and 840 shared-edge
 utilities in a 1,243-shape utility drawing across clusters 3 and 4. Both derivation
 commands report source/output hashes and the retained or discarded allocation
-metadata; the [fixture guide](../../../OfficeIMO.Publisher.Tests/Fixtures/README.md)
+metadata; the [fixture guide](../../../Sources/OfficeIMO.Publisher.Tests/Fixtures/README.md)
 records their provenance.
 
 `table-merged-source <native-merged-borders.pub> <derived.pub>` removes hidden
@@ -258,7 +258,7 @@ linked overflow, count changes, clearing tabs and formatting/directory allocatio
 Its independent controls include two-tab ordinal arrays and paragraph-aligned
 left/center/right text. Center/right native paragraphs require the existing
 `WithParagraphAlignment()` tab option; fixed-grid requests are refused. The
-[support contract](../../../OfficeIMO.Publisher/SUPPORT.md) defines the admitted
+[support contract](../../../Sources/OfficeIMO.Publisher/SUPPORT.md) defines the admitted
 units, native field and tab-setting limits. These operations use the public
 rich-text API; the contributor JSON commands retain their narrower input schema.
 
@@ -378,7 +378,7 @@ accept single-line text, including an empty replacement, and require `Validate/F
 `FirstMergedTableCell` separately requires the top-left horizontal 1×2 owner of
 the sole table on one physical page. It checks native anchor `(1,1)` and its covered
 coordinate `(1,2)` after native save/reopen. The existing `FirstTableCell` target
-continues to require an unmerged 1×1 cell. The [qualified merged-anchor lifecycle](../../../OfficeIMO.Publisher/SUPPORT.md#native-horizontal-merged-cell-editing)
+continues to require an unmerged 1×1 cell. The [qualified merged-anchor lifecycle](../../../Sources/OfficeIMO.Publisher/SUPPORT.md#native-horizontal-merged-cell-editing)
 includes native text replacement and public managed restoration:
 
 ```powershell
@@ -669,7 +669,7 @@ producer's implicit CR typing is separate from the generated CR that follows its
 last body run. Sixteen pages has managed/structural coverage.
 
 The `captionTypingDefaults` record separately qualifies the [existing final-run
-CR policy, source typing preservation and language limits](../../../OfficeIMO.Publisher/SUPPORT.md#authored-caption-cr-typing).
+CR policy, source typing preservation and language limits](../../../Sources/OfficeIMO.Publisher/SUPPORT.md#authored-caption-cr-typing).
 Independent pre-range, reacquired full-range and explicit-CR controls retain point
 observations before/after native clear/refill, checked against their saved raw
 character carriers. The observations establish distinct body/CR defaults and
@@ -771,7 +771,7 @@ reports `PUB_NATIVE_QUILL_TEXT_UNQUALIFIED` and `PUB_NATIVE_PREVIEW_INVALIDATED`
 All six restored files convert through PSWriteOffice and complete native
 save/reopen. All 24 page comparisons against their own pristine `N` states match
 at 100 dpi. The generated and independently authored portrait inputs are retained
-in [GeneratedSizedComposition](../../../OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/GeneratedSizedComposition/provenance.json).
+in [GeneratedSizedComposition](../../../Sources/OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/GeneratedSizedComposition/provenance.json).
 
 The native picture registration, story mutation and public restoration
 comparison has 48 page pairs at 100 dpi: 40 exact matches and eight
@@ -785,7 +785,7 @@ approximately A4 sheet bounds even for the postcards; their printer/driver cause
 and a general sheet default are unqualified. OfficeIMO PDF follows publication
 dimensions. Guide insets,
 small native anchor/bar quantization, inactive outline widths, default tabs and
-style catalogs also differ. The [page-size support contract](../../../OfficeIMO.Publisher/SUPPORT.md#native-single-master-page-sizes)
+style catalogs also differ. The [page-size support contract](../../../Sources/OfficeIMO.Publisher/SUPPORT.md#native-single-master-page-sizes)
 keeps these geometry, appearance and print-sheet boundaries separate from public
 writer promotion and repair-free acceptance.
 
@@ -804,7 +804,7 @@ assignment removing its proven stale thumbnail. The native page comparison retai
 two intentional first-page `N`-to-`M` glyph/reflow differences. No unexpected pixel
 differences occur; the overall result remains nonexact. Eight separate managed
 page comparisons against each source's own expected edited or pristine state are
-exact. The [unassigned-page contract](../../../OfficeIMO.Publisher/SUPPORT.md#unassigned-pages-with-one-retained-master)
+exact. The [unassigned-page contract](../../../Sources/OfficeIMO.Publisher/SUPPORT.md#unassigned-pages-with-one-retained-master)
 keeps zero-master, absent-reference and multiple-master null generation, broader
 layout/appearance and public native creation outside this qualified profile.
 
@@ -833,7 +833,7 @@ default strict saving still refuses the unassessed fixed patch. Both saved files
 convert through PSWriteOffice and complete native opening/export, save-as and
 reopening. Creation and edited output match their controls across twelve native
 initial/resaved page comparisons at 100 dpi, with zero changed pixels. The
-[support contract](../../../OfficeIMO.Publisher/SUPPORT.md#mixed-content-with-multiple-masters)
+[support contract](../../../Sources/OfficeIMO.Publisher/SUPPORT.md#mixed-content-with-multiple-masters)
 retains the default-tab/caption metadata differences, broader placement and layout
 limits, native repair gap and public writer boundary.
 
@@ -890,7 +890,7 @@ restored file match the pristine independent control on all three pages at both
 stages: six more native PDF page comparisons at 100 dpi. The independent linked
 control's default-tab interval is 28.3 points; the generated source retains
 36 points. These tab-free specimens do not qualify ordinary multi-paragraph
-creation containing tabs. The [support contract](../../../OfficeIMO.Publisher/SUPPORT.md)
+creation containing tabs. The [support contract](../../../Sources/OfficeIMO.Publisher/SUPPORT.md)
 separates these bounded native results from the managed font/baseline gap,
 broader native editing and the remaining native creation acceptance requirements.
 
@@ -961,7 +961,7 @@ fresh `table-merged-decorated` specimen complete native Full validation without
 changing their inputs. All eighteen initial/resaved native PDF pairs match the
 controls with zero changed pixels at 100 dpi. Final-style, text, composed and
 partial-fill workflows match all native inventory keys at both stages. Other
-comparisons retain the [documented black-edge color-type and caption metadata limits](../../../OfficeIMO.Publisher/SUPPORT.md#decorated-merged-table-utilities):
+comparisons retain the [documented black-edge color-type and caption metadata limits](../../../Sources/OfficeIMO.Publisher/SUPPORT.md#decorated-merged-table-utilities):
 new explicit black can differ from native automatic black while rendering the
 same pixels, and generated captions retain whole-range font/size/language
 differences. Aggregate native merged-side getters can be mixed or partial; raw
@@ -977,7 +977,7 @@ and 2 points in the edited state. Text baselines differ by 2.42–4.34 points; t
 managed Helvetica and native Arial PDF font families also differ.
 Full-page 100 dpi comparisons differ by 0.836–1.196 percent, so stroke, join,
 clipping, text and font parity remain unqualified. The separate [horizontal merged-anchor
-profile](../../../OfficeIMO.Publisher/SUPPORT.md#native-horizontal-merged-cell-editing)
+profile](../../../Sources/OfficeIMO.Publisher/SUPPORT.md#native-horizontal-merged-cell-editing)
 qualifies native text replacement and managed restoration. Broader merge layouts,
 native cell selection/formatting, paragraph terminator equivalence, repair-free
 acceptance and public native creation remain unqualified.
@@ -1152,7 +1152,7 @@ The caption's whole-text-range query reports Arial/12 points/language 0 for the
 fresh output, versus an empty font name, mixed-size sentinel `-9999999` and language
 1033 for the native control's range including its paragraph terminator. Those
 caption font/size/language observations remain different despite identical
-rendering; the [caption typing profile](../../../OfficeIMO.Publisher/SUPPORT.md#authored-caption-cr-typing)
+rendering; the [caption typing profile](../../../Sources/OfficeIMO.Publisher/SUPPORT.md#authored-caption-cr-typing)
 explains the CR policies.
 Broader grids, merge layouts beyond the bounded profile above, grouped/transformed tables and additional
 producer/generation profiles remain unqualified. The fresh dense specimen and

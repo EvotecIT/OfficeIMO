@@ -25,7 +25,7 @@
       "action": "change",
       "new": "OfficeIMO.Reader.OfficeDocumentReadResultExtensions.Search(OfficeDocumentReadResult document, string query, OfficeDocumentSearchOptions options = null, CancellationToken cancellationToken = default)",
       "reason": "Search accepts cooperative cancellation for both literal and regular-expression matching. Existing source calls compile unchanged; binary consumers must recompile and method-group bindings must include the token or use a lambda. C# literal matching remains the default.",
-      "file": "OfficeIMO.Reader.Core/OfficeDocumentSearch.cs",
+      "file": "Sources/OfficeIMO.Reader.Core/OfficeDocumentSearch.cs",
       "category": "reading",
       "phase": "M4",
       "applied": "applied"

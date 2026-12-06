@@ -93,7 +93,7 @@ Reverse conversion preserves rich title content and labels, visible fragment-lin
 
 The native and conversion suites include unchanged `small2e.tex` and `sample2e.tex`
 inputs from the official LaTeX2e source distribution. Their pinned revision, hashes
-and redistribution terms are recorded in the [fixture provenance](../OfficeIMO.Latex.Tests/Fixtures/latex2e/README.md).
+and redistribution terms are recorded in the [fixture provenance](../Sources/OfficeIMO.Latex.Tests/Fixtures/latex2e/README.md).
 These independent inputs exercise source preservation, lists, quotations and footnotes.
 
 Generated optional arguments, literals, labels, links, structured footnotes and

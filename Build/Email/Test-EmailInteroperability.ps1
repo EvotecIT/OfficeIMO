@@ -12,8 +12,8 @@ param(
     [ValidateSet('Managed', 'MsgReader', 'MimeKit', 'LibPff', 'Outlook', 'ScanPst', 'ScanPstLarge', 'Smime',
         'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'NativeKeychain', 'NativeOutlookMailbox')]
     [string[]] $Lane = @('Managed'),
-    [ValidateSet('net8.0', 'net10.0', 'net472')]
-    [string] $Framework = 'net8.0',
+    [ValidateSet('net10.0', 'net472')]
+    [string] $Framework = 'net10.0',
     [string] $Configuration = 'Release',
     [string] $OutputPath = '',
     [string] $ArtifactsPath,
@@ -25,7 +25,7 @@ $ErrorActionPreference = 'Stop'
 # Inspect native exit codes explicitly so the report also records failed lanes.
 $PSNativeCommandUseErrorActionPreference = $false
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$project = Join-Path $repoRoot 'OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj'
+$project = Join-Path $repoRoot 'Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj'
 if ($Lane.Count -eq 0) { throw 'Request at least one qualification lane.' }
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $OutputPath = Join-Path ([IO.Path]::GetTempPath()) ('officeimo-email-qualification-' + [Guid]::NewGuid().ToString('N'))

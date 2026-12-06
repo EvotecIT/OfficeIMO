@@ -20,7 +20,7 @@ search_terms:
   - yaml lint
 ---
 
-`OfficeIMO.Yaml` is OfficeIMO's own YAML 1.2 engine. It depends only on `OfficeIMO.Core` and targets .NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10.
+`OfficeIMO.Yaml` is OfficeIMO's own YAML 1.2 engine. It depends only on `OfficeIMO.Core` and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 
 ```sh
 dotnet add package OfficeIMO.Yaml
@@ -120,7 +120,7 @@ Get-ChildItem ./deploy -Recurse -Filter *.yaml | Test-OfficeYaml -Detailed |
 | `YamlReaderOptions` | `YamlReader`, the serializer | `Schema`, `Strict`, `IncludeComments`, limits; `UntrustedDefaults` |
 | `YamlSaveOptions` | `Save`, `SaveAsync` | `Reformat`, `WriterOptions` |
 | `YamlWriterOptions` | `YamlWriter`, the serializer | `MappingIndent`, `SequenceIndent`, `SequenceDashOffset`, `NewLine` |
-| `YamlMergeOptions` | `Merge` | `Sequences`, `NullRemovesKey` |
+| `YamlMergeOptions` | `Merge` | `Lists`, `NullRemovesKey` |
 
 The default `Core` schema resolves `null`, `true`/`false`, integers and floats. `Yaml11` adds `yes`/`no`/`on`/`off`, `0`-prefixed octals and sexagesimal numbers, and a `%YAML 1.1` directive selects it for that document. `Json` and `Failsafe` are stricter.
 
@@ -145,4 +145,4 @@ Get-OfficeYamlNode -Document $document -Select 'image.tag'
 Close-OfficeYaml -Document $document
 ```
 
-Exceeding `MaxDepth`, `MaxNodes`, `MaxAliasExpansion`, `MaxScalarLength` or `MaxInputBytes` throws `YamlLimitExceededException` with the limit's name. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Yaml/README.md) covers anchors, tags, schemas and every supported serializer type.
+Exceeding `MaxDepth`, `MaxNodes`, `MaxAliasExpansion`, `MaxScalarLength` or `MaxInputBytes` throws `YamlLimitExceededException` with the limit's name. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Yaml/README.md) covers anchors, tags, schemas and every supported serializer type.

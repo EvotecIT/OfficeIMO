@@ -5,7 +5,7 @@
     {
       "old": "OfficeIMO.Excel.Html.ExcelHtmlSaveOptions.VisualOptions : ExcelWorkbookImageExportOptions",
       "new": "OfficeIMO.Excel.Html.ExcelHtmlExportOptions.VisualOptions : ExcelImageExportOptions",
-      "file": "OfficeIMO.Excel.Html/ExcelHtmlSaveOptions.cs",
+      "file": "Sources/OfficeIMO.Excel.Html/ExcelHtmlSaveOptions.cs",
       "kind": "property",
       "action": "merge",
       "category": "options",
@@ -16,7 +16,7 @@
     {
       "old": "OfficeIMO.Excel.Html.ExcelHtmlCapabilityGalleryOptions.VisualOptions : ExcelWorkbookImageExportOptions",
       "new": "OfficeIMO.Excel.Html.ExcelHtmlCapabilityGalleryOptions.VisualOptions : ExcelImageExportOptions",
-      "file": "OfficeIMO.Excel.Html/ExcelHtmlCapabilityGalleryOptions.cs",
+      "file": "Sources/OfficeIMO.Excel.Html/ExcelHtmlCapabilityGalleryOptions.cs",
       "kind": "property",
       "action": "merge",
       "category": "options",
@@ -86,7 +86,7 @@
       "action": "remove",
       "phase": "B",
       "applied": "phase-b-applied",
-      "file": "OfficeIMO.Excel.Html/ExcelHtmlConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Excel.Html/ExcelHtmlConverterExtensions.cs",
       "reason": "Use the canonical options snapshot after the options-type merge. The old manual field list dropped font, DPI and safety-limit settings."
     },
     {
@@ -95,10 +95,10 @@
       "phase": "B",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Excel.Html/ExcelHtmlConverterExtensions.cs",
-        "OfficeIMO.Excel.Html/HtmlExcelConverterExtensions.cs",
-        "OfficeIMO.Excel.Html/HtmlExcelConverterExtensions.Generic.cs",
-        "OfficeIMO.Excel.Html/HtmlExcelConverterExtensions.ImageGeometry.cs"
+        "Sources/OfficeIMO.Excel.Html/ExcelHtmlConverterExtensions.cs",
+        "Sources/OfficeIMO.Excel.Html/HtmlExcelConverterExtensions.cs",
+        "Sources/OfficeIMO.Excel.Html/HtmlExcelConverterExtensions.Generic.cs",
+        "Sources/OfficeIMO.Excel.Html/HtmlExcelConverterExtensions.ImageGeometry.cs"
       ]
     }
   ]

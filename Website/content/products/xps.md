@@ -52,4 +52,4 @@ Conversion rejects features outside the documented rendering profile instead of 
 
 Signed packages can be read but not saved, and protected packages are not supported. Saves keep native page markup and opaque parts but rebuild ZIP packaging, so output is not byte-identical. PDF output does not claim PDF/UA or PDF/X conformance.
 
-Start with the [XPS guide](/docs/xps/) or review the [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Xps/SUPPORT.md).
+Start with the [XPS guide](/docs/xps/) or review the [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Xps/SUPPORT.md).

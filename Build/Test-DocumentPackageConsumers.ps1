@@ -36,12 +36,12 @@ $packageIds = @(
     'OfficeIMO.OneNote.Html',
     'OfficeIMO.OneNote.Pdf',
     'OfficeIMO.Reader.OneNote',
-    'OfficeIMO.Notebook',
-    'OfficeIMO.Notebook.Import',
-    'OfficeIMO.Notebook.Markdown',
-    'OfficeIMO.Notebook.Html',
-    'OfficeIMO.Notebook.Pdf',
-    'OfficeIMO.Reader.Notebook',
+    'OfficeIMO.Jupyter',
+    'OfficeIMO.Jupyter.Import',
+    'OfficeIMO.Jupyter.Markdown',
+    'OfficeIMO.Jupyter.Html',
+    'OfficeIMO.Jupyter.Pdf',
+    'OfficeIMO.Reader.Jupyter',
     'OfficeIMO.Opml',
     'OfficeIMO.Reader.Opml'
 )
@@ -51,7 +51,7 @@ try {
     $solution = Join-Path $runPath 'DocumentPackages.slnx'
     $projects = $packageIds + @('OfficeIMO.Toml.SourceGeneration', 'OfficeIMO.Yaml.SourceGeneration')
     $solutionProjects = foreach ($id in $projects) {
-        $project = (Join-Path $repo "$id/$id.csproj").Replace('\', '/')
+        $project = (Join-Path $repo "Sources/$id/$id.csproj").Replace('\', '/')
         '  <Project Path="' + [Security.SecurityElement]::Escape($project) + '" />'
     }
     @('<Solution>') + $solutionProjects + '</Solution>' | Set-Content -LiteralPath $solution -Encoding utf8
@@ -93,7 +93,7 @@ try {
             Properties = @("-p:OfficeIMODocumentPackageVersion=$PackageVersion")
         }
     )
-    $frameworks = @('net8.0', 'net10.0')
+    $frameworks = @('net10.0')
     if ($IsWindows) { $frameworks += 'net472' }
     $consumerBuild = Join-Path $runPath 'consumer-build'
     foreach ($consumer in $consumers) {

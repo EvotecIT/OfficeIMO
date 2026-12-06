@@ -21,7 +21,7 @@ require(sys.flags.optimize == 0 and len(sys.argv) == 5,
         "Supply fresh scratch, 7zz, unzip and Windows bsdtar paths without Python optimization")
 root, sevenzip, unzip, bsdtar = (Path(arg).resolve() for arg in sys.argv[1:])
 require(not root.exists(), "Use a fresh scratch path")
-provided = Path(__file__).resolve().parents[3] / "OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix"
+provided = Path(__file__).resolve().parents[3] / "Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix"
 pinned_oracles = {
     "7zz": (sevenzip, "f94066e93f9a807547a3bff1021b3ec79d5ea4f57dfead018e9698182ad283b5"),
     "unzip": (unzip, "b582f2d782989a4d0105284b8032b076222eb29a6c141b5c53b792c864199396"),

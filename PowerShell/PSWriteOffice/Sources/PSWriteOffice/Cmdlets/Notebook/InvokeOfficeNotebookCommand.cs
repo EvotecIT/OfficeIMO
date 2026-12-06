@@ -1,8 +1,8 @@
 using System.Management.Automation;
 using System.Runtime.InteropServices;
 using OfficeIMO.Core.Internal;
-using OfficeIMO.Notebook;
-using OfficeIMO.Notebook.PowerShell;
+using OfficeIMO.Jupyter;
+using OfficeIMO.Jupyter.PowerShell;
 using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Notebook;
@@ -38,9 +38,9 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// </code></example>
 /// <inputType type="System.String">A path string binds to Path.</inputType>
 /// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
-/// <inputType type="OfficeIMO.Notebook.NotebookDocument">An open notebook binds to Document.</inputType>
+/// <inputType type="OfficeIMO.Jupyter.JupyterDocument">An open notebook binds to Document.</inputType>
 [Cmdlet(VerbsLifecycle.Invoke, "OfficeNotebook", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
-[OutputType(typeof(NotebookExecutionReport), typeof(NotebookExecutionEvent))]
+[OutputType(typeof(JupyterExecutionReport), typeof(JupyterExecutionEvent))]
 public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
     private bool _outputWritten;
 
@@ -56,7 +56,7 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
 
     /// <summary>Live notebook to update with the execution results.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
-    public NotebookDocument Document { get; set; } = null!;
+    public JupyterDocument Document { get; set; } = null!;
 
     /// <summary>Zero-based cell indexes. Selected PowerShell cells run in notebook order.</summary>
     [Parameter, ValidateNotNullOrEmpty, ValidateRange(0, int.MaxValue)]
@@ -79,7 +79,7 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
     /// Process starts a separate PowerShell. A timeout or Ctrl+C requests its termination, with best-effort cleanup of child processes.
     /// Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.</summary>
     [Parameter]
-    public PowerShellNotebookIsolation Isolation { get; set; }
+    public PowerShellJupyterIsolation Isolation { get; set; }
 
     /// <summary>Literal path to the PowerShell executable for a separate process. Supplying the path implies -Isolation Process when -Isolation is omitted. Explicit -Isolation Runspace rejects the path. The default uses the installed executable for this host when available.</summary>
     [Parameter, ValidateNotNullOrEmpty]
@@ -109,7 +109,7 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
     protected override async Task ProcessRecordAsync() {
         string? input = null;
         bool explicitIsolation = MyInvocation.BoundParameters.ContainsKey(nameof(Isolation));
-        if (explicitIsolation && Isolation == PowerShellNotebookIsolation.Runspace && PowerShellPath != null)
+        if (explicitIsolation && Isolation == PowerShellJupyterIsolation.Runspace && PowerShellPath != null)
             throw new PSArgumentException("-PowerShellPath starts a separate process. Remove it or use -Isolation Process.");
         if (ParameterSetName != "Document") {
             bool literal = ParameterSetName == "LiteralPath";
@@ -133,25 +133,25 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
         string target = destination == null ? notebookName : notebookName + " and save to " + destination;
         if (!ShouldProcess(target, "Execute PowerShell notebook cells")) return;
 
-        NotebookDocument? owned = null;
+        JupyterDocument? owned = null;
         try {
             if (destination != null) OfficePath.ValidateDestination(destination, NoClobber.IsPresent);
-            PowerShellNotebookSessionOptions sessionOptions = CaptureSessionOptions(input ?? Document.FilePath);
+            PowerShellJupyterSessionOptions sessionOptions = CaptureSessionOptions(input ?? Document.FilePath);
             if (input != null)
-                owned = await NotebookDocument.LoadAsync(input, cancellationToken: CancelToken).ConfigureAwait(false);
-            NotebookDocument notebook = owned ?? Document;
-            var executionOptions = new NotebookExecutionOptions {
+                owned = await JupyterDocument.LoadAsync(input, cancellationToken: CancelToken).ConfigureAwait(false);
+            JupyterDocument notebook = owned ?? Document;
+            var executionOptions = new JupyterExecutionOptions {
                 CellIndices = CellIndex,
                 CellTimeout = TimeoutSeconds == 0 ? null : TimeSpan.FromSeconds(TimeoutSeconds),
                 ContinueOnError = ContinueOnError.IsPresent,
                 IncludeUnspecifiedLanguage = IncludeUnspecifiedLanguage.IsPresent,
                 OutputReceived = StreamOutput.IsPresent ? item => WriteObject(item) : null
             };
-            using var session = await PowerShellNotebookSession.StartAsync(sessionOptions, CancelToken).ConfigureAwait(false);
-            NotebookExecutionReport report = await session.ExecuteAsync(notebook, executionOptions, CancelToken).ConfigureAwait(false);
+            using var session = await PowerShellJupyterSession.StartAsync(sessionOptions, CancelToken).ConfigureAwait(false);
+            JupyterExecutionReport report = await session.ExecuteAsync(notebook, executionOptions, CancelToken).ConfigureAwait(false);
             if (destination != null) {
                 await OfficeFileCommit.WriteAtomicallyAsync(destination,
-                    (stream, token) => notebook.SaveAsync(stream, new NotebookSaveOptions { AllowLoss = AllowLoss.IsPresent }, token),
+                    (stream, token) => notebook.SaveAsync(stream, new JupyterSaveOptions { AllowLoss = AllowLoss.IsPresent }, token),
                     CancelToken, NotebookCmdletPaths.ConflictPolicy(NoClobber.IsPresent)).ConfigureAwait(false);
                 _outputWritten = true;
             }
@@ -164,16 +164,16 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
         }
     }
 
-    private PowerShellNotebookSessionOptions CaptureSessionOptions(string? sourcePath) {
-        PowerShellNotebookIsolation isolation = MyInvocation.BoundParameters.ContainsKey(nameof(Isolation)) ? Isolation
-            : PowerShellPath == null ? PowerShellNotebookIsolation.Runspace : PowerShellNotebookIsolation.Process;
-        string? executable = isolation == PowerShellNotebookIsolation.Runspace ? null
+    private PowerShellJupyterSessionOptions CaptureSessionOptions(string? sourcePath) {
+        PowerShellJupyterIsolation isolation = MyInvocation.BoundParameters.ContainsKey(nameof(Isolation)) ? Isolation
+            : PowerShellPath == null ? PowerShellJupyterIsolation.Runspace : PowerShellJupyterIsolation.Process;
+        string? executable = isolation == PowerShellJupyterIsolation.Runspace ? null
             : PowerShellPath == null ? GetHostExecutable() : OfficePath.ResolveInput(SessionState, PowerShellPath, literal: true)[0];
         string? notebookDirectory = sourcePath == null ? null : System.IO.Path.GetDirectoryName(sourcePath);
         string? directory = WorkingDirectory == null
             ? (Directory.Exists(notebookDirectory) ? notebookDirectory : SessionState.Path.CurrentFileSystemLocation.ProviderPath)
             : OfficePath.ResolveOutput(SessionState, WorkingDirectory, directory: true);
-        return new PowerShellNotebookSessionOptions { Isolation = isolation, ExecutablePath = executable, WorkingDirectory = directory };
+        return new PowerShellJupyterSessionOptions { Isolation = isolation, ExecutablePath = executable, WorkingDirectory = directory };
     }
 
     private string? GetHostExecutable() {

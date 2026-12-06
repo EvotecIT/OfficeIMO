@@ -76,7 +76,7 @@ new public version. Source synchronization and published-package compatibility
 are checked separately.
 
 To run an example locally from the repository root, use `dotnet run --project
-Build/DocumentationExamples/Word/Word.csproj -c Release -f net8.0` or the matching
+Build/DocumentationExamples/Word/Word.csproj -c Release -f net10.0` or the matching
 Excel or PDF project. The programs write their documents into the current
 directory; the PDF program reopens each saved PDF and checks its key text, page
 rotation, flattened form values and password, and that the rendered page is a PNG. From a scratch working directory, pass an absolute project path.
@@ -88,15 +88,15 @@ shape, performance budgets, compliance proof, and rendered output under
 separate gates:
 
 ```powershell
-dotnet test OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj -c Release -f net8.0
-dotnet test OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj -c Release -f net10.0
-dotnet run --project OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net8.0 -- --verify-budgets
-dotnet run --project OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net10.0 -- --verify-budgets
-dotnet run --project OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net10.0 -- --verify-timing-budgets
-Build/Test-PdfQualityCorpus.ps1 -Configuration Release -Framework net8.0
+dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj -c Release -f net10.0
+dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj -c Release -f net10.0
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net10.0 -- --verify-budgets
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net10.0 -- --verify-budgets
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net10.0 -- --verify-timing-budgets
+Build/Test-PdfQualityCorpus.ps1 -Configuration Release -Framework net10.0
 Build/Test-RealWorldCorpusContract.ps1
-Build/Export-PdfComplianceProof.ps1 -Configuration Release -Framework net8.0 -RequireValidators -VeraPdfPath <path-to-verapdf> -PdfUaValidatorPath <path-to-pdfua-validator> -MustangPath <path-to-mustang> -PdfXValidatorPath <path-to-pdfx-validator>
-Build/Export-PdfVisualReviewGallery.ps1 -Configuration Release -Framework net8.0
+Build/Export-PdfComplianceProof.ps1 -Configuration Release -Framework net10.0 -RequireValidators -VeraPdfPath <path-to-verapdf> -PdfUaValidatorPath <path-to-pdfua-validator> -MustangPath <path-to-mustang> -PdfXValidatorPath <path-to-pdfx-validator>
+Build/Export-PdfVisualReviewGallery.ps1 -Configuration Release -Framework net10.0
 ```
 
 The strict PDF quality scorecard runs every public inspection and semantic stage,
@@ -130,8 +130,8 @@ into a cross-version comparison.
 OfficeIMO is MIT-licensed and written as its own code. Code from other projects
 is not copied, ported or adapted into it, even under permissive licenses. The
 manifest below records the exceptions: code contributed by its own author, and
-the unmodified ISO Schematron stylesheets that OfficeIMO.Invoicing.Validation
-runs. Code that OfficeIMO's author wrote in another of their projects is
+the unmodified ISO Schematron stylesheets that OfficeIMO.Invoicing
+runs for standards validation. Code that OfficeIMO's author wrote in another of their projects is
 recorded as first-party. Third-party *data*
 that a format needs, such as Unicode tables, Adobe font metrics, CMaps, ICC
 profiles, schemas or hyphenation patterns, may ship when its license allows
@@ -182,7 +182,7 @@ bootstrapper. Development imports prefer Debug, then Release;
 The build synchronizes the compiled module's project version with the manifest
 and derives command exports and help from the binary and XML comments.
 
-Run the packed OneNote, Notebook, and OPML consumers with PowerShell 7.4 or later.
+Run the packed OneNote, Notebook, and OPML consumers with PowerShell 7.6 or later.
 
 ```powershell
 pwsh -File ./Build/Test-DocumentPackageConsumers.ps1 -WorkPath <scratch-directory>

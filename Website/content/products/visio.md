@@ -46,7 +46,7 @@ OfficeIMO.Visio lets you generate and modify `.vsdx` diagrams from pure .NET cod
 |--------------|-------------------------|
 | OfficeIMO.Word | Architecture reports, runbooks, and handoff documents that include generated diagrams. |
 | OfficeIMO.PowerPoint | Stakeholder decks where the same topology or workflow data becomes presentation material. |
-| OfficeIMO.CSV | Inventory-driven diagrams where nodes, owners, environments, or dependencies start in flat files. |
+| OfficeIMO.Csv | Inventory-driven diagrams where nodes, owners, environments, or dependencies start in flat files. |
 | OfficeIMO.Reader | Indexing generated diagram metadata alongside related documents for search or review workflows. |
 
 ## Quick start

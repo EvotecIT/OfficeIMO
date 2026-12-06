@@ -27,7 +27,7 @@ search_terms:
   - cargo.lock
 ---
 
-`OfficeIMO.Toml` is a TOML 1.1 engine with no runtime dependencies beyond `OfficeIMO.Core`. It targets .NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10.
+`OfficeIMO.Toml` is a TOML 1.1 engine with no runtime dependencies beyond `OfficeIMO.Core`. It targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 
 ```sh
 dotnet add package OfficeIMO.Toml
@@ -64,7 +64,7 @@ if (document.Select("dependencies") is TomlNode node) {
 }
 ```
 
-Typed reads cover `string`, `bool`, `int`, `long`, `double`, `float`, `decimal`, `TomlDateTime`, `DateTime`, `DateTimeOffset` and `TimeSpan`, plus `DateOnly` and `TimeOnly` on .NET 8 and later. `TomlDateTime` keeps all four TOML date-time kinds with nanosecond precision.
+Typed reads cover `string`, `bool`, `int`, `long`, `double`, `float`, `decimal`, `TomlDateTime`, `DateTime`, `DateTimeOffset` and `TimeSpan`, plus `DateOnly` and `TimeOnly` on .NET 6 and later. `TomlDateTime` keeps all four TOML date-time kinds with nanosecond precision.
 
 ### PowerShell
 
@@ -111,8 +111,8 @@ using OfficeIMO.Toml;
 
 using var config = TomlDocument.Load("pyproject.toml");
 using var local = TomlDocument.Load("pyproject.local.toml");
-TomlMergeReport report = config.Merge(local, new TomlMergeOptions {
-    Arrays = TomlArrayMerge.MergeByKey("name")
+OfficeEditReport report = config.Merge(local, new TomlMergeOptions {
+    Lists = OfficeListMerge.MergeByKey("name")
 });
 config.Save("pyproject.merged.toml");
 ```
@@ -142,4 +142,4 @@ Get-OfficeTomlNode -Document $document -Select 'package.name'
 Close-OfficeToml -Document $document
 ```
 
-To extract TOML into chunks for search or indexing, use `OfficeIMO.Reader.Toml`, which emits one path, type and value row per value with the same path grammar as `Select`. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Toml/README.md) lists every node type and editing method.
+To extract TOML into chunks for search or indexing, use `OfficeIMO.Reader.Toml`, which emits one path, type and value row per value with the same path grammar as `Select`. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Toml/README.md) lists every node type and editing method.

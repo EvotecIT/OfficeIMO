@@ -87,7 +87,7 @@ Accept wildcard characters: False
 ```
 
 ### -Options
-Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxStringLength and MaxInputBytes.
+Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxScalarLength and MaxInputBytes.
 
 ```yaml
 Type: TomlLoadOptions

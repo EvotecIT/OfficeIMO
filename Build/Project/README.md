@@ -11,8 +11,8 @@ dotnet build OfficeIMO.Project.Verification -c Release
 # Windows PowerShell 5.1 and an installed, licensed Microsoft Project are required.
 powershell.exe -NoProfile -File Build/Project/New-ProjectFixtures.ps1 -OutputPath ./artifacts/project/fixtures
 
-dotnet run --project OfficeIMO.Project.Verification -c Release -- `
-    OfficeIMO.Project.Tests/Fixtures/Project2024/delivery.xml ./artifacts/project/xml-proof
+dotnet run --project Sources/OfficeIMO.Project.Verification -c Release -- `
+    Sources/OfficeIMO.Project.Tests/Fixtures/Project2024/delivery.xml ./artifacts/project/xml-proof
 
 powershell.exe -NoProfile -File Build/Project/Test-ProjectInteroperability.ps1 `
     -InputPath ./artifacts/project/xml-proof/authored.xml -OutputPath ./artifacts/project/readback
@@ -55,17 +55,17 @@ The native probe requires the paired XML beside the MPP for record comparison. I
 
 Use `New-ProjectFixtures.ps1 -NativeFormat MPP12` to create the tested Project 2007 export from a modern installed application. The normal output uses MPP14. `-NativeRoundTrip` saves in the installed application's default native format; use the recorded input/output generation when interpreting a legacy import check.
 
-The optional [independent verifier](../../OfficeIMO.Project.IndependentVerification/README.md) uses MPXJ only as an external reader/writer oracle. It is outside the normal solution and runtime package. [Historical fixture provenance](historical-fixtures.json) records immutable source URLs, hashes, and the upstream repository license. Those third-party binaries are not redistributed here. Download only fixtures needed for a selected check into a separate verification directory and verify their SHA-256 values.
+The optional [independent verifier](../../Sources/OfficeIMO.Project.IndependentVerification/README.md) uses MPXJ only as an external reader/writer oracle. It is outside the normal solution and runtime package. [Historical fixture provenance](historical-fixtures.json) records immutable source URLs, hashes, and the upstream repository license. Those third-party binaries are not redistributed here. Download only fixtures needed for a selected check into a separate verification directory and verify their SHA-256 values.
 
 Independent-reader acceptance, mapped-field comparison, and Microsoft Project readback are separate checks. The matrix's core identity checks alone do not establish calendar, custom-field, or application fidelity. Run the independent export and `native-corpus` comparison, then the application oracle on formats that the installed application supports. Calendar comparisons include ordinary weeks and dated exceptions; observations distinguish stored values from independently derived defaults, WBS, remaining duration, and critical flags.
 
 ## Weekly MPP14 dependency update
 
-The [weekly update fixture manifest](../../OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/manifest.json) identifies the Microsoft Project producer, the flat and split input pairs, and the independent Project outputs after raising the existing finish-to-start lag from zero to one working day. The managed verifier checks the original file's byte identity on unchanged save, previews the lag edit against both producer XML exports, saves under the default strict policy, and checks the immediately reopened MPP14.
+The [weekly update fixture manifest](../../Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/manifest.json) identifies the Microsoft Project producer, the flat and split input pairs, and the independent Project outputs after raising the existing finish-to-start lag from zero to one working day. The managed verifier checks the original file's byte identity on unchanged save, previews the lag edit against both producer XML exports, saves under the default strict policy, and checks the immediately reopened MPP14.
 
 ```powershell
-$fixtures = 'OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate'
-$verifier = 'OfficeIMO.Project.Verification/bin/Release/net8.0/OfficeIMO.Project.Verification.dll'
+$fixtures = 'Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate'
+$verifier = 'Sources/OfficeIMO.Project.Verification/bin/Release/net10.0/OfficeIMO.Project.Verification.dll'
 $scratchRoot = if ($env:EVOTEC_SCRATCH_ROOT) { $env:EVOTEC_SCRATCH_ROOT } else { [IO.Path]::GetTempPath() }
 $scratch = Join-Path $scratchRoot ('officeimo-project-weekly-' + [Guid]::NewGuid().ToString('N'))
 foreach ($shape in 'flat', 'split') {
@@ -97,7 +97,7 @@ To regenerate the synthetic producer MPPs, use `powershell.exe -NoProfile -Sta -
 ## Report verification
 
 ```powershell
-dotnet run --project OfficeIMO.Project.ReportVerification -c Release -- `
+dotnet run --project Sources/OfficeIMO.Project.ReportVerification -c Release -- `
     ./artifacts/project/reports ./fonts/Arial.ttf
 pwsh -NoProfile -Sta -File Build/Project/Test-ProjectReportInteroperability.ps1 `
     -InputDirectory ./artifacts/project/reports -OutputDirectory ./artifacts/project/report-readback
@@ -105,7 +105,7 @@ pwsh -NoProfile -Sta -File Build/Project/Test-ProjectReportInteroperability.ps1 
 
 Supply a font file you are entitled to use. The report verifier creates all portable layouts, small/large/empty cases, PDF/SVG/PNG/HTML output, mapped CSV/Excel data, and editable Office reports. It checks PDF page counts and native package validity. The interoperability script requires installed Word, PowerPoint, and Excel; it opens the reports read-only with macros disabled and exports application PDFs and PowerPoint images. Use `-Applications` to select a subset. It refuses to run while an Office application is already open so it cannot close a user's session. Inspect the generated images and representative pages; successful package loading alone does not establish visual fidelity. Repeat against the `large-native` input subdirectory for long labels and pagination.
 
-`New-ProjectAdvancedFixtures.ps1` and `New-ProjectOutlineFixture.ps1` generate additional producer evidence for assignment calculations, custom fields, and outline codes. The committed [advanced fixture manifest](../../OfficeIMO.Project.Tests/Fixtures/Project2024Advanced/manifest.json) and adjacent README identify application-created recurrence, split, and external-project cases.
+`New-ProjectAdvancedFixtures.ps1` and `New-ProjectOutlineFixture.ps1` generate additional producer evidence for assignment calculations, custom fields, and outline codes. The committed [advanced fixture manifest](../../Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Advanced/manifest.json) and adjacent README identify application-created recurrence, split, and external-project cases.
 
 ## Offline schema
 
@@ -132,4 +132,4 @@ Record CPU topology, affinity, priority, power mode, SDK/runtime, input hashes, 
 
 `Invoke-BenchmarkSuite -Path Build/Project/project-weekly-update.benchmark.ps1 -OutputRoot <scratch-directory>` measures the managed weekly update on the flat and split producer cases. Each sample includes verifier startup, fixture load, preview, apply, strict save, independent expected-value checks, and managed reopen. It validates the saved MPP14, total assignment work, and the expected compact work record shape. Run the [application readback](#weekly-mpp14-dependency-update) to verify the Microsoft Project open and save workflow.
 
-Application readback limitations, native outcomes, and runtime boundaries are listed in [the package support matrix](../../OfficeIMO.Project/SUPPORT.md). Keep compact reproducible evidence and fixture manifests; remove superseded outputs, SDK extraction files, and scale inputs after validation.
+Application readback limitations, native outcomes, and runtime boundaries are listed in [the package support matrix](../../Sources/OfficeIMO.Project/SUPPORT.md). Keep compact reproducible evidence and fixture manifests; remove superseded outputs, SDK extraction files, and scale inputs after validation.

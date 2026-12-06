@@ -22,7 +22,7 @@ internal static class EditableEvidenceRunner {
 
         string repoRoot = FindRepoRoot();
         using JsonDocument selection = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(repoRoot,
-            "OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/html-h10-page-selection.json")));
+            "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/html-h10-page-selection.json")));
         JsonElement page = selection.RootElement.GetProperty("pages").EnumerateArray().FirstOrDefault(candidate =>
             candidate.GetProperty("id").GetString() == caseId);
         if (page.ValueKind == JsonValueKind.Undefined || !page.TryGetProperty("editableTargets", out JsonElement selectedTargets)) {

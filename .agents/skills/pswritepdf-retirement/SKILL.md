@@ -9,7 +9,7 @@ Use this skill for PSWritePDF retirement and PSWriteOffice PDF surface work.
 
 ## Golden Path
 
-1. Read `Docs/ROADMAP.md`, `OfficeIMO.Pdf/README.md`, and
+1. Read `Docs/ROADMAP.md`, `Sources/OfficeIMO.Pdf/README.md`, and
    `Docs/officeimo.pdf.current-state.md` for open work and current PDF contracts.
 2. Inventory the OfficeIMO reusable capability before adding PowerShell code.
 3. Put PDF generation, parsing, metadata, conversion, and rendering behavior in OfficeIMO or the shared PDF engine.
@@ -29,8 +29,8 @@ Use this skill for PSWritePDF retirement and PSWriteOffice PDF surface work.
 ## Useful Checks
 
 ```powershell
-dotnet build OfficeIMO.Word.Pdf\OfficeIMO.Word.Pdf.csproj -c Release -f net10.0
-dotnet test OfficeIMO.Pdf.Tests\OfficeIMO.Pdf.Tests.csproj -c Release --filter "*Pdf*"
+dotnet build Sources\OfficeIMO.Word.Pdf\OfficeIMO.Word.Pdf.csproj -c Release -f net10.0
+dotnet test Sources\OfficeIMO.Pdf.Tests\OfficeIMO.Pdf.Tests.csproj -c Release --filter "*Pdf*"
 ```
 
 For PSWriteOffice changes, also validate import and command discovery from the target PSWriteOffice worktree.

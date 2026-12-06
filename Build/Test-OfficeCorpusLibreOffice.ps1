@@ -12,7 +12,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 $repoRoot = Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')
 if ([string]::IsNullOrWhiteSpace($ManifestPath)) {
-    $ManifestPath = Join-Path $repoRoot 'OfficeIMO.TestAssets/Documents/OfficeInteroperabilityCorpus/corpus-manifest.json'
+    $ManifestPath = Join-Path $repoRoot 'Sources/OfficeIMO.TestAssets/Documents/OfficeInteroperabilityCorpus/corpus-manifest.json'
 }
 $manifestFile = Resolve-Path -LiteralPath $ManifestPath
 $manifest = Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json
@@ -189,7 +189,7 @@ if (-not $SkipOfficeImoGeneratedOutputs) {
     $generatorProject = Join-Path $repoRoot 'Build/OfficeInteroperabilityArtifacts/OfficeIMO.OfficeInteroperabilityArtifacts.Tool.csproj'
     Push-Location $repoRoot
     try {
-        & dotnet run --project $generatorProject --configuration Release --framework net8.0 -- --output $generatedRoot
+        & dotnet run --project $generatorProject --configuration Release --framework net10.0 -- --output $generatedRoot
         if ($LASTEXITCODE -ne 0) {
             throw "OfficeIMO interoperability artifact generation failed with exit code $LASTEXITCODE."
         }

@@ -1,0 +1,182 @@
+using System.Globalization;
+
+namespace OfficeIMO.Word.Pdf {
+
+    public static partial class WordPdfConverterExtensions {
+        // Word prints every reviewer's revisions in an author colour; one
+        // accessible red keeps the static markup readable on white paper.
+        private const string NativeTrackedChangeMarkupColor = "C00000";
+
+        private static readonly AsyncLocal<WordPdfTrackedChangeView?> NativeTrackedChangeViewScope = new();
+
+        private static WordPdfTrackedChangeView CurrentNativeTrackedChangeView =>
+            NativeTrackedChangeViewScope.Value ?? WordPdfTrackedChangeView.Markup;
+
+        private static IDisposable UseNativeTrackedChangeView(WordPdfTrackedChangeView view) {
+            WordPdfTrackedChangeView? previous = NativeTrackedChangeViewScope.Value;
+            NativeTrackedChangeViewScope.Value = view;
+            // Paragraphs deleted as a whole exist only in the markup view, where they are struck through.
+            IDisposable? deletedParagraphs = view == WordPdfTrackedChangeView.Markup
+                ? global::OfficeIMO.Word.OpenXml.WordOwnedParagraphs.IncludeDeletedRevisionParagraphs() : null;
+            return new NativeTrackedChangeViewRestore(previous, deletedParagraphs);
+        }
+
+        private sealed class NativeTrackedChangeViewRestore : IDisposable {
+            private readonly WordPdfTrackedChangeView? _previous;
+            private readonly IDisposable? _deletedParagraphs;
+            private bool _disposed;
+
+            internal NativeTrackedChangeViewRestore(WordPdfTrackedChangeView? previous, IDisposable? deletedParagraphs) {
+                _previous = previous;
+                _deletedParagraphs = deletedParagraphs;
+            }
+
+            public void Dispose() {
+                if (_disposed) return;
+                _disposed = true;
+                _deletedParagraphs?.Dispose();
+                NativeTrackedChangeViewScope.Value = _previous;
+            }
+        }
+
+        /// <summary>
+        /// Returns the revision container a visible-run traversal should enter,
+        /// or <see cref="OfficeXmlNode.None"/> when the current view omits it.
+        /// </summary>
+        private static OfficeXmlNode GetNativeVisibleRevisionContainer(OfficeXmlNode element) {
+            if (element.IsTrackedChangeContainer() && element.LocalName is "ins" or "moveTo") return element;
+            if (element.IsTrackedChangeContainer() && element.LocalName is "del" or "moveFrom" &&
+                CurrentNativeTrackedChangeView == WordPdfTrackedChangeView.Markup) return element;
+            return default;
+        }
+
+        /// <summary>
+        /// Applies the markup view's revision formatting to a run inside a tracked change.
+        /// Returns the source run unchanged in the final view or outside revisions.
+        /// </summary>
+        private static OfficeXmlNode ApplyNativeTrackedChangeMarkup(OfficeXmlNode sourceRun) =>
+            ApplyNativeTrackedChangeMarkup(sourceRun, sourceRun);
+
+        /// <summary>
+        /// Applies the markup view's revision formatting to <paramref name="sourceRun"/> when <paramref name="content"/>
+        /// sits inside a tracked change, such as an equation inside <c>w:del</c> drawn with its run's formatting.
+        /// </summary>
+        private static OfficeXmlNode ApplyNativeTrackedChangeMarkup(OfficeXmlNode sourceRun, OfficeXmlNode content) {
+            if (CurrentNativeTrackedChangeView != WordPdfTrackedChangeView.Markup) return sourceRun;
+            bool deleted = false;
+            bool inserted = false;
+            for (OfficeXmlNode ancestor = content.Parent; !ancestor.IsNone && !ancestor.IsW("p"); ancestor = ancestor.Parent) {
+                if (ancestor.IsW("del") || ancestor.IsW("moveFrom")) deleted = true;
+                else if (ancestor.IsW("ins") || ancestor.IsW("moveTo")) inserted = true;
+            }
+            if (!deleted && !inserted) return sourceRun;
+
+            OfficeXmlNode markupRun = sourceRun.Clone();
+            if (deleted) {
+                foreach (OfficeXmlNode deletedText in markupRun.WElements("delText").ToList()) {
+                    OfficeXmlNode text = markupRun.CreateElement(WordXml.W, "t");
+                    text.SetInnerText(deletedText.InnerText);
+                    text.SetAttribute(WordXml.Xml, "space", "preserve");
+                    deletedText.InsertAfterSelf(text);
+                    deletedText.Remove();
+                }
+            }
+            OfficeXmlNode properties = markupRun.GetOrPrependChild(WordXml.W, "rPr");
+            properties.RemoveChildren(WordXml.W, "color");
+            AppendNativeMarkupProperty(properties, "color", NativeTrackedChangeMarkupColor);
+            if (deleted) {
+                properties.RemoveChildren(WordXml.W, "strike");
+                properties.RemoveChildren(WordXml.W, "dstrike");
+                AppendNativeMarkupProperty(properties, "strike", null);
+            } else {
+                properties.RemoveChildren(WordXml.W, "u");
+                AppendNativeMarkupProperty(properties, "u", "single");
+            }
+            return markupRun;
+        }
+
+        private static void AppendNativeMarkupProperty(OfficeXmlNode properties, string localName, string? value) {
+            OfficeXmlNode property = properties.CreateElement(WordXml.W, localName);
+            if (value != null) property.SetAttribute(WordXml.W, "val", value);
+            properties.Append(property);
+        }
+
+        private static void ReportNativeTrackedChanges(WordDocument document, WordPdfExportOptions options) {
+            if (document.DocumentNode().IsNone) return;
+            int insertions = 0;
+            int deletions = 0;
+            int formatting = 0;
+            foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
+                foreach (OfficeXmlNode element in root.DescendantElements()) {
+                    switch (ClassifyNativeRevision(element)) {
+                        case NativeRevisionKind.Insertion: insertions++; break;
+                        case NativeRevisionKind.Deletion: deletions++; break;
+                        case NativeRevisionKind.Formatting: formatting++; break;
+                    }
+                }
+            }
+
+            if (options.TrackedChanges == WordPdfTrackedChangeView.Final) {
+                if (insertions == 0 && deletions == 0 && formatting == 0) return;
+                string counts = insertions.ToString(CultureInfo.InvariantCulture) + " insertion(s), " +
+                    deletions.ToString(CultureInfo.InvariantCulture) + " deletion(s) and " +
+                    formatting.ToString(CultureInfo.InvariantCulture) + " formatting change(s)";
+                string message = "Tracked changes (" + counts + ") are shown as the final document: insertions are current text, deleted text is omitted and formatting changes are applied. Set TrackedChanges to Markup to show the revisions.";
+                AddNativeExportWarning(options, "tracked-revisions-projected", "tracked changes", message);
+            } else if (formatting > 0) {
+                // Word lists formatting changes in balloons; the markup view draws the new formatting without them.
+                AddNativeExportWarning(options, "tracked-formatting-changes-not-shown", "tracked changes",
+                    formatting.ToString(CultureInfo.InvariantCulture) + " tracked formatting change(s) are drawn with the new formatting; the previous formatting is not shown.");
+            }
+        }
+
+        private enum NativeRevisionKind { None, Insertion, Deletion, Formatting }
+
+        /// <summary>
+        /// Classifies a WordprocessingML revision element: inserted or deleted content, paragraph marks, table rows
+        /// and cells, and property changes.
+        /// </summary>
+        private static NativeRevisionKind ClassifyNativeRevision(OfficeXmlNode element) {
+            if (element.NamespaceId != WordXml.W) return NativeRevisionKind.None;
+            if (element.IsTrackedChangeContainer())
+                return element.LocalName is "ins" or "moveTo" ? NativeRevisionKind.Insertion : NativeRevisionKind.Deletion;
+            OfficeXmlNode parent = element.Parent;
+            switch (element.LocalName) {
+                case "ins" or "del" when parent.IsW("trPr") || parent.IsW("rPr") && parent.Parent.IsW("pPr"):
+                    // A row, or a paragraph mark.
+                    return element.LocalName == "ins" ? NativeRevisionKind.Insertion : NativeRevisionKind.Deletion;
+                case "cellIns":
+                    return NativeRevisionKind.Insertion;
+                case "cellDel":
+                    return NativeRevisionKind.Deletion;
+                case "cellMerge" or "rPrChange" or "pPrChange" or "tblPrChange" or "tblPrExChange" or "trPrChange" or
+                    "tcPrChange" or "sectPrChange" or "tblGridChange" or "numberingChange":
+                    return NativeRevisionKind.Formatting;
+                default:
+                    return NativeRevisionKind.None;
+            }
+        }
+
+        private static IEnumerable<OfficeXmlNode> EnumerateNativeRevisionRoots(WordDocument document) {
+            var roots = new List<OfficeXmlNode>();
+            if (document.BodyNode() is { Exists: true } body) roots.Add(body);
+            // Only the headers and footers a section shows; a retained first-page or even-page
+            // story is not rendered unless its section setting turns it on.
+            var stories = new HashSet<OfficeXmlNode>();
+            foreach (WordSection section in document.Sections) {
+                foreach (WordHeaderFooter story in EnumerateNativeActiveRunningStories(section)) {
+                    OfficeXmlNode root = story.Node();
+                    if (root.Exists && stories.Add(root)) roots.Add(root);
+                }
+            }
+            // Only notes a visible reference in a rendered story points to are drawn; separators,
+            // unreferenced notes and notes referenced only from hidden text are not.
+            HashSet<NativeNoteKey> notes = CollectNativeRenderedNoteKeys(document);
+            foreach (OfficeXmlNode root in roots) yield return root;
+            foreach (OfficeXmlNode note in document.FootnotesNode().WElements("footnote"))
+                if (WordXml.ParseInt64(note.WAttr("id")) is long id && notes.Contains(GetNativeFootnoteKey(id))) yield return note;
+            foreach (OfficeXmlNode note in document.EndnotesNode().WElements("endnote"))
+                if (WordXml.ParseInt64(note.WAttr("id")) is long id && notes.Contains(GetNativeEndnoteKey(id))) yield return note;
+        }
+    }
+}

@@ -16,8 +16,8 @@ A passing case means those expectations were met. It can include a safe refusal 
 | Evidence | What it establishes | What it does not establish |
 |---|---|---|
 | [PDF performance workloads](/benchmarks/) | Validated equivalent work and measurements for the recorded environment | Performance on every document or machine |
-| [Office producer references](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/reference-corpus.json) | Pinned Microsoft Office output, rendering distances, and declared budgets | Pixel equivalence or universal Office compatibility |
-| [PDF interoperability input catalog](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/pdf-corpus.json) | Reproducible input selection with provenance and licensing | A completed run for every listed input |
+| [Office producer references](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/reference-corpus.json) | Pinned Microsoft Office output, rendering distances, and declared budgets | Pixel equivalence or universal Office compatibility |
+| [PDF interoperability input catalog](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/pdf-corpus.json) | Reproducible input selection with provenance and licensing | A completed run for every listed input |
 | [Reverse conversion scorecard](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/pdf-reverse-conversion-scorecard.json) | Route-specific serialization, reopening, and semantic or visual contracts | Reconstruction of the original editable source |
 
 The catalogs can overlap. Their entry counts must not be added together as a unique-file total. OCR accuracy, certified conformance, and large external-corpus stress results are separate evidence requirements.

@@ -6,7 +6,7 @@
     "model": "Mac16,10 AppleM4",
     "dotnetSdk": "10.0.112"
   },
-  "project": "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
+  "project": "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
   "recordedUtc": "2026-10-11T02:05:24.999198+00:00",
   "sourceRevision": "d0e3e09b950f3790c9590c1d254aee37080f1aa1",
   "buildCheckoutBase": "93bc5c50b3e14ae64375391bf5c4d31ad87bdb7e",
@@ -137,7 +137,7 @@
     ],
     "netstandard2BuildExitCode": 0
   },
-  "nativeApplicationEvidence": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-headers-v15.4.json",
+  "nativeApplicationEvidence": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-headers-v15.4.json",
   "qualificationLimits": [
     "macOS arm64 only; no other architecture/platform qualification for this extension.",
     "NativeAOT covers deterministic creation, strict saved/reopened DOCX, native-edited readback and operation bounds/cancellation; no PDF NativeAOT claim.",
@@ -196,7 +196,7 @@
     "testsRunByReviewer": false
   },
   "nativeManifest": {
-    "path": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-headers-v15.4.json",
+    "path": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-headers-v15.4.json",
     "sha256": "c10fc849fd027414f676199da612dfe0ba310178f7a203ef3bcc286cfb9c77c2"
   },
   "publication": "No push, PR, public merge, package publication or deployment. Local source qualification only."

@@ -1,0 +1,155 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Dependency-light contracts, routing, processing, and normalized document models for modular OfficeIMO readers.</Description>
+    <VersionPrefix>3.6.2</VersionPrefix>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
+    <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
+
+    <Company>Evotec</Company>
+    <Authors>Przemyslaw Klys</Authors>
+    <PackageTags>reader;ingestion;rag;document;contracts;routing;officeimo</PackageTags>
+    <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <LangVersion>Latest</LangVersion>
+    <DefineConstants>$(DefineConstants);OFFICEIMO_READER_CORE</DefineConstants>
+    <GenerateDocumentationFile>True</GenerateDocumentationFile>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'net472'">
+    <PackageReference Include="System.Text.Json" Version="10.0.9" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Schemas\officeimo.document.read-result.v15.schema.json" Pack="true" PackagePath="schemas\officeimo.document.read-result.v15.schema.json" />
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v15.schema.json" LogicalName="OfficeIMO.Reader.Schemas.officeimo.document.read-result.v15.schema.json" />
+    <None Include="Schemas\officeimo.document.read-result.v16.schema.json" Pack="true" PackagePath="schemas\officeimo.document.read-result.v16.schema.json" />
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v16.schema.json" LogicalName="OfficeIMO.Reader.Schemas.officeimo.document.read-result.v16.schema.json" />
+    <None Include="Schemas\officeimo.document.read-result.v17.schema.json" Pack="true" PackagePath="schemas\officeimo.document.read-result.v17.schema.json" />
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v17.schema.json" LogicalName="OfficeIMO.Reader.Schemas.officeimo.document.read-result.v17.schema.json" />
+    <None Include="Schemas\officeimo.document.read-result.v18.schema.json" Pack="true" PackagePath="schemas\officeimo.document.read-result.v18.schema.json" />
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v18.schema.json" LogicalName="OfficeIMO.Reader.Schemas.officeimo.document.read-result.v18.schema.json" />
+    <None Include="Schemas\officeimo.document.read-result.v14.schema.json" Pack="true" PackagePath="schemas\officeimo.document.read-result.v14.schema.json" />
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v14.schema.json" LogicalName="OfficeIMO.Reader.Schemas.officeimo.document.read-result.v14.schema.json" />
+    <None Include="Schemas\officeimo.document.read-result.v13.schema.json" Pack="true" PackagePath="schemas\officeimo.document.read-result.v13.schema.json" />
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v13.schema.json" LogicalName="OfficeIMO.Reader.Schemas.officeimo.document.read-result.v13.schema.json" />
+    <None Include="Schemas\officeimo.document.read-result.v12.schema.json" Pack="true" PackagePath="schemas\officeimo.document.read-result.v12.schema.json" />
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v12.schema.json" LogicalName="OfficeIMO.Reader.Schemas.officeimo.document.read-result.v12.schema.json" />
+    <None Include="Schemas\officeimo.document.read-result.v11.schema.json">
+      <Pack>True</Pack>
+      <PackagePath>schemas\officeimo.document.read-result.v11.schema.json</PackagePath>
+    </None>
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v11.schema.json">
+      <LogicalName>OfficeIMO.Reader.Schemas.officeimo.document.read-result.v11.schema.json</LogicalName>
+    </EmbeddedResource>
+    <None Include="Schemas\officeimo.document.read-result.v10.schema.json">
+      <Pack>True</Pack>
+      <PackagePath>schemas\officeimo.document.read-result.v10.schema.json</PackagePath>
+    </None>
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v10.schema.json">
+      <LogicalName>OfficeIMO.Reader.Schemas.officeimo.document.read-result.v10.schema.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\OfficeIMO.SharedSource\IO\OfficeFileCommitClaim.cs" Link="Internal\IO\OfficeFileCommitClaim.cs" />
+    <Compile Include="..\OfficeIMO.SharedSource\IO\OfficeStableFileRead.cs" Link="Internal\IO\OfficeStableFileRead.cs" />
+    <Compile Include="..\OfficeIMO.SharedSource\Compound\OfficeCompoundDocumentDetector.cs" Link="Internal\Compound\OfficeCompoundDocumentDetector.cs" />
+    <Compile Include="..\OfficeIMO.SharedSource\Compound\OfficeCompoundFile.cs" Link="Internal\Compound\OfficeCompoundFile.cs" />
+    <Compile Include="..\OfficeIMO.SharedSource\Compound\OfficeCompoundFileEntry.cs" Link="Internal\Compound\OfficeCompoundFileEntry.cs" />
+    <Compile Include="..\OfficeIMO.SharedSource\Compound\OfficeCompoundFileReader.cs" Link="Internal\Compound\OfficeCompoundFileReader.cs" />
+    <Compile Include="..\OfficeIMO.SharedSource\Compound\OfficeCompoundFileReader.Inspection.cs" Link="Internal\Compound\OfficeCompoundFileReader.Inspection.cs" />
+    <Compile Include="..\OfficeIMO.SharedSource\Compound\OfficeCompoundFileReader.Selective.cs" Link="Internal\Compound\OfficeCompoundFileReader.Selective.cs" />
+    <Compile Include="..\OfficeIMO.SharedSource\Compound\OfficeCompoundFileReader.Stream.cs" Link="Internal\Compound\OfficeCompoundFileReader.Stream.cs" />
+    <Compile Include="..\OfficeIMO.Core\TextAnalysis\*.cs" Link="Internal\TextAnalysis\%(Filename)%(Extension)" />
+    <None Include="README.md">
+      <Pack>True</Pack>
+      <PackagePath>README.md</PackagePath>
+    </None>
+    <None Include="Schemas\officeimo.document.read-result.v5.schema.json">
+      <Pack>True</Pack>
+      <PackagePath>schemas\officeimo.document.read-result.v5.schema.json</PackagePath>
+    </None>
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v5.schema.json">
+      <LogicalName>OfficeIMO.Reader.Schemas.officeimo.document.read-result.v5.schema.json</LogicalName>
+    </EmbeddedResource>
+    <None Include="Schemas\officeimo.document.read-result.v6.schema.json">
+      <Pack>True</Pack>
+      <PackagePath>schemas\officeimo.document.read-result.v6.schema.json</PackagePath>
+    </None>
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v6.schema.json">
+      <LogicalName>OfficeIMO.Reader.Schemas.officeimo.document.read-result.v6.schema.json</LogicalName>
+    </EmbeddedResource>
+    <None Include="Schemas\officeimo.document.read-result.v7.schema.json">
+      <Pack>True</Pack>
+      <PackagePath>schemas\officeimo.document.read-result.v7.schema.json</PackagePath>
+    </None>
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v7.schema.json">
+      <LogicalName>OfficeIMO.Reader.Schemas.officeimo.document.read-result.v7.schema.json</LogicalName>
+    </EmbeddedResource>
+    <None Include="Schemas\officeimo.document.read-result.v8.schema.json">
+      <Pack>True</Pack>
+      <PackagePath>schemas\officeimo.document.read-result.v8.schema.json</PackagePath>
+    </None>
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v8.schema.json">
+      <LogicalName>OfficeIMO.Reader.Schemas.officeimo.document.read-result.v8.schema.json</LogicalName>
+    </EmbeddedResource>
+    <None Include="Schemas\officeimo.document.read-result.v9.schema.json">
+      <Pack>True</Pack>
+      <PackagePath>schemas\officeimo.document.read-result.v9.schema.json</PackagePath>
+    </None>
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v9.schema.json">
+      <LogicalName>OfficeIMO.Reader.Schemas.officeimo.document.read-result.v9.schema.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.Text" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.All" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.DocumentExtraction" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Ocr" />
+    <InternalsVisibleTo Include="OfficeIMO.AI" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Email" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Word" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Excel" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.PowerPoint" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Markdown" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.AsciiDoc" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Csv" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Dbf" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Epub" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Html" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Chm" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Publisher" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Image" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Json" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Jupyter" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.OpenDocument" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.OneNote" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Pdf" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Rtf" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Subtitles" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Visio" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Xps" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.DjVu" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Web" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Xml" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Toml" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Yaml" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Archives" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Opml" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.DocBook" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.IWork" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Benchmarks" />
+  </ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="OfficeIMO" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\OfficeIMO.SharedSource\Numerics\OfficeRoundTripNumberText*.cs" Link="SharedSource\Numerics\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

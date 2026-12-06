@@ -189,8 +189,8 @@ public sealed class PowerPointObjectExportWorkflowTests : IDisposable {
     public void TemplateRetainsNativeMastersFontsAndPaletteWhileReplacingItsSampleSlides(string templateExtension, bool useAccentRole) {
         string templatePath = Path.Combine(_root, "template" + templateExtension), path = Path.Combine(_root, "from-template.pptx");
         using (var template = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Classic })) {
-            template.SetThemeColorForAllMasters(PowerPointThemeColor.Accent2, "987654");
-            template.SetThemeLatinFontsForAllMasters("Georgia", "Verdana");
+            template.ThemeColorForAllMasters(PowerPointThemeColor.Accent2, "987654");
+            template.ThemeLatinFontsForAllMasters("Georgia", "Verdana");
             var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("123456", "template"));
             options.ApplyTheme = false;
             template.Compose(new PowerPointDeckPlan().AddContent("Template sample", Array.Empty<PowerPointLayoutBlock>(), PowerPointLayout.Title), options);

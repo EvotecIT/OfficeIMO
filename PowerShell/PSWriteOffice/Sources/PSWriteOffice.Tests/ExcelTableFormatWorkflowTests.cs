@@ -14,8 +14,8 @@ public sealed class ExcelTableFormatWorkflowTests {
     public void NamedTableFormatsOnlyItsOwnDataCells(bool noHeader) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Sales");
-        sheet.Cell(20, 2).SetValue(0.25);
-        sheet.Cell(20, 2).SetNumberFormat("0.0000");
+        sheet.Cell(20, 2).Value(0.25);
+        sheet.Cell(20, 2).NumberFormat("0.0000");
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("sheet", sheet);
         runspace.SessionStateProxy.SetVariable("noHeader", noHeader);

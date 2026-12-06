@@ -1,0 +1,397 @@
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Word.LegacyDoc.Write;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
+
+namespace OfficeIMO.Word {
+    // Provides functionality for creating, loading and manipulating Word documents.
+    public partial class WordDocument : IDisposable {
+        /// <summary>Opens the associated document in the operating system's registered application.</summary>
+        public void OpenInApplication(string? filePath = null) {
+            string? target = string.IsNullOrEmpty(filePath) ? FilePath : filePath;
+            if (string.IsNullOrEmpty(target)) {
+                throw new InvalidOperationException("The document has no associated file path.");
+            }
+            OfficeFileLauncher.Open(target!);
+        }
+
+        private void SaveFileCore(string? filePath, WordSaveOptions? options) {
+            if (FileOpenAccess == FileAccess.Read) {
+                throw new InvalidOperationException("Document is read only, and cannot be saved.");
+            }
+            string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
+                ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
+            byte[] bytes = CreatePathBytes(target, options, "Save", out string? password);
+            OfficeFileCommit.WriteAllBytes(target, bytes);
+            FilePath = target;
+            _loadedPassword = password;
+        }
+
+        /// <summary>
+        /// Saves the document as a password-encrypted Office Open XML package.
+        /// </summary>
+        /// <param name="filePath">Destination path.</param>
+        /// <param name="password">Password used to encrypt the document package.</param>
+        /// <param name="saveOptions">Optional save policy settings.</param>
+        internal void SaveEncrypted(string filePath, string password, WordSaveOptions? saveOptions = null) {
+            ArgumentNullException.ThrowIfNull(password);
+            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            string target = filePath;
+            EnsureDestinationFileWritable(target);
+
+            byte[] packageBytes = ToWordBytes(WordFileFormat.Docx, saveOptions);
+            byte[] encryptedBytes = OfficeEncryption.EncryptPackage(packageBytes, password);
+            OfficeFileCommit.WriteAllBytes(target, encryptedBytes);
+            FilePath = target;
+        }
+
+        /// <summary>
+        /// Saves the document as a password-encrypted Office Open XML package to a stream.
+        /// </summary>
+        /// <param name="destination">Writable stream receiving the encrypted document.</param>
+        /// <param name="password">Password used to encrypt the document package.</param>
+        internal void SaveEncrypted(Stream destination, string password) {
+            SaveEncrypted(destination, password, saveOptions: null);
+        }
+
+        /// <summary>
+        /// Saves the document as a password-encrypted Office Open XML package to a stream.
+        /// </summary>
+        /// <param name="destination">Writable stream receiving the encrypted document.</param>
+        /// <param name="password">Password used to encrypt the document package.</param>
+        /// <param name="saveOptions">Optional save policy settings.</param>
+        internal void SaveEncrypted(Stream destination, string password, WordSaveOptions? saveOptions) {
+            ArgumentNullException.ThrowIfNull(destination);
+            ArgumentNullException.ThrowIfNull(password);
+            EnsureSeparateXmlDestination(destination);
+            byte[] packageBytes = ToWordBytes(WordFileFormat.Docx, saveOptions);
+            OfficeEncryption.EncryptPackageToStream(packageBytes, password, destination);
+        }
+
+        /// <summary>
+        /// Save WordDocument to where it was open from
+        /// </summary>
+        public void Save() {
+            Save(options: null);
+        }
+
+        /// <summary>Saves to the associated destination with optional save settings.</summary>
+        public void Save(WordSaveOptions? options) {
+            if (string.IsNullOrEmpty(FilePath) && OriginalStream != null) {
+                Save(OriginalStream, options);
+            } else {
+                SaveFileCore(FilePath, options);
+            }
+        }
+
+        /// <summary>
+        /// Save WordDocument to given filePath
+        /// </summary>
+        /// <param name="filePath"></param>
+        public void Save(string filePath) {
+            EnsureExplicitFilePath(filePath);
+            SaveFileCore(filePath, options: null);
+        }
+
+        /// <summary>
+        /// Save WordDocument to the given file path with optional save policy settings.
+        /// </summary>
+        /// <param name="filePath">Destination path.</param>
+        /// <param name="options">Optional save policy settings.</param>
+        public void Save(string filePath, WordSaveOptions? options) {
+            EnsureExplicitFilePath(filePath);
+            SaveFileCore(filePath, options);
+        }
+
+        // Note: Save() already normalizes table grids for consistent viewing across
+        // Word Online/Google Docs without changing authoring semantics. No extra
+        // save variants are needed.
+
+        private void SaveCopyCore(string filePath, WordSaveOptions? options) {
+            if (FileOpenAccess == FileAccess.Read) {
+                throw new InvalidOperationException("Document is read only, and cannot be saved.");
+            }
+            ArgumentException.ThrowIfNullOrEmpty(filePath);
+            OfficeFileCommit.WriteAllBytes(filePath, CreatePathBytes(filePath, options, "SaveCopy", out _));
+        }
+
+        /// <summary>Saves an independent copy without changing this document's associated destination.</summary>
+        /// <param name="filePath">Destination path.</param>
+        /// <param name="options">Optional save policy settings.</param>
+        public void SaveCopy(string filePath, WordSaveOptions? options = null) {
+            SaveCopyCore(filePath, options);
+        }
+
+        /// <summary>Asynchronously saves an independent copy without changing this document's associated destination.</summary>
+        public async Task SaveCopyAsync(
+            string filePath,
+            WordSaveOptions? options = null,
+            CancellationToken cancellationToken = default) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
+            if (FileOpenAccess == FileAccess.Read) {
+                throw new InvalidOperationException("Document is read only, and cannot be saved.");
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            byte[] bytes = CreatePathBytes(filePath, options, "SaveCopyAsync", out _, alignEncryptedType: true);
+            await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>Encodes the document in the selected physical format.</summary>
+        /// <param name="format">DOCX or legacy DOC output.</param>
+        /// <param name="options">Optional save policy settings.</param>
+        internal byte[] ToBytes(WordFileFormat format, WordSaveOptions? options = null) =>
+            ToWordBytes(format, options);
+
+
+
+        private byte[] ToWordBytes(WordFileFormat format, WordSaveOptions? options) {
+            EnsureSupportedWordSaveFormat(format);
+            if (FileOpenAccess == FileAccess.Read) {
+                throw new InvalidOperationException("Document is read only, and cannot be saved.");
+            }
+
+            // Callers can change the returned bytes. Keep the package buffer private.
+            return format == WordFileFormat.Doc
+                ? CreateLegacyDocBytes(options, isTemplate: false, "ToBytes")
+                : (byte[])CreateOwnedBytes(null, options, "ToBytes").Clone();
+        }
+
+        /// <summary>
+        /// Asynchronously saves the document.
+        /// </summary>
+        /// <param name="filePath">Optional path to save to.</param>
+        /// <param name="options">Optional save policy settings.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        private async Task SaveFileAsyncCore(string? filePath, WordSaveOptions? options, CancellationToken cancellationToken) {
+            if (FileOpenAccess == FileAccess.Read) {
+                throw new InvalidOperationException("Document is read only, and cannot be saved.");
+            }
+
+            if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath) && OriginalStream != null) {
+                await SaveAsync(OriginalStream, WordFileFormat.Docx, options, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
+            string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
+                ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
+            cancellationToken.ThrowIfCancellationRequested();
+            byte[] bytes = CreatePathBytes(target, options, "SaveAsync", out string? password, alignEncryptedType: true);
+            await OfficeFileCommit.WriteAllBytesAsync(target, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+            FilePath = target;
+            _loadedPassword = password;
+        }
+
+        /// <summary>
+        /// Asynchronously saves the document to where it was open from.
+        /// </summary>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        public Task SaveAsync(CancellationToken cancellationToken = default) {
+            return SaveAsync(options: null, cancellationToken);
+        }
+
+        /// <summary>Asynchronously saves to the associated destination with optional save settings.</summary>
+        public Task SaveAsync(WordSaveOptions? options, CancellationToken cancellationToken = default) {
+            if (string.IsNullOrEmpty(FilePath) && OriginalStream != null) {
+                return SaveAsync(OriginalStream, options, cancellationToken);
+            }
+            return SaveFileAsyncCore(FilePath, options, cancellationToken);
+        }
+
+        /// <summary>
+        /// Asynchronously saves the document to the specified file.
+        /// </summary>
+        /// <param name="filePath">The path to save the document to.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        public Task SaveAsync(string filePath, CancellationToken cancellationToken = default) {
+            EnsureExplicitFilePath(filePath);
+            return SaveFileAsyncCore(filePath, options: null, cancellationToken);
+        }
+
+        /// <summary>
+        /// Asynchronously saves the document to the specified file with optional save policy settings.
+        /// </summary>
+        /// <param name="filePath">The path to save the document to.</param>
+        /// <param name="options">Optional save policy settings.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        public Task SaveAsync(string filePath, WordSaveOptions? options, CancellationToken cancellationToken = default) {
+            EnsureExplicitFilePath(filePath);
+            return SaveFileAsyncCore(filePath, options, cancellationToken);
+        }
+
+        private static void EnsureExplicitFilePath(string filePath) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        }
+
+        /// <summary>
+        /// Save the WordDocument to Stream
+        /// </summary>
+        /// <param name="outputStream"></param>
+        /// <exception cref="InvalidOperationException"></exception>
+        public void Save(Stream outputStream) {
+            Save(outputStream, WordFileFormat.Docx, options: null);
+        }
+
+        /// <summary>
+        /// Save the WordDocument to Stream with optional save behavior.
+        /// </summary>
+        /// <param name="outputStream">Writable stream that receives the document content. This one-time save does not change the associated destination.</param>
+        /// <param name="options">Optional save behaviors, including stream physical format selection and signed-document policy.</param>
+        /// <exception cref="InvalidOperationException"></exception>
+        public void Save(Stream outputStream, WordSaveOptions? options) {
+            Save(outputStream, options?.Format ?? WordFileFormat.Docx, options);
+        }
+
+        /// <summary>Saves the document to a stream in the explicitly selected physical format.</summary>
+        /// <param name="outputStream">Writable stream that receives the document content.</param>
+        /// <param name="format">Physical DOCX or DOC format.</param>
+        /// <param name="options">Optional save policy settings.</param>
+        internal void Save(Stream outputStream, WordFileFormat format, WordSaveOptions? options = null) {
+            EnsureSupportedWordSaveFormat(format);
+            ArgumentNullException.ThrowIfNull(outputStream);
+            EnsureSeparateXmlDestination(outputStream);
+
+            if (!outputStream.CanWrite) {
+                throw new ArgumentException("Destination stream must be writable.", nameof(outputStream));
+            }
+
+            if (FileOpenAccess == FileAccess.Read) {
+                throw new InvalidOperationException("Document is read only, and cannot be saved.");
+            }
+            if (ResolveSavePassword(options) is string password) {
+                if (format != WordFileFormat.Docx) throw new NotSupportedException("Password-protected DOC output is not supported.");
+                SaveEncrypted(outputStream, password, options);
+                return;
+            }
+            byte[] bytes = format == WordFileFormat.Doc
+                ? CreateLegacyDocBytes(options, isTemplate: false, "Save")
+                : CreateOwnedBytes(null, options, "Save");
+            OfficeStreamWriter.WriteAllBytes(outputStream, bytes);
+        }
+
+        /// <summary>Asynchronously saves the document to a stream as DOCX.</summary>
+        /// <param name="outputStream">Writable destination stream.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        public Task SaveAsync(Stream outputStream, CancellationToken cancellationToken = default) {
+            return SaveAsync(outputStream, WordFileFormat.Docx, options: null, cancellationToken);
+        }
+
+        /// <summary>Asynchronously saves the document to a stream as DOCX.</summary>
+        /// <param name="outputStream">Writable destination stream.</param>
+        /// <param name="options">Optional save policy settings.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        public Task SaveAsync(Stream outputStream, WordSaveOptions? options, CancellationToken cancellationToken = default) {
+            return SaveAsync(outputStream, options?.Format ?? WordFileFormat.Docx, options, cancellationToken);
+        }
+
+        /// <summary>Asynchronously saves the document to a stream in the selected physical format.</summary>
+        /// <param name="outputStream">Writable destination stream.</param>
+        /// <param name="format">Physical DOCX or DOC format.</param>
+        /// <param name="options">Optional save policy settings.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        internal async Task SaveAsync(
+            Stream outputStream,
+            WordFileFormat format,
+            WordSaveOptions? options = null,
+            CancellationToken cancellationToken = default) {
+            EnsureSupportedWordSaveFormat(format);
+            ArgumentNullException.ThrowIfNull(outputStream);
+            EnsureSeparateXmlDestination(outputStream);
+            if (!outputStream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(outputStream));
+            if (FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("Document is read only, and cannot be saved.");
+            cancellationToken.ThrowIfCancellationRequested();
+            string? password = ResolveSavePassword(options);
+            byte[] bytes;
+            if (format == WordFileFormat.Doc) {
+                if (password != null) throw new NotSupportedException("Password-protected DOC output is not supported.");
+                bytes = CreateLegacyDocBytes(options, isTemplate: false, "SaveAsync");
+            } else {
+                bytes = CreateOwnedBytes(null, options, "SaveAsync");
+                if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
+            }
+            await OfficeStreamWriter.WriteAllBytesAsync(outputStream, bytes, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static void EnsureSupportedWordSaveFormat(WordFileFormat format) {
+            if (format is not (WordFileFormat.Doc or WordFileFormat.Docx)) {
+                throw new NotSupportedException("Save supports Word package or binary DOC output. Use ExportFlatOpc for Flat OPC XML.");
+            }
+        }
+
+        private static bool IsLegacyDocPath(string? filePath) {
+            string? extension = Path.GetExtension(filePath);
+            return string.Equals(extension, ".doc", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(extension, ".dot", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// The bytes a save to <paramref name="path"/> writes: binary DOC for a .doc or .dot path, otherwise the package with
+        /// the content type the extension names, encrypted when the options carry a password.
+        /// </summary>
+        private byte[] CreatePathBytes(string path, WordSaveOptions? options, string operation, out string? password,
+            bool alignEncryptedType = false) {
+            password = ResolveSavePassword(options);
+            if (IsLegacyDocPath(path)) {
+                if (password != null) throw new NotSupportedException("Password-protected DOC output is not supported.");
+                EnsureDestinationFileWritable(path);
+                return CreateLegacyDocBytes(options, IsLegacyDocTemplatePath(path), operation);
+            }
+            string? typePath = password == null || alignEncryptedType ? path : null;
+            byte[] bytes = CreateOwnedBytes(typePath, options, operation);
+            EnsureDestinationFileWritable(path);
+            return password != null ? OfficeEncryption.EncryptPackage(bytes, password) : bytes;
+        }
+
+        /// <summary>Writes the document as binary DOC, after applying the signature policy to a signed package.</summary>
+        private byte[] CreateLegacyDocBytes(WordSaveOptions? options, bool isTemplate, string operation) {
+            if (Model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
+            return LegacyDocWriter.WriteDocument(this, options, isTemplate);
+        }
+
+        private void EnsureDestinationFileWritable(string filePath) {
+            EnsureSeparateXmlDestination(filePath);
+            if (SourceFormat is WordFileFormat.FlatOpc or WordFileFormat.WordMl2003 &&
+                string.Equals(Path.GetExtension(filePath), ".xml", StringComparison.OrdinalIgnoreCase)) {
+                throw new NotSupportedException("Word package save requires a non-XML destination. Use ExportFlatOpc for Flat OPC XML.");
+            }
+            if (IsWord69Source && _legacyDocSourcePath != null
+                && OfficeIMO.Internal.OfficePathIdentity.AreEquivalent(_legacyDocSourcePath, filePath)) {
+                throw new NotSupportedException("Saving would replace the Word 6/95 source. Choose a separate DOCX destination.");
+            }
+
+            if (File.Exists(filePath) && new FileInfo(filePath).IsReadOnly) {
+                throw new IOException($"Failed to save to '{filePath}'. The file is read-only.");
+            }
+        }
+
+        private void ApplySignatureMutationPolicy(OfficeSignatureMutationPolicy? requestedPolicy, string operation) {
+            if (EnsureSignatureMutationAllowed(requestedPolicy, operation)
+                == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) {
+                RemovePackageSignatures();
+            }
+        }
+
+        /// <summary>Blocks a signed-package mutation under <see cref="OfficeSignatureMutationPolicy.BlockSave"/> and returns the effective policy.</summary>
+        private OfficeSignatureMutationPolicy? EnsureSignatureMutationAllowed(OfficeSignatureMutationPolicy? requestedPolicy, string operation) {
+            if (!Model.HasSignatureMarkup) return null;
+            OfficeSignatureMutationPolicy policy = requestedPolicy ?? OfficeSignatureMutationPolicy.BlockSave;
+            if (policy == OfficeSignatureMutationPolicy.BlockSave) {
+                throw new WordSignatureSavePolicyException(operation, InspectSignatures());
+            }
+            return policy;
+        }
+
+        private void RemovePackageSignatures() {
+            WordPackageModel model = Model;
+            using OfficeOpcEditablePackage.Edit edit = model.Package.BeginEdit();
+            WordPackageSignatureMarkup.Remove(model.Package, firstOriginOnly: true);
+            if (model.HasApplicationSignatureMetadata) ApplicationProperties.HasDigitalSignatureMetadata = false;
+            edit.Commit();
+            // Only the first chain goes; the flags follow what the package still holds, so a remaining chain keeps the save policy.
+            model.HasPackageSignatureMarkup = WordPackageSignatureMarkup.HasOrigin(model.Package);
+            model.AdvertisesXmlSignatures = model.Package.DeclaresContentType(OfficeOpcContentTypes.DigitalSignatureXmlSignature);
+            model.MarkChanged();
+        }
+    }
+}

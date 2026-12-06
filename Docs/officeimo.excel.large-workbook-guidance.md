@@ -17,7 +17,7 @@ This guide describes the current safe path for large workbook generation, readin
 | Workload | Preferred API | Notes |
 | --- | --- | --- |
 | Forward-only Excel reads | `ExcelDocument.OpenReader(...)` | The package-owned `DbDataReader` contract covers XLSX, XLSM, XLSB, and BIFF8 XLS and discovers used ranges automatically. |
-| Forward-only CSV reads | `CsvDocument.OpenReader(...)` | The parallel API remains in `OfficeIMO.CSV`, with CSV-specific delimiter, encoding, compression, and schema options. |
+| Forward-only CSV reads | `CsvDocument.OpenReader(...)` | The parallel API remains in `OfficeIMO.Csv`, with CSV-specific delimiter, encoding, compression, and schema options. |
 | Multiple worksheets | `DbDataReader.NextResult()` | Results stay in workbook order. Set `ExcelReaderOptions.SheetName` when only one worksheet should be opened. |
 | Unknown workbook edit intake | `ExcelDocument.Load(...)`, `InspectFeatures()`, and `InspectFormulas()` | Use the editable document model only when the workbook will be inspected, mutated, converted, or saved again. Treat preserve-only and unsupported findings as a preflight signal. |
 | Large Open XML edit intake | `ExcelDocument.OpenFileBacked(...)` | Stages the editable package in an owner-only temporary file, enforces `MaxInputBytes`, honors Open XML part limits, and observes cancellation while copying. XLS/XLSB projection continues through `Load`. |
@@ -92,9 +92,9 @@ The transaction revalidates ownership conflicts, retains a bounded rollback snap
 Use the benchmark harness for repeatable local evidence:
 
 ```powershell
-dotnet run -c Release --framework net8.0 --project .\OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj -- comparison-suite --out-dir .\artifacts\benchmarks\comparison-current --row-set 2500,25000 --warmup 20 --iterations 9
-dotnet run -c Release --framework net8.0 --project .\OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj -- write-profile --rows 25000
-dotnet run -c Release --framework net8.0 --project .\OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj -- read-profile --rows 25000
+dotnet run -c Release --framework net10.0 --project .\OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj -- comparison-suite --out-dir .\artifacts\benchmarks\comparison-current --row-set 2500,25000 --warmup 20 --iterations 9
+dotnet run -c Release --framework net10.0 --project .\OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj -- write-profile --rows 25000
+dotnet run -c Release --framework net10.0 --project .\OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj -- read-profile --rows 25000
 ```
 
 Use the comparison summary for public-facing numbers only when the run records:
@@ -108,7 +108,7 @@ Use the comparison summary for public-facing numbers only when the run records:
 The CSV and Excel benchmark projects own their respective library comparisons:
 
 ```powershell
-dotnet run -c Release -f net10.0 --project .\OfficeIMO.CSV.Benchmarks -- --filter "*CsvBenchmarks*"
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Csv.Benchmarks -- --filter "*CsvBenchmarks*"
 dotnet run -c Release -f net10.0 --project .\OfficeIMO.Excel.Benchmarks -- comparison-suite --out-dir .\artifacts\excel --row-set 2500,25000
 ```
 
@@ -126,4 +126,4 @@ substitute one platform when another platform is missing.
 ## Related Evidence
 
 - Benchmark notes: `Docs/officeimo.excel.benchmark-notes.md`
-- Current capability matrix: `OfficeIMO.Excel/COMPATIBILITY.md`
+- Current capability matrix: `Sources/OfficeIMO.Excel/COMPATIBILITY.md`

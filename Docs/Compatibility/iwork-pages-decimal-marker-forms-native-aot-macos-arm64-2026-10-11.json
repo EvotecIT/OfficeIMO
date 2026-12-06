@@ -142,7 +142,7 @@
     }
   ],
   "managedValidation": {
-    "OfficeIMO.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.IWork.Tests/net8.0": {
       "total": 3009,
       "passed": 3009,
       "failed": 0,
@@ -153,7 +153,7 @@
         "OfficeIMO.Reader.IWork": "3A89DA3D420DF57049DDDE9358E4F55060E567DC0BDD974DC8387D2F7A2B52EF"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net8.0": {
       "total": 133,
       "passed": 133,
       "failed": 0,
@@ -164,7 +164,7 @@
         "OfficeIMO.Workflows.IWork": "4E9D24787199FA70089F9EBF946960C1A6A2112C5618B35E89F8ED74E43A8F8B"
       }
     },
-    "OfficeIMO.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.IWork.Tests/net10.0": {
       "total": 3009,
       "passed": 3009,
       "failed": 0,
@@ -175,7 +175,7 @@
         "OfficeIMO.Reader.IWork": "846B68A8462D2FB4C1B5444A7EAF67A9BFE50FBC15FCA7CDB2BDE1F08C2AA993"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net10.0": {
       "total": 133,
       "passed": 133,
       "failed": 0,
@@ -206,7 +206,7 @@
   "nativeReference": {
     "producer": "Pages 15.4 (7051.0.79)",
     "profile": "OfficeIMO-authored, Apple-saved one-page Arial 12 body; two non-tiered decimal parenthesis forms; nine levels and retained scope/restart behavior",
-    "manifest": "../../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-decimal-marker-forms-v15.4.json",
+    "manifest": "../../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-decimal-marker-forms-v15.4.json",
     "manifestSha256": "B734F9C74E2E22D0925ADC9975829A8E3418946C35D42983826CF217AE8B8F48",
     "artifactCount": 61,
     "artifactBytes": 2950030,
@@ -244,11 +244,11 @@
     "No push, PR, merge, package publication or deployment."
   ],
   "commands": [
-    "dotnet test OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
-    "dotnet test OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
+    "dotnet test Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
+    "dotnet test Sources/OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore --filter Category!=Performance",
     "dotnet build OfficeIMO.<IWork|Reader.IWork>/OfficeIMO.<IWork|Reader.IWork>.csproj -c Release -f netstandard2.0 --artifacts-path <warm-artifacts> --no-restore",
-    "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-aot-artifacts> --no-restore -o <publish-directory>",
+    "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-aot-artifacts> --no-restore -o <publish-directory>",
     "<publish-directory>/OfficeIMO.IWork.AotSmoke",
-    "python Build/IWork/verify-pages-decimal-marker-forms.py OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports --descriptor <pinned-pages-descriptor.pb> --out <independent-receipt.json>"
+    "python Build/IWork/verify-pages-decimal-marker-forms.py Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports --descriptor <pinned-pages-descriptor.pb> --out <independent-receipt.json>"
   ]
 }

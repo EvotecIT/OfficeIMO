@@ -11,7 +11,7 @@ large declared windows, multiple frames, skippable frames, checksums and diction
 #>
 [CmdletBinding()]
 param(
-    [string] $Destination = (Join-Path $PSScriptRoot '../../OfficeIMO.Archives.Tests/Fixtures/IndependentZstandard'),
+    [string] $Destination = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZstandard'),
     [string] $Zstd = 'zstd'
 )
 

@@ -17,7 +17,7 @@ from envelope import crc, observe_set, require, resegment, recheck, repair_foote
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[3]
-FIXTURES = REPO / "OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/split-compressed-v29"
+FIXTURES = REPO / "Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/split-compressed-v29"
 OBSERVATIONS_SHA = "96fe9e5cf452a6ceb77c63d7d8f914a0949e6d9a3b4c07e908b5c591896efcda"
 MANIFEST_SHA = "9335147cceda8ee5dd964b9e872465ed59323cb1f21758c92464d20b5972dc41"
 

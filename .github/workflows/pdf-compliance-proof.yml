@@ -4,28 +4,28 @@ on:
   pull_request:
     paths:
       - '.github/workflows/ci-coverage.yml'
-      - 'OfficeIMO.Pdf.Tests/**'
-      - 'OfficeIMO.Pdf/**'
-      - 'OfficeIMO.SharedSource/**'
-      - 'OfficeIMO.TestAssets/**'
+      - 'Sources/OfficeIMO.Pdf.Tests/**'
+      - 'Sources/OfficeIMO.Pdf/**'
+      - 'Sources/OfficeIMO.SharedSource/**'
+      - 'Sources/OfficeIMO.TestAssets/**'
       - 'Directory.Build.props'
       - 'Directory.Build.targets'
       - 'global.json'
-      - 'OfficeIMO.Invoicing/**'
-      - 'OfficeIMO.Invoicing.Tests/**'
-      - 'OfficeIMO.Invoicing.Pdf/**'
-      - 'OfficeIMO.Invoicing.Pdf.Tests/**'
-      - 'OfficeIMO.Core/**'
-      - 'OfficeIMO.Security/**'
-      - 'OfficeIMO.Html/**'
-      - 'OfficeIMO.Html.Core/**'
-      - 'OfficeIMO.Html.AngleSharp/**'
-      - 'OfficeIMO.Html.Pdf/**'
-      - 'OfficeIMO.Mhtml/**'
-      - 'OfficeIMO.Mhtml.Pdf/**'
-      - 'OfficeIMO.Tool/Commands/Html/**'
-      - 'OfficeIMO.Tool.Tests/**'
-      - 'OfficeIMO.Html.Tests/Html.Rendering.cs'
+      - 'Sources/OfficeIMO.Invoicing/**'
+      - 'Sources/OfficeIMO.Invoicing.Tests/**'
+      - 'Sources/OfficeIMO.Invoicing.Pdf/**'
+      - 'Sources/OfficeIMO.Invoicing.Pdf.Tests/**'
+      - 'Sources/OfficeIMO.Core/**'
+      - 'Sources/OfficeIMO.Security/**'
+      - 'Sources/OfficeIMO.Html/**'
+      - 'Sources/OfficeIMO.Html.Core/**'
+      - 'Sources/OfficeIMO.Html.AngleSharp/**'
+      - 'Sources/OfficeIMO.Html.Pdf/**'
+      - 'Sources/OfficeIMO.Mhtml/**'
+      - 'Sources/OfficeIMO.Mhtml.Pdf/**'
+      - 'Sources/OfficeIMO.Tool/Commands/Html/**'
+      - 'Sources/OfficeIMO.Tool.Tests/**'
+      - 'Sources/OfficeIMO.Html.Tests/Html.Rendering.cs'
       - 'Website/Apps/OfficeIMO.Web.Converter/**'
       - 'Website/Apps/OfficeIMO.Web.Converter.Tests/**'
       - 'Build/Export-PdfComplianceProof.ps1'
@@ -41,28 +41,28 @@ on:
     branches:
       - master
     paths:
-      - 'OfficeIMO.Pdf.Tests/**'
-      - 'OfficeIMO.Pdf/**'
-      - 'OfficeIMO.SharedSource/**'
-      - 'OfficeIMO.TestAssets/**'
+      - 'Sources/OfficeIMO.Pdf.Tests/**'
+      - 'Sources/OfficeIMO.Pdf/**'
+      - 'Sources/OfficeIMO.SharedSource/**'
+      - 'Sources/OfficeIMO.TestAssets/**'
       - 'Directory.Build.props'
       - 'Directory.Build.targets'
       - 'global.json'
-      - 'OfficeIMO.Invoicing/**'
-      - 'OfficeIMO.Invoicing.Tests/**'
-      - 'OfficeIMO.Invoicing.Pdf/**'
-      - 'OfficeIMO.Invoicing.Pdf.Tests/**'
-      - 'OfficeIMO.Core/**'
-      - 'OfficeIMO.Security/**'
-      - 'OfficeIMO.Html/**'
-      - 'OfficeIMO.Html.Core/**'
-      - 'OfficeIMO.Html.AngleSharp/**'
-      - 'OfficeIMO.Html.Pdf/**'
-      - 'OfficeIMO.Mhtml/**'
-      - 'OfficeIMO.Mhtml.Pdf/**'
-      - 'OfficeIMO.Tool/Commands/Html/**'
-      - 'OfficeIMO.Tool.Tests/**'
-      - 'OfficeIMO.Html.Tests/Html.Rendering.cs'
+      - 'Sources/OfficeIMO.Invoicing/**'
+      - 'Sources/OfficeIMO.Invoicing.Tests/**'
+      - 'Sources/OfficeIMO.Invoicing.Pdf/**'
+      - 'Sources/OfficeIMO.Invoicing.Pdf.Tests/**'
+      - 'Sources/OfficeIMO.Core/**'
+      - 'Sources/OfficeIMO.Security/**'
+      - 'Sources/OfficeIMO.Html/**'
+      - 'Sources/OfficeIMO.Html.Core/**'
+      - 'Sources/OfficeIMO.Html.AngleSharp/**'
+      - 'Sources/OfficeIMO.Html.Pdf/**'
+      - 'Sources/OfficeIMO.Mhtml/**'
+      - 'Sources/OfficeIMO.Mhtml.Pdf/**'
+      - 'Sources/OfficeIMO.Tool/Commands/Html/**'
+      - 'Sources/OfficeIMO.Tool.Tests/**'
+      - 'Sources/OfficeIMO.Html.Tests/Html.Rendering.cs'
       - 'Website/Apps/OfficeIMO.Web.Converter/**'
       - 'Website/Apps/OfficeIMO.Web.Converter.Tests/**'
       - 'Build/Export-PdfComplianceProof.ps1'
@@ -156,7 +156,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
 
       - name: Install .NET WebAssembly workload
@@ -246,7 +245,7 @@ jobs:
           $parameters = @{
             OutputDirectory = '${{ env.PROOF_PATH }}'
             Configuration = '${{ env.BUILD_CONFIGURATION }}'
-            Framework = 'net8.0'
+            Framework = 'net10.0'
             NoRestore = $true
           }
 
@@ -310,9 +309,9 @@ jobs:
           set -euo pipefail
           mkdir -p "${PROOF_PATH}/engine"
           OFFICEIMO_PDF_ENGINE_PROOF_OUTPUT="$(pwd)/${PROOF_PATH}/engine" \
-            dotnet test OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj \
+            dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj \
               --configuration "${BUILD_CONFIGURATION}" \
-              --framework net8.0 \
+              --framework net10.0 \
               --no-restore \
               -m:4 \
               --filter 'FullyQualifiedName~PdfExternalEngineProofTests' \
@@ -323,12 +322,12 @@ jobs:
         run: |
           set -euo pipefail
           export OFFICEIMO_PDF_COMPLIANCE_PROOF_OUTPUT="$(pwd)/${PROOF_PATH}"
-          dotnet test OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj \
-            --configuration "${BUILD_CONFIGURATION}" --framework net8.0 --no-restore -m:4 \
+          dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj \
+            --configuration "${BUILD_CONFIGURATION}" --framework net10.0 --no-restore -m:4 \
             --filter 'FullyQualifiedName~PdfStandardsProofTests|FullyQualifiedName~PdfPadesProofTests' \
             --verbosity minimal
-          dotnet test OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj \
-            --configuration "${BUILD_CONFIGURATION}" --framework net8.0 --no-restore -m:4 \
+          dotnet test Sources/OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj \
+            --configuration "${BUILD_CONFIGURATION}" --framework net10.0 --no-restore -m:4 \
             --filter 'FullyQualifiedName~PdfInvoiceExternalProofTests|FullyQualifiedName~PdfOptimizerExternalProofTests' --verbosity minimal
 
       - name: Compare the accessibility check with veraPDF PDF/UA-1
@@ -340,8 +339,8 @@ jobs:
           OFFICEIMO_VERAPDF="${VERAPDF_PATH:-${OFFICEIMO_VERAPDF_CLI:-}}" \
           OFFICEIMO_VERAPDF_ARGS='--flavour ua1 --format xml {pdf}' \
           OFFICEIMO_REQUIRE_PDF_COMPLIANCE_VALIDATORS='1' \
-            dotnet test OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj \
-              --configuration "${BUILD_CONFIGURATION}" --framework net8.0 --no-restore \
+            dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj \
+              --configuration "${BUILD_CONFIGURATION}" --framework net10.0 --no-restore \
               --filter 'FullyQualifiedName~PdfAccessibilityCheckTests' \
               --verbosity minimal
 

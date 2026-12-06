@@ -1,0 +1,21 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Csv\\OfficeIMO.Csv.csproj",
+      "Sources\\OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.Reporting.Crystal\\OfficeIMO.Reporting.Crystal.csproj",
+      "Sources\\OfficeIMO.Reporting.Csv\\OfficeIMO.Reporting.Csv.csproj",
+      "Sources\\OfficeIMO.Reporting.Excel\\OfficeIMO.Reporting.Excel.csproj",
+      "Sources\\OfficeIMO.Reporting.Html\\OfficeIMO.Reporting.Html.csproj",
+      "Sources\\OfficeIMO.Reporting.Pdf\\OfficeIMO.Reporting.Pdf.csproj",
+      "Sources\\OfficeIMO.Reporting.Rdl\\OfficeIMO.Reporting.Rdl.csproj",
+      "Sources\\OfficeIMO.Reporting.Tests\\OfficeIMO.Reporting.Tests.csproj",
+      "Sources\\OfficeIMO.Reporting.Word\\OfficeIMO.Reporting.Word.csproj",
+      "Sources\\OfficeIMO.Reporting\\OfficeIMO.Reporting.csproj",
+      "Sources\\OfficeIMO.Rtf\\OfficeIMO.Rtf.csproj"
+    ]
+  }
+}

@@ -7,7 +7,7 @@ description: Use when adding OfficeIMO Studio interface languages, completing or
 
 Studio's interface text lives in two places, one per app family, and one workflow translates both:
 
-- **Desktop (Avalonia):** `OfficeIMO.Studio/Localization/StudioStrings.resx` holds English; `StudioStrings.<language>.resx`
+- **Desktop (Avalonia):** `Sources/OfficeIMO.Studio/Localization/StudioStrings.resx` holds English; `StudioStrings.<language>.resx`
   holds each language. Code and XAML read stable, feature-scoped keys through `IStudioLocalizer` (`UiText`, `UiFormat`,
   `{loc:Loc Key}`). The picker offers the languages in `StudioCultureCatalog.ShippedCultures`.
 - **Apple (Mac, iPad, iPhone):** `Apple/OfficeIMOStudio/Shared/Localizable.xcstrings` holds the interface,

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Optional static draw.io and Mermaid rendering for OfficeIMO Markdown document and HTML pipelines.</Description>
+    <VersionPrefix>3.6.2</VersionPrefix>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">$(TargetFrameworks);net472</TargetFrameworks>
+    <Company>Evotec</Company>
+    <Authors>Przemyslaw Klys</Authors>
+    <PackageTags>officeimo;chartforgex;markdown;drawio;mermaid;svg;png</PackageTags>
+    <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <LangVersion>Latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="README.md" />
+    <ProjectReference Include="..\OfficeIMO.MarkdownRenderer\OfficeIMO.MarkdownRenderer.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ChartForgeXMarkupMermaidProjectPath)' != ''">
+    <ProjectReference Include="$(ChartForgeXMarkupMermaidProjectPath)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ChartForgeXMarkupMermaidProjectPath)' == ''">
+    <PackageReference Include="ChartForgeX.Markup.Mermaid" Version="5.0.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ChartForgeXDrawioProjectPath)' != ''">
+    <ProjectReference Include="$(ChartForgeXDrawioProjectPath)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ChartForgeXDrawioProjectPath)' == ''">
+    <PackageReference Include="ChartForgeX.Drawio" Version="5.0.0" />
+  </ItemGroup>
+</Project>

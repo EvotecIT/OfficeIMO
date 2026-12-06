@@ -129,7 +129,7 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
             return;
         }
         var document = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, "DocumentPath",
-            content => content.AddImage(bytes, widthLength, heightLength, Alignment, linkUri: Link, linkContents: LinkContents, altText: AlternativeText));
+            content => content.Image(bytes, widthLength, heightLength, Alignment, linkUri: Link, linkContents: LinkContents, altText: AlternativeText));
         if (PassThru && document != null) WriteObject(document);
     }
 }

@@ -1,0 +1,26 @@
+using OfficeIMO.Word;
+
+namespace OfficeIMO.Examples.Word {
+    internal static partial class Fonts {
+        public static void Example_EmbeddedFontStyle(string templatesPath, string folderPath, bool openWord) {
+            Console.WriteLine("[*] Creating document using embedded font in a custom style");
+            string filePath = Path.Combine(folderPath, "DocumentEmbeddedFontStyle.docx");
+            string fontPath = Path.Combine(templatesPath, "DejaVuSans.ttf");
+            if (!File.Exists(fontPath)) {
+                Console.WriteLine($"Font file not found: {fontPath}");
+                return;
+            }
+
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                document.EmbedFont(fontPath);
+                document.Styles.AddParagraphStyle("EmbeddedStyle").FontFamily = "DejaVu Sans";
+
+                document.AddParagraph("Paragraph using custom embedded style").StyleId("EmbeddedStyle");
+                document.AddParagraph("Paragraph using builtin Times New Roman").FontFamily("Times New Roman");
+
+                document.Save();
+                if (openWord) document.OpenInApplication();
+            }
+        }
+    }
+}

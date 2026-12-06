@@ -55,4 +55,4 @@ Console.WriteLine($"Reported loss: {report.HasLoss}");
 
 Publisher 97/98 and 2000 files are rejected, and encrypted or damaged files are not salvaged. Unchanged publications save as exact copies; edits are saved only within documented profiles. New publications render to SVG and PDF but cannot be saved as native `.pub` files. Rendering uses managed layout, so line breaks can differ from Publisher.
 
-Start with the [Publisher guide](/docs/publisher/) or review the [support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Publisher/SUPPORT.md).
+Start with the [Publisher guide](/docs/publisher/) or review the [support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Publisher/SUPPORT.md).

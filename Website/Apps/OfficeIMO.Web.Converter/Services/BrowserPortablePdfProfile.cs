@@ -100,16 +100,16 @@ internal static class BrowserPortablePdfProfile {
             ObjectSerializationMode = PdfObjectSerializationMode.ForwardOnly,
             TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers,
             TextShapingMode = PdfTextShapingMode.LatinLigatures
-        }.SetTextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance);
+        }.TextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance);
         if (profile.Kind == BrowserPdfProfileKind.Archival) {
             options
-                .UsePdfA(PdfComplianceProfile.PdfA2B, "und")
+                .PdfA(PdfComplianceProfile.PdfA2B, "und")
                 .RequireCompliance(PdfComplianceProfile.PdfA2B);
         } else if (profile.Kind == BrowserPdfProfileKind.Accessible) {
             // The browser profile does not know the source language yet. Keep
             // the catalog explicitly undefined so source adapters can replace
             // it instead of mis-tagging every accessible document as English.
-            options.UsePdfUa(PdfComplianceProfile.PdfUa1, "und");
+            options.PdfUa(PdfComplianceProfile.PdfUa1, "und");
         }
 
         options.RegisterFontFamily(

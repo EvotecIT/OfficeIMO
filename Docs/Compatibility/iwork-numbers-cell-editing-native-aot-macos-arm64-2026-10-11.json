@@ -10,7 +10,7 @@
     "architecture": "arm64",
     "sdk": "10.0.112"
   },
-  "project": "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
+  "project": "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
   "executions": [
     {
       "targetFramework": "net8.0",
@@ -162,7 +162,7 @@
     "targetedConfirmationUsed": false
   },
   "nativeApplicationEvidence": {
-    "manifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-preserved-scalars-v14.5.json",
+    "manifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-preserved-scalars-v14.5.json",
     "manifestSha256": "a7a4bab74feb960f28c4debb3fa921fb8f7ed6a9144353debcac0e2d118224a6",
     "producer": "Numbers 14.5 (7045.0.17)",
     "workflow": "Open two sheets/three tables without repair; six scalar edits retained; native B2 42.125 to43.125; save/close/reopen; native XLSX and two-page PDF export, both rasters inspected.",

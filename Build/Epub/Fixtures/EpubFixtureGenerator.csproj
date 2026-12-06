@@ -8,21 +8,21 @@
     <IsPublishable>false</IsPublishable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../OfficeIMO.TestAssets/PdfEpubFixture.cs" Link="PdfEpubFixture.cs" />
-    <Compile Include="../../../OfficeIMO.TestAssets/WebArticleEpubFixture.cs" Link="WebArticleEpubFixture.cs" />
-    <None Include="../../../OfficeIMO.TestAssets/ScanQuality/phototest.png" Link="PdfEpub/phototest.png" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../../OfficeIMO.TestAssets/ScanQuality/phototest.pdf" Link="PdfEpub/phototest.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../../Sources/OfficeIMO.TestAssets/PdfEpubFixture.cs" Link="PdfEpubFixture.cs" />
+    <Compile Include="../../../Sources/OfficeIMO.TestAssets/WebArticleEpubFixture.cs" Link="WebArticleEpubFixture.cs" />
+    <None Include="../../../Sources/OfficeIMO.TestAssets/ScanQuality/phototest.png" Link="PdfEpub/phototest.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../Sources/OfficeIMO.TestAssets/ScanQuality/phototest.pdf" Link="PdfEpub/phototest.pdf" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf" LogicalName="OfficeIMO.Epub.Fixtures.Carlito-Regular.ttf" />
     <EmbeddedResource Include="../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/NotoSansArabic-Regular.ttf" LogicalName="OfficeIMO.Epub.Fixtures.NotoSansArabic-Regular.ttf" />
     <EmbeddedResource Include="../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/NotoSansJP-OfficeIMO-Common.ttf" LogicalName="OfficeIMO.Epub.Fixtures.NotoSansJP-OfficeIMO-Common.ttf" />
     <EmbeddedResource Include="../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/OFL-*.txt" LogicalName="OfficeIMO.Epub.Fixtures.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/font-pack.json" LogicalName="OfficeIMO.Epub.Fixtures.font-pack.json" />
     <EmbeddedResource Include="Assets/narration.mp3" LogicalName="OfficeIMO.Epub.Fixtures.narration.mp3" />
-    <None Include="../../../OfficeIMO.Mobi.Tests/Fixtures/paper-observatory-huff.mobi" Link="Kindle/paper-observatory-huff.mobi" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../../OfficeIMO.Mobi.Tests/Fixtures/paper-observatory-calibre.azw3" Link="Kindle/paper-observatory-calibre.azw3" CopyToOutputDirectory="PreserveNewest" />
-    <ProjectReference Include="../../../OfficeIMO.Epub/OfficeIMO.Epub.csproj" />
-    <ProjectReference Include="../../../OfficeIMO.Mobi/OfficeIMO.Mobi.csproj" />
-    <ProjectReference Include="../../../OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
-    <ProjectReference Include="../../../OfficeIMO.Bibliography/OfficeIMO.Bibliography.csproj" />
+    <None Include="../../../Sources/OfficeIMO.Mobi.Tests/Fixtures/paper-observatory-huff.mobi" Link="Kindle/paper-observatory-huff.mobi" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../Sources/OfficeIMO.Mobi.Tests/Fixtures/paper-observatory-calibre.azw3" Link="Kindle/paper-observatory-calibre.azw3" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.Epub/OfficeIMO.Epub.csproj" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.Mobi/OfficeIMO.Mobi.csproj" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.Bibliography/OfficeIMO.Bibliography.csproj" />
   </ItemGroup>
 </Project>

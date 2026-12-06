@@ -1,5 +1,5 @@
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'OfficeIMO.Drawing.Benchmarks/bin/Release/net10.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.Drawing.Benchmarks/bin/Release/net10.0')
 if ([Environment]::Version.Major -lt 10) { throw 'Run this suite with PowerShell on .NET 10 or newer.' }
 
 [void] [Reflection.Assembly]::LoadFrom((Join-Path $binaryRoot 'OfficeIMO.Drawing.Benchmarks.dll'))

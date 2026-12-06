@@ -6,7 +6,7 @@ Creates native Excel evidence for multiple pivot measures and Values-axis layout
 param()
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$directory = Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelPivotCorpus'
+$directory = Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelPivotCorpus'
 [void](New-Item -ItemType Directory -Path $directory -Force)
 $profiles = @(
     @{ Name='BothCol'; Row='Region'; Column='Product'; ValuesOnRows=$false; ValuesFirst=$false },

@@ -6,7 +6,7 @@
       "phase": "A",
       "applied": "applied",
       "files": [
-        "OfficeIMO.Word.Rtf/WordRtfWorkflowExtensions.cs"
+        "Sources/OfficeIMO.Word.Rtf/WordRtfWorkflowExtensions.cs"
       ],
       "note": "Existing field, replacement, mail-merge and merge completion notices use the mapped Core diagnostic codes."
     },

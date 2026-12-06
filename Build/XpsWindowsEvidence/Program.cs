@@ -34,11 +34,11 @@ internal static class Program {
             try {
                 OfficeRasterImage native = RenderNative(sourcePath, fixture.PageIndex);
                 XpsDocument reopened = XpsDocument.Load(sourcePath);
-                OfficeRasterImage managed = OfficeDrawingRasterRenderer.Render(
-                    reopened.Pages[fixture.PageIndex].ToDrawing(), background: OfficeColor.White);
-                byte[] pdf = reopened.ToPdf();
-                OfficeRasterImage pdfRaster = OfficeDrawingRasterRenderer.Render(
-                    PdfDocument.Load(new MemoryStream(pdf, writable: false)).Pages[fixture.PageIndex].ToDrawing(), scale: 4D / 3D, background: OfficeColor.White);
+                OfficeRasterImage managed = reopened.Pages[fixture.PageIndex].ToDrawing()
+                    .ToRasterImage(new OfficeDrawingRasterRenderOptions { Background = OfficeColor.White });
+                byte[] pdf = reopened.ToPdf().ToBytes();
+                OfficeRasterImage pdfRaster = PdfDocument.Load(new MemoryStream(pdf, writable: false)).Pages[fixture.PageIndex].ToDrawing()
+                    .ToRasterImage(new OfficeDrawingRasterRenderOptions { Scale = 4D / 3D, Background = OfficeColor.White });
                 File.WriteAllBytes(Path.Combine(directory, "native.png"), OfficePngWriter.Encode(native));
                 File.WriteAllBytes(Path.Combine(directory, "managed.png"), OfficePngWriter.Encode(managed));
                 File.WriteAllBytes(Path.Combine(directory, "pdf.png"), OfficePngWriter.Encode(pdfRaster));
@@ -111,7 +111,7 @@ internal static class Program {
     private static object CheckIndependentLifecycle(XpsDocument document, int pageIndex, string directory, OfficeRasterImage native) {
         string text = "Native WPF page " + (pageIndex + 1);
         if (document.Pages[pageIndex].ExtractText() != text ||
-            PdfDocument.Load(new MemoryStream(document.ToPdf(), writable: false)).Pages[pageIndex].ExtractText() != text)
+            PdfDocument.Load(new MemoryStream(document.ToPdf().ToBytes(), writable: false)).Pages[pageIndex].ExtractText() != text)
             throw new InvalidDataException("Independent WPF text did not survive extraction and searchable PDF conversion.");
         string roundTripPath = Path.Combine(directory, "roundtrip.xps");
         document.Save(roundTripPath);
@@ -125,7 +125,7 @@ internal static class Program {
         if (edited.Documents.Count != 2 || edited.Pages.Count != 3 || edited.Pages[pageIndex].ExtractText() != text)
             throw new InvalidDataException("Editing the WPF input lost document sequence, pages or text.");
         OfficeRasterImage painted = RenderNative(editPath, pageIndex);
-        OfficeRasterImage managed = OfficeDrawingRasterRenderer.Render(edited.Pages[pageIndex].ToDrawing(), background: OfficeColor.White);
+        OfficeRasterImage managed = edited.Pages[pageIndex].ToDrawing().ToRasterImage(new OfficeDrawingRasterRenderOptions { Background = OfficeColor.White });
         var green = OfficeColor.FromRgb(0, 255, 0);
         if (painted.GetPixel(185, 145) != green || managed.GetPixel(185, 145) != green)
             throw new InvalidDataException("The independently produced package's loaded edit was not visible in both renderers.");

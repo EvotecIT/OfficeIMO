@@ -27,7 +27,7 @@
     "latest_csv": {
       "product": "officeimo.csv",
       "channel": "stable",
-      "label": "Download OfficeIMO.CSV",
+      "label": "Download OfficeIMO.Csv",
       "class": "imo-btn imo-btn-ghost"
     },
     "latest_reader": {

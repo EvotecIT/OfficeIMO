@@ -6,7 +6,7 @@ Usage:
 
 Geometry comes only from powerpoint-layouts.json; colours, fonts and the base type
 scale come from Build/Visual/themes.json when it exists, otherwise from the
-provisional values in OfficeIMO.Core/Themes/OfficeTheme.BuiltIns.cs. Re-run after
+provisional values in Sources/OfficeIMO.Core/Themes/OfficeTheme.BuiltIns.cs. Re-run after
 either file changes; nothing in this script hard-codes a colour or a box.
 
 --write-abs rewrites the "abs" boxes next to every "grid" reference in the JSON.
@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LAYOUTS = ROOT / "Build/Visual/powerpoint-layouts.json"
 THEMES_JSON = ROOT / "Build/Visual/themes.json"
-BUILTINS = ROOT / "OfficeIMO.Core/Themes/OfficeTheme.BuiltIns.cs"
+BUILTINS = ROOT / "Sources/OfficeIMO.Core/Themes/OfficeTheme.BuiltIns.cs"
 DEFAULT_OUT = Path("/Volumes/Samsung/Development/Scratch/officeimo-visual-design/powerpoint")
 EDGE = "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
 FONT_DIR = Path("/Applications/Microsoft PowerPoint.app/Contents/Resources/DFonts")

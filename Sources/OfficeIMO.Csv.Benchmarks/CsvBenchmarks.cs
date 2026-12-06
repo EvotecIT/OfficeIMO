@@ -1,0 +1,865 @@
+using System.Data.Common;
+using System.Globalization;
+using System.Text;
+using BenchmarkDotNet.Attributes;
+using nietras.SeparatedValues;
+using OfficeIMO.Data;
+using CsvHelperConfiguration = CsvHelper.Configuration.CsvConfiguration;
+using CsvHelperReader = CsvHelper.CsvReader;
+using CsvHelperWriter = CsvHelper.CsvWriter;
+using DataplatCsvDataReader = Dataplat.Dbatools.Csv.Reader.CsvDataReader;
+using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvReaderOptions;
+using DataplatCsvWriter = Dataplat.Dbatools.Csv.Writer.CsvWriter;
+using DataplatCsvWriterOptions = Dataplat.Dbatools.Csv.Writer.CsvWriterOptions;
+using SepLib = nietras.SeparatedValues.Sep;
+using SepReaderOptions = nietras.SeparatedValues.SepReaderOptions;
+using SepWriterOptions = nietras.SeparatedValues.SepWriterOptions;
+using SylvanCsvDataReader = Sylvan.Data.Csv.CsvDataReader;
+using SylvanCsvDataWriter = Sylvan.Data.Csv.CsvDataWriter;
+using SylvanCsvDataWriterOptions = Sylvan.Data.Csv.CsvDataWriterOptions;
+using ExcelReaderApi = ExcelReader.Core.Reader.Excel;
+
+namespace OfficeIMO.Csv.Benchmarks;
+
+[MemoryDiagnoser]
+public partial class CsvBenchmarks
+{
+    private static readonly string[] Headers = CsvBenchmarkData.Headers;
+
+    private CsvBenchmarkRow[] _rows = [];
+    private object?[][] _projectedRows = [];
+    private string?[][] _projectedTextRows = [];
+    private string _csvText = string.Empty;
+    private byte[] _csvUtf8 = [];
+
+    private bool _captureWriteOutput;
+    private string? _capturedWriteOutput;
+    private static readonly DataplatCsvReaderOptions DataplatReaderOptions = new() { HasHeaderRow = true };
+    private static readonly DataplatCsvWriterOptions DataplatWriterOptions = new() { NewLine = "\n" };
+    private static readonly CsvHelperConfiguration CsvHelperWriteConfiguration = new(CultureInfo.InvariantCulture) { NewLine = "\n" };
+    private static readonly SepReaderOptions SepReadOptions = SepLib.New(',').Reader(options => options with { Unescape = true });
+    private static readonly SepWriterOptions SepWriteOptions = SepLib.New(',').Writer(options => options with { WriteHeader = true, Escape = true });
+    private static readonly SylvanCsvDataWriterOptions SylvanWriterOptions = new() { NewLine = "\n" };
+
+    [Params(1000, 10000, 25000)]
+    public int RowCount { get; set; }
+
+    [Params(CsvBenchmarkShape.Mixed, CsvBenchmarkShape.Quoted, CsvBenchmarkShape.Multiline)]
+    public CsvBenchmarkShape Shape { get; set; }
+
+    [GlobalSetup]
+    public void Setup()
+    {
+        _rows = CsvBenchmarkData.Create(RowCount, Shape);
+        _projectedRows = _rows.Select(CsvBenchmarkData.ProjectRow).ToArray();
+        _projectedTextRows = _projectedRows.Select(CsvBenchmarkData.ProjectTextRow).ToArray();
+
+        _csvText = CsvBenchmarkData.CreateText(_rows);
+        _csvUtf8 = Encoding.UTF8.GetBytes(_csvText);
+        _expectedTypedReadChecksum = MeasureTypedRows(_rows);
+
+        ValidateWriteBenchmarkOutputs();
+        ValidateTypedReadBenchmarkOutputs();
+        ValidateRawReadBenchmarkOutputs();
+    }
+
+    private void ValidateWriteBenchmarkOutputs()
+    {
+        ValidateWriteOutput(nameof(OfficeIMO_WriteObjects), OfficeIMO_WriteObjects, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(OfficeIMO_WriteProjectedRows), OfficeIMO_WriteProjectedRows, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(OfficeIMO_WriteIncrementalProjectedRows), OfficeIMO_WriteIncrementalProjectedRows, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(OfficeIMO_WriteDataReader), OfficeIMO_WriteDataReader, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(CsvHelper_WriteTypedRecords), CsvHelper_WriteTypedRecords, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(OfficeIMO_WriteProjectedRowsUtf8), OfficeIMO_WriteProjectedRowsUtf8, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(ExcelReaderNet_WriteProjectedRows), ExcelReaderNet_WriteProjectedRows, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(OfficeIMO_WriteTypedRecordsUtf8), OfficeIMO_WriteTypedRecordsUtf8, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(ExcelReaderNet_WriteTypedRecords), ExcelReaderNet_WriteTypedRecords, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(CsvHelper_WriteProjectedRows), CsvHelper_WriteProjectedRows, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(Sylvan_WriteProjectedRows), Sylvan_WriteProjectedRows, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(Dataplat_WriteProjectedRows), Dataplat_WriteProjectedRows, expectedObjectRows: _projectedRows);
+        ValidateWriteOutput(nameof(Dataplat_WriteFromReader), Dataplat_WriteFromReader, expectedObjectRows: _projectedRows);
+
+        ValidateWriteOutput(nameof(OfficeIMO_WriteValidatedTextRows), OfficeIMO_WriteValidatedTextRows, _projectedTextRows);
+        ValidateWriteOutput(nameof(OfficeIMO_WriteTextRows), OfficeIMO_WriteTextRows, _projectedTextRows);
+        ValidateWriteOutput(nameof(CsvHelper_WriteTextRows), CsvHelper_WriteTextRows, _projectedTextRows);
+        ValidateWriteOutput(nameof(Sylvan_WriteTextRows), Sylvan_WriteTextRows, _projectedTextRows);
+        ValidateWriteOutput(nameof(Dataplat_WriteTextRows), Dataplat_WriteTextRows, _projectedTextRows);
+        ValidateWriteOutput(nameof(Sep_WriteTextRows), Sep_WriteTextRows, _projectedTextRows);
+        ValidateWriteOutput(nameof(ExcelReaderNet_WriteTextRows), ExcelReaderNet_WriteTextRows, _projectedTextRows);
+    }
+
+    private void ValidateWriteOutput(
+        string method,
+        Func<int> write,
+        string?[][]? expectedTextRows = null,
+        object?[][]? expectedObjectRows = null)
+    {
+        _captureWriteOutput = true;
+        _capturedWriteOutput = null;
+        try
+        {
+            var reportedLength = write();
+            var output = _capturedWriteOutput
+                ?? throw new InvalidOperationException($"{method} did not expose its output to benchmark preflight.");
+            if (reportedLength != output.Length)
+            {
+                throw new InvalidOperationException($"{method} reported {reportedLength} characters but produced {output.Length}.");
+            }
+
+            CsvBenchmarkOutputValidator.Validate(method, output, Headers, RowCount, expectedTextRows, expectedObjectRows);
+        }
+        finally
+        {
+            _captureWriteOutput = false;
+            _capturedWriteOutput = null;
+        }
+    }
+
+    private int CompleteWrite(StringWriter writer)
+    {
+        var buffer = writer.GetStringBuilder();
+        if (_captureWriteOutput)
+        {
+            _capturedWriteOutput = buffer.ToString();
+        }
+
+        return buffer.Length;
+    }
+
+    private int CompleteWrite(string output)
+    {
+        if (_captureWriteOutput)
+        {
+            _capturedWriteOutput = output;
+        }
+
+        return output.Length;
+    }
+
+    private int CompleteUtf8Write(MemoryStream stream)
+    {
+        if (_captureWriteOutput)
+        {
+            string output = Encoding.UTF8.GetString(stream.GetBuffer(), 0, checked((int)stream.Length));
+            _capturedWriteOutput = output;
+            return output.Length;
+        }
+
+        return checked((int)stream.Length);
+    }
+
+    [Benchmark(Baseline = true)]
+    [BenchmarkCategory("library:OfficeIMO", "case:WriteObjects")]
+    public int OfficeIMO_WriteObjects()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        CsvDocument.WriteObjects(writer, _rows, new CsvSaveOptions { NewLine = "\n" });
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:WriteProjectedRows")]
+    public int OfficeIMO_WriteProjectedRows()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        csv.WriteRows(Headers, _projectedRows);
+
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:WriteIncrementalProjectedRows")]
+    public int OfficeIMO_WriteIncrementalProjectedRows()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        if (_projectedRows.Length == 0)
+        {
+            return 0;
+        }
+
+        csv.WriteRow(Headers, _projectedRows[0]);
+        for (var i = 1; i < _projectedRows.Length; i++)
+        {
+            csv.WriteRow(_projectedRows[i]);
+        }
+
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:WriteValidatedTextRows")]
+    public int OfficeIMO_WriteValidatedTextRows()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        csv.WriteTextRows(Headers, _projectedTextRows);
+
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:WriteTextRows")]
+    public int OfficeIMO_WriteTextRows()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        if (_projectedTextRows.Length == 0)
+        {
+            return 0;
+        }
+
+        csv.WriteRow(Headers, _projectedTextRows[0]);
+        for (var i = 1; i < _projectedTextRows.Length; i++)
+        {
+            csv.WriteTextRow(_projectedTextRows[i]);
+        }
+
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:WriteDataReader")]
+    public int OfficeIMO_WriteDataReader()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var reader = new BenchmarkArrayDataReader(Headers, _projectedRows);
+        CsvDocument.WriteDataReader(writer, reader, new CsvSaveOptions { NewLine = "\n" });
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:WriteProjectedRowsAlwaysQuoted")]
+    public int OfficeIMO_WriteProjectedRowsAlwaysQuoted()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n", QuoteMode = CsvQuoteMode.Always }, leaveOpen: true);
+        foreach (object?[] row in _projectedRows)
+        {
+            csv.WriteRow(Headers, row);
+        }
+
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:CsvHelper", "case:WriteTypedRecords")]
+    public int CsvHelper_WriteTypedRecords()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var csv = new CsvHelperWriter(writer, CsvHelperWriteConfiguration);
+        csv.WriteRecords(_rows);
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:WriteProjectedRowsUtf8")]
+    public int OfficeIMO_WriteProjectedRowsUtf8()
+    {
+        using var stream = new MemoryStream();
+        using (var textWriter = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), leaveOpen: true))
+        using (var csv = new CsvRowWriter(textWriter, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true))
+        {
+            csv.WriteRow(Headers, _projectedRows[0]);
+            for (int index = 1; index < _projectedRows.Length; index++)
+            {
+                csv.WriteRow(_projectedRows[index]);
+            }
+        }
+
+        return CompleteUtf8Write(stream);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:ExcelReader.NET", "case:WriteProjectedRows")]
+    public int ExcelReaderNet_WriteProjectedRows()
+    {
+        using var stream = new MemoryStream();
+#if NET10_0_OR_GREATER
+        using (ExcelReaderNetCsvWriter workbook = ExcelReaderNetCsvWriter.Create(stream, leaveOpen: true))
+        using (var csv = workbook.AddSheet("Data"))
+#else
+        using (ExcelReaderNetCsvWriter csv = ExcelReaderNetCsvWriter.Create(stream, leaveOpen: true))
+#endif
+        {
+            using (ExcelReaderNetCsvRowWriter header = csv.StartRow())
+            {
+                foreach (string value in Headers)
+                {
+                    header.Write(value);
+                }
+            }
+
+            foreach (object?[] value in _projectedRows)
+            {
+                using ExcelReaderNetCsvRowWriter row = csv.StartRow();
+                row.Write((int)value[0]!);
+                row.Write((string?)value[1]);
+                row.Write((string?)value[2]);
+                row.Write((string?)value[3]);
+                row.Write((bool)value[4]!);
+                row.Write((DateTime)value[5]!);
+                row.Write((decimal)value[6]!);
+                row.Write((string?)value[7]);
+                row.Write((int)value[8]!);
+                row.Write((string?)value[9]);
+            }
+        }
+
+        return CompleteUtf8Write(stream);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:WriteTypedRecordsUtf8")]
+    public int OfficeIMO_WriteTypedRecordsUtf8()
+    {
+        using var stream = new MemoryStream();
+        using (var textWriter = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), leaveOpen: true))
+        using (var csv = new CsvRowWriter(textWriter, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true))
+        {
+            foreach (CsvBenchmarkRow row in _rows)
+            {
+                csv.WriteObject(row);
+            }
+        }
+
+        return CompleteUtf8Write(stream);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:ExcelReader.NET", "case:WriteTypedRecords")]
+    public int ExcelReaderNet_WriteTypedRecords()
+    {
+        using var stream = new MemoryStream();
+#if NET10_0_OR_GREATER
+        using (ExcelReaderNetCsvWriter workbook = ExcelReaderNetCsvWriter.Create(stream, leaveOpen: true))
+        using (var csv = workbook.AddSheet("Data"))
+#else
+        using (ExcelReaderNetCsvWriter csv = ExcelReaderNetCsvWriter.Create(stream, leaveOpen: true))
+#endif
+        {
+            using (ExcelReaderNetCsvRowWriter header = csv.StartRow())
+            {
+                foreach (string value in Headers)
+                {
+                    header.Write(value);
+                }
+            }
+
+            foreach (CsvBenchmarkRow value in _rows)
+            {
+                using ExcelReaderNetCsvRowWriter row = csv.StartRow();
+                row.Write(value.Id);
+                row.Write(value.Name);
+                row.Write(value.Department);
+                row.Write(value.Region);
+                row.Write(value.IsEnabled);
+                row.Write(value.Created);
+                row.Write(value.Score);
+                row.Write(value.Owner);
+                row.Write(value.TicketCount);
+                row.Write(value.Notes);
+            }
+        }
+
+        return CompleteUtf8Write(stream);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:CsvHelper", "case:WriteProjectedRows")]
+    public int CsvHelper_WriteProjectedRows()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var csv = new CsvHelperWriter(writer, CsvHelperWriteConfiguration);
+        foreach (string header in Headers)
+        {
+            csv.WriteField(header);
+        }
+
+        csv.NextRecord();
+
+        foreach (object?[] row in _projectedRows)
+        {
+            foreach (object? value in row)
+            {
+                csv.WriteField(value);
+            }
+
+            csv.NextRecord();
+        }
+
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:CsvHelper", "case:WriteTextRows")]
+    public int CsvHelper_WriteTextRows()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var csv = new CsvHelperWriter(writer, CsvHelperWriteConfiguration);
+        foreach (string header in Headers)
+        {
+            csv.WriteField(header);
+        }
+
+        csv.NextRecord();
+
+        foreach (string?[] row in _projectedTextRows)
+        {
+            foreach (string? value in row)
+            {
+                csv.WriteField(value);
+            }
+
+            csv.NextRecord();
+        }
+
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:ExcelReader.NET", "case:WriteTextRows")]
+    public int ExcelReaderNet_WriteTextRows()
+    {
+        using var stream = new MemoryStream();
+#if NET10_0_OR_GREATER
+        using (ExcelReaderNetCsvWriter workbook = ExcelReaderNetCsvWriter.Create(stream, leaveOpen: true))
+        using (var csv = workbook.AddSheet("Data"))
+#else
+        using (ExcelReaderNetCsvWriter csv = ExcelReaderNetCsvWriter.Create(stream, leaveOpen: true))
+#endif
+        {
+            using (ExcelReaderNetCsvRowWriter header = csv.StartRow())
+            {
+                foreach (string value in Headers)
+                {
+                    header.Write(value);
+                }
+            }
+
+            foreach (string?[] values in _projectedTextRows)
+            {
+                using ExcelReaderNetCsvRowWriter row = csv.StartRow();
+                foreach (string? value in values)
+                {
+                    row.Write(value);
+                }
+            }
+        }
+
+        return CompleteUtf8Write(stream);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:Sylvan.Data.Csv", "case:WriteProjectedRows")]
+    public int Sylvan_WriteProjectedRows()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var reader = new BenchmarkArrayDataReader(Headers, _projectedRows);
+        using var csv = SylvanCsvDataWriter.Create(writer, SylvanWriterOptions);
+        csv.Write(reader);
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:Sylvan.Data.Csv", "case:WriteTextRows")]
+    public int Sylvan_WriteTextRows()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var reader = new BenchmarkArrayDataReader(Headers, _projectedTextRows);
+        using var csv = SylvanCsvDataWriter.Create(writer, SylvanWriterOptions);
+        csv.Write(reader);
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:Dataplat.Dbatools.Csv", "case:WriteProjectedRows")]
+    public int Dataplat_WriteProjectedRows()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var csv = new DataplatCsvWriter(writer, DataplatWriterOptions);
+        csv.WriteHeader(Headers);
+        foreach (object?[] row in _projectedRows)
+        {
+            csv.WriteRow(row);
+        }
+
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:Dataplat.Dbatools.Csv", "case:WriteTextRows")]
+    public int Dataplat_WriteTextRows()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var csv = new DataplatCsvWriter(writer, DataplatWriterOptions);
+        csv.WriteHeader(Headers);
+        foreach (string?[] row in _projectedTextRows)
+        {
+            csv.WriteRow(row);
+        }
+
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:Dataplat.Dbatools.Csv", "case:WriteFromReader")]
+    public int Dataplat_WriteFromReader()
+    {
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var reader = new BenchmarkArrayDataReader(Headers, _projectedRows);
+        using var csv = new DataplatCsvWriter(writer, DataplatWriterOptions);
+        csv.WriteFromReader(reader);
+        return CompleteWrite(writer);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:Sep", "case:WriteTextRows")]
+    public int Sep_WriteTextRows()
+    {
+        var options = SepWriteOptions;
+        using var csv = options.ToText();
+        foreach (string?[] row in _projectedTextRows)
+        {
+            using var csvRow = csv.NewRow();
+            for (var i = 0; i < Headers.Length; i++)
+            {
+                csvRow[Headers[i]].Set(row[i].AsSpan());
+            }
+        }
+
+        return CompleteWrite(csv.ToString());
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadRowsCallback")]
+    public int OfficeIMO_ReadRowsCallback()
+    {
+        using var reader = new StringReader(_csvText);
+        var checksum = 0;
+        CsvDocument.ReadRows(reader, (_, values) =>
+        {
+            checksum += MeasureValues(values);
+        });
+
+        return checksum;
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadRowsReusableCallback")]
+    public int OfficeIMO_ReadRowsReusableCallback()
+    {
+        using var reader = new StringReader(_csvText);
+        var checksum = 0;
+        CsvDocument.ReadRowsReusable(reader, (_, values) =>
+        {
+            checksum += MeasureValues(values);
+            if (_validateRawRead)
+            {
+                for (int column = 0; column < values.Count; column++) ValidateRawField(column, values[column]);
+                CompleteRawRow();
+            }
+        });
+
+        return checksum;
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadRowFieldSpansMaterialized")]
+    public int OfficeIMO_ReadRowFieldSpansMaterialized()
+    {
+        using var reader = new StringReader(_csvText);
+        var visitor = new CsvMaterializingRowFieldSpanVisitor();
+        CsvDocument.ReadRowFieldSpans(reader, ref visitor);
+        return visitor.FieldCount + visitor.TextLength;
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadTextRowFieldSpansMaterialized")]
+    public int OfficeIMO_ReadTextRowFieldSpansMaterialized()
+    {
+        var visitor = new CsvMaterializingRowFieldSpanVisitor();
+        CsvDocument.ReadRowFieldSpansFromText(_csvText, ref visitor);
+        return visitor.FieldCount + visitor.TextLength;
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadFieldSpansMaterialized")]
+    public int OfficeIMO_ReadFieldSpansMaterialized()
+    {
+        using var reader = new StringReader(_csvText);
+        var visitor = new CsvMaterializingFieldSpanVisitor(_validateRawRead ? _expectedRawRows : null);
+        CsvDocument.ReadFieldSpans(
+            reader,
+            ref visitor,
+            new CsvReaderOptions { SkipInitialRecords = 1 });
+        visitor.Complete();
+        return visitor.FieldCount + visitor.TextLength;
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadFieldSpanVisitorSkipHeader")]
+    public int OfficeIMO_ReadFieldSpanVisitorSkipHeader()
+    {
+        using var reader = new StringReader(_csvText);
+        var visitor = new CountingFieldSpanVisitor();
+        CsvDocument.ReadFieldSpans(
+            reader,
+            ref visitor,
+            new CsvReaderOptions { SkipInitialRecords = 1 });
+
+        return visitor.FieldCount + visitor.TextLength;
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadTextFieldSpanVisitorSkipHeader")]
+    public int OfficeIMO_ReadTextFieldSpanVisitorSkipHeader()
+    {
+        var visitor = new CountingFieldSpanVisitor();
+        CsvDocument.ReadFieldSpansFromText(
+            _csvText,
+            ref visitor,
+            new CsvReaderOptions { SkipInitialRecords = 1 });
+
+        return visitor.FieldCount + visitor.TextLength;
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadStreamingRows")]
+    public int OfficeIMO_ReadStreamingRows()
+    {
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        var checksum = 0;
+        foreach (CsvRow row in document.AsEnumerable())
+        {
+            checksum += MeasureRow(row);
+        }
+
+        return checksum;
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadInMemoryRows")]
+    public int OfficeIMO_ReadInMemoryRows()
+    {
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.InMemory });
+        var checksum = 0;
+        foreach (CsvRow row in document.AsEnumerable())
+        {
+            checksum += MeasureRow(row);
+        }
+
+        return checksum;
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadDataTableStrings")]
+    public int OfficeIMO_ReadDataTableStrings()
+    {
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.InMemory });
+        var table = document.ToDataTable();
+        return DataTableBenchmarkUtilities.Measure(table);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadStreamingDataTableStrings")]
+    public int OfficeIMO_ReadStreamingDataTableStrings()
+    {
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        var table = document.ToDataTable();
+        return DataTableBenchmarkUtilities.Measure(table);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadDataTableInferredSchema")]
+    public int OfficeIMO_ReadDataTableInferredSchema()
+    {
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        var table = document.ToDataTable(new CsvDataTableOptions { InferSchema = true, SchemaSampleRows = RowCount });
+        return DataTableBenchmarkUtilities.Measure(table);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadStreamingDataTableInferredSchemaDefaultSample")]
+    public int OfficeIMO_ReadStreamingDataTableInferredSchemaDefaultSample()
+    {
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        var table = document.ToDataTable(new CsvDataTableOptions { InferSchema = true });
+        return DataTableBenchmarkUtilities.Measure(table);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadDataTableLoadDataReaderStrings")]
+    public int OfficeIMO_ReadDataTableLoadDataReaderStrings()
+    {
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        using var csv = document.CreateDataReader();
+        var table = new System.Data.DataTable();
+        table.Load(csv);
+        return DataTableBenchmarkUtilities.Measure(table);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadDataTableLoadDataReaderInferredSchema")]
+    public int OfficeIMO_ReadDataTableLoadDataReaderInferredSchema()
+    {
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        using var csv = document.CreateDataReader(new CsvReaderOptions { InferSchema = true, SchemaSampleRows = RowCount });
+        var table = new System.Data.DataTable();
+        table.Load(csv);
+        return DataTableBenchmarkUtilities.Measure(table);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadDataReaderStrings")]
+    public int OfficeIMO_ReadDataReaderStrings()
+    {
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        using var csv = document.CreateDataReader();
+        return DataTableBenchmarkUtilities.Measure(csv);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadDataReaderGetStrings")]
+    public int OfficeIMO_ReadDataReaderGetStrings()
+    {
+        using var csv = CsvDocument.OpenReader(new System.IO.StringReader(_csvText));
+        var fieldCount = 0;
+        while (csv.Read())
+        {
+            for (var i = 0; i < csv.FieldCount; i++)
+            {
+                string value = csv.GetString(i);
+                fieldCount += 1 + value.Length;
+                if (_validateRawRead) ValidateRawField(i, value);
+            }
+            if (_validateRawRead) CompleteRawRow();
+        }
+
+        return fieldCount;
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:OfficeIMO", "case:ReadDataReaderInferredSchema")]
+    public int OfficeIMO_ReadDataReaderInferredSchema()
+    {
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        using var csv = document.CreateDataReader(new CsvReaderOptions { InferSchema = true, SchemaSampleRows = RowCount });
+        return DataTableBenchmarkUtilities.Measure(csv);
+    }
+
+
+
+
+
+    [Benchmark]
+    [BenchmarkCategory("library:Sylvan.Data.Csv", "case:ReadDataTableLoad")]
+    public int Sylvan_ReadDataTableLoad()
+    {
+        using var reader = new StringReader(_csvText);
+        using var csv = SylvanCsvDataReader.Create(reader);
+        var table = new System.Data.DataTable();
+        table.Load(csv);
+        return DataTableBenchmarkUtilities.Measure(table);
+    }
+
+    [Benchmark]
+    [BenchmarkCategory("library:Sylvan.Data.Csv", "case:ReadFieldSpans")]
+    public int Sylvan_ReadFieldSpans()
+    {
+        using var reader = new StringReader(_csvText);
+        using var csv = SylvanCsvDataReader.Create(reader);
+        var fieldCount = 0;
+        while (csv.Read())
+        {
+            for (var i = 0; i < csv.FieldCount; i++)
+            {
+                ReadOnlySpan<char> value = csv.GetFieldSpan(i);
+                fieldCount += 1 + value.Length;
+                if (_validateRawRead) ValidateRawField(i, value);
+            }
+            if (_validateRawRead) CompleteRawRow();
+        }
+
+        return fieldCount;
+    }
+
+
+
+    [Benchmark]
+    [BenchmarkCategory("library:Dataplat.Dbatools.Csv", "case:ReadDataTableLoad")]
+    public int Dataplat_ReadDataTableLoad()
+    {
+        using var reader = new StringReader(_csvText);
+        using var csv = new DataplatCsvDataReader(reader, DataplatReaderOptions);
+        var table = new System.Data.DataTable();
+        table.Load(csv);
+        return DataTableBenchmarkUtilities.Measure(table);
+    }
+
+
+
+    [Benchmark]
+    [BenchmarkCategory("library:Sep", "case:ReadFieldSpans")]
+    public int Sep_ReadFieldSpans()
+    {
+        var options = SepReadOptions;
+        using var csv = options.FromText(_csvText);
+        var fieldCount = 0;
+        foreach (var row in csv)
+        {
+            for (var i = 0; i < row.ColCount; i++)
+            {
+                ReadOnlySpan<char> value = row[i].Span;
+                fieldCount += 1 + value.Length;
+                if (_validateRawRead) ValidateRawField(i, value);
+            }
+            if (_validateRawRead) CompleteRawRow();
+        }
+
+        return fieldCount;
+    }
+
+    private static int MeasureValues(IReadOnlyList<string> values)
+    {
+        var checksum = 0;
+        for (var i = 0; i < values.Count; i++)
+        {
+            checksum += 1 + values[i].Length;
+        }
+
+        return checksum;
+    }
+
+    private static int MeasureRow(CsvRow row)
+    {
+        var checksum = 0;
+        for (var i = 0; i < row.FieldCount; i++)
+        {
+            checksum += 1 + (Convert.ToString(row[i], CultureInfo.InvariantCulture)?.Length ?? 0);
+        }
+
+        return checksum;
+    }
+
+    private struct CountingFieldSpanVisitor : ICsvFieldSpanVisitor
+    {
+        public int FieldCount { get; private set; }
+
+        public int TextLength { get; private set; }
+
+        public void VisitField(int recordIndex, int fieldIndex, ReadOnlySpan<char> value)
+        {
+            FieldCount++;
+            TextLength += value.Length;
+        }
+
+        public bool TryVisitEscapedField(int recordIndex, int fieldIndex, ReadOnlySpan<char> escapedValue, int unescapedLength)
+        {
+            FieldCount++;
+            TextLength += unescapedLength;
+            return true;
+        }
+    }
+}

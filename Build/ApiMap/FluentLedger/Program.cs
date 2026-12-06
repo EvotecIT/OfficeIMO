@@ -127,7 +127,7 @@ internal static class LedgerOutput {
         text.AppendLine("## PowerForge.Generators");
         text.AppendLine();
         text.AppendLine("What PowerForge.Generators produces for each member once its receiver is marked `[Fluent]` (the `powerForge` field). ");
-        text.AppendLine("`generated*` needs nothing more; an attribute is what the member needs; `gap:` is something the generator does not support yet.");
+        text.AppendLine("`generated*` and `configure` need nothing more; `PFF015` is left out by the generator itself; an attribute is what the member needs; `gap:` is something the generator does not support.");
         text.AppendLine();
         text.AppendLine("| Form | Rows | Receivers | Examples |");
         text.AppendLine("| --- | ---: | ---: | --- |");

@@ -6,7 +6,6 @@ meta.seo_title: "Create and validate e-invoices in C#"
 packages:
   - OfficeIMO.Invoicing
   - OfficeIMO.Invoicing.Pdf
-  - OfficeIMO.Invoicing.Validation
 commands:
   - officeimo invoice validate
   - officeimo invoice inspect
@@ -28,7 +27,7 @@ related:
 verified: 2026-11-14
 ---
 
-`OfficeIMO.Invoicing` has one typed `Invoice` model for writing, reading, editing, and converting electronic invoices. `OfficeIMO.Invoicing.Pdf` renders a visible PDF or a hybrid Factur-X/ZUGFeRD PDF, and `OfficeIMO.Invoicing.Validation` runs XSD and Schematron checks against pinned rule releases. `OfficeIMO.Invoicing.KSeF` submits Polish FA(3) invoices to KSeF. The core package needs no PDF engine and no Java.
+`OfficeIMO.Invoicing` has one typed `Invoice` model for writing, reading, editing, and converting electronic invoices. `OfficeIMO.Invoicing.Pdf` renders a visible PDF or a hybrid Factur-X/ZUGFeRD PDF. On .NET 10, `OfficeIMO.Invoicing` also runs XSD and Schematron checks against pinned rule releases. `OfficeIMO.Invoicing.KSeF` submits Polish FA(3) invoices to KSeF. The core package needs no PDF engine and no Java.
 
 | Release | Syntax | Profiles |
 |---|---|---|
@@ -251,4 +250,4 @@ officeimo invoice validate invoice.xml --standards-release En16931_1_3_16 --rule
 
 ## Submit FA(3) to KSeF
 
-`KsefClient` in `OfficeIMO.Invoicing.KSeF` authenticates with a KSeF token, opens an online session, encrypts the invoice with AES-256, and checks it against the FA(3) XSD before submission. It defaults to the `Test` environment; `Demo` and `Production` must be selected explicitly. Submissions are never retried automatically: an uncertain outcome raises `KsefMutationAmbiguousException`, and `ResumeSubmission` reattaches to a known reference. Receipts (UPO) are bound to the session, KSeF number, and invoice hash, and checked against the pinned v4-3 schema. XAdES certificate authentication, batch and offline submission, permission administration, and UPO signature verification are not included. The [KSeF README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Invoicing.KSeF/README.md) has the polling flow.
+`KsefClient` in `OfficeIMO.Invoicing.KSeF` authenticates with a KSeF token, opens an online session, encrypts the invoice with AES-256, and checks it against the FA(3) XSD before submission. It defaults to the `Test` environment; `Demo` and `Production` must be selected explicitly. Submissions are never retried automatically: an uncertain outcome raises `KsefMutationAmbiguousException`, and `ResumeSubmission` reattaches to a known reference. Receipts (UPO) are bound to the session, KSeF number, and invoice hash, and checked against the pinned v4-3 schema. XAdES certificate authentication, batch and offline submission, permission administration, and UPO signature verification are not included. The [KSeF README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Invoicing.KSeF/README.md) has the polling flow.

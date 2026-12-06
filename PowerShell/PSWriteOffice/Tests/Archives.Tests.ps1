@@ -5,7 +5,7 @@ BeforeAll {
         Join-Path $PSScriptRoot '../PSWriteOffice.psd1'
     }
     Import-Module $moduleManifest -Global -ErrorAction Stop
-    $archiveFixtures = Join-Path $PSScriptRoot '../../../OfficeIMO.Archives.Tests/Fixtures'
+    $archiveFixtures = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.Archives.Tests/Fixtures'
 }
 
 Describe 'Archive member selection' {

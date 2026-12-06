@@ -22,14 +22,14 @@ internal static class OfficeTomlDocuments {
         if (options != null) {
             result.MaxDepth = options.MaxDepth;
             result.MaxNodes = options.MaxNodes;
-            result.MaxStringLength = options.MaxStringLength;
+            result.MaxScalarLength = options.MaxScalarLength;
             result.MaxInputBytes = options.MaxInputBytes;
         }
         if (untrusted) {
             TomlLoadOptions cap = TomlLoadOptions.UntrustedDefaults;
             result.MaxDepth = Math.Min(result.MaxDepth, cap.MaxDepth);
             result.MaxNodes = Math.Min(result.MaxNodes, cap.MaxNodes);
-            result.MaxStringLength = Math.Min(result.MaxStringLength, cap.MaxStringLength);
+            result.MaxScalarLength = Math.Min(result.MaxScalarLength, cap.MaxScalarLength);
             result.MaxInputBytes = Math.Min(result.MaxInputBytes ?? long.MaxValue, cap.MaxInputBytes!.Value);
         }
         return result;
@@ -65,7 +65,7 @@ internal static class OfficeTomlDocuments {
 
     internal static ErrorRecord Error(Exception exception, object? input) => exception switch {
         TomlException toml => OfficeError.Create(exception, "toml-" + toml.Code, input, ErrorCategory.InvalidData),
-        TomlPatchException => OfficeError.Create(exception, "toml-patch-failed", input, ErrorCategory.InvalidOperation),
+        OfficePatchException => OfficeError.Create(exception, "toml-patch-failed", input, ErrorCategory.InvalidOperation),
         ItemNotFoundException => OfficeError.Create(exception, "toml-node-not-found", input, ErrorCategory.ObjectNotFound),
         _ => OfficeError.Create(exception, "toml-failed", input)
     };

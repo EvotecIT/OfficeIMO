@@ -38,7 +38,7 @@
     {
       "Name": "Studio.Windows",
       "Kind": "Desktop",
-      "ProjectPath": "OfficeIMO.Studio/OfficeIMO.Studio.csproj",
+      "ProjectPath": "Sources/OfficeIMO.Studio/OfficeIMO.Studio.csproj",
       "Publish": {
         "Framework": "net10.0",
         "Runtimes": [ "win-x64", "win-arm64" ],
@@ -57,7 +57,7 @@
     {
       "Name": "Studio.Linux",
       "Kind": "Desktop",
-      "ProjectPath": "OfficeIMO.Studio/OfficeIMO.Studio.csproj",
+      "ProjectPath": "Sources/OfficeIMO.Studio/OfficeIMO.Studio.csproj",
       "Publish": {
         "Framework": "net10.0",
         "Runtimes": [ "linux-x64", "linux-arm64" ],
@@ -161,7 +161,7 @@
         "DesktopCategories": "Office;Graphics;Utility;",
         "MimeTypes": "application/pdf;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.apple.pages;application/vnd.apple.numbers;application/vnd.apple.keynote;application/x-iwork-pages-sffpages;application/x-iwork-numbers-sffnumbers;application/x-iwork-keynote-sffkey;",
         "StartupWmClass": "OfficeIMO.Studio",
-        "IconPath": "OfficeIMO.Studio/Assets/OfficeIMO.Studio-512.png",
+        "IconPath": "Sources/OfficeIMO.Studio/Assets/OfficeIMO.Studio-512.png",
         "IconSize": 512
       }
     }

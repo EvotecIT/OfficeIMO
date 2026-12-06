@@ -11,7 +11,7 @@ Atomically saves a live notebook as .ipynb and leaves it open for further editin
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Save-OfficeNotebook [[-Path] <string>] -Document <NotebookDocument> [-AllowLoss] [-PreserveMalformedSource] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeNotebook [[-Path] <string>] -Document <JupyterDocument> [-AllowLoss] [-PreserveMalformedSource] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -53,7 +53,7 @@ Accept wildcard characters: False
 Live notebook to save.
 
 ```yaml
-Type: NotebookDocument
+Type: JupyterDocument
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -134,7 +134,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Notebook.NotebookDocument`
+- `OfficeIMO.Jupyter.JupyterDocument`
 
 ## OUTPUTS
 

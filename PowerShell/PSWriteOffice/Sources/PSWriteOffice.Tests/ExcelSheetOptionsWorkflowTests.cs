@@ -18,10 +18,10 @@ public sealed class ExcelSheetOptionsWorkflowTests {
         using var book = ExcelDocument.Create();
         var numericName = book.AddSheet("2");
         var lookup = book.AddSheet("Lookups");
-        numericName.Cell(1, 1).SetValue("Keep first data");
-        lookup.Cell(1, 1).SetValue("Keep lookup data");
+        numericName.Cell(1, 1).Value("Keep first data");
+        lookup.Cell(1, 1).Value("Keep lookup data");
         var other = expected == "2" ? lookup : numericName;
-        book.SetActiveWorksheet(other);
+        book.ActiveWorksheet(other);
         using var runspace = Open(book);
         runspace.SessionStateProxy.SetVariable("selected", lookup);
         var output = Invoke(runspace, "Set-OfficeExcelSheet " + (explicitDocument ? "-Document $book " : string.Empty)
@@ -45,8 +45,8 @@ public sealed class ExcelSheetOptionsWorkflowTests {
         using var book = ExcelDocument.Create();
         book.AddSheet("Summary");
         var lookup = book.AddSheet("Lookups");
-        lookup.SetVeryHidden(true);
-        lookup.SetTabColor(OfficeIMO.OfficeColor.Parse("#336699"));
+        lookup.VeryHidden(true);
+        lookup.TabColor(OfficeIMO.OfficeColor.Parse("#336699"));
         using var runspace = Open(book);
         Assert.Empty(Invoke(runspace, "Set-OfficeExcelSheet -Document $book -Sheet Lookups -Active:$false -NoTabColor:$false"));
         Assert.True(book["Lookups"].VeryHidden);
@@ -81,7 +81,7 @@ public sealed class ExcelSheetOptionsWorkflowTests {
         using var book = ExcelDocument.Create();
         book.AddSheet("Summary");
         var lookup = book.AddSheet("Lookups");
-        lookup.SetTabColor(OfficeIMO.OfficeColor.Parse("#336699"));
+        lookup.TabColor(OfficeIMO.OfficeColor.Parse("#336699"));
         using var foreignBook = ExcelDocument.Create();
         using var runspace = Open(book);
         runspace.SessionStateProxy.SetVariable("foreign", foreignBook.AddSheet("Lookups"));

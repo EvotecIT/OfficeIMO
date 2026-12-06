@@ -23,11 +23,11 @@ dotnet run --no-restore --project Build/Archives/PackageConsumer -c Release -f n
   --property:OfficeIMOQualificationVersion="$candidate_version" \
   --property:RestorePackagesPath="$qualification_cache" \
   --artifacts-path "$scratch/artifacts" -- \
-  OfficeIMO.Archives.Tests/Fixtures/IndependentZip \
+  Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZip \
   "$scratch/output-net10" "$scratch/package-net10.json"
 ```
 
-Run the same consumer with `-f net8.0` and fresh output paths. The candidate feed
+The candidate feed
 must contain the matching `OfficeIMO.Core`, `OfficeIMO.Archives`,
 `OfficeIMO.Reader.Core` and `OfficeIMO.Reader.Archives` packages. Standard project
 `dotnet pack` builds are sufficient for unsigned local qualification; release
@@ -58,11 +58,11 @@ Native Windows Explorer creation of Polish filenames, newer MSI producer
 families and Windows runtime execution remain distinct qualification outcomes.
 Compilation for `net472`, macOS execution, a package signature and green managed
 fixtures must not be reported as those outcomes. Keep current coverage in
-`OfficeIMO.Archives/SUPPORT.md` and open acceptance work in `Docs/ROADMAP.md`.
+`Sources/OfficeIMO.Archives/SUPPORT.md` and open acceptance work in `Docs/ROADMAP.md`.
 
 The [2026-10-17 qualification record](Evidence/2026-10-17.json) records the
 independent input identities, private package hashes, executed runtimes and
-remaining acceptance gaps. The [verified-copy benchmark](../../OfficeIMO.Archives.Benchmarks/README.md#verified-member-copying)
+remaining acceptance gaps. The [verified-copy benchmark](../../Sources/OfficeIMO.Archives.Benchmarks/README.md#verified-member-copying)
 is opt-in and checks equal payload hashes before reporting allocations or time.
 
 ## Large CBT repack evidence
@@ -136,7 +136,7 @@ accepted both archives. `7zz x -so` produced
 `7cbc2f852667c46e11794fd84b3f3e9e11d4c72620dcb2f11d487b7caa419834` for both
 members. This qualifies the writer's staged and descriptor size encodings.
 
-The [independent TAR corpus](../../OfficeIMO.Archives.Tests/Fixtures/IndependentTar/manifest.json)
+The [independent TAR corpus](../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentTar/manifest.json)
 includes GNU tar 1.35 ustar, pax and incremental archives and Windows inbox
 `tar.exe` ustar. Run `new_tar_producer_fixtures.py` with `gnu` on Linux under
 `LC_ALL=C.UTF-8`, or with `windows` on Windows. The corpus checks exact names,
@@ -172,7 +172,7 @@ Unicode name and an empty member.
 | `noise.bin` | `70fa51f4671123f978b5bf879946aeb990596ba915ed7be34f1091658ff6bf61` |
 
 To reproduce it, create a .NET 10 console project in a fresh scratch
-directory and reference `OfficeIMO.Archives/OfficeIMO.Archives.csproj` from
+directory and reference `Sources/OfficeIMO.Archives/OfficeIMO.Archives.csproj` from
 the checkout. Replace its `Program.cs` with the following source. The
 recorded run used .NET SDK 10.0.404.
 
@@ -258,7 +258,7 @@ cancellation probes check private-file cleanup and caller stream ownership.
 This is opt-in allocation evidence, not a timing or peak-memory benchmark.
 
 The Windows archive CI lane also packs unsigned candidates into an isolated
-feed and runs the consumer on .NET 8, .NET 10 and the net472 target. It compares
+feed and runs the consumer on .NET 10 and the net472 target. It compares
 all 106 payloads of the pinned 7-Zip MSI against the retained independent hash
 manifest, checks native makecab content, and exercises verified copying.
 
@@ -303,9 +303,9 @@ The test lists the BSD ar and ASCII cpio files and reads their complete payloads
 with those tools.
 
 ```sh
-OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 dotnet test OfficeIMO.Archives.Tests/OfficeIMO.Archives.Tests.csproj -c Release -f net10.0 --filter FullyQualifiedName~GnuArAndCpioReadTheManagedWriterArtifacts
+OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 dotnet test Sources/OfficeIMO.Archives.Tests/OfficeIMO.Archives.Tests.csproj -c Release -f net10.0 --filter FullyQualifiedName~GnuArAndCpioReadTheManagedWriterArtifacts
 ```
 
 To regenerate the independent reader fixtures with GNU ar, GNU cpio, GCC,
-bsdtar and dpkg-deb, run `sh Build/Archives/New-PackageContainerFixtures.sh OfficeIMO.Archives.Tests/Fixtures/IndependentPackages`.
+bsdtar and dpkg-deb, run `sh Build/Archives/New-PackageContainerFixtures.sh Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentPackages`.
 The fixture manifest records the producer versions and SHA-256 values.

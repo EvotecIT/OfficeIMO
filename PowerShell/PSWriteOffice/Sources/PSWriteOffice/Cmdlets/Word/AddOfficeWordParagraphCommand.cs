@@ -143,7 +143,7 @@ public sealed class AddOfficeWordParagraphCommand : PSCmdlet
 
         if (!string.IsNullOrWhiteSpace(StyleId))
         {
-            paragraph.SetStyleId(StyleId!);
+            paragraph.StyleId(StyleId!);
         }
 
         if (Content != null)

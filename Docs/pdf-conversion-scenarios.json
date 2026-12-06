@@ -6,8 +6,8 @@
       "id": "word",
       "sourceFormats": [ "doc", "docx", "docm", "dotx", "dotm" ],
       "adapter": "OfficeIMO.Word.Pdf",
-      "projectPath": "OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
-      "ownerPaths": [ "OfficeIMO.Word/**", "OfficeIMO.Word.Pdf/**" ],
+      "projectPath": "Sources/OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
+      "ownerPaths": [ "Sources/OfficeIMO.Word/**", "Sources/OfficeIMO.Word.Pdf/**" ],
       "optionsType": "OfficeIMO.Word.Pdf.WordToPdfOptions",
       "renderingProfileType": "OfficeIMO.Drawing.OfficeRenderingProfile",
       "extensionTypes": [ "OfficeIMO.Word.Pdf.WordPdfConverterExtensions" ],
@@ -17,7 +17,7 @@
       "referencePolicy": "microsoft-office-plus-officeimo-regression",
       "contractGuide": {
         "title": "Word-to-PDF layout and controls",
-        "path": "../OfficeIMO.Word.Pdf/README.md#word-to-pdf-layout"
+        "path": "../Sources/OfficeIMO.Word.Pdf/README.md#word-to-pdf-layout"
       },
       "referenceEvidenceIds": [ "microsoft-word-16.109-native-report" ],
       "capabilityClaims": [
@@ -37,8 +37,8 @@
       "id": "excel",
       "sourceFormats": [ "xlsx", "xlsm", "xltx", "xltm", "xls", "xlsb" ],
       "adapter": "OfficeIMO.Excel.Pdf",
-      "projectPath": "OfficeIMO.Excel.Pdf/OfficeIMO.Excel.Pdf.csproj",
-      "ownerPaths": [ "OfficeIMO.Excel/**", "OfficeIMO.Excel.Pdf/**" ],
+      "projectPath": "Sources/OfficeIMO.Excel.Pdf/OfficeIMO.Excel.Pdf.csproj",
+      "ownerPaths": [ "Sources/OfficeIMO.Excel/**", "Sources/OfficeIMO.Excel.Pdf/**" ],
       "optionsType": "OfficeIMO.Excel.Pdf.ExcelToPdfOptions",
       "renderingProfileType": "OfficeIMO.Drawing.OfficeRenderingProfile",
       "extensionTypes": [ "OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions" ],
@@ -64,8 +64,8 @@
       "id": "powerpoint",
       "sourceFormats": [ "pptx", "pptm" ],
       "adapter": "OfficeIMO.PowerPoint.Pdf",
-      "projectPath": "OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj",
-      "ownerPaths": [ "OfficeIMO.PowerPoint/**", "OfficeIMO.PowerPoint.Pdf/**", "OfficeIMO.PowerPoint.Html/**" ],
+      "projectPath": "Sources/OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj",
+      "ownerPaths": [ "Sources/OfficeIMO.PowerPoint/**", "Sources/OfficeIMO.PowerPoint.Pdf/**", "Sources/OfficeIMO.PowerPoint.Html/**" ],
       "optionsType": "OfficeIMO.PowerPoint.Pdf.PowerPointToPdfOptions",
       "renderingProfileType": "OfficeIMO.Drawing.OfficeRenderingProfile",
       "extensionTypes": [ "OfficeIMO.PowerPoint.Pdf.PowerPointPdfConverterExtensions" ],
@@ -91,8 +91,8 @@
       "id": "markdown",
       "sourceFormats": [ "md", "markdown" ],
       "adapter": "OfficeIMO.Markdown.Pdf",
-      "projectPath": "OfficeIMO.Markdown.Pdf/OfficeIMO.Markdown.Pdf.csproj",
-      "ownerPaths": [ "OfficeIMO.Markdown/**", "OfficeIMO.Markdown.Pdf/**" ],
+      "projectPath": "Sources/OfficeIMO.Markdown.Pdf/OfficeIMO.Markdown.Pdf.csproj",
+      "ownerPaths": [ "Sources/OfficeIMO.Markdown/**", "Sources/OfficeIMO.Markdown.Pdf/**" ],
       "optionsType": "OfficeIMO.Markdown.Pdf.MarkdownToPdfOptions",
       "extensionTypes": [ "OfficeIMO.Markdown.Pdf.MarkdownPdfConverterExtensions" ],
       "scenarioIds": [ "markdown-technical-document", "markdown-invoice-statement" ],
@@ -104,8 +104,8 @@
       "id": "html",
       "sourceFormats": [ "html", "htm" ],
       "adapter": "OfficeIMO.Html.Pdf",
-      "projectPath": "OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj",
-      "ownerPaths": [ "OfficeIMO.Html/**", "OfficeIMO.Html.Pdf/**" ],
+      "projectPath": "Sources/OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj",
+      "ownerPaths": [ "Sources/OfficeIMO.Html/**", "Sources/OfficeIMO.Html.Pdf/**" ],
       "optionsType": "OfficeIMO.Html.Pdf.HtmlPdfExportOptions",
       "extensionTypes": [ "OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions" ],
       "scenarioIds": [ "html-document-profile", "html-static-market-corpus", "html-css-resource-policy", "html-pdf-roundtrip-profile-contract" ],
@@ -135,8 +135,8 @@
       "id": "mhtml",
       "sourceFormats": [ "mhtml", "mht" ],
       "adapter": "OfficeIMO.Mhtml.Pdf",
-      "projectPath": "OfficeIMO.Mhtml.Pdf/OfficeIMO.Mhtml.Pdf.csproj",
-      "ownerPaths": [ "OfficeIMO.Mhtml/**", "OfficeIMO.Mhtml.Pdf/**", "OfficeIMO.Html/**", "OfficeIMO.Html.Pdf/**" ],
+      "projectPath": "Sources/OfficeIMO.Mhtml.Pdf/OfficeIMO.Mhtml.Pdf.csproj",
+      "ownerPaths": [ "Sources/OfficeIMO.Mhtml/**", "Sources/OfficeIMO.Mhtml.Pdf/**", "Sources/OfficeIMO.Html/**", "Sources/OfficeIMO.Html.Pdf/**" ],
       "optionsType": "OfficeIMO.Html.Pdf.HtmlPdfExportOptions",
       "extensionTypes": [ "OfficeIMO.Mhtml.MhtmlPdfConverterExtensions" ],
       "scenarioIds": [ "html-css-resource-policy" ],
@@ -148,8 +148,8 @@
       "id": "rtf",
       "sourceFormats": [ "rtf" ],
       "adapter": "OfficeIMO.Rtf.Pdf",
-      "projectPath": "OfficeIMO.Rtf.Pdf/OfficeIMO.Rtf.Pdf.csproj",
-      "ownerPaths": [ "OfficeIMO.Rtf/**", "OfficeIMO.Rtf.Pdf/**" ],
+      "projectPath": "Sources/OfficeIMO.Rtf.Pdf/OfficeIMO.Rtf.Pdf.csproj",
+      "ownerPaths": [ "Sources/OfficeIMO.Rtf/**", "Sources/OfficeIMO.Rtf.Pdf/**" ],
       "optionsType": "OfficeIMO.Rtf.Pdf.RtfPdfExportOptions",
       "extensionTypes": [ "OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions" ],
       "scenarioIds": [ "rtf-pdf-roundtrip" ],
@@ -161,8 +161,8 @@
       "id": "onenote",
       "sourceFormats": [ "one", "onetoc2", "onepkg" ],
       "adapter": "OfficeIMO.OneNote.Pdf",
-      "projectPath": "OfficeIMO.OneNote.Pdf/OfficeIMO.OneNote.Pdf.csproj",
-      "ownerPaths": [ "OfficeIMO.OneNote/**", "OfficeIMO.OneNote.Markdown/**", "OfficeIMO.OneNote.Pdf/**" ],
+      "projectPath": "Sources/OfficeIMO.OneNote.Pdf/OfficeIMO.OneNote.Pdf.csproj",
+      "ownerPaths": [ "Sources/OfficeIMO.OneNote/**", "Sources/OfficeIMO.OneNote.Markdown/**", "Sources/OfficeIMO.OneNote.Pdf/**" ],
       "optionsType": "OfficeIMO.OneNote.Pdf.OneNotePdfExportOptions",
       "extensionTypes": [ "OfficeIMO.OneNote.Pdf.OneNoteSectionPdfConverterExtensions", "OfficeIMO.OneNote.Pdf.OneNoteNotebookPdfConverterExtensions" ],
       "scenarioIds": [ "onenote-semantic-document" ],
@@ -174,8 +174,8 @@
       "id": "asciidoc",
       "sourceFormats": [ "adoc", "asciidoc", "asc" ],
       "adapter": "OfficeIMO.AsciiDoc.Pdf",
-      "projectPath": "OfficeIMO.AsciiDoc.Pdf/OfficeIMO.AsciiDoc.Pdf.csproj",
-      "ownerPaths": [ "OfficeIMO.AsciiDoc/**", "OfficeIMO.AsciiDoc.Markdown/**", "OfficeIMO.AsciiDoc.Pdf/**" ],
+      "projectPath": "Sources/OfficeIMO.AsciiDoc.Pdf/OfficeIMO.AsciiDoc.Pdf.csproj",
+      "ownerPaths": [ "Sources/OfficeIMO.AsciiDoc/**", "Sources/OfficeIMO.AsciiDoc.Markdown/**", "Sources/OfficeIMO.AsciiDoc.Pdf/**" ],
       "optionsType": "OfficeIMO.AsciiDoc.Pdf.AsciiDocPdfExportOptions",
       "extensionTypes": [ "OfficeIMO.AsciiDoc.Pdf.AsciiDocPdfConverterExtensions" ],
       "scenarioIds": [ "asciidoc-direct-semantic-document" ],
@@ -187,8 +187,8 @@
       "id": "latex",
       "sourceFormats": [ "tex", "latex" ],
       "adapter": "OfficeIMO.Latex.Pdf",
-      "projectPath": "OfficeIMO.Latex.Pdf/OfficeIMO.Latex.Pdf.csproj",
-      "ownerPaths": [ "OfficeIMO.Latex/**", "OfficeIMO.Latex.Markdown/**", "OfficeIMO.Latex.Pdf/**" ],
+      "projectPath": "Sources/OfficeIMO.Latex.Pdf/OfficeIMO.Latex.Pdf.csproj",
+      "ownerPaths": [ "Sources/OfficeIMO.Latex/**", "Sources/OfficeIMO.Latex.Markdown/**", "Sources/OfficeIMO.Latex.Pdf/**" ],
       "optionsType": "OfficeIMO.Latex.Pdf.LatexPdfExportOptions",
       "extensionTypes": [ "OfficeIMO.Latex.Pdf.LatexPdfConverterExtensions" ],
       "scenarioIds": [ "latex-direct-semantic-document" ],
@@ -203,29 +203,29 @@
       "kind": "external-office-reference",
       "scenarioId": "word-native-report",
       "producer": "Microsoft Word 16.109",
-      "metadataPath": "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/reference-corpus.json"
+      "metadataPath": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/reference-corpus.json"
     },
     {
       "id": "microsoft-excel-16.109-native-workbook",
       "kind": "external-office-reference",
       "scenarioId": "excel-native-daily-workbook",
       "producer": "Microsoft Excel 16.109",
-      "metadataPath": "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/reference-corpus.json"
+      "metadataPath": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/reference-corpus.json"
     },
     {
       "id": "microsoft-powerpoint-16.109-native-dense-layout",
       "kind": "external-office-reference",
       "scenarioId": "powerpoint-native-dense-layout",
       "producer": "Microsoft PowerPoint 16.109",
-      "metadataPath": "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/reference-corpus.json"
+      "metadataPath": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/reference-corpus.json"
     },
     {
       "id": "html-static-market-standards-corpus",
       "kind": "standards-corpus",
       "scenarioId": "html-static-market-corpus",
       "producer": "OfficeIMO static HTML market corpus",
-      "sourcePath": "OfficeIMO.TestAssets/HtmlRenderingCorpus.cs",
-      "baselineDirectory": "OfficeIMO.Pdf.Tests/Pdf/VisualBaselines"
+      "sourcePath": "Sources/OfficeIMO.TestAssets/HtmlRenderingCorpus.cs",
+      "baselineDirectory": "Sources/OfficeIMO.Pdf.Tests/Pdf/VisualBaselines"
     }
   ],
   "compositionRoutes": [
@@ -234,8 +234,8 @@
       "sourceFormats": [ "odt", "ott" ],
       "status": "direct-loss-aware-adapter",
       "stages": [ "OfficeIMO.OpenDocument.Odt.Pdf", "OfficeIMO.Word.OpenDocument", "OfficeIMO.Word.Pdf" ],
-      "implementationProject": "OfficeIMO.OpenDocument.Odt.Pdf/OfficeIMO.OpenDocument.Odt.Pdf.csproj",
-      "evidenceTest": "OfficeIMO.OpenDocument.Converters.Tests/OpenDocumentPdfConversionContracts.cs#OdtFacadePreservesProjectionLossAndProducesReadablePdf",
+      "implementationProject": "Sources/OfficeIMO.OpenDocument.Odt.Pdf/OfficeIMO.OpenDocument.Odt.Pdf.csproj",
+      "evidenceTest": "Sources/OfficeIMO.OpenDocument.Converters.Tests/OpenDocumentPdfConversionContracts.cs#OdtFacadePreservesProjectionLossAndProducesReadablePdf",
       "diagnosticContract": "The direct adapter merges ODT-to-Word feature mappings with Word-to-PDF diagnostics in PdfDocumentConversionResult."
     },
     {
@@ -243,8 +243,8 @@
       "sourceFormats": [ "ods", "ots" ],
       "status": "direct-loss-aware-adapter",
       "stages": [ "OfficeIMO.OpenDocument.Ods.Pdf", "OfficeIMO.Excel.OpenDocument", "OfficeIMO.Excel.Pdf" ],
-      "implementationProject": "OfficeIMO.OpenDocument.Ods.Pdf/OfficeIMO.OpenDocument.Ods.Pdf.csproj",
-      "evidenceTest": "OfficeIMO.OpenDocument.Converters.Tests/OpenDocumentPdfConversionContracts.cs#OdsFacadeUsesExcelPdfEngineAndExposesInformationEvidence",
+      "implementationProject": "Sources/OfficeIMO.OpenDocument.Ods.Pdf/OfficeIMO.OpenDocument.Ods.Pdf.csproj",
+      "evidenceTest": "Sources/OfficeIMO.OpenDocument.Converters.Tests/OpenDocumentPdfConversionContracts.cs#OdsFacadeUsesExcelPdfEngineAndExposesInformationEvidence",
       "diagnosticContract": "The direct adapter merges ODS-to-Excel feature mappings with Excel-to-PDF diagnostics in PdfDocumentConversionResult."
     },
     {
@@ -252,8 +252,8 @@
       "sourceFormats": [ "odp", "otp" ],
       "status": "direct-loss-aware-adapter",
       "stages": [ "OfficeIMO.OpenDocument.Odp.Pdf", "OfficeIMO.PowerPoint.OpenDocument", "OfficeIMO.PowerPoint.Pdf" ],
-      "implementationProject": "OfficeIMO.OpenDocument.Odp.Pdf/OfficeIMO.OpenDocument.Odp.Pdf.csproj",
-      "evidenceTest": "OfficeIMO.OpenDocument.Converters.Tests/OpenDocumentPdfConversionContracts.cs#OdpFacadeUsesPowerPointPdfEngineAndKeepsAnimationLoss",
+      "implementationProject": "Sources/OfficeIMO.OpenDocument.Odp.Pdf/OfficeIMO.OpenDocument.Odp.Pdf.csproj",
+      "evidenceTest": "Sources/OfficeIMO.OpenDocument.Converters.Tests/OpenDocumentPdfConversionContracts.cs#OdpFacadeUsesPowerPointPdfEngineAndKeepsAnimationLoss",
       "diagnosticContract": "The direct adapter merges ODP-to-PowerPoint feature mappings with PowerPoint-to-PDF diagnostics in PdfDocumentConversionResult."
     },
     {
@@ -261,8 +261,8 @@
       "sourceFormats": [ "eml", "msg", "oft", "tnef" ],
       "status": "direct-loss-aware-adapter",
       "stages": [ "OfficeIMO.Email", "OfficeIMO.Email.Html", "OfficeIMO.Email.Image", "OfficeIMO.Html.Pdf" ],
-      "implementationProject": "OfficeIMO/OfficeIMO.csproj",
-      "evidenceTest": "OfficeIMO.Tests/OfficeConverter.ReaderTests.cs#EmailConversion_RendersStyledMessageAndKeepsReaderTextOnlyOnRequest",
+      "implementationProject": "Sources/OfficeIMO/OfficeIMO.csproj",
+      "evidenceTest": "Sources/OfficeIMO.Tests/OfficeConverter.ReaderTests.cs#EmailConversion_RendersStyledMessageAndKeepsReaderTextOnlyOnRequest",
       "diagnosticContract": "The direct façade renders the message header, sanitized body, inline resources and attachment list through the HTML-to-PDF engine and reports body-projection findings with the rendering findings; the TextOnly profile keeps the Reader email policies and their evidence through the shared searchable PDF projection."
     },
     {
@@ -270,8 +270,8 @@
       "sourceFormats": [ "epub" ],
       "status": "direct-loss-aware-adapter",
       "stages": [ "OfficeIMO.Epub", "OfficeIMO.Epub.Image", "OfficeIMO.Html.Pdf" ],
-      "implementationProject": "OfficeIMO/OfficeIMO.csproj",
-      "evidenceTest": "OfficeIMO.Tests/OfficeConverter.EpubTests.cs#StyledEpubConversionUsesSpineOrderLinkedStylesImagesAndNavigation",
+      "implementationProject": "Sources/OfficeIMO/OfficeIMO.csproj",
+      "evidenceTest": "Sources/OfficeIMO.Tests/OfficeConverter.EpubTests.cs#StyledEpubConversionUsesSpineOrderLinkedStylesImagesAndNavigation",
       "diagnosticContract": "The direct façade renders styled chapters in spine order with a navigation outline, continuous page numbering and chapter-level findings. TextOnly uses the Reader projection."
     },
     {
@@ -279,8 +279,8 @@
       "sourceFormats": [ "vsdx" ],
       "status": "direct-loss-aware-adapter",
       "stages": [ "OfficeIMO.Visio.Pdf", "OfficeIMO.Reader.Visio", "OfficeIMO.Reader.Core", "OfficeIMO.Reader.Pdf" ],
-      "implementationProject": "OfficeIMO.Visio.Pdf/OfficeIMO.Visio.Pdf.csproj",
-      "evidenceTest": "OfficeIMO.Visio.Tests/Visio.Pdf.ApiConsistency.cs#LoadedDocumentProjectsDirectlyWithoutReopeningOrChangingItsDestination",
+      "implementationProject": "Sources/OfficeIMO.Visio.Pdf/OfficeIMO.Visio.Pdf.csproj",
+      "evidenceTest": "Sources/OfficeIMO.Visio.Tests/Visio.Pdf.ApiConsistency.cs#LoadedDocumentProjectsDirectlyWithoutReopeningOrChangingItsDestination",
       "diagnosticContract": "The document-shaped adapter reuses the shared Visio reader and PDF projection owners, emits searchable diagram semantics, and retains explicit preview-versus-semantic fallback evidence. It does not claim native vector-page equivalence when the Reader projection cannot preserve it."
     }
   ],
@@ -815,7 +815,7 @@
         "visualPages": 11,
         "validatorEvidence": [
           "HtmlRenderDocument",
-          "OfficeDrawingRasterRenderer",
+          "OfficeDrawing.ToRasterImage",
           "OfficeDrawingSvgExporter",
           "PdfInspector",
           "PdfReadDocument",

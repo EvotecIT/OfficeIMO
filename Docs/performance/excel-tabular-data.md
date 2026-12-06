@@ -203,11 +203,11 @@ The matrix uses the existing runner, with the pinned input root supplied through
 
 ```sh
 lockf -k "${EVOTEC_SCRATCH_ROOT:?Set EVOTEC_SCRATCH_ROOT}/heavy-run.lock" \
-  dotnet OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
+  dotnet Sources/OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
   --filter '*ExcelReaderGenerated*' --inProcess --warmupCount 8 --iterationCount 12 \
   --invocationCount 16 --unrollFactor 1 --outliers DontRemove --artifacts <output>/bdn
 lockf -k "${EVOTEC_SCRATCH_ROOT:?Set EVOTEC_SCRATCH_ROOT}/heavy-run.lock" \
-  dotnet OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
+  dotnet Sources/OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
   --compare-xlbench-shapes 9 2
 ```
 
@@ -933,7 +933,7 @@ package version, input hash and assembly identity. Both engines receive the same
 5,728,121-byte CSV content; OfficeIMO opens the prepared decoded text through
 StringReader, while ExcelReader.NET consumes prepared UTF-8 bytes.
 
-I freeze the benchmark harness and dependencies, replacing only OfficeIMO.CSV.dll.
+I freeze the benchmark harness and dependencies, replacing only OfficeIMO.Csv.dll.
 One complete before/after pair covers all eleven lanes. A reversed repeat covers
 the affected OfficeIMO raw and typed lanes and their ExcelReader.NET controls.
 Each uses eight warmups, twelve measurements, sixteen invocations, unroll one
@@ -1007,7 +1007,7 @@ The baseline is `ce4d15b353`, which contains the earlier CSV text-snapshot work
 and upstream `9908041b8b`. CSV implementation is `6d3efb8a70`; XLSX validation
 is `2e8fa5833d`. The [normalized evidence](csv-excel-arm-readers-2026-11-04.json) retains every measured sample,
 allocation, package version, input identity, source hash and assembly identity.
-I freeze the harness and dependencies, replacing only OfficeIMO.CSV.dll for CSV
+I freeze the harness and dependencies, replacing only OfficeIMO.Csv.dll for CSV
 or OfficeIMO.Excel.dll for Excel. All setup validation stays enabled.
 
 CSV uses eight warmups, twelve measurements, thirty-two invocations and no
@@ -1549,7 +1549,7 @@ removed. I retain repeatable smaller gains alongside the 20% research target.
 The opt-in comparison is reproducible with the existing runner.
 
 ```sh
-dotnet run --project OfficeIMO.CSV.Benchmarks.Modern -c Release -f net10.0 -- --filter '*CsvGeneratedModernTypedBenchmarks*' --inProcess --warmupCount 12 --iterationCount 12 --invocationCount 16 --unrollFactor 1 --outliers DontRemove
+dotnet run --project Sources/OfficeIMO.Csv.Benchmarks.Modern -c Release -f net10.0 -- --filter '*CsvGeneratedModernTypedBenchmarks*' --inProcess --warmupCount 12 --iterationCount 12 --invocationCount 16 --unrollFactor 1 --outliers DontRemove
 ```
 
 The library compiles for all four targets. The final .NET 10 suites pass 8,120

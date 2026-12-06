@@ -60,8 +60,8 @@ public sealed class SetOfficeExcelThemeCommand : PSCmdlet {
     protected override void ProcessRecord() {
         var document = ExcelCommandTargets.Document(Document);
         if (ParameterSetName == "Theme") document.ApplyTheme(Theme!.Resolve(OfficeTheme.FromDocument));
-        else if (ParameterSetName != "Name") document.SetWorkbookThemeXml(Xml ?? File.ReadAllText(OfficePath.ResolveInput(SessionState, XmlPath!, literal: true)[0]));
-        if (Name != null) document.SetWorkbookThemeName(Name);
+        else if (ParameterSetName != "Name") document.WorkbookThemeXml(Xml ?? File.ReadAllText(OfficePath.ResolveInput(SessionState, XmlPath!, literal: true)[0]));
+        if (Name != null) document.WorkbookThemeName(Name);
         if (PassThru) WriteObject(document.GetWorkbookTheme(includeXml: true));
     }
 

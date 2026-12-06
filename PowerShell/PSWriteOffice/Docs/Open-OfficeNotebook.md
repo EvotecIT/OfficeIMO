@@ -11,12 +11,12 @@ Opens a Jupyter notebook or imports a saved notebook source into the editable mo
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeNotebook [-Path] <string> [-Format <NotebookImportFormat>] [-CompanionPath <string>] [-DeepnoteNotebookId <string>] [-ScriptLanguage <string>] [-LoadOptions <NotebookLoadOptions>] [-FailOnLoss] [<CommonParameters>]
+Open-OfficeNotebook [-Path] <string> [-Format <JupyterImportFormat>] [-CompanionPath <string>] [-DeepnoteNotebookId <string>] [-ScriptLanguage <string>] [-LoadOptions <JupyterLoadOptions>] [-FailOnLoss] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeNotebook -LiteralPath <string> [-Format <NotebookImportFormat>] [-CompanionPath <string>] [-DeepnoteNotebookId <string>] [-ScriptLanguage <string>] [-LoadOptions <NotebookLoadOptions>] [-FailOnLoss] [<CommonParameters>]
+Open-OfficeNotebook -LiteralPath <string> [-Format <JupyterImportFormat>] [-CompanionPath <string>] [-DeepnoteNotebookId <string>] [-ScriptLanguage <string>] [-LoadOptions <JupyterLoadOptions>] [-FailOnLoss] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -92,7 +92,7 @@ Accept wildcard characters: False
 Explicit import profile for ambiguous source extensions. Omission uses native .ipynb or an unambiguous import extension.
 
 ```yaml
-Type: NotebookImportFormat
+Type: JupyterImportFormat
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values: PolyglotDib, JupytextPercent, Quarto, MySTMarkdown, RMarkdown, RNotebookHtml, Deepnote, Zeppelin, PowerShellScript
@@ -124,7 +124,7 @@ Accept wildcard characters: False
 Resource limits for the input and companion files. Accepts a hashtable. RequireValidStructure checks native and companion notebook structure for nbformat 4 only.
 
 ```yaml
-Type: NotebookLoadOptions
+Type: JupyterLoadOptions
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
@@ -178,7 +178,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Notebook.NotebookDocument`
+- `OfficeIMO.Jupyter.JupyterDocument`
 
 ## RELATED LINKS
 

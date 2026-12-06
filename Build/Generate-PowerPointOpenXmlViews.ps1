@@ -1,7 +1,7 @@
 param(
     # Folder with the ISO/IEC 29500-4 transitional schemas. They are not part of the repository.
     [Parameter(Mandatory)] [string] $SchemaDirectory,
-    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.PowerPoint\OpenXml\PowerPointOpenXmlViews.Generated.cs')
+    [string] $OutputPath = (Join-Path $PSScriptRoot '..\Sources\OfficeIMO.PowerPoint\OpenXml\PowerPointOpenXmlViews.Generated.cs')
 )
 
 # The PresentationML and DrawingML types the presentation model reads and writes.

@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 
 NS = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
-CODEGLYPH_TEST_PROJECT = "OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"
+CODEGLYPH_TEST_PROJECT = "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj"
 
 
 def read_layout(directory, contracts):
@@ -25,7 +25,7 @@ def read_layout(directory, contracts):
         names = [step["name"] for step in row["steps"]]
         obligations = [f"{name} / restore", f"{name} / net472"]
         if row["project"] == CODEGLYPH_TEST_PROJECT:
-            obligations += [f'{name} / pack {p}' for p in ("Drawing", "Word", "Excel", "PowerPoint", "Pdf")]
+            obligations += [f'{name} / pack {p}' for p in ("CodeGlyphX", "Word", "Excel", "PowerPoint", "Pdf")]
         if names != obligations or any(s["exit_code"] != 0 for s in row["steps"]):
             raise ValueError(f'Failed or missing execution obligations: {row["project"]}')
     results = {Path(p).stem: Counter() for p in projects}

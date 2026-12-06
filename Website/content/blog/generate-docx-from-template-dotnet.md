@@ -119,7 +119,7 @@ For production templates:
 The OfficeIMO repository includes an executable proof scenario that writes the template, bound DOCX, and binding-result summary:
 
 ```shell
-dotnet run --project OfficeIMO.Examples -- --word-market-readiness
+dotnet run --project Sources/OfficeIMO.Examples -- --word-market-readiness
 ```
 
-[Read the complete template guide](/docs/word/templates/), review the [template-driven generation use case](/solutions/template-driven-document-generation/), or inspect the [proof source](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/Word/MarketReadiness/MarketReadinessProofGallery.TemplateBinding.cs).
+[Read the complete template guide](/docs/word/templates/), review the [template-driven generation use case](/solutions/template-driven-document-generation/), or inspect the [proof source](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Word/MarketReadiness/MarketReadinessProofGallery.TemplateBinding.cs).

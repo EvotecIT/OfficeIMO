@@ -29,8 +29,7 @@ declares:
   are listed in the workload's `MethodIdentity` or in `Build/BenchmarkDeclarations.ps1`. A method that names no
   declared library fails, so no result is ever attributed by guessing;
 - its frameworks: only those on which every library runs its declared version
-  with the same cases. Comparisons that include ExcelReader.NET are declared for
-  net10.0 only, because the net8.0 build uses an older ExcelReader.NET;
+  with the same cases;
 - its eligibility. Workloads not meant as public comparisons, and comparisons
   of OfficeIMO alone, are recorded but never published.
 
@@ -79,7 +78,7 @@ version and hash of every competitor package before measuring.
 Benchmarks record their output validation by appending one JSON object per
 library and case (`{ "library": "ClosedXML", "case": "Default", "status": "passed", "detail": "rows=65000" }`)
 to the file named by `OFFICEIMO_BENCHMARK_VALIDATION_PATH`, through
-`Benchmarks/BenchmarkOutputValidationLog.cs`. Each lane's output is checked
+`Sources/Benchmarks/BenchmarkOutputValidationLog.cs`. Each lane's output is checked
 before timing by reading it back and comparing its content with the expected
 data; a cell without a passed validation is recorded but not published.
 
@@ -117,7 +116,7 @@ them. Current examples:
 
 ## First run
 
-- Use PowerShell 7.4 or later, Git, the repository's .NET 10 SDK, and the .NET 8
+- Use PowerShell 7.6 or later, Git, the repository's .NET 10 SDK, and the .NET 8
   SDK used by the pinned PowerForge module. The runner reads
   `Build/benchmark-powerforge.json`, caches the PowerForge source under
   `EVOTEC_SCRATCH_ROOT` when it is set (otherwise local application data),
@@ -140,8 +139,7 @@ inspect the plan without restoring, building or measuring.
 | macOS | `pwsh -NoLogo -NoProfile -File ./Build/Run-LibraryComparisonBenchmarks.ps1 -Workload all -Profile standard -Publish -EvidenceRoot ./artifacts/benchmark-bundles/macos` |
 
 Use `-Profile full` for complete BenchmarkDotNet runs. The runner uses the host
-platform and `net10.0` by default; `-Framework net8.0` records separate lanes for
-the comparisons declared for it. `-Platform` is a planning override only.
+platform and `net10.0`. `-Platform` is a planning override only.
 
 ## Select a subset
 

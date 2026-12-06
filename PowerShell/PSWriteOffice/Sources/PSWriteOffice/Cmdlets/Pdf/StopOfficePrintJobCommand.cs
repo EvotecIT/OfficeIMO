@@ -5,7 +5,7 @@ using OfficeIMO.Workflows;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.4 or newer.</summary>
+/// <summary>Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer.</summary>
 /// <para>A job that has already finished is reported unchanged. Pages the printer has already received may still print.</para>
 /// <example><summary>Cancel a submitted job.</summary><prefix>PS&gt; </prefix>
 /// <code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' | Stop-OfficePrintJob</code></example>
@@ -28,7 +28,7 @@ public sealed class StopOfficePrintJobCommand : AsyncPSCmdlet {
     protected override async Task ProcessRecordAsync() {
 #if FRAMEWORK
         await Task.CompletedTask;
-        throw new PlatformNotSupportedException("Print job tracking requires PowerShell 7.4 or newer.");
+        throw new PlatformNotSupportedException("Print job tracking requires PowerShell 7.6 or newer.");
 #else
         if (!ShouldProcess(PrinterName, "Cancel print job " + JobId)) return;
         WriteObject(await new PdfPrinterService().CancelJobAsync(PrinterName, JobId, CancelToken));

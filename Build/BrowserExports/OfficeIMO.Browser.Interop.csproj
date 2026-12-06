@@ -6,14 +6,14 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../OfficeIMO.JavaScript.Assets/OfficeIMO.JavaScript.Assets.csproj" />
-    <ProjectReference Include="../../OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
-    <ProjectReference Include="../../OfficeIMO.Reader.Excel/OfficeIMO.Reader.Excel.csproj" />
-    <ProjectReference Include="../../OfficeIMO.CSV/OfficeIMO.CSV.csproj" />
-    <ProjectReference Include="../../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.JavaScript.Assets/OfficeIMO.JavaScript.Assets.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Reader.Excel/OfficeIMO.Reader.Excel.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
     <PackageReference Include="HtmlTinkerX" Version="3.0.5" />
-    <Compile Include="../../OfficeIMO.TestAssets/CSV/BrowserCsvVectorContract.cs" Link="Shared/BrowserCsvVectorContract.cs" />
-    <Compile Include="../../OfficeIMO.TestAssets/JavaScript/JavaScriptWorkbookContract.cs" Link="Shared/JavaScriptWorkbookContract.cs" />
+    <Compile Include="../../Sources/OfficeIMO.TestAssets/CSV/BrowserCsvVectorContract.cs" Link="Shared/BrowserCsvVectorContract.cs" />
+    <Compile Include="../../Sources/OfficeIMO.TestAssets/JavaScript/JavaScriptWorkbookContract.cs" Link="Shared/JavaScriptWorkbookContract.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- The Open XML SDK is a comparison lane and an independent check of written packages here; OfficeIMO does not use it. -->

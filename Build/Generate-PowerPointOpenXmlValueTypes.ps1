@@ -1,5 +1,5 @@
 param(
-    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.PowerPoint\PowerPointOpenXmlValueTypes.Generated.cs')
+    [string] $OutputPath = (Join-Path $PSScriptRoot '..\Sources\OfficeIMO.PowerPoint\PowerPointOpenXmlValueTypes.Generated.cs')
 )
 
 $types = @(
@@ -41,5 +41,4 @@ $sharedTypes = @(
     -ExtensionClassName 'PowerPointOpenXmlValueTypeExtensions' `
     -OutputPath $OutputPath `
     -GeneratorName 'Build/Generate-PowerPointOpenXmlValueTypes.ps1' `
-    -EmitTokenParsers `
-    -TokenOnlyTypes (@($types) + @($sharedTypes))
+    -EmitTokenParsers

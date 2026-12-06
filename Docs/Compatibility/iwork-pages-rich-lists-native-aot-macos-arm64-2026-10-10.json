@@ -10,7 +10,7 @@
     "architecture": "arm64",
     "sdk": "10.0.112"
   },
-  "project": "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
+  "project": "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
   "executions": [
     {
       "targetFramework": "net8.0",
@@ -205,7 +205,7 @@
     }
   },
   "nativeApplicationEvidence": {
-    "manifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-rich-numbering-v15.4.json",
+    "manifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-rich-numbering-v15.4.json",
     "manifestSha256": "77c552ea755082dac6ffca69b0a004e4f6609319af3a9b2c961642421ae9afdf",
     "producer": "Pages 15.4 (7051.0.79)",
     "workflow": "Open, inspect eight counters/rich body/plain markers, edit final text, save, close/reopen, export DOCX/PDF; all three native/composed rasters inspected",

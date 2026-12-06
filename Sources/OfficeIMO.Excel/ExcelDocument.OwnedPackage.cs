@@ -1,0 +1,152 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+
+namespace OfficeIMO.Excel {
+    public partial class ExcelDocument {
+        private OfficeOpcEditablePackage? _editableWorkbookPackage;
+        private byte[]? _ownedWorkbookSnapshot;
+        private bool _ownedWorkbookNeedsPartPreservation;
+
+        private bool _ownedWorkbookRequiresCalculationChainRemoval;
+
+        // A snapshot represents the owner's current edits. It is replaced when the owner changes again.
+        private byte[]? _deferredPackageBytes {
+            get => GetOwnedWorkbookSnapshot();
+            set {
+                lock (_deferredOpenGate) {
+                    _editableWorkbookPackage?.Dispose();
+                    _editableWorkbookPackage = null;
+                    _recordedCellsSnapshot = null;
+                    Volatile.Write(ref _ownedWorkbookSnapshot, value);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Returns the owned package. <paramref name="forReading"/> accepts the loaded bytes while a read-neutral
+        /// content-types correction is still deferred, since every part reads the same before and after it.
+        /// </summary>
+        private byte[]? GetOwnedWorkbookSnapshot(long? limit = null, bool forReading = false) {
+            if (!forReading) ApplyDeferredContentTypes();
+            byte[]? snapshot = Volatile.Read(ref _ownedWorkbookSnapshot);
+            if (snapshot != null) return CheckOwnedSnapshotLength(snapshot, limit);
+            lock (_deferredOpenGate) {
+                if (_ownedWorkbookSnapshot != null) return CheckOwnedSnapshotLength(_ownedWorkbookSnapshot, limit);
+                if (_editableWorkbookPackage == null) return null;
+                int capacity = (int)Math.Min(64 * 1024, limit ?? 64 * 1024);
+                using var output = new LimitedMemoryStream(capacity, limit);
+                _editableWorkbookPackage.Save(output);
+                snapshot = output.ToArray();
+                Volatile.Write(ref _ownedWorkbookSnapshot, snapshot);
+                return snapshot;
+            }
+        }
+
+        private static byte[] CheckOwnedSnapshotLength(byte[] snapshot, long? limit) {
+            if (limit is { } maximum && snapshot.LongLength > maximum)
+                throw CreatePackageMaterializationLimitException($"The Excel package exceeds the {maximum}-byte in-memory limit.");
+            return snapshot;
+        }
+
+        private OfficeOpcEditablePackage GetEditableWorkbookPackage() {
+            if (_editableWorkbookPackage != null) return _editableWorkbookPackage;
+            ApplyDeferredContentTypes();
+            return _editableWorkbookPackage = OfficeOpcEditablePackage.Open(new MemoryStream(_ownedWorkbookSnapshot!, writable: false));
+        }
+
+        private static OfficeXmlNode ReadPartRoot(OfficeOpcEditablePackage package, string partName) {
+            OfficeXmlTree tree = package.GetXml(partName);
+            return new OfficeXmlNode(tree, tree.Root);
+        }
+
+        private static OfficeXmlNode ReadOwnedStylesheet(OfficeOpcEditablePackage package, string workbookPartName) {
+            string? partName = package.GetRelatedPartName(workbookPartName, StylesRelationshipType);
+            return partName != null && package.PartExists(partName) ? ReadPartRoot(package, partName) : default;
+        }
+
+        private bool TryReadOwnedPackage<T>(Func<OfficeOpcEditablePackage, ExcelDeferredWorkbook, T> read, out T value) {
+            var (available, result) = Locking.ExecuteRead(EnsureLock(), () => {
+                lock (_deferredOpenGate) {
+                    ThrowIfDisposed();
+                    return _deferredWorkbook is { } workbook
+                        ? (true, read(GetEditableWorkbookPackage(), workbook))
+                        : (false, default!);
+                }
+            });
+            value = result;
+            return available;
+        }
+
+        /// <summary>Projects one owned worksheet while its part is protected by the package gate.</summary>
+        internal bool TryReadOwnedWorksheet<T>(ExcelDeferredSheet? entry, Func<OfficeXmlNode, T> read, out T value) {
+            if (entry == null) {
+                value = default!;
+                return false;
+            }
+            return TryReadOwnedPackage((package, workbook) => {
+                if (!workbook.Sheets.Contains(entry))
+                    throw new InvalidOperationException("The worksheet is no longer part of the workbook.");
+                return read(ReadPartRoot(package, entry.PartName));
+            }, out value);
+        }
+
+        internal T ReadWorkbookMarkup<T>(Func<OfficeXmlNode, T> read) {
+            if (TryReadOwnedPackage((package, workbook) => read(ReadPartRoot(package, workbook.WorkbookPartName)), out T owned))
+                return owned;
+            return Locking.ExecuteRead(EnsureLock(), () => read(ExcelPartRef.Workbook(this).Root));
+        }
+
+        private void EditWorkbookMarkup(Func<OfficeXmlNode, bool> edit, bool preserveCalculationChain = false) {
+            Locking.ExecuteWrite(EnsureLock(), () => {
+                if (IsPackageDeferred) {
+                    TryEditOwnedPackage((package, workbookPartName) => edit(ReadPartRoot(package, workbookPartName)), preserveCalculationChain: preserveCalculationChain);
+                    return;
+                }
+
+                ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
+                if (!edit(workbookPart.Root)) return;
+                workbookPart.SaveRoot();
+                MarkPackageDirty();
+            });
+        }
+
+        /// <summary>
+        /// Edits the deferred workbook's own package under the document lock. A decline or exception
+        /// leaves the previous snapshot in place. The callback receives the workbook part name. Part and tree
+        /// handles are valid only during the callback.
+        /// </summary>
+        internal bool TryEditOwnedPackage(Func<OfficeOpcEditablePackage, string, bool> edit,
+            bool canRewriteAsTabular = false, bool corePropertiesOnly = false, bool preserveCalculationChain = false) {
+            ArgumentNullException.ThrowIfNull(edit);
+            ThrowIfDisposed();
+            if (!IsPackageDeferred) return false;
+            return Locking.ExecuteWrite(EnsureLock(), () => WithDeferredOpenGate(() => {
+                ThrowIfDisposed();
+                if (_deferredWorkbook is not { } workbook) return false;
+                if (_deferredReadOnly) throw new IOException("Cannot edit a read-only workbook package.");
+                OfficeOpcEditablePackage package = GetEditableWorkbookPackage();
+                using OfficeOpcEditablePackage.Edit transaction = package.BeginEdit();
+                if (!edit(package, workbook.WorkbookPartName)) return false;
+                transaction.Commit();
+
+                Volatile.Write(ref _ownedWorkbookSnapshot, null);
+                _recordedCellsSnapshot = null;
+                _deferredPackageWrittenHere = true;
+                _ownedWorkbookNeedsPartPreservation |= !canRewriteAsTabular;
+                _ownedWorkbookRequiresCalculationChainRemoval |= !corePropertiesOnly && !preserveCalculationChain;
+                _packagePropertiesDirty |= corePropertiesOnly;
+                _deferredHasCellMetadata = null;
+                _xmlFormulaWorkbook = null;
+                foreach (ExcelDeferredSheet sheet in workbook.Sheets) {
+                    sheet.TableHeadersRead = false;
+                    sheet.FormulaModel = null;
+                }
+                ForgetDeferredTables();
+                ReleaseReadSnapshot();
+                MarkPackageDirty();
+                return true;
+            }));
+        }
+    }
+}

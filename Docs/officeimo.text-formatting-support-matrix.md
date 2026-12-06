@@ -4,7 +4,7 @@ OfficeIMO keeps text formatting in the package that owns each document format an
 
 ## Shared contracts
 
-- `OfficeTextCaseTransformer` applies culture-aware `Uppercase`, `Lowercase`, `TitleCase`, `SentenceCase`, and `ToggleCase` transformations to stored text. Format-specific helpers preserve the surrounding run, paragraph, hyperlink, or shape formatting.
+- Text-case transforms apply culture-aware `Uppercase`, `Lowercase`, `TitleCase`, `SentenceCase`, and `ToggleCase` changes to stored text through each format's own method, such as `ExcelRange.TransformTextCase(...)`, `OfficeRichTextRun.WithTextCase(...)` and `OneNoteTextRun.TransformTextCase(...)`. These methods preserve the surrounding run, paragraph, hyperlink, or shape formatting.
 - `OfficeTextDecorationStyle` provides `Single`, `Double`, `Dotted`, `Dashed`, and `Wavy` underline or strikethrough patterns for Drawing, SVG, raster images, and PDF.
 - `OfficeTextBaseline` provides normal, superscript, and subscript measurement and rendering. Script text uses a reduced effective size and participates in wrapping, fitting, backgrounds, rotation, and bounds calculations.
 - Compatibility Boolean properties such as `Underline` and `Strikethrough` continue to map to a single solid line. The typed style properties are the source of truth when a caller selects another pattern.
@@ -85,12 +85,12 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 
 PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content
-    .AddParagraph(paragraph => {
-        paragraph.AddText("double").SetUnderline(OfficeTextDecorationStyle.Double);
+    .Paragraph(paragraph => {
+        paragraph.AddText("double").Underline(OfficeTextDecorationStyle.Double);
         paragraph.AddText(" H");
-        paragraph.AddText("2").SetSubscript();
+        paragraph.AddText("2").Subscript();
         paragraph.AddText("O ");
-        paragraph.AddText("retired").SetStrikethrough(OfficeTextDecorationStyle.Wavy);
+        paragraph.AddText("retired").Strikethrough(OfficeTextDecorationStyle.Wavy);
     })));
 ```
 

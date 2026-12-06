@@ -4,7 +4,7 @@ Runs the engine journey and the feasibility measurements of the native Studio ap
 simulator, and measures the engine's contribution to the app's size.
 
 .DESCRIPTION
-Requires OfficeIMOStudioEngine.xcframework in Apple/OfficeIMOStudio/Engine (see OfficeIMO.Studio.Native/Build-AppleEngine.ps1).
+Requires OfficeIMOStudioEngine.xcframework in Apple/OfficeIMOStudio/Engine (see Sources/OfficeIMO.Studio.Native/Build-AppleEngine.ps1).
 The script:
 - builds the measurement PDFs (make-measurement-pdfs.swift) unless they exist;
 - builds the macOS app, runs the journey sandboxed, and runs each measurement in an unsandboxed ad hoc copy whose
@@ -62,7 +62,7 @@ function Save-Run([string]$Platform, [string]$Name, [int]$Run, [object[]]$Collec
 }
 
 $documentSources = @{
-    'openpreserve-high-resolution-image.pdf' = Join-Path $repositoryRoot 'OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-high-resolution-image.pdf'
+    'openpreserve-high-resolution-image.pdf' = Join-Path $repositoryRoot 'Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-high-resolution-image.pdf'
     'long.pdf' = Join-Path $corpus 'long.pdf'
     'scanned.pdf' = Join-Path $corpus 'scanned.pdf'
 }

@@ -1,6 +1,6 @@
 # OfficeIMO.PowerPoint guide
 
-This guide covers the `OfficeIMO.PowerPoint` API beyond the common tasks in the [package README](../OfficeIMO.PowerPoint/README.md), which also shows installation. Exact coverage and limits are in the [generated operation contract](Compatibility/generated/package-operations.md).
+This guide covers the `OfficeIMO.PowerPoint` API beyond the common tasks in the [package README](../Sources/OfficeIMO.PowerPoint/README.md), which also shows installation. Exact coverage and limits are in the [generated operation contract](Compatibility/generated/package-operations.md).
 
 ## Create a deck
 
@@ -105,7 +105,7 @@ PowerPointAutoShape draft = slide.AddRectangle(OfficeLength.Centimeters(2), Offi
     OfficeLength.Centimeters(5), OfficeLength.Centimeters(2));
 PowerPointAutoShape done = slide.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Centimeters(14),
     OfficeLength.Centimeters(10), OfficeLength.Centimeters(5), OfficeLength.Centimeters(2.5));
-slide.AddConnector(draft, done, PowerPointConnectorKind.Elbow).SetLineEnds(null, OfficeLineMarkerKind.Triangle);
+slide.AddConnector(draft, done, PowerPointConnectorKind.Elbow).LineEnds(null, OfficeLineMarkerKind.Triangle);
 deck.Save();
 ```
 
@@ -427,11 +427,11 @@ the source package unless a caller explicitly targets a supported node.
 ## Runnable samples
 
 ```powershell
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --modern-powerpoint
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-design-brief
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-deck-plan
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-masters
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --modern-powerpoint
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-design-brief
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-deck-plan
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-masters
 ```
 
 ## Examples
@@ -461,7 +461,7 @@ Font sizes, paragraph spacing, indents and text padding use `OfficeLength`. Unit
 ```csharp
 var text = slide.AddTextBox("Quarterly review");
 text.FontSize = OfficeIMO.OfficeLength.Points(18.5);
-text.SetTextMargins(OfficeIMO.OfficeLength.Centimeters(0.3), OfficeIMO.OfficeLength.Points(4),
+text.TextMargins(OfficeIMO.OfficeLength.Centimeters(0.3), OfficeIMO.OfficeLength.Points(4),
     OfficeIMO.OfficeLength.Centimeters(0.3), OfficeIMO.OfficeLength.Points(4));
 text.ApplyParagraphStyle(new PowerPointParagraphStyle(
     hanging: OfficeIMO.OfficeLength.Points(18),
@@ -477,7 +477,7 @@ DrawingML font sizes retain hundredth-point precision and accept 1–4000 points
 
 ```csharp
 var paragraph = slide.AddTextBox("Label\t12.50").Paragraphs[0];
-paragraph.SetTabStops(new[] {
+paragraph.TabStops(new[] {
     new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(72), PowerPointTabAlignment.Decimal)
 });
 ```
@@ -553,7 +553,7 @@ row heights.
 `AddLayout` adds an empty custom layout; `Duplicate` copies a layout (or a whole master with its theme) and
 `AddSlideMaster` adds a master with the default theme and standard layouts. `Remove()` refuses a layout that slides
 still use; `Remove(replacement)` moves those slides to another layout first. A master keeps at least one layout and
-a presentation at least one master. `slide.Layout` and `slide.SetLayout(layout)` read and change a slide's layout.
+a presentation at least one master. `slide.Layout` and `slide.Layout(layout)` read and change a slide's layout.
 
 ### Connectors
 
@@ -572,7 +572,7 @@ PowerPointAutoShape done = slide.AddShape(OfficePresetShapeType.Ellipse, OfficeL
 
 PowerPointConnectionShape arrow = slide.AddConnector(draft, 3, done, 0, PowerPointConnectorKind.Elbow);
 arrow.Stroke(OfficeColor.Parse("1F4E79"), OfficeLength.Points(2));
-arrow.SetLineEnds(null, OfficeLineMarkerKind.Triangle);
+arrow.LineEnds(null, OfficeLineMarkerKind.Triangle);
 arrow.OutlineDash = PowerPointLineDashStyle.Dash;
 
 done.MoveBy(OfficeLength.Centimeters(1), OfficeLength.Zero); // the connector follows
@@ -606,13 +606,13 @@ slide.AddTable(rows, columns,
 record SalesRow(string Product, int Q1, int Q2);
 ```
 
-Table rows and columns use `OfficeLength`: `table.SetColumnWidths(...)` and `table.SetRowHeights(...)` set a batch, while `table.ColumnItems[index].Width` and `table.RowItems[index].Height` edit attached handles. `GetColumnWidth` and `GetRowHeight` return lengths; convert them with `ToPoints()` or `ToCentimeters()` when a numeric value is needed.
+Table rows and columns use `OfficeLength`: `table.ColumnWidths(...)` and `table.RowHeights(...)` set a batch, while `table.ColumnItems[index].Width` and `table.RowItems[index].Height` edit attached handles. `GetColumnWidth` and `GetRowHeight` return lengths; convert them with `ToPoints()` or `ToCentimeters()` when a numeric value is needed.
 
-Use `slide.BackgroundColor` for a solid slide background or `slide.SetBackgroundNoFill()` for an explicit no-fill override that suppresses inherited layout or master fills. No-fill survives save/reopen and is returned as `PowerPointSlideBackgroundKind.None` by `GetBackground()`.
+Use `slide.BackgroundColor` for a solid slide background or `slide.BackgroundNoFill()` for an explicit no-fill override that suppresses inherited layout or master fills. No-fill survives save/reopen and is returned as `PowerPointSlideBackgroundKind.None` by `GetBackground()`.
 
 Set `table.GetCell(row, column).FillColor` to an RGB hex color to replace the cell's local fill. Set `NoFill = true` to show the slide background through that cell and suppress table-theme shading. Setting `NoFill = false` removes that override; setting `FillColor = null` removes only a local solid fill. Cell indexes are zero-based. Explicit no-fill survives PPTX save/reopen, image export and native PPT conversion.
 
-Use `cell.SetBorders(PowerPointTableCellBorders.Bottom, "FF0000", 3)` to set selected edges while preserving the others. Widths are in points and must fit DrawingML's 0–1584-point range. `cell.HideBorders(...)` explicitly hides selected edges and overrides table styling; `cell.ClearBorders(...)` removes local edge declarations so they can inherit the table style. Setting a solid border after hiding it replaces the no-fill declaration.
+Use `cell.Borders(PowerPointTableCellBorders.Bottom, "FF0000", 3)` to set selected edges while preserving the others. Widths are in points and must fit DrawingML's 0–1584-point range. `cell.HideBorders(...)` explicitly hides selected edges and overrides table styling; `cell.ClearBorders(...)` removes local edge declarations so they can inherit the table style. Setting a solid border after hiding it replaces the no-fill declaration.
 
 ### Charts from data
 
@@ -646,12 +646,12 @@ var slide = presentation.AddSlide();
 slide.AddTitle("Revenue and margin");
 
 slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = OfficeIMO.OfficeLength.Centimeters(1.4), Top = OfficeIMO.OfficeLength.Centimeters(3.0), Width = OfficeIMO.OfficeLength.Centimeters(13.2), Height = OfficeIMO.OfficeLength.Centimeters(8.0) })
-    .SetTitle("Quarterly performance")
-    .SetCategoryAxisTitle("Quarter")
-    .SetValueAxisTitle("Value")
+    .Title("Quarterly performance")
+    .CategoryAxisTitle("Quarter")
+    .ValueAxisTitle("Value")
     .SetLegend(OfficeChartLegendPosition.Bottom)
-    .SetChartAreaStyle(fillColor: "FFFFFF", lineColor: "D9E2F3")
-    .SetPlotAreaStyle(fillColor: "F8FAFC", lineColor: "D9E2F3");
+    .ChartAreaStyle(fillColor: "FFFFFF", lineColor: "D9E2F3")
+    .PlotAreaStyle(fillColor: "F8FAFC", lineColor: "D9E2F3");
 
 record MetricRow(string Quarter, double Revenue, double Margin);
 ```
@@ -713,7 +713,7 @@ PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, sharedDa
 chart.SaveDataSummary("quarterly-chart.txt");
 ```
 
-Use `chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 40,
+Use `chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 40,
 majorUnit: 10, numberFormat: "0").WithTitle("Margin"))` to give the secondary value axis an independent linear
 scale. Native data updates preserve these settings, and snapshots carry its bounds, tick units,
 tick appearance, number format, and title separately from the primary axis. Use the optional
@@ -763,7 +763,7 @@ var mix = new OfficeChartData(
     new[] { new OfficeSeries("Share", new[] { 55d, 30d, 15d }) });
 
 slide.AddChart(OfficeChartType.Doughnut, mix, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = OfficeIMO.OfficeLength.Centimeters(15.2), Top = OfficeIMO.OfficeLength.Centimeters(3.0), Width = OfficeIMO.OfficeLength.Centimeters(8.0), Height = OfficeIMO.OfficeLength.Centimeters(8.0) })
-    .SetTitle("Revenue mix")
+    .Title("Revenue mix")
     .SetLegend(OfficeChartLegendPosition.Right);
 ```
 
@@ -784,7 +784,7 @@ for an outlined unknown-status slice and a hatched slice.
 
 ### Pie and doughnut geometry
 
-Use `chart.SetRadialLayout(new OfficeChartRadialLayout(90, 70))` on an existing native
+Use `chart.RadialLayout(new OfficeChartRadialLayout(90, 70))` on an existing native
 two-dimensional pie or doughnut chart. The first argument rotates the first slice boundary
 clockwise from the top (0–360 degrees); the second sets the doughnut hole percentage (10–90).
 `chart.RadialLayout` reads the native settings. Save/reopen, data updates, snapshots,
@@ -822,7 +822,7 @@ var segmentChart = new OfficeChartData(
     });
 
 dashboard.AddChart(OfficeChartType.Line, segmentChart, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = OfficeIMO.OfficeLength.Centimeters(12.2), Top = OfficeIMO.OfficeLength.Centimeters(3.0), Width = OfficeIMO.OfficeLength.Centimeters(12.0), Height = OfficeIMO.OfficeLength.Centimeters(6.5) })
-    .SetTitle("Segment trend")
+    .Title("Segment trend")
     .SetLegend(OfficeChartLegendPosition.Bottom);
 
 record SegmentRow(string Segment, int Q1, int Q2, int Q3, int Q4);
@@ -902,7 +902,7 @@ using OfficeIMO;
 var project = OfficeVbaProject.Create("Automation");
 project.AddModule("Helpers",
     "Public Function Value() As Long\r\nValue = 42\r\nEnd Function\r\n");
-presentation.SetVbaProject(project);
+presentation.VbaProject(project);
 ```
 
 Existing projects can be read, edited, and applied through the same model.

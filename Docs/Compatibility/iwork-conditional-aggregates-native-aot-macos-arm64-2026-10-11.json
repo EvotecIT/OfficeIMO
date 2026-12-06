@@ -307,7 +307,7 @@
     }
   ],
   "managedValidation": {
-    "OfficeIMO.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.IWork.Tests/net8.0": {
       "total": 3043,
       "passed": 3043,
       "failed": 0,
@@ -322,7 +322,7 @@
         "OfficeIMO.Excel.IWork.dll": "5CCB5E6E89E6B2B3A7D9D5392F9F31E762C01D4C81FF63D3E2A54D6265D97EDD"
       }
     },
-    "OfficeIMO.Excel.Tests/net8.0": {
+    "Sources/OfficeIMO.Excel.Tests/net8.0": {
       "total": 5883,
       "passed": 5878,
       "failed": 0,
@@ -335,7 +335,7 @@
         "OfficeIMO.Excel.dll": "4615C5D1E9D5F27F02B4820DA926FEECADF5AAF73E7FD94734B7AE2F7BE7D587"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net8.0": {
       "total": 140,
       "passed": 140,
       "failed": 0,
@@ -350,7 +350,7 @@
         "OfficeIMO.Excel.IWork.dll": "5BE0AF460DE36CB2EF6E9EE1E97D3565D10879D8E6F01DAFCFC023158196BA3D"
       }
     },
-    "OfficeIMO.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.IWork.Tests/net10.0": {
       "total": 3043,
       "passed": 3043,
       "failed": 0,
@@ -365,7 +365,7 @@
         "OfficeIMO.Excel.IWork.dll": "4FC32E3F1DD6833E41B6863264ABD12AE50DB63777B2B8D7E61E8F0B6E290F17"
       }
     },
-    "OfficeIMO.Excel.Tests/net10.0": {
+    "Sources/OfficeIMO.Excel.Tests/net10.0": {
       "total": 5883,
       "passed": 5878,
       "failed": 0,
@@ -378,7 +378,7 @@
         "OfficeIMO.Excel.dll": "47DB4482B56CDF547CDF80F0039D40A52C844BBC36B963CD5075A793E068972B"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net10.0": {
       "total": 140,
       "passed": 140,
       "failed": 0,
@@ -420,7 +420,7 @@
   "nativeReference": {
     "producer": "Numbers 14.5 (7045.0.17)",
     "excelProducer": "Microsoft Excel 16.113.3 (16.113.26092714)",
-    "manifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-conditional-aggregates-v14.5-decode.json",
+    "manifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-conditional-aggregates-v14.5-decode.json",
     "manifestSha256": "3CAB8801AB4A5394516FFCC0ADE4CD78BEEA19C0D7D1C5D3E25A2A440483108A",
     "artifactCount": 18,
     "artifactBytes": 3446894,
@@ -474,24 +474,24 @@
     "Other architectures, composed PDF NativeAOT and signed sandbox/device host acceptance remain separate gates."
   ],
   "commands": {
-    "publish": "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-graph> --no-restore -o <native-output> -p:UseSharedCompilation=false -m:1",
+    "publish": "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-graph> --no-restore -o <native-output> -p:UseSharedCompilation=false -m:1",
     "execute": "Execute the produced arm64 Mach-O directly with all71 declared fixture copies; retain the unchanged native-runtime guard assertions."
   },
   "sourceFilesSha256": {
-    "OfficeIMO.IWork/Internal/IWorkFormulaReader.cs": "2336E70F89E59C504AEC39F1CED81E1BCF106C3CFB627C2E6C815D5BAE103404",
-    "OfficeIMO.Excel/ExcelSheet.Formulas.Criteria.cs": "2076CD64F350D8E547B0001AB9A17A72FAD120FFDEFFB53EBC6E644D5CEDCCC9",
-    "OfficeIMO.Excel/ExcelSheet.Formulas.Logical.cs": "454EAE84C55E77F0B461C2A77DB224E15130487E9598914901B131691E1FA451",
-    "OfficeIMO.Excel/ExcelSheet.Formulas.cs": "355F52ED19C7068162D003DFDDA7DDB467319D31A5C531E30DA6A904AA40FDDE",
-    "OfficeIMO.Excel.Tests/Excel.ConditionalAverageErrors.cs": "5B7075C6335B32724E78F65069404289D935093541C42E9E3A20BF9335411F4E",
-    "OfficeIMO.Excel.Tests/Excel.FormulaEvaluator.RangeQualification.cs": "784FE4829C3B1058CCB09254568281D403798EB1949E34CD95E82583416114CD",
-    "OfficeIMO.IWork.Tests/IWorkConditionalAggregateTests.cs": "50094C8C5D6A9FCED97A11951A1B2F8E78C4BA3836C6E3B4CBAE77EFADF51EEF",
-    "OfficeIMO.IWork.Tests/IWorkNativeConditionalAggregateTests.cs": "537055AACFD3D23379781D772007DCBA8D19B4B09E34F2C76BA6C87B5F328671",
-    "OfficeIMO.IWork.AotSmoke/NativeNumbersConditionalAggregateSmoke.cs": "4CBC66BED564191F2E5679C9C144E5C2EFD627B50411100B6E00AD1E8A3A5CF5",
-    "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj": "CCB00921A3FCA3F71732C2F71A6122764C7AB452C3791D8E6362D83A0608B0DB",
-    "OfficeIMO.IWork.AotSmoke/Program.cs": "F23322288601AA0D4EC4B35562457FF5ACFB1FA67F8D2C4354BFDF146C00187A",
+    "Sources/OfficeIMO.IWork/Internal/IWorkFormulaReader.cs": "2336E70F89E59C504AEC39F1CED81E1BCF106C3CFB627C2E6C815D5BAE103404",
+    "Sources/OfficeIMO.Excel/ExcelSheet.Formulas.Criteria.cs": "2076CD64F350D8E547B0001AB9A17A72FAD120FFDEFFB53EBC6E644D5CEDCCC9",
+    "Sources/OfficeIMO.Excel/ExcelSheet.Formulas.Logical.cs": "454EAE84C55E77F0B461C2A77DB224E15130487E9598914901B131691E1FA451",
+    "Sources/OfficeIMO.Excel/ExcelSheet.Formulas.cs": "355F52ED19C7068162D003DFDDA7DDB467319D31A5C531E30DA6A904AA40FDDE",
+    "Sources/OfficeIMO.Excel.Tests/Excel.ConditionalAverageErrors.cs": "5B7075C6335B32724E78F65069404289D935093541C42E9E3A20BF9335411F4E",
+    "Sources/OfficeIMO.Excel.Tests/Excel.FormulaEvaluator.RangeQualification.cs": "784FE4829C3B1058CCB09254568281D403798EB1949E34CD95E82583416114CD",
+    "Sources/OfficeIMO.IWork.Tests/IWorkConditionalAggregateTests.cs": "50094C8C5D6A9FCED97A11951A1B2F8E78C4BA3836C6E3B4CBAE77EFADF51EEF",
+    "Sources/OfficeIMO.IWork.Tests/IWorkNativeConditionalAggregateTests.cs": "537055AACFD3D23379781D772007DCBA8D19B4B09E34F2C76BA6C87B5F328671",
+    "Sources/OfficeIMO.IWork.AotSmoke/NativeNumbersConditionalAggregateSmoke.cs": "4CBC66BED564191F2E5679C9C144E5C2EFD627B50411100B6E00AD1E8A3A5CF5",
+    "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj": "CCB00921A3FCA3F71732C2F71A6122764C7AB452C3791D8E6362D83A0608B0DB",
+    "Sources/OfficeIMO.IWork.AotSmoke/Program.cs": "F23322288601AA0D4EC4B35562457FF5ACFB1FA67F8D2C4354BFDF146C00187A",
     "Build/IWork/extract-numbers-conditional-aggregates.py": "3454F2B914115F7D4858F81DC18E2F3502C0B5EA07D2E2964A9E7EFA8489BD94",
-    "OfficeIMO.Excel.Tests/Excel.ConditionalAggregateTypedErrors.cs": "20FFC375FF238E8D5DE8EF9C44E89739DB6411910C0CCBBA8C51AEBE02CF3961",
-    "OfficeIMO.Excel/ExcelSheet.Formulas.Models.cs": "F476CDFCC0893B9F39E4783ACC7090DC5E8AD7F92457AC1568DB7AF664B0D024",
-    "OfficeIMO.Excel.Tests/Excel.FormulaEvaluator.cs": "DFD41B76435CC48934A880B316AA965C549CDD07585AA4D4EC86380782474FB7"
+    "Sources/OfficeIMO.Excel.Tests/Excel.ConditionalAggregateTypedErrors.cs": "20FFC375FF238E8D5DE8EF9C44E89739DB6411910C0CCBBA8C51AEBE02CF3961",
+    "Sources/OfficeIMO.Excel/ExcelSheet.Formulas.Models.cs": "F476CDFCC0893B9F39E4783ACC7090DC5E8AD7F92457AC1568DB7AF664B0D024",
+    "Sources/OfficeIMO.Excel.Tests/Excel.FormulaEvaluator.cs": "DFD41B76435CC48934A880B316AA965C549CDD07585AA4D4EC86380782474FB7"
   }
 }

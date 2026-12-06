@@ -259,4 +259,4 @@ Neither the Reader OCR integration nor either provider is a transitive dependenc
 - Modular Reader packages adapt those models into the shared result.
 - Storage, vector databases, AI clients, and platform-specific services belong in the consuming application or an opt-in provider.
 
-See the [OfficeIMO.Reader.Core package README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Reader.Core/README.md) for the complete API walkthrough and the [Reader API reference](/api/reader/) for generated type documentation.
+See the [OfficeIMO.Reader.Core package README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.Core/README.md) for the complete API walkthrough and the [Reader API reference](/api/reader/) for generated type documentation.

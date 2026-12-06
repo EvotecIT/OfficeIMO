@@ -611,7 +611,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 - `System.Collections.Hashtable`
 - `System.Data.DataTable`
 - `System.Data.IDataReader`
-- `OfficeIMO.CSV.CsvDocument`
+- `OfficeIMO.Csv.CsvDocument`
 
 ## RELATED LINKS
 

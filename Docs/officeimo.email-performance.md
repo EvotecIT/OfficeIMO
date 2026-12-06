@@ -10,9 +10,9 @@ conversion, and deduplication proof.
 Run the evidence with:
 
 ```powershell
-dotnet test OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj `
+dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj `
     -c Release `
-    -f net8.0 `
+    -f net10.0 `
     -p:EmailPerformanceEvidence=true `
     --filter "Category=Performance" `
     --logger "console;verbosity=detailed"
@@ -57,9 +57,9 @@ larger than 128 KiB.
 Run it with:
 
 ```powershell
-dotnet test OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj `
+dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj `
     -c Release `
-    -f net8.0 `
+    -f net10.0 `
     --filter FullyQualifiedName~EmailStoreSessionTests
 ```
 

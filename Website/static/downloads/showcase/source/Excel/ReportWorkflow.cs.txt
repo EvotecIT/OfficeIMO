@@ -33,18 +33,18 @@ namespace OfficeIMO.Examples.Excel
                 for (int index = 0; index < Sales.Length; index++)
                 {
                     int row = 5 + index;
-                    sheet.Cell(row, 1).SetValue(Sales[index].Region);
-                    sheet.Cell(row, 2).SetValue(Sales[index].Product);
-                    sheet.Cell(row, 3).SetValue(Sales[index].Revenue).SetNumberFormat("#,##0");
-                    sheet.Cell(row, 4).SetValue(Sales[index].Cost).SetNumberFormat("#,##0");
-                    sheet.Cell(row, 5).SetFormula($"C{row}-D{row}");
-                    sheet.Cell(row, 6).SetFormula($"E{row}/C{row}");
-                    sheet.Cell(row, 5).SetNumberFormat("#,##0");
-                    sheet.Cell(row, 6).SetNumberFormat("0.0%");
+                    sheet.Cell(row, 1).Value(Sales[index].Region);
+                    sheet.Cell(row, 2).Value(Sales[index].Product);
+                    sheet.Cell(row, 3).Value(Sales[index].Revenue).NumberFormat("#,##0");
+                    sheet.Cell(row, 4).Value(Sales[index].Cost).NumberFormat("#,##0");
+                    sheet.Cell(row, 5).Formula($"C{row}-D{row}");
+                    sheet.Cell(row, 6).Formula($"E{row}/C{row}");
+                    sheet.Cell(row, 5).NumberFormat("#,##0");
+                    sheet.Cell(row, 6).NumberFormat("0.0%");
                 }
 
                 int lastRow = 4 + Sales.Length, totalRow = lastRow + 1;
-                sheet.Cell(totalRow, 1).SetValue("Total");
+                sheet.Cell(totalRow, 1).Value("Total");
                 foreach ((int column, string letter)in new[]
                 {
                     (3, "C"),
@@ -54,12 +54,12 @@ namespace OfficeIMO.Examples.Excel
 
                 )
                 {
-                    sheet.Cell(totalRow, column).SetFormula($"SUM({letter}5:{letter}{lastRow})");
-                    sheet.Cell(totalRow, column).SetNumberFormat("#,##0");
+                    sheet.Cell(totalRow, column).Formula($"SUM({letter}5:{letter}{lastRow})");
+                    sheet.Cell(totalRow, column).NumberFormat("#,##0");
                 }
 
-                sheet.Cell(totalRow, 6).SetFormula($"E{totalRow}/C{totalRow}");
-                sheet.Cell(totalRow, 6).SetNumberFormat("0.0%");
+                sheet.Cell(totalRow, 6).Formula($"E{totalRow}/C{totalRow}");
+                sheet.Cell(totalRow, 6).NumberFormat("0.0%");
                 // Table style, a colour scale on margin %, and a frozen header.
                 sheet.AddTable($"A4:F{lastRow}", hasHeader: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 sheet.Range($"F5:F{lastRow}").ConditionalFormat().ColorScale(OfficeColor.Parse("F8D7DA"), OfficeColor.Parse("C9ECD3"));
@@ -72,15 +72,15 @@ namespace OfficeIMO.Examples.Excel
                     "East",
                     "West"
                 };
-                sheet.Cell(4, 8).SetValue("Region");
-                sheet.Cell(4, 9).SetValue("Revenue");
-                sheet.Cell(4, 10).SetValue("Margin");
+                sheet.Cell(4, 8).Value("Region");
+                sheet.Cell(4, 9).Value("Revenue");
+                sheet.Cell(4, 10).Value("Margin");
                 for (int index = 0; index < regions.Length; index++)
                 {
                     int row = 5 + index;
-                    sheet.Cell(row, 8).SetValue(regions[index]);
-                    sheet.Cell(row, 9).SetFormula($"SUMIF($A$5:$A${lastRow},H{row},$C$5:$C${lastRow})");
-                    sheet.Cell(row, 10).SetFormula($"SUMIF($A$5:$A${lastRow},H{row},$E$5:$E${lastRow})");
+                    sheet.Cell(row, 8).Value(regions[index]);
+                    sheet.Cell(row, 9).Formula($"SUMIF($A$5:$A${lastRow},H{row},$C$5:$C${lastRow})");
+                    sheet.Cell(row, 10).Formula($"SUMIF($A$5:$A${lastRow},H{row},$E$5:$E${lastRow})");
                 }
 
                 sheet.AddChart(OfficeChartType.ColumnClustered, "H4:J8", new OfficeIMO.Excel.ExcelChartOptions { Row = 10, Column = 8, Width = OfficeLength.Pixels(350), Height = OfficeLength.Pixels(235), Title = "Revenue and margin by region" });
@@ -120,22 +120,22 @@ namespace OfficeIMO.Examples.Excel
 
         private static void WriteTitleBand(ExcelSheet sheet) {
             sheet.Range("A1:F1").Merge();
-            sheet.Cell(1, 1).SetValue("{{ReportTitle}}")
-                .SetFontSize(global::OfficeIMO.OfficeLength.Points(20))
-                .SetBold()
-                .SetColor(OfficeColor.Parse("FFFFFF"));
-            sheet.Range("A1:F1").SetFillColor(OfficeColor.Parse("17365D"));
+            sheet.Cell(1, 1).Value("{{ReportTitle}}")
+                .FontSize(global::OfficeIMO.OfficeLength.Points(20))
+                .Bold()
+                .Color(OfficeColor.Parse("FFFFFF"));
+            sheet.Range("A1:F1").FillColor(OfficeColor.Parse("17365D"));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
             sheet.Range("A2:F2").Merge();
-            sheet.Cell(2, 1).SetValue("Revenue, cost and margin by region and product line. Margin columns are formulas.");
-            sheet.Cell(2, 1).SetColor(OfficeColor.Parse("5B6B7F"));
+            sheet.Cell(2, 1).Value("Revenue, cost and margin by region and product line. Margin columns are formulas.");
+            sheet.Cell(2, 1).Color(OfficeColor.Parse("5B6B7F"));
             string[] headers = { "Region", "Product", "Revenue", "Cost", "Margin", "Margin %" };
-            for (int column = 0; column < headers.Length; column++) sheet.Cell(4, column + 1).SetValue(headers[column]);
+            for (int column = 0; column < headers.Length; column++) sheet.Cell(4, column + 1).Value(headers[column]);
         }
 
         private static void StyleLayout(ExcelSheet sheet, int totalRow) {
-            sheet.Range(totalRow, 1, totalRow, 6).SetBold().SetFillColor(OfficeColor.Parse("E8EEF7"));
-            sheet.Range("I5:J8").SetNumberFormat("#,##0");
+            sheet.Range(totalRow, 1, totalRow, 6).Bold().FillColor(OfficeColor.Parse("E8EEF7"));
+            sheet.Range("I5:J8").NumberFormat("#,##0");
             foreach ((int column, double width) in new[] { (1, 12d), (2, 14d), (3, 14d), (4, 14d), (5, 14d), (6, 12d), (7, 3d), (8, 12d), (9, 14d), (10, 14d) }) {
                 sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(width));
             }

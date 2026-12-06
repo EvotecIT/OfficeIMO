@@ -11,17 +11,17 @@ Runs selected PowerShell notebook cells in one persistent session and records th
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Invoke-OfficeNotebook [-Path] <string> [-CellIndex <int[]>] [-TimeoutSeconds <int>] [-ContinueOnError] [-IncludeUnspecifiedLanguage] [-Isolation <PowerShellNotebookIsolation>] [-PowerShellPath <string>] [-WorkingDirectory <string>] [-StreamOutput] [-OutputPath <string>] [-NoClobber] [-AllowLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
+Invoke-OfficeNotebook [-Path] <string> [-CellIndex <int[]>] [-TimeoutSeconds <int>] [-ContinueOnError] [-IncludeUnspecifiedLanguage] [-Isolation <PowerShellJupyterIsolation>] [-PowerShellPath <string>] [-WorkingDirectory <string>] [-StreamOutput] [-OutputPath <string>] [-NoClobber] [-AllowLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Invoke-OfficeNotebook -LiteralPath <string> [-CellIndex <int[]>] [-TimeoutSeconds <int>] [-ContinueOnError] [-IncludeUnspecifiedLanguage] [-Isolation <PowerShellNotebookIsolation>] [-PowerShellPath <string>] [-WorkingDirectory <string>] [-StreamOutput] [-OutputPath <string>] [-NoClobber] [-AllowLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
+Invoke-OfficeNotebook -LiteralPath <string> [-CellIndex <int[]>] [-TimeoutSeconds <int>] [-ContinueOnError] [-IncludeUnspecifiedLanguage] [-Isolation <PowerShellJupyterIsolation>] [-PowerShellPath <string>] [-WorkingDirectory <string>] [-StreamOutput] [-OutputPath <string>] [-NoClobber] [-AllowLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Invoke-OfficeNotebook -Document <NotebookDocument> [-CellIndex <int[]>] [-TimeoutSeconds <int>] [-ContinueOnError] [-IncludeUnspecifiedLanguage] [-Isolation <PowerShellNotebookIsolation>] [-PowerShellPath <string>] [-WorkingDirectory <string>] [-StreamOutput] [-OutputPath <string>] [-NoClobber] [-AllowLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
+Invoke-OfficeNotebook -Document <JupyterDocument> [-CellIndex <int[]>] [-TimeoutSeconds <int>] [-ContinueOnError] [-IncludeUnspecifiedLanguage] [-Isolation <PowerShellJupyterIsolation>] [-PowerShellPath <string>] [-WorkingDirectory <string>] [-StreamOutput] [-OutputPath <string>] [-NoClobber] [-AllowLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -123,7 +123,7 @@ Accept wildcard characters: False
 Live notebook to update with the execution results.
 
 ```yaml
-Type: NotebookDocument
+Type: JupyterDocument
 Parameter Sets: Document
 Aliases: None
 Possible values:
@@ -158,7 +158,7 @@ Process starts a separate PowerShell. A timeout or Ctrl+C requests its terminati
 Choose Process for cells that change process-wide state or can block in calls PowerShell cannot stop.
 
 ```yaml
-Type: PowerShellNotebookIsolation
+Type: PowerShellJupyterIsolation
 Parameter Sets: Path, LiteralPath, Document
 Aliases: None
 Possible values: Process, Runspace
@@ -305,12 +305,12 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 - `System.String`: A path string binds to Path.
 - `System.IO.FileInfo`: A file from Get-Item supplies FullName to LiteralPath.
-- `OfficeIMO.Notebook.NotebookDocument`: An open notebook binds to Document.
+- `OfficeIMO.Jupyter.JupyterDocument`: An open notebook binds to Document.
 
 ## OUTPUTS
 
-- `OfficeIMO.Notebook.PowerShell.NotebookExecutionReport`
-- `OfficeIMO.Notebook.PowerShell.NotebookExecutionEvent`
+- `OfficeIMO.Jupyter.PowerShell.JupyterExecutionReport`
+- `OfficeIMO.Jupyter.PowerShell.JupyterExecutionEvent`
 
 ## RELATED LINKS
 

@@ -285,18 +285,18 @@
     "baselineHead": "ce4d15b353b58b2a0ff595543526bc6125af7be5",
     "files": {
       "OfficeIMO.CSV": {
-        "OfficeIMO.CSV/CsvDocument.ParallelRecords.Partitions.cs": "031a71be387e73a38d69d6ec847ddbf38b80034fec847cbf939843ae53bcbd26",
-        "OfficeIMO.CSV/CsvLineReader.FieldSpans.Quoted.cs": "91ebccf6c046b380c478821d14f680b9fea8e30054cc0b6a6cf7ba15af85867b",
-        "OfficeIMO.CSV/CsvLineReader.Simd.cs": "70bf1ac8aba1503e77bcc7a928ab82bd5ee8f2b609de95e75af9257259494709",
-        "OfficeIMO.CSV/CsvLineReader.cs": "7e56eea43376050393e7163a06d0c3ae012a142ef8beee5046f58fb9f9fae389",
-        "OfficeIMO.CSV/CsvParser.DataReaderRows.Text.BatchMasks.cs": "36edf5eee42ef36bc672cc5869f6dbffbbee9add1c6398c06b82e451c4e3faa2",
-        "OfficeIMO.CSV/CsvParser.DataReaderRows.Utf8Stream.cs": "82c476d769d76f1764bd1dc3599e9d63815c4d34f1b5275cd40c7bbd5ee19207",
-        "OfficeIMO.CSV/CsvParser.FieldSpans.Text.Quoted.cs": "a6d462b6c7b18b18a176a5ff3b4c8151f17396faa0d3c5840345105d819d7c95",
-        "OfficeIMO.CSV/CsvSimdMasks.cs": "fd40ba1271ffef89c8fb3b154409edc0ee0c3462efb0f6abfadb01d0b807e921"
+        "Sources/OfficeIMO.CSV/CsvDocument.ParallelRecords.Partitions.cs": "031a71be387e73a38d69d6ec847ddbf38b80034fec847cbf939843ae53bcbd26",
+        "Sources/OfficeIMO.CSV/CsvLineReader.FieldSpans.Quoted.cs": "91ebccf6c046b380c478821d14f680b9fea8e30054cc0b6a6cf7ba15af85867b",
+        "Sources/OfficeIMO.CSV/CsvLineReader.Simd.cs": "70bf1ac8aba1503e77bcc7a928ab82bd5ee8f2b609de95e75af9257259494709",
+        "Sources/OfficeIMO.CSV/CsvLineReader.cs": "7e56eea43376050393e7163a06d0c3ae012a142ef8beee5046f58fb9f9fae389",
+        "Sources/OfficeIMO.CSV/CsvParser.DataReaderRows.Text.BatchMasks.cs": "36edf5eee42ef36bc672cc5869f6dbffbbee9add1c6398c06b82e451c4e3faa2",
+        "Sources/OfficeIMO.CSV/CsvParser.DataReaderRows.Utf8Stream.cs": "82c476d769d76f1764bd1dc3599e9d63815c4d34f1b5275cd40c7bbd5ee19207",
+        "Sources/OfficeIMO.CSV/CsvParser.FieldSpans.Text.Quoted.cs": "a6d462b6c7b18b18a176a5ff3b4c8151f17396faa0d3c5840345105d819d7c95",
+        "Sources/OfficeIMO.CSV/CsvSimdMasks.cs": "fd40ba1271ffef89c8fb3b154409edc0ee0c3462efb0f6abfadb01d0b807e921"
       },
       "OfficeIMO.Excel": {
-        "OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.ByteValidation.cs": "f547a42470d2aa2b9e4f76f0076fcb65ca86d9e54939f53370e6c55e4c270e98",
-        "OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.FastValidation.cs": "f3173a55823438c2f48b2a3cb6d45b5d14328894a788a60163b049d5c7001f2f"
+        "Sources/OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.ByteValidation.cs": "f547a42470d2aa2b9e4f76f0076fcb65ca86d9e54939f53370e6c55e4c270e98",
+        "Sources/OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.FastValidation.cs": "f3173a55823438c2f48b2a3cb6d45b5d14328894a788a60163b049d5c7001f2f"
       }
     }
   },

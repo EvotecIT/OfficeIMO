@@ -1,0 +1,28 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Csv.Tests\\OfficeIMO.Csv.Tests.csproj",
+      "Sources\\OfficeIMO.Csv\\OfficeIMO.Csv.csproj",
+      "Sources\\OfficeIMO.Data.Arrow\\OfficeIMO.Data.Arrow.csproj",
+      "Sources\\OfficeIMO.Data.Generators\\OfficeIMO.Data.Generators.csproj",
+      "Sources\\OfficeIMO.Excel.Csv\\OfficeIMO.Excel.Csv.csproj",
+      "Sources\\OfficeIMO.Excel.GoogleSheets\\OfficeIMO.Excel.GoogleSheets.csproj",
+      "Sources\\OfficeIMO.Excel.Html\\OfficeIMO.Excel.Html.csproj",
+      "Sources\\OfficeIMO.Excel.IWork\\OfficeIMO.Excel.IWork.csproj",
+      "Sources\\OfficeIMO.Excel.OpenDocument\\OfficeIMO.Excel.OpenDocument.csproj",
+      "Sources\\OfficeIMO.Excel.Pdf\\OfficeIMO.Excel.Pdf.csproj",
+      "Sources\\OfficeIMO.Excel.Tests\\OfficeIMO.Excel.Tests.csproj",
+      "Sources\\OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
+      "Sources\\OfficeIMO.GoogleWorkspace\\OfficeIMO.GoogleWorkspace.csproj",
+      "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",
+      "Sources\\OfficeIMO.Html.Core\\OfficeIMO.Html.Core.csproj",
+      "Sources\\OfficeIMO.Html\\OfficeIMO.Html.csproj",
+      "Sources\\OfficeIMO.IWork\\OfficeIMO.IWork.csproj",
+      "Sources\\OfficeIMO.OpenDocument\\OfficeIMO.OpenDocument.csproj",
+      "Sources\\OfficeIMO.Pdf.Excel\\OfficeIMO.Pdf.Excel.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj"
+    ]
+  }
+}

@@ -79,7 +79,7 @@ The strict release gate uses 15 redistributed fixtures from checksum-pinned Open
 ```powershell
 pwsh -NoProfile -File Build/Test-PdfQualityCorpus.ps1 `
   -Configuration Release `
-  -Framework net8.0 `
+  -Framework net10.0 `
   -OutputDirectory artifacts/pdf-quality-corpus
 ```
 
@@ -120,7 +120,7 @@ pwsh -NoProfile -File Build/Run-OpenXmlCorpus.ps1 -OutputDirectory <scratch>/ope
 
 ## Multilingual native and OCR reconstruction
 
-The [multilingual layout corpus](../OfficeIMO.TestAssets/MultilingualLayout/README.md) provides eight independently produced Pango/Cairo cases: Polish/German/English and Hebrew/Arabic/English pages at four quarter-turn rotations. Labels specify paragraph order, table cells, and a figure caption. Each native PDF has a corresponding full-page scan. Recognition uses Tesseract with the recorded language models and labelled rotation; canonical reconstruction does not use expected text to repair OCR output.
+The [multilingual layout corpus](../Sources/OfficeIMO.TestAssets/MultilingualLayout/README.md) provides eight independently produced Pango/Cairo cases: Polish/German/English and Hebrew/Arabic/English pages at four quarter-turn rotations. Labels specify paragraph order, table cells, and a figure caption. Each native PDF has a corresponding full-page scan. Recognition uses Tesseract with the recorded language models and labelled rotation; canonical reconstruction does not use expected text to repair OCR output.
 
 The [8 September 2026 measurement](quality/multilingual-layout/2026-09-08-linux-net8.json) records source revisions, assembly and fixture hashes, runtime, provider models, token recognition evidence, and separate native, OCR, and searchable-readback scores. Ranges below cover these eight controlled cases; CER includes ordering errors as well as wrong or missing characters.
 

@@ -88,7 +88,7 @@ public abstract class ExcelRunningTextCmdlet : AsyncPSCmdlet {
             : ImagePosition == ExcelHeaderFooterPosition.Center ? target.Center
             : target.Right;
         if (bytes != null) {
-            imageSection.SetImage(bytes, contentType!, ImageWidth, ImageHeight);
+            imageSection.Image(bytes, contentType!, ImageWidth, ImageHeight);
         } else if (url != null) {
             await imageSection.SetImageFromUrlAsync(url.AbsoluteUri, ImageWidth, ImageHeight, CancelToken).ConfigureAwait(false);
         }

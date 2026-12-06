@@ -33,7 +33,7 @@ that decode to those values, including the Western fallback when font metadata
 is absent. Font charset 0 or 1 with an unqualified language fallback retains its
 loss report. Decoded code points alone do not qualify their font appearance.
 
-The [independent Word 6 note fixture](../OfficeIMO.TestAssets/Documents/LegacyDocCorpus/word69-notes/apache-openoffice-4.1.17-notes.oracle.json) qualifies both note kinds, anchors, multiple paragraphs, literal tabs and selected formatting in the actual binary input. Independent Word 95 qualification covers automatic footnotes. Word 95 endnotes have binary-grammar regression coverage; qualification against an independently produced original remains [open](ROADMAP.md#legacy-word-note-qualification).
+The [independent Word 6 note fixture](../Sources/OfficeIMO.TestAssets/Documents/LegacyDocCorpus/word69-notes/apache-openoffice-4.1.17-notes.oracle.json) qualifies both note kinds, anchors, multiple paragraphs, literal tabs and selected formatting in the actual binary input. Independent Word 95 qualification covers automatic footnotes. Word 95 endnotes have binary-grammar regression coverage; qualification against an independently produced original remains [open](ROADMAP.md#legacy-word-note-qualification).
 
 Supported page-count, date/time, document-property, `FILENAME` and `STYLEREF` fields retain their editable representation. Filename and style references retain the source instruction, switches and cached text. Cached result runs retain their formatting and revision marks in DOCX. A style reference without a matching projected source style is reported explicitly. Unsupported or localized field instructions retain cached text under an explicit loss policy. Import does not evaluate fields.
 

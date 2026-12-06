@@ -8,10 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
-    <ProjectReference Include="..\..\OfficeIMO.Html\OfficeIMO.Html.csproj" />
-    <ProjectReference Include="..\..\OfficeIMO.Html.Pdf\OfficeIMO.Html.Pdf.csproj" />
-    <ProjectReference Include="..\..\OfficeIMO.Pdf\OfficeIMO.Pdf.csproj" />
+    <ProjectReference Include="..\..\Sources\OfficeIMO.Core\OfficeIMO.Core.csproj" />
+    <ProjectReference Include="..\..\Sources\OfficeIMO.Html\OfficeIMO.Html.csproj" />
+    <ProjectReference Include="..\..\Sources\OfficeIMO.Html.Pdf\OfficeIMO.Html.Pdf.csproj" />
+    <ProjectReference Include="..\..\Sources\OfficeIMO.Pdf\OfficeIMO.Pdf.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,15 +20,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\OfficeIMO.Pdf.Benchmarks.Comparisons\EvidenceOutputReservation.cs"
+    <Compile Include="..\..\Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\EvidenceOutputReservation.cs"
              Link="EvidenceOutputReservation.cs" />
-    <Compile Include="..\..\OfficeIMO.Pdf.Benchmarks.Comparisons\ProcessTreeMemorySampler.cs"
+    <Compile Include="..\..\Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\ProcessTreeMemorySampler.cs"
              Link="ProcessTreeMemorySampler.cs" />
-    <Compile Include="..\..\OfficeIMO.Pdf.Benchmarks.Comparisons\SourceProvenanceReader.cs"
+    <Compile Include="..\..\Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\SourceProvenanceReader.cs"
              Link="SourceProvenanceReader.cs" />
-    <Compile Include="..\..\OfficeIMO.TestAssets\HtmlRenderingAdvancedHeldOutCorpus.cs"
+    <Compile Include="..\..\Sources\OfficeIMO.TestAssets\HtmlRenderingAdvancedHeldOutCorpus.cs"
              Link="HtmlRenderingAdvancedHeldOutCorpus.cs" />
-    <None Include="..\..\OfficeIMO.TestAssets\Documents\Html\Qualification\H4\advanced-held-out\**\*"
+    <None Include="..\..\Sources\OfficeIMO.TestAssets\Documents\Html\Qualification\H4\advanced-held-out\**\*"
           Link="Documents\Html\Qualification\H4\advanced-held-out\%(RecursiveDir)%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

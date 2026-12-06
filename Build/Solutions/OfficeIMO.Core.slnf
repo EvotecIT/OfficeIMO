@@ -1,0 +1,43 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.Archives.Tests\\OfficeIMO.Archives.Tests.csproj",
+      "Sources\\OfficeIMO.Archives\\OfficeIMO.Archives.csproj",
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Entities.Tests\\OfficeIMO.Entities.Tests.csproj",
+      "Sources\\OfficeIMO.Csv\\OfficeIMO.Csv.csproj",
+      "Sources\\OfficeIMO.Toml.Configuration.Tests\\OfficeIMO.Toml.Configuration.Tests.csproj",
+      "Sources\\OfficeIMO.Toml.Configuration\\OfficeIMO.Toml.Configuration.csproj",
+      "Sources\\OfficeIMO.Toml.Tests\\OfficeIMO.Toml.Tests.csproj",
+      "Sources\\OfficeIMO.Toml\\OfficeIMO.Toml.csproj",
+      "Sources\\OfficeIMO.Data.Arrow\\OfficeIMO.Data.Arrow.csproj",
+      "Sources\\OfficeIMO.Data.Parquet\\OfficeIMO.Data.Parquet.csproj",
+      "Sources\\OfficeIMO.Data.Parquet.Tests\\OfficeIMO.Data.Parquet.Tests.csproj",
+      "Sources\\OfficeIMO.Data.Parquet.AotSmoke\\OfficeIMO.Data.Parquet.AotSmoke.csproj",
+      "Sources\\OfficeIMO.Data.Generators\\OfficeIMO.Data.Generators.csproj",
+      "Sources\\OfficeIMO.Epub\\OfficeIMO.Epub.csproj",
+      "Sources\\OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
+      "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",
+      "Sources\\OfficeIMO.Html.Core\\OfficeIMO.Html.Core.csproj",
+      "Sources\\OfficeIMO.Html\\OfficeIMO.Html.csproj",
+      "Sources\\OfficeIMO.JavaScript.Assets.Tests\\OfficeIMO.JavaScript.Assets.Tests.csproj",
+      "Sources\\OfficeIMO.JavaScript.Assets\\OfficeIMO.JavaScript.Assets.csproj",
+      "Sources\\OfficeIMO.OpenDocument\\OfficeIMO.OpenDocument.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.PowerPoint\\OfficeIMO.PowerPoint.csproj",
+      "Sources\\OfficeIMO.Provenance.C2pa.Tests\\OfficeIMO.Provenance.C2pa.Tests.csproj",
+      "Sources\\OfficeIMO.Provenance.C2pa\\OfficeIMO.Provenance.C2pa.csproj",
+      "Sources\\OfficeIMO.Reader.Core\\OfficeIMO.Reader.Core.csproj",
+      "Sources\\OfficeIMO.Reader.Excel\\OfficeIMO.Reader.Excel.csproj",
+      "Sources\\OfficeIMO.Reader.Archives\\OfficeIMO.Reader.Archives.csproj",
+      "Sources\\OfficeIMO.Security.Tests\\OfficeIMO.Security.Tests.csproj",
+      "Sources\\OfficeIMO.Security\\OfficeIMO.Security.csproj",
+      "Sources\\OfficeIMO.Visio\\OfficeIMO.Visio.csproj",
+      "Sources\\OfficeIMO.Word\\OfficeIMO.Word.csproj",
+      "Sources\\OfficeIMO.Yaml.Configuration.Tests\\OfficeIMO.Yaml.Configuration.Tests.csproj",
+      "Sources\\OfficeIMO.Yaml.Configuration\\OfficeIMO.Yaml.Configuration.csproj",
+      "Sources\\OfficeIMO.Yaml\\OfficeIMO.Yaml.csproj"
+    ]
+  }
+}

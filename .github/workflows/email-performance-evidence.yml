@@ -18,14 +18,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - name: Measure Email allocation and PST scale envelopes
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj --configuration Release --framework net8.0 -p:EmailPerformanceEvidence=true --filter "Category=Performance" --logger "console;verbosity=normal" --logger trx --results-directory artifacts/email-performance
+          dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj --configuration Release --framework net10.0 -p:EmailPerformanceEvidence=true --filter "Category=Performance" --logger "console;verbosity=normal" --logger trx --results-directory artifacts/email-performance
       - uses: actions/upload-artifact@v7
         if: always()
         with:

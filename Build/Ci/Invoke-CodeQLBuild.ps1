@@ -19,9 +19,9 @@ if ($OriginalFrameworkSelection) {
 }
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
-# Production projects live at the repository root. Exclude qualification
+# Production projects live under Sources. Exclude qualification
 # hosts; the portable source generator is built separately.
-$projects = Get-ChildItem -Directory -Filter 'OfficeIMO.*' | Where-Object {
+$projects = Get-ChildItem -LiteralPath Sources -Directory -Filter 'OfficeIMO.*' | Where-Object {
   $_.Name -notmatch '\.(Tests|VerifyTests|Benchmarks|Examples|AotSmoke|[^.]*Verification)(\.|$)' -and
   $_.Name -ne 'OfficeIMO.Data.Generators'
 } | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter *.csproj } | Sort-Object FullName
@@ -34,16 +34,15 @@ dotnet new sln --name OfficeIMO.CodeQL --output $workRoot --format sln
 dotnet sln $codeqlSolution add @($projects.FullName)
 
 # CodeQL needs a representative production build, not every target framework.
-# Every selected production project supports net10; this also captures Studio/AI
-# without forcing their source into an unsupported net8 target.
+# Every selected production project supports net10, Studio and the AI projects included.
 # Keep the normal test/build workflow responsible for the full TFM matrix.
 # Keep the original full restore: legacy targets still need their packages.
 # Framework selection applies to compilation, after assets are available.
 dotnet restore $codeqlSolution --artifacts-path $artifacts "-bl:$workRoot/codeql-1.binlog"
 dotnet build $codeqlSolution --configuration Release @mainFramework --no-restore --artifacts-path $artifacts @graphArguments "-bl:$workRoot/codeql-2.binlog"
 
-dotnet restore OfficeIMO.Data.Generators/OfficeIMO.Data.Generators.csproj --artifacts-path $artifacts "-bl:$workRoot/codeql-3.binlog"
-dotnet build OfficeIMO.Data.Generators/OfficeIMO.Data.Generators.csproj --configuration Release --framework netstandard2.0 --no-restore --artifacts-path $artifacts @graphArguments "-bl:$workRoot/codeql-4.binlog"
+dotnet restore Sources/OfficeIMO.Data.Generators/OfficeIMO.Data.Generators.csproj --artifacts-path $artifacts "-bl:$workRoot/codeql-3.binlog"
+dotnet build Sources/OfficeIMO.Data.Generators/OfficeIMO.Data.Generators.csproj --configuration Release --framework netstandard2.0 --no-restore --artifacts-path $artifacts @graphArguments "-bl:$workRoot/codeql-4.binlog"
 
-dotnet restore Examples/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj --artifacts-path $artifacts "-bl:$workRoot/codeql-5.binlog"
-dotnet build Examples/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj --configuration Release --framework net10.0 --no-restore --artifacts-path $artifacts @graphArguments "-bl:$workRoot/codeql-6.binlog"
+dotnet restore Sources/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj --artifacts-path $artifacts "-bl:$workRoot/codeql-5.binlog"
+dotnet build Sources/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj --configuration Release --framework net10.0 --no-restore --artifacts-path $artifacts @graphArguments "-bl:$workRoot/codeql-6.binlog"

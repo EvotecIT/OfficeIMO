@@ -20,13 +20,13 @@ $solutionProjects = @(dotnet sln OfficeIMO.slnx list | Where-Object { $_ -match 
     $_.Replace('\', '/')
 })
 $projects = @($ProjectsJson | ConvertFrom-Json | Where-Object {
-    $_ -in $solutionProjects -and $_ -like 'OfficeIMO.*/*.csproj' -and $_ -notmatch '(Tests|Benchmarks|Examples|Example|Studio|SamplePlugin)'
+    $_ -in $solutionProjects -and $_ -like 'Sources/OfficeIMO.*/*.csproj' -and $_ -notmatch '(Tests|Benchmarks|Examples|Example|Studio|SamplePlugin)'
 })
 $projects += @(
-    'OfficeIMO.Provenance.C2pa.Tests/OfficeIMO.Provenance.C2pa.Tests.csproj'
-    'OfficeIMO.Entities.Tests/OfficeIMO.Entities.Tests.csproj'
-    'OfficeIMO.Invoicing.Tests/OfficeIMO.Invoicing.Tests.csproj'
-    'OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj'
+    'Sources/OfficeIMO.Provenance.C2pa.Tests/OfficeIMO.Provenance.C2pa.Tests.csproj'
+    'Sources/OfficeIMO.Entities.Tests/OfficeIMO.Entities.Tests.csproj'
+    'Sources/OfficeIMO.Invoicing.Tests/OfficeIMO.Invoicing.Tests.csproj'
+    'Sources/OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj'
 )
 $projectPaths = @($projects | Sort-Object -Unique | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
 $solutionRoot = Join-Path $env:RUNNER_TEMP 'officeimo-pr-build'

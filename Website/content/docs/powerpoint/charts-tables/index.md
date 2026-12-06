@@ -49,7 +49,7 @@ PowerPointTable table = slide.AddTable(rows,
     includeHeaders: true,
     left: OfficeLength.Centimeters(2), top: OfficeLength.Centimeters(4),
     width: OfficeLength.Centimeters(22), height: OfficeLength.Centimeters(5));
-table.SetColumnWidthsEvenly();
+table.ColumnWidthsEvenly();
 
 presentation.Save();
 
@@ -212,11 +212,11 @@ PowerPointChart chart = slide.AddChart(OfficeChartType.Line, data, new PowerPoin
     Left = OfficeLength.Centimeters(2), Top = OfficeLength.Centimeters(2),
     Width = OfficeLength.Centimeters(22), Height = OfficeLength.Centimeters(12)
 });
-chart.SetTitle("Open tickets")
+chart.Title("Open tickets")
      .SetLegend(OfficeChartLegendPosition.Bottom)
-     .SetCategoryAxisTitle("Month")
-     .SetValueAxisTitle("Tickets")
-     .SetDataLabels(showValue: true);
+     .CategoryAxisTitle("Month")
+     .ValueAxisTitle("Tickets")
+     .DataLabels(showValue: true);
 
 chart.UpdateData(new OfficeChartData(new[] { "Jan", "Feb", "Mar", "Apr" }, new[] {
     new OfficeSeries("Tickets", new double[] { 120, 98, 87, 74 })

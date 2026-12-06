@@ -1,5 +1,5 @@
 param(
-    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../OfficeIMO.Pdf.Benchmarks/bin/Release/net8.0'),
+    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Pdf.Benchmarks/bin/Release/net10.0'),
     [Parameter(Mandatory)] [string] $OutputRoot,
     [string] $InputPath,
     [string] $Pattern = 'private account [0-9]{3}'

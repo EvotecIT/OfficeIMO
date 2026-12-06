@@ -5,7 +5,7 @@ Builds the Studio engine from this checkout into the local engine package, when 
 .DESCRIPTION
 The Mac, iPad and iPhone apps link Apple/OfficeIMOStudioEngine/OfficeIMOStudioEngine.xcframework, which is built from
 the same checkout and never committed, so a merged engine change reaches the next app build without publishing
-anything. This script builds it with OfficeIMO.Studio.Native/Build-AppleEngine.ps1 and records a key for the engine
+anything. This script builds it with Sources/OfficeIMO.Studio.Native/Build-AppleEngine.ps1 and records a key for the engine
 sources and runtimes it was built from. A later run with the same key does nothing.
 
 Run it before building the apps in Xcode and before an App Store archive. The key covers every tracked file outside
@@ -76,6 +76,6 @@ function Install-Engine([string]$Source) {
 }
 
 if (-not $WorkDirectory) { $WorkDirectory = Join-Path $package '.build/engine' }
-& (Join-Path $root 'OfficeIMO.Studio.Native/Build-AppleEngine.ps1') -OutputDirectory $WorkDirectory -RuntimeIdentifier $RuntimeIdentifier
+& (Join-Path $root 'Sources/OfficeIMO.Studio.Native/Build-AppleEngine.ps1') -OutputDirectory $WorkDirectory -RuntimeIdentifier $RuntimeIdentifier
 Install-Engine $WorkDirectory
 Write-Host "Built the engine for this checkout ($($key.Substring(0, 12)))."

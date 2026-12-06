@@ -15,7 +15,7 @@ New-OfficeGoogleWorkspaceSession [-KeyPath] <string> [-Subject <string>] [-Scope
 ```
 
 ## DESCRIPTION
-Authenticates the requested scopes through the native JWT credential source. The returned session owns no browser or persistent token store. Dispose its CredentialSource when finished. Service-account PEM import requires PowerShell 7.4 or newer.
+Authenticates the requested scopes through the native JWT credential source. The returned session owns no browser or persistent token store. Dispose its CredentialSource when finished. Service-account PEM import requires PowerShell 7.6 or newer.
 
 ## EXAMPLES
 

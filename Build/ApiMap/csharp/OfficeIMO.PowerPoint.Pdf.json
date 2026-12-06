@@ -18,7 +18,7 @@
     "packageMoves": 2
   },
   "projectReferences": {
-    "csproj": "OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj",
+    "csproj": "Sources/OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj",
     "targetFrameworks": [
       "netstandard2.0;net8.0;net10.0",
       "$(TargetFrameworks);net472"
@@ -89,7 +89,7 @@
       "action": "rename",
       "new": "PdfDocument.ToPowerPoint(PdfPowerPointExportOptions options = null, CancellationToken cancellationToken = default)",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "notes": "Alternative spelling per design: PowerPointDocument.FromPdf(pdf, options). Provide one of the two, not both.",
       "phase": "A",
@@ -101,7 +101,7 @@
       "action": "merge",
       "new": "PdfDocument.ToPowerPoint(PdfPowerPointExportOptions options, out OfficeConversionReport report)",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -112,7 +112,7 @@
       "action": "change",
       "new": "PdfDocument.SaveAsPowerPoint(string path, PdfPowerPointExportOptions options = null, CancellationToken cancellationToken = default) : OfficeConversionReport",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns OfficeOutputResult<PdfPowerPointConversionReport> today.",
       "phase": "A",
@@ -124,7 +124,7 @@
       "action": "change",
       "new": "PdfDocument.SaveAsPowerPoint(Stream stream, PdfPowerPointExportOptions options = null, CancellationToken cancellationToken = default) : OfficeConversionReport",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns OfficeOutputResult<PdfPowerPointConversionReport> today.",
       "phase": "A",
@@ -136,7 +136,7 @@
       "action": "change",
       "new": "PdfDocument.SaveAsPowerPointAsync(string path, PdfPowerPointExportOptions options = null, CancellationToken cancellationToken = default) : Task<OfficeConversionReport>",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns Task<OfficeOutputResult<PdfPowerPointConversionReport>> today.",
       "phase": "A",
@@ -148,7 +148,7 @@
       "action": "change",
       "new": "PdfDocument.SaveAsPowerPointAsync(Stream stream, PdfPowerPointExportOptions options = null, CancellationToken cancellationToken = default) : Task<OfficeConversionReport>",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns Task<OfficeOutputResult<PdfPowerPointConversionReport>> today.",
       "phase": "A",
@@ -161,7 +161,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -173,7 +173,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -185,7 +185,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -197,7 +197,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -209,7 +209,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -221,7 +221,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -232,7 +232,7 @@
       "action": "move",
       "new": "OfficeIMO.Pdf.PowerPoint.PdfPowerPointConverterExtensions (assembly OfficeIMO.Pdf.PowerPoint)",
       "reason": "Reconstruction from PDF lives in the matching OfficeIMO.Pdf.{Target} adapter.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs, OfficeIMO.PowerPoint.Pdf/PdfPowerPointEditableContentImporter.TableTypography.cs, OfficeIMO.PowerPoint.Pdf/PdfPowerPointEditableContentImporter.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConverterExtensions.cs, Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointEditableContentImporter.TableTypography.cs, Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointEditableContentImporter.cs",
       "category": "package",
       "phase": "A",
       "applied": "applied"
@@ -243,7 +243,7 @@
       "action": "move",
       "new": "OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfToPowerPointOptions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfToPowerPointOptions.cs",
       "category": "options",
       "phase": "A",
       "applied": "applied"
@@ -254,7 +254,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeConversionReport",
       "reason": "OfficeConversionReport with OfficeDiagnostic is the single conversion report type.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConversionModels.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConversionModels.cs",
       "category": "conversion",
       "notes": "Implements IOfficeConversionReport with RequireNoLoss(); maps to report.ThrowIfLoss().",
       "phase": "A",
@@ -266,7 +266,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeConversionReport",
       "reason": "OfficeConversionReport with OfficeDiagnostic is the single conversion report type.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConversionModels.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConversionModels.cs",
       "category": "conversion",
       "notes": "OfficeConversionResult<TDocument, TReport> subclass; replaced by the out-report overload.",
       "phase": "A",
@@ -278,7 +278,7 @@
       "action": "move",
       "new": "OfficeIMO.Pdf.PowerPoint.PdfPowerPointVisualPageEntry",
       "reason": "Moves with the reconstruction adapter.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConversionModels.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConversionModels.cs",
       "category": "package",
       "notes": "Also (conversion): merge -> OfficeIMO.OfficeDiagnostic / OfficeConversionReport items",
       "phase": "A",
@@ -290,7 +290,7 @@
       "action": "move",
       "new": "OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry",
       "reason": "Moves with the reconstruction adapter.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConversionModels.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConversionModels.cs",
       "category": "package",
       "notes": "Also (conversion): merge -> OfficeIMO.OfficeDiagnostic / OfficeConversionReport items",
       "phase": "A",
@@ -302,7 +302,7 @@
       "action": "move",
       "new": "OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry",
       "reason": "Moves with the reconstruction adapter.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfPowerPointConversionModels.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfPowerPointConversionModels.cs",
       "category": "package",
       "notes": "Also (conversion): merge -> OfficeIMO.OfficeDiagnostic / OfficeConversionReport items",
       "phase": "A",
@@ -314,7 +314,7 @@
       "action": "move",
       "new": "OfficeIMO.Pdf.PowerPoint.PdfPowerPointImportMode",
       "reason": "Moves with the reconstruction adapter.",
-      "file": "OfficeIMO.PowerPoint.Pdf/PdfToPowerPointOptions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.Pdf/PdfToPowerPointOptions.cs",
       "category": "package",
       "notes": "Rename to {Target}PdfImportMode to match the options name.",
       "phase": "A",
@@ -327,12 +327,12 @@
       "to": "OfficeIMO.Pdf.PowerPoint",
       "scope": "All current content (PDF -> PowerPoint reconstruction)",
       "reason": "Reconstruction from PDF lives in OfficeIMO.Pdf.PowerPoint.",
-      "notes": "Package ID OfficeIMO.PowerPoint.Pdf is reused for PowerPoint -> PDF export (from OfficeIMO.PowerPoint/Layout/)."
+      "notes": "Package ID OfficeIMO.PowerPoint.Pdf is reused for PowerPoint -> PDF export (from Sources/OfficeIMO.PowerPoint/Layout/)."
     },
     {
       "from": "OfficeIMO.PowerPoint",
       "to": "OfficeIMO.PowerPoint.Pdf",
-      "scope": "OfficeIMO.PowerPoint/Layout/ (PowerPoint -> PDF exporter, 22 files)",
+      "scope": "Sources/OfficeIMO.PowerPoint/Layout/ (PowerPoint -> PDF exporter, 22 files)",
       "reason": "Format packages never depend on another format engine; conversions live in OfficeIMO.{Source}.{Target} adapters.",
       "notes": "See OfficeIMO.PowerPoint.json packageMoves."
     }
@@ -394,8 +394,8 @@
       "new": "Register the effective inherited and script-specific families of rendered inline runs and fields before creating PDF text metrics",
       "reason": "Mixed inherited and explicit text styles must produce the same measured spans in native snapshots and PDF rendering. Omitting effective inherited fonts selected a different PDF fallback and changed advances.",
       "files": [
-        "OfficeIMO.PowerPoint.Pdf/PowerPointPdfConverterExtensions.Fonts.cs",
-        "OfficeIMO.PowerPoint.Tests/Pdf/PowerPoint.NativeTextLayoutTests.cs"
+        "Sources/OfficeIMO.PowerPoint.Pdf/PowerPointPdfConverterExtensions.Fonts.cs",
+        "Sources/OfficeIMO.PowerPoint.Tests/Pdf/PowerPoint.NativeTextLayoutTests.cs"
       ],
       "applied": "phase-b-applied",
       "note": "Preserve profile precedence and resource policy. Existing exact geometry/link comparisons pass in both shaping modes; portable missing-family cases also cover inherited ordinary runs and fields."

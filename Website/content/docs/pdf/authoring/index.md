@@ -20,8 +20,8 @@ PdfDocument.Create(pdf => pdf.Page(page => page
         .Footer(f => f.Text("Confidential").Alignment(OfficeAlignment.Center))
         .Content(layout => layout.Item(content => content
             .H1("Service report")
-            .AddParagraph(p => p.AddText("Generated from validated operational data."))
-            .AddTable(new[] {
+            .Paragraph(p => p.AddText("Generated from validated operational data."))
+            .Table(new[] {
                 new[] { "Service", "Availability", "Status" },
                 new[] { "API", "99.97%", "On target" },
                 new[] { "Portal", "99.92%", "Review" }

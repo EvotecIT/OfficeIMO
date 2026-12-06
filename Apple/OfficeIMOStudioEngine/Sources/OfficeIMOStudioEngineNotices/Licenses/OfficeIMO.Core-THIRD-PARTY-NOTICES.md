@@ -61,4 +61,4 @@ protection, and framed metadata replacement. Core has no ImagePlayground runtime
 
 The managed AVIF decoder implements a bounded AV1 still-image subset. Generated default probability tables are checked against hash-pinned AOM v3.13.1 numeric data; quantizer and prediction tables are generated from the AV1 1.0.0 Errata 1 specification. The AOM reference license and patent notice are retained in `Licenses/aom-LICENSE.txt` and `Licenses/aom-PATENTS.txt`.
 
-Fixture generators under `OfficeIMO.Drawing.Tests/TestAssets/Avif` use isolated native AOM, libavif and dav1d reference tools. They are opt-in test tooling and retain the downloaded references' notices beside their sources. OfficeIMO.Core adds no native codec or external runtime package dependency.
+Fixture generators under `Sources/OfficeIMO.Drawing.Tests/TestAssets/Avif` use isolated native AOM, libavif and dav1d reference tools. They are opt-in test tooling and retain the downloaded references' notices beside their sources. OfficeIMO.Core adds no native codec or external runtime package dependency.

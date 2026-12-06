@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType Condition="'$(TargetFramework)' != 'netstandard2.0'">Exe</OutputType>
-    <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">net472;$(TargetFrameworks)</TargetFrameworks>
     <EnableOfficeIMOTypographyPackageSmoke Condition="'$(EnableOfficeIMOTypographyPackageSmoke)' == ''">false</EnableOfficeIMOTypographyPackageSmoke>
     <OfficeIMOTypographyPackageVersion Condition="'$(OfficeIMOTypographyPackageVersion)' == ''">3.3.0</OfficeIMOTypographyPackageVersion>
@@ -19,10 +19,10 @@
     <None Include="..\..\..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\NotoSansArabic-Regular.ttf"
           Link="TestAssets\NotoSansArabic-Regular.ttf"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\..\OfficeIMO.Drawing.Tests\TestAssets\OpenSans-Regular.woff2"
+    <None Include="..\..\..\Sources\OfficeIMO.Drawing.Tests\TestAssets\OpenSans-Regular.woff2"
           Link="TestAssets\OpenSans-Regular.woff2"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\..\OfficeIMO.Drawing.Tests\TestAssets\RobotoFlex.ttf"
+    <None Include="..\..\..\Sources\OfficeIMO.Drawing.Tests\TestAssets\RobotoFlex.ttf"
           Link="TestAssets\RobotoFlex.ttf"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

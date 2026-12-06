@@ -3,7 +3,7 @@ using OfficeIMO;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using OfficeIMO.Drawing;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.Ocr;
@@ -41,7 +41,7 @@ public sealed class ImageConversionTests
             }
             OfficeImageExporter.Export(review, Path.Combine(directory, "ledger.csv"), false, options, null, default);
             Assert.Contains("Credit,'-13.50", File.ReadAllText(Path.Combine(directory, "ledger.csv")));
-            var csvOptions = new OfficeIMO.CSV.CsvSaveOptions { FormulaInjectionPolicy = OfficeIMO.CSV.CsvFormulaInjectionPolicy.Preserve };
+            var csvOptions = new OfficeIMO.Csv.CsvSaveOptions { FormulaInjectionPolicy = OfficeIMO.Csv.CsvFormulaInjectionPolicy.Preserve };
             OfficeImageExporter.Export(review, Path.Combine(directory, "exact.csv"), false, options, null, default, csvOptions: csvOptions);
             Assert.Contains("Credit,-13.50", File.ReadAllText(Path.Combine(directory, "exact.csv")));
             Assert.True(csvOptions.IncludeHeader);

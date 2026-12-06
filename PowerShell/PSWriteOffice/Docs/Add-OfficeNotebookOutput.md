@@ -11,12 +11,12 @@ Attaches saved output or supplied console text to a code cell.
 ## SYNTAX
 ### Stream (Default)
 ```powershell
-Add-OfficeNotebookOutput -Cell <NotebookCell> -Text <string> [-Stream <string>] [-PassThru] [<CommonParameters>]
+Add-OfficeNotebookOutput -Cell <JupyterCell> -Text <string> [-Stream <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Saved
 ```powershell
-Add-OfficeNotebookOutput -Cell <NotebookCell> -Output <NotebookOutput> [-PassThru] [<CommonParameters>]
+Add-OfficeNotebookOutput -Cell <JupyterCell> -Output <JupyterOutput> [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,7 +36,7 @@ $cell | Add-OfficeNotebookOutput -Stream stdout -Text 'Lab result'
 Code cell to extend.
 
 ```yaml
-Type: NotebookCell
+Type: JupyterCell
 Parameter Sets: Stream, Saved
 Aliases: None
 Possible values:
@@ -52,7 +52,7 @@ Accept wildcard characters: False
 Existing saved output to copy to the cell.
 
 ```yaml
-Type: NotebookOutput
+Type: JupyterOutput
 Parameter Sets: Saved
 Aliases: None
 Possible values:
@@ -117,11 +117,11 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Notebook.NotebookCell`
+- `OfficeIMO.Jupyter.JupyterCell`
 
 ## OUTPUTS
 
-- `OfficeIMO.Notebook.NotebookCell`
+- `OfficeIMO.Jupyter.JupyterCell`
 
 ## RELATED LINKS
 

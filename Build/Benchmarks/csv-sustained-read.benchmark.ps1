@@ -1,5 +1,5 @@
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'OfficeIMO.CSV/bin/Release/net10.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.Csv/bin/Release/net10.0')
 $fixtureRoot = Get-BenchmarkInput FixtureRoot -Required
 $rows = Get-BenchmarkInput Rows 100000, 1000000 -Int
 $degree = Get-BenchmarkInput Degree 4 -Int
@@ -7,7 +7,7 @@ $batch = Get-BenchmarkInput Batch 1024 -Int
 $sampleMemory = Get-BenchmarkInput SampleMemory $false -Bool
 $selectedEngineSetup = Get-BenchmarkInput SelectedEngineSetup $false -Bool
 $references = @([IO.Directory]::GetFiles((Join-Path $PSHOME 'ref'), '*.dll'))
-foreach ($name in 'OfficeIMO.Core', 'OfficeIMO.CSV') {
+foreach ($name in 'OfficeIMO.Core', 'OfficeIMO.Csv') {
     $path = Join-Path $binaryRoot "$name.dll"
     $loaded = [Reflection.Assembly]::LoadFrom($path)
     if ((Get-FileHash $loaded.Location -Algorithm SHA256).Hash -ne (Get-FileHash $path -Algorithm SHA256).Hash) {
@@ -28,7 +28,7 @@ New-BenchmarkSuite 'officeimo-csv-sustained-read' {
     Add-BenchmarkMetadata Degree ([string] $degree[0])
     Add-BenchmarkMetadata Batch ([string] $batch[0])
     Add-BenchmarkMetadata Sampling 'PowerForge 5ms sampled lower-bound peaks; separate instrumented memory lane.'
-    Add-BenchmarkMetadata BinarySha256 (Get-FileHash (Join-Path $binaryRoot 'OfficeIMO.CSV.dll') -Algorithm SHA256).Hash
+    Add-BenchmarkMetadata BinarySha256 (Get-FileHash (Join-Path $binaryRoot 'OfficeIMO.Csv.dll') -Algorithm SHA256).Hash
     Add-BenchmarkMetadata CoreBinarySha256 (Get-FileHash (Join-Path $binaryRoot 'OfficeIMO.Core.dll') -Algorithm SHA256).Hash
     Add-BenchmarkMetadata PowerForgeBinarySha256 (Get-FileHash ([PowerForge.BenchmarkMemoryProbe].Assembly.Location) -Algorithm SHA256).Hash
     Add-BenchmarkMetadata PowerShellRunnerModuleBinarySha256 (Get-FileHash (Get-Command Invoke-BenchmarkSuite).ImplementingType.Assembly.Location -Algorithm SHA256).Hash

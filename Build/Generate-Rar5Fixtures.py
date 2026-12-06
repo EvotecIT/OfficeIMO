@@ -16,8 +16,8 @@ import zipfile
 import zlib
 
 ROOT = Path(__file__).resolve().parent.parent
-ARCHIVES = ROOT / "OfficeIMO.Archives.Tests" / "Fixtures" / "IndependentRar5"
-COMICS = ROOT / "OfficeIMO.Comic.Tests" / "Fixtures"
+ARCHIVES = ROOT / "Sources" / "OfficeIMO.Archives.Tests" / "Fixtures" / "IndependentRar5"
+COMICS = ROOT / "Sources" / "OfficeIMO.Comic.Tests" / "Fixtures"
 
 
 def rar_version(command):

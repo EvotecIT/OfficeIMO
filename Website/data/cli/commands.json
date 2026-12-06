@@ -167,7 +167,7 @@
       "aliases": [],
       "shortcutFor": null,
       "usage": [
-        "officeimo convert <input> [output] [--output <file>] [--force] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--max-characters-in-part <characters>] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--diagram-layers screen|print] [--require-no-loss] [--text-only] [--epub-layout auto|reflowable|fixed-layout]",
+        "officeimo convert <input> [output] [--output <file>] [--force] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--max-characters-in-part <characters>] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--diagram-layers screen|print] [--require-no-loss] [--text-only] [--epub-layout auto|reflowable|fixed-layout] [--ocr] [--ocr-language <language>] [--ocr-pages <ranges>] [--ocr-provider-assembly <file>] [--epub-profile standard|kobo|send-to-kindle|eink-compact|eink-large] [--epub-grayscale]",
         "officeimo convert <data-input> <data-output> [--select <path>] [--columns <path,...>] [--root-name <name>] [--sheet <name>] [--range <A1:B2>] [--require-no-loss] [--force]",
         "officeimo convert <input.pages|input.numbers|input.key> [output.docx|output.xlsx|output.pptx|output.pdf] [--iwork-mode auto|editable|visual] [--allow-partial] [--allow-incomplete-preview] [--normalize-worksheet-names] [--keynote-pdf-layout notes|slides] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--force]",
         "officeimo convert <input> <output.md|output.markdown|output.json> [--assets <directory>] [--max-input-bytes <bytes>] [--force]"
@@ -452,6 +452,7 @@
         "wb1",
         "wb2",
         "wb3",
+        "webarticles",
         "webp",
         "wk1",
         "wk2",
@@ -498,6 +499,7 @@
         "zst"
       ],
       "outputFormats": [
+        "azw3",
         "cbz",
         "csv",
         "docx",
@@ -797,6 +799,15 @@
           "targetExtension": ".pdf"
         },
         {
+          "id": "docx-azw3",
+          "source": "DOCX",
+          "target": "AZW3",
+          "sourceExtensions": [
+            ".docx"
+          ],
+          "targetExtension": ".azw3"
+        },
+        {
           "id": "docx-epub",
           "source": "DOCX",
           "target": "EPUB",
@@ -840,6 +851,15 @@
           "targetExtension": ".pdf"
         },
         {
+          "id": "epub-azw3",
+          "source": "EPUB",
+          "target": "AZW3",
+          "sourceExtensions": [
+            ".epub"
+          ],
+          "targetExtension": ".azw3"
+        },
+        {
           "id": "epub-docx",
           "source": "EPUB",
           "target": "DOCX",
@@ -847,6 +867,15 @@
             ".epub"
           ],
           "targetExtension": ".docx"
+        },
+        {
+          "id": "epub-epub",
+          "source": "EPUB",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".epub"
+          ],
+          "targetExtension": ".epub"
         },
         {
           "id": "epub-html",
@@ -928,6 +957,16 @@
             ".hif"
           ],
           "targetExtension": ".pdf"
+        },
+        {
+          "id": "html-azw3",
+          "source": "HTML",
+          "target": "AZW3",
+          "sourceExtensions": [
+            ".html",
+            ".htm"
+          ],
+          "targetExtension": ".azw3"
         },
         {
           "id": "html-docx",
@@ -1138,6 +1177,16 @@
             ".msg"
           ],
           "targetExtension": ".eml"
+        },
+        {
+          "id": "markdown-azw3",
+          "source": "Markdown",
+          "target": "AZW3",
+          "sourceExtensions": [
+            ".md",
+            ".markdown"
+          ],
+          "targetExtension": ".azw3"
         },
         {
           "id": "markdown-docx",
@@ -1588,6 +1637,15 @@
             ".vtx"
           ],
           "targetExtension": ".pdf"
+        },
+        {
+          "id": "web-articles-epub",
+          "source": "Web article list",
+          "target": "EPUB",
+          "sourceExtensions": [
+            ".webarticles"
+          ],
+          "targetExtension": ".epub"
         },
         {
           "id": "xlsx-csv",
@@ -3649,6 +3707,74 @@
       ]
     },
     {
+      "id": "onenote",
+      "title": "OneNote",
+      "summary": "Write the files embedded in OneNote sections, notebooks and packages to a folder, named by their SHA-256.",
+      "docsUrl": "/docs/cli/extract-and-inspect/#onenote-attachments",
+      "aliases": [],
+      "shortcutFor": null,
+      "usage": [
+        "officeimo onenote <command> [options]"
+      ],
+      "subcommands": [
+        {
+          "name": "extract-files",
+          "names": [
+            "extract-files"
+          ],
+          "summary": "Write attachments, and optionally pictures and recordings, to a folder and list each one.",
+          "usage": [
+            "officeimo onenote extract-files <input> --output <folder> [--include <kind>[,<kind>...]] [--max-file-bytes <bytes>] [--format json|text]"
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<folder>"
+            },
+            {
+              "name": "--include",
+              "value": "<kind>"
+            },
+            {
+              "name": "--max-file-bytes",
+              "value": "<bytes>"
+            },
+            {
+              "name": "--format",
+              "value": "json|text"
+            }
+          ]
+        }
+      ],
+      "keyOptions": [
+        {
+          "name": "--output",
+          "value": "<folder>",
+          "description": "Folder for the extracted files; existing files with the same name are kept."
+        },
+        {
+          "name": "--include",
+          "value": "<kind>",
+          "description": "Kinds to extract: attachments, images, media or all."
+        },
+        {
+          "name": "--max-file-bytes",
+          "value": "<bytes>",
+          "description": "List larger files as skipped instead of writing them."
+        }
+      ],
+      "inputFormats": [
+        "one",
+        "onepkg",
+        "onetoc2"
+      ],
+      "outputFormats": [],
+      "resultFormats": [
+        "json",
+        "text"
+      ]
+    },
+    {
       "id": "mailbox",
       "title": "Mailbox",
       "summary": "Plan, resume and verify offline Outlook PST migration to Thunderbird Local Folders.",
@@ -4414,6 +4540,7 @@
         "vdx",
         "vsdx",
         "vtx",
+        "webarticles",
         "xlam",
         "xlsm",
         "xlsx",

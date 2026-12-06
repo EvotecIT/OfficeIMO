@@ -1,6 +1,6 @@
 # OfficeIMO.Epub guide
 
-This guide covers the `OfficeIMO.Epub` API beyond the [package README](../OfficeIMO.Epub/README.md), which shows installation and a quick start.
+This guide covers the `OfficeIMO.Epub` API beyond the [package README](../Sources/OfficeIMO.Epub/README.md), which shows installation and a quick start.
 
 ## Quick start
 
@@ -501,7 +501,7 @@ landscape/portrait pages and LTR/RTL progression. EPUBCheck and browser canvas
 inspection are separate from native reader spread, rotation, scaling and
 assistive-technology qualification. Those reader checks remain open.
 
-The [image adapter's fixed-layout inspection](../OfficeIMO.Epub.Image/README.md#fixed-layout-canvas-inspection)
+The [image adapter's fixed-layout inspection](../Sources/OfficeIMO.Epub.Image/README.md#fixed-layout-canvas-inspection)
 compares managed rendered element geometry against an XHTML page's declared viewport.
 It retains renderer/package diagnostics and does not establish per-region overflow,
 pixel-level bounds or native-reader presentation.
@@ -1223,11 +1223,11 @@ lowercase spelling; custom metadata belongs in the EPUB property vocabulary APIs
 
 For repeatable external validation, see the [EPUBCheck evidence runner](../Build/Epub/README.md).
 
-The [independent publishing fixture](../OfficeIMO.TestAssets/Documents/Epub/IdpfPublishing/README.md)
+The [independent publishing fixture](../Sources/OfficeIMO.TestAssets/Documents/Epub/IdpfPublishing/README.md)
 tests creator refinements, nested navigation, 92 print-page references, and editorial
 metadata changes against an unchanged EPUB 3 Samples publication. Its non-package
 payloads remain byte-for-byte intact after metadata editing. This supplements the
-[W3C spine fixtures](../OfficeIMO.TestAssets/Documents/Epub/W3cSpine/README.md);
+[W3C spine fixtures](../Sources/OfficeIMO.TestAssets/Documents/Epub/W3cSpine/README.md);
 neither corpus establishes full accessibility or reader-presentation conformance.
 
 ## Reader output profiles

@@ -46,7 +46,7 @@ Review starts on the next working day after Draft finishes, and the weekend is s
   ```
 
 - **Native MPP:** saving to `.mpp` reports anything that version of the format cannot carry. Inspect it with `-ReportVariable` and add `-AllowLoss` only after reviewing those reductions. Project XML keeps the full supported scheduling model.
-- **Rendering:** `Export-OfficeProjectReport` needs PowerShell 7.4 or newer.
+- **Rendering:** `Export-OfficeProjectReport` needs PowerShell 7.6 or newer.
 
 ## Access table databases
 

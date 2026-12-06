@@ -2,7 +2,7 @@
 
 The [wire specification](V29-SOLID-WIRE.md) qualifies one clear legacy RAR volume containing independently reset solid groups. The compressed profile uses unpack version 29, method `0x33`, and a 64 KiB window. It includes the verified forms of interleaved or leading Store. The repository copy adjusts three relative links, and replay checks the original reviewed brief after reversing those changes.
 
-The [retained fixtures](../../../../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/solid-v29/) cover the following cases. All payloads are deterministic synthetic bytes.
+The [retained fixtures](../../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/solid-v29/) cover the following cases. All payloads are deterministic synthetic bytes.
 
 | Retained case | Origin and behavior |
 | --- | --- |

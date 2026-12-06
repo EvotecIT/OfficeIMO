@@ -1,15 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
 
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
-    <!-- PowerShell 7.6 ships only net10 reference assets; these net8 tests use the current net8 servicing line. -->
-    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.4.22" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.10" PrivateAssets="all" />
     <PackageReference Include="coverlet.collector" Version="10.1.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
@@ -17,8 +16,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PSWriteOffice\PSWriteOffice.csproj" />
-    <ProjectReference Include="..\..\..\..\OfficeIMO.Markup\OfficeIMO.Markup.csproj" />
-    <Compile Include="..\..\..\..\OfficeIMO.Chm.Tests\ChmFixture.cs" Link="Fixtures\ChmFixture.cs" />
+    <ProjectReference Include="..\..\..\..\Sources\OfficeIMO.Markup\OfficeIMO.Markup.csproj" />
+    <Compile Include="..\..\..\..\Sources\OfficeIMO.Chm.Tests\ChmFixture.cs" Link="Fixtures\ChmFixture.cs" />
   </ItemGroup>
 
   <!-- Downloaded only for the isolated PowerShell conflict test; never referenced or copied to product output. -->
@@ -31,7 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\..\..\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
+    <Compile Include="..\..\..\..\Sources\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- The Open XML SDK authors fixtures and reads or validates saved packages independently of OfficeIMO. Test-only. -->

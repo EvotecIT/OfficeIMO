@@ -14,7 +14,7 @@ OfficeIMO is designed for COM-free document automation and does **not** require 
 | OfficeIMO.Excel | Yes | Yes | Yes | Yes (Windows build) |
 | OfficeIMO.PowerPoint | Yes | Yes | Yes | Yes (Windows build) |
 | OfficeIMO.Markdown | Yes | Yes | Yes | Yes (Windows build) |
-| OfficeIMO.CSV | Yes | Yes | Yes | Yes |
+| OfficeIMO.Csv | Yes | Yes | Yes | Yes |
 | OfficeIMO.Reader | Yes | Yes | Yes | Yes (Windows build) |
 | OfficeIMO.Visio | Yes | Yes | Yes | Yes (Windows build) |
 | OfficeIMO.Word.Html | Yes | Yes | Yes | Yes (Windows build) |
@@ -23,7 +23,7 @@ OfficeIMO is designed for COM-free document automation and does **not** require 
 | OfficeIMO.Excel.Pdf | Yes | Yes | Yes | Yes (Windows build) |
 | OfficeIMO.Pdf | Yes | Yes | Yes | Yes (Windows build) |
 
-The `.NET Framework 4.7.2` target is included for some packages only when building on Windows. The `netstandard2.0`, `net8.0`, and `net10.0` targets are the main cross-platform story.
+The `.NET Framework 4.7.2` target is included for some packages only when building on Windows. The `netstandard2.0` and `net10.0` targets are the main cross-platform story.
 
 ## Operating System Support
 
@@ -36,7 +36,7 @@ The `.NET Framework 4.7.2` target is included for some packages only when buildi
 
 ## Native Dependencies
 
-For the core document packages, OfficeIMO relies on managed code: the Open XML SDK for Word, and first-party package and drawing layers for Excel, PowerPoint and the other formats. The main PDF caveat is layout fidelity: `OfficeIMO.Word.Pdf` and `OfficeIMO.Excel.Pdf` are dependency-light, but host fonts and source templates still affect the rendered result.
+For the core document packages, OfficeIMO relies on managed code: first-party package and drawing layers for Word, Excel, PowerPoint and the other formats. The main PDF caveat is layout fidelity: `OfficeIMO.Word.Pdf` and `OfficeIMO.Excel.Pdf` are dependency-light, but host fonts and source templates still affect the rendered result.
 
 ## NativeAOT
 

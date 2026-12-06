@@ -9,7 +9,7 @@ and grand totals. All caches and lookup results are produced by native Excel.
 param()
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$directory = Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelPivotCorpus'
+$directory = Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelPivotCorpus'
 [void](New-Item -ItemType Directory -Path $directory -Force)
 $functions = [ordered]@{
     Sum = -4157; Count = -4112; CountNumbers = -4113; Average = -4106

@@ -66,7 +66,7 @@ def main():
     parser.add_argument("package", nargs="?")
     parser.add_argument("--expected-version")
     args = parser.parse_args()
-    server = json.loads((ROOT / "OfficeIMO.Tool/server.json").read_text())
+    server = json.loads((ROOT / "Sources/OfficeIMO.Tool/server.json").read_text())
     if args.mode == "package":
         if not args.package:
             parser.error("package mode requires a .nupkg path")
@@ -81,7 +81,7 @@ def main():
         validate_release_versions(server, plugin["version"])
         mcp = json.loads((ROOT / ".agents/plugins/officeimo-document-tools/mcp.json").read_text())
         validate_launcher_version(mcp, plugin["version"])
-        validate_marker((ROOT / "OfficeIMO.Tool/README.md").read_text(), server)
+        validate_marker((ROOT / "Sources/OfficeIMO.Tool/README.md").read_text(), server)
 
 
 if __name__ == "__main__":

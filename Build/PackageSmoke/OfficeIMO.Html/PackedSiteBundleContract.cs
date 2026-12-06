@@ -54,7 +54,7 @@ internal static class PackedSiteBundleContract {
     }
 
     private static bool HasImagePaint(OfficeDrawing drawing, HtmlRenderPage page, HtmlRenderImage image) {
-        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, 2D, OfficeColor.White);
+        OfficeRasterImage raster = drawing.ToRasterImage(new OfficeDrawingRasterRenderOptions { Scale = 2D, Background = OfficeColor.White });
         double scale = raster.Width / page.Width;
         int left = Math.Max(0, (int)Math.Floor(image.X * scale));
         int top = Math.Max(0, (int)Math.Floor(image.Y * scale));

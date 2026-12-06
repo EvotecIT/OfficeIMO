@@ -1,0 +1,374 @@
+namespace OfficeIMO.Pdf;
+
+public sealed partial class PdfCreateOptions {
+    /// <summary>
+    /// Default installed multilingual family candidates used by document converters for CJK,
+    /// Arabic, and other non-Latin generated PDF text.
+    /// </summary>
+    public const string DefaultDocumentMultilingualFontFamilyFallback = "Arial Unicode MS, Microsoft YaHei, Yu Gothic, PingFang SC, Noto Sans CJK SC, Noto Sans CJK JP, Nirmala UI, DejaVu Sans, Droid Sans Fallback, WenQuanYi Zen Hei, IPAGothic, IPA Gothic, Noto Sans Arabic, Noto Naskh Arabic, Arabic Typesetting, Traditional Arabic, Microsoft Uighur, Meiryo, Hiragino Sans GB, Microsoft JhengHei, Noto Sans CJK TC, Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, MS Gothic, SimSun, Noto Sans JP, Noto Sans SC, Noto Sans TC, Noto Sans KR";
+
+    /// <summary>
+    /// Default installed symbol and emoji family candidates used by document converters for generated PDF text fallback runs.
+    /// </summary>
+    public const string DefaultDocumentSymbolAndEmojiFontFamilyFallback = "Segoe UI Symbol, Apple Symbols, DejaVu Sans, Noto Sans Symbols 2, Noto Sans Symbols, Symbola, Arial Unicode MS, Segoe UI Emoji, Noto Emoji, Noto Color Emoji, Arial";
+
+    /// <summary>
+    /// Applies OfficeIMO's built-in generated-text fallback groups without requiring callers to manually assign fallback font slots.
+    /// </summary>
+    /// <param name="features">Fallback groups to enable. The default enables document, monospace, symbol, and emoji fallbacks.</param>
+    /// <returns>The current options for fluent chaining.</returns>
+    /// <remarks>
+    /// A document font family chosen earlier, for example with <see cref="UseFontFamily(PdfEmbeddedFontFamily)"/>,
+    /// stays the document font; fallbacks then only cover the characters it cannot draw. The result does not
+    /// depend on whether this method is called before or after the family is chosen.
+    /// </remarks>
+    [PowerForge.Fluent.FluentMutator("TextFallbacks")]
+    internal PdfCreateOptions UseTextFallbacks(PdfTextFallbackFeatures features = PdfTextFallbackFeatures.Default) {
+        PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
+        bool keepDocumentFamily = HasEmbeddedStandardFontFamily(documentSlot);
+        bool callerFallbacks = _embeddedFontFallbacks != null;
+        UseTextFallbacks(
+            features,
+            keepDocumentFamily
+                ? new[] { PdfStandardFont.TimesRoman, documentSlot }
+                : new[] { PdfStandardFont.TimesRoman },
+            allowSystemFontEmbedding: true,
+            keepDocumentFamily: keepDocumentFamily);
+        _textFallbacksBeforeFontFamily = keepDocumentFamily ? null : new TextFallbacksBeforeFontFamily(features, _embeddedFontFallbacks, callerFallbacks);
+        return this;
+    }
+
+    // Fallbacks chosen before the document family know nothing about it. Choosing the family afterwards
+    // replaces them with the ones the family-first order produces, unless the caller changed them in between.
+    // A fallback set the caller registered before UseTextFallbacks is kept either way.
+    private TextFallbacksBeforeFontFamily? _textFallbacksBeforeFontFamily;
+
+    private void ReapplyTextFallbacksForChosenFontFamily() {
+        TextFallbacksBeforeFontFamily? pending = _textFallbacksBeforeFontFamily;
+        _textFallbacksBeforeFontFamily = null;
+        if (pending is null || !ReferenceEquals(pending.Fallbacks, _embeddedFontFallbacks)) return;
+        if (_embeddedFontFallbacks != null && !pending.CallerFallbacks) EmbeddedFontFallbacks = null;
+        UseTextFallbacks(pending.Features);
+    }
+
+    // A clone owns copies of the fallbacks, so its pending record has to point at those copies.
+    private TextFallbacksBeforeFontFamily? CloneTextFallbacksBeforeFontFamily(PdfEmbeddedFontFallbackSet? clonedFallbacks) {
+        TextFallbacksBeforeFontFamily? pending = _textFallbacksBeforeFontFamily;
+        if (pending is null || !ReferenceEquals(pending.Fallbacks, _embeddedFontFallbacks)) return null;
+        return new TextFallbacksBeforeFontFamily(pending.Features, clonedFallbacks, pending.CallerFallbacks);
+    }
+
+    private sealed class TextFallbacksBeforeFontFamily {
+        internal TextFallbacksBeforeFontFamily(PdfTextFallbackFeatures features, PdfEmbeddedFontFallbackSet? fallbacks, bool callerFallbacks) {
+            Features = features;
+            Fallbacks = fallbacks;
+            CallerFallbacks = callerFallbacks;
+        }
+
+        internal PdfTextFallbackFeatures Features { get; }
+        internal PdfEmbeddedFontFallbackSet? Fallbacks { get; }
+        internal bool CallerFallbacks { get; }
+    }
+
+    internal PdfCreateOptions UseTextFallbacks(
+        PdfTextFallbackFeatures features,
+        IEnumerable<PdfStandardFont> reservedFontSlots,
+        bool allowSystemFontEmbedding,
+        bool preserveConfiguredFontSlots = false,
+        string? requiredText = null,
+        bool keepDocumentFamily = false) {
+        Guard.NotNull(reservedFontSlots, nameof(reservedFontSlots));
+        if (!allowSystemFontEmbedding || features == PdfTextFallbackFeatures.None) {
+            return this;
+        }
+
+        var requestedSlots = new HashSet<PdfStandardFont>();
+        foreach (PdfStandardFont slot in reservedFontSlots) {
+            AddRegisteredFontFamilySlot(requestedSlots, slot);
+        }
+
+        var configuredSlots = new HashSet<PdfStandardFont>();
+        if (preserveConfiguredFontSlots) {
+            AddRegisteredFontFamilySlot(configuredSlots, DefaultFont);
+            AddRegisteredFontFamilySlot(configuredSlots, HeaderFont);
+            AddRegisteredFontFamilySlot(configuredSlots, FooterFont);
+        }
+
+        if ((features & PdfTextFallbackFeatures.DocumentFont) != 0 &&
+            requestedSlots.Contains(PdfStandardFont.Helvetica) &&
+            !configuredSlots.Contains(PdfStandardFont.Helvetica) &&
+            !HasEmbeddedStandardFontFamily(PdfStandardFont.Helvetica)) {
+            RegisterOfficeFontFamily(
+                DefaultDocumentFontFamilyFallback,
+                PdfStandardFont.Helvetica);
+        }
+
+        var reservedSlots = new HashSet<PdfStandardFont>(requestedSlots);
+        reservedSlots.UnionWith(configuredSlots);
+
+        bool documentFontRequested = (features & PdfTextFallbackFeatures.DocumentFont) != 0;
+        if (documentFontRequested) {
+            PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
+            if (!reservedSlots.Contains(documentSlot)) {
+                TryUseDefaultDocumentFontFallback(requireEmbeddedFont: false);
+            }
+        }
+
+        PdfTextFallbackFeatures runFallbacks = features &
+            (PdfTextFallbackFeatures.MultilingualFonts | PdfTextFallbackFeatures.SymbolAndEmojiFonts);
+        PdfStandardFont effectiveDocumentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
+        // A document family that is kept rather than replaced still needs the document fallback for
+        // characters it cannot draw.
+        if (documentFontRequested &&
+            (configuredSlots.Contains(effectiveDocumentSlot) || keepDocumentFamily ||
+             !HasEmbeddedStandardFontFamily(effectiveDocumentSlot))) {
+            runFallbacks |= PdfTextFallbackFeatures.DocumentFont;
+        }
+        if (runFallbacks != PdfTextFallbackFeatures.None) {
+            TryRegisterRunFallbacksFromSystem(runFallbacks, reservedSlots, requiredText);
+        }
+
+        if ((features & PdfTextFallbackFeatures.MonospaceFont) != 0 &&
+            !configuredSlots.Contains(PdfStandardFont.Courier) &&
+            !HasEmbeddedStandardFontFamily(PdfStandardFont.Courier)) {
+            TryRegisterDefaultDocumentMonospaceFontFallback(requireEmbeddedFont: false);
+        }
+
+        return this;
+    }
+
+    private bool TryRegisterRunFallbacksFromSystem(
+        PdfTextFallbackFeatures features,
+        IEnumerable<PdfStandardFont> reservedFontSlots,
+        string? requiredText) {
+        if (_embeddedFontFallbacks != null) return true;
+
+        bool document = (features & PdfTextFallbackFeatures.DocumentFont) != 0;
+        bool multilingual = (features & PdfTextFallbackFeatures.MultilingualFonts) != 0;
+        bool symbols = (features & PdfTextFallbackFeatures.SymbolAndEmojiFonts) != 0;
+        var reservedSlots = new HashSet<PdfStandardFont>();
+        foreach (PdfStandardFont slot in reservedFontSlots) AddRegisteredFontFamilySlot(reservedSlots, slot);
+        var candidates = new List<PdfEmbeddedFontFallbackCandidate>();
+        var registeredFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrEmpty(requiredText)) {
+            int coveredLength = 0;
+            int selectableLength = CountRequiredFallbackTextLength(requiredText!);
+            foreach (string familyNames in new[] {
+                         document ? DefaultDocumentFontFamilyFallback : string.Empty,
+                         multilingual ? DefaultDocumentMultilingualFontFamilyFallback : string.Empty,
+                         symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty
+                     }) {
+                if (coveredLength == selectableLength || candidates.Count == 6) break;
+                if (familyNames.Length == 0) continue;
+                coveredLength = AddCoverageDrivenCandidates(
+                    EnumerateInstalledCandidates(familyNames, registeredFamilies),
+                    requiredText!, 6, candidates, coveredLength, selectableLength);
+            }
+            if (candidates.Count == 0) return false;
+            RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(candidates));
+            return true;
+        }
+
+        int groupCount = (document ? 1 : 0) + (multilingual ? 1 : 0) + (symbols ? 1 : 0);
+        int perGroup = groupCount == 1 ? 2 : 1;
+        if (document) AddInstalledRunFallbackCandidates(
+            DefaultDocumentFontFamilyFallback,
+            perGroup,
+            candidates,
+            registeredFamilies);
+        if (multilingual) AddInstalledRunFallbackCandidates(
+            DefaultDocumentMultilingualFontFamilyFallback,
+            perGroup,
+            candidates,
+            registeredFamilies);
+        if (symbols) AddInstalledRunFallbackCandidates(
+            DefaultDocumentSymbolAndEmojiFontFamilyFallback,
+            perGroup,
+            candidates,
+            registeredFamilies);
+        if (candidates.Count < 2) {
+            foreach (string remaining in new[] {
+                         document ? DefaultDocumentFontFamilyFallback : string.Empty,
+                         multilingual ? DefaultDocumentMultilingualFontFamilyFallback : string.Empty,
+                         symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty
+                     }) {
+                if (candidates.Count == 2 || string.IsNullOrEmpty(remaining)) {
+                    break;
+                }
+
+                AddInstalledRunFallbackCandidates(
+                    remaining,
+                    2 - candidates.Count,
+                    candidates,
+                    registeredFamilies);
+            }
+        }
+
+        return RegisterAutomaticFontFallbackCandidates(candidates, reservedSlots);
+    }
+
+    private static void AddInstalledRunFallbackCandidates(
+        string familyNames,
+        int count,
+        List<PdfEmbeddedFontFallbackCandidate> candidates,
+        HashSet<string> registeredFamilies) {
+        foreach (string familyName in EnumerateOfficeFontFamilyCandidates(familyNames)) {
+            if (count == 0) return;
+            if (!registeredFamilies.Add(familyName)) continue;
+            if (!PdfEmbeddedFontFamily.TryFromSystem(familyName, out PdfEmbeddedFontFamily? family) || family == null) continue;
+            candidates.Add(new PdfEmbeddedFontFallbackCandidate(family));
+            count--;
+        }
+    }
+
+    private static IEnumerable<PdfEmbeddedFontFallbackCandidate> EnumerateInstalledCandidates(
+        string familyNames,
+        HashSet<string> registeredFamilies) {
+        foreach (string familyName in EnumerateOfficeFontFamilyCandidates(familyNames)) {
+            if (!registeredFamilies.Add(familyName)) continue;
+            if (!PdfEmbeddedFontFamily.TryFromSystem(familyName, out PdfEmbeddedFontFamily? family) || family == null) continue;
+            yield return new PdfEmbeddedFontFallbackCandidate(family);
+        }
+    }
+
+    internal static int AddCoverageDrivenCandidates(
+        IEnumerable<PdfEmbeddedFontFallbackCandidate> available,
+        string requiredText,
+        int maximumCandidates,
+        List<PdfEmbeddedFontFallbackCandidate> candidates,
+        int coveredLength,
+        int selectableLength) {
+        // Check before advancing: the installed enumeration loads each family it yields.
+        using IEnumerator<PdfEmbeddedFontFallbackCandidate> enumerator = available.GetEnumerator();
+        while (coveredLength != selectableLength && candidates.Count != maximumCandidates && enumerator.MoveNext()) {
+            PdfEmbeddedFontFallbackCandidate candidate = enumerator.Current;
+            candidates.Add(candidate);
+            PdfTextFallbackPlan plan = PdfTextDiagnostics.PlanEmbeddedFontFallbackText(
+                requiredText,
+                candidates,
+                "generated text fallback selection");
+            int nextCoveredLength = plan.Segments.Sum(segment => CountRequiredFallbackTextLength(segment.Text));
+            if (nextCoveredLength > coveredLength) {
+                coveredLength = nextCoveredLength;
+            } else {
+                candidates.RemoveAt(candidates.Count - 1);
+            }
+        }
+        return coveredLength;
+    }
+
+    private static int CountRequiredFallbackTextLength(string text) {
+        int length = 0;
+        foreach (string element in OfficeIMO.Drawing.OfficeTextElements.Enumerate(text)) {
+            int elementLength = 0;
+            bool requiresFallback = false;
+            for (int index = 0; index < element.Length; index++) {
+                char character = element[index];
+                if (character < ' ' || character == '\u007F') continue;
+                elementLength++;
+                if (!char.IsWhiteSpace(character)) requiresFallback = true;
+            }
+            if (requiresFallback) length = checked(length + elementLength);
+        }
+        return length;
+    }
+
+    /// <summary>
+    /// Registers generated-text fallback fonts by resolving an Office-style comma/semicolon-separated system font family list.
+    /// Callers do not need to choose PDF standard-font slots; OfficeIMO selects available slots and preserves explicit fallback sets.
+    /// </summary>
+    /// <param name="familyNames">System font family candidates, for example <c>Segoe UI Emoji, Noto Emoji, DejaVu Sans</c>.</param>
+    /// <param name="maxFallbackFonts">Maximum number of installed fallback font families to register.</param>
+    /// <returns>The current options for fluent chaining.</returns>
+    public PdfCreateOptions UseEmbeddedFontFallbacksFromSystem(string? familyNames, int maxFallbackFonts = 2) {
+        TryRegisterEmbeddedFontFallbacksFromSystem(familyNames, maxFallbackFonts);
+        return this;
+    }
+
+    /// <summary>
+    /// Tries to register generated-text fallback fonts from installed system font families without requiring callers to choose PDF font slots.
+    /// Existing explicit <see cref="EmbeddedFontFallbacks"/> are preserved.
+    /// </summary>
+    /// <param name="familyNames">System font family candidates, for example <c>Segoe UI Emoji, Noto Emoji, DejaVu Sans</c>.</param>
+    /// <param name="maxFallbackFonts">Maximum number of installed fallback font families to register.</param>
+    /// <returns>True when fallback fonts are already configured or at least one installed fallback was registered.</returns>
+    public bool TryRegisterEmbeddedFontFallbacksFromSystem(string? familyNames, int maxFallbackFonts = 2) {
+        return TryRegisterEmbeddedFontFallbacksFromSystem(familyNames, maxFallbackFonts, Array.Empty<PdfStandardFont>());
+    }
+
+    internal bool TryRegisterEmbeddedFontFallbacksFromSystem(
+        string? familyNames,
+        int maxFallbackFonts = 2,
+        IEnumerable<PdfStandardFont>? reservedFontSlots = null,
+        string? requiredText = null) {
+        if (maxFallbackFonts <= 0) {
+            throw new ArgumentOutOfRangeException(nameof(maxFallbackFonts), "Maximum fallback font count must be positive.");
+        }
+
+        if (_embeddedFontFallbacks != null) {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(familyNames)) {
+            return false;
+        }
+
+        var candidates = new List<PdfEmbeddedFontFallbackCandidate>();
+        var registeredFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string familyName in EnumerateOfficeFontFamilyCandidates(familyNames!)) {
+            if (candidates.Count == maxFallbackFonts) {
+                break;
+            }
+
+            if (!registeredFamilies.Add(familyName)) {
+                continue;
+            }
+
+            if (PdfEmbeddedFontFamily.TryFromSystem(familyName, out PdfEmbeddedFontFamily? family) &&
+                family != null) {
+                candidates.Add(new PdfEmbeddedFontFallbackCandidate(family));
+            }
+        }
+
+        if (candidates.Count == 0) {
+            return false;
+        }
+
+        return RegisterAutomaticFontFallbackCandidates(candidates, reservedFontSlots ?? Array.Empty<PdfStandardFont>());
+    }
+
+    /// <summary>
+    /// Keeps every resolved automatic fallback when compatibility slots are occupied,
+    /// using distinct named resources without replacing caller fonts.
+    /// </summary>
+    internal bool RegisterAutomaticFontFallbackCandidates(
+        IReadOnlyList<PdfEmbeddedFontFallbackCandidate> candidates,
+        IEnumerable<PdfStandardFont> reservedFontSlots) {
+        if (_embeddedFontFallbacks != null) return true;
+        if (candidates.Count == 0) return false;
+        PdfStandardFont[] slots = GetAvailableEmbeddedFallbackFontSlots(candidates.Count, reservedFontSlots).ToArray();
+        if (slots.Length == candidates.Count) {
+            RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(candidates, slots));
+            return true;
+        }
+
+        // Reserve fresh names even when a caller family has the same regular bytes:
+        // installing a regular-only fallback must not replace its styled faces.
+        var prospectiveFamilies = _namedFontFamilies == null
+            ? new Dictionary<string, PdfEmbeddedFontFamily>(StringComparer.Ordinal)
+            : new Dictionary<string, PdfEmbeddedFontFamily>(_namedFontFamilies, StringComparer.Ordinal);
+        var namedCandidates = new List<PdfEmbeddedFontFallbackCandidate>(candidates.Count);
+        foreach (PdfEmbeddedFontFallbackCandidate candidate in candidates) {
+            string name = CreatePromotedFallbackFamilyName(candidate.FontName, PdfStandardFont.Helvetica, prospectiveFamilies);
+            PdfEmbeddedFontFallbackCandidate namedCandidate = candidate.WithRegisteredFamilyName(name);
+            namedCandidates.Add(namedCandidate);
+            prospectiveFamilies.Add(NormalizeNamedFontFamilyKey(name), namedCandidate.FontFamilySnapshot);
+        }
+        RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(namedCandidates));
+        // Only these automatic registrations belong to the fallback lifecycle.
+        // A later caller registration transfers the family out of this set.
+        _automaticFallbackOwnedNamedFamilyKeys = new HashSet<string>(
+            namedCandidates.Select(candidate => NormalizeNamedFontFamilyKey(candidate.FontName)), StringComparer.Ordinal);
+        return true;
+    }
+}

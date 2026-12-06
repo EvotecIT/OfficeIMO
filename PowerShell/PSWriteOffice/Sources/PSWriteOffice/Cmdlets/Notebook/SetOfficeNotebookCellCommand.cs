@@ -1,5 +1,5 @@
 using System.Management.Automation;
-using OfficeIMO.Notebook;
+using OfficeIMO.Jupyter;
 
 namespace PSWriteOffice.Cmdlets.Notebook;
 
@@ -9,11 +9,11 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// $notebook | Get-OfficeNotebookCell -Index 1 | Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null
 /// </code><para>The second cell must be a code cell.</para></example>
 [Cmdlet(VerbsCommon.Set, "OfficeNotebookCell")]
-[OutputType(typeof(NotebookCell))]
+[OutputType(typeof(JupyterCell))]
 public sealed class SetOfficeNotebookCellCommand : PSCmdlet {
     /// <summary>Cell to edit. Keep its notebook open until the edit is complete.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
-    public NotebookCell Cell { get; set; } = null!;
+    public JupyterCell Cell { get; set; } = null!;
 
     /// <summary>Replacement cell text.</summary>
     [Parameter, AllowEmptyString, ValidateNotNull]

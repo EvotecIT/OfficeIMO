@@ -25,7 +25,7 @@ OfficeIMO is not a single library; it is a coordinated repo of packages, each fo
 | **OfficeIMO.Excel** | Build and update XLSX workbooks with worksheets, formulas, tables, and charts |
 | **OfficeIMO.PowerPoint** | Generate PPTX presentations with slides, shapes, text boxes, pictures, and charts |
 | **OfficeIMO.Markdown** | Parse, build, and render Markdown with a typed object model |
-| **OfficeIMO.CSV** | Read and write CSV data with a stronger document model than raw string splitting |
+| **OfficeIMO.Csv** | Read and write CSV data with a stronger document model than raw string splitting |
 | **OfficeIMO.Reader** | Normalize supported formats into extraction chunks for indexing, search, and downstream processing |
 | **OfficeIMO.Word.Pdf / Html / Markdown** | Word-focused conversion packages layered on top of the main Word library |
 | **PSWriteOffice** | PowerShell wrapper over the OfficeIMO document surface for scripting and automation |

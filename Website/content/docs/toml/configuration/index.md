@@ -61,4 +61,4 @@ Keys are case-insensitive and joined with `:`. Floats keep their spelling, and `
 
 ## Errors
 
-Malformed TOML and duplicate keys throw `FormatException` with the line and column; keys that differ only in case are rejected with their line. A file source wraps the exception in an `InvalidDataException` naming the file. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Toml.Configuration/README.md) lists every rule and how to migrate from Tomlyn.Extensions.Configuration.
+Malformed TOML and duplicate keys throw `FormatException` with the line and column; keys that differ only in case are rejected with their line. A file source wraps the exception in an `InvalidDataException` naming the file. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Toml.Configuration/README.md) lists every rule and how to migrate from Tomlyn.Extensions.Configuration.

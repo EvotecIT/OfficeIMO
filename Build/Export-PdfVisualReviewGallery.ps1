@@ -1,7 +1,7 @@
 param(
     [string] $OutputDirectory = "artifacts/pdf-visual-review",
     [string] $Configuration = "Debug",
-    [string] $Framework = "net8.0",
+    [string] $Framework = "net10.0",
     [switch] $NoRestore,
     [switch] $RequireRasterizer,
     [switch] $SkipRasterBaselines
@@ -115,7 +115,7 @@ try {
 
     $testArgs = @(
         'test',
-        (Join-Path $repoRoot 'OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj'),
+        (Join-Path $repoRoot 'Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj'),
         '--configuration', $Configuration,
         '--framework', $Framework,
         '--filter', 'FullyQualifiedName~PdfDocumentRasterVisualBaselineTests|FullyQualifiedName~PdfConversionScenarioManifestTests|FullyQualifiedName~PdfConversionTypographyTests',
@@ -136,7 +136,7 @@ try {
 
         $oneNoteTestArgs = @(
             'test',
-            (Join-Path $repoRoot 'OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj'),
+            (Join-Path $repoRoot 'Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj'),
             '--configuration', $Configuration,
             '--framework', $Framework,
             '--filter', 'FullyQualifiedName~OneNotePdfVisualScenarioTests',
@@ -260,7 +260,7 @@ $proofSummary = [pscustomobject]@{
 
 $proofSummaryPath = Join-Path $resolvedOutputPath 'conversion-proof-summary.json'
 $proofSummary | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $proofSummaryPath -Encoding UTF8
-Copy-Item -LiteralPath (Join-Path $repoRoot 'OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/reference-corpus.json') `
+Copy-Item -LiteralPath (Join-Path $repoRoot 'Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/reference-corpus.json') `
     -Destination (Join-Path $resolvedOutputPath 'reference-corpus.json') -Force
 
 & (Join-Path $PSScriptRoot 'Export-PdfConversionSupportMatrix.ps1') `

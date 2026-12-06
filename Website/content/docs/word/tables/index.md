@@ -143,7 +143,7 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("borders.docx");
 WordTable table = document.AddTable(2, 3, WordTableStyle.TableGrid);
-table.SetWidthPercentage(100);
+table.WidthPercentage(100);
 table.LayoutMode = WordTableLayoutMode.Fixed;
 
 WordTableCellBorder borders = table.Rows[0].Cells[0].Borders;

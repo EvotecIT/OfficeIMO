@@ -31,7 +31,7 @@ Optional PowerForge source checkout at the pinned commit, used by the shared ini
 param(
     [ValidateSet('windows', 'linux', 'macos')]
     [string] $Platform = 'windows',
-    [ValidateSet('net8.0', 'net10.0')]
+    [ValidateSet('net10.0')]
     [string] $Framework = 'net10.0',
     [string] $CatalogPath = (Join-Path $PSScriptRoot '../../Website/static/data/benchmarks/evidence/index.json'),
     [string] $PowerForgeRoot = $env:POWERFORGE_ROOT
@@ -46,12 +46,12 @@ $CatalogPath = (Resolve-Path -LiteralPath $CatalogPath).ProviderPath
 
 $blocks = @(
     @{
-        Path = 'OfficeIMO.CSV.Benchmarks/README.md'
+        Path = 'Sources/OfficeIMO.Csv.Benchmarks/README.md'
         BlockId = 'officeimo-csv-benchmark-table'
         Comparison = @('markpflug-65k-csv-decoded', 'csv-25k-datareader-write')
     }
     @{
-        Path = 'OfficeIMO.Excel.Benchmarks/README.md'
+        Path = 'Sources/OfficeIMO.Excel.Benchmarks/README.md'
         BlockId = 'officeimo-excel-benchmark-table'
         Comparison = @('markpflug-65k-xlsx-typed', 'markpflug-65k-xlsb-typed', 'markpflug-65k-xls-typed', 'xlsx-25k-datareader-write')
     }

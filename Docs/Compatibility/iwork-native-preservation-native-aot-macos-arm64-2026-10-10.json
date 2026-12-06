@@ -79,11 +79,11 @@
       "netstandard2.0": "build succeeded; 0 warnings; 0 errors",
       "operationCatalogEachRuntime": "149 passed; 0 failed; all 18 generated outputs and 70 package README projections verified"
     },
-    "nativeApplicationEvidence": "../../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/native-preservation-macos.json",
+    "nativeApplicationEvidence": "../../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/native-preservation-macos.json",
     "tightSourceReadLimits": "Unchanged and translated saves reopen with 92,000-byte captured entry/aggregate allowances, 32 KiB per-archive decompression and Snappy limits, 50,000-byte total decompression and 205 records. Verification derives carrier and entry bounds from the completed package while retaining captured semantic/decompression bounds."
   },
   "commands": [
-    "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <scratch>/source-preservation/aot-build-<net8|net10> -o <scratch>/source-preservation/aot-<net8|net10> -p:UserAotValidation=true",
+    "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <scratch>/source-preservation/aot-build-<net8|net10> -o <scratch>/source-preservation/aot-<net8|net10> -p:UserAotValidation=true",
     "<scratch>/source-preservation/aot-<net8|net10>/OfficeIMO.IWork.AotSmoke"
   ],
   "limitations": [

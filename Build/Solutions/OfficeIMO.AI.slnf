@@ -1,0 +1,22 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.AI.Example\\OfficeIMO.AI.Example.csproj",
+      "Sources\\OfficeIMO.AI.IntelligenceX\\OfficeIMO.AI.IntelligenceX.csproj",
+      "Sources\\OfficeIMO.AI.Tests\\OfficeIMO.AI.Tests.csproj",
+      "Sources\\OfficeIMO.AI\\OfficeIMO.AI.csproj",
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Csv\\OfficeIMO.Csv.csproj",
+      "Sources\\OfficeIMO.DocBook\\OfficeIMO.DocBook.csproj",
+      "Sources\\OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
+      "Sources\\OfficeIMO.Ocr\\OfficeIMO.Ocr.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.Reader.Core\\OfficeIMO.Reader.Core.csproj",
+      "Sources\\OfficeIMO.Reader.DocBook\\OfficeIMO.Reader.DocBook.csproj",
+      "Sources\\OfficeIMO.Reader.Image\\OfficeIMO.Reader.Image.csproj",
+      "Sources\\OfficeIMO.Reader.Ocr\\OfficeIMO.Reader.Ocr.csproj",
+      "Sources\\OfficeIMO.Reader.Pdf\\OfficeIMO.Reader.Pdf.csproj"
+    ]
+  }
+}

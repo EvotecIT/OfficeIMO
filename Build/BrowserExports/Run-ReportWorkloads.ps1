@@ -38,7 +38,7 @@ if ($PSCmdlet.ParameterSetName -eq 'NamedBaselines') {
     [IO.File]::WriteAllText($baselineManifest, ($resolved | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
     $baselines = @('--baselines', $baselineManifest)
 } else { $baselines = @('--baseline', (Resolve-Path -LiteralPath $BaselineBundle).Path) }
-& $node $helper prepare @baselines --current (Join-Path $repository 'OfficeIMO.JavaScript/bundles/officeimo.mjs') --evidence $evidence @selection
+& $node $helper prepare @baselines --current (Join-Path $repository 'Sources/OfficeIMO.JavaScript/bundles/officeimo.mjs') --evidence $evidence @selection
 if ($LASTEXITCODE -ne 0) { throw 'Workload preparation failed.' }
 $prepared = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
 $declaredEngines = @($prepared.engines.PSObject.Properties.Name)

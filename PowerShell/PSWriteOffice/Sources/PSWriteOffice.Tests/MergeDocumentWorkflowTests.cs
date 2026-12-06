@@ -138,7 +138,7 @@ public sealed partial class MergeDocumentWorkflowTests {
         string second = files.Excel("second.xlsx", "Second", "SECOND");
         string output = files.PathFor("merged.xlsx");
         using var live = ExcelDocument.Create();
-        live.AddSheet("Cover").Cell(1, 1).SetValue("COVER");
+        live.AddSheet("Cover").Cell(1, 1).Value("COVER");
         var sources = files.Snapshot();
         var settings = new ExcelWorkbookMergeOptions { CopyMode = ExcelWorksheetCopyMode.Package };
         using var runspace = OpenRunspace();
@@ -347,7 +347,7 @@ public sealed partial class MergeDocumentWorkflowTests {
             string marker = index == 0 ? "FIRST" : "SECOND";
             if (excel) {
                 using var workbook = ExcelDocument.Create();
-                workbook.AddSheet(marker).Cell(1, 1).SetValue(marker);
+                workbook.AddSheet(marker).Cell(1, 1).Value(marker);
                 workbook.Save(path, new ExcelSaveOptions { Password = password });
             } else {
                 using var document = WordDocument.Create();
@@ -461,9 +461,9 @@ public sealed partial class MergeDocumentWorkflowTests {
             string path = PathFor(name);
             using var document = ExcelDocument.Create();
             var worksheet = document.AddSheet(sheet);
-            worksheet.Cell(1, 1).SetValue(text);
-            worksheet.Cell(2, 1).SetValue(0.25);
-            worksheet.Cell(2, 1).SetNumberFormat("0.0000");
+            worksheet.Cell(1, 1).Value(text);
+            worksheet.Cell(2, 1).Value(0.25);
+            worksheet.Cell(2, 1).NumberFormat("0.0000");
             document.Save(path);
             return path;
         }
@@ -471,11 +471,11 @@ public sealed partial class MergeDocumentWorkflowTests {
             PdfStandardPermissions permissions = PdfStandardPermissions.All) {
             string path = PathFor(name);
             var options = new PdfCreateOptions();
-            if (password != null) options.SetEncryption(new PdfStandardEncryptionOptions(password) {
+            if (password != null) options.Encryption(new PdfStandardEncryptionOptions(password) {
                 OwnerPassword = "owner", AllowedPermissions = permissions
             });
             using var document = PdfDocument.Create(options);
-            document.Content.AddParagraph(p => p.AddText(text));
+            document.Content.Paragraph(p => p.AddText(text));
             document.Save(path);
             return path;
         }

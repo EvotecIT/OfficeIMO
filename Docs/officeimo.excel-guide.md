@@ -1,6 +1,6 @@
 # OfficeIMO.Excel guide
 
-This guide covers the `OfficeIMO.Excel` API beyond the common tasks in the [package README](../OfficeIMO.Excel/README.md), which also shows installation. Exact coverage and limits are in the [compatibility matrix](../OfficeIMO.Excel/COMPATIBILITY.md).
+This guide covers the `OfficeIMO.Excel` API beyond the common tasks in the [package README](../Sources/OfficeIMO.Excel/README.md), which also shows installation. Exact coverage and limits are in the [compatibility matrix](../Sources/OfficeIMO.Excel/COMPATIBILITY.md).
 
 ## Cells, formulas and formatting
 
@@ -15,16 +15,16 @@ using OfficeIMO.Excel;
 using var book = ExcelDocument.Create("Budget.xlsx");
 ExcelSheet sheet = book.AddSheet("Budget");
 
-sheet.Range("A1:B3").SetValues(new object?[,] {
+sheet.Range("A1:B3").Values(new object?[,] {
     { "Item", "Cost" },
     { "Laptops", 18_500m },
     { "Licenses", 7_250m },
 });
-sheet.Cell("A4").SetValue("Total").SetBold();
-sheet.Cell("B4").SetFormula("SUM(B2:B3)");
+sheet.Cell("A4").Value("Total").Bold();
+sheet.Cell("B4").Formula("SUM(B2:B3)");
 
-sheet.Range("A1:B1").SetBold().SetFillColor(OfficeColor.Parse("D9EAF7"));
-sheet.Range("B2:B4").SetNumberFormat("#,##0.00");
+sheet.Range("A1:B1").Bold().FillColor(OfficeColor.Parse("D9EAF7"));
+sheet.Range("B2:B4").NumberFormat("#,##0.00");
 sheet.Range("B2:B3").ConditionalFormat().DataBar(OfficeColor.Accent1);
 sheet.View.Freeze(topRows: 1);
 sheet.AutoFitColumns();
@@ -169,7 +169,7 @@ OfficeConversionReport report = book.SaveAsPdf("Orders.pdf");
 Console.WriteLine($"{report.ItemsWritten} pages, loss: {report.HasLoss}");
 ```
 
-`SaveAsPdf` comes from [OfficeIMO.Excel.Pdf](../OfficeIMO.Excel.Pdf/README.md). The report counts the pages written and lists anything the PDF couldn't carry.
+`SaveAsPdf` comes from [OfficeIMO.Excel.Pdf](../Sources/OfficeIMO.Excel.Pdf/README.md). The report counts the pages written and lists anything the PDF couldn't carry.
 
 ## Chart images
 
@@ -204,7 +204,7 @@ using OfficeIMO.Excel;
 using OfficeIMO.Security;
 
 static OfficePackageSignatureValidationReport ValidateUpload(Stream upload) =>
-    ExcelDocument.ValidatePackageSignatures(upload, OfficeSecurityProvider.Default);
+    ExcelDocument.ValidateSignatures(upload, OfficeSecurityProvider.Default);
 ```
 
 The stream stays open on success and failure. Seekable streams are read from the
@@ -400,7 +400,7 @@ rows. Formula calculation, dynamic arrays, and pivot materialization are
 operations on that workbook model when a report needs them; they are not
 alternate ways to open a workbook.
 
-Set selected cell edges with `sheet.Cell(1, 1).SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, "FF0000")`, or every cell of a block with `sheet.Range("A1:D1").SetBorder(...)`. The other edges, font, fill and number format remain intact. `ExcelBorderStyle.None` explicitly clears the selected edges; `SetBorder(style, color)` without edges applies to all four sides. Cell coordinates are one-based.
+Set selected cell edges with `sheet.Cell(1, 1).Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, "FF0000")`, or every cell of a block with `sheet.Range("A1:D1").Border(...)`. The other edges, font, fill and number format remain intact. `ExcelBorderStyle.None` explicitly clears the selected edges; `SetBorder(style, color)` without edges applies to all four sides. Cell coordinates are one-based.
 
 Write typed rows into editable native tables, or stack report content on a worksheet:
 
@@ -462,9 +462,9 @@ and the supported legacy `.xls` subset.
 
 Performance claims use validated outputs and record the workload, package versions, runtime, operating system, processor, warm-up, iterations, allocations, and source provenance. Windows, Linux, and macOS remain separate evidence lanes; missing platforms stay visible rather than being inferred from another operating system.
 
-Use the [benchmark website](https://officeimo.com/benchmarks/) for dated comparison snapshots and their recorded environments. The [benchmark harness](../OfficeIMO.Excel.Benchmarks/README.md) documents reproducible local runs, workload validation, allocation evidence, and data publication. Benchmark-only libraries remain isolated from the `OfficeIMO.Excel` runtime package.
+Use the [benchmark website](https://officeimo.com/benchmarks/) for dated comparison snapshots and their recorded environments. The [benchmark harness](../Sources/OfficeIMO.Excel.Benchmarks/README.md) documents reproducible local runs, workload validation, allocation evidence, and data publication. Benchmark-only libraries remain isolated from the `OfficeIMO.Excel` runtime package.
 
-The [opt-in tabular comparison suite](../Benchmarks/ExcelReaderTyped/README.md)
+The [opt-in tabular comparison suite](../Sources/Benchmarks/ExcelReaderTyped/README.md)
 covers typed and raw reads, shared strings, native workbook writes, real-data
 files, CSV, Arrow, and ADO.NET consumers. It validates every field and records
 API differences separately from equivalent-work comparisons.
@@ -532,7 +532,7 @@ the current capability matrix and safety contract. Use the
 
 Use `ExcelDocument.Load` to open raw BIFF2, BIFF3, and BIFF4 worksheets or an Excel 4 BIFF4 workbook. The returned Excel model can be inspected, edited, and saved to a separate XLSX. Use the load-report overload to review which records and features were omitted. The data reader accepts the same profiles from a workbook stream or an XLS path. Use an XLW path for a BIFF4 workbook.
 
-The supported cells include numbers, text, booleans, errors, explicit blanks, and formulas with their original typed results. Arithmetic, comparison, concatenation, local cell and area references, and the supported built-in function tokens become editable Excel expressions. The importer retains each cached result without evaluating the expression. BIFF4 ARRAY records with complete cached member groups and supported expression tokens become fixed XLSX array formulas with their original cached values. The unchanged Excel 4.0 workbook in the [native fixture provenance](../OfficeIMO.TestAssets/Documents/LegacyXlsCorpus/apache-openoffice-testdocs/sources.json) qualifies five groups and twenty cached values: scalar constants, relative and absolute area references, and matrix-function expressions. Array constants, incomplete groups, early external/name references and shared formulas retain their stored results with affected-cell diagnostics. BIFF2/3 array groups remain unqualified. Source token arrays are limited to 8,192 bytes and resulting formula text to 8,192 characters.
+The supported cells include numbers, text, booleans, errors, explicit blanks, and formulas with their original typed results. Arithmetic, comparison, concatenation, local cell and area references, and the supported built-in function tokens become editable Excel expressions. The importer retains each cached result without evaluating the expression. BIFF4 ARRAY records with complete cached member groups and supported expression tokens become fixed XLSX array formulas with their original cached values. The unchanged Excel 4.0 workbook in the [native fixture provenance](../Sources/OfficeIMO.TestAssets/Documents/LegacyXlsCorpus/apache-openoffice-testdocs/sources.json) qualifies five groups and twenty cached values: scalar constants, relative and absolute area references, and matrix-function expressions. Array constants, incomplete groups, early external/name references and shared formulas retain their stored results with affected-cell diagnostics. BIFF2/3 array groups remain unqualified. Source token arrays are limited to 8,192 bytes and resulting formula text to 8,192 characters.
 
 XF and FONT records retain font family, size, colour and face flags, horizontal and vertical alignment, wrapping and BIFF4 text orientation, fill patterns and colours, borders, cell protection flags, and number formats. BIFF2.0 cells without an XF table retain their defined inline formatting through the same style model. Cell XF inheritance uses the shared legacy Excel style model. Row heights, column widths, hidden state, outlines, row and column styles, default dimensions and the BIFF4 global width mask are projected to the editable worksheet. Excel 2–4 provides a sixteen-colour palette. Supported column widths retain their encoded character units. Positive heights above 409 points and widths above 255 characters are bounded to those editable limits and carry layout-loss diagnostics. Authored zero column widths use the editable default width with a loss diagnostic; zero row heights and explicit row visibility are retained independently. Physical-width fidelity for BIFF4 workbook sheets with different default-font metrics is not qualified.
 
@@ -598,7 +598,7 @@ An invalid or overlapping merge is rejected before returning a workbook.
 Export rejects covered merged-cell data that the target format would discard.
 `ExcelSpreadsheetXmlOptions` bounds bytes, stored cells, worksheets, styles,
 XML elements and depth, and accepts cancellation. DTDs and external XML entity
-resolution are disabled. The [fixture corpus](../OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/README.md)
+resolution are disabled. The [fixture corpus](../Sources/OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/README.md)
 distinguishes native producer, native consumer and managed round-trip evidence.
 
 ### Exchange XML tables
@@ -687,7 +687,7 @@ foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {
 imported.Value.Save("archive.xlsx"); // The same API accepts archive.dif.
 ```
 
-The [interchange fixtures](../OfficeIMO.LegacyImport.Tests/Fixtures/TextSpreadsheets/README.md) include independently exported LibreOffice files. Their coverage is a bounded import profile, not a claim of every historical producer dialect.
+The [interchange fixtures](../Sources/OfficeIMO.LegacyImport.Tests/Fixtures/TextSpreadsheets/README.md) include independently exported LibreOffice files. Their coverage is a bounded import profile, not a claim of every historical producer dialect.
 
 ### Work with XLSB workbooks
 
@@ -701,7 +701,7 @@ using var document = ExcelDocument.Load(
         MaxCells = 2_000_000
     });
 
-document["Data"].Cell(2, 2).SetValue(1250m);
+document["Data"].Cell(2, 2).Value(1250m);
 document.Save("edited.xlsb");
 
 OfficeIMO.OfficeConverter.Convert("source.xlsb", "editable.xlsx");
@@ -836,7 +836,7 @@ extension. For a stream, select the physical format explicitly:
 
 ```csharp
 using var document = ExcelDocument.Create();
-document.AddSheet("Data").Cell(1, 1).SetValue("Protected workbook");
+document.AddSheet("Data").Cell(1, 1).Value("Protected workbook");
 document.Save("protected.xlsb", new ExcelSaveOptions { Password = password });
 using var output = new MemoryStream();
 document.Save(output, new ExcelSaveOptions { Password = password, Format = ExcelFileFormat.Xls });
@@ -907,7 +907,7 @@ additional worksheets through `NextResult()`. Select one worksheet with
 the package's existing first-party reader; use `ExcelDocument.Load` when the
 workbook must be inspected, edited, or saved again. CSV provides the same typed
 and ordered-parallel row-mapping contracts through the separate
-`OfficeIMO.CSV` package.
+`OfficeIMO.Csv` package.
 
 For indexed native XLSX reads, `OpenReader` qualifies the complete selected
 worksheet before returning. Its first shared-string cell, when present, causes
@@ -1202,7 +1202,7 @@ using var document = ExcelDocument.Load(
     new ExcelLoadOptions { FileBacked = true, MaxInputBytes = packageBudget },
     cancellationToken);
 
-document["Data"].Cell(2, 2).SetValue("Updated");
+document["Data"].Cell(2, 2).Value("Updated");
 document.Save(new ExcelSaveOptions { MaxTemporaryPackageBytes = packageBudget });
 ```
 
@@ -1319,12 +1319,12 @@ record RevenueTrend(string Week, decimal Revenue);
 ```
 
 ```csharp
-sheet.PageSetup.SetMargins(OfficeLength.Inches(0.7), OfficeLength.Inches(0.7),
+sheet.PageSetup.Margins(OfficeLength.Inches(0.7), OfficeLength.Inches(0.7),
     OfficeLength.Inches(0.75), OfficeLength.Inches(0.75));
 ExcelChart styledChart = sheet.AddChartFromRange("A1:B5", row: 1, column: 5,
     width: OfficeLength.Centimeters(16), height: OfficeLength.Centimeters(9), title: "Revenue");
-styledChart.SetTitleTextStyle(fontSize: OfficeLength.Points(12), color: OfficeColor.Text)
-    .SetValueAxisGridlines(lineColor: OfficeColor.Accent1, lineWidth: OfficeLength.Points(0.5));
+styledChart.TitleTextStyle(fontSize: OfficeLength.Points(12), color: OfficeColor.Text)
+    .ValueAxisGridlines(lineColor: OfficeColor.Accent1, lineWidth: OfficeLength.Points(0.5));
 ```
 
 Omitted chart sizes retain each operation's defaults; omitted header/footer margins
@@ -1357,16 +1357,16 @@ using OfficeIMO.Excel.Reports;
 using var document = ExcelDocument.Create("dashboard.xlsx");
 var sheet = document.AddSheet("Summary");
 
-sheet.Cell(1, 1).SetValue("Quarter");
-sheet.Cell(1, 2).SetValue("Revenue");
-sheet.Cell(2, 1).SetValue("Q1");
-sheet.Cell(2, 2).SetValue(10);
-sheet.Cell(3, 1).SetValue("Q2");
-sheet.Cell(3, 2).SetValue(18);
-sheet.Cell(4, 1).SetValue("Q3");
-sheet.Cell(4, 2).SetValue(24);
-sheet.Cell(5, 1).SetValue("Q4");
-sheet.Cell(5, 2).SetValue(30);
+sheet.Cell(1, 1).Value("Quarter");
+sheet.Cell(1, 2).Value("Revenue");
+sheet.Cell(2, 1).Value("Q1");
+sheet.Cell(2, 2).Value(10);
+sheet.Cell(3, 1).Value("Q2");
+sheet.Cell(3, 2).Value(18);
+sheet.Cell(4, 1).Value("Q3");
+sheet.Cell(4, 2).Value(24);
+sheet.Cell(5, 1).Value("Q4");
+sheet.Cell(5, 2).Value(30);
 
 sheet.AddTable("A1:B5", hasHeader: true, name: "RevenueTable", style: ExcelTableStyle.TableStyleMedium2);
 sheet.AddRevenueTrendChart("A1:B5", row: 1, column: 5, title: "Revenue trend",
@@ -1396,7 +1396,7 @@ var modernChart = sheet.AddModernChart(
     chartType: ExcelModernChartType.Funnel,
     title: "Pipeline");
 
-modernChart.SetTitle("Current pipeline")
+modernChart.Title("Current pipeline")
     .SetPlacement(row: 18, column: 10, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360));
 ```
 
@@ -1416,7 +1416,7 @@ retain their series fill and report unsupported per-point appearance. See the
 
 ### Pie and doughnut geometry
 
-Use `chart.SetRadialLayout(new OfficeChartRadialLayout(90, 70))` on an existing native
+Use `chart.RadialLayout(new OfficeChartRadialLayout(90, 70))` on an existing native
 two-dimensional pie or doughnut chart. Rotation runs clockwise from the top (0–360 degrees);
 the doughnut hole is an inner-to-outer diameter percentage (10–90). `chart.RadialLayout`
 reads the native settings. Save/reopen, data updates, snapshots, managed chart images and
@@ -1434,22 +1434,22 @@ using System.Linq;
 using var document = ExcelDocument.Create("pivot-report.xlsx");
 var sheet = document.AddSheet("Sales");
 
-sheet.Cell(1, 1).SetValue("Region");
-sheet.Cell(1, 2).SetValue("Product");
-sheet.Cell(1, 3).SetValue("Quarter");
-sheet.Cell(1, 4).SetValue("Revenue");
-sheet.Cell(2, 1).SetValue("EMEA");
-sheet.Cell(2, 2).SetValue("Alpha");
-sheet.Cell(2, 3).SetValue("Q1");
-sheet.Cell(2, 4).SetValue(125000);
-sheet.Cell(3, 1).SetValue("EMEA");
-sheet.Cell(3, 2).SetValue("Beta");
-sheet.Cell(3, 3).SetValue("Q1");
-sheet.Cell(3, 4).SetValue(94000);
-sheet.Cell(4, 1).SetValue("APAC");
-sheet.Cell(4, 2).SetValue("Alpha");
-sheet.Cell(4, 3).SetValue("Q2");
-sheet.Cell(4, 4).SetValue(141000);
+sheet.Cell(1, 1).Value("Region");
+sheet.Cell(1, 2).Value("Product");
+sheet.Cell(1, 3).Value("Quarter");
+sheet.Cell(1, 4).Value("Revenue");
+sheet.Cell(2, 1).Value("EMEA");
+sheet.Cell(2, 2).Value("Alpha");
+sheet.Cell(2, 3).Value("Q1");
+sheet.Cell(2, 4).Value(125000);
+sheet.Cell(3, 1).Value("EMEA");
+sheet.Cell(3, 2).Value("Beta");
+sheet.Cell(3, 3).Value("Q1");
+sheet.Cell(3, 4).Value(94000);
+sheet.Cell(4, 1).Value("APAC");
+sheet.Cell(4, 2).Value("Alpha");
+sheet.Cell(4, 3).Value("Q2");
+sheet.Cell(4, 4).Value(141000);
 sheet.AddTable("A1:D4", hasHeader: true, name: "SalesTable", style: ExcelTableStyle.TableStyleMedium4);
 
 sheet.Pivot("A1:D4")
@@ -1462,10 +1462,10 @@ sheet.Pivot("A1:D4")
     .Captions(rowHeader: "Region", columnHeader: "Quarter", grandTotal: "Total")
     .At("F2", "SalesPivot");
 
-sheet.Cell(5, 1).SetValue("APAC");
-sheet.Cell(5, 2).SetValue("Beta");
-sheet.Cell(5, 3).SetValue("Q2");
-sheet.Cell(5, 4).SetValue(87000);
+sheet.Cell(5, 1).Value("APAC");
+sheet.Cell(5, 2).Value("Beta");
+sheet.Cell(5, 3).Value("Q2");
+sheet.Cell(5, 4).Value(87000);
 sheet.UpdatePivotTableSource("SalesPivot", sheet, "A1:D5");
 document.AddPivotSlicer(
     "SalesPivot",
@@ -1822,7 +1822,7 @@ Negative operands produce `#NUM!`, while Boolean and nonnumeric text produce
 expressions and resource-limit failures retain existing caches, including inside
 error handlers. `LCM` returns `#NUM!` when its nonzero result exceeds 2^53−1;
 a zero anywhere in the arguments returns zero even if an intermediate product
-would exceed that bound. [Native Numbers and fresh Excel results](../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-integer-functions-v14.5.json)
+would exceed that bound. [Native Numbers and fresh Excel results](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-integer-functions-v14.5.json)
 qualify the recorded cases; Numbers reconstruction has its own narrower contract.
 The [blank-reference qualification](../Docs/Compatibility/iwork-numbers-blank-reference-native-aot-macos-arm64-2026-10-11.json)
 also records native fill/save/clear results and saved error caches for all-blank direct arguments.
@@ -1937,7 +1937,7 @@ empty selected `IF` or `CHOOSE` arguments return numeric zero. `IF`, `IFS`,
 as zero. A blank reference selected by `INDEX`, `OFFSET` or `XLOOKUP` is
 skipped by `COUNT`. Both forms cache numeric zero as a cell result.
 
-The [native Excel lookup corpus](../OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus/lookup-conformance.provenance.json)
+The [native Excel lookup corpus](../Sources/OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus/lookup-conformance.provenance.json)
 qualifies 223 formulas, 247 typed result cells and 12 spill ranges after
 save/reopen. Normal regression tests calculate fresh uncached inputs and compare
 them with the independent Excel results. Regenerate the reference with
@@ -1946,7 +1946,7 @@ on Windows with desktop Excel installed; Excel is used only to regenerate this f
 
 `XLOOKUP` retains empty optional argument positions: an empty fallback uses
 `#N/A`, an empty match mode uses exact matching, and an empty search mode scans
-from the first item. The [saved Excel reference](../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-xlookup-optional-v16.113.3.json)
+from the first item. The [saved Excel reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-xlookup-optional-v16.113.3.json)
 records no-match, explicit-fallback and reverse-search cases. Conditional
 aggregates resolve unquoted criteria as formula arguments; unsupported criterion
 expressions preserve existing caches. Quoted criteria remain literal text.
@@ -1967,11 +1967,11 @@ in the selected scope. For example:
 ```csharp
 using var document = ExcelDocument.Create();
 var data = document.AddSheet("Data");
-data.Cell(2, 2).SetValue(100d);
-data.Cell(3, 2).SetValue(150d);
+data.Cell(2, 2).Value(100d);
+data.Cell(3, 2).Value(150d);
 document.SetNamedFormula("NetTotal", "SUM(Data!B2:B3)*0.8", save: false);
 data.SetNamedFormula("TaxRate", "0.2", save: false);
-data.Cell(5, 2).SetFormula("NetTotal*(1+TaxRate)");
+data.Cell(5, 2).Formula("NetTotal*(1+TaxRate)");
 data.SetDynamicArrayFormula("D2", "INDEX(B2:B3,0)");
 document.Calculate(); // B5 = 240; D2:D3 = 100, 150.
 ```
@@ -1999,7 +1999,7 @@ Use `SetDynamicArrayFormula` when the result shape may change:
 ```csharp
 using var document = ExcelDocument.Create("dynamic-report.xlsx");
 var sheet = document.AddSheet("Results");
-sheet.Cell(1, 1).SetValue(3);
+sheet.Cell(1, 1).Value(3);
 sheet.SetDynamicArrayFormula("G2", "SEQUENCE(A1,2)");
 document.Calculate(); // G2:H4 contains 1 through 6
 document.Save();
@@ -2120,11 +2120,11 @@ Author `TEXTJOIN` through the normal cell and array-formula APIs. The writer sto
 
 Author these functions through `CellFormula` or `SetArrayFormula` using ordinary names. The shared writer stores their [XLSX future-function prefixes](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/5d1b6d44-6fc1-4ecd-8fef-0b27406cc2bf), including nested calls: `IFNA(NA(),99)` becomes `_xlfn.IFNA(NA(),99)`. `GetFormulaText` returns the stored spelling. String literals, quoted sheet names and existing prefixes retain their text; oversized prefix expansion rejects the write before changing cells.
 
-The [native Excel reference](../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-future-functions-v16.113.3.json) covers 32 normal and single-cell array formulas, typed errors, no-match extrema and a native operand edit. Buffered and materialized authoring, saved/reopened calculation and escaped literal/reference text have separate regression coverage. Broader future functions retain their own qualification gates.
+The [native Excel reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-future-functions-v16.113.3.json) covers 32 normal and single-cell array formulas, typed errors, no-match extrema and a native operand edit. Buffered and materialized authoring, saved/reopened calculation and escaped literal/reference text have separate regression coverage. Broader future functions retain their own qualification gates.
 
 ### Referenced values in aggregates
 
-`AVERAGEIF` and `AVERAGEIFS` return typed `#DIV/0!` when fully qualified inputs yield no numeric matches. `IFERROR` can handle that error; `IFNA` propagates it. Unsupported expressions, unresolved inputs and range-budget failures remain unevaluated and retain their existing caches. Selected typed errors propagate through conditional sums, averages and extrema. Typed error criteria match the same error type and remain distinct from ordinary text such as `"#N/A"`. The nonblank criterion `"<>"` is supported. No-match `MINIFS`/`MAXIFS` return zero; extrema over matched nonnumeric values remain unevaluated. The [fresh native Excel reference](../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-conditional-aggregates-v14.5-decode.json) covers empty averages, 98 typed-error and criterion cases, dependent error handlers, save/reopen and operand edits.
+`AVERAGEIF` and `AVERAGEIFS` return typed `#DIV/0!` when fully qualified inputs yield no numeric matches. `IFERROR` can handle that error; `IFNA` propagates it. Unsupported expressions, unresolved inputs and range-budget failures remain unevaluated and retain their existing caches. Selected typed errors propagate through conditional sums, averages and extrema. Typed error criteria match the same error type and remain distinct from ordinary text such as `"#N/A"`. The nonblank criterion `"<>"` is supported. No-match `MINIFS`/`MAXIFS` return zero; extrema over matched nonnumeric values remain unevaluated. The [fresh native Excel reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-conditional-aggregates-v14.5-decode.json) covers empty averages, 98 typed-error and criterion cases, dependent error handlers, save/reopen and operand edits.
 
 `Calculate()` preserves referenced types for numeric aggregates. `MINA`, `MAXA` and `AVERAGEA` include Boolean values as one or zero and referenced text as zero, skip blank cells, and preserve typed errors. Empty `MINA` and `MAXA` ranges return zero; empty `AVERAGEA` ranges return `#DIV/0!`. Ordinary numeric aggregates skip referenced Boolean and text values, including numeric-looking strings. Boolean formula results and selected text results retain their types through references and saved caches. `SUMSQ`, `LARGE` and `SMALL` filter referenced data values; the rank argument keeps scalar coercion. Scalar numeric coercion remains available. Positional statistical helpers require numeric-only ranges; mixed-type series remain unevaluated rather than losing their paired coordinates.
 
@@ -2158,16 +2158,16 @@ Use workflow preflight when an application needs to decide whether a workbook is
 using OfficeIMO.Security;
 
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
-ExcelDocument.SignPackageSignature("report.xlsx", security, signingCertificate);
+ExcelDocument.SignPackage("report.xlsx", security, signingCertificate);
 OfficePackageSignatureValidationReport validation =
-    ExcelDocument.ValidatePackageSignatures("report.xlsx", security);
+    ExcelDocument.ValidateSignatures("report.xlsx", security);
 ```
 
 `OfficeDocument.Inspect(path, options).VbaSignatures`, `ValidateVbaSignatures(...)`, and `SignVbaProject(...)` use the managed bounded VBA core shared with Word and PowerPoint. It creates and validates legacy, agile, and V3 carriers in `.xlsm`, `.xltm`, `.xlam`, and `.xlsb` on every supported platform through an explicit `IOfficeSecurityProvider`. A registered Microsoft Office SIP is an optional Windows differential check, not a signing dependency. Sign the VBA project before applying an OPC package signature.
 
 ### DataTable and JSON exchange
 
-JSON, JSON Lines, YAML and XML conversions live in [`OfficeIMO.Data.Conversions.Excel`](../OfficeIMO.Data.Conversions.Excel/README.md).
+JSON, JSON Lines, YAML and XML conversions live in [`OfficeIMO.Data.Conversions.Excel`](../Sources/OfficeIMO.Data.Conversions.Excel/README.md).
 
 ```csharp
 using System.Data;
@@ -2261,7 +2261,7 @@ than silently discarding them.
 Use `SetColumnWidths` to apply positive widths in one worksheet update:
 
 ```csharp
-sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> {
+sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> {
     [1] = ExcelColumnWidth.Characters(24),
     [2] = ExcelColumnWidth.Length(OfficeLength.Centimeters(3)),
     [3] = ExcelColumnWidth.Characters(18)
@@ -2285,14 +2285,14 @@ Manually assigned widths do not mark a column as already auto-fitted. A later
 `AutoFitColumns` or `AutoFitColumnsFor` can resize them, including after reopening
 the workbook.
 
-Wrap a block with `sheet.Range("A1:A20").SetWrapText()`. For sparse cells, style
+Wrap a block with `sheet.Range("A1:A20").WrapText()`. For sparse cells, style
 them inside `Batch`, which saves the stylesheet once while preserving each cell's
 other formatting:
 
 ```csharp
 sheet.Batch(batch => {
-    batch.Cell(1, 1).SetWrapText();
-    batch.Cell(3, 2).SetWrapText();
+    batch.Cell(1, 1).WrapText();
+    batch.Cell(3, 2).WrapText();
 });
 ```
 Pass `wrapText: false` to clear wrapping for the selected cells.
@@ -2453,7 +2453,7 @@ document.Save();
 `SetActiveWorksheet` chooses the worksheet that spreadsheet applications show when the workbook opens. `ActiveWorksheet` and `ActiveWorksheetIndex` read it back without building an inspection snapshot.
 
 ```csharp
-document.SetActiveWorksheet("Details");
+document.ActiveWorksheet("Details");
 ExcelSheet? active = document.ActiveWorksheet;
 int index = document.ActiveWorksheetIndex;
 ```
@@ -2561,7 +2561,7 @@ project.AddModule("Helpers",
     "Public Function Value() As Long\r\nValue = 42\r\nEnd Function\r\n");
 using var document = ExcelDocument.Create("automation.xlsm");
 document.AddSheet("Data");
-document.SetVbaProject(project);
+document.VbaProject(project);
 document.Save();
 ```
 

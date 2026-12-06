@@ -1,0 +1,41 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Email.Html\\OfficeIMO.Email.Html.csproj",
+      "Sources\\OfficeIMO.Email.Image\\OfficeIMO.Email.Image.csproj",
+      "Sources\\OfficeIMO.Email\\OfficeIMO.Email.csproj",
+      "Sources\\OfficeIMO.Epub.Image\\OfficeIMO.Epub.Image.csproj",
+      "Sources\\OfficeIMO.Epub\\OfficeIMO.Epub.csproj",
+      "Sources\\OfficeIMO.Excel.Html\\OfficeIMO.Excel.Html.csproj",
+      "Sources\\OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
+      "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",
+      "Sources\\OfficeIMO.Html.Core\\OfficeIMO.Html.Core.csproj",
+      "Sources\\OfficeIMO.Html.Pdf.Browser.Tests\\OfficeIMO.Html.Pdf.Browser.Tests.csproj",
+      "Sources\\OfficeIMO.Html.Pdf.Browser\\OfficeIMO.Html.Pdf.Browser.csproj",
+      "Sources\\OfficeIMO.Html.Pdf\\OfficeIMO.Html.Pdf.csproj",
+      "Sources\\OfficeIMO.Html.Rtf\\OfficeIMO.Html.Rtf.csproj",
+      "Sources\\OfficeIMO.Html.Tests\\OfficeIMO.Html.Tests.csproj",
+      "Sources\\OfficeIMO.Html\\OfficeIMO.Html.csproj",
+      "Sources\\OfficeIMO.Markdown.Html\\OfficeIMO.Markdown.Html.csproj",
+      "Sources\\OfficeIMO.Markdown.Pdf\\OfficeIMO.Markdown.Pdf.csproj",
+      "Sources\\OfficeIMO.Markdown\\OfficeIMO.Markdown.csproj",
+      "Sources\\OfficeIMO.Mhtml.Pdf\\OfficeIMO.Mhtml.Pdf.csproj",
+      "Sources\\OfficeIMO.Mhtml\\OfficeIMO.Mhtml.csproj",
+      "Sources\\OfficeIMO.OneNote.Html\\OfficeIMO.OneNote.Html.csproj",
+      "Sources\\OfficeIMO.OneNote.Markdown\\OfficeIMO.OneNote.Markdown.csproj",
+      "Sources\\OfficeIMO.OneNote\\OfficeIMO.OneNote.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.PowerPoint.Html\\OfficeIMO.PowerPoint.Html.csproj",
+      "Sources\\OfficeIMO.PowerPoint.Pdf\\OfficeIMO.PowerPoint.Pdf.csproj",
+      "Sources\\OfficeIMO.PowerPoint\\OfficeIMO.PowerPoint.csproj",
+      "Sources\\OfficeIMO.Reader.Core\\OfficeIMO.Reader.Core.csproj",
+      "Sources\\OfficeIMO.Reader.Html\\OfficeIMO.Reader.Html.csproj",
+      "Sources\\OfficeIMO.Rtf\\OfficeIMO.Rtf.csproj",
+      "Sources\\OfficeIMO.Word.Html\\OfficeIMO.Word.Html.csproj",
+      "Sources\\OfficeIMO.Word.Pdf\\OfficeIMO.Word.Pdf.csproj",
+      "Sources\\OfficeIMO.Word\\OfficeIMO.Word.csproj"
+    ]
+  }
+}

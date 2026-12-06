@@ -1,7 +1,7 @@
 param(
     # Folder with the ISO/IEC 29500-4 transitional schemas. They are not part of the repository.
     [Parameter(Mandatory)] [string] $SchemaDirectory,
-    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs')
+    [string] $OutputPath = (Join-Path $PSScriptRoot '..\Sources\OfficeIMO.SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs')
 )
 
 # The DrawingML chart types the shared chart reader and writer, and the engines' chart editing, read and write. The

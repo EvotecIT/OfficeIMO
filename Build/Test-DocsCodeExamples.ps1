@@ -53,10 +53,10 @@ $projects = [System.Collections.Generic.SortedSet[string]]::new([System.StringCo
 foreach ($namespace in $namespaces) {
     $candidate = $namespace
     while ($candidate) {
-        $project = Join-Path $repoRoot "$candidate/$candidate.csproj"
+        $project = Join-Path $repoRoot "Sources/$candidate/$candidate.csproj"
         if (Test-Path -LiteralPath $project -PathType Leaf) {
             [void] $projects.Add($project)
-            $generator = Join-Path $repoRoot "$candidate.SourceGeneration/$candidate.SourceGeneration.csproj"
+            $generator = Join-Path $repoRoot "Sources/$candidate.SourceGeneration/$candidate.SourceGeneration.csproj"
             if (Test-Path -LiteralPath $generator -PathType Leaf) { [void] $projects.Add($generator) }
             break
         }

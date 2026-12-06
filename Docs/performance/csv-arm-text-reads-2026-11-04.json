@@ -204,16 +204,16 @@
     "Dia2Lib.dll": "6c4cac68010fe032218efe5e9fcf46eef9f77bfaa5f3bd33f03c5ff77d5a8fac"
   },
   "sourceHashes": {
-    "OfficeIMO.CSV.AotSmoke/Program.cs": "86d1d0223e34af7559f8e0fe507c86ffb66fa015d31e2eaa2672a8b007b7420a",
-    "OfficeIMO.CSV.Tests/CsvDataReaderFailureStateTests.cs": "10b1b47affbb42ab6dadf0f6132e82f059b8455d9a52b5f9223041df78d430d7",
-    "OfficeIMO.CSV.Tests/CsvMappingTests.cs": "54f6ee06f9017a4101ae30df81afefb277cf32a47e152d3a72a64663ada75062",
-    "OfficeIMO.CSV/CsvParser.DataReaderRows.Text.cs": "033f79a1f6c73698bb67e4a2a4239724d5e2ad9ce1cce1893b20509ae0bfa254",
-    "OfficeIMO.CSV/CsvParser.FieldSpans.Text.DataReaderBatch.cs": "8ae8db353f09d447464eed5f14c460c3efe00cc07886d16e2563742297178e0c",
-    "OfficeIMO.CSV/CsvParser.FieldSpans.Text.cs": "e196291b485bc0c764e211969c793ce33457ad84af691eef71429a558a7840bc",
-    "OfficeIMO.CSV.AotSmoke/CsvPackedTextSmoke.cs": "44737badb72ab3b5be44076c06d7f45bdb91f6f0327a5347884693f5998b27f0",
-    "OfficeIMO.CSV.Tests/CsvDataReaderPackedTextTests.cs": "b03653e1fc24d58c798b7bab3fd6a5873e0701e0ae853fbde2c58192b2ed8f6a",
-    "OfficeIMO.CSV/CsvParser.DataReaderRows.Text.Batch.cs": "7d33131bc68082f805c19aa606952fc87ddf7195fc003b69ede20a66429e055b",
-    "OfficeIMO.CSV/CsvParser.DataReaderRows.Text.BatchMasks.cs": "c161192e765c1f444efc3655fc7b5e42ffd6fd5f1681b94a67c055ceb04590a5"
+    "Sources/OfficeIMO.CSV.AotSmoke/Program.cs": "86d1d0223e34af7559f8e0fe507c86ffb66fa015d31e2eaa2672a8b007b7420a",
+    "Sources/OfficeIMO.CSV.Tests/CsvDataReaderFailureStateTests.cs": "10b1b47affbb42ab6dadf0f6132e82f059b8455d9a52b5f9223041df78d430d7",
+    "Sources/OfficeIMO.CSV.Tests/CsvMappingTests.cs": "54f6ee06f9017a4101ae30df81afefb277cf32a47e152d3a72a64663ada75062",
+    "Sources/OfficeIMO.CSV/CsvParser.DataReaderRows.Text.cs": "033f79a1f6c73698bb67e4a2a4239724d5e2ad9ce1cce1893b20509ae0bfa254",
+    "Sources/OfficeIMO.CSV/CsvParser.FieldSpans.Text.DataReaderBatch.cs": "8ae8db353f09d447464eed5f14c460c3efe00cc07886d16e2563742297178e0c",
+    "Sources/OfficeIMO.CSV/CsvParser.FieldSpans.Text.cs": "e196291b485bc0c764e211969c793ce33457ad84af691eef71429a558a7840bc",
+    "Sources/OfficeIMO.CSV.AotSmoke/CsvPackedTextSmoke.cs": "44737badb72ab3b5be44076c06d7f45bdb91f6f0327a5347884693f5998b27f0",
+    "Sources/OfficeIMO.CSV.Tests/CsvDataReaderPackedTextTests.cs": "b03653e1fc24d58c798b7bab3fd6a5873e0701e0ae853fbde2c58192b2ed8f6a",
+    "Sources/OfficeIMO.CSV/CsvParser.DataReaderRows.Text.Batch.cs": "7d33131bc68082f805c19aa606952fc87ddf7195fc003b69ede20a66429e055b",
+    "Sources/OfficeIMO.CSV/CsvParser.DataReaderRows.Text.BatchMasks.cs": "c161192e765c1f444efc3655fc7b5e42ffd6fd5f1681b94a67c055ceb04590a5"
   },
   "csvSummary": [
     {

@@ -11,7 +11,7 @@ Clears a code cell's saved outputs and optionally its execution count.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Clear-OfficeNotebookOutput -Cell <NotebookCell> [-ExecutionCount] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Clear-OfficeNotebookOutput -Cell <JupyterCell> [-ExecutionCount] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -32,7 +32,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb
 Code cell containing the saved outputs.
 
 ```yaml
-Type: NotebookCell
+Type: JupyterCell
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -81,11 +81,11 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Notebook.NotebookCell`
+- `OfficeIMO.Jupyter.JupyterCell`
 
 ## OUTPUTS
 
-- `OfficeIMO.Notebook.NotebookCell`
+- `OfficeIMO.Jupyter.JupyterCell`
 
 ## RELATED LINKS
 

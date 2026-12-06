@@ -1,0 +1,31 @@
+namespace OfficeIMO.Email;
+
+/// <summary>Resource limits for reading one MS-OXCFXICS message.</summary>
+public sealed class FastTransferReaderOptions {
+    /// <summary>Maximum bytes consumed, including markers and property metadata.</summary>
+    public int MaxBytes { get; init; } = 128 * 1024 * 1024;
+
+    /// <summary>Maximum size in bytes of an individual variable-length value or property name.</summary>
+    public int MaxValueBytes { get; init; } = 64 * 1024 * 1024;
+
+    /// <summary>Maximum combined number of properties, recipients, and attachments, including embedded messages.</summary>
+    public int MaxEntries { get; init; } = 100_000;
+
+    /// <summary>Maximum combined number of elements in multi-valued properties.</summary>
+    public int MaxMultiValueElements { get; init; } = 100_000;
+
+    /// <summary>Maximum depth of embedded messages. Zero allows only the outer message.</summary>
+    public int MaxEmbeddedDepth { get; init; } = 16;
+
+    /// <summary>Transfer connection code page used for unlabelled String8 properties.</summary>
+    public int String8CodePage { get; init; } = 1252;
+
+    internal void Validate() {
+        if (MaxBytes < 4) throw new ArgumentOutOfRangeException(nameof(MaxBytes));
+        if (MaxValueBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxValueBytes));
+        if (MaxEntries < 1) throw new ArgumentOutOfRangeException(nameof(MaxEntries));
+        if (MaxMultiValueElements < 1) throw new ArgumentOutOfRangeException(nameof(MaxMultiValueElements));
+        if (MaxEmbeddedDepth is < 0 or > 64) throw new ArgumentOutOfRangeException(nameof(MaxEmbeddedDepth));
+        if (String8CodePage < 1) throw new ArgumentOutOfRangeException(nameof(String8CodePage));
+    }
+}

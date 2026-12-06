@@ -18,7 +18,7 @@
       "phase": "B",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Email.Image/EmailImageExportBuilder.cs"
+        "Sources/OfficeIMO.Email.Image/EmailImageExportBuilder.cs"
       ],
       "reason": "Remove the fluent image surface while retaining format renderers, Core execution/persistence, streaming, deadlines, limits and diagnostic evidence.",
       "qualification": "Static preparation only. Parent applies and qualifies every maintained target; no build or test was run."

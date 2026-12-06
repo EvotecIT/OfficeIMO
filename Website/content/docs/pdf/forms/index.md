@@ -107,9 +107,9 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Application")
-        .AddParagraph("Applicant name")
+        .Paragraph("Applicant name")
         .TextField("Applicant.Name")
-        .AddParagraph("Approval status")
+        .Paragraph("Approval status")
         .TextField("Approval.Status")))
     .Save("Application.pdf");
 ```

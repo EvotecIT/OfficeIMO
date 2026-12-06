@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Send-OfficePrinter
 ## SYNOPSIS
-Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.4 or newer.
+Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer.
 
 ## SYNTAX
 ### Path (Default)

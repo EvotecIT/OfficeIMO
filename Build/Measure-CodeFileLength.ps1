@@ -54,20 +54,20 @@ if ($rg) {
         '-g', '!**/bin/**',
         '-g', '!**/obj/**',
         '-g', '!Ignore/**',
-        '-g', '!OfficeIMO.Examples/**',
-        '-g', '!OfficeIMO.Excel.Benchmarks/**',
-        '-g', '!OfficeIMO.Excel.Benchmarks.LegacyEpPlus/**'
+        '-g', '!Sources/OfficeIMO.Examples/**',
+        '-g', '!Sources/OfficeIMO.Excel.Benchmarks/**',
+        '-g', '!Sources/OfficeIMO.Excel.Benchmarks.LegacyEpPlus/**'
     )
 
     if (-not $IncludeTests) {
         $patterns += @(
-            '-g', '!OfficeIMO.*.Tests/**',
-            '-g', '!OfficeIMO.VerifyTests/**'
+            '-g', '!Sources/OfficeIMO.*.Tests/**',
+            '-g', '!Sources/OfficeIMO.VerifyTests/**'
         )
     }
 
 if (-not $IncludeAssets) {
-    $patterns += @('-g', '!Assets/**', '-g', '!OfficeIMO.TestAssets/**')
+    $patterns += @('-g', '!Assets/**', '-g', '!Sources/OfficeIMO.TestAssets/**')
 }
 
     Push-Location -LiteralPath $root

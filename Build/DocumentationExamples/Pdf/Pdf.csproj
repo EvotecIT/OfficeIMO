@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <OfficeIMODocumentationPackageVersion Condition="'$(OfficeIMODocumentationPackageVersion)' == ''">3.6.0</OfficeIMODocumentationPackageVersion>
     <OfficeIMODocumentationSourceRoot Condition="'$(OfficeIMODocumentationSourceRoot)' == ''">$(MSBuildThisFileDirectory)../../..</OfficeIMODocumentationSourceRoot>
@@ -13,6 +13,6 @@
     <PackageReference Include="OfficeIMO.Pdf" Version="[$(OfficeIMODocumentationPackageVersion)]" />
   </ItemGroup>
   <ItemGroup Condition="'$(OfficeIMODocumentationUsePublishedPackages)' != 'true'">
-    <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
+    <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
   </ItemGroup>
 </Project>

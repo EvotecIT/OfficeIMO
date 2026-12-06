@@ -41,7 +41,7 @@ Describe 'Conversion capability discovery' {
     }
 
     It 'runs an explicit HTML conversion route for an FB2 ZIP' {
-        $source = Join-Path $PSScriptRoot '../../../OfficeIMO.Fb2.Tests/Fixtures/harbour.fb2.zip'
+        $source = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.Fb2.Tests/Fixtures/harbour.fb2.zip'
         $destination = Join-Path $TestDrive 'harbour.html'
 
         Convert-OfficeDocument -LiteralPath $source -OutputPath $destination -Route 'ebook-fb2-html' -ErrorAction Stop | Out-Null

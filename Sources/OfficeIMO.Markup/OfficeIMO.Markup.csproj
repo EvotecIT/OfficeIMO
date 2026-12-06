@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Unified Markdown-inspired OfficeIMO authoring layer with a semantic AST and C#/PowerShell emitters.</Description>
+        <VersionPrefix>3.6.2</VersionPrefix>
+        <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
+        <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
+        <IsPackable>True</IsPackable>
+        <Company>Evotec</Company>
+        <Authors>Przemyslaw Klys</Authors>
+        <PackageTags>officeimo;markup;markdown;docx;xlsx;pptx;powershell;csharp</PackageTags>
+        <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <PackageIcon>OfficeIMO.png</PackageIcon>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
+        <IsPublishable>True</IsPublishable>
+        <SignAssembly>False</SignAssembly>
+        <GenerateDocumentationFile>True</GenerateDocumentationFile>
+        <LangVersion>Latest</LangVersion>
+        <EnableTrimmingPolyfills>false</EnableTrimmingPolyfills>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="..\..\Assets\OfficeIMO.png">
+            <Pack>True</Pack>
+            <PackagePath>\</PackagePath>
+        </None>
+        <None Include="README.md">
+            <Pack>True</Pack>
+            <PackagePath>README.md</PackagePath>
+        </None>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
+        <ProjectReference Include="..\OfficeIMO.Markdown\OfficeIMO.Markdown.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="System.Text" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="OfficeIMO.Markup.Tests" />
+        <InternalsVisibleTo Include="OfficeIMO.Workflows" />
+        <InternalsVisibleTo Include="OfficeIMO.Tool" />
+        <InternalsVisibleTo Include="OfficeIMO.Markup.Excel" />
+        <InternalsVisibleTo Include="OfficeIMO.Markup.PowerPoint" />
+        <InternalsVisibleTo Include="OfficeIMO.Markup.Word" />
+    </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+        <Reference Include="System.Net.Http" />
+    </ItemGroup>
+</Project>

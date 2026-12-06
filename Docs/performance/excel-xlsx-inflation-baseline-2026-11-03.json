@@ -237,8 +237,8 @@
     "ExcelDataReader": "3.9.0"
   },
   "harnessSourcesSha256": {
-    "OfficeIMO.Excel.Benchmarks/ExcelReaderGeneratedBenchmarks.Reader.cs": "d54e2a5963fc8d5af43ed02631bf40ad0b75e174ec28a2b849c21511cd5a9b75",
-    "OfficeIMO.Excel.Benchmarks/ExcelReaderGeneratedBenchmarks.Writer.cs": "d6572df2cd82b339ccd9afb0b64e349214909ff9456e13fb30265f5571a4d19a",
-    "OfficeIMO.Excel.Benchmarks/ExcelReaderGeneratedBenchmarks.cs": "1f4d7fdfa1575ab94e706e14685d5d2c18a1c1e1b87d3f5a0a81c683b9dd7d87"
+    "Sources/OfficeIMO.Excel.Benchmarks/ExcelReaderGeneratedBenchmarks.Reader.cs": "d54e2a5963fc8d5af43ed02631bf40ad0b75e174ec28a2b849c21511cd5a9b75",
+    "Sources/OfficeIMO.Excel.Benchmarks/ExcelReaderGeneratedBenchmarks.Writer.cs": "d6572df2cd82b339ccd9afb0b64e349214909ff9456e13fb30265f5571a4d19a",
+    "Sources/OfficeIMO.Excel.Benchmarks/ExcelReaderGeneratedBenchmarks.cs": "1f4d7fdfa1575ab94e706e14685d5d2c18a1c1e1b87d3f5a0a81c683b9dd7d87"
   }
 }

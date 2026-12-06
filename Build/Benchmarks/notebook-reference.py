@@ -33,7 +33,7 @@ def generate(path, count, code_chars, output_chars, image_pixels):
         marker = f"{index:06d}"
         cell = {"id": f"cell-{marker}", "metadata": {}}
         if index % 2 == 0:
-            source = [f"## NotebookCell{marker}\n", f"Stored notebook description {marker}."]
+            source = [f"## JupyterCell{marker}\n", f"Stored notebook description {marker}."]
             if plot and index == 0:
                 source += ["\n\n| Column | Value |\n", "| --- | --- |\n", "| TableWitness | 42 |\n"]
                 source += ["\n![Attachment witness](attachment:witness.png)\n"]

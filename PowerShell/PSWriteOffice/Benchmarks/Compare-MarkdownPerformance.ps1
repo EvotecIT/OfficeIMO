@@ -19,10 +19,10 @@ raw engine timings. The BenchmarkDotNet project OfficeIMO.Markdown.Benchmarks
 remains the engine comparison against standalone Markdig.
 
 The module is loaded from this checkout's Release development binaries
-(Sources/PSWriteOffice/bin/Release/net8.0), so build it first. Every lane's output is
+(Sources/PSWriteOffice/bin/Release/net10.0), so build it first. Every lane's output is
 checked for the input's text before any timing starts.
 
-    dotnet build Sources/PSWriteOffice/PSWriteOffice.csproj -c Release -f net8.0
+    dotnet build Sources/PSWriteOffice/PSWriteOffice.csproj -c Release -f net10.0
 
 .EXAMPLE
 pwsh -NoLogo -NoProfile -File ./Benchmarks/Compare-MarkdownPerformance.ps1

@@ -64,22 +64,22 @@ using var workbook = ExcelDocument.Create("Report.xlsx");
 var sheet = workbook.AddSheet("Sales");
 
 // Set header row
-sheet.Cell("A1").SetValue("Product");
-sheet.Cell("B1").SetValue("Q1 Revenue");
-sheet.Cell("C1").SetValue("Q2 Revenue");
+sheet.Cell("A1").Value("Product");
+sheet.Cell("B1").Value("Q1 Revenue");
+sheet.Cell("C1").Value("Q2 Revenue");
 
 // Set data rows
-sheet.Cell("A2").SetValue("Widget A");
-sheet.Cell("B2").SetValue(15000);
-sheet.Cell("C2").SetValue(18000);
+sheet.Cell("A2").Value("Widget A");
+sheet.Cell("B2").Value(15000);
+sheet.Cell("C2").Value(18000);
 
-sheet.Cell("A3").SetValue("Widget B");
-sheet.Cell("B3").SetValue(22000);
-sheet.Cell("C3").SetValue(25000);
+sheet.Cell("A3").Value("Widget B");
+sheet.Cell("B3").Value(22000);
+sheet.Cell("C3").Value(25000);
 
 // Add a SUM formula
-sheet.Cell("B4").SetFormula("SUM(B2:B3)");
-sheet.Cell("C4").SetFormula("SUM(C2:C3)");
+sheet.Cell("B4").Formula("SUM(B2:B3)");
+sheet.Cell("C4").Formula("SUM(C2:C3)");
 
 workbook.Save();
 ```
@@ -112,7 +112,7 @@ File.WriteAllText("status.md", markdown);
 ## Create a CSV Document (C#)
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var csv = CsvDocument.Create()
     .WithDelimiter(',')
@@ -127,7 +127,7 @@ csv.Save("people.csv");
 Or generate a CSV from objects:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var people = new[] {
     new { Name = "Alice", Age = 30, City = "New York" },

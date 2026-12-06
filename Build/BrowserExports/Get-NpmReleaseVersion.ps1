@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)][string] $PackagePath,
-    [string] $BundleDirectory = "$PSScriptRoot/../../OfficeIMO.JavaScript/bundles"
+    [string] $BundleDirectory = "$PSScriptRoot/../../Sources/OfficeIMO.JavaScript/bundles"
 )
 $ErrorActionPreference = 'Stop'
 # Preserve the signed native-release check for operators using this entrypoint.

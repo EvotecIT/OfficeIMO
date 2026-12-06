@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)][string] $PackagePath,
-    [string] $BundleDirectory = "$PSScriptRoot/../../OfficeIMO.JavaScript/bundles"
+    [string] $BundleDirectory = "$PSScriptRoot/../../Sources/OfficeIMO.JavaScript/bundles"
 )
 $ErrorActionPreference = 'Stop'
 $package = [IO.Path]::GetFullPath($PackagePath)
@@ -16,7 +16,7 @@ try {
     if ($manifest.package.metadata.id -cne 'OfficeIMO.JavaScript.Assets' -or $version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
         throw 'Expected a stable OfficeIMO.JavaScript.Assets package.'
     }
-    $dll = $archive.GetEntry('lib/net8.0/OfficeIMO.JavaScript.Assets.dll')
+    $dll = $archive.GetEntry('lib/net10.0/OfficeIMO.JavaScript.Assets.dll')
     if (-not $dll) { throw 'The JavaScript asset package has no .NET 8 asset assembly.' }
     $stream = $dll.Open(); $memory = [IO.MemoryStream]::new()
     try { $stream.CopyTo($memory); $assembly = [Reflection.Assembly]::Load($memory.ToArray()) }

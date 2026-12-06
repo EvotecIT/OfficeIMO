@@ -138,7 +138,7 @@ The Reader projection keeps every story once in native order, native table rows,
 
 ## Related
 
-- [Publisher support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Publisher/SUPPORT.md)
+- [Publisher support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Publisher/SUPPORT.md)
 - [Publisher API reference](/api/publisher/) and [Publisher PDF API reference](/api/publisher-pdf/)
 - [Reader guide](/docs/reader/)
 - [OfficeIMO.Publisher product page](/products/publisher/)

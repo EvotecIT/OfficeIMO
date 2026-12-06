@@ -1,6 +1,6 @@
 # OfficeIMO.Visio guide
 
-This guide covers the `OfficeIMO.Visio` API beyond the [package README](../OfficeIMO.Visio/README.md), which shows installation and a quick start.
+This guide covers the `OfficeIMO.Visio` API beyond the [package README](../Sources/OfficeIMO.Visio/README.md), which shows installation and a quick start.
 
 ## Load untrusted drawings
 
@@ -50,7 +50,7 @@ VSSX and VSTX.
 The profile reconstructs cached transforms, group nesting, master identities and
 references, basic line/fill and character styles, MoveTo/LineTo/ArcTo/Ellipse
 geometry and cached string text fields. The existing SVG and
-[PDF adapter](../OfficeIMO.Visio.Pdf/README.md) project imported pages; retain both
+[PDF adapter](../Sources/OfficeIMO.Visio.Pdf/README.md) project imported pages; retain both
 the import report and the subsequent projection report. To render a page-less
 stencil, place a recovered master on a drawing page first.
 
@@ -82,7 +82,7 @@ cached child list, while every reference consumes its logical subtree budget and
 must satisfy the depth limit at that position. Exceeding a budget aborts import;
 partial results are not returned.
 
-The [independent fixture manifest](../OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/producer-manifest.json)
+The [independent fixture manifest](../Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/producer-manifest.json)
 pins Microsoft Visio version 11 binary files and paired XML drawings, stencils and
 templates. Checks cover identities, groups, cached transforms and text, modern
 package reopening, Reader dispatch and SVG/PDF output. Microsoft Visio application
@@ -125,7 +125,7 @@ Create new legacy documents with `VisioDocument.Create()` or `Create(VisioPackag
 
 Embedded foreign bytes and their XML metadata survive XML/Open XML round trips, including nested shapes and masters. Resources follow moved and duplicated shapes, including moves between documents; deleted content is excluded from saved packages once its last reference is removed. The shared Visio model keeps their internal image/object relationships and content types. Opaque or unrecognized bytes are treated as embedded objects for the untrusted-input policy even when the source labels them as images. External foreign resources and resources with dependent parts are rejected. Preservation is bounded to 1,024 resources, 64 MiB per resource, and 128 MiB total.
 
-SVG and raster export render supported embedded bitmap images, including master-owned images, crop offsets, group rotation and mirroring. Supported placement formulas evaluate against the current shape dimensions; unsupported formulas use cached values with a diagnostic. Decoding uses the shared Drawing codecs with a 64 MiB encoded limit and a 32-million-pixel decoded limit. Legacy BMP payloads with a zero file-size header receive that value in a decoding copy; saved bytes remain unchanged. `ToImage` returns the decoding and placement diagnostics, and its policy can reject omissions. Opaque objects and unsupported images produce visible placeholders; opaque objects are never sent to caller image codecs. Metafiles require a caller codec when the shared decoder cannot read them. The PDF adapter's default `DiagramPages` mode draws the pages; select `SemanticReport` for searchable text and topology. Optional [PNG page previews](../OfficeIMO.Visio.Pdf/README.md#page-previews-and-legacy-xml) embed this supported raster profile, fit the PDF content area proportionally, and retain preview diagnostics and omission categories in the neutral model, Reader and PDF report. SVG previews are listed as metadata by PDF projection. These previews do not establish native diagram-layout fidelity.
+SVG and raster export render supported embedded bitmap images, including master-owned images, crop offsets, group rotation and mirroring. Supported placement formulas evaluate against the current shape dimensions; unsupported formulas use cached values with a diagnostic. Decoding uses the shared Drawing codecs with a 64 MiB encoded limit and a 32-million-pixel decoded limit. Legacy BMP payloads with a zero file-size header receive that value in a decoding copy; saved bytes remain unchanged. `ToImage` returns the decoding and placement diagnostics, and its policy can reject omissions. Opaque objects and unsupported images produce visible placeholders; opaque objects are never sent to caller image codecs. Metafiles require a caller codec when the shared decoder cannot read them. The PDF adapter's default `DiagramPages` mode draws the pages; select `SemanticReport` for searchable text and topology. Optional [PNG page previews](../Sources/OfficeIMO.Visio.Pdf/README.md#page-previews-and-legacy-xml) embed this supported raster profile, fit the PDF content area proportionally, and retain preview diagnostics and omission categories in the neutral model, Reader and PDF report. SVG previews are listed as metadata by PDF projection. These previews do not establish native diagram-layout fidelity.
 
 Connectors can have zero, one, or two attached shapes. `From` and `To` are nullable; `StartPoint` and `EndPoint` resolve page coordinates in inches. Setting either point detaches that endpoint. Use `ReconnectConnectorStart` or `ReconnectConnectorEnd` to attach it again. Free-connector creation accepts the page's native unit or an explicit unit:
 
@@ -152,7 +152,7 @@ Loaded stencil and template masters retain their page scale, catalog metadata, n
 
 For a single Character or Paragraph row supported by `TextStyle`, saving preserves the native row identity, cell order, units, metadata and formulas on untouched cells. Formatting edits retain the `cp` and `pp` references in unchanged labels, including nonzero row indices; changed values replace their old formulas. This applies to shapes, connectors and loaded masters through XML and Open XML saves. Clearing modeled formatting retains an empty row for the existing markers. Master instances receive independent row snapshots and remapped local shape references. Complex rows and multiple formatting runs remain source-preserved.
 
-SVG and raster export render unchanged mixed character runs in shape and connector labels through the shared text layout engine. The cached-value profile includes run fonts, sizes, literal or palette colors, color transparency, bold and italic emphasis, underline and strikethrough patterns, and superscript/subscript placement. Native `pp` markers select independent paragraph rows, including empty paragraphs. Cached paragraph alignment, first/left/right indents, space before/after and absolute or relative line spacing use the same paragraph layout engine. Hanging indents remain inside the text frame; fitting reduces run sizes while keeping paragraph insets and spacing. Unsupported paragraph placement retains the supported character-run projection. Changes applied with `SetShapeSheetSection()` reach rendering; page duplication retains independent formatting rows. Replacing the plain `Text` or `Label` replaces its run boundaries. The [independent fixtures](../OfficeIMO.Visio.Tests/Fixtures/LegacyXml/README.md) qualify color and emphasis changes; the stored font switch also has direct XML and SVG checks, with an independent-reader discrepancy recorded there. The AngularJS paragraph fixture also qualifies mixed left/center alignment and an empty paragraph through independent-reader callbacks and source/reopen/render checks. Negative paragraph spacing and hanging text outside the frame, exact typography, tab/field semantics, vertical writing and remaining character metrics are not qualified.
+SVG and raster export render unchanged mixed character runs in shape and connector labels through the shared text layout engine. The cached-value profile includes run fonts, sizes, literal or palette colors, color transparency, bold and italic emphasis, underline and strikethrough patterns, and superscript/subscript placement. Native `pp` markers select independent paragraph rows, including empty paragraphs. Cached paragraph alignment, first/left/right indents, space before/after and absolute or relative line spacing use the same paragraph layout engine. Hanging indents remain inside the text frame; fitting reduces run sizes while keeping paragraph insets and spacing. Unsupported paragraph placement retains the supported character-run projection. Changes applied with `SetShapeSheetSection()` reach rendering; page duplication retains independent formatting rows. Replacing the plain `Text` or `Label` replaces its run boundaries. The [independent fixtures](../Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyXml/README.md) qualify color and emphasis changes; the stored font switch also has direct XML and SVG checks, with an independent-reader discrepancy recorded there. The AngularJS paragraph fixture also qualifies mixed left/center alignment and an empty paragraph through independent-reader callbacks and source/reopen/render checks. Negative paragraph spacing and hanging text outside the frame, exact typography, tab/field semantics, vertical writing and remaining character metrics are not qualified.
 
 Native text backgrounds distinguish “none” (`TextBkgnd` values `0` and `255`) from indexed palette colors. A transparent `BackgroundColor` disables the background, and `BackgroundTransparency` uses percentages while its native cache uses a fraction. Untouched background cells retain their caches, formulas and metadata; explicit assignments replace them. Copying into a document with a conflicting palette uses the resolved color. See the [upgrade guidance](../MIGRATION.md#visio-text-background-values) for older percentage caches.
 
@@ -282,9 +282,9 @@ Supported single-path native connectors retain their structural route and label 
 
 Generated builtin shape, master and connector geometry writes section-level settings and unique one-based path-row identities, following the [native geometry-section contract](https://learn.microsoft.com/en-us/openspecs/sharepoint_protocols/ms-vsdx/c6f4364f-5fb7-49f3-993e-49d4d709aa02). Loaded geometry sections retain their source structure. Controlled XML/Open XML examples have independent libvisio outline and flag checks; broader producer coverage, multi-path connector artwork and native Microsoft Visio appearance remain unqualified.
 
-The [legacy fixture evidence](../OfficeIMO.Visio.Tests/Fixtures/LegacyXml/README.md) covers independent drawings, stencils and a template, embedded bitmap rendering, schema validation, and libvisio reading/rendering. Native Microsoft Visio acceptance and broader producer coverage remain unqualified. No external reader or converter is a runtime dependency.
+The [legacy fixture evidence](../Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyXml/README.md) covers independent drawings, stencils and a template, embedded bitmap rendering, schema validation, and libvisio reading/rendering. Native Microsoft Visio acceptance and broader producer coverage remain unqualified. No external reader or converter is a runtime dependency.
 
-Run the [legacy XML example](../OfficeIMO.Examples/Visio/LegacyXml.cs) with `OfficeIMO.Examples --visio-xml` to create, reopen, edit, and convert a drawing.
+Run the [legacy XML example](../Sources/OfficeIMO.Examples/Visio/LegacyXml.cs) with `OfficeIMO.Examples --visio-xml` to create, reopen, edit, and convert a drawing.
 
 ### Native layers and hyperlinks
 
@@ -358,7 +358,7 @@ SVG and raster export project cached native bullet rows onto shared paragraph la
 
 The label starts at `IndLeft + IndFirst`; `TextPosAfterBullet` sets the first text position relative to that anchor. Zero or an absent value uses the quarter-inch minimum label width recorded in the independent round-bullet fixture. Wrapped continuation lines use `IndLeft` and paint no additional marker. Labels wider than the declared gap move the first text position to avoid overlap. Source-section edits, direct master labels, page copies and XML/Open XML reopening retain this behavior. Rendering leaves native rows and plain `Text`/`Label` unchanged; replacing plain text replaces its native bullet boundaries.
 
-The [Shorewall fixture](../OfficeIMO.Visio.Tests/Fixtures/LegacyXml/README.md) qualifies round-bullet cells and paragraph markers against an independent reader. Other marker kinds, custom font/size overrides and fitting have generated artifact checks. Native Microsoft Visio appearance, symbol-font character remapping, RTL lists and exact marker typography remain unqualified. Invalid label values retain the supported character projection and preserved source. Labels that cannot fit the frame can be omitted by layout; fitting does not change native source values. The shared 100,000-character and 4,096-run projection limits include bullet labels.
+The [Shorewall fixture](../Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyXml/README.md) qualifies round-bullet cells and paragraph markers against an independent reader. Other marker kinds, custom font/size overrides and fitting have generated artifact checks. Native Microsoft Visio appearance, symbol-font character remapping, RTL lists and exact marker typography remain unqualified. Invalid label values retain the supported character projection and preserved source. Labels that cannot fit the frame can be omitted by layout; fitting does not change native source values. The shared 100,000-character and 4,096-run projection limits include bullet labels.
 
 ## Diagram page scenes
 
@@ -425,7 +425,7 @@ frame overflows it from the aligned edge. An omission is reported when the
 selected fonts still cannot retain all content. Native
 font placement and fitting, themes, data graphics and arbitrary ShapeSheet
 recalculation are not qualified. `ThrowIfLoss` rejects reported loss before
-returning scenes. The [PDF diagram-page mode](../OfficeIMO.Visio.Pdf/README.md#diagram-pages)
+returning scenes. The [PDF diagram-page mode](../Sources/OfficeIMO.Visio.Pdf/README.md#diagram-pages)
 uses this same owner and preserves its report in the PDF result.
 
 ## Editing existing diagrams

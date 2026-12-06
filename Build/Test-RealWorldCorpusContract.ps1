@@ -215,7 +215,7 @@ try {
     }
 
     [System.IO.File]::Copy(
-        (Join-Path $repositoryRoot 'OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf'),
+        (Join-Path $repositoryRoot 'Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf'),
         (Join-Path $claimInputDirectory 'openpreserve-pdfa1b-text.pdf'))
     $pdfRecord = @($formatReport.files | Where-Object { $_.contentKind -eq 'pdf' })
     $mutationModeProperties = if ($pdfRecord.Count -eq 1 -and $null -ne $pdfRecord[0].pdfEvidence) {

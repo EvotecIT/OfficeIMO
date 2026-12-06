@@ -8,11 +8,11 @@ $platform = $isWindowsHost ? 'windows' : 'linux'
 $osDescription = $isWindowsHost ? 'Windows contract-test host' : 'Linux contract-test host'
 $temporaryRoot = Join-Path ([System.IO.Path]::GetTempPath()) (
     'officeimo-html-pdf-artifact-exporter-' + [Guid]::NewGuid().ToString('N'))
-$pdfProjectPath = Join-Path $PSScriptRoot '../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj'
-if ([System.Environment]::Version.Major -lt 8) { throw 'PDF artifact inspection requires PowerShell on .NET 8 or later.' }
-$inspectionFramework = [System.Environment]::Version.Major -ge 10 ? 'net10.0' : 'net8.0'
+$pdfProjectPath = Join-Path $PSScriptRoot '../Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj'
+if ([System.Environment]::Version.Major -lt 10) { throw 'PDF artifact inspection requires PowerShell 7.6 or later, on .NET 10.' }
+$inspectionFramework = 'net10.0'
 if ([string]::IsNullOrWhiteSpace($InspectionAssemblyDirectory)) {
-    $InspectionAssemblyDirectory = Join-Path $PSScriptRoot "../OfficeIMO.Pdf/bin/Release/$inspectionFramework"
+    $InspectionAssemblyDirectory = Join-Path $PSScriptRoot "../Sources/OfficeIMO.Pdf/bin/Release/$inspectionFramework"
 }
 $pdfAssemblyPath = Join-Path $InspectionAssemblyDirectory 'OfficeIMO.Pdf.dll'
 if (-not (Test-Path -LiteralPath $pdfAssemblyPath -PathType Leaf)) {

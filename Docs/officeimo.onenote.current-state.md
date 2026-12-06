@@ -17,7 +17,7 @@ The two `.one` encodings share one semantic model. Conversion and Reader package
 
 Loaded `.one` and `.onetoc2` artifacts preserve their desktop or FSSHTTP physical encoding by default. `OneNoteWriterOptions.StorageFormat` can select either encoding explicitly; new native artifacts default to the desktop revision store. `.onepkg` remains a separate Cabinet container created through `OneNotePackageWriter`.
 
-The shared `OfficeIMO.Core` Cabinet reader handles uncompressed, MSZIP, and LZX folders with checksum and expansion-limit validation. `.onepkg` writing uses uncompressed folders. Cabinet sets, split data blocks, and Quantum compression are outside the supported package profile.
+The shared `OfficeIMO.Core` Cabinet reader handles uncompressed, MSZIP, and LZX folders with checksum and expansion-limit validation. `.onepkg` writing uses uncompressed folders by default and MSZIP folders on request. Cabinet sets, split data blocks, and Quantum compression are outside the supported package profile.
 
 ## Content fidelity
 
@@ -86,4 +86,4 @@ OneNote PDF conversion opts into the shared multilingual system-font fallback un
 - [MS-ONESTORE: OneNote Revision Store File Format](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-onestore/)
 - [MS-FSSHTTPB: Binary Requests for File Synchronization](https://learn.microsoft.com/en-us/openspecs/sharepoint_protocols/ms-fsshttpb/)
 
-The implementation is based on published format contracts and independently written MIT-licensed code. Fixture provenance is recorded in `OfficeIMO.OneNote.Tests/Fixtures/SOURCE.md`.
+The implementation is based on published format contracts and independently written MIT-licensed code. Fixture provenance is recorded in `Sources/OfficeIMO.OneNote.Tests/Fixtures/SOURCE.md`.

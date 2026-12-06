@@ -18,7 +18,7 @@ limits: OfficeIMO.Markdown does not execute raw HTML or scripts; raw HTML blocks
 verified: 2026-11-14
 ---
 
-`OfficeIMO.Markdown` builds, parses and writes Markdown through one typed model, `MarkdownDocument`. The same object renders HTML fragments or full pages, and adapter packages turn it into PDF (`OfficeIMO.Markdown.Pdf`) or Word (`OfficeIMO.Word.Markdown`). The package has no external dependencies and targets `netstandard2.0`, `net8.0` and `net10.0`.
+`OfficeIMO.Markdown` builds, parses and writes Markdown through one typed model, `MarkdownDocument`. The same object renders HTML fragments or full pages, and adapter packages turn it into PDF (`OfficeIMO.Markdown.Pdf`) or Word (`OfficeIMO.Word.Markdown`). The package has no external dependencies and targets `netstandard2.0` and `net10.0`.
 
 ```sh
 dotnet add package OfficeIMO.Markdown

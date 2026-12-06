@@ -1,0 +1,999 @@
+using System.Globalization;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO.Pdf;
+
+internal static partial class PdfWriter {
+    private sealed partial class LayoutContext {
+        private void RenderDeferredTableFlowBlock(DeferredTableBlock deferredTable, IPdfBlock? nextBlock, System.Collections.Generic.IList<IPdfBlock> blockList, int blockIndex) {
+            PdfTableStyle style = deferredTable.Style ?? currentOpts.DefaultDeferredTableStyleSnapshot ?? PdfTableStyles.Light();
+            ThrowIfTablePageSummaryUnsupported(style, "deferred tables");
+            if (style.Position is { VerticalAlignment: not PdfTableVerticalAlignment.Top })
+                throw new ArgumentException("Deferred floating tables support top alignment; use an eager table for center or bottom alignment.", nameof(deferredTable));
+            double flowYBeforeTable = y;
+            LayoutResult.Page? pageBeforeTable = currentPage;
+            StringBuilder? pairedBorders = style.CellBorders?.Values.Any(HasPairedCellBorder) == true ? new StringBuilder() : null;
+            foreach (DeferredTableBatch batch in deferredTable.CreateBatches(style)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (PdfFootnoteTraversal.References(batch.Table).Any())
+                    throw new NotSupportedException("Page-associated footnote references are not supported in deferred tables. Use an eager table.");
+                RenderTableFlowBlock(
+                    batch.Table,
+                    batch.IsLast ? nextBlock : null,
+                    blockList,
+                    blockIndex,
+                    skipInitialHeaderRows: !batch.IsFirst,
+                    bodyRowOffset: batch.BodyRowOffset,
+                    logicalTopBoundary: batch.IsFirst,
+                    logicalBottomBoundary: batch.IsLast,
+                    restoreVerticalFlow: false,
+                    preparedPairedStyle: pairedBorders == null ? null : PrepareDeferredPairedTableBorders(batch, style),
+                    deferredPairedBorders: pairedBorders);
+                if (!batch.IsLast) y -= GetTableCellSpacing(style);
+            }
+            if (pairedBorders != null) sb.Append(pairedBorders);
+            if (style.Position != null || !style.ConsumesVerticalFlow && ReferenceEquals(currentPage, pageBeforeTable)) {
+                y = ReferenceEquals(currentPage, pageBeforeTable) ? flowYBeforeTable : GetCurrentFramePageStartY();
+            }
+        }
+
+        private void RenderTableFlowBlock(TableBlock tb, IPdfBlock? nextBlock, System.Collections.Generic.IList<IPdfBlock> blockList, int blockIndex, bool skipInitialHeaderRows = false, int bodyRowOffset = 0, bool logicalTopBoundary = true, bool logicalBottomBoundary = true, bool restoreVerticalFlow = true, PdfTableStyle? preparedPairedStyle = null, StringBuilder? deferredPairedBorders = null) {
+            PdfTableStyle style = AlignNumericColumnHeaders(tb, tb.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light());
+            if (HasContainedCellBlocks(tb)) {
+                ThrowIfTablePageSummaryUnsupported(style, "tables with block content in cells");
+                if (skipInitialHeaderRows || bodyRowOffset != 0 || !logicalTopBoundary || !logicalBottomBoundary || !restoreVerticalFlow)
+                    throw new NotSupportedException("Ordered cell content requires an eager inline table.");
+                RenderContainedCellTable(tb, style, blockList, blockIndex, nextBlock);
+                return;
+            }
+            double textClipBleed = style.ClipTextToCellBounds ? 0D : TableCellClipBleed;
+            double flowYBeforeTable = y;
+            LayoutResult.Page? pageBeforeTable = currentPage;
+            int cols = GetTableColumnCount(tb);
+            if (cols == 0) return;
+            double padLeft = GetTableCellPaddingLeft(style);
+            double padRight = GetTableCellPaddingRight(style);
+            double padTop = GetTableCellPaddingTop(style);
+            double padBottom = GetTableCellPaddingBottom(style);
+            double cellSpacing = GetTableCellSpacing(style);
+            double colGapPx = cellSpacing;
+            double rowGapPx = cellSpacing;
+            double size = GetTableBodyFontSize(style, currentOpts.DefaultFontSize.ToPoints());
+            ValidateFlowTable(tb, style, cols);
+            int headerRowCount = style.HeaderRowCount;
+            int repeatHeaderRowCount = GetTableRepeatHeaderRowCount(style);
+            int footerRowCount = style.FooterRowCount;
+            int footerStartRowIndex = tb.Rows.Count - footerRowCount;
+            if (skipInitialHeaderRows || bodyRowOffset != 0 || !logicalTopBoundary || !logicalBottomBoundary || !restoreVerticalFlow)
+                ThrowIfTablePageSummaryUnsupported(style, "deferred tables");
+            TablePageSummaryState? pageSummary = CreateTablePageSummaryState(tb, style, cols, headerRowCount, footerStartRowIndex);
+
+            style = preparedPairedStyle ?? PreparePairedTableBorders(tb, style);
+            StringBuilder? pairedBorders = deferredPairedBorders;
+            var collapsedBorders = style.CollapseHorizontalCellBorders ? new CollapsedTableBorders() : null;
+            double contentWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
+            PreparedTableGeometry initialGeometry = PrepareTableGeometry(tb, style, contentWidth, logicalTopBoundary, logicalBottomBoundary);
+            double tableWidth = initialGeometry.Width;
+            double[] colPixel = initialGeometry.Widths;
+            PreparedFlowTableRows preparedRows = initialGeometry.Rows;
+            var rowLines = preparedRows.Lines;
+            var rowLineCounts = preparedRows.LineCounts;
+            var rowHeights = preparedRows.Heights;
+            var rowLeadings = preparedRows.Leadings;
+            var rowSizes = preparedRows.Sizes;
+            var rowBold = preparedRows.Bold;
+            var spanFlow = new TableSpanFlow(tb, style, cols, headerRowCount, footerStartRowIndex);
+            bool tableHasFootnotes = ValidateTableFootnotePlacement(tb, style, cols);
+            if (pageSummary != null && tableHasFootnotes)
+                throw new NotSupportedException("Table page summaries and repeated footer rows are not supported for tables with footnote references.");
+            // Admission rules such as KeepTogether measure the closing footer with the values it shows when the
+            // whole table lands on one page, not with its unresolved tokens.
+            void ApplyResolvedFooterHeights() {
+                if (pageSummary != null && PrepareTableSummaryRows(pageSummary, TableSummaryRowKind.FinalFooter,
+                        pageSummary.PageWithRemainder(headerRowCount), style, cols, colPixel, rowGapPx) is { } resolvedFooter) {
+                    for (int footer = 0; footer < resolvedFooter.Rows.Heights.Length; footer++)
+                        rowHeights[footerStartRowIndex + footer] = resolvedFooter.Rows.Heights[footer];
+                }
+            }
+            ApplyResolvedFooterHeights();
+            var remainingRowHeights = new double[rowHeights.Length + 1];
+            for (int row = rowHeights.Length - 1; row >= 0; row--)
+                remainingRowHeights[row] = rowHeights[row] +
+                    GetTableRowGapAfter(row, rowHeights.Length, rowGapPx) + remainingRowHeights[row + 1];
+            double tableCornerRadius = initialGeometry.CornerRadius;
+            double xOrigin = ResolveTableX(tb.Align, style, currentOpts.MarginLeft.ToPoints(), contentWidth, tableWidth);
+            if (style.Position is { } horizontalPosition) xOrigin = PositionTableX(horizontalPosition, tableWidth, tb, style) + style.HorizontalOffset.ToPoints();
+
+            // Space kept free under the current body row for the page footer rows of a table with page summaries.
+            double summaryReserve = 0D;
+            // A positioned table in a header or footer cannot move to another page; like Word,
+            // it may run past the page edge, where the page clips it.
+            bool unboundedRunningFloat = isRunningContent && style.Position != null;
+            double TableBaseBottom() => unboundedRunningFloat ? -currentOpts.PageHeight.ToPoints()
+                : style.Position?.VerticalAnchor == PdfTableAnchor.Page ? 0 : FootnoteBodyBottom;
+            double TableBottom() => TableBaseBottom() + summaryReserve;
+            double ResolveTableMaxContentHeight() => unboundedRunningFloat ? 2D * currentOpts.PageHeight.ToPoints()
+                : style.Position?.VerticalAnchor == PdfTableAnchor.Page ? currentOpts.PageHeight.ToPoints() : GetFullPageContentHeight();
+            double maxContentHeight = ResolveTableMaxContentHeight();
+            bool tableFrameHasBodyContent = y < GetCurrentFramePageStartY() - .001D;
+            if (style.Position is { VerticalAnchor: not PdfTableAnchor.Flow, VerticalAlignment: PdfTableVerticalAlignment.Top } capacityPosition && capacityPosition.VerticalOffset.ToPoints() > 0D) {
+                // Offset-preserving anchors cannot use space above their resolved top.
+                maxContentHeight = Math.Min(maxContentHeight,
+                    Math.Max(0, PositionTableY(capacityPosition, maxContentHeight) - TableBottom()));
+            }
+            string? captionText = string.IsNullOrWhiteSpace(style.Caption) ? null : style.Caption;
+            System.Collections.Generic.IReadOnlyList<PdfTextRun>? captionRuns = null;
+            System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>? captionLines = null;
+            System.Collections.Generic.List<double>? captionLineHeights = null;
+            double captionSize = style.CaptionFontSize?.ToPoints() ?? size;
+            double captionLeading = captionSize * 1.25;
+            double captionHeight = 0;
+            if (captionText != null) {
+                var captionFontForWrap = ChooseNormal(currentOpts.DefaultFont);
+                captionRuns = new[] { PdfTextRun.Create(captionText, style.CaptionColor, OfficeLength.Points(captionSize)) };
+                var captionWrap = WrapRichRunsCore(captionRuns, tableWidth, captionSize, captionFontForWrap, captionLeading, null, DefaultParagraphTabStopWidth, currentOpts, cancellationToken: cancellationToken);
+                captionLines = captionWrap.Lines;
+                captionLineHeights = captionWrap.LineHeights;
+                captionHeight = MeasureRichLinesHeight(captionLineHeights, captionLines.Count, captionLeading);
+            }
+
+            double tableContentHeight = (captionLines == null ? 0 : captionHeight + style.CaptionSpacingAfter.ToPoints()) + GetTableRowsHeight(rowHeights, 0, rowHeights.Length, rowGapPx);
+            bool hasRepeatableHeader = (repeatHeaderRowCount > 0 || pageSummary?.ContinuationRows.Length > 0) && tb.Rows.Count > headerRowCount;
+            double repeatHeaderHeight = 0D;
+            for (int header = 0; header < repeatHeaderRowCount; header++)
+                repeatHeaderHeight += rowHeights[header] + GetTableRowGapAfter(header, tb.Rows.Count, rowGapPx);
+            void ReflowTableForCurrentFrame(int rowIndex = 0, int startLine = 0, bool paddingChanged = false) {
+                maxContentHeight = ResolveTableMaxContentHeight();
+                double newContentWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
+                if (paddingChanged && rowIndex > 0 && startLine == 0 && activeColumnFlow == null &&
+                    Math.Abs(contentWidth - newContentWidth) <= 0.001D && spanFlow.ActiveCells.Count == 0 &&
+                    GetTableCellLayouts(tb, rowIndex, cols).All(cell => cell.RowSpan <= 1)) {
+                    // Border continuation changes only this row's top clearance. The wrapped
+                    // text and all other rows retain their measured widths and heights.
+                    double previousHeight = rowHeights[rowIndex];
+                    double refreshedHeight = MeasurePreparedTableRowSegmentHeight(tb, style, preparedRows,
+                        cols, colPixel, colGapPx, rowIndex, 0, rowLineCounts[rowIndex],
+                        suppressCellObjects: false, refreshHeight: true);
+                    rowHeights[rowIndex] = refreshedHeight;
+                    preparedRows.IntrinsicHeights[rowIndex] = refreshedHeight;
+                    remainingRowHeights[rowIndex] += refreshedHeight - previousHeight;
+                    tableContentHeight += refreshedHeight - previousHeight;
+                    tableCornerRadius = ResolveTableCornerRadius(style.CornerRadius.ToPoints(), tableWidth,
+                        logicalTopBoundary ? rowHeights[0] : double.PositiveInfinity,
+                        logicalBottomBoundary ? rowHeights[rowHeights.Length - 1] : double.PositiveInfinity,
+                        colPixel[0], colPixel[colPixel.Length - 1]);
+                    return;
+                }
+                if (!paddingChanged && (activeColumnFlow == null || Math.Abs(contentWidth - newContentWidth) <= 0.001D)) return;
+                contentWidth = newContentWidth;
+                TableColumnLayout preparedColumns = ResolveTableColumnLayout(tb, currentOpts, style, cols, contentWidth, size, headerRowCount, footerStartRowIndex);
+                tableWidth = preparedColumns.Width;
+                colPixel = preparedColumns.Widths;
+                preparedRows = PrepareFlowTableRows(tb, style, cols, colPixel, colGapPx, rowGapPx, headerRowCount, footerStartRowIndex,
+                    preparedRows, rowIndex, startLine, spanFlow: spanFlow);
+                rowLines = preparedRows.Lines;
+                rowLineCounts = preparedRows.LineCounts;
+                rowHeights = preparedRows.Heights;
+                rowLeadings = preparedRows.Leadings;
+                rowSizes = preparedRows.Sizes;
+                rowBold = preparedRows.Bold;
+                ApplyResolvedFooterHeights();
+                for (int row = rowHeights.Length - 1; row >= 0; row--)
+                    remainingRowHeights[row] = rowHeights[row] + GetTableRowGapAfter(row, rowHeights.Length, rowGapPx) + remainingRowHeights[row + 1];
+                tableCornerRadius = ResolveTableCornerRadius(style.CornerRadius.ToPoints(), tableWidth,
+                    logicalTopBoundary ? rowHeights[0] : double.PositiveInfinity,
+                    logicalBottomBoundary ? rowHeights[rowHeights.Length - 1] : double.PositiveInfinity, colPixel[0], colPixel[colPixel.Length - 1]);
+                if (captionRuns != null && rowIndex == 0 && startLine == 0) {
+                    var wrap = WrapRichRunsCore(captionRuns, tableWidth, captionSize, ChooseNormal(currentOpts.DefaultFont), captionLeading,
+                        null, DefaultParagraphTabStopWidth, currentOpts, cancellationToken: cancellationToken);
+                    captionLines = wrap.Lines;
+                    captionLineHeights = wrap.LineHeights;
+                    captionHeight = MeasureRichLinesHeight(captionLineHeights, captionLines.Count, captionLeading);
+                }
+                tableContentHeight = (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints()) + GetTableRowsHeight(rowHeights, 0, rowHeights.Length, rowGapPx);
+            }
+            if (logicalTopBoundary && style.Position is { } verticalPosition) {
+                y = PositionTableY(verticalPosition, Math.Min(maxContentHeight, tableContentHeight));
+                // Word keeps a header or footer frame on the page, moving it up rather than past the edge.
+                if (unboundedRunningFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
+                AvoidFloatingTable(verticalPosition, xOrigin, tableWidth, tableContentHeight);
+            }
+            void AdvanceInitialTablePage(bool preserveEmptyPage) {
+                FlushPairedBorders();
+                QueueColumnBalanceRemainder(tb, blockList, blockIndex);
+                NewPage(preserveEmptyPage: preserveEmptyPage);
+                tableFrameHasBodyContent = false;
+                ReflowTableForCurrentFrame();
+                xOrigin = ResolveTableX(tb.Align, style, currentOpts.MarginLeft.ToPoints(), contentWidth, tableWidth);
+                if (style.Position is { } position) {
+                    flowYBeforeTable = y;
+                    pageBeforeTable = currentPage;
+                    xOrigin = PositionTableX(position, tableWidth, tb, style) + style.HorizontalOffset.ToPoints();
+                    y = PositionTableY(position, Math.Min(maxContentHeight, tableContentHeight));
+                    // Word keeps a header or footer frame on the page, moving it up rather than past the edge.
+                    if (unboundedRunningFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
+                }
+            }
+            double tableSpacingBefore = style.Position == null && y < GetCurrentFramePageStartY() - 0.001 ? style.SpacingBefore.ToPoints() : 0D;
+            int initialAtomicFootnoteRows = 0;
+            double initialAtomicFootnoteAfter = 0D;
+            double MaximumContinuationHeight() => GetMaximumTableContinuationFrameHeight(style!, maxContentHeight);
+            bool TryReserveTableFragment(int row, int start, int count, double height, bool commit, double extraBottom = 0D) =>
+                !tableHasFootnotes && !HasPageFootnotes ||
+                TryReserveFootnotes(tableHasFootnotes ? GetTableRowFootnoteSegments(tb, style, preparedRows, cols,
+                    colPixel, colGapPx, rowGapPx, spanFlow, row, start, count, y, height, xOrigin,
+                    Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())) : Array.Empty<RichSeg>(),
+                    y - height - extraBottom, commit);
+            bool TryReserveTableGroup(int firstRow, int count, double groupTop, double bodyBottom, bool commit) =>
+                !tableHasFootnotes && !HasPageFootnotes ||
+                TryReserveFootnotes(tableHasFootnotes ? GetTableGroupFootnoteSegments(tb, style, preparedRows, cols,
+                    colPixel, colGapPx, rowGapPx, spanFlow, firstRow, count, groupTop, xOrigin,
+                    Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())) : Array.Empty<RichSeg>(),
+                    bodyBottom, commit);
+            bool ProspectiveFragmentNeedsFootnotes(int row, int start, int count, double height) =>
+                HasPageFootnotes || tableHasFootnotes && HasUnscheduledFootnote(GetTableRowFootnoteSegments(tb, style, preparedRows, cols,
+                    colPixel, colGapPx, rowGapPx, spanFlow, row, start, count, y, height, xOrigin,
+                    Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())));
+            void MovePastShortTableFrames(Func<double> requiredHeight, Action<bool> advance, bool searchRunningFrames = true) {
+                RunningFrameAdmissionAttempt? runningAdmission = null;
+                while (requiredHeight() > maxContentHeight + .001D) {
+                    if (requiredHeight() <= MaximumContinuationHeight() + .001D &&
+                        MaximumContinuationHeight() > maxContentHeight + .001D) {
+                        advance(false);
+                        continue;
+                    }
+                    if (!searchRunningFrames || style.Position != null || !TryAdvanceForRunningContent(ref runningAdmission,
+                        requiredHeight(), advance, MaximumContinuationHeight())) break;
+                }
+            }
+            double ContinuationKeepHeight() => tableContentHeight +
+                (style.Position == null ? style.SpacingAfter.ToPoints() + GetClosingContainerPadding() : 0D);
+            double KeepHeight() => tableSpacingBefore + ContinuationKeepHeight();
+            void AdmitKeptTableFrame() {
+                if (!style.KeepTogether) return;
+                void AdvanceKeptTable(bool preserve) { AdvanceInitialTablePage(preserve); tableSpacingBefore = 0D; }
+                MovePastShortTableFrames(ContinuationKeepHeight, AdvanceKeptTable);
+                // Judge a kept table by its destination frame, where spacing before no longer
+                // applies. That frame can still be short, so later running frames stay searchable.
+                while (style.Position == null && ShouldAdvanceForBlockHeight(KeepHeight())) {
+                    AdvanceKeptTable(preserve: false);
+                    MovePastShortTableFrames(ContinuationKeepHeight, AdvanceKeptTable);
+                }
+                if (KeepHeight() > maxContentHeight + .001D)
+                    throw new ArgumentException("Table height exceeds the available page content height.");
+            }
+            void NewInitialTablePage() {
+                AdvanceInitialTablePage(preserveEmptyPage: false);
+                tableSpacingBefore = 0D;
+                // Every unpainted normal move must preserve the whole kept table,
+                // even when KeepWithNext or another prepaint rule caused it.
+                if (style.Position == null) AdmitKeptTableFrame();
+            }
+            if (style.KeepTogether) {
+                AdmitKeptTableFrame();
+                double keepHeight = KeepHeight();
+
+                double GroupTop() => y - tableSpacingBefore - (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints());
+                if ((y < GetCurrentFramePageStartY() - 0.001 || HasPageFootnotes) &&
+                    (y - keepHeight < TableBottom() || !TryReserveTableGroup(0, tb.Rows.Count, GroupTop(), y - keepHeight, commit: false))) {
+                    NewInitialTablePage();
+                    tableSpacingBefore = 0D;
+                    keepHeight = KeepHeight();
+                }
+                while (!TryReserveTableGroup(0, tb.Rows.Count, GroupTop(), y - keepHeight, commit: false) && HasPageFootnotes) {
+                    NewInitialTablePage();
+                    tableSpacingBefore = 0D;
+                    keepHeight = KeepHeight();
+                }
+                if (!TryReserveTableGroup(0, tb.Rows.Count, GroupTop(), y - keepHeight, commit: false))
+                    throw new ArgumentException("The kept table and its footnotes cannot fit within one page content frame.");
+                initialAtomicFootnoteRows = tb.Rows.Count;
+                initialAtomicFootnoteAfter = style.SpacingAfter.ToPoints();
+            }
+
+            double keepFinalRowsWithNextHeight = 0D;
+            if (style.KeepWithNext && nextBlock != null && style.Position == null) {
+                double tableHeight = tableSpacingBefore + tableContentHeight + (style.Position == null ? style.SpacingAfter.ToPoints() : 0D);
+                bool restoresFlow = RestoresMeasuredTableFlow(style, tableHeight, y - TableBottom());
+                double nextHeight = MeasureKeepWithNextChainHeight(blockList, blockIndex + 1, currentOpts.MarginLeft.ToPoints(), width,
+                    currentOpts.DefaultFontSize.ToPoints(), restoresFlow ? 0D : tableHeight);
+                double keepHeight = restoresFlow ? Math.Max(tableHeight, nextHeight) : tableHeight + nextHeight;
+                double groupTop = y - tableSpacingBefore - (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints());
+                // A table that can split keeps only its final rows with the following block, as Word does,
+                // instead of leaving the current page empty by moving the whole table.
+                int bodyRowCount = Math.Max(0, footerStartRowIndex - headerRowCount);
+                // A following block that keeps together moves as a whole, so the final rows must travel with all of it.
+                double wholeNextHeight = nextHeight;
+                if (!restoresFlow && KeepsTogetherAsWhole(nextBlock) &&
+                    MeasureWholeBlockHeight(nextBlock, currentOpts.MarginLeft.ToPoints(), width, currentOpts.DefaultFontSize.ToPoints()) is double measuredNext)
+                    wholeNextHeight = Math.Max(nextHeight, measuredNext);
+                bool splitKeepsFinalRows = !style.KeepTogether && !restoresFlow && nextHeight > 0.001 &&
+                    style.MinimumBodyRowsOnLastPage > 0 &&
+                    bodyRowCount >= style.MinimumBodyRowsOnFirstPage + style.MinimumBodyRowsOnLastPage &&
+                    tableHeight <= y - TableBottom() + 0.001 && y - (tableHeight + wholeNextHeight) < TableBottom() &&
+                    !tableHasFootnotes && !HasPageFootnotes;
+                if (splitKeepsFinalRows) keepFinalRowsWithNextHeight = style.SpacingAfter.ToPoints() + wholeNextHeight;
+                if (!splitKeepsFinalRows && nextHeight > 0.001 && tableHeight <= maxContentHeight + 0.001 && keepHeight <= maxContentHeight + 0.001 &&
+                    (y < GetCurrentFramePageStartY() - 0.001 || HasPageFootnotes) &&
+                    (y - keepHeight < TableBottom() || !TryReserveTableGroup(0, tb.Rows.Count, groupTop, y - keepHeight, commit: false))) {
+                    NewInitialTablePage();
+                    tableSpacingBefore = 0D;
+                    tableHeight = tableContentHeight + style.SpacingAfter.ToPoints();
+                    restoresFlow = RestoresMeasuredTableFlow(style, tableHeight, y - TableBottom());
+                    nextHeight = MeasureKeepWithNextChainHeight(blockList, blockIndex + 1, currentOpts.MarginLeft.ToPoints(), width,
+                        currentOpts.DefaultFontSize.ToPoints(), restoresFlow ? 0D : tableHeight);
+                    keepHeight = restoresFlow ? Math.Max(tableHeight, nextHeight) : tableHeight + nextHeight;
+                    groupTop = y - (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints());
+                }
+                if (nextHeight > .001D && keepHeight <= y - TableBottom() + .001D &&
+                    TryReserveTableGroup(0, tb.Rows.Count, groupTop, y - keepHeight, commit: false)) {
+                    initialAtomicFootnoteRows = tb.Rows.Count;
+                    initialAtomicFootnoteAfter = Math.Max(initialAtomicFootnoteAfter, style.SpacingAfter.ToPoints() + nextHeight);
+                }
+            }
+
+            if (style.KeepWithNext && nextBlock != null && style.Position != null) {
+                double anchoredY = y;
+                double keepHeight;
+                try {
+                    y = flowYBeforeTable;
+                    keepHeight = MeasureKeepWithNextChainHeight(blockList, blockIndex, currentOpts.MarginLeft.ToPoints(), width, currentOpts.DefaultFontSize.ToPoints(), 0);
+                } finally { y = anchoredY; }
+                if (keepHeight <= GetFullPageContentHeight() + 0.001 && flowYBeforeTable < GetCurrentFramePageStartY() - 0.001 &&
+                    flowYBeforeTable - keepHeight < currentOpts.MarginBottom.ToPoints()) NewInitialTablePage();
+            }
+
+            int minimumFirstPageBodyRows = Math.Min(
+                style.MinimumBodyRowsOnFirstPage,
+                Math.Max(0, footerStartRowIndex - headerRowCount));
+            bool keepHeaderWithFragment = KeepsRepeatedHeaderWithFirstBodyFragment(style, tb.Rows.Count);
+            if (!skipInitialHeaderRows && (minimumFirstPageBodyRows > 0 || keepHeaderWithFragment)) {
+                int firstPageRowCount = headerRowCount + minimumFirstPageBodyRows;
+                double FirstPageGroupHeight() {
+                    double prefix = tableSpacingBefore +
+                        (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints());
+                    double rowsHeight = GetTableRowsHeight(rowHeights, 0, firstPageRowCount, rowGapPx);
+                    if (!keepHeaderWithFragment) return prefix + rowsHeight;
+                    double capacity = MaximumContinuationHeight();
+                    double fragmentGroup = MeasureTableHeaderFirstBodyHeight(style, rowHeights, rowGapPx,
+                        row => MeasureTableFirstBodyPlacementHeight(tb, style, preparedRows, cols, colPixel, colGapPx, row, capacity));
+                    // Whole preferred rows that cannot share one frame give way to the header and the body row's first
+                    // fragment. A new frame drops the table's spacing before, so it does not count against capacity.
+                    if (minimumFirstPageBodyRows == 0 || prefix - tableSpacingBefore + rowsHeight > capacity + 0.001D) {
+                        firstPageRowCount = headerRowCount;
+                        rowsHeight = 0D;
+                    }
+                    return prefix + Math.Max(rowsHeight, fragmentGroup);
+                }
+                double firstPageGroupHeight = FirstPageGroupHeight();
+                // The group moves only when it fits a fresh frame, where the spacing before is dropped.
+                if (firstPageGroupHeight - tableSpacingBefore <= MaximumContinuationHeight() + 0.001D &&
+                    (y - firstPageGroupHeight < TableBottom() || !TryReserveTableGroup(0, firstPageRowCount,
+                        y - tableSpacingBefore - (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints()),
+                        y - firstPageGroupHeight, commit: false)) &&
+                    (y < GetCurrentFramePageStartY() - 0.001D || HasPageFootnotes || MaximumContinuationHeight() > maxContentHeight + 0.001D)) {
+                    NewInitialTablePage();
+                    tableSpacingBefore = 0D;
+                    // This row-count preference is best effort; mandatory row/fragment
+                    // admission below owns the running-variant search and its cycle.
+                    MovePastShortTableFrames(FirstPageGroupHeight, AdvanceInitialTablePage, searchRunningFrames: false);
+                    firstPageGroupHeight = FirstPageGroupHeight();
+                }
+                double groupTop = y - tableSpacingBefore - (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints());
+                while (firstPageGroupHeight <= maxContentHeight + .001D && HasPageFootnotes &&
+                    !TryReserveTableGroup(0, firstPageRowCount, groupTop, y - firstPageGroupHeight, commit: false)) {
+                    NewInitialTablePage();
+                    tableSpacingBefore = 0D;
+                    firstPageGroupHeight = FirstPageGroupHeight();
+                    groupTop = y - (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints());
+                }
+                if (firstPageGroupHeight <= y - TableBottom() + .001D &&
+                    TryReserveTableGroup(0, firstPageRowCount, groupTop, y - firstPageGroupHeight, commit: false))
+                    initialAtomicFootnoteRows = Math.Max(initialAtomicFootnoteRows, firstPageRowCount);
+            }
+
+            if (tableSpacingBefore > 0) {
+                if (y < GetCurrentFramePageStartY() - 0.001 && y - tableSpacingBefore < TableBottom()) {
+                    NewInitialTablePage();
+                    tableSpacingBefore = 0D;
+                }
+
+                y -= tableSpacingBefore;
+            }
+
+            if (initialAtomicFootnoteRows > 0) {
+                double groupTop = y - (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints());
+                double bottom = groupTop - GetTableRowsHeight(rowHeights, 0, initialAtomicFootnoteRows, rowGapPx) -
+                    initialAtomicFootnoteAfter;
+                if (!TryReserveTableGroup(0, initialAtomicFootnoteRows, groupTop, bottom, commit: true))
+                    throw new ArgumentException("The admitted table row group and its footnotes cannot fit within one page content frame.");
+            }
+
+            int? tableStructureElementIndex = null;
+            LayoutResult.Page? tableStructurePage = null;
+            int? EnsureTableStructureElement() {
+                if (!emitGeneratedStructure || currentPage == null) {
+                    return null;
+                }
+
+                if (!ReferenceEquals(tableStructurePage, currentPage)) {
+                    tableStructurePage = currentPage;
+                    tableStructureElementIndex = RegisterStructureContainer("Table", alternativeText: style!.AlternativeText);
+                }
+
+                return tableStructureElementIndex;
+            }
+
+            if (captionRuns != null && captionLines != null && captionLineHeights != null) {
+                double CaptionAndFirstRowHeight() => captionHeight + style.CaptionSpacingAfter.ToPoints() + (rowHeights.Length > 0 ? rowHeights[0] : 0D);
+                MovePastShortTableFrames(CaptionAndFirstRowHeight, AdvanceInitialTablePage);
+                if (CaptionAndFirstRowHeight() > maxContentHeight + 0.001D)
+                    throw new ArgumentException("Table caption and first row exceed the available page content height.");
+                var captionFont = ChooseNormal(currentOpts.DefaultFont);
+                double firstRowHeight = rowHeights.Length > 0 ? rowHeights[0] : 0;
+                double captionAndFirstRowHeight = captionHeight + style.CaptionSpacingAfter.ToPoints() + firstRowHeight;
+                if (y < GetCurrentFramePageStartY() - 0.001 &&
+                    y - Math.Min(captionAndFirstRowHeight, maxContentHeight) < TableBottom()) {
+                    NewInitialTablePage();
+                }
+
+                int? captionMarkedContentId = RegisterTextStructureElement("Caption", EnsureTableStructureElement());
+                MarkRichFonts(captionRuns);
+                if (style!.Position == null) RecordFlowPlacement(y);
+                else ResolveFloatingBookmarks(y);
+                WriteRichParagraph(sb, new RichParagraphBlock(captionRuns, style.CaptionAlign, style.CaptionColor), captionLines, captionLineHeights, currentOpts, FirstTextBaselineFromTop(captionFont, captionSize, y), captionSize, captionLeading, currentPage!.Annotations, xOrigin, tableWidth, structureType: "Caption", markedContentId: captionMarkedContentId, structurePage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+                if (style.Position is { } captionPosition)
+                    ReserveFloatingTable(captionPosition, xOrigin, y, tableWidth, captionHeight + style.CaptionSpacingAfter.ToPoints(), tb, style);
+                y -= captionHeight + style.CaptionSpacingAfter.ToPoints();
+            }
+
+            if (TableUsesBold(style, tb.Rows.Count, headerRowCount, footerStartRowIndex)) {
+                currentPage!.UsedBold = true;
+                usedBold = true;
+            }
+
+            bool ShouldBreakBefore(double rowHeight) =>
+                (y < GetCurrentFramePageStartY() - 0.001 || HasPageFootnotes) &&
+                y - rowHeight < TableBottom() &&
+                rowHeight <= maxContentHeight;
+
+            bool CanRepeatHeaderWithSegment(int rowIndex, int startLine, bool requireWholeRow) =>
+                hasRepeatableHeader &&
+                rowIndex >= headerRowCount &&
+                repeatHeaderHeight + GetRequiredSegmentHeight(rowIndex, startLine, requireWholeRow) <= y - TableBottom() + 0.001;
+
+            void ApplyTablePageContinuationSpacing(double requiredFirstSegmentHeight, int rowIndex, int startLine,
+                bool requireWholeRow, bool continuingSpanTail) {
+                double spacing = style.PageContinuationSpacingBefore.ToPoints();
+                if (spacing <= 0D || y < GetCurrentFramePageStartY() - 0.001) {
+                    return;
+                }
+
+                double available = y - TableBottom();
+                if (tableHasFootnotes) {
+                    double headers = hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D;
+                    int count = continuingSpanTail ? 0 : GetRequiredSegmentLineCount(rowIndex, startLine, requireWholeRow);
+                    double fragmentHeight = Math.Max(0D, requiredFirstSegmentHeight - headers);
+                    IEnumerable<RichSeg> references = GetTableRowFootnoteSegments(tb, style, preparedRows, cols,
+                        colPixel, colGapPx, rowGapPx, spanFlow, rowIndex, startLine, count, y - headers, fragmentHeight,
+                        xOrigin, Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints()));
+                    if (!TryReserveFootnotes(references, y - requiredFirstSegmentHeight, commit: false, out double reservedHeight))
+                        return;
+                    available -= Math.Max(0D, reservedHeight - (FootnoteBodyBottom - currentOpts.MarginBottom.ToPoints()));
+                }
+                double spacingThatFits = Math.Min(spacing, Math.Max(0D, available - requiredFirstSegmentHeight));
+                if (spacingThatFits > 0.001D) {
+                    y -= spacingThatFits;
+                }
+            }
+
+            int[] viewportRowGroups = GetTableViewportRowGroups(tb, cols);
+            int GetRequiredSegmentLineCount(int rowIndex, int startLine, bool requireWholeRow) {
+                int remaining = rowLineCounts[rowIndex] - startLine;
+                if (requireWholeRow) return remaining;
+                IReadOnlyList<TableCellLayout> cells = GetTableCellLayouts(tb, rowIndex, cols);
+                for (int count = 1; count <= remaining; count++) {
+                    if (IsTableRowFragmentBoundaryAllowed(rowLines[rowIndex], cells, startLine, count,
+                        MaximumContinuationHeight(), requireDefaultFirstFragment: startLine == 0)) return count;
+                }
+                return remaining;
+            }
+            double GetRequiredSegmentHeight(int rowIndex, int startLine, bool requireWholeRow) {
+                if (requireWholeRow) return GetTableViewportPlacementHeight(viewportRowGroups, rowHeights, rowIndex, rowGapPx);
+                if (tableHasFootnotes || HasPageFootnotes) {
+                    int legalCount = GetRequiredSegmentLineCount(rowIndex, startLine, false);
+                    double legalHeight = MeasureTableRowSegmentHeight(rowIndex, startLine, legalCount, suppressCellObjects: false);
+                    if (ProspectiveFragmentNeedsFootnotes(rowIndex, startLine, legalCount, legalHeight)) return legalHeight;
+                }
+                return MeasureTableRowSegmentHeight(rowIndex, startLine, 1, suppressCellObjects: false);
+            }
+
+            double GetTableContinuationRequiredHeight(int rowIndex, int startLine, bool requireWholeRow) {
+                double rowRequiredHeight = GetRequiredSegmentHeight(rowIndex, startLine, requireWholeRow);
+                if (hasRepeatableHeader && rowIndex >= headerRowCount) {
+                    rowRequiredHeight += repeatHeaderHeight;
+                }
+
+                return rowRequiredHeight;
+            }
+
+            void DrawRepeatHeaders() {
+                for (int headerIndex = 0; headerIndex < repeatHeaderRowCount; headerIndex++) {
+                    DrawTableRow(headerIndex, renderAsHeader: true, suppressCellObjects: true);
+                }
+                if (pageSummary?.PendingContinuation is { } continuation) {
+                    pageSummary.PendingContinuation = null;
+                    PaintTableSummaryRows(continuation, colPixel, tableWidth, rowGapPx, xOrigin, EnsureTableStructureElement(),
+                        ref pairedBorders, logicalBottomBoundary: false);
+                    y -= rowGapPx;
+                }
+            }
+
+            // With page summaries, a splittable row continues under the repeated headers and brought-forward rows
+            // instead of dropping them to start the row whole.
+            bool SummaryRowSplitsUnderHeaders(int rowIndex) => pageSummary != null && rowIndex >= headerRowCount &&
+                rowIndex < footerStartRowIndex && GetTableRowAllowBreakAcrossPages(style, rowIndex) &&
+                rowLineCounts[rowIndex] > 1 && !TableRowHasViewport(tb, rowIndex, cols);
+
+            PreparedTableSummaryRows? PrepareSummaryRows(TableSummaryRowKind kind, TableAggregateTotal[] page) =>
+                PrepareTableSummaryRows(pageSummary!, kind, page, style, cols, colPixel, rowGapPx);
+
+            // Reserves room for the page footer rows that close the fragment holding rowIndex. The rows are measured
+            // with the values they would show, so drawing them never changes which rows fit on the page.
+            void UpdateSummaryReserve(int rowIndex) {
+                summaryReserve = 0D;
+                if (pageSummary == null || pageSummary.PageFooterRows.Length == 0 || !pageSummary.IsBodyRow(rowIndex)) return;
+                double available = y - TableBaseBottom();
+                bool counted = pageSummary.IsCounted(rowIndex);
+                if (!HasPageFootnotes && keepFinalRowsWithNextHeight <= 0D) {
+                    // When the rest of the table and its closing footer fit here, this is the final fragment.
+                    double bodyRemainder = remainingRowHeights[rowIndex] - remainingRowHeights[footerStartRowIndex];
+                    if (bodyRemainder <= available + .001D) {
+                        double finalHeight = PrepareSummaryRows(TableSummaryRowKind.FinalFooter,
+                            pageSummary.PageWithRemainder(counted ? rowIndex + 1 : rowIndex))?.Height ?? 0D;
+                        if (bodyRemainder + finalHeight + GetClosingTextPadding(style.SpacingAfter.ToPoints()) <= available + .001D) return;
+                    }
+                }
+                double reserve = PrepareSummaryRows(TableSummaryRowKind.PageFooter, pageSummary.PageWith(rowIndex))!.Height;
+                // If this row moves to the next page, the footer shows the totals without it.
+                if (pageSummary.FragmentHasBodyRows && !counted)
+                    reserve = Math.Max(reserve, PrepareSummaryRows(TableSummaryRowKind.PageFooter, pageSummary.Page)!.Height);
+                bool canSplit = GetTableRowAllowBreakAcrossPages(style, rowIndex) && rowLineCounts[rowIndex] > 1 &&
+                    !TableRowHasViewport(tb, rowIndex, cols);
+                // A row that can never share a page with the footer is placed anyway; that page omits its footer.
+                if (!canSplit && rowHeights[rowIndex] + reserve > maxContentHeight - repeatHeaderHeight + .001D) reserve = 0D;
+                summaryReserve = reserve;
+            }
+
+            void CloseSummaryFragment() {
+                if (pageSummary == null) return;
+                summaryReserve = 0D;
+                pageSummary.PendingContinuation = null;
+                if (pageSummary.FragmentHasBodyRows &&
+                    PrepareSummaryRows(TableSummaryRowKind.PageFooter, pageSummary.Page) is { } footer &&
+                    footer.Height <= y - TableBaseBottom() + .001D) {
+                    PaintTableSummaryRows(footer, colPixel, tableWidth, rowGapPx, xOrigin, EnsureTableStructureElement(),
+                        ref pairedBorders, logicalBottomBoundary: true);
+                }
+                pageSummary.ClosePage();
+            }
+
+            void DrawSummaryFinalFooter(int rowIndex) {
+                summaryReserve = 0D;
+                if (PrepareSummaryRows(TableSummaryRowKind.FinalFooter, pageSummary!.Page) is not { } footer) return;
+                double closing = GetClosingTextPadding(style.SpacingAfter.ToPoints());
+                if (footer.Height + closing > maxContentHeight + .001D)
+                    throw new ArgumentException("Table footer rows exceed the available page content height.");
+                if (footer.Height + closing > y - TableBottom() + .001D && y < GetCurrentFramePageStartY() - .001D) {
+                    NewTablePage(rowIndex, requireWholeRow: true);
+                    summaryReserve = 0D;
+                    footer = PrepareSummaryRows(TableSummaryRowKind.FinalFooter, pageSummary.Page)!;
+                }
+                if (style.Position == null) RecordFlowPlacement(y);
+                tableFrameHasBodyContent = true;
+                PaintTableSummaryRows(footer, colPixel, tableWidth, rowGapPx, xOrigin, EnsureTableStructureElement(),
+                    ref pairedBorders, logicalBottomBoundary: true);
+                RecordTableFrameContentBottom(tb, y);
+            }
+
+            void FlushPairedBorders() {
+                collapsedBorders?.Flush(sb);
+                if (pairedBorders == null) return;
+                sb.Append(pairedBorders);
+                pairedBorders.Clear();
+            }
+
+            void NewTablePage(int rowIndex, int startLine = 0, bool requireWholeRow = false, bool continuingSpanTail = false,
+                bool preserveEmptyPage = false, bool admitRunningFrame = true) {
+                void AdvanceTableFrame(bool preserve) {
+                    int? fragmentTable = spanFlow.ActiveCells.Any(span => span.Height > .001D) ? EnsureTableStructureElement() : tableStructureElementIndex;
+                    FlushTableSpanFragments(tb, style, spanFlow, preparedRows, colPixel, colGapPx, rowGapPx, xOrigin, fragmentTable, ref pairedBorders,
+                        cornerRadius: tableCornerRadius, fullFrameHeight: Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), logicalTopBoundary: logicalTopBoundary, logicalBottomBoundary: logicalBottomBoundary,
+                        closingPadding: GetClosingTextPadding(style.SpacingAfter.ToPoints()), collapsedBorders: collapsedBorders);
+                    CloseSummaryFragment();
+                    FlushPairedBorders();
+                    PrepareTableFrameContinuation(tb, rowIndex);
+                    if (CanQueueColumnBalanceRemainder(blockList)) {
+                        ColumnFlowScope scope = activeColumnFlow!;
+                        QueueColumnBalanceRemainder(MeasurePreparedTableColumnBalanceUnits(tb, style, preparedRows, cols, colPixel, rowGapPx,
+                            MaximumContinuationHeight(), scope.Options.BalanceTableRowLines,
+                            rowIndex, startLine), tb, blockList, blockIndex);
+                    }
+                    NewPage(preserveEmptyPage: preserve);
+                    tableFrameHasBodyContent = false;
+                    PdfTableStyle continuationStyle = PrepareTableBorderContinuation(tb, style, rowIndex);
+                    bool paddingChanged = !ReferenceEquals(style, continuationStyle);
+                    style = continuationStyle;
+                    ReflowTableForCurrentFrame(rowIndex, startLine, paddingChanged);
+                    ReserveTableSpanRemainder(spanFlow, style, preparedRows, colPixel, colGapPx, rowIndex, Math.Max(0D, maxContentHeight - (hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D)));
+                    repeatHeaderHeight = 0D;
+                    for (int header = 0; header < repeatHeaderRowCount; header++)
+                        repeatHeaderHeight += rowHeights[header] + GetTableRowGapAfter(header, tb.Rows.Count, rowGapPx);
+                    if (pageSummary is { HasRowsBefore: true } && rowIndex >= headerRowCount &&
+                        PrepareSummaryRows(TableSummaryRowKind.Continuation, pageSummary.Page) is { } continuation) {
+                        pageSummary.PendingContinuation = continuation;
+                        repeatHeaderHeight += continuation.Height + rowGapPx;
+                    }
+                    xOrigin = ResolveTableX(tb.Align, style, currentOpts.MarginLeft.ToPoints(), contentWidth, tableWidth);
+                    if (style.Position is { } continuationPosition) {
+                        flowYBeforeTable = y;
+                        pageBeforeTable = currentPage;
+                        xOrigin = PositionTableX(continuationPosition, tableWidth, tb, style) + style.HorizontalOffset.ToPoints();
+                        double continuationHeight = remainingRowHeights[rowIndex];
+                        if (startLine > 0)
+                            continuationHeight += MeasureTableRowSegmentHeight(rowIndex, startLine, rowLineCounts[rowIndex] - startLine, suppressCellObjects: false) - rowHeights[rowIndex];
+                        if (hasRepeatableHeader && rowIndex >= headerRowCount) continuationHeight += repeatHeaderHeight;
+                        y = PositionTableY(continuationPosition, Math.Min(maxContentHeight, continuationHeight));
+                    }
+                }
+                double RequiredContinuationHeight() => continuingSpanTail
+                        ? MeasureTableSpanRemainderHeight(spanFlow, style, preparedRows, colPixel, colGapPx, rowIndex,
+                            minimumFragmentFrameHeight: Math.Max(0D, maxContentHeight - repeatHeaderHeight -
+                                (rowIndex == tb.Rows.Count - 1 ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D))) +
+                            (hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D)
+                        : GetTableContinuationRequiredHeight(rowIndex, startLine, requireWholeRow);
+                double RequiredBodyFragmentHeight() {
+                    if (continuingSpanTail)
+                        return MeasureTableSpanRemainderHeight(spanFlow, style, preparedRows, colPixel, colGapPx, rowIndex,
+                            minimumFragmentFrameHeight: Math.Max(0D, maxContentHeight -
+                                (rowIndex == tb.Rows.Count - 1 ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D)));
+                    bool wholeRowRequired = !GetTableRowAllowBreakAcrossPages(style, rowIndex) ||
+                        viewportRowGroups[rowIndex] >= rowIndex;
+                    return GetRequiredSegmentHeight(rowIndex, startLine, wholeRowRequired);
+                }
+                AdvanceTableFrame(preserveEmptyPage);
+                // Admit only mandatory body content. Repeated headers and a
+                // whole splittable row remain optional if this frame is shorter.
+                // An outer row admission owns its own cycle search when present.
+                if (admitRunningFrame) MovePastShortTableFrames(RequiredBodyFragmentHeight, AdvanceTableFrame);
+                double requiredHeight = RequiredContinuationHeight();
+                ApplyTablePageContinuationSpacing(requiredHeight, rowIndex, startLine, requireWholeRow, continuingSpanTail);
+                if (continuingSpanTail ? hasRepeatableHeader && rowIndex >= headerRowCount && requiredHeight <= y - TableBottom() + .001D
+                    : CanRepeatHeaderWithSegment(rowIndex, startLine, requireWholeRow && !SummaryRowSplitsUnderHeaders(rowIndex))) {
+                    DrawRepeatHeaders();
+                }
+                if (pageSummary != null) {
+                    pageSummary.PendingContinuation = null;
+                    UpdateSummaryReserve(rowIndex);
+                }
+            }
+
+            double MeasureTableRowSegmentHeight(int rowIndex, int startLine, int lineCount, bool suppressCellObjects) =>
+                MeasurePreparedTableRowSegmentHeight(tb, style, preparedRows, cols, colPixel, colGapPx,
+                    rowIndex, startLine, lineCount, suppressCellObjects);
+
+            int GetTableRowSegmentLineCountThatFits(int rowIndex, int startLine, double available,
+                bool requireDefaultFirstFragment = false, bool? canMoveToNextFrame = null) {
+                int take = GetPreparedTableRowSegmentLineCountThatFits(tb, style, preparedRows, cols, colPixel, colGapPx,
+                    rowIndex, startLine, available, MaximumContinuationHeight(),
+                    (canMoveToNextFrame ?? y < GetCurrentFramePageStartY() - 0.001D) ||
+                        MaximumContinuationHeight() > maxContentHeight + 0.001D, requireDefaultFirstFragment);
+                double finalClosing = rowIndex == tb.Rows.Count - 1 && startLine + take == rowLineCounts[rowIndex]
+                    ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
+                // A complete row that cannot also close the table leaves its last line for the next frame.
+                if (finalClosing > 0D &&
+                    MeasureTableRowSegmentHeight(rowIndex, startLine, take, suppressCellObjects: false) + finalClosing > available + .001D)
+                    take = GetPreparedTableRowSegmentLineCountThatFits(tb, style, preparedRows, cols, colPixel, colGapPx,
+                        rowIndex, startLine, available, MaximumContinuationHeight(),
+                        (canMoveToNextFrame ?? y < GetCurrentFramePageStartY() - .001D) ||
+                            MaximumContinuationHeight() > maxContentHeight + .001D, requireDefaultFirstFragment,
+                        maximumLineCount: rowLineCounts[rowIndex] - startLine - 1);
+                while (take > 0) {
+                    double height = MeasureTableRowSegmentHeight(rowIndex, startLine, take, suppressCellObjects: false);
+                    double closing = rowIndex == tb.Rows.Count - 1 && startLine + take == rowLineCounts[rowIndex]
+                        ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
+                    if (TryReserveTableFragment(rowIndex, startLine, take, height, commit: false, closing)) break;
+                    take = GetPreparedTableRowSegmentLineCountThatFits(tb, style, preparedRows, cols, colPixel, colGapPx,
+                        rowIndex, startLine, available, MaximumContinuationHeight(),
+                        (canMoveToNextFrame ?? y < GetCurrentFramePageStartY() - .001D) ||
+                            MaximumContinuationHeight() > maxContentHeight + .001D, requireDefaultFirstFragment,
+                        maximumLineCount: take - 1);
+                }
+                return take;
+            }
+
+            // Only repeated header rows stay whole; a header row styled but not repeated breaks like a body row, as in Word.
+            bool CanSplitTableRowIntoRemainingSpace(int rowIndex) =>
+                rowIndex >= repeatHeaderRowCount &&
+                !TableRowHasViewport(tb, rowIndex, cols) &&
+                GetTableRowAllowBreakAcrossPages(style, rowIndex) &&
+                rowLineCounts[rowIndex] > 1 &&
+                GetTableRowSegmentLineCountThatFits(rowIndex, 0, y - TableBottom(), requireDefaultFirstFragment: true) > 0;
+
+            bool ShouldBreakBeforeFinalBodyRows(int rowIndex) {
+                if (viewportRowGroups[rowIndex] >= rowIndex && !StartsTableViewportRowGroup(viewportRowGroups, rowIndex)) return false;
+                int minimumBodyRows = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStartRowIndex - headerRowCount));
+                if (minimumBodyRows <= 0 || footerStartRowIndex - rowIndex != minimumBodyRows) {
+                    return false;
+                }
+
+                double currentRowHeight = rowHeights[rowIndex] + GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx);
+                double finalGroupHeight = remainingRowHeights[rowIndex] + keepFinalRowsWithNextHeight;
+                return ShouldBreakBeforeFinalTableBodyRows(
+                    rowIndex,
+                    headerRowCount,
+                    footerStartRowIndex,
+                    minimumBodyRows,
+                    currentRowHeight,
+                    finalGroupHeight,
+                    y - TableBottom(),
+                    hasRepeatableHeader ? repeatHeaderHeight : 0D,
+                    maxContentHeight,
+                    y < GetCurrentFramePageStartY() - 0.001);
+            }
+
+            void DrawTableRowSegment(int rowIndex, bool renderAsHeader, int startLine, int lineCount, bool suppressCellObjects = false, PageStructElement? existingRowStructureElement = null, double? continuedSpanHeight = null) {
+                double rowHeight = continuedSpanHeight ?? MeasureTableRowSegmentHeight(rowIndex, startLine, lineCount, suppressCellObjects);
+                double closing = rowIndex == tb.Rows.Count - 1 && startLine + lineCount == rowLineCounts[rowIndex]
+                    ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
+                if (!suppressCellObjects && (tableHasFootnotes || HasPageFootnotes) &&
+                    !TryReserveTableFragment(rowIndex, startLine, lineCount, rowHeight, commit: true, closing))
+                    throw new ArgumentException("The admitted table row fragment and its footnotes cannot fit within the page content frame.");
+                if (!suppressCellObjects) tableFrameHasBodyContent = true;
+                if (style.Position == null) RecordFlowPlacement(y);
+                else ResolveFloatingBookmarks(y);
+                var geometry = new PreparedTableGeometry(tb, style, preparedRows, colPixel, tableWidth, tableCornerRadius);
+                var slice = new TableRowSlice(rowIndex, startLine, lineCount, rowHeight, renderAsHeader, suppressCellObjects);
+                PaintPreparedTableRow(geometry, spanFlow, slice, xOrigin, y, EnsureTableStructureElement(),
+                    ref pairedBorders, existingRowStructureElement, bodyRowOffset, logicalTopBoundary, logicalBottomBoundary,
+                    collapsedBorders: collapsedBorders);
+                if (!suppressCellObjects) pageSummary?.MarkDrawn(rowIndex);
+                bool wholeRowSegment = startLine == 0 && lineCount == rowLineCounts[rowIndex];
+                if (style.Position is { } floatingPosition) ReserveFloatingTable(floatingPosition, xOrigin, y, tableWidth, rowHeight + (wholeRowSegment ? GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx) : 0), tb, style);
+                if (wholeRowSegment || startLine + lineCount == rowLineCounts[rowIndex])
+                    FlushTableSpanFragments(tb, style, spanFlow, preparedRows, colPixel, colGapPx, rowGapPx, xOrigin, EnsureTableStructureElement(), ref pairedBorders, rowIndex,
+                        tableCornerRadius, Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), logicalTopBoundary, logicalBottomBoundary,
+                        GetClosingTextPadding(style.SpacingAfter.ToPoints()), collapsedBorders: collapsedBorders);
+                RecordTableFrameContentBottom(tb, y - rowHeight);
+                y -= rowHeight;
+                if (wholeRowSegment && GetTableSpanRemainingLineCount(spanFlow, preparedRows, rowIndex) == 0)
+                    y -= GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx);
+            }
+
+            void DrawTableRow(int rowIndex, bool renderAsHeader, bool suppressCellObjects = false) =>
+                DrawTableRowSegment(rowIndex, renderAsHeader, 0, rowLineCounts[rowIndex], suppressCellObjects);
+
+            bool TryDrawFootnoteLimitedSpanRow(int rowIndex) {
+                if ((!tableHasFootnotes && !HasPageFootnotes) || !spanFlow.CoversRow(rowIndex) ||
+                    GetTableRowFixedHeight(style, rowIndex).HasValue) return false;
+                double maximum = Math.Min(rowHeights[rowIndex], y - TableBottom());
+                double minimum = preparedRows.IntrinsicHeights[rowIndex];
+                if (maximum < minimum - .001D) return false;
+                if (!ProspectiveFragmentNeedsFootnotes(rowIndex, 0, rowLineCounts[rowIndex], maximum)) return false;
+                foreach (double height in GetTableSpanFragmentHeightCandidates(spanFlow, style, preparedRows,
+                    colPixel, colGapPx, rowGapPx, rowIndex, maximum, minimum)) {
+                    double closing = rowIndex == tb.Rows.Count - 1 ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
+                    if (!TryReserveTableFragment(rowIndex, 0, rowLineCounts[rowIndex], height, commit: false, closing)) continue;
+                    DrawTableRowSegment(rowIndex, rowIndex < headerRowCount, 0, rowLineCounts[rowIndex], continuedSpanHeight: height);
+                    if (ContinueCompletedRowSpans(rowIndex)) y -= GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx);
+                    return true;
+                }
+                return false;
+            }
+
+            void DrawSplitTableRow(int rowIndex, bool renderAsHeader) {
+                int startLine = 0;
+                int totalLines = rowLineCounts[rowIndex];
+                PageStructElement? rowStructureElement = null;
+                while (startLine < totalLines) {
+                    MovePastShortTableFrames(() => MeasureTableRowSegmentHeight(rowIndex, startLine, 1, suppressCellObjects: false),
+                        preserve => NewTablePage(rowIndex, startLine, preserveEmptyPage: preserve, admitRunningFrame: false));
+                    totalLines = rowLineCounts[rowIndex];
+                    double available = y - TableBottom();
+                    double minimumRowSegmentHeight = MeasureTableRowSegmentHeight(rowIndex, startLine, 1, suppressCellObjects: false);
+                    if (minimumRowSegmentHeight > maxContentHeight + 0.001D)
+                        throw new ArgumentException("Table row content cannot fit within the available page content height.");
+                    if (available < minimumRowSegmentHeight - 0.001) {
+                        NewTablePage(rowIndex, startLine);
+                        totalLines = rowLineCounts[rowIndex];
+                        available = y - TableBottom();
+                    }
+
+                    if (TryAlignTableRowCellBreaks(tb, style, preparedRows, cols, colPixel, colGapPx, rowIndex, startLine, available,
+                        MaximumContinuationHeight(), activeColumnFlow?.Options.BalanceTableRowLines == true))
+                        totalLines = rowLineCounts[rowIndex];
+                    int take = Math.Min(totalLines - startLine, GetTableRowSegmentLineCountThatFits(rowIndex, startLine, available));
+                    while (take == 0) {
+                        NewTablePage(rowIndex, startLine);
+                        totalLines = rowLineCounts[rowIndex];
+                        take = GetTableRowSegmentLineCountThatFits(rowIndex, startLine, y - TableBottom(), canMoveToNextFrame: false);
+                        if (take == 0 && !HasPageFootnotes && MaximumContinuationHeight() <= maxContentHeight + 0.001D)
+                            throw new ArgumentException("The table row reference and the first legal footnote fragment cannot fit within a fresh page content frame.");
+                    }
+                    DrawTableRowSegment(rowIndex, renderAsHeader && startLine == 0, startLine, take, existingRowStructureElement: rowStructureElement);
+                    if (rowStructureElement == null && emitGeneratedStructure && currentPage != null) {
+                        rowStructureElement = currentPage.StructElements.LastOrDefault(element => element.StructureType == "TR");
+                    }
+                    startLine += take;
+
+                    if (startLine < totalLines) {
+                        NewTablePage(rowIndex, startLine);
+                        totalLines = rowLineCounts[rowIndex];
+                    }
+                }
+            }
+
+            bool ContinueCompletedRowSpans(int rowIndex) {
+                if (GetTableRowFixedHeight(style, rowIndex).HasValue) return false;
+                int remaining = GetTableSpanRemainingLineCount(spanFlow, preparedRows, rowIndex);
+                bool continued = remaining > 0;
+                while (remaining > 0) {
+                    NewTablePage(rowIndex, rowLineCounts[rowIndex], continuingSpanTail: true);
+                    // Reflow can increase the remaining wrapped-line count in a narrower column.
+                    // Compare progress within the new frame's layout.
+                    remaining = GetTableSpanRemainingLineCount(spanFlow, preparedRows, rowIndex);
+                    if (remaining == 0) break;
+                    double available = Math.Max(0D, y - TableBottom());
+                    double required = MeasureTableSpanRemainderHeight(spanFlow, style, preparedRows, colPixel, colGapPx, rowIndex);
+                    double closing = rowIndex == tb.Rows.Count - 1 ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
+                    if (required <= available + .001D) available = Math.Max(0D, available - closing);
+                    double height = Math.Min(required, available);
+                    if (tableHasFootnotes || HasPageFootnotes) {
+                        bool HasSpanProgress(double candidate) => spanFlow.ActiveCells.Any(span => span.EndRow == rowIndex + 1 &&
+                            GetTableSpanAdmittedLineCount(span, style, preparedRows,
+                                Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight),
+                                span.EndRow == tb.Rows.Count ? closing : 0D, candidate, span.ProcessedHeight,
+                                ResolveTableSpanAlignmentLeadingHeight(span, style, preparedRows, colPixel, colGapPx, rowGapPx)) > 0);
+                        bool foundHeight = false;
+                        foreach (double candidate in GetTableSpanFragmentHeightCandidates(spanFlow, style, preparedRows,
+                            colPixel, colGapPx, rowGapPx, rowIndex, height, 0D)) {
+                            if (!HasSpanProgress(candidate)) continue;
+                            if (!TryReserveTableFragment(rowIndex, rowLineCounts[rowIndex], 0, candidate, commit: false, closing)) continue;
+                            height = candidate;
+                            foundHeight = true;
+                            break;
+                        }
+                        if (!foundHeight) {
+                            if (HasPageFootnotes) continue;
+                            throw new ArgumentException("The merged cell reference and the first legal footnote fragment cannot fit within a fresh page content frame.");
+                        }
+                    }
+                    DrawTableRowSegment(rowIndex, false, rowLineCounts[rowIndex], 0, continuedSpanHeight: height);
+                    int next = GetTableSpanRemainingLineCount(spanFlow, preparedRows, rowIndex);
+                    if (next >= remaining)
+                        throw new ArgumentException("Merged table cell content cannot fit within the available continuation frame.");
+                    remaining = next;
+                }
+                return continued;
+            }
+
+            int firstRowIndex = skipInitialHeaderRows ? headerRowCount : 0;
+            for (int rowIndex = firstRowIndex; rowIndex < tb.Rows.Count; rowIndex++) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (pageSummary != null && rowIndex >= footerStartRowIndex) {
+                    DrawSummaryFinalFooter(rowIndex);
+                    break;
+                }
+                ReserveTableSpanRemainder(spanFlow, style, preparedRows, colPixel, colGapPx, rowIndex, Math.Max(0D, maxContentHeight - (hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D)));
+                UpdateSummaryReserve(rowIndex);
+                if (viewportRowGroups[rowIndex] >= rowIndex)
+                    MovePastShortTableFrames(() => GetTableViewportPlacementHeight(viewportRowGroups, rowHeights, rowIndex, rowGapPx),
+                        preserve => NewTablePage(rowIndex, requireWholeRow: true, preserveEmptyPage: preserve, admitRunningFrame: false));
+                double placementHeight = GetTableViewportPlacementHeight(viewportRowGroups, rowHeights, rowIndex, rowGapPx);
+                if (viewportRowGroups[rowIndex] >= rowIndex && placementHeight > maxContentHeight + 0.001D)
+                    throw new ArgumentException("A cell viewport's complete visible row span must fit within one page; divide it into explicit fragments before rendering.");
+                double requiredRowHeight = GetTableRowFixedHeight(style, rowIndex) ?? GetTableRowMinHeight(style, rowIndex);
+                MovePastShortTableFrames(() => requiredRowHeight,
+                    preserve => NewTablePage(rowIndex, preserveEmptyPage: preserve, admitRunningFrame: false));
+                if (requiredRowHeight > maxContentHeight + 0.001D)
+                    throw new ArgumentException("Table row height requirement exceeds the available page content height.");
+                if (!GetTableRowAllowBreakAcrossPages(style, rowIndex))
+                    MovePastShortTableFrames(() => rowHeights[rowIndex],
+                        preserve => NewTablePage(rowIndex, requireWholeRow: true, preserveEmptyPage: preserve, admitRunningFrame: false));
+                if (rowHeights[rowIndex] > maxContentHeight + 0.001) {
+                    if (TableRowHasViewport(tb, rowIndex, cols))
+                        throw new ArgumentException("A row containing a cell viewport must fit within one page; divide it into explicit fragments before rendering.");
+                    if (!GetTableRowAllowBreakAcrossPages(style, rowIndex)) {
+                        throw new ArgumentException("Table row height exceeds the available page content height and row splitting is disabled.");
+                    }
+
+                    DrawSplitTableRow(rowIndex, renderAsHeader: rowIndex < headerRowCount);
+                    ContinueCompletedRowSpans(rowIndex);
+                    y -= GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx);
+                    continue;
+                }
+
+                double closingPadding = rowIndex == tb.Rows.Count - 1 ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
+                if (ShouldBreakBefore(placementHeight + closingPadding) ||
+                    !TryReserveTableFragment(rowIndex, 0, rowLineCounts[rowIndex], rowHeights[rowIndex], commit: false, closingPadding)) {
+                    if (TryDrawFootnoteLimitedSpanRow(rowIndex)) continue;
+                    if (CanSplitTableRowIntoRemainingSpace(rowIndex)) {
+                        DrawSplitTableRow(rowIndex, renderAsHeader: rowIndex < headerRowCount);
+                        ContinueCompletedRowSpans(rowIndex);
+                        y -= GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx);
+                        continue;
+                    }
+
+                    NewTablePage(rowIndex, requireWholeRow: true);
+                } else if (ShouldBreakBeforeFinalBodyRows(rowIndex)) {
+                    NewTablePage(rowIndex, requireWholeRow: true);
+                }
+
+                placementHeight = GetTableViewportPlacementHeight(viewportRowGroups, rowHeights, rowIndex, rowGapPx);
+                // After a page break, a row that does not fit above the headers and the page footer reserve splits here.
+                if (pageSummary != null && rowHeights[rowIndex] + closingPadding > y - TableBottom() + .001D &&
+                    CanSplitTableRowIntoRemainingSpace(rowIndex)) {
+                    DrawSplitTableRow(rowIndex, renderAsHeader: false);
+                    ContinueCompletedRowSpans(rowIndex);
+                    y -= GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx);
+                    continue;
+                }
+                if (rowHeights[rowIndex] > maxContentHeight + 0.001D) {
+                    if (TableRowHasViewport(tb, rowIndex, cols) || !GetTableRowAllowBreakAcrossPages(style, rowIndex))
+                        throw new ArgumentException("Table row content cannot fit in the current column frame and row splitting is disabled.");
+                    DrawSplitTableRow(rowIndex, renderAsHeader: rowIndex < headerRowCount);
+                    ContinueCompletedRowSpans(rowIndex);
+                    y -= GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx);
+                    continue;
+                }
+                if (viewportRowGroups[rowIndex] >= rowIndex && placementHeight > y - TableBottom() + 0.001D)
+                    throw new ArgumentException("A cell viewport's complete visible row span cannot fit in the current page frame.");
+
+                int finalBodyMinimum = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStartRowIndex - headerRowCount));
+                if (finalBodyMinimum > 0 && footerStartRowIndex - rowIndex == finalBodyMinimum) {
+                    double GroupHeight() => remainingRowHeights[rowIndex] + GetClosingTextPadding(style.SpacingAfter.ToPoints());
+                    bool GroupFits() => TryReserveTableGroup(rowIndex, tb.Rows.Count - rowIndex, y, y - GroupHeight(), commit: false);
+                    if (GroupHeight() <= maxContentHeight + .001D && !GroupFits() &&
+                        (tableFrameHasBodyContent || HasPageFootnotes))
+                        NewTablePage(rowIndex, requireWholeRow: true);
+                    while (GroupHeight() <= maxContentHeight + .001D && !GroupFits() && HasPageFootnotes)
+                        NewTablePage(rowIndex, requireWholeRow: true);
+                    if (GroupHeight() <= y - TableBottom() + .001D && GroupFits())
+                        TryReserveTableGroup(rowIndex, tb.Rows.Count - rowIndex, y, y - GroupHeight(), commit: true);
+                }
+
+                bool footnoteLimitedRowDrawn = false;
+                while (!TryReserveTableFragment(rowIndex, 0, rowLineCounts[rowIndex], rowHeights[rowIndex], commit: false, closingPadding)) {
+                    if (TryDrawFootnoteLimitedSpanRow(rowIndex)) { footnoteLimitedRowDrawn = true; break; }
+                    if (CanSplitTableRowIntoRemainingSpace(rowIndex)) break;
+                    if (!HasPageFootnotes && !tableFrameHasBodyContent)
+                        throw new ArgumentException("The table row reference and the first legal footnote fragment cannot fit within a fresh page content frame.");
+                    NewTablePage(rowIndex, requireWholeRow: true);
+                }
+                if (footnoteLimitedRowDrawn) continue;
+                if (!TryReserveTableFragment(rowIndex, 0, rowLineCounts[rowIndex], rowHeights[rowIndex], commit: false, closingPadding)) {
+                    DrawSplitTableRow(rowIndex, renderAsHeader: rowIndex < headerRowCount);
+                    ContinueCompletedRowSpans(rowIndex);
+                    y -= GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx);
+                    continue;
+                }
+
+                DrawTableRow(rowIndex, renderAsHeader: rowIndex < headerRowCount);
+                if (ContinueCompletedRowSpans(rowIndex))
+                    y -= GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx);
+            }
+
+            summaryReserve = 0D;
+            FlushTableSpanFragments(tb, style, spanFlow, preparedRows, colPixel, colGapPx, rowGapPx, xOrigin, EnsureTableStructureElement(), ref pairedBorders,
+                cornerRadius: tableCornerRadius, fullFrameHeight: Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), logicalTopBoundary: logicalTopBoundary, logicalBottomBoundary: logicalBottomBoundary,
+                closingPadding: GetClosingTextPadding(style.SpacingAfter.ToPoints()), collapsedBorders: collapsedBorders);
+            if (deferredPairedBorders == null) FlushPairedBorders();
+            else collapsedBorders?.Flush(sb);
+            if (style.Position == null) y -= style.SpacingAfter.ToPoints();
+            if (restoreVerticalFlow && (!style.ConsumesVerticalFlow || style.Position != null) && ReferenceEquals(currentPage, pageBeforeTable)) {
+                y = flowYBeforeTable;
+            }
+        }
+
+    }
+}

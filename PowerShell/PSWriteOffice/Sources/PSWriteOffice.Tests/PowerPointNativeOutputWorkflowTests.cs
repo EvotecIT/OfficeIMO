@@ -22,14 +22,14 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
                 $script:first = PowerPointParagraph 'Repeated' -PassThru
                 $script:firstRun = $first.AddText(' linked')
                 $firstRun.Bold = $true
-                $firstRun.SetHyperlink('https://contoso.com/before')
+                $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($firstRun, 'https://contoso.com/before', $null)
                 $script:second = PowerPointParagraph 'Repeated' -PassThru
                 $script:noteSlide = PowerPointNotes 'Original notes' -PassThru
                 $noteSlide.Notes.Text = 'Edited during collection'
                 $first.Text = 'First edited during collection'
                 $script:richRun = $first.AddText(' linked')
                 $richRun.Italic = $true
-                $richRun.SetHyperlink('https://contoso.com/live')
+                $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($richRun, 'https://contoso.com/live', $null)
             }
             $second.Text = 'Second edited after layout'
             $richRun.Text = ' live link'
@@ -71,7 +71,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
                 $run.Text = 'Ready'
             }
             $paragraph.AddText(' today') | Out-Null
-            $run.SetHyperlink('https://contoso.com/updated')
+            $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($run, 'https://contoso.com/updated', $null)
             """);
         var paragraph = Get<PowerPointParagraph>(runspace, "paragraph");
         AssertBacked(deck, paragraph);
@@ -107,7 +107,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
                             $script:link = PowerPointText ' link' -Link 'https://contoso.com/right' -PassThru
                         }
                     }
-                    $item.SetBullet([char]'*')
+                    $null = [OfficeIMO.PowerPoint.PowerPointParagraphFluent]::Bullet($item, [char]'*')
                 }
             }
             $lede.Text = 'Changed lede after layout'
@@ -171,7 +171,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
                             $run = PowerPointText 'Repeated action' -PassThru
                             if ($index -eq 42) {
                                 $script:lastRun = $run
-                                $run.SetHyperlink('https://contoso.com/before-continuation')
+                                $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($run, 'https://contoso.com/before-continuation', $null)
                             }
                         }
                     }
@@ -180,7 +180,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
             }
             $list.Paragraphs[0].Text = 'First action edited after layout'
             $lastRun.Text = 'Last action edited after layout'
-            $lastRun.SetHyperlink('https://contoso.com/after-continuation')
+            $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($lastRun, 'https://contoso.com/after-continuation', $null)
             $last.AddText(' extra') | Out-Null
             """);
         Assert.True(deck.Slides.Count > 1, "The fixture must exercise physical continuation.");

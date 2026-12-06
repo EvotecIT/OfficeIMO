@@ -50,7 +50,7 @@ For Reader and conversion batches, limit concurrency based on document size and 
 
 ## Convert one file or a selected batch
 
-`Convert-OfficeDocument` uses the shared OfficeIMO runner. A destination extension can select the single-file target; a batch uses `-To`. General conversion jobs require PowerShell 7.4 or newer.
+`Convert-OfficeDocument` uses the shared OfficeIMO runner. A destination extension can select the single-file target; a batch uses `-To`. General conversion jobs require PowerShell 7.6 or newer.
 
 ```powershell
 Import-Module PSWriteOffice

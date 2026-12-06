@@ -1,11 +1,11 @@
 using System.Text;
-using OfficeIMO.Notebook;
-using OfficeIMO.Notebook.Html;
-using OfficeIMO.Notebook.Import;
-using OfficeIMO.Notebook.Pdf;
+using OfficeIMO.Jupyter;
+using OfficeIMO.Jupyter.Html;
+using OfficeIMO.Jupyter.Import;
+using OfficeIMO.Jupyter.Pdf;
 using OfficeIMO.Opml;
 using OfficeIMO.Reader;
-using OfficeIMO.Reader.Notebook;
+using OfficeIMO.Reader.Jupyter;
 using OfficeIMO.Reader.Opml;
 
 const string notebookTitle = "Candidate notebook title";
@@ -14,18 +14,18 @@ const string outlineLabel = "Outline\nwith whitespace";
 const string feedUrl = "https://example.test/updates.xml";
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddNotebookHandler()
+    .AddJupyterHandler()
     .AddOpmlHandler()
     .Build();
 
 using var source = new MemoryStream(Encoding.UTF8.GetBytes("# " + notebookTitle + "\n"));
-using NotebookDocument imported = NotebookImporter.Load(source, NotebookImportFormat.Quarto).Value;
+using JupyterDocument imported = JupyterImporter.Load(source, JupyterImportFormat.Quarto).Value;
 imported.AddMarkdownCell(notebookEdit);
 
 using var notebookBytes = new MemoryStream();
 imported.Save(notebookBytes);
 notebookBytes.Position = 0;
-using NotebookDocument reopened = NotebookDocument.Load(notebookBytes);
+using JupyterDocument reopened = JupyterDocument.Load(notebookBytes);
 if (reopened.Cells.Count != 2 || reopened.Cells[1].Source != notebookEdit) {
     throw new InvalidOperationException("The packed Notebook importer and writer did not preserve the edited notebook.");
 }

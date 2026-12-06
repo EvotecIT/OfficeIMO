@@ -10,7 +10,7 @@ import subprocess
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent
-FIXTURES = ROOT.parents[2] / "OfficeIMO.Archives.Tests" / "Fixtures" / "IndependentLzmaContainers"
+FIXTURES = ROOT.parents[2] / "Sources" / "OfficeIMO.Archives.Tests" / "Fixtures" / "IndependentLzmaContainers"
 LARGE32 = 0xFFFFFFFF
 LAYOUTS = (
     ("classic-unsigned", "classic", 12),

@@ -79,7 +79,7 @@ def select(root, changed, full=False):
                             if fnmatch.fnmatchcase(path, pattern) for project in consumers}
         affected.update(linked_consumers)
         # Executable Markdown and other fixtures are inputs, regardless of suffix.
-        if path.startswith(("OfficeIMO.TestAssets/", "OfficeIMO.SharedSource/")) or "/Fixtures/" in path:
+        if path.startswith(("Sources/OfficeIMO.TestAssets/", "Sources/OfficeIMO.SharedSource/")) or "/Fixtures/" in path:
             wide = True
             wide_paths.append(path)
             continue
@@ -88,7 +88,7 @@ def select(root, changed, full=False):
                   ("readme.md", "support.md", "migration.md", "agents.md", "license.md"))
         if prose or path in documentation_only or path == ".gitignore":
             continue
-        if path.startswith(("Website/", "OfficeIMO.JavaScript/")):
+        if path.startswith(("Website/", "Sources/OfficeIMO.JavaScript/")):
             continue
         owners = [p for p in graph if path.startswith(str(Path(p).parent).replace("\\", "/") + "/")]
         if owners:
@@ -125,7 +125,7 @@ def select(root, changed, full=False):
     suites = {key: selected(roots) for key, roots in config["suites"].items()}
     suites["build-matrix"] = bool(affected)
     # JavaScript asset generation has its own executable browser and consumer proof.
-    suites["browser-exports"] |= any(p.startswith(("OfficeIMO.JavaScript/", "Build/BrowserExports/")) for p in changed)
+    suites["browser-exports"] |= any(p.startswith(("Sources/OfficeIMO.JavaScript/", "Build/BrowserExports/")) for p in changed)
     # Full website generation has its own inputs. Library correctness, browser
     # exports and package contracts run in their owning lanes; full site/API
     # regeneration still runs on publication and explicit full-ci requests.
@@ -142,7 +142,7 @@ def select(root, changed, full=False):
         for key in config.get("macos_suites", []):
             suites[key] = shared or bool(narrow_names.intersection(config["suites"][key]))
     partitions = [p for p, roots in config["partitions"].items() if selected(roots)]
-    frameworks = ["net8.0", "net10.0"] if full else ["net10.0"]
+    frameworks = ["net10.0"]
     ubuntu = [{"framework": f, "partition": p} for f in frameworks for p in partitions]
     windows = [row for row in config["windows"] if Path(row["project"]).stem in names]
     return {

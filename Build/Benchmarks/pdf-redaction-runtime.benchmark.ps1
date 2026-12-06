@@ -1,5 +1,5 @@
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'OfficeIMO.Pdf.Benchmarks/bin/Release/net8.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.Pdf.Benchmarks/bin/Release/net10.0')
 $pageCounts = Get-BenchmarkInput Pages 1, 25, 100 -Int
 $inputPath = Get-BenchmarkInput InputPath ''
 $pattern = if ($inputPath) { Get-BenchmarkInput Pattern 'private account [0-9]{3}' } else { 'private account [0-9]{3}' }

@@ -1,0 +1,604 @@
+#if NET8_0_OR_GREATER
+using System.Buffers;
+using System.Numerics;
+#endif
+
+namespace OfficeIMO.Drawing;
+
+internal sealed partial class OfficeRasterCanvas {
+    private const int ContourSubScanlines = 8;
+    private const long MaximumContourCrossingWork = 512_000_000L;
+    private const long MaximumContourRowCrossingWork = 16_000_000L;
+    private const int MaximumRetainedContourCrossings = 1_000_000;
+
+    private void FillContours(IReadOnlyList<IReadOnlyList<OfficePoint>> contours, OfficeColor color, OfficeFillRule fillRule) {
+        if (color.A == 0) return;
+        FillContourPaint(contours, fillRule, SolidPaint(color));
+    }
+
+    /// <summary>Returns a paint callback that the contour filler recognizes as one solid color.</summary>
+    internal static Func<double, double, OfficeColor> SolidPaint(OfficeColor color) => new SolidContourPaint(color).Paint;
+
+    private sealed class SolidContourPaint {
+        internal SolidContourPaint(OfficeColor color) { Color = color; }
+        internal OfficeColor Color { get; }
+        internal OfficeColor Paint(double x, double y) => Color;
+    }
+
+    /// <summary>
+    /// Accumulates horizontal area coverage before painting a pixel once. Vertex heights split
+    /// the sub-scanlines, retaining thin horizontal details even between the regular sample rows.
+    /// </summary>
+    internal void FillContourPaint(IReadOnlyList<IReadOnlyList<OfficePoint>> contours, OfficeFillRule fillRule, Func<double, double, OfficeColor> paint,
+        IReadOnlyList<IReadOnlyList<OfficePoint>>? unionContours = null) {
+        if (contours == null || contours.Count == 0) return;
+        double scaleX = 1D, scaleY = 1D;
+        bool scaled = HasCoordinateScale;
+        if (scaled) {
+            scaleX = CoordinateScaleX;
+            scaleY = CoordinateScaleY;
+            if (paint.Target is not SolidContourPaint) {
+                Func<double, double, OfficeColor> localPaint = paint;
+                paint = (x, y) => localPaint(x / scaleX, y / scaleY);
+            }
+        }
+        ContourCoverageWorkspace workspace = TakeContourCoverageWorkspace();
+        try {
+            FillContourPaint(contours, fillRule, paint, unionContours, workspace, null, scaled, scaleX, scaleY);
+        } finally {
+            ReturnContourCoverageWorkspace(workspace);
+        }
+    }
+
+    // Edges are swept in the order of their lower end, so each sub-scanline visits only the
+    // edges it crosses. Crossings keep the original arithmetic and are sorted by position,
+    // so the accumulated coverage matches a scan over every edge of the pixel row.
+    private void FillContourPaint(
+        IReadOnlyList<IReadOnlyList<OfficePoint>> contours, OfficeFillRule fillRule, Func<double, double, OfficeColor> paint,
+        IReadOnlyList<IReadOnlyList<OfficePoint>>? unionContours, ContourCoverageWorkspace workspace, IReadOnlyList<ClipContourSource>? intersectionClips = null,
+        bool scaled = false, double scaleX = 1D, double scaleY = 1D) {
+        double minX = double.PositiveInfinity, maxX = double.NegativeInfinity;
+        long contourEdges = 0L;
+        workspace.BoundaryCount = workspace.EdgeCount = 0;
+        if (!CollectContourEdges(contours, 0, workspace, scaled, scaleX, scaleY, ref minX, ref maxX, ref contourEdges)) return;
+        if (unionContours != null && !CollectContourEdges(unionContours, 1, workspace, scaled, scaleX, scaleY, ref minX, ref maxX, ref contourEdges)) return;
+        if (intersectionClips != null) for (int clip = 1; clip < intersectionClips.Count; clip++) {
+            if (!CollectContourEdges(intersectionClips[clip].Contours, clip, workspace, scaled, scaleX, scaleY, ref minX, ref maxX, ref contourEdges)) return;
+        }
+        if (workspace.BoundaryCount == 0 || maxX <= 0D || minX >= Width) return;
+        double[] boundaries = workspace.Boundaries;
+        int boundaryCount = SortDistinctContourBoundaries(boundaries, workspace.BoundaryCount);
+        double minY = boundaries[0], maxY = boundaries[boundaryCount - 1];
+        if (maxY <= 0D || minY >= Height) return;
+        int left = (int)Math.Max(0D, Math.Floor(minX));
+        int right = (int)Math.Min(Width - 1D, Math.Ceiling(maxX) - 1D);
+        int top = (int)Math.Max(0D, Math.Floor(minY));
+        int bottom = (int)Math.Min(Height - 1D, Math.Ceiling(maxY) - 1D);
+        if (right < left || bottom < top) return;
+        // Each pixel row costs at least every edge times its sub-scanlines, so a shape whose lower bound already exceeds
+        // the work limit is rejected before any row is painted rather than after most of the work is spent.
+        if (contourEdges > MaximumContourCrossingWork / (ContourSubScanlines * (bottom - top + 1L))) {
+            throw new OfficeRasterWorkLimitException("Contour coverage work exceeds the rasterization limit.");
+        }
+        _transformedTextBudget.ChargePaintPixels((long)(right - left + 1) * (bottom - top + 1));
+        int tileLength = Math.Min(right - left + 1, MaximumContourCoverageTileWidth);
+        bool singleTile = right - left + 1 == tileLength;
+        OfficeColor? solid = paint.Target is SolidContourPaint solidPaint ? solidPaint.Color : null;
+#if NET8_0_OR_GREATER
+        double[] coverage = ArrayPool<double>.Shared.Rent(tileLength);
+#else
+        double[] coverage = new double[tileLength];
+#endif
+        try {
+            int edgeCount = workspace.EdgeCount;
+            ContourEdge[] edges = workspace.Edges;
+            double[] edgeLows = workspace.EdgeLows;
+            // Sort indices rather than the edges themselves; the permutation is the same, without moving each edge.
+            int[] edgeOrder = workspace.EdgeOrder(edgeCount);
+            Array.Sort(edgeLows, edgeOrder, 0, edgeCount);
+            int[]? clipWindings = intersectionClips != null ? workspace.RentClipWindings(intersectionClips.Count) : null;
+            int nextEdge = 0, activeCount = 0, boundaryIndex = 0;
+            int scanlineCount = 0, rowCrossingCount = 0;
+            long crossingWork = 0L;
+            for (int y = top; y <= bottom; y++) {
+                _cancellationToken.ThrowIfCancellationRequested();
+                while (boundaryIndex < boundaryCount && boundaries[boundaryIndex] <= y) boundaryIndex++;
+                int vertexStart = boundaryIndex;
+                while (boundaryIndex < boundaryCount && boundaries[boundaryIndex] < y + 1D) boundaryIndex++;
+                double[] rowBoundaries = workspace.RowBoundaries(ContourSubScanlines + 1 + boundaryIndex - vertexStart);
+                int rowBoundaryCount = MergeRowBoundaries(y, boundaries, vertexStart, boundaryIndex, rowBoundaries);
+                long rowWork = contourEdges * (rowBoundaryCount - 1L);
+                if (rowWork > MaximumContourRowCrossingWork ||
+                    rowWork > MaximumContourCrossingWork - crossingWork) {
+                    throw new OfficeRasterWorkLimitException("Contour coverage work exceeds the rasterization limit.");
+                }
+                crossingWork += rowWork;
+                _transformedTextBudget.ChargePaintCrossings(rowWork);
+                scanlineCount = rowCrossingCount = 0;
+                if (singleTile) Array.Clear(coverage, 0, tileLength);
+                bool uniformRow = singleTile && intersectionClips == null;
+                int retainedCrossings = 0;
+                for (int index = 1; index < rowBoundaryCount; index++) {
+                    double low = rowBoundaries[index - 1], high = rowBoundaries[index];
+                    if (high <= low) continue;
+                    double sample = (low + high) / 2D;
+                    int firstNew = activeCount;
+                    while (nextEdge < edgeCount && edgeLows[nextEdge] <= sample) {
+                        ContourCrossing[] grown = workspace.ActiveCrossings(activeCount + 1);
+                        grown[activeCount++] = new ContourCrossing(0D, edgeOrder[nextEdge++]);
+                    }
+                    activeCount = UpdateActiveCrossings(edges, workspace.Active, activeCount, firstNew, sample,
+                        workspace.AddedCrossings(activeCount - firstNew));
+                    ContourCrossing[] crossings = workspace.Active;
+                    if (activeCount >= 2) {
+                        if (activeCount > MaximumRetainedContourCrossings - retainedCrossings) {
+                            throw new OfficeRasterWorkLimitException("Contour coverage intersections exceed the rasterization limit.");
+                        }
+                        retainedCrossings += activeCount;
+                        // Ordinary glyphs fit one tile. Accumulate in the same
+                        // scanline order without retaining every sample's crossings;
+                        // wide shapes still need those samples for subsequent tiles.
+                        if (singleTile && uniformRow) {
+                            // Rows whose samples all cross the same edges at the same positions, such as
+                            // rectangles, are summed once per pixel after the row.
+                            if (scanlineCount == 0 || SameContourCrossings(workspace.RowCrossingBuffer, rowCrossingCount, crossings, activeCount, edges)) {
+                                if (scanlineCount == 0) {
+                                    Array.Copy(crossings, 0, workspace.RowCrossings(activeCount), 0, activeCount);
+                                    rowCrossingCount = activeCount;
+                                }
+                                workspace.AddScanline(ref scanlineCount, high - low, 0, rowCrossingCount);
+                                continue;
+                            }
+                            uniformRow = false;
+                            for (int scanline = 0; scanline < scanlineCount; scanline++) {
+                                AccumulateContourIntervals(workspace.RowCrossingBuffer, 0, rowCrossingCount, edges, fillRule,
+                                    left, right, workspace.Scanlines[scanline].Weight, coverage, null, null);
+                            }
+                            scanlineCount = 0;
+                        }
+                        if (singleTile) {
+                            AccumulateContourIntervals(crossings, 0, activeCount, edges, fillRule,
+                                left, right, high - low, coverage, intersectionClips, clipWindings);
+                        } else {
+                            workspace.AddScanline(ref scanlineCount, high - low, rowCrossingCount, activeCount);
+                            ContourCrossing[] rowCrossings = workspace.RowCrossings(rowCrossingCount + activeCount);
+                            Array.Copy(crossings, 0, rowCrossings, rowCrossingCount, activeCount);
+                            rowCrossingCount += activeCount;
+                        }
+                    }
+                }
+                if (uniformRow && scanlineCount > 0) {
+                    AccumulateUniformContourIntervals(workspace, rowCrossingCount, scanlineCount, edges, fillRule, left, right, coverage);
+                }
+                for (int tileLeft = left; tileLeft <= right; tileLeft += tileLength) {
+                    int tileRight = Math.Min(right, tileLeft + tileLength - 1);
+                    int count = tileRight - tileLeft + 1;
+                    if (!singleTile) {
+                        Array.Clear(coverage, 0, count);
+                        for (int scanline = 0; scanline < scanlineCount; scanline++) {
+                            (double weight, int start, int length) = workspace.Scanlines[scanline];
+                            AccumulateContourIntervals(workspace.RowCrossingBuffer, start, length, edges, fillRule, tileLeft, tileRight, weight, coverage,
+                                intersectionClips, clipWindings);
+                        }
+                    }
+                    if (solid.HasValue) {
+                        BlendSolidCoverage(y, tileLeft, tileRight, coverage, solid.Value);
+                    } else {
+                        for (int x = tileLeft; x <= tileRight; x++) {
+                            double value = coverage[x - tileLeft];
+                            if (value > 0D) BlendPixel(x, y, ApplyCoverage(paint(x + 0.5D, y + 0.5D), Math.Min(1D, value)));
+                        }
+                    }
+                }
+            }
+        } finally {
+#if NET8_0_OR_GREATER
+            ArrayPool<double>.Shared.Return(coverage);
+#endif
+        }
+    }
+
+    /// <summary>Blends one row of solid-color coverage, checking cancellation once for the row.</summary>
+    private void BlendSolidCoverage(int y, int tileLeft, int tileRight, double[] coverage, OfficeColor color) {
+        _cancellationToken.ThrowIfCancellationRequested();
+        OfficeRasterImage? image = _image;
+        bool unclipped = _clipRegion == null;
+        if (unclipped && image != null && color.A == 255 && (uint)y < (uint)image.Height && tileRight < image.Width) {
+            BlendOpaqueCoverage(image, y, tileLeft, tileRight, coverage, color, _opaqueBlendCache ??= new OpaqueBlendCache());
+            return;
+        }
+        for (int x = tileLeft; x <= tileRight; x++) {
+            double value = coverage[x - tileLeft];
+            if (!(value > 0D)) continue;
+            OfficeColor source = ApplyCoverage(color, Math.Min(1D, value));
+            if (unclipped && image != null) {
+                image.BlendPixel(x, y, source);
+                continue;
+            }
+            double clip = GetClipCoverage(x, y);
+            if (clip <= 0D) continue;
+            if (clip < 1D) source = ApplyCoverage(source, clip);
+            if (image != null) image.BlendPixel(x, y, source);
+            else _target!.BlendPixel(x, y, source);
+        }
+    }
+
+    private OpaqueBlendCache? _opaqueBlendCache;
+
+    // Full coverage of an opaque color replaces the pixel, as BlendPixel does, so runs of it are
+    // stored directly; partial coverage still blends.
+    private static void BlendOpaqueCoverage(OfficeRasterImage image, int y, int tileLeft, int tileRight, double[] coverage, OfficeColor color,
+        OpaqueBlendCache cache) {
+        byte[] pixels = image.PixelBuffer;
+        int rowOffset = y * image.Width * 4;
+        cache.Use(color);
+        for (int x = tileLeft; x <= tileRight; x++) {
+            double value = coverage[x - tileLeft];
+            if (!(value > 0D)) continue;
+            if (value < 0.999D) {
+                OfficeColor source = ApplyCoverage(color, value);
+                if (source.A == 0) continue;
+                int offset = rowOffset + x * 4;
+                uint target = ReadPixel(pixels, offset);
+                if (cache.TryGet(source.A, target, out uint blended)) {
+                    WritePixel(pixels, offset, blended);
+                } else {
+                    image.BlendPixel(x, y, source);
+                    cache.Add(source.A, target, ReadPixel(pixels, offset));
+                }
+                continue;
+            }
+            int end = x + 1;
+            while (end <= tileRight && coverage[end - tileLeft] >= 0.999D) end++;
+            FillOpaqueRun(pixels, rowOffset + x * 4, end - x, color);
+            x = end - 1;
+        }
+    }
+
+    private static uint ReadPixel(byte[] pixels, int offset) =>
+        (uint)pixels[offset] | (uint)pixels[offset + 1] << 8 | (uint)pixels[offset + 2] << 16 | (uint)pixels[offset + 3] << 24;
+
+    private static void WritePixel(byte[] pixels, int offset, uint value) {
+        pixels[offset] = (byte)value; pixels[offset + 1] = (byte)(value >> 8);
+        pixels[offset + 2] = (byte)(value >> 16); pixels[offset + 3] = (byte)(value >> 24);
+    }
+
+    /// <summary>
+    /// Remembers, for one opaque paint color, the pixel each partial-coverage alpha produced over a given
+    /// background pixel. A blend depends only on those three values, so text antialiasing over a uniform
+    /// background reuses the result instead of repeating the floating-point blend for every edge pixel.
+    /// </summary>
+    private sealed class OpaqueBlendCache {
+        private readonly uint[] _targets = new uint[256];
+        private readonly uint[] _results = new uint[256];
+        private readonly bool[] _filled = new bool[256];
+        private OfficeColor _color;
+        private bool _hasColor;
+
+        internal void Use(OfficeColor color) {
+            if (_hasColor && _color.Equals(color)) return;
+            Array.Clear(_filled, 0, _filled.Length);
+            _color = color;
+            _hasColor = true;
+        }
+
+        internal bool TryGet(byte alpha, uint target, out uint result) {
+            result = _results[alpha];
+            return _filled[alpha] && _targets[alpha] == target;
+        }
+
+        internal void Add(byte alpha, uint target, uint result) {
+            _targets[alpha] = target;
+            _results[alpha] = result;
+            _filled[alpha] = true;
+        }
+    }
+
+    private static void FillOpaqueRun(byte[] pixels, int offset, int count, OfficeColor color) {
+#if NET8_0_OR_GREATER
+        Span<byte> first = pixels.AsSpan(offset, 4);
+        first[0] = color.R; first[1] = color.G; first[2] = color.B; first[3] = color.A;
+        uint packed = System.Runtime.InteropServices.MemoryMarshal.Read<uint>(first);
+        System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(pixels.AsSpan(offset, count * 4)).Fill(packed);
+#else
+        for (int end = offset + count * 4; offset < end; offset += 4) {
+            pixels[offset] = color.R; pixels[offset + 1] = color.G; pixels[offset + 2] = color.B; pixels[offset + 3] = color.A;
+        }
+#endif
+    }
+
+    // Retire edges that end at or below the sample, compute the remaining crossings, and keep them
+    // ordered by position. Consecutive samples change the order only slightly, so a pass that finds
+    // the existing crossings still in order skips sorting them. Edges activated for this sample (from
+    // firstNew on) are sorted among themselves and merged in, instead of each walking the whole list.
+    // Crossings at equal positions may end up in a different order; coverage only depends on positions.
+    private static int UpdateActiveCrossings(ContourEdge[] edges, ContourCrossing[] active, int activeCount, int firstNew,
+        double sample, ContourCrossing[] added) {
+        int count = ComputeCrossings(edges, active, 0, firstNew, active, sample);
+        if (firstNew == activeCount) return count;
+        int addedCount = ComputeCrossings(edges, active, firstNew, activeCount, added, sample);
+        // Merge from the back so each existing crossing moves at most once.
+        int existing = count - 1, next = addedCount - 1, target = count + addedCount - 1;
+        while (next >= 0) {
+            if (existing >= 0 && active[existing].X > added[next].X) active[target--] = active[existing--];
+            else active[target--] = added[next--];
+        }
+        return count + addedCount;
+    }
+
+    // Writes the crossings of the still-active edges among source[start, end) to the front of target, sorted.
+    private static int ComputeCrossings(ContourEdge[] edges, ContourCrossing[] source, int start, int end,
+        ContourCrossing[] target, double sample) {
+        int count = 0;
+        bool ordered = true;
+        double previous = double.NegativeInfinity;
+        for (int index = start; index < end; index++) {
+            int edgeIndex = source[index].Edge;
+            ref readonly ContourEdge edge = ref edges[edgeIndex];
+            if (edge.High <= sample) continue;
+            double x = edge.StartX + (sample - edge.StartY) * edge.DeltaX / edge.DeltaY;
+            target[count++] = new ContourCrossing(x, edgeIndex);
+            if (x < previous) ordered = false;
+            previous = x;
+        }
+        // Positions never contain NaN: every term is finite and the edge height is non-zero.
+        if (!ordered) InsertionSortCrossings(target, count);
+        return count;
+    }
+
+    private static void InsertionSortCrossings(ContourCrossing[] crossings, int count) {
+        int moves = 0, moveBudget = 8 * count + 64;
+        for (int index = 1; index < count; index++) {
+            ContourCrossing item = crossings[index];
+            int target = index - 1;
+            if (crossings[target].X <= item.X) continue;
+            while (target >= 0 && crossings[target].X > item.X) {
+                crossings[target + 1] = crossings[target];
+                target--;
+                moves++;
+            }
+            crossings[target + 1] = item;
+            if (moves > moveBudget) {
+                SortCrossings(crossings, count);
+                break;
+            }
+        }
+    }
+
+    private static void SortCrossings(ContourCrossing[] crossings, int count) {
+#if NET8_0_OR_GREATER
+        crossings.AsSpan(0, count).Sort(ContourCrossingComparer.Comparison);
+#else
+        Array.Sort(crossings, 0, count, ContourCrossingComparer.Instance);
+#endif
+    }
+
+    private static int SortDistinctContourBoundaries(double[] boundaries, int length) {
+        Array.Sort(boundaries, 0, length);
+        int count = 0;
+        for (int index = 0; index < length; index++) {
+            double value = boundaries[index];
+            if (count == 0 || value != boundaries[count - 1]) boundaries[count++] = value;
+        }
+        return count;
+    }
+
+    // The regular samples and the vertex heights inside the row are each ordered, so a merge
+    // yields the same distinct sorted boundaries as sorting their concatenation.
+    private static int MergeRowBoundaries(int y, double[] vertices, int vertexStart, int vertexEnd, double[] row) {
+        int count = 0, sample = 0, vertex = vertexStart;
+        double regular = y;
+        while (sample <= ContourSubScanlines || vertex < vertexEnd) {
+            double value;
+            if (vertex >= vertexEnd || (sample <= ContourSubScanlines && regular <= vertices[vertex])) {
+                value = regular;
+                sample++;
+                regular = y + sample / (double)ContourSubScanlines;
+            } else {
+                value = vertices[vertex++];
+            }
+            if (count == 0 || value != row[count - 1]) row[count++] = value;
+        }
+        return count;
+    }
+
+    private bool CollectContourEdges(IReadOnlyList<IReadOnlyList<OfficePoint>> contours, int group, ContourCoverageWorkspace workspace,
+        bool scaled, double scaleX, double scaleY, ref double minX, ref double maxX, ref long contourEdges) {
+        // Keep the shapes in source order without copying their contour lists
+        // or boxing interface-backed point enumerators for every painted glyph.
+        for (int contourIndex = 0; contourIndex < contours.Count; contourIndex++) {
+            _cancellationToken.ThrowIfCancellationRequested();
+            IReadOnlyList<OfficePoint> contour = contours[contourIndex];
+            int pointCount = contour.Count;
+            if (pointCount < 3) continue;
+            contourEdges += pointCount;
+            double[] boundaries = workspace.ReserveBoundaries(pointCount);
+            int boundaryCount = workspace.BoundaryCount;
+            OfficePoint first = default, start = default;
+            for (int pointIndex = 0; pointIndex < pointCount; pointIndex++) {
+                OfficePoint point = contour[pointIndex];
+                if (scaled) point = new OfficePoint(point.X * scaleX, point.Y * scaleY);
+                if (!IsFinite(point.X) || !IsFinite(point.Y)) return false;
+                minX = Math.Min(minX, point.X);
+                maxX = Math.Max(maxX, point.X);
+                boundaries[boundaryCount++] = point.Y;
+                if (pointIndex == 0) first = point;
+                else workspace.AddEdge(start, point, group);
+                start = point;
+            }
+            workspace.BoundaryCount = boundaryCount;
+            workspace.AddEdge(start, first, group);
+        }
+        return true;
+    }
+
+    private struct ContourEdge {
+        internal ContourEdge(OfficePoint start, OfficePoint end, int group) {
+            StartX = start.X;
+            StartY = start.Y;
+            DeltaX = end.X - start.X;
+            DeltaY = end.Y - start.Y;
+            High = Math.Max(start.Y, end.Y);
+            WindingDelta = start.Y < end.Y ? 1 : -1;
+            Group = group;
+        }
+        internal double StartX;
+        internal double StartY;
+        internal double DeltaX;
+        internal double DeltaY;
+        internal double High;
+        internal int WindingDelta;
+        internal int Group;
+    }
+
+    private static void AccumulateContourIntervals(ContourCrossing[] crossings, int startIndex, int count, ContourEdge[] edges, OfficeFillRule rule,
+        int left, int right, double weight, double[] coverage, IReadOnlyList<ClipContourSource>? intersectionClips, int[]? clipWindings) {
+        if (intersectionClips != null) {
+            AccumulateClipIntersection(crossings, startIndex, count, edges, intersectionClips, clipWindings!, left, right, weight, coverage);
+            return;
+        }
+        int winding = 0, secondWinding = 0, index = startIndex;
+        int endIndex = startIndex + count;
+        double previous = crossings[index].X;
+        while (index < endIndex) {
+            double x = crossings[index].X;
+            bool inside = rule == OfficeFillRule.NonZero ? winding != 0 || secondWinding != 0 : (winding & 1) != 0 || (secondWinding & 1) != 0;
+            if (inside && x > previous) AccumulateInterval(Math.Max(left, previous), Math.Min(right + 1D, x), left, weight, coverage);
+            do {
+                ref readonly ContourEdge edge = ref edges[crossings[index].Edge];
+                int delta = rule == OfficeFillRule.NonZero ? edge.WindingDelta : 1;
+                if (edge.Group == 1) secondWinding += delta;
+                else winding += delta;
+                index++;
+            } while (index < endIndex && Math.Abs(crossings[index].X - x) <= ContourCrossingTolerance);
+            previous = x;
+        }
+    }
+
+    private static bool SameContourCrossings(ContourCrossing[] first, int firstCount, ContourCrossing[] crossings, int count, ContourEdge[] edges) {
+        if (firstCount != count) return false;
+        for (int index = 0; index < count; index++) {
+            if (first[index].X != crossings[index].X) return false;
+            ref readonly ContourEdge a = ref edges[first[index].Edge];
+            ref readonly ContourEdge b = ref edges[crossings[index].Edge];
+            if (a.WindingDelta != b.WindingDelta || a.Group != b.Group) return false;
+        }
+        return true;
+    }
+
+    // Every buffered sample has the same intervals. A pixel inside an interval receives each sample's
+    // weight in order, so all of them get the same running sum; boundary pixels replay their pieces
+    // sample by sample, exactly as AccumulateContourIntervals would.
+    private static void AccumulateUniformContourIntervals(ContourCoverageWorkspace workspace, int crossingCount, int scanlineCount,
+        ContourEdge[] edges, OfficeFillRule rule, int left, int right, double[] coverage) {
+        (double Weight, int Start, int Count)[] scanlines = workspace.Scanlines;
+        if (scanlineCount == 1) {
+            AccumulateContourIntervals(workspace.RowCrossingBuffer, 0, crossingCount, edges, rule, left, right, scanlines[0].Weight, coverage, null, null);
+            return;
+        }
+        int intervalCount = CollectContourIntervals(workspace, crossingCount, edges, rule, left, right);
+        double[] intervals = workspace.Intervals;
+        for (int scanline = 0; scanline < scanlineCount; scanline++) {
+            double weight = scanlines[scanline].Weight;
+            for (int interval = 0; interval < intervalCount; interval++) {
+                double start = intervals[interval * 2], end = intervals[interval * 2 + 1];
+                int pixel = (int)Math.Floor(start), last = (int)Math.Ceiling(end) - 1;
+                int innerFirst = (int)Math.Ceiling(start), innerLast = (int)Math.Floor(end) - 1;
+                for (; pixel <= last; pixel++) {
+                    if (pixel >= innerFirst && pixel <= innerLast) {
+                        pixel = innerLast;
+                        continue;
+                    }
+                    coverage[pixel - left] += (Math.Min(end, pixel + 1D) - Math.Max(start, pixel)) * weight;
+                }
+            }
+        }
+        double sum = 0D;
+        for (int scanline = 0; scanline < scanlineCount; scanline++) sum += scanlines[scanline].Weight;
+        for (int interval = 0; interval < intervalCount; interval++) {
+            double start = intervals[interval * 2], end = intervals[interval * 2 + 1];
+            int innerFirst = (int)Math.Ceiling(start), innerLast = (int)Math.Floor(end) - 1;
+            for (int pixel = innerFirst; pixel <= innerLast; pixel++) coverage[pixel - left] = sum;
+        }
+    }
+
+    // The intervals AccumulateContourIntervals paints for one sample, clipped to the fill bounds.
+    private static int CollectContourIntervals(ContourCoverageWorkspace workspace, int count, ContourEdge[] edges, OfficeFillRule rule, int left, int right) {
+        ContourCrossing[] crossings = workspace.RowCrossingBuffer;
+        int winding = 0, secondWinding = 0, index = 0, intervals = 0;
+        double previous = crossings[0].X;
+        while (index < count) {
+            double x = crossings[index].X;
+            bool inside = rule == OfficeFillRule.NonZero ? winding != 0 || secondWinding != 0 : (winding & 1) != 0 || (secondWinding & 1) != 0;
+            if (inside && x > previous) {
+                double start = Math.Max(left, previous), end = Math.Min(right + 1D, x);
+                if (end > start) {
+                    double[] buffer = workspace.ReserveIntervals(intervals + 1);
+                    buffer[intervals * 2] = start;
+                    buffer[intervals * 2 + 1] = end;
+                    intervals++;
+                }
+            }
+            do {
+                ref readonly ContourEdge edge = ref edges[crossings[index].Edge];
+                int delta = rule == OfficeFillRule.NonZero ? edge.WindingDelta : 1;
+                if (edge.Group == 1) secondWinding += delta;
+                else winding += delta;
+                index++;
+            } while (index < count && Math.Abs(crossings[index].X - x) <= ContourCrossingTolerance);
+            previous = x;
+        }
+        return intervals;
+    }
+
+    /// <summary>Adds the area of one horizontal interval, weighted by its sub-scanline height, to the covered pixels.</summary>
+    private static void AccumulateInterval(double start, double end, int left, double weight, double[] coverage) {
+        if (!(end > start)) return;
+        int pixel = (int)Math.Floor(start), last = (int)Math.Ceiling(end) - 1;
+        // Pixels wholly inside the interval add exactly (pixel + 1 - pixel) * weight, which is the weight itself.
+        int innerFirst = (int)Math.Ceiling(start), innerLast = (int)Math.Floor(end) - 1;
+        for (; pixel <= last && pixel < innerFirst; pixel++) {
+            coverage[pixel - left] += (Math.Min(end, pixel + 1D) - Math.Max(start, pixel)) * weight;
+        }
+        int innerEnd = Math.Min(last, innerLast);
+        if (pixel <= innerEnd) {
+            AddWeight(coverage, pixel - left, innerEnd - pixel + 1, weight);
+            pixel = innerEnd + 1;
+        }
+        for (; pixel <= last; pixel++) {
+            coverage[pixel - left] += (Math.Min(end, pixel + 1D) - Math.Max(start, pixel)) * weight;
+        }
+    }
+
+    private static void AddWeight(double[] coverage, int start, int length, double weight) {
+        int index = start, end = start + length;
+#if NET8_0_OR_GREATER
+        if (Vector.IsHardwareAccelerated && length >= Vector<double>.Count) {
+            var increment = new Vector<double>(weight);
+            Span<double> span = coverage.AsSpan(start, length);
+            int vectorEnd = length - Vector<double>.Count;
+            int offset = 0;
+            for (; offset <= vectorEnd; offset += Vector<double>.Count) {
+                Span<double> slice = span.Slice(offset, Vector<double>.Count);
+                (new Vector<double>(slice) + increment).CopyTo(slice);
+            }
+            index = start + offset;
+        }
+#endif
+        for (; index < end; index++) coverage[index] += weight;
+    }
+
+    private readonly struct ContourCrossing {
+        internal ContourCrossing(double x, int edge) { X = x; Edge = edge; }
+        internal double X { get; }
+        internal int Edge { get; }
+    }
+
+    private sealed class ContourCrossingComparer : IComparer<ContourCrossing> {
+        internal static readonly ContourCrossingComparer Instance = new ContourCrossingComparer();
+#if NET8_0_OR_GREATER
+        internal static readonly Comparison<ContourCrossing> Comparison = Instance.Compare;
+#endif
+        public int Compare(ContourCrossing x, ContourCrossing y) => x.X.CompareTo(y.X);
+    }
+}

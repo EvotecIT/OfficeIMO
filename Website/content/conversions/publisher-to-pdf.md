@@ -99,6 +99,6 @@ Console.WriteLine(JsonSerializer.Serialize(report.Diagnostics, new JsonSerialize
 
 ## Check the PDFs before relying on them
 
-OfficeIMO preserves page order and physical dimensions, and supported text remains searchable. Compare a few representative files with a known good copy where possible. Check page count and size, font substitutions, line breaks, pictures, and graphics. Earlier Publisher formats, encrypted files, and damaged files outside the reader's supported profile require a separate migration path. [Publisher support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Publisher/SUPPORT.md)
+OfficeIMO preserves page order and physical dimensions, and supported text remains searchable. Compare a few representative files with a known good copy where possible. Check page count and size, font substitutions, line breaks, pictures, and graphics. Earlier Publisher formats, encrypted files, and damaged files outside the reader's supported profile require a separate migration path. [Publisher support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Publisher/SUPPORT.md)
 
 The PDF is a fixed-layout copy. If you need to keep editing, save the original and rebuild the document in the target application. You can also [convert the PDF to Word](/convert/pdf-to-word/) to recover editable content, then review the resulting layout.
