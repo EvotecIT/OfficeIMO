@@ -11,7 +11,4 @@
     <ProjectReference Include="../OfficeIMO.Reporting/OfficeIMO.Reporting.csproj" />
     <ProjectReference Include="../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="OfficeIMO.Reporting.Html" />
-  </ItemGroup>
 </Project>

@@ -1,6 +1,5 @@
 using System.Globalization;
-using System.Text;
-using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Reporting.Html;
 using OfficeIMO.Reporting.Model;
@@ -29,14 +28,14 @@ public sealed class ReportPageOutputTests {
         using var html = new MemoryStream();
         result.SaveAsFixedHtml(html);
         Assert.True(html.CanWrite);
-        string markup = Encoding.UTF8.GetString(html.ToArray());
-        Assert.Contains("size:120pt 72pt", markup);
-        Assert.Contains("size:144pt 96pt", markup);
-        var pages = Regex.Matches(markup, "data:image/png;base64,([A-Za-z0-9+/=]+)").Cast<Match>()
-            .Select(match => Convert.FromBase64String(match.Groups[1].Value)).ToArray();
-        Assert.Collection(pages,
-            page => AssertPageImage(page, 240, 144, 60, 96),
-            page => AssertPageImage(page, 288, 192, 96, 60));
+        html.Position = 0;
+        var markup = XDocument.Load(html);
+        string css = Assert.Single(markup.Descendants("style")).Value;
+        Assert.Contains("size:120pt 72pt", css);
+        Assert.Contains("size:144pt 96pt", css);
+        Assert.Collection(markup.Descendants("section"),
+            page => AssertFixedPage(page, "One < Two", 6 + 24),
+            page => AssertFixedPage(page, "Three & Four", 6 + 42));
 
         var images = result.ToPagePngs(dpi: 72d);
         Assert.Collection(images,
@@ -75,8 +74,8 @@ public sealed class ReportPageOutputTests {
     [Fact]
     public void FailureOnTheSecondPagePreservesTheExistingHtml() {
         ReportSection first = Section(120, 72, new Literal("Existing report"), 24);
-        var second = new ReportSection(120, 72, 6, 6, 6, 6, 1, new[] {
-            new ReportTextItem(new ReportRectangle(0, 0, 90, 1), new[] { new Literal("No room") }, 10)
+        var second = new ReportSection(120, 72, 6, 6, 6, 6, 10, new[] {
+            new ReportImageItem(new ReportRectangle(0, 0, 10, 10), new byte[] { 137, 80, 78, 71 })
         });
         var result = Prepare(ReportOutputs.FixedHtml, first, second);
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
@@ -86,7 +85,8 @@ public sealed class ReportPageOutputTests {
             Prepare(ReportOutputs.FixedHtml, first).SaveAsFixedHtml(path);
             byte[] existing = File.ReadAllBytes(path);
             var failure = Assert.Throws<ReportException>(() => result.SaveAsFixedHtml(path));
-            Assert.Equal("REPORT_PDF_LAYOUT", failure.Code);
+            Assert.Equal("REPORT_FIXED_HTML_IMAGE", failure.Code);
+            Assert.Equal("Page 2", failure.Location);
             Assert.Equal(existing, File.ReadAllBytes(path));
             Assert.Equal(path, Assert.Single(Directory.GetFiles(directory)));
         } finally {
@@ -105,6 +105,16 @@ public sealed class ReportPageOutputTests {
                 new ReportHorizontalRule(new ReportRectangle(10, ruleTop, 60, 0), 2)
             })
         });
+
+    private static void AssertFixedPage(XElement page, string text, double ruleY) {
+        var box = Assert.Single(page.Elements("div"));
+        Assert.Equal(text, box.Value);
+        Assert.StartsWith("left:6pt;top:6pt;width:90pt;height:16pt;font-size:10pt;", box.Attribute("style")?.Value);
+        var rule = Assert.Single(page.Descendants("line"));
+        Assert.Equal(new[] { "16", "76" }, new[] { rule.Attribute("x1")?.Value, rule.Attribute("x2")?.Value });
+        Assert.Equal(new double?[] { ruleY, ruleY }, new[] { (double?)rule.Attribute("y1"), (double?)rule.Attribute("y2") });
+        Assert.Equal("2", rule.Attribute("stroke-width")?.Value);
+    }
 
     private static void AssertPageImage(byte[] bytes, int width, int height, int ruleRow, int whiteRow) {
         Assert.True(OfficeRasterImageDecoder.TryDecode(bytes, out var raster));
