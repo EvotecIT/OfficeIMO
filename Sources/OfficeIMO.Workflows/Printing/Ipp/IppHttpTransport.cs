@@ -89,7 +89,7 @@ internal sealed class IppHttpTransport : IDisposable {
             throw new IppException($"The printer response declares {declared} bytes, more than the {maxBytes}-byte limit.");
         }
         // Stream reads on older frameworks may ignore the token, so cancellation also closes the response.
-        using CancellationTokenRegistration registration = token.Register(response.Dispose);
+        using CancellationTokenRegistration registration = OfficeRuntimeCompatibility.DisposeOnCancel(token, response);
         using Stream stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
         using var buffer = new MemoryStream();
         var chunk = new byte[16384];
