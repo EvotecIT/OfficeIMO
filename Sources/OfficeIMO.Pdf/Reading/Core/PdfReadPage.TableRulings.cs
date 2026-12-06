@@ -43,6 +43,14 @@ public sealed partial class PdfReadPage {
 
     [ThreadStatic] private static List<PdfTableRuling>? t_collectedRulings;
 
+    private List<PdfLogicalTableCellStyleAnalysis.FillRectangle>? _collectedTableFills;
+
+    /// <summary>
+    /// The cell fills a complete ruling pass saw, or null when no such pass ran. That pass visits the same
+    /// primitives as <see cref="VisitIdentityVisualPrimitives"/> unless it declined Type 3 paint.
+    /// </summary>
+    internal List<PdfLogicalTableCellStyleAnalysis.FillRectangle>? GetCollectedTableFills() => Volatile.Read(ref _collectedTableFills);
+
     private IReadOnlyList<PdfTableRuling> CollectTableRulings(PdfUnderstandingPageContext context, bool collectLattice,
         out bool canRefineExistingGeometry, out IReadOnlyList<PdfTableRuling> latticeRulings) {
         canRefineExistingGeometry = false;
@@ -108,6 +116,9 @@ public sealed partial class PdfReadPage {
         bool firstPaint = true;
         bool unsupportedTextPaint = !strict;
         PaintedRowRulings? paintedRows = null;
+        bool type3Paint = false;
+        double pageArea = Math.Max(1D, width * height);
+        var fills = new List<PdfLogicalTableCellStyleAnalysis.FillRectangle>();
         (OfficeColor Color, double Width, double Opacity)? strokePaint = null;
         OfficeColor? rulePaint = null;
         {
@@ -122,6 +133,7 @@ public sealed partial class PdfReadPage {
                 invokedResourceNames: invoked,
                 scaleStrokeWidthWithTransform: true);
         }
+        if (!type3Paint) Volatile.Write(ref _collectedTableFills, fills);
         if (lattice is not null) latticeRulings = lattice.Build(context);
         if (uncertain) return paintedRows?.Build(context, ToReadingPoint) ?? Array.Empty<PdfTableRuling>();
         canRefineExistingGeometry = true;
@@ -130,12 +142,13 @@ public sealed partial class PdfReadPage {
         return collected;
 
         void RejectType3Paint() {
-            uncertain = unsupportedTextPaint = true;
+            uncertain = unsupportedTextPaint = type3Paint = true;
             paintedRows?.Invalidate();
         }
 
         void Visit(PdfPageVisualPrimitive primitive) {
             context.ConsumeWork();
+            if (PdfLogicalTableCellStyleAnalysis.TryCreateFill(primitive, pageArea, out var fill)) fills.Add(fill);
             lattice?.Add(primitive, context);
             if (firstPaint) {
                 firstPaint = false;

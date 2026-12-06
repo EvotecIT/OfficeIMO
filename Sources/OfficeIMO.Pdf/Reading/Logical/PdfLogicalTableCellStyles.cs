@@ -33,7 +33,7 @@ internal sealed class PdfLogicalTableCellStyle {
 
 /// <summary>Reads cell fills and text styling for logical tables from the page that produced them.</summary>
 internal static class PdfLogicalTableCellStyleAnalysis {
-    private readonly struct FillRectangle {
+    internal readonly struct FillRectangle {
         internal FillRectangle(double left, double top, double right, double bottom, OfficeColor color, double paintOrder) {
             Left = left; Top = top; Right = right; Bottom = bottom; Color = color; PaintOrder = paintOrder;
         }
@@ -148,24 +148,33 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         }
     }
 
-    // Only filled rectangles and paths matter here, so the page's primitives are visited rather than kept.
+    // Only filled rectangles and paths matter here, so the page's primitives are visited rather than kept. The
+    // table ruling pass usually walks the same primitives first and leaves the fills on the page.
     private static List<FillRectangle> CollectFills(PdfReadPage page, CancellationToken cancellationToken) {
+        if (page.GetCollectedTableFills() is { } collected) return collected;
         (double width, double height) = page.GetVisualPageSize();
         double pageArea = Math.Max(1D, width * height);
         var result = new List<FillRectangle>();
         page.VisitIdentityVisualPrimitives(primitive => {
-            if (primitive.Kind is not (PdfPageVisualPrimitiveKind.Rectangle or PdfPageVisualPrimitiveKind.Path)) return;
-            if (!primitive.FillColor.HasValue || primitive.FillGradient != null || primitive.FillRadialGradient != null) return;
-            if (primitive.FillOpacity is double opacity && opacity < 0.5D) return;
-            OfficeColor color = primitive.FillColor.Value;
-            if (color.A < 128) return;
-            double w = Math.Abs(primitive.Width), h = Math.Abs(primitive.Height);
-            if (w < 1D || h < 1D || w * h >= pageArea * 0.8D) return;
-            double left = Math.Min(primitive.X, primitive.X + primitive.Width);
-            double top = Math.Min(primitive.Y, primitive.Y + primitive.Height);
-            result.Add(new FillRectangle(left, top, left + w, top + h, color, primitive.PaintOrder));
+            if (TryCreateFill(primitive, pageArea, out FillRectangle fill)) result.Add(fill);
         }, cancellationToken);
         return result;
+    }
+
+    /// <summary>Reads a solid, mostly opaque fill smaller than most of the page, which can colour a table cell.</summary>
+    internal static bool TryCreateFill(PdfPageVisualPrimitive primitive, double pageArea, out FillRectangle fill) {
+        fill = default;
+        if (primitive.Kind is not (PdfPageVisualPrimitiveKind.Rectangle or PdfPageVisualPrimitiveKind.Path)) return false;
+        if (!primitive.FillColor.HasValue || primitive.FillGradient != null || primitive.FillRadialGradient != null) return false;
+        if (primitive.FillOpacity is double opacity && opacity < 0.5D) return false;
+        OfficeColor color = primitive.FillColor.Value;
+        if (color.A < 128) return false;
+        double w = Math.Abs(primitive.Width), h = Math.Abs(primitive.Height);
+        if (w < 1D || h < 1D || w * h >= pageArea * 0.8D) return false;
+        double left = Math.Min(primitive.X, primitive.X + primitive.Width);
+        double top = Math.Min(primitive.Y, primitive.Y + primitive.Height);
+        fill = new FillRectangle(left, top, left + w, top + h, color, primitive.PaintOrder);
+        return true;
     }
 
     private static System.Collections.ObjectModel.ReadOnlyCollection<IReadOnlyList<PdfLogicalTableCellStyle?>> Analyze(
