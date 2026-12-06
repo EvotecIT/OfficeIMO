@@ -107,7 +107,9 @@ internal sealed class TomlDictionaryConverter<TDictionary, TKey, TValue> : TomlC
     public override bool IsDictionary => true;
 
     public override void Configure(TomlSerializerOptions options) {
-        _key = (TomlTypeInfo<TKey>)options.GetTypeInfo(typeof(TKey));
+        // A TOML key is text, which the serializer's own key handling reads and writes; a converter for the key type
+        // applies to values of that type, not to keys.
+        _key = (TomlTypeInfo<TKey>)options.GetOwnTypeInfo(typeof(TKey));
         _value = (TomlTypeInfo<TValue>)options.GetTypeInfo(typeof(TValue));
         _valueIsDictionary = _value.Converter.IsDictionary;
     }

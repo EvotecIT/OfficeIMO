@@ -49,16 +49,12 @@ public abstract class TomlConverter<T> : TomlConverter {
 internal sealed class TomlCustomCodec<T> : TomlCodec<T> {
     private readonly TomlConverter<T> _converter;
     private readonly TomlSerializerOptions _options;
-    private TomlTypeInfo? _untyped;
-
     public TomlCustomCodec(TomlConverter<T> converter, TomlSerializerOptions options) {
         _converter = converter;
         _options = options;
     }
 
     public override bool TracksReferences => false;
-
-    public override void Configure(TomlSerializerOptions options) => _untyped = options.GetTypeInfo(typeof(object));
 
     // A node of the serializer's data tree has no document node; asking for one makes the serializer read the text
     // again as a document.
@@ -67,6 +63,8 @@ internal sealed class TomlCustomCodec<T> : TomlCodec<T> {
     public override void Write(TomlEmitter emitter, T value, TomlWriteState state) {
         object? written = _converter.Write(value, _options);
         if (written is null) throw new InvalidOperationException("The converter for " + TomlSerializationErrors.TypeName(typeof(T)) + " returned null, which TOML cannot write.");
-        _untyped!.WriteBoxed(emitter, written, state);
+        // The replacement is written as the serializer itself writes its type, so a converter never runs on its own output;
+        // the items and entries of a returned list or dictionary still use the options' converters.
+        _options.GetOwnTypeInfo(written.GetType()).WriteBoxed(emitter, written, state);
     }
 }

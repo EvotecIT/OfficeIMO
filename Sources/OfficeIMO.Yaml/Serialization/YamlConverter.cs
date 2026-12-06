@@ -62,7 +62,9 @@ internal sealed class YamlCustomCodec<T> : YamlCodec<T> {
 
     /// <summary>Builds a detached node from the events of the node at the cursor, expanding aliases.</summary>
     private static YamlNode ReadNode(YamlEventCursor cursor) {
-        var builder = new YamlNodeBuilder();
+        // Scalars keep the input's schema, so a YAML 1.1 'yes' still reads as a boolean.
+        YamlSchema schema = cursor.Schema;
+        var builder = new YamlNodeBuilder { Schema = schema == YamlSchema.Core ? null : schema };
         int depth = 0;
         while (true) {
             if (cursor.TokenType == YamlTokenType.Alias) cursor.ExpandAlias();

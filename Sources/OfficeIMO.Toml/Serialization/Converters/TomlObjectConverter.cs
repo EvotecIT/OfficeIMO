@@ -242,9 +242,12 @@ internal sealed class TomlPolymorphicConverter<T> : TomlCodec<T> {
                 throw new InvalidOperationException("The type " + TomlSerializationErrors.TypeName(registration.DerivedType) + " registered on "
                     + TomlSerializationErrors.TypeName(typeof(T)) + " does not derive from it.");
             }
-            TomlTypeInfo derived = options.GetTypeInfo(registration.DerivedType).NonPolymorphic;
+            // The base type writes the discriminator into the derived type's table, so the table comes from the serializer's
+            // own metadata; a converter for the derived type applies where that type is used directly.
+            TomlTypeInfo derived = options.GetOwnTypeInfo(registration.DerivedType).NonPolymorphic;
             if (derived.ObjectConverter is null) {
-                throw new InvalidOperationException("The derived type " + TomlSerializationErrors.TypeName(registration.DerivedType) + " must be written as a table.");
+                throw new InvalidOperationException("The derived type " + TomlSerializationErrors.TypeName(registration.DerivedType) + " registered on "
+                    + TomlSerializationErrors.TypeName(typeof(T)) + " is not an object with properties, so it has no table for the discriminator.");
             }
             if (byDiscriminator.ContainsKey(registration.Discriminator) || byType.ContainsKey(registration.DerivedType)) {
                 throw new InvalidOperationException("The type " + TomlSerializationErrors.TypeName(typeof(T)) + " registers the discriminator '"
