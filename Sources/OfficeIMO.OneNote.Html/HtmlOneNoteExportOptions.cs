@@ -3,6 +3,7 @@ using OfficeIMO.Html;
 namespace OfficeIMO.OneNote.Html;
 
 /// <summary>Controls ordinary HTML import into typed offline OneNote models.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlOneNoteExportOptions {
     private HtmlImportLimits _limits = new HtmlImportLimits();
 

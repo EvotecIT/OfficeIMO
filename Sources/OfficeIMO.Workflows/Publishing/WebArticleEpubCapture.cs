@@ -69,7 +69,8 @@ public static partial class WebArticleEpubCapture {
                     if (!string.IsNullOrWhiteSpace(type.CharSet))
                         encoding = HtmlTextEncodingResolver.Default.ResolveHtmlTransportEncoding(page.Content, type.CharSet!);
                 }
-                document = await HtmlConversionDocument.LoadAsync(page.Content, htmlOptions, encoding, token).ConfigureAwait(false);
+                htmlOptions.InputEncoding = encoding;
+                document = await HtmlConversionDocument.LoadAsync(page.Content, htmlOptions, token).ConfigureAwait(false);
             }
 
             var dom = document.CreateSourceDocumentForConversion(token);

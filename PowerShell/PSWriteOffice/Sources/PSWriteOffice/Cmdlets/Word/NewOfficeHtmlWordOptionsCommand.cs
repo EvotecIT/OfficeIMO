@@ -56,9 +56,10 @@ public sealed class NewOfficeHtmlWordOptionsCommand : OfficeCmdlet {
         var options = new HtmlWordExportOptions();
         if (Font != null) options.FontFamily = Font;
         if (BasePath != null) options.BasePath = ResolveOutputDirectory(BasePath);
-        foreach (string path in StylesheetPath ?? Array.Empty<string>())
-            options.StylesheetPaths.AddRange(OfficePath.ResolveInput(SessionState, path, literal: true));
-        if (StylesheetContent != null) options.StylesheetContents.AddRange(StylesheetContent);
+        foreach (string path in StylesheetPath ?? Array.Empty<string>()) {
+            foreach (string resolved in OfficePath.ResolveInput(SessionState, path, literal: true)) options.StylesheetPaths.Add(resolved);
+        }
+        foreach (string content in StylesheetContent ?? Array.Empty<string>()) options.StylesheetContents.Add(content);
         if (BoundSwitch(nameof(IncludeListStyles)) is bool lists) options.IncludeListStyles = lists;
         if (BoundSwitch(nameof(ContinueNumbering)) is bool numbering) options.ContinueNumbering = numbering;
         if (BoundSwitch(nameof(SupportsHeadingNumbering)) is bool headings) options.SupportsHeadingNumbering = headings;

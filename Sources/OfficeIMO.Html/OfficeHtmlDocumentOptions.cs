@@ -3,6 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Options used by shared OfficeIMO HTML document shell helpers.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeHtmlDocumentOptions {
     /// <summary>When true, emits a complete HTML document; otherwise emits only the supplied fragment.</summary>
     public bool EmitDocumentShell { get; set; } = true;

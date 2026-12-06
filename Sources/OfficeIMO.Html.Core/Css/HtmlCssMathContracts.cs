@@ -161,6 +161,7 @@ public sealed class HtmlCssMathParseResult {
 }
 
 /// <summary>Resource limits for one standalone CSS math parse.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlCssMathOptions {
     /// <summary>Maximum UTF-16 input length.</summary>
     public int MaxInputCharacters { get; set; } = 4096;

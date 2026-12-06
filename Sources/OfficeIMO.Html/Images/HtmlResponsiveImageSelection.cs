@@ -3,6 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Describes the deterministic media environment used to select one responsive image candidate.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlResponsiveImageSelectionOptions {
     /// <summary>Viewport width in CSS pixels.</summary>
     public double ViewportWidth { get; set; } = 816D;

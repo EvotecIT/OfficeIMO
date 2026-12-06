@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.OneNote.Html;
 
 /// <summary>Controls visual-preserving HTML generated from the native OneNote page canvas.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteVisualHtmlExportOptions {
     /// <summary>Page rendering options shared with image and PDF export.</summary>
     public OneNotePageRenderingOptions PageRendering { get; set; } = new OneNotePageRenderingOptions();
@@ -19,8 +20,13 @@ public sealed class OneNoteVisualHtmlExportOptions {
     /// <summary>Whether the built-in responsive canvas stylesheet is included.</summary>
     public bool IncludeDefaultStyles { get; set; } = true;
 
-    /// <summary>Optional caller-owned collection that receives page-mapping and image-fallback diagnostics.</summary>
+    /// <summary>Optional caller-owned collection that receives page-mapping and image-fallback diagnostics. Defaults to none.</summary>
+    [PowerForge.Fluent.NoFluent]
     public ICollection<OfficeImageExportDiagnostic>? DiagnosticSink { get; set; }
+
+    // The sink is an output target, so its fluent form assigns the caller's collection rather than adding items to it.
+    [PowerForge.Fluent.FluentMutator("DiagnosticSink")]
+    internal void SetDiagnosticSink(ICollection<OfficeImageExportDiagnostic>? sink) => DiagnosticSink = sink;
 
     /// <summary>Produces an embeddable SVG-page fragment instead of a standalone HTML5 document.</summary>
     public bool Fragment { get; set; }
@@ -41,7 +47,7 @@ public sealed class OneNoteVisualHtmlExportOptions {
     };
 
     internal void Validate() {
-        if (PageRendering == null) throw new InvalidOperationException("Page rendering options cannot be null.");
+        if (PageRendering == null) throw new ArgumentNullException(nameof(PageRendering), "Page rendering options cannot be null.");
         ArgumentException.ThrowIfNullOrWhiteSpace(Language);
     }
 }

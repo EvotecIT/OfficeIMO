@@ -6,6 +6,7 @@ using OfficeIMO.Html;
 /// <summary>
 /// Options controlling HTML to Markdown conversion.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlMarkdownExportOptions {
     /// <summary>Rejects converted content when its report contains fidelity loss.</summary>
     public bool FailOnLoss { get; set; }
@@ -184,45 +185,45 @@ public sealed class HtmlMarkdownExportOptions {
     /// var document = HtmlConversionDocument.Parse(html).ToMarkdown(options);
     /// </code>
     /// </example>
-    public List<IMarkdownDocumentTransform> DocumentTransforms { get; } = new();
+    public IList<IMarkdownDocumentTransform> DocumentTransforms { get; } = new List<IMarkdownDocumentTransform>();
 
     /// <summary>
     /// Optional ordered custom HTML element block converters used before the base converter falls
     /// back to generic block handling.
     /// </summary>
-    public List<MarkdownHtmlBlockConverter> ElementBlockConverters { get; } = new();
+    public IList<MarkdownHtmlBlockConverter> ElementBlockConverters { get; } = new List<MarkdownHtmlBlockConverter>();
 
     /// <summary>
     /// Optional ordered custom HTML inline element converters used before the base converter falls
     /// back to generic inline handling.
     /// </summary>
-    public List<MarkdownHtmlInlineConverter> InlineElementConverters { get; } = new();
+    public IList<MarkdownHtmlInlineConverter> InlineElementConverters { get; } = new List<MarkdownHtmlInlineConverter>();
 
     /// <summary>
     /// Optional ordered visual-host round-trip hints used when shared <c>data-omd-*</c> elements
     /// should recover richer semantic fenced blocks than the default visual-contract mapping.
     /// </summary>
-    public List<MarkdownVisualElementRoundTripHint> VisualElementRoundTripHints { get; } = new();
+    public IList<MarkdownVisualElementRoundTripHint> VisualElementRoundTripHints { get; } = new List<MarkdownVisualElementRoundTripHint>();
 
     /// <summary>
     /// CSS selectors for elements that should be removed before conversion.
     /// </summary>
-    public HashSet<string> ExcludeSelectors { get; } = new(StringComparer.Ordinal);
+    public ISet<string> ExcludeSelectors { get; } = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>
     /// Predicates for elements that should be removed before conversion. Return <see langword="true"/> to remove an element.
     /// </summary>
-    public List<Func<OfficeIMO.Html.Dom.HtmlElement, bool>> ElementFilters { get; } = new();
+    public IList<Func<OfficeIMO.Html.Dom.HtmlElement, bool>> ElementFilters { get; } = new List<Func<OfficeIMO.Html.Dom.HtmlElement, bool>>();
 
     /// <summary>
     /// Maps an HTML tag name to another tag name before built-in conversion is selected.
     /// </summary>
-    public Dictionary<string, string> TagAliases { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public IDictionary<string, string> TagAliases { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Tag names that should be emitted as raw HTML without converting their children.
     /// </summary>
-    public HashSet<string> PassThroughTags { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public ISet<string> PassThroughTags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Marks a renderer plugin's HTML-ingestion contract as applied to these options.

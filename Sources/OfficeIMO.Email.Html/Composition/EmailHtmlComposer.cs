@@ -3,6 +3,7 @@ using OfficeIMO.Html.Dom;
 namespace OfficeIMO.Email;
 
 /// <summary>Controls safe, resource-free HTML quotation alongside the core composition policy.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailHtmlCompositionOptions {
     /// <summary>Recipient, threading, timestamp and quotation policy.</summary>
     public EmailCompositionOptions Composition { get; set; } = new EmailCompositionOptions();

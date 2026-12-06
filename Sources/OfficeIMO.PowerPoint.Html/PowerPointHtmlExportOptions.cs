@@ -6,6 +6,7 @@ namespace OfficeIMO.PowerPoint.Html;
 /// <summary>
 /// Options for exporting PowerPoint presentations to HTML.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PowerPointHtmlExportOptions {
     private PowerPointHtmlExportProfile _exportProfile = PowerPointHtmlExportProfile.SemanticSlides;
     private OfficeHtmlDocumentOptions _documentOutput = new() {

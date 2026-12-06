@@ -660,8 +660,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 htmlLimits.MaxHtmlNodes = null;
                 _ = await HtmlConversionDocument.LoadAsync(
                     stagingPath,
-                    new HtmlConversionDocumentOptions { Limits = htmlLimits },
-                    Encoding.UTF8,
+                    new HtmlConversionDocumentOptions { Limits = htmlLimits, InputEncoding = Encoding.UTF8 },
                     cancellationToken).ConfigureAwait(false);
                 break;
             case ".md":

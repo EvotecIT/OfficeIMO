@@ -4,6 +4,7 @@ using OfficeIMO.OneNote.Markdown;
 namespace OfficeIMO.OneNote.Html;
 
 /// <summary>Controls semantic OneNote-to-HTML conversion through the shared Markdown model.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteHtmlExportOptions {
     /// <summary>OneNote-to-Markdown projection settings. Null uses the defaults.</summary>
     public OneNoteMarkdownExportOptions? ProjectionOptions { get; set; }

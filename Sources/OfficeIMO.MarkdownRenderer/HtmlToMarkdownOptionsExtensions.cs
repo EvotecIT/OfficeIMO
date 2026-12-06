@@ -179,7 +179,7 @@ public static class HtmlToMarkdownOptionsExtensions {
         }
     }
 
-    private static bool ContainsAllHints(IReadOnlyList<MarkdownVisualElementRoundTripHint> target, IReadOnlyList<MarkdownVisualElementRoundTripHint> hints) {
+    private static bool ContainsAllHints(IList<MarkdownVisualElementRoundTripHint> target, IReadOnlyList<MarkdownVisualElementRoundTripHint> hints) {
         if (target == null || hints == null || hints.Count == 0) {
             return false;
         }
@@ -206,7 +206,7 @@ public static class HtmlToMarkdownOptionsExtensions {
         return true;
     }
 
-    private static bool ContainsAllDocumentTransforms(IReadOnlyList<IMarkdownDocumentTransform> target, IReadOnlyList<IMarkdownDocumentTransform> transforms) {
+    private static bool ContainsAllDocumentTransforms(IList<IMarkdownDocumentTransform> target, IReadOnlyList<IMarkdownDocumentTransform> transforms) {
         if (target == null || transforms == null || transforms.Count == 0) {
             return false;
         }
@@ -233,7 +233,7 @@ public static class HtmlToMarkdownOptionsExtensions {
         return true;
     }
 
-    private static bool ContainsAllElementBlockConverters(IReadOnlyList<MarkdownHtmlBlockConverter> target, IReadOnlyList<MarkdownHtmlBlockConverter> converters) {
+    private static bool ContainsAllElementBlockConverters(IList<MarkdownHtmlBlockConverter> target, IReadOnlyList<MarkdownHtmlBlockConverter> converters) {
         if (target == null || converters == null || converters.Count == 0) {
             return false;
         }
@@ -260,7 +260,7 @@ public static class HtmlToMarkdownOptionsExtensions {
         return true;
     }
 
-    private static bool ContainsAllInlineElementConverters(IReadOnlyList<MarkdownHtmlInlineConverter> target, IReadOnlyList<MarkdownHtmlInlineConverter> converters) {
+    private static bool ContainsAllInlineElementConverters(IList<MarkdownHtmlInlineConverter> target, IReadOnlyList<MarkdownHtmlInlineConverter> converters) {
         if (target == null || converters == null || converters.Count == 0) {
             return false;
         }

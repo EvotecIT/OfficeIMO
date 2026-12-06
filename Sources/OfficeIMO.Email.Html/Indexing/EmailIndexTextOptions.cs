@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Controls a bounded indexing projection. Quote and signature exclusions are opt-in heuristics.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailIndexTextOptions {
     /// <summary>Inspect the selected body and include advisory evidence in the result.</summary>
     public bool InspectContentSafety { get; set; }

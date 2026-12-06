@@ -147,8 +147,8 @@ still uses AngleSharp and AngleSharp.Css internally; selecting another parser do
 not remove those runtime dependencies.
 
 Set `HtmlConversionDocumentOptions.ParserProvider` for an alternative inert parser
-and `InputEncodingProvider` for source-byte charset resolution. Explicit `Encoding`
-arguments on `Load` override sniffing. Resource decoding is configured separately:
+and `InputEncodingProvider` for source-byte charset resolution. An explicit
+`InputEncoding` on the options overrides sniffing when `Load` reads bytes. Resource decoding is configured separately:
 `HtmlResourcePipeline.TryDecodeStylesheet` and `HtmlDataUri.DecodeText` accept a charset
 provider. The default provider retains legacy code-page support and its existing
 process-wide .NET code-page registration. HarfBuzz remains an optional typography

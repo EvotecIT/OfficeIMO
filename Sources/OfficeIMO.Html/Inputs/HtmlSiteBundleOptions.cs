@@ -1,6 +1,7 @@
 namespace OfficeIMO.Html;
 
 /// <summary>Input limits and deterministic HTML entry selection for a ZIP site bundle.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlSiteBundleOptions {
     /// <summary>Optional exact, case-sensitive HTML entry path. When absent, root index.html,
     /// then root index.htm, then a single HTML entry is selected; ambiguous bundles are rejected.</summary>

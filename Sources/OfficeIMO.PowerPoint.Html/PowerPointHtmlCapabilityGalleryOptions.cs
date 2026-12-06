@@ -5,6 +5,7 @@ namespace OfficeIMO.PowerPoint.Html;
 /// <summary>
 /// Options for saving a PowerPoint-to-HTML capability gallery scenario.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PowerPointHtmlCapabilityGalleryOptions {
     /// <summary>Stable scenario identifier used for file names and manifests.</summary>
     public string ScenarioId { get; set; } = "powerpoint-rich-presentation";
