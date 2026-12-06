@@ -1,0 +1,1485 @@
+{
+  "capturedUtc": "2026-12-06T19:48:09.5451909Z",
+  "excel": {
+    "version": "16.0",
+    "build": 20625.0,
+    "executableVersion": "16.0.20625.20142",
+    "operatingSystem": "Windows (64-bit) NT 10.00",
+    "uiLanguageLcid": 1033,
+    "decimalSeparator": ".",
+    "listSeparator": ";"
+  },
+  "procedure": "Range.Formula2, Application.CalculateFullRebuild for each size, separate original Workbook.SaveAs (51), read-only ZIP cache extraction",
+  "snapshots": [
+    {
+      "workbook": "ExcelArrayOracle-size3.xlsx",
+      "sha256": "fbe3af2e65165f7fcef3949f0040ce8fb248c99ecbc39b908c9a7caae0c3bdfb",
+      "size": 3,
+      "cases": [
+        {
+          "anchor": "A1",
+          "case": "Size-controlled first spill",
+          "assignedFormula2": "=SEQUENCE(Source!J1)*10",
+          "readbackFormula2": "=SEQUENCE(Source!J1)*10",
+          "spill": "A1:A3",
+          "cells": [
+            {
+              "address": "A1",
+              "text": "10",
+              "value2": 10.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"A1\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"A1:A3\">_xlfn.SEQUENCE(Source!J1)*10</f><v>10</v></c>"
+            },
+            {
+              "address": "A2",
+              "text": "20",
+              "value2": 20.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"A2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>20</v></c>"
+            },
+            {
+              "address": "A3",
+              "text": "30",
+              "value2": 30.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"A3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>30</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "D1",
+          "case": "Dependent spill using A1# as an operand",
+          "assignedFormula2": "=A1#+100",
+          "readbackFormula2": "=A1#+100",
+          "spill": "D1:D3",
+          "cells": [
+            {
+              "address": "D1",
+              "text": "110",
+              "value2": 110.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D1\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"D1:D3\">_xlfn.ANCHORARRAY(A1)+100</f><v>110</v></c>"
+            },
+            {
+              "address": "D2",
+              "text": "120",
+              "value2": 120.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>120</v></c>"
+            },
+            {
+              "address": "D3",
+              "text": "130",
+              "value2": 130.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>130</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B8",
+          "case": "Range times range",
+          "assignedFormula2": "=Source!A1:A3*Source!B1:B3",
+          "readbackFormula2": "=Source!A1:A3*Source!B1:B3",
+          "spill": "B8:B10",
+          "cells": [
+            {
+              "address": "B8",
+              "text": "20",
+              "value2": 20.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B8\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B8:B10\">Source!A1:A3*Source!B1:B3</f><v>20</v></c>"
+            },
+            {
+              "address": "B9",
+              "text": "60",
+              "value2": 60.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B9\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>60</v></c>"
+            },
+            {
+              "address": "B10",
+              "text": "120",
+              "value2": 120.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B10\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>120</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B12",
+          "case": "Scalar times range",
+          "assignedFormula2": "=2*Source!A1:A3",
+          "readbackFormula2": "=2*Source!A1:A3",
+          "spill": "B12:B14",
+          "cells": [
+            {
+              "address": "B12",
+              "text": "4",
+              "value2": 4.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B12\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B12:B14\">2*Source!A1:A3</f><v>4</v></c>"
+            },
+            {
+              "address": "B13",
+              "text": "6",
+              "value2": 6.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B13\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>6</v></c>"
+            },
+            {
+              "address": "B14",
+              "text": "8",
+              "value2": 8.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B14\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>8</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B16",
+          "case": "Row vector plus column vector",
+          "assignedFormula2": "=Source!D1:F1+Source!A1:A3",
+          "readbackFormula2": "=Source!D1:F1+Source!A1:A3",
+          "spill": "B16:D18",
+          "cells": [
+            {
+              "address": "B16",
+              "text": "3",
+              "value2": 3.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B16\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B16:D18\">Source!D1:F1+Source!A1:A3</f><v>3</v></c>"
+            },
+            {
+              "address": "C16",
+              "text": "4",
+              "value2": 4.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C16\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>"
+            },
+            {
+              "address": "D16",
+              "text": "5",
+              "value2": 5.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D16\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>"
+            },
+            {
+              "address": "B17",
+              "text": "4",
+              "value2": 4.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B17\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>"
+            },
+            {
+              "address": "C17",
+              "text": "5",
+              "value2": 5.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C17\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>"
+            },
+            {
+              "address": "D17",
+              "text": "6",
+              "value2": 6.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D17\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>6</v></c>"
+            },
+            {
+              "address": "B18",
+              "text": "5",
+              "value2": 5.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B18\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>"
+            },
+            {
+              "address": "C18",
+              "text": "6",
+              "value2": 6.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C18\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>6</v></c>"
+            },
+            {
+              "address": "D18",
+              "text": "7",
+              "value2": 7.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D18\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>7</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B21",
+          "case": "2x3 plus 3x2",
+          "assignedFormula2": "=Source!D1:F2+Source!H1:I3",
+          "readbackFormula2": "=Source!D1:F2+Source!H1:I3",
+          "spill": "B21:D23",
+          "cells": [
+            {
+              "address": "B21",
+              "text": "11",
+              "value2": 11.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B21\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B21:D23\">Source!D1:F2+Source!H1:I3</f><v>11</v></c>"
+            },
+            {
+              "address": "C21",
+              "text": "22",
+              "value2": 22.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C21\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>22</v></c>"
+            },
+            {
+              "address": "D21",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D21\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B22",
+              "text": "34",
+              "value2": 34.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B22\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>34</v></c>"
+            },
+            {
+              "address": "C22",
+              "text": "45",
+              "value2": 45.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C22\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>45</v></c>"
+            },
+            {
+              "address": "D22",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D22\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B23",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"B23\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "C23",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"C23\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "D23",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D23\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B26",
+          "case": "Paired errors, left source first",
+          "assignedFormula2": "=Source!L1:L2+Source!M1:M2",
+          "readbackFormula2": "=Source!L1:L2+Source!M1:M2",
+          "spill": "B26:B27",
+          "cells": [
+            {
+              "address": "B26",
+              "text": "#DIV/0!",
+              "value2": -2146826281,
+              "errorType": 2.0,
+              "savedCellXml": "<c r=\"B26\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B26:B27\">Source!L1:L2+Source!M1:M2</f><v>#DIV/0!</v></c>"
+            },
+            {
+              "address": "B27",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"B27\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B30",
+          "case": "Paired errors, right source first",
+          "assignedFormula2": "=Source!M1:M2+Source!L1:L2",
+          "readbackFormula2": "=Source!M1:M2+Source!L1:L2",
+          "spill": "B30:B31",
+          "cells": [
+            {
+              "address": "B30",
+              "text": "#REF!",
+              "value2": -2146826265,
+              "errorType": 4.0,
+              "savedCellXml": "<c r=\"B30\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B30:B31\">Source!M1:M2+Source!L1:L2</f><v>#REF!</v></c>"
+            },
+            {
+              "address": "B31",
+              "text": "#NUM!",
+              "value2": -2146826252,
+              "errorType": 6.0,
+              "savedCellXml": "<c r=\"B31\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#NUM!</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B34",
+          "case": "Blank, numeric text, text, TRUE and FALSE plus 1",
+          "assignedFormula2": "=Source!J3:J7+1",
+          "readbackFormula2": "=Source!J3:J7+1",
+          "spill": "B34:B38",
+          "cells": [
+            {
+              "address": "B34",
+              "text": "1",
+              "value2": 1.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B34\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B34:B38\">Source!J3:J7+1</f><v>1</v></c>"
+            },
+            {
+              "address": "B35",
+              "text": "8",
+              "value2": 8.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B35\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>8</v></c>"
+            },
+            {
+              "address": "B36",
+              "text": "#VALUE!",
+              "value2": -2146826273,
+              "errorType": 3.0,
+              "savedCellXml": "<c r=\"B36\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#VALUE!</v></c>"
+            },
+            {
+              "address": "B37",
+              "text": "2",
+              "value2": 2.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B37\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>"
+            },
+            {
+              "address": "B38",
+              "text": "1",
+              "value2": 1.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B38\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>1</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B40",
+          "case": "Range division with zero denominator",
+          "assignedFormula2": "=Source!A1:A3/{1;0;2}",
+          "readbackFormula2": "=Source!A1:A3/{1;0;2}",
+          "spill": "B40:B42",
+          "cells": [
+            {
+              "address": "B40",
+              "text": "2",
+              "value2": 2.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B40\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B40:B42\">Source!A1:A3/{1;0;2}</f><v>2</v></c>"
+            },
+            {
+              "address": "B41",
+              "text": "#DIV/0!",
+              "value2": -2146826281,
+              "errorType": 2.0,
+              "savedCellXml": "<c r=\"B41\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#DIV/0!</v></c>"
+            },
+            {
+              "address": "B42",
+              "text": "2",
+              "value2": 2.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B42\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B44",
+          "case": "Elementwise concatenation",
+          "assignedFormula2": "=Source!A1:A3&\":\"&Source!B1:B3",
+          "readbackFormula2": "=Source!A1:A3&\":\"&Source!B1:B3",
+          "spill": "B44:B46",
+          "cells": [
+            {
+              "address": "B44",
+              "text": "2:10",
+              "value2": "2:10",
+              "errorType": null,
+              "savedCellXml": "<c r=\"B44\" t=\"str\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B44:B46\">Source!A1:A3&amp;\":\"&amp;Source!B1:B3</f><v>2:10</v></c>"
+            },
+            {
+              "address": "B45",
+              "text": "3:20",
+              "value2": "3:20",
+              "errorType": null,
+              "savedCellXml": "<c r=\"B45\" t=\"str\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>3:20</v></c>"
+            },
+            {
+              "address": "B46",
+              "text": "4:30",
+              "value2": "4:30",
+              "errorType": null,
+              "savedCellXml": "<c r=\"B46\" t=\"str\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4:30</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B48",
+          "case": "Multiple operators with default precedence",
+          "assignedFormula2": "=Source!A1:A3+Source!B1:B3*2-1",
+          "readbackFormula2": "=Source!A1:A3+Source!B1:B3*2-1",
+          "spill": "B48:B50",
+          "cells": [
+            {
+              "address": "B48",
+              "text": "21",
+              "value2": 21.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B48\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B48:B50\">Source!A1:A3+Source!B1:B3*2-1</f><v>21</v></c>"
+            },
+            {
+              "address": "B49",
+              "text": "42",
+              "value2": 42.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B49\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>42</v></c>"
+            },
+            {
+              "address": "B50",
+              "text": "63",
+              "value2": 63.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B50\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>63</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B52",
+          "case": "Multiple operators with parentheses",
+          "assignedFormula2": "=(Source!A1:A3+Source!B1:B3)*2-1",
+          "readbackFormula2": "=(Source!A1:A3+Source!B1:B3)*2-1",
+          "spill": "B52:B54",
+          "cells": [
+            {
+              "address": "B52",
+              "text": "23",
+              "value2": 23.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B52\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B52:B54\">(Source!A1:A3+Source!B1:B3)*2-1</f><v>23</v></c>"
+            },
+            {
+              "address": "B53",
+              "text": "45",
+              "value2": 45.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B53\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>45</v></c>"
+            },
+            {
+              "address": "B54",
+              "text": "67",
+              "value2": 67.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B54\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>67</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B56",
+          "case": "Power and percent",
+          "assignedFormula2": "=Source!A1:A3^2*25%",
+          "readbackFormula2": "=Source!A1:A3^2*25%",
+          "spill": "B56:B58",
+          "cells": [
+            {
+              "address": "B56",
+              "text": "1",
+              "value2": 1.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B56\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B56:B58\">Source!A1:A3^2*25%</f><v>1</v></c>"
+            },
+            {
+              "address": "B57",
+              "text": "2.25",
+              "value2": 2.25,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B57\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2.25</v></c>"
+            },
+            {
+              "address": "B58",
+              "text": "4",
+              "value2": 4.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B58\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B60",
+          "case": "Errors opposite missing positions, 2x3 first",
+          "assignedFormula2": "=Source!L4:N5+Source!P4:Q6",
+          "readbackFormula2": "=Source!L4:N5+Source!P4:Q6",
+          "spill": "B60:D62",
+          "cells": [
+            {
+              "address": "B60",
+              "text": "11",
+              "value2": 11.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B60\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B60:D62\">Source!L4:N5+Source!P4:Q6</f><v>11</v></c>"
+            },
+            {
+              "address": "C60",
+              "text": "22",
+              "value2": 22.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C60\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>22</v></c>"
+            },
+            {
+              "address": "D60",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D60\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B61",
+              "text": "34",
+              "value2": 34.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B61\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>34</v></c>"
+            },
+            {
+              "address": "C61",
+              "text": "45",
+              "value2": 45.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C61\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>45</v></c>"
+            },
+            {
+              "address": "D61",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D61\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B62",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"B62\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "C62",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"C62\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "D62",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D62\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B65",
+          "case": "Errors opposite missing positions, 3x2 first",
+          "assignedFormula2": "=Source!P4:Q6+Source!L4:N5",
+          "readbackFormula2": "=Source!P4:Q6+Source!L4:N5",
+          "spill": "B65:D67",
+          "cells": [
+            {
+              "address": "B65",
+              "text": "11",
+              "value2": 11.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B65\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B65:D67\">Source!P4:Q6+Source!L4:N5</f><v>11</v></c>"
+            },
+            {
+              "address": "C65",
+              "text": "22",
+              "value2": 22.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C65\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>22</v></c>"
+            },
+            {
+              "address": "D65",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D65\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B66",
+              "text": "34",
+              "value2": 34.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B66\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>34</v></c>"
+            },
+            {
+              "address": "C66",
+              "text": "45",
+              "value2": 45.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C66\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>45</v></c>"
+            },
+            {
+              "address": "D66",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D66\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B67",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"B67\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "C67",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"C67\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "D67",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D67\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B70",
+          "case": "Blocked spill",
+          "assignedFormula2": "=SEQUENCE(1,3)",
+          "readbackFormula2": "=SEQUENCE(1,3)",
+          "spill": null,
+          "cells": [
+            {
+              "address": "B70",
+              "text": "#SPILL!",
+              "value2": -2146826243,
+              "errorType": 9.0,
+              "savedCellXml": "<c r=\"B70\" t=\"e\" cm=\"1\" vm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" aca=\"1\" ref=\"B70\" ca=\"1\">_xlfn.SEQUENCE(1,3)</f><v>#VALUE!</v></c>"
+            }
+          ]
+        }
+      ],
+      "sourceCellsXml": {
+        "J1": "<c r=\"J1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>3</v></c>",
+        "J3": null,
+        "A1": "<c r=\"A1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>",
+        "A2": "<c r=\"A2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>3</v></c>",
+        "A3": "<c r=\"A3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>",
+        "B1": "<c r=\"B1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>10</v></c>",
+        "B2": "<c r=\"B2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>20</v></c>",
+        "B3": "<c r=\"B3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>30</v></c>",
+        "D1": "<c r=\"D1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>1</v></c>",
+        "E1": "<c r=\"E1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>",
+        "F1": "<c r=\"F1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>3</v></c>",
+        "D2": "<c r=\"D2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>",
+        "E2": "<c r=\"E2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>",
+        "F2": "<c r=\"F2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>6</v></c>",
+        "H1": "<c r=\"H1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>10</v></c>",
+        "I1": "<c r=\"I1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>20</v></c>",
+        "H2": "<c r=\"H2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>30</v></c>",
+        "I2": "<c r=\"I2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>40</v></c>",
+        "H3": "<c r=\"H3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>50</v></c>",
+        "I3": "<c r=\"I3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>60</v></c>",
+        "J4": "<c r=\"J4\" s=\"1\" t=\"s\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>0</v></c>",
+        "J5": "<c r=\"J5\" t=\"s\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>1</v></c>",
+        "J6": "<c r=\"J6\" t=\"b\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>1</v></c>",
+        "J7": "<c r=\"J7\" t=\"b\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>0</v></c>",
+        "L4": "<c r=\"L4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>1</v></c>",
+        "M4": "<c r=\"M4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>",
+        "L5": "<c r=\"L5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>",
+        "M5": "<c r=\"M5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>",
+        "N5": "<c r=\"N5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>6</v></c>",
+        "P4": "<c r=\"P4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>10</v></c>",
+        "Q4": "<c r=\"Q4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>20</v></c>",
+        "P5": "<c r=\"P5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>30</v></c>",
+        "Q5": "<c r=\"Q5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>40</v></c>",
+        "P6": "<c r=\"P6\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>50</v></c>",
+        "L1": "<c r=\"L1\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>1/0</f><v>#DIV/0!</v></c>",
+        "L2": "<c r=\"L2\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>NA()</f><v>#N/A</v></c>",
+        "M1": "<c r=\"M1\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>#REF!</f><v>#REF!</v></c>",
+        "M2": "<c r=\"M2\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>SQRT(-1)</f><v>#NUM!</v></c>",
+        "N4": "<c r=\"N4\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>1/0</f><v>#DIV/0!</v></c>",
+        "Q6": "<c r=\"Q6\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>#REF!</f><v>#REF!</v></c>"
+      },
+      "blockerCellXml": "<c r=\"C70\" t=\"s\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>",
+      "supportingParts": {
+        "xl/sharedStrings.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"20\" uniqueCount=\"20\"><si><t>7</t></si><si><t>bad</t></si><si><t>occupied</t></si><si><t>Size-controlled first spill</t></si><si><t>Dependent spill using A1# as an operand</t></si><si><t>Range times range</t></si><si><t>Scalar times range</t></si><si><t>Row vector plus column vector</t></si><si><t>2x3 plus 3x2</t></si><si><t>Paired errors, left source first</t></si><si><t>Paired errors, right source first</t></si><si><t>Blank, numeric text, text, TRUE and FALSE plus 1</t></si><si><t>Range division with zero denominator</t></si><si><t>Elementwise concatenation</t></si><si><t>Multiple operators with default precedence</t></si><si><t>Multiple operators with parentheses</t></si><si><t>Power and percent</t></si><si><t>Errors opposite missing positions, 2x3 first</t></si><si><t>Errors opposite missing positions, 3x2 first</t></si><si><t>Blocked spill</t></si></sst>",
+        "xl/metadata.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<metadata xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:xlrd=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" xmlns:xda=\"http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray\"><metadataTypes count=\"2\"><metadataType name=\"XLDAPR\" minSupportedVersion=\"120000\" copy=\"1\" pasteAll=\"1\" pasteValues=\"1\" merge=\"1\" splitFirst=\"1\" rowColShift=\"1\" clearFormats=\"1\" clearComments=\"1\" assign=\"1\" coerce=\"1\" cellMeta=\"1\"/><metadataType name=\"XLRICHVALUE\" minSupportedVersion=\"120000\" copy=\"1\" pasteAll=\"1\" pasteValues=\"1\" merge=\"1\" splitFirst=\"1\" rowColShift=\"1\" clearFormats=\"1\" clearComments=\"1\" assign=\"1\" coerce=\"1\"/></metadataTypes><futureMetadata name=\"XLDAPR\" count=\"1\"><bk><extLst><ext uri=\"{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}\"><xda:dynamicArrayProperties fDynamic=\"1\" fCollapsed=\"0\"/></ext></extLst></bk></futureMetadata><futureMetadata name=\"XLRICHVALUE\" count=\"1\"><bk><extLst><ext uri=\"{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}\"><xlrd:rvb i=\"0\"/></ext></extLst></bk></futureMetadata><cellMetadata count=\"1\"><bk><rc t=\"1\" v=\"0\"/></bk></cellMetadata><valueMetadata count=\"1\"><bk><rc t=\"2\" v=\"0\"/></bk></valueMetadata></metadata>",
+        "xl/richData/rdrichvalue.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<rvData xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" count=\"1\"><rv s=\"0\"><v>2</v><v>8</v><v>0</v><v>1</v></rv></rvData>",
+        "xl/richData/rdrichvaluestructure.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<rvStructures xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" count=\"1\"><s t=\"_error\"><k n=\"colOffset\" t=\"i\"/><k n=\"errorType\" t=\"i\"/><k n=\"rwOffset\" t=\"i\"/><k n=\"subType\" t=\"i\"/></s></rvStructures>",
+        "xl/richData/rdRichValueTypes.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<rvTypesInfo xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata2\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" mc:Ignorable=\"x\" xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><global><keyFlags><key name=\"_Self\"><flag name=\"ExcludeFromFile\" value=\"1\"/><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_DisplayString\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Flags\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Format\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_SubLabel\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Attribution\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Icon\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Display\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_CanonicalPropertyNames\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_ClassificationId\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key></keyFlags></global></rvTypesInfo>"
+      }
+    },
+    {
+      "workbook": "ExcelArrayOracle-size5.xlsx",
+      "sha256": "27e379a0af68b817dadde688f2ccf5a0b52a7a40dfd88b271ac5c588b4eb1f03",
+      "size": 5,
+      "cases": [
+        {
+          "anchor": "A1",
+          "case": "Size-controlled first spill",
+          "assignedFormula2": "=SEQUENCE(Source!J1)*10",
+          "readbackFormula2": "=SEQUENCE(Source!J1)*10",
+          "spill": "A1:A5",
+          "cells": [
+            {
+              "address": "A1",
+              "text": "10",
+              "value2": 10.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"A1\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"A1:A5\">_xlfn.SEQUENCE(Source!J1)*10</f><v>10</v></c>"
+            },
+            {
+              "address": "A2",
+              "text": "20",
+              "value2": 20.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"A2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>20</v></c>"
+            },
+            {
+              "address": "A3",
+              "text": "30",
+              "value2": 30.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"A3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>30</v></c>"
+            },
+            {
+              "address": "A4",
+              "text": "40",
+              "value2": 40.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"A4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>40</v></c>"
+            },
+            {
+              "address": "A5",
+              "text": "50",
+              "value2": 50.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"A5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>50</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "D1",
+          "case": "Dependent spill using A1# as an operand",
+          "assignedFormula2": "=A1#+100",
+          "readbackFormula2": "=A1#+100",
+          "spill": "D1:D5",
+          "cells": [
+            {
+              "address": "D1",
+              "text": "110",
+              "value2": 110.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D1\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"D1:D5\">_xlfn.ANCHORARRAY(A1)+100</f><v>110</v></c>"
+            },
+            {
+              "address": "D2",
+              "text": "120",
+              "value2": 120.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>120</v></c>"
+            },
+            {
+              "address": "D3",
+              "text": "130",
+              "value2": 130.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>130</v></c>"
+            },
+            {
+              "address": "D4",
+              "text": "140",
+              "value2": 140.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>140</v></c>"
+            },
+            {
+              "address": "D5",
+              "text": "150",
+              "value2": 150.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>150</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B8",
+          "case": "Range times range",
+          "assignedFormula2": "=Source!A1:A3*Source!B1:B3",
+          "readbackFormula2": "=Source!A1:A3*Source!B1:B3",
+          "spill": "B8:B10",
+          "cells": [
+            {
+              "address": "B8",
+              "text": "20",
+              "value2": 20.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B8\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B8:B10\">Source!A1:A3*Source!B1:B3</f><v>20</v></c>"
+            },
+            {
+              "address": "B9",
+              "text": "60",
+              "value2": 60.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B9\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>60</v></c>"
+            },
+            {
+              "address": "B10",
+              "text": "120",
+              "value2": 120.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B10\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>120</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B12",
+          "case": "Scalar times range",
+          "assignedFormula2": "=2*Source!A1:A3",
+          "readbackFormula2": "=2*Source!A1:A3",
+          "spill": "B12:B14",
+          "cells": [
+            {
+              "address": "B12",
+              "text": "4",
+              "value2": 4.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B12\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B12:B14\">2*Source!A1:A3</f><v>4</v></c>"
+            },
+            {
+              "address": "B13",
+              "text": "6",
+              "value2": 6.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B13\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>6</v></c>"
+            },
+            {
+              "address": "B14",
+              "text": "8",
+              "value2": 8.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B14\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>8</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B16",
+          "case": "Row vector plus column vector",
+          "assignedFormula2": "=Source!D1:F1+Source!A1:A3",
+          "readbackFormula2": "=Source!D1:F1+Source!A1:A3",
+          "spill": "B16:D18",
+          "cells": [
+            {
+              "address": "B16",
+              "text": "3",
+              "value2": 3.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B16\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B16:D18\">Source!D1:F1+Source!A1:A3</f><v>3</v></c>"
+            },
+            {
+              "address": "C16",
+              "text": "4",
+              "value2": 4.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C16\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>"
+            },
+            {
+              "address": "D16",
+              "text": "5",
+              "value2": 5.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D16\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>"
+            },
+            {
+              "address": "B17",
+              "text": "4",
+              "value2": 4.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B17\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>"
+            },
+            {
+              "address": "C17",
+              "text": "5",
+              "value2": 5.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C17\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>"
+            },
+            {
+              "address": "D17",
+              "text": "6",
+              "value2": 6.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D17\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>6</v></c>"
+            },
+            {
+              "address": "B18",
+              "text": "5",
+              "value2": 5.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B18\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>"
+            },
+            {
+              "address": "C18",
+              "text": "6",
+              "value2": 6.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C18\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>6</v></c>"
+            },
+            {
+              "address": "D18",
+              "text": "7",
+              "value2": 7.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"D18\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>7</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B21",
+          "case": "2x3 plus 3x2",
+          "assignedFormula2": "=Source!D1:F2+Source!H1:I3",
+          "readbackFormula2": "=Source!D1:F2+Source!H1:I3",
+          "spill": "B21:D23",
+          "cells": [
+            {
+              "address": "B21",
+              "text": "11",
+              "value2": 11.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B21\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B21:D23\">Source!D1:F2+Source!H1:I3</f><v>11</v></c>"
+            },
+            {
+              "address": "C21",
+              "text": "22",
+              "value2": 22.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C21\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>22</v></c>"
+            },
+            {
+              "address": "D21",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D21\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B22",
+              "text": "34",
+              "value2": 34.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B22\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>34</v></c>"
+            },
+            {
+              "address": "C22",
+              "text": "45",
+              "value2": 45.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C22\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>45</v></c>"
+            },
+            {
+              "address": "D22",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D22\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B23",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"B23\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "C23",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"C23\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "D23",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D23\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B26",
+          "case": "Paired errors, left source first",
+          "assignedFormula2": "=Source!L1:L2+Source!M1:M2",
+          "readbackFormula2": "=Source!L1:L2+Source!M1:M2",
+          "spill": "B26:B27",
+          "cells": [
+            {
+              "address": "B26",
+              "text": "#DIV/0!",
+              "value2": -2146826281,
+              "errorType": 2.0,
+              "savedCellXml": "<c r=\"B26\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B26:B27\">Source!L1:L2+Source!M1:M2</f><v>#DIV/0!</v></c>"
+            },
+            {
+              "address": "B27",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"B27\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B30",
+          "case": "Paired errors, right source first",
+          "assignedFormula2": "=Source!M1:M2+Source!L1:L2",
+          "readbackFormula2": "=Source!M1:M2+Source!L1:L2",
+          "spill": "B30:B31",
+          "cells": [
+            {
+              "address": "B30",
+              "text": "#REF!",
+              "value2": -2146826265,
+              "errorType": 4.0,
+              "savedCellXml": "<c r=\"B30\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B30:B31\">Source!M1:M2+Source!L1:L2</f><v>#REF!</v></c>"
+            },
+            {
+              "address": "B31",
+              "text": "#NUM!",
+              "value2": -2146826252,
+              "errorType": 6.0,
+              "savedCellXml": "<c r=\"B31\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#NUM!</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B34",
+          "case": "Blank, numeric text, text, TRUE and FALSE plus 1",
+          "assignedFormula2": "=Source!J3:J7+1",
+          "readbackFormula2": "=Source!J3:J7+1",
+          "spill": "B34:B38",
+          "cells": [
+            {
+              "address": "B34",
+              "text": "1",
+              "value2": 1.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B34\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B34:B38\">Source!J3:J7+1</f><v>1</v></c>"
+            },
+            {
+              "address": "B35",
+              "text": "8",
+              "value2": 8.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B35\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>8</v></c>"
+            },
+            {
+              "address": "B36",
+              "text": "#VALUE!",
+              "value2": -2146826273,
+              "errorType": 3.0,
+              "savedCellXml": "<c r=\"B36\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#VALUE!</v></c>"
+            },
+            {
+              "address": "B37",
+              "text": "2",
+              "value2": 2.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B37\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>"
+            },
+            {
+              "address": "B38",
+              "text": "1",
+              "value2": 1.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B38\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>1</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B40",
+          "case": "Range division with zero denominator",
+          "assignedFormula2": "=Source!A1:A3/{1;0;2}",
+          "readbackFormula2": "=Source!A1:A3/{1;0;2}",
+          "spill": "B40:B42",
+          "cells": [
+            {
+              "address": "B40",
+              "text": "2",
+              "value2": 2.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B40\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B40:B42\">Source!A1:A3/{1;0;2}</f><v>2</v></c>"
+            },
+            {
+              "address": "B41",
+              "text": "#DIV/0!",
+              "value2": -2146826281,
+              "errorType": 2.0,
+              "savedCellXml": "<c r=\"B41\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#DIV/0!</v></c>"
+            },
+            {
+              "address": "B42",
+              "text": "2",
+              "value2": 2.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B42\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B44",
+          "case": "Elementwise concatenation",
+          "assignedFormula2": "=Source!A1:A3&\":\"&Source!B1:B3",
+          "readbackFormula2": "=Source!A1:A3&\":\"&Source!B1:B3",
+          "spill": "B44:B46",
+          "cells": [
+            {
+              "address": "B44",
+              "text": "2:10",
+              "value2": "2:10",
+              "errorType": null,
+              "savedCellXml": "<c r=\"B44\" t=\"str\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B44:B46\">Source!A1:A3&amp;\":\"&amp;Source!B1:B3</f><v>2:10</v></c>"
+            },
+            {
+              "address": "B45",
+              "text": "3:20",
+              "value2": "3:20",
+              "errorType": null,
+              "savedCellXml": "<c r=\"B45\" t=\"str\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>3:20</v></c>"
+            },
+            {
+              "address": "B46",
+              "text": "4:30",
+              "value2": "4:30",
+              "errorType": null,
+              "savedCellXml": "<c r=\"B46\" t=\"str\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4:30</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B48",
+          "case": "Multiple operators with default precedence",
+          "assignedFormula2": "=Source!A1:A3+Source!B1:B3*2-1",
+          "readbackFormula2": "=Source!A1:A3+Source!B1:B3*2-1",
+          "spill": "B48:B50",
+          "cells": [
+            {
+              "address": "B48",
+              "text": "21",
+              "value2": 21.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B48\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B48:B50\">Source!A1:A3+Source!B1:B3*2-1</f><v>21</v></c>"
+            },
+            {
+              "address": "B49",
+              "text": "42",
+              "value2": 42.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B49\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>42</v></c>"
+            },
+            {
+              "address": "B50",
+              "text": "63",
+              "value2": 63.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B50\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>63</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B52",
+          "case": "Multiple operators with parentheses",
+          "assignedFormula2": "=(Source!A1:A3+Source!B1:B3)*2-1",
+          "readbackFormula2": "=(Source!A1:A3+Source!B1:B3)*2-1",
+          "spill": "B52:B54",
+          "cells": [
+            {
+              "address": "B52",
+              "text": "23",
+              "value2": 23.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B52\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B52:B54\">(Source!A1:A3+Source!B1:B3)*2-1</f><v>23</v></c>"
+            },
+            {
+              "address": "B53",
+              "text": "45",
+              "value2": 45.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B53\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>45</v></c>"
+            },
+            {
+              "address": "B54",
+              "text": "67",
+              "value2": 67.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B54\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>67</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B56",
+          "case": "Power and percent",
+          "assignedFormula2": "=Source!A1:A3^2*25%",
+          "readbackFormula2": "=Source!A1:A3^2*25%",
+          "spill": "B56:B58",
+          "cells": [
+            {
+              "address": "B56",
+              "text": "1",
+              "value2": 1.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B56\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B56:B58\">Source!A1:A3^2*25%</f><v>1</v></c>"
+            },
+            {
+              "address": "B57",
+              "text": "2.25",
+              "value2": 2.25,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B57\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2.25</v></c>"
+            },
+            {
+              "address": "B58",
+              "text": "4",
+              "value2": 4.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B58\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B60",
+          "case": "Errors opposite missing positions, 2x3 first",
+          "assignedFormula2": "=Source!L4:N5+Source!P4:Q6",
+          "readbackFormula2": "=Source!L4:N5+Source!P4:Q6",
+          "spill": "B60:D62",
+          "cells": [
+            {
+              "address": "B60",
+              "text": "11",
+              "value2": 11.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B60\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B60:D62\">Source!L4:N5+Source!P4:Q6</f><v>11</v></c>"
+            },
+            {
+              "address": "C60",
+              "text": "22",
+              "value2": 22.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C60\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>22</v></c>"
+            },
+            {
+              "address": "D60",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D60\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B61",
+              "text": "34",
+              "value2": 34.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B61\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>34</v></c>"
+            },
+            {
+              "address": "C61",
+              "text": "45",
+              "value2": 45.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C61\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>45</v></c>"
+            },
+            {
+              "address": "D61",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D61\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B62",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"B62\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "C62",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"C62\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "D62",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D62\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B65",
+          "case": "Errors opposite missing positions, 3x2 first",
+          "assignedFormula2": "=Source!P4:Q6+Source!L4:N5",
+          "readbackFormula2": "=Source!P4:Q6+Source!L4:N5",
+          "spill": "B65:D67",
+          "cells": [
+            {
+              "address": "B65",
+              "text": "11",
+              "value2": 11.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B65\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B65:D67\">Source!P4:Q6+Source!L4:N5</f><v>11</v></c>"
+            },
+            {
+              "address": "C65",
+              "text": "22",
+              "value2": 22.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C65\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>22</v></c>"
+            },
+            {
+              "address": "D65",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D65\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B66",
+              "text": "34",
+              "value2": 34.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"B66\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>34</v></c>"
+            },
+            {
+              "address": "C66",
+              "text": "45",
+              "value2": 45.0,
+              "errorType": null,
+              "savedCellXml": "<c r=\"C66\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>45</v></c>"
+            },
+            {
+              "address": "D66",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D66\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "B67",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"B67\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "C67",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"C67\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            },
+            {
+              "address": "D67",
+              "text": "#N/A",
+              "value2": -2146826246,
+              "errorType": 7.0,
+              "savedCellXml": "<c r=\"D67\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+            }
+          ]
+        },
+        {
+          "anchor": "B70",
+          "case": "Blocked spill",
+          "assignedFormula2": "=SEQUENCE(1,3)",
+          "readbackFormula2": "=SEQUENCE(1,3)",
+          "spill": null,
+          "cells": [
+            {
+              "address": "B70",
+              "text": "#SPILL!",
+              "value2": -2146826243,
+              "errorType": 9.0,
+              "savedCellXml": "<c r=\"B70\" t=\"e\" cm=\"1\" vm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" aca=\"1\" ref=\"B70\" ca=\"1\">_xlfn.SEQUENCE(1,3)</f><v>#VALUE!</v></c>"
+            }
+          ]
+        }
+      ],
+      "sourceCellsXml": {
+        "J1": "<c r=\"J1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>",
+        "J3": null,
+        "A1": "<c r=\"A1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>",
+        "A2": "<c r=\"A2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>3</v></c>",
+        "A3": "<c r=\"A3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>",
+        "B1": "<c r=\"B1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>10</v></c>",
+        "B2": "<c r=\"B2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>20</v></c>",
+        "B3": "<c r=\"B3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>30</v></c>",
+        "D1": "<c r=\"D1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>1</v></c>",
+        "E1": "<c r=\"E1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>",
+        "F1": "<c r=\"F1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>3</v></c>",
+        "D2": "<c r=\"D2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>",
+        "E2": "<c r=\"E2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>",
+        "F2": "<c r=\"F2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>6</v></c>",
+        "H1": "<c r=\"H1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>10</v></c>",
+        "I1": "<c r=\"I1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>20</v></c>",
+        "H2": "<c r=\"H2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>30</v></c>",
+        "I2": "<c r=\"I2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>40</v></c>",
+        "H3": "<c r=\"H3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>50</v></c>",
+        "I3": "<c r=\"I3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>60</v></c>",
+        "J4": "<c r=\"J4\" s=\"1\" t=\"s\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>0</v></c>",
+        "J5": "<c r=\"J5\" t=\"s\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>1</v></c>",
+        "J6": "<c r=\"J6\" t=\"b\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>1</v></c>",
+        "J7": "<c r=\"J7\" t=\"b\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>0</v></c>",
+        "L4": "<c r=\"L4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>1</v></c>",
+        "M4": "<c r=\"M4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>",
+        "L5": "<c r=\"L5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>4</v></c>",
+        "M5": "<c r=\"M5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>5</v></c>",
+        "N5": "<c r=\"N5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>6</v></c>",
+        "P4": "<c r=\"P4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>10</v></c>",
+        "Q4": "<c r=\"Q4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>20</v></c>",
+        "P5": "<c r=\"P5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>30</v></c>",
+        "Q5": "<c r=\"Q5\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>40</v></c>",
+        "P6": "<c r=\"P6\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>50</v></c>",
+        "L1": "<c r=\"L1\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>1/0</f><v>#DIV/0!</v></c>",
+        "L2": "<c r=\"L2\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>NA()</f><v>#N/A</v></c>",
+        "M1": "<c r=\"M1\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>#REF!</f><v>#REF!</v></c>",
+        "M2": "<c r=\"M2\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>SQRT(-1)</f><v>#NUM!</v></c>",
+        "N4": "<c r=\"N4\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>1/0</f><v>#DIV/0!</v></c>",
+        "Q6": "<c r=\"Q6\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>#REF!</f><v>#REF!</v></c>"
+      },
+      "blockerCellXml": "<c r=\"C70\" t=\"s\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>2</v></c>",
+      "supportingParts": {
+        "xl/sharedStrings.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"20\" uniqueCount=\"20\"><si><t>7</t></si><si><t>bad</t></si><si><t>occupied</t></si><si><t>Size-controlled first spill</t></si><si><t>Dependent spill using A1# as an operand</t></si><si><t>Range times range</t></si><si><t>Scalar times range</t></si><si><t>Row vector plus column vector</t></si><si><t>2x3 plus 3x2</t></si><si><t>Paired errors, left source first</t></si><si><t>Paired errors, right source first</t></si><si><t>Blank, numeric text, text, TRUE and FALSE plus 1</t></si><si><t>Range division with zero denominator</t></si><si><t>Elementwise concatenation</t></si><si><t>Multiple operators with default precedence</t></si><si><t>Multiple operators with parentheses</t></si><si><t>Power and percent</t></si><si><t>Errors opposite missing positions, 2x3 first</t></si><si><t>Errors opposite missing positions, 3x2 first</t></si><si><t>Blocked spill</t></si></sst>",
+        "xl/metadata.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<metadata xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:xlrd=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" xmlns:xda=\"http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray\"><metadataTypes count=\"2\"><metadataType name=\"XLDAPR\" minSupportedVersion=\"120000\" copy=\"1\" pasteAll=\"1\" pasteValues=\"1\" merge=\"1\" splitFirst=\"1\" rowColShift=\"1\" clearFormats=\"1\" clearComments=\"1\" assign=\"1\" coerce=\"1\" cellMeta=\"1\"/><metadataType name=\"XLRICHVALUE\" minSupportedVersion=\"120000\" copy=\"1\" pasteAll=\"1\" pasteValues=\"1\" merge=\"1\" splitFirst=\"1\" rowColShift=\"1\" clearFormats=\"1\" clearComments=\"1\" assign=\"1\" coerce=\"1\"/></metadataTypes><futureMetadata name=\"XLDAPR\" count=\"1\"><bk><extLst><ext uri=\"{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}\"><xda:dynamicArrayProperties fDynamic=\"1\" fCollapsed=\"0\"/></ext></extLst></bk></futureMetadata><futureMetadata name=\"XLRICHVALUE\" count=\"1\"><bk><extLst><ext uri=\"{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}\"><xlrd:rvb i=\"0\"/></ext></extLst></bk></futureMetadata><cellMetadata count=\"1\"><bk><rc t=\"1\" v=\"0\"/></bk></cellMetadata><valueMetadata count=\"1\"><bk><rc t=\"2\" v=\"0\"/></bk></valueMetadata></metadata>",
+        "xl/richData/rdrichvalue.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<rvData xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" count=\"1\"><rv s=\"0\"><v>2</v><v>8</v><v>0</v><v>1</v></rv></rvData>",
+        "xl/richData/rdrichvaluestructure.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<rvStructures xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" count=\"1\"><s t=\"_error\"><k n=\"colOffset\" t=\"i\"/><k n=\"errorType\" t=\"i\"/><k n=\"rwOffset\" t=\"i\"/><k n=\"subType\" t=\"i\"/></s></rvStructures>",
+        "xl/richData/rdRichValueTypes.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<rvTypesInfo xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata2\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" mc:Ignorable=\"x\" xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><global><keyFlags><key name=\"_Self\"><flag name=\"ExcludeFromFile\" value=\"1\"/><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_DisplayString\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Flags\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Format\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_SubLabel\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Attribution\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Icon\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Display\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_CanonicalPropertyNames\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_ClassificationId\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key></keyFlags></global></rvTypesInfo>"
+      }
+    }
+  ]
+}
