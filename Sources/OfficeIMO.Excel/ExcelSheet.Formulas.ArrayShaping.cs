@@ -1,7 +1,8 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private static bool IsArrayShapingFunction(string function) =>
-            function is "TRANSPOSE" or "MMULT" or "SORTBY" or "VSTACK" or "HSTACK" or "TEXTSPLIT";
+            function is "TRANSPOSE" or "MMULT" or "SORTBY" or "VSTACK" or "HSTACK" or "TEXTSPLIT"
+                or "TAKE" or "DROP" or "CHOOSECOLS" or "CHOOSEROWS";
 
         private bool TryEvaluateArrayShaping(string function, string arguments, int depth, out FormulaArrayValue array) {
             array = null!;
@@ -9,6 +10,9 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> args = SplitFormulaArguments(arguments, preserveEmpty: true);
             if (args.Count == 0) return false;
             if (function == "TEXTSPLIT") return TryEvaluateTextSplit(args, depth, out array);
+            if (function is "TAKE" or "DROP") return TryEvaluateArraySlice(args, function == "TAKE", depth, out array);
+            if (function is "CHOOSECOLS" or "CHOOSEROWS")
+                return TryEvaluateArraySelection(args, function == "CHOOSECOLS", depth, out array);
             var inputs = new FormulaArrayValue[args.Count];
             int cells = 0;
             int count = function == "SORTBY" ? 1 : args.Count;
