@@ -5,6 +5,7 @@ using System.Text;
 #if NET8_0_OR_GREATER
 using System.Numerics;
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.Arm;
 using System.Runtime.Intrinsics.X86;
 #endif
 
@@ -678,6 +679,27 @@ internal static partial class CsvParser
                 carriageReturns = lowReturns | ((ulong)highReturns << 32);
                 lineFeeds = lowFeeds | ((ulong)highFeeds << 32);
             }
+            else if (AdvSimd.Arm64.IsSupported)
+            {
+                Vector128<byte> first = Vector128.LoadUnsafe(ref data, (nuint)position);
+                Vector128<byte> second = Vector128.LoadUnsafe(ref data, (nuint)(position + 16));
+                Vector128<byte> third = Vector128.LoadUnsafe(ref data, (nuint)(position + 32));
+                Vector128<byte> fourth = Vector128.LoadUnsafe(ref data, (nuint)(position + 48));
+                high = BlockMask(AdvSimd.ShiftRightArithmetic(first.AsSByte(), 7).AsByte(), AdvSimd.ShiftRightArithmetic(second.AsSByte(), 7).AsByte(),
+                    AdvSimd.ShiftRightArithmetic(third.AsSByte(), 7).AsByte(), AdvSimd.ShiftRightArithmetic(fourth.AsSByte(), 7).AsByte());
+                Vector128<byte> delimiter = Vector128.Create(_delimiter);
+                delimiters = BlockMask(Vector128.Equals(first, delimiter), Vector128.Equals(second, delimiter),
+                    Vector128.Equals(third, delimiter), Vector128.Equals(fourth, delimiter));
+                Vector128<byte> quote = Vector128.Create((byte)'"');
+                quotes = BlockMask(Vector128.Equals(first, quote), Vector128.Equals(second, quote),
+                    Vector128.Equals(third, quote), Vector128.Equals(fourth, quote));
+                Vector128<byte> carriageReturn = Vector128.Create((byte)'\r');
+                carriageReturns = BlockMask(Vector128.Equals(first, carriageReturn), Vector128.Equals(second, carriageReturn),
+                    Vector128.Equals(third, carriageReturn), Vector128.Equals(fourth, carriageReturn));
+                Vector128<byte> lineFeed = Vector128.Create((byte)'\n');
+                lineFeeds = BlockMask(Vector128.Equals(first, lineFeed), Vector128.Equals(second, lineFeed),
+                    Vector128.Equals(third, lineFeed), Vector128.Equals(fourth, lineFeed));
+            }
             else
             {
                 delimiters = quotes = carriageReturns = lineFeeds = high = 0;
@@ -692,6 +714,21 @@ internal static partial class CsvParser
                 }
             }
             quotes &= _quoteMask;
+        }
+
+        /// <summary>
+        /// The 64-bit mask of four comparison results, bit <c>i</c> set when byte <c>i</c> of the block matched.
+        /// Arm has no single instruction for a byte mask: each matching byte keeps its bit weight within its
+        /// group of eight, and three pairwise additions sum every group into one byte of the result.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static ulong BlockMask(Vector128<byte> first, Vector128<byte> second, Vector128<byte> third, Vector128<byte> fourth)
+        {
+            Vector128<byte> weights = Vector128.Create((byte)1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128);
+            Vector128<byte> low = AdvSimd.Arm64.AddPairwise(first & weights, second & weights);
+            Vector128<byte> upper = AdvSimd.Arm64.AddPairwise(third & weights, fourth & weights);
+            Vector128<byte> sums = AdvSimd.Arm64.AddPairwise(low, upper);
+            return AdvSimd.Arm64.AddPairwise(sums, sums).AsUInt64().ToScalar();
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
