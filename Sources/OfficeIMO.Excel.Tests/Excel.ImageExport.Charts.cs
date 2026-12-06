@@ -1240,7 +1240,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 1).Value("Mar");
             sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Text Sizes" });
-            chart.SetLegend(OfficeChartLegendPosition.Right);
+            chart.Legend(OfficeChartLegendPosition.Right);
             chart.LegendTextStyle(fontSize: OfficeLength.Points(9D), color: OfficeColor.Parse("0F766E"));
             chart.DataLabels(
                 showLegendKey: false,

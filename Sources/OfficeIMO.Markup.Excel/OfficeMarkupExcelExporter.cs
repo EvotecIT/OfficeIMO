@@ -304,7 +304,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
         }
 
         if (TryParseLegendPosition(normalized, out var position)) {
-            chart.SetLegend(position);
+            chart.Legend(position);
         }
     }
 

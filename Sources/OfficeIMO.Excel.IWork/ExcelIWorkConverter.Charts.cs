@@ -32,7 +32,7 @@ public static partial class ExcelIWorkConverter {
                     HasHeaders = true
                 });
                 if (chart.Title == null) target.ClearTitle();
-                if (chart.HasLegend) target.SetLegend(OfficeChartLegendPosition.Bottom, overlay: false);
+                if (chart.HasLegend) target.Legend(OfficeChartLegendPosition.Bottom, overlay: false);
                 else target.HideLegend();
                 target.SetCategoryAxisTickLabelPosition(chart.ShowCategoryLabels
                     ? OfficeChartAxisTickLabelPosition.Low : OfficeChartAxisTickLabelPosition.None);

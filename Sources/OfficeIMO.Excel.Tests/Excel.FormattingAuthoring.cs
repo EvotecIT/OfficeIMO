@@ -145,7 +145,7 @@ public sealed class ExcelFormattingAuthoringTests {
         var sheet = document.AddSheet("Chart");
         var chart = sheet.AddChart(OfficeChartType.Line, new ExcelChartData(new[] { "A", "B" },
             new[] { new ExcelChartSeries("Revenue", new[] { 1D, 2D }) }), new ExcelChartOptions { Row = 1, Column = 3 });
-        chart.SetLegend(OfficeChartLegendPosition.Left, overlay: true)
+        chart.Legend(OfficeChartLegendPosition.Left, overlay: true)
             .DataLabels(true, true, true, true, true, OfficeChartDataLabelPosition.Right, "0.00", true)
             .CategoryAxisGridlines(true, true).ValueAxisGridlines(true, true)
             .SetSeriesMarker(0, OfficeChartMarkerShape.Diamond, OfficeLength.Points(9));
@@ -173,7 +173,7 @@ public sealed class ExcelFormattingAuthoringTests {
             Assert.Equal(C.MarkerStyleValues.Diamond, marker.Symbol!.Val!.Value);
             Assert.Equal((byte)9, marker.Size!.Val!.Value);
         }
-        chart.SetLegend(overlay: false).DataLabels(sourceLinked: false)
+        chart.Legend(overlay: false).DataLabels(sourceLinked: false)
             .CategoryAxisGridlines(showMajor: false).ValueAxisGridlines(showMinor: false)
             .SetSeriesMarkerByName("Revenue", size: OfficeLength.Points(11));
         using (var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false)) {
@@ -191,7 +191,7 @@ public sealed class ExcelFormattingAuthoringTests {
             Assert.Equal(C.MarkerStyleValues.Diamond, marker.Symbol!.Val!.Value);
             Assert.Equal((byte)11, marker.Size!.Val!.Value);
         }
-        chart.HideLegend().SetLegend();
+        chart.HideLegend().Legend();
         using var restored = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
         Assert.Single(restored.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace.Descendants<C.Legend>());
     }

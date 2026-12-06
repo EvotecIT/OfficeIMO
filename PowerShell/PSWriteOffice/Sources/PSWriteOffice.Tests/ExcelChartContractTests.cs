@@ -20,7 +20,7 @@ public sealed class ExcelChartContractTests {
         var sheet = book.AddSheet("Sales");
         var chart = sheet.AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Revenue", new[] { 100d, 150d }) }));
-        chart.SetLegend(OfficeChartLegendPosition.Bottom, overlay: true);
+        chart.Legend(OfficeChartLegendPosition.Bottom, overlay: true);
         chart.DataLabels(false, true, true, true, true, OfficeChartDataLabelPosition.InsideBase, "0.00", true);
         using var runspace = Open(book);
         runspace.SessionStateProxy.SetVariable("chart", chart);

@@ -196,7 +196,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
             if (normalized is "false" or "none" or "hidden" or "off") {
                 sb.AppendLine($"{chartVariable}.HideLegend();");
             } else if (TryGetLegendPositionIdentifier(legendValue, out var legendPosition)) {
-                sb.AppendLine($"{chartVariable}.SetLegend(OfficeChartLegendPosition.{legendPosition});");
+                sb.AppendLine($"{chartVariable}.Legend(OfficeChartLegendPosition.{legendPosition});");
             }
         }
 

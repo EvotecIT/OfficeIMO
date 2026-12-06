@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
 
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A2:B6", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Width = OfficeLength.Pixels(340), Height = OfficeLength.Pixels(220), Title = "Axis Label Density" });
             chart.ValueAxisNumberFormat("#,##0");
-            chart.SetLegend(OfficeChartLegendPosition.Bottom);
+            chart.Legend(OfficeChartLegendPosition.Bottom);
 
             for (int column = 1; column <= 8; column++) {
                 sheet.ColumnWidth(column, ExcelColumnWidth.Characters(column <= 2 ? 13 : 11));
@@ -173,7 +173,7 @@ namespace OfficeIMO.Tests {
                 numberFormat: "0");
             chart.DataLabelShapeStyle(fillColor: OfficeColor.Parse("FDE68A"), lineColor: OfficeColor.Parse("B45309"), lineWidth: OfficeLength.Points(1.5D));
             chart.DataLabelTextStyle(color: OfficeColor.Parse("7C2D12"), bold: true);
-            chart.SetLegend(OfficeChartLegendPosition.Bottom);
+            chart.Legend(OfficeChartLegendPosition.Bottom);
 
             for (int column = 1; column <= 8; column++) {
                 sheet.ColumnWidth(column, ExcelColumnWidth.Characters(column <= 2 ? 13 : 11));
