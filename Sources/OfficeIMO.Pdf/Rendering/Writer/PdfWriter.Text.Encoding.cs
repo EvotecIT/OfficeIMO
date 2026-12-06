@@ -17,10 +17,20 @@ internal static partial class PdfWriter {
         return new string(hex);
     }
 
+    private static PdfTextShowCommand EncodeRichSegmentText(RichSeg segment, PdfCreateOptions options,
+        byte[]? paragraphBidiLevels, int? paragraphLevel) {
+        if (paragraphBidiLevels == null && segment.KerningCommand is { } cached) return cached;
+        OfficeTextDirection direction = paragraphBidiLevels == null ? segment.TextDirection
+            : paragraphLevel == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
+        return EncodeTextShowCommand(segment.Text, segment.Font, segment.NamedFont, options, segment.FeatureSettings,
+            direction, segment.FontMetricScale, preservesPaintedGlyphs: segment.PreservesPaintedGlyphs,
+            paragraphBidiLevels: paragraphBidiLevels);
+    }
+
     private static PdfTextShowCommand EncodeTextShowCommand(string text, PdfStandardFont font, PdfCreateOptions? options,
         OfficeTextFeatureSettings? featureSettings = null,
         OfficeTextDirection textDirection = OfficeTextDirection.Auto, double fontMetricScale = 1D, double layoutHorizontalScaling = 100D,
-        bool preservesPaintedGlyphs = false, bool requireGlyphClusters = false) {
+        bool preservesPaintedGlyphs = false, bool requireGlyphClusters = false, byte[]? paragraphBidiLevels = null) {
         string sourceText = text;
         text = WithoutOptionalBreaks(text);
         options?.BeginTextShapingAttempt();
@@ -55,7 +65,7 @@ internal static partial class PdfWriter {
                 options.RecordProviderShapedTextRunDelegate,
                 options.EffectiveTextShapingLanguage,
                 featureSettings,
-                textDirection, preservesPaintedGlyphs);
+                textDirection, preservesPaintedGlyphs, paragraphBidiLevels);
             if (!requireGlyphClusters && !options.UseFontUnitTextLayout && !fontProgram.HasTracking && !fontProgram.HasPaintedColorArt && renderOptions.ShapingProvider == null && renderOptions.FeatureSettings.IsDefault && renderOptions.Direction == OfficeTextDirection.Auto && renderOptions.ShapingMode != PdfTextShapingMode.OpenTypeLigatures && !OfficeUnicodeBidi.ContainsRightToLeft(text)) {
                 // The external shaper will not engage, and scalar shaping never positions glyphs, so emit
                 // the hex show-string directly without materializing a per-run PdfGlyphRun.
@@ -96,7 +106,7 @@ internal static partial class PdfWriter {
                 options.RecordProviderShapedTextRunDelegate,
                 options.EffectiveTextShapingLanguage,
                 featureSettings,
-                textDirection, preservesPaintedGlyphs));
+                textDirection, preservesPaintedGlyphs, paragraphBidiLevels));
             options.AddTextShapingDiagnostics(shapingDiagnostics, text, cffFontProgram.FontName, isOpenTypeCff: true);
             PdfTextShowCommand command = cffFontProgram.ToTextShowCommand(glyphRun);
             return options.UseFontUnitTextLayout ? command.WithFontUnitLayoutAdvance(
@@ -109,11 +119,26 @@ internal static partial class PdfWriter {
             options.AddTextDiagnostics(PdfTextDiagnostics.AnalyzeWinAnsiText(text));
         }
 
+        string visual = paragraphBidiLevels == null ? text : OrderWinAnsiText(text, paragraphBidiLevels);
         int kerningTotal = 0;
         int[]? kerning = options != null && IsKerningEnabled(featureSettings)
-            ? GetStandardFontKerning(text, font, out kerningTotal) : null;
-        return new PdfTextShowCommand(EncodeWinAnsiHex(text), advanceWidth1000: EstimateSimpleTextWidth(text, font, 1000) + (kerning == null ? 0 : kerningTotal),
-            wordSpaceCount: CountSpaces(text), simpleFontKerning: kerning);
+            ? GetStandardFontKerning(visual, font, out kerningTotal) : null;
+        return new PdfTextShowCommand(EncodeWinAnsiHex(visual), actualText: visual == text ? null : text,
+            advanceWidth1000: EstimateSimpleTextWidth(visual, font, 1000) + kerningTotal,
+            wordSpaceCount: CountSpaces(visual), simpleFontKerning: kerning);
+    }
+
+    private static string OrderWinAnsiText(string text, byte[] levels) {
+        // WinAnsi is single-byte and cannot encode combining clusters. Its character count
+        // is the scalar count on this path, after the encoder's coverage check.
+        if (levels.Length != text.Length) throw new InvalidDataException("A WinAnsi slice must retain its character bidi levels.");
+        int[] order = OfficeUnicodeBidi.ReorderItems(Array.ConvertAll(levels, static level => (int)level));
+        var visual = new char[order.Length];
+        for (int index = 0; index < order.Length; index++) {
+            int logical = order[index];
+            visual[index] = (levels[logical] & 1) != 0 ? OfficeBidiMirroring.Mirror(text[logical]) : text[logical];
+        }
+        return new string(visual);
     }
 
     private static int CountSpaces(string text) {
@@ -163,7 +188,7 @@ internal static partial class PdfWriter {
         PdfCreateOptions? options,
         OfficeTextFeatureSettings? featureSettings = null,
         OfficeTextDirection textDirection = OfficeTextDirection.Auto, double fontMetricScale = 1D, double layoutHorizontalScaling = 100D,
-        bool preservesPaintedGlyphs = false, bool requireGlyphClusters = false) {
+        bool preservesPaintedGlyphs = false, bool requireGlyphClusters = false, byte[]? paragraphBidiLevels = null) {
         string sourceText = text;
         text = WithoutOptionalBreaks(text);
         options?.BeginTextShapingAttempt();
@@ -198,7 +223,7 @@ internal static partial class PdfWriter {
                 options.RecordProviderShapedTextRunDelegate,
                 options.EffectiveTextShapingLanguage,
                 featureSettings,
-                textDirection, preservesPaintedGlyphs);
+                textDirection, preservesPaintedGlyphs, paragraphBidiLevels);
             if (!requireGlyphClusters && !options.UseFontUnitTextLayout && !fontProgram.HasTracking && !fontProgram.HasPaintedColorArt && renderOptions.ShapingProvider == null && renderOptions.FeatureSettings.IsDefault && renderOptions.Direction == OfficeTextDirection.Auto && renderOptions.ShapingMode != PdfTextShapingMode.OpenTypeLigatures && !OfficeUnicodeBidi.ContainsRightToLeft(text)) {
                 // The external shaper will not engage, and scalar shaping never positions glyphs, so emit
                 // the hex show-string directly without materializing a per-run PdfGlyphRun.
@@ -244,7 +269,7 @@ internal static partial class PdfWriter {
                 options.RecordProviderShapedTextRunDelegate,
                 options.EffectiveTextShapingLanguage,
                 featureSettings,
-                textDirection, preservesPaintedGlyphs));
+                textDirection, preservesPaintedGlyphs, paragraphBidiLevels));
             options.AddTextShapingDiagnostics(shapingDiagnostics, text, cffFontProgram.FontName, isOpenTypeCff: true);
             PdfTextShowCommand command = cffFontProgram.ToTextShowCommand(glyphRun);
             return options.UseFontUnitTextLayout ? command.WithFontUnitLayoutAdvance(
@@ -252,7 +277,7 @@ internal static partial class PdfWriter {
         }
 
         return EncodeTextShowCommand(sourceText, fallbackFont, options, featureSettings, textDirection, fontMetricScale, layoutHorizontalScaling,
-            preservesPaintedGlyphs, requireGlyphClusters);
+            preservesPaintedGlyphs, requireGlyphClusters, paragraphBidiLevels);
     }
 
     // The usual run has no diagnostics; the remapping (and its closure) is made only when one needs it.

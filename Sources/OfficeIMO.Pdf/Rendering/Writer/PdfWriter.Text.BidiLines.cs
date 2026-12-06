@@ -10,9 +10,10 @@ internal static partial class PdfWriter {
     /// text shaper.
     /// </summary>
     private sealed class BidiLineLayout {
-        internal BidiLineLayout(double[] visualX, double[] gapX) {
+        internal BidiLineLayout(double[] visualX, double[] gapX, byte[]?[]? glyphLevels) {
             VisualX = visualX;
             GapX = gapX;
+            GlyphLevels = glyphLevels;
         }
 
         /// <summary>Offset of each segment's text from the line start.</summary>
@@ -20,6 +21,8 @@ internal static partial class PdfWriter {
 
         /// <summary>Offset of each segment's leading gap from the line start.</summary>
         internal double[] GapX { get; }
+
+        internal byte[]?[]? GlyphLevels { get; }
     }
 
     // The paragraph level (P2–P3) of a rich paragraph with right-to-left text, else null.
@@ -105,7 +108,7 @@ internal static partial class PdfWriter {
         return OfficeUnicodeBidi.Resolve(scalars, paragraphLevel: null).ParagraphLevel;
     }
 
-    private static BidiLineLayout? CreateBidiLineLayout(List<RichSeg> segments, int paragraphLevel, double wordSpacing) {
+    private static BidiLineLayout? CreateBidiLineLayout(List<RichSeg> segments, int paragraphLevel, double wordSpacing, bool retainGlyphLevels) {
         if (segments.Count == 0) return null;
         foreach (RichSeg segment in segments) {
             // Tab stops and inline objects keep logical placement.
@@ -124,7 +127,8 @@ internal static partial class PdfWriter {
                 scalars.Add(' ');
             }
             textStart[index] = scalars.Count;
-            scalars.AddRange(OfficeUnicodeBidi.ToScalars(segment.Text, out _));
+            string text = retainGlyphLevels ? WithoutOptionalBreaks(segment.Text) : segment.Text;
+            scalars.AddRange(OfficeUnicodeBidi.ToScalars(text, out _));
             if (segment.TextDirection == OfficeTextDirection.RightToLeft && segment.Text.Length > 0 && !OfficeUnicodeBidi.ContainsRightToLeft(segment.Text)) {
                 // An explicit right-to-left run without strong characters reads as RTL text.
                 for (int position = textStart[index]; position < scalars.Count; position++) scalars[position] = 0x200F;
@@ -155,7 +159,23 @@ internal static partial class PdfWriter {
         int[] visualOrder = OfficeUnicodeBidi.ReorderItems(itemLevels);
         bool reordered = false;
         for (int index = 0; index < visualOrder.Length; index++) reordered |= visualOrder[index] != index;
-        if (!reordered) return null;
+        byte[]?[]? glyphLevels = null;
+        if (retainGlyphLevels) {
+            for (int index = 0; index < segments.Count; index++) {
+                RichSeg segment = segments[index];
+                if (segment.TextDirection != OfficeTextDirection.Auto || segment.PreservesPaintedGlyphs) continue;
+                int start = textStart[index];
+                int end = textEnd[index];
+                bool hasOddLevel = false;
+                for (int position = start; position < end; position++) hasOddLevel |= (levels[position] & 1) != 0;
+                if (!hasOddLevel) continue;
+                glyphLevels ??= new byte[segments.Count][];
+                var slice = new byte[end - start];
+                Array.Copy(levels, start, slice, 0, slice.Length);
+                glyphLevels[index] = slice;
+            }
+        }
+        if (!reordered && glyphLevels == null) return null;
 
         var visualX = new double[segments.Count];
         var gapX = new double[segments.Count];
@@ -170,6 +190,6 @@ internal static partial class PdfWriter {
                 x += GetRichSegmentWidth(segment);
             }
         }
-        return new BidiLineLayout(visualX, gapX);
+        return new BidiLineLayout(visualX, gapX, glyphLevels);
     }
 }

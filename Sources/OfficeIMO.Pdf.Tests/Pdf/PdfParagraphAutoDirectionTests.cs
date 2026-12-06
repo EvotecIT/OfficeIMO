@@ -58,6 +58,30 @@ public class PdfParagraphAutoDirectionTests {
         }
     }
 
+    [Theory]
+    [InlineData("123!", "!123", false)]
+    [InlineData("123!", "!123", true)]
+    [InlineData("123.45!", "!123.45", false)]
+    [InlineData("123.45!", "!123.45", true)]
+    [InlineData("A123!", "!A123", false)]
+    public void AuthoredRightToLeftDirectionKeepsDigitsTogetherAndMovesTrailingPunctuation(
+        string logical, string visual, bool embedFont) {
+        var options = new PdfCreateOptions();
+        if (embedFont) {
+            options.FontFamily(new PdfEmbeddedFontFamily("Directional Figures",
+                ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '!', '.', '1', '2', '3', '4', '5', 'A')));
+        }
+        var document = PdfDocument.Create(options);
+        document.AddParagraph(logical).WithBaseDirection(OfficeTextDirection.RightToLeft);
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        string painted = string.Concat(pdf.GetPage(1).Letters
+            .OrderBy(static letter => letter.StartBaseLine.X).Select(static letter => letter.Value));
+        Assert.Equal(visual, painted);
+        Assert.Equal(logical, PdfDocument.Load(bytes).ExtractText().Trim());
+    }
+
     [Fact]
     public void RightToLeftLineAfterALineBreakKeepsTheParagraphLeftToRightStart() {
         // A line break does not start a new paragraph, so the Hebrew line still starts at the left margin.

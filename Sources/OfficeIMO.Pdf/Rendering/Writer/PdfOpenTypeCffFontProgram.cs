@@ -271,8 +271,10 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
         }
 
         var glyphs = new List<PdfGlyphInfo>();
+        int scalarIndex = 0;
         for (int index = 0; index < text.Length;) {
             int scalarStart = index;
+            int levelIndex = scalarIndex++;
             if (options.ShapingMode == PdfTextShapingMode.LatinLigatures &&
                 OfficeTextLigatures.TryGetLatinPresentationForm(text, scalarStart, out int ligatureScalar, out int ligatureLength) &&
                 TryGetGlyphId(ligatureScalar, out int ligatureGlyphId) &&
@@ -283,12 +285,15 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
                 }
 
                 glyphs.Add(new PdfGlyphInfo(ligatureGlyphId, unicodeText, scalarStart, GetGlyphWidth1000(ligatureGlyphId)));
+                scalarIndex += ligatureLength - 1;
                 index += ligatureLength;
                 continue;
             }
 
             int scalar = ReadScalar(text, ref index);
-            if (!TryGetGlyphId(scalar, out int glyphId) || glyphId <= 0) {
+            int painted = PdfUnicodeScalarTextShaper.GetPaintedScalar(scalar, options.ParagraphBidiLevels, levelIndex);
+            if ((!TryGetGlyphId(painted, out int glyphId) || glyphId <= 0) &&
+                (painted == scalar || !TryGetGlyphId(scalar, out glyphId) || glyphId <= 0)) {
                 if (options.ThrowOnMissingGlyph) {
                     throw CreateUnsupportedGlyphException(text, scalarStart, scalar);
                 }
@@ -304,9 +309,11 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
         }
 
         // Right-to-left text is painted in visual order, as in the TrueType scalar fallback.
-        bool reordered = !options.PreservesPaintedGlyphs && OfficeUnicodeBidi.ContainsRightToLeft(text) && glyphs.Count > 1;
+        bool reordered = !options.PreservesPaintedGlyphs && (options.ParagraphBidiLevels != null || OfficeUnicodeBidi.ContainsRightToLeft(text)) && glyphs.Count > 1;
         if (reordered) {
-            glyphs = PdfUnicodeScalarTextShaper.ToVisualOrder(text, glyphs);
+            glyphs = PdfUnicodeScalarTextShaper.ToVisualOrder(text, glyphs, options.ParagraphBidiLevels);
+            if (options.ParagraphBidiLevels != null)
+                return new PdfGlyphRun(glyphs, Array.Empty<PdfTextEncodingDiagnostic>(), actualText: text);
             if (PdfExternalTextShaper.IsReversedLogicalRun(text, glyphs)) {
                 return new PdfGlyphRun(glyphs, Array.Empty<PdfTextEncodingDiagnostic>(), actualText: null, OfficeTextDirection.RightToLeft, preserveGlyphUnicode: true);
             }

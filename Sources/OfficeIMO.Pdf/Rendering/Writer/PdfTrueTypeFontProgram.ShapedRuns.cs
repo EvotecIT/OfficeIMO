@@ -84,7 +84,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
     }
 
     private static bool CanMemoizeShaping(string text, PdfTextShapingOptions options) =>
-        text.Length > 0 && text.Length <= ShapedRunMemo.MaximumTextLength &&
+        options.ParagraphBidiLevels == null && text.Length > 0 && text.Length <= ShapedRunMemo.MaximumTextLength &&
         // A host provider may observe or vary its own calls; only the built-in shapers are known to be pure.
         (options.ShapingProvider == null || ReferenceEquals(options.ShapingProvider, OfficeManagedTextShapingProvider.Instance));
 

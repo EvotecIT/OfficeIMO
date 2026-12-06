@@ -104,7 +104,7 @@ internal static partial class PdfWriter {
                     double wordSpacing = justification.WordSpacing;
                     double dx = alignment == OfficeAlignment.Center || justification.AlignCenter ? Math.Max(0D, (available - advance) / 2D)
                         : alignment == OfficeAlignment.Right || justification.AlignRight ? Math.Max(0D, available - advance) : 0D;
-                    BidiLineLayout? bidi = bidiLevel.HasValue ? CreateBidiLineLayout(line, bidiLevel.Value, wordSpacing) : null;
+                    BidiLineLayout? bidi = bidiLevel.HasValue ? CreateBidiLineLayout(line, bidiLevel.Value, wordSpacing, block.ExplicitBidiLevel.HasValue) : null;
                     double cursor = dx;
                     // Paragraph frames may differ on the first line or alongside floats.
                     TableCellContentFrame effectiveFrame = clipsToFrame ? frame
@@ -182,9 +182,8 @@ internal static partial class PdfWriter {
                             foreach (var glyph in DiagnosticGlyphContours(segment, segment.Text, x, runY, inspection.ContainsGlyphCallback)) Paint(glyph.Contours, nominalGlyphBounds: glyph.NominalBounds);
                             if (segment.Underline) {
                                 if (segment.UnderlineStyle == OfficeTextDecorationStyle.Words) {
-                                    PdfTextShowCommand command = segment.KerningCommand ?? EncodeTextShowCommand(segment.Text,
-                                        segment.Font, segment.NamedFont, currentOpts, segment.FeatureSettings, segment.TextDirection,
-                                        segment.FontMetricScale, preservesPaintedGlyphs: segment.PreservesPaintedGlyphs);
+                                    PdfTextShowCommand command = EncodeRichSegmentText(segment, currentOpts,
+                                        bidi?.GlyphLevels?[partIndex], block.ExplicitBidiLevel);
                                     var wordSpans = new List<(double Start, double End)>();
                                     VisitRichWordDecorationAdvances(segment, command, currentOpts, (start, end) => wordSpans.Add((start, end)));
                                     foreach (var span in wordSpans)

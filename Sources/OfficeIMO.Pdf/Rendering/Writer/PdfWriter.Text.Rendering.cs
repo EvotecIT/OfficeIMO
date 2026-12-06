@@ -224,7 +224,7 @@ internal static partial class PdfWriter {
             else if (justification[li].AlignRight) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
 
             double xCursor = dx;
-            BidiLineLayout? backgroundBidi = bidiParagraphLevels[li].HasValue ? CreateBidiLineLayout(segs, bidiParagraphLevels[li]!.Value, wordSpacing) : null;
+            BidiLineLayout? backgroundBidi = bidiParagraphLevels[li].HasValue ? CreateBidiLineLayout(segs, bidiParagraphLevels[li]!.Value, wordSpacing, block.ExplicitBidiLevel.HasValue) : null;
             for (int si = 0; si < segs.Count; si++) {
                 var s = segs[si];
                 double leadingAdvance = 0D;
@@ -323,7 +323,7 @@ internal static partial class PdfWriter {
 
             double xCursor = dx;
             // Right-to-left text keeps logical content order; words move to their UAX #9 positions.
-            BidiLineLayout? bidi = bidiParagraphLevels[li].HasValue ? CreateBidiLineLayout(segs, bidiParagraphLevels[li]!.Value, wordSpacing) : null;
+            BidiLineLayout? bidi = bidiParagraphLevels[li].HasValue ? CreateBidiLineLayout(segs, bidiParagraphLevels[li]!.Value, wordSpacing, block.ExplicitBidiLevel.HasValue) : null;
             double currentTextRise = 0;
             for (int si = 0; si < segs.Count; si++) {
                 var s = segs[si];
@@ -529,8 +529,7 @@ internal static partial class PdfWriter {
                     content.TextMatrix(lineXOrigin + xCursor, lineY);
                 }
                 double segmentStartX = xCursor;
-                PdfTextShowCommand textCommand = s.KerningCommand ?? EncodeTextShowCommand(s.Text, s.Font, s.NamedFont, opts, s.FeatureSettings, s.TextDirection, s.FontMetricScale,
-                    preservesPaintedGlyphs: s.PreservesPaintedGlyphs);
+                PdfTextShowCommand textCommand = EncodeRichSegmentText(s, opts, bidi?.GlyphLevels?[si], block.ExplicitBidiLevel);
                 // Imported layout uses design-unit advances while PDF widths are
                 // rounded. Anchor each run before those differences accumulate
                 // across paint boundaries or reach later inline decorations.
