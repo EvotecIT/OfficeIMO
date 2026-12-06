@@ -21,12 +21,11 @@ internal static partial class PdfExternalTextShaper {
             font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null, options, out glyphRun,
             options.RecordGlyphUsage ? font.RecordClusterGlyphText : null);
         IOfficeTextShapingProvider? provider = options.ShapingProvider;
-        // Right-to-left and joining scripts are never written in raw logical order: the managed
-        // provider applies Arabic joining and bidi ordering, and declines scripts it cannot shape.
-        // Right-to-left and joining text selected automatically keeps the default Latin ligatures of its Latin segments.
-        bool automaticDirectional = provider == null && RequiresManagedDirectionalShaping(text, options);
+        // The script path applies bidi, joining and selected OpenType profiles, preserving default
+        // ligatures in its Latin segments.
+        bool automaticScript = provider == null && RequiresManagedScriptShaping(text, options);
         if (provider == null && (automaticLatin || !options.FeatureSettings.IsDefault || options.Direction != OfficeTextDirection.Auto ||
-            automaticDirectional)) provider = OfficeManagedTextShapingProvider.Instance;
+            automaticScript)) provider = OfficeManagedTextShapingProvider.Instance;
         if (provider == null) {
             glyphRun = null!;
             return false;
@@ -44,20 +43,20 @@ internal static partial class PdfExternalTextShaper {
             fontCollectionIndex: null,
             variationCoordinates: null,
             cloneFontData: false,
-            featureSettings: automaticDirectional && options.FeatureSettings.IsDefault ? AutomaticDirectionalFeatures : options.FeatureSettings,
+            featureSettings: automaticScript && options.FeatureSettings.IsDefault ? AutomaticScriptFeatures : options.FeatureSettings,
             applyDefaultLatinLigatures: automaticLatin));
         // Fonts whose substitutions the managed engine cannot apply in full still get joining and ordering.
-        if (result == null && automaticDirectional && options.FeatureSettings.IsDefault) result = provider.ShapeText(new OfficeTextShapingRequest(
+        if (result == null && automaticScript && options.FeatureSettings.IsDefault) result = provider.ShapeText(new OfficeTextShapingRequest(
             text, font.FontName, font.FontDataForInspection, isOpenTypeCff: false, font.UnitsPerEm,
             options.Direction == OfficeTextDirection.Auto ? OfficeTextElements.ResolveBaseDirection(text) : options.Direction,
             options.Language, default, fontCollectionIndex: null, variationCoordinates: null, cloneFontData: false));
 
-        if (result == null && (automaticDirectional || automaticLatin && OfficeTextElements.ContainsCombiningMark(text) ||
+        if (result == null && (automaticScript || automaticLatin && OfficeTextElements.ContainsCombiningMark(text) ||
             ReferenceEquals(options.ShapingProvider, OfficeManagedTextShapingProvider.Instance) &&
             (OfficeTextElements.ContainsRightToLeft(text) || OfficeTextElements.ContainsJoiningScript(text)
                 || OfficeTextElements.ContainsCombiningMark(text)))) {
             OfficeTextShapingResult? fallback = ShapeDiagnosedFallback(text, font.FontName,
-                font.FontDataForInspection, isOpenTypeCff: false, font.UnitsPerEm, options, automaticDirectional);
+                font.FontDataForInspection, isOpenTypeCff: false, font.UnitsPerEm, options, automaticScript);
             if (fallback != null) {
                 glyphRun = BuildGlyphRun(text, fallback, font.GlyphCount, font.UnitsPerEm, font.GetGlyphWidth1000,
                     options.RecordGlyphUsage ? font.RecordGlyphUsage : null, includeActualText: true,
@@ -108,12 +107,11 @@ internal static partial class PdfExternalTextShaper {
             font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null, options, out glyphRun,
             options.RecordGlyphUsage ? font.RecordClusterGlyphText : null);
         IOfficeTextShapingProvider? provider = options.ShapingProvider;
-        // Right-to-left and joining scripts are never written in raw logical order: the managed
-        // provider applies Arabic joining and bidi ordering, and declines scripts it cannot shape.
-        // Right-to-left and joining text selected automatically keeps the default Latin ligatures of its Latin segments.
-        bool automaticDirectional = provider == null && RequiresManagedDirectionalShaping(text, options);
+        // The script path applies bidi, joining and selected OpenType profiles, preserving default
+        // ligatures in its Latin segments.
+        bool automaticScript = provider == null && RequiresManagedScriptShaping(text, options);
         if (provider == null && (automaticLatin || !options.FeatureSettings.IsDefault || options.Direction != OfficeTextDirection.Auto ||
-            automaticDirectional)) provider = OfficeManagedTextShapingProvider.Instance;
+            automaticScript)) provider = OfficeManagedTextShapingProvider.Instance;
         if (provider == null) {
             glyphRun = null!;
             return false;
@@ -131,20 +129,20 @@ internal static partial class PdfExternalTextShaper {
             fontCollectionIndex: null,
             variationCoordinates: null,
             cloneFontData: false,
-            featureSettings: automaticDirectional && options.FeatureSettings.IsDefault ? AutomaticDirectionalFeatures : options.FeatureSettings,
+            featureSettings: automaticScript && options.FeatureSettings.IsDefault ? AutomaticScriptFeatures : options.FeatureSettings,
             applyDefaultLatinLigatures: automaticLatin));
         // Fonts whose substitutions the managed engine cannot apply in full still get joining and ordering.
-        if (result == null && automaticDirectional && options.FeatureSettings.IsDefault) result = provider.ShapeText(new OfficeTextShapingRequest(
+        if (result == null && automaticScript && options.FeatureSettings.IsDefault) result = provider.ShapeText(new OfficeTextShapingRequest(
             text, font.FontName, font.FontDataForInspection, isOpenTypeCff: true, font.UnitsPerEm,
             options.Direction == OfficeTextDirection.Auto ? OfficeTextElements.ResolveBaseDirection(text) : options.Direction,
             options.Language, default, fontCollectionIndex: null, variationCoordinates: null, cloneFontData: false));
 
-        if (result == null && (automaticDirectional || automaticLatin && OfficeTextElements.ContainsCombiningMark(text) ||
+        if (result == null && (automaticScript || automaticLatin && OfficeTextElements.ContainsCombiningMark(text) ||
             ReferenceEquals(options.ShapingProvider, OfficeManagedTextShapingProvider.Instance) &&
             (OfficeTextElements.ContainsRightToLeft(text) || OfficeTextElements.ContainsJoiningScript(text)
                 || OfficeTextElements.ContainsCombiningMark(text)))) {
             OfficeTextShapingResult? fallback = ShapeDiagnosedFallback(text, font.FontName,
-                font.FontDataForInspection, isOpenTypeCff: true, font.UnitsPerEm, options, automaticDirectional);
+                font.FontDataForInspection, isOpenTypeCff: true, font.UnitsPerEm, options, automaticScript);
             if (fallback != null) {
                 glyphRun = BuildGlyphRun(text, fallback, font.GlyphCount, font.UnitsPerEm, font.GetGlyphWidth1000,
                     options.RecordGlyphUsage ? font.RecordGlyphUsage : null, includeActualText: true,
@@ -217,12 +215,13 @@ internal static partial class PdfExternalTextShaper {
         return false;
     }
 
-    // Default ligatures stay on for the Latin segments of automatically shaped right-to-left text.
-    private static readonly OfficeTextFeatureSettings AutomaticDirectionalFeatures = OfficeTextFeatureSettings.Default.With("liga", 1);
+    // Default ligatures stay on for Latin segments in automatic script shaping.
+    private static readonly OfficeTextFeatureSettings AutomaticScriptFeatures = OfficeTextFeatureSettings.Default.With("liga", 1);
 
-    internal static bool RequiresManagedDirectionalShaping(string text, PdfTextShapingOptions options) =>
+    internal static bool RequiresManagedScriptShaping(string text, PdfTextShapingOptions options) =>
         options.ShapingMode == PdfTextShapingMode.OpenTypeLigatures &&
-        (ContainsRightToLeftCharacter(text) || OfficeTextElements.ContainsJoiningScript(text));
+        (ContainsRightToLeftCharacter(text) || OfficeTextElements.ContainsJoiningScript(text)
+            || OfficeTextElements.ContainsShapingRequiredScript(text));
 
     // Right-to-left letters and marks, not invisible directional controls such as U+200F.
     private static bool ContainsRightToLeftCharacter(string text) {
@@ -239,7 +238,7 @@ internal static partial class PdfExternalTextShaper {
     // Other providers retain ownership of their substitutions and positioning.
     private static bool UsesDefaultLatinShaping(string text, PdfTextShapingOptions options) =>
         options.ShapingMode == PdfTextShapingMode.OpenTypeLigatures &&
-        (options.ShapingProvider == null && !RequiresManagedDirectionalShaping(text, options) ||
+        (options.ShapingProvider == null && !RequiresManagedScriptShaping(text, options) ||
          ReferenceEquals(options.ShapingProvider, OfficeManagedTextShapingProvider.Instance) &&
          (options.Direction == OfficeTextDirection.Auto || options.Direction == OfficeTextDirection.LeftToRight) &&
          !OfficeManagedTextShaper.RequiresComplexLayout(text));
@@ -248,11 +247,11 @@ internal static partial class PdfExternalTextShaper {
     // after it declines complete coverage, including non-joining marks whose cmap
     // entries alias the same glyph. Pure Latin keeps its automatic-Latin GSUB retry.
     private static OfficeTextShapingResult? ShapeDiagnosedFallback(string text, string fontName,
-        byte[] fontData, bool isOpenTypeCff, int unitsPerEm, PdfTextShapingOptions options, bool automaticDirectional) {
-        var features = automaticDirectional && options.FeatureSettings.IsDefault
-            ? AutomaticDirectionalFeatures : options.FeatureSettings;
+        byte[] fontData, bool isOpenTypeCff, int unitsPerEm, PdfTextShapingOptions options, bool automaticScript) {
+        var features = automaticScript && options.FeatureSettings.IsDefault
+            ? AutomaticScriptFeatures : options.FeatureSettings;
         OfficeTextShapingResult? fallback = Shape(features);
-        return fallback ?? (automaticDirectional && options.FeatureSettings.IsDefault
+        return fallback ?? (automaticScript && options.FeatureSettings.IsDefault
             ? Shape(OfficeTextFeatureSettings.Default) : null);
 
         OfficeTextShapingResult? Shape(OfficeTextFeatureSettings featureSettings) =>

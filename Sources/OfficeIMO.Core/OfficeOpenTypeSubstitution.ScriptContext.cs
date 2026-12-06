@@ -1,11 +1,29 @@
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeOpenTypeSubstitution {
+    private readonly Dictionary<(string? Language, OfficeTextFeatureSettings Settings), List<ArabicFeatureLookup>> _devanagariPlans = new();
+    private const int MaximumCachedDevanagariPlans = 4;
+
+    private List<ArabicFeatureLookup>? ReadDevanagariLookups(ScriptShapingContext context) {
+        var key = (ShapingLanguageTag(context.Language), context.Settings);
+        lock (_devanagariPlans) {
+            if (_devanagariPlans.TryGetValue(key, out List<ArabicFeatureLookup>? cached)) return cached;
+        }
+        List<ArabicFeatureLookup>? lookups = ReadScriptLookups("dev2", DevanagariFeatureStages, context);
+        if (lookups != null) {
+            lock (_devanagariPlans) {
+                if (_devanagariPlans.Count < MaximumCachedDevanagariPlans) _devanagariPlans[key] = lookups;
+            }
+        }
+        return lookups;
+    }
+
     /// <summary>Owns source analysis, feature selection and work limits for one complete script-shaping request.</summary>
     internal sealed class ScriptShapingContext {
         private readonly OfficeOpenTypeSubstitution _owner;
         private readonly Dictionary<string, List<ArabicFeatureLookup>?> _lookups = new(StringComparer.Ordinal);
         private string?[]? _joining;
+        private bool? _hasVariationSelectors;
         private readonly int[]? _joiningControls;
         internal int Operations, Inspections;
 
@@ -33,6 +51,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         internal string? Language { get; }
         internal CancellationToken CancellationToken { get; }
         internal OfficeOpenTypeGlyphFilter Filter { get; }
+        internal bool HasVariationSelectors => _hasVariationSelectors ??= OfficeTextElements.ContainsVariationSelector(Source);
         internal bool HasJoiningControls => _joiningControls != null;
         internal string?[]? Joining => _joining ??= OfficeArabicTextShaper.GetOpenTypeJoiningForms(Source, Charge);
 
@@ -43,7 +62,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
 
         internal List<ArabicFeatureLookup>? Lookups(string script) {
             if (!_lookups.TryGetValue(script, out List<ArabicFeatureLookup>? lookups)) {
-                lookups = _owner.ReadScriptLookups(script, script == "arab" ? ArabicFeatureStages : MarkScriptFeatureStages, this);
+                lookups = script == "dev2" ? _owner.ReadDevanagariLookups(this) : _owner.ReadScriptLookups(
+                    script, script == "arab" ? ArabicFeatureStages : MarkScriptFeatureStages, this);
                 _lookups.Add(script, lookups);
             }
             return lookups;

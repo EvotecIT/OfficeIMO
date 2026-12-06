@@ -22,6 +22,11 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (original.Length > MaximumNormalizedClusterScalars * 2) return false;
             int sourceScalar = Array.BinarySearch(starts, sourceStart);
             if (sourceScalar < 0) return false;
+            if (ContainsDevanagari(original)) {
+                if (!TryMapDevanagariCluster(original, sourceStart, font, reader, request, blankGlyphs, tokens)) return false;
+                sourceStart = checked(sourceStart + original.Length);
+                continue;
+            }
             List<int>? normalized = NormalizeTypographyCluster(original, font, request);
             if (normalized == null || normalized.Count == 0 || normalized.Count > MaximumNormalizedClusterScalars) return false;
             bool first = true;

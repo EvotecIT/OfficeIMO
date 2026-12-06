@@ -88,7 +88,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int lookupIndex,
         int featureValue,
         System.Threading.CancellationToken cancellationToken,
-        ref int operations) {
+        ref int operations, LookupView? view = null) {
         Ensure(_lookupList, 2);
         int lookupCount = _reader.ReadUInt16(_lookupList);
         if (lookupCount > MaximumLookupRecords || lookupIndex < 0 || lookupIndex >= lookupCount) return;
@@ -114,7 +114,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         }
         for (int glyphIndex = 0; glyphIndex < glyphs.Count;) {
             cancellationToken.ThrowIfCancellationRequested();
-            int advance = ApplyLookupAt(glyphs, glyphIndex, lookupIndex, featureValue, cancellationToken, ref operations, 0);
+            int advance = ApplyLookupAt(glyphs, glyphIndex, lookupIndex, featureValue, cancellationToken, ref operations, 0, view: view);
             glyphIndex += Math.Max(1, advance);
         }
     }
@@ -158,7 +158,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         return true;
     }
 
-    private bool ApplyLigature(List<GlyphToken> glyphs, int index, int subtable, ref int operations) {
+    private bool ApplyLigature(List<GlyphToken> glyphs, int index, int subtable, ContextSlots? slots, LookupView? view, ref int operations) {
         Ensure(subtable, 6);
         if (_reader.ReadUInt16(subtable) != 1) return false;
         int coverage = Relative(subtable, _reader.ReadUInt16(subtable + 2), 4);
@@ -234,6 +234,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             ligatureComponent: association != null && !ReferenceEquals(association, first.LigatureIdentity) ? 0 : first.LigatureComponent,
             lookupOrder: first.LookupOrder, lookupIdentity: first.LookupIdentity);
         glyphs.RemoveRange(index + 1, bestComponentCount - 1);
+        slots?.Replace(index, bestComponentCount, 1, ref operations);
+        view?.Replace(index, bestComponentCount, 1, ref operations);
         return true;
     }
 

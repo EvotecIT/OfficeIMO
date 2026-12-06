@@ -3,8 +3,9 @@ namespace OfficeIMO.Drawing;
 /// <summary>Selects the logical GPOS features beyond default pair kerning.</summary>
 internal sealed class OfficeOpenTypePositioningOptions {
     internal OfficeOpenTypePositioningOptions(bool kerning, bool cursive, IReadOnlyList<bool>? rightToLeft, bool distances = false,
-        IReadOnlyList<OfficeOpenTypeMarkAttachment>? attachments = null) {
+        OfficeOpenTypeMarkAttachment[]? attachments = null, OfficeTextFeatureSettings? indicMarkSettings = null) {
         Kerning = kerning; Cursive = cursive; RightToLeft = rightToLeft; Distances = distances; Attachments = attachments;
+        IndicMarkSettings = indicMarkSettings;
     }
     /// <summary>Whether GPOS <c>kern</c> and the legacy kern table apply.</summary>
     internal bool Kerning { get; }
@@ -18,7 +19,8 @@ internal sealed class OfficeOpenTypePositioningOptions {
     /// Resolved mark attachments of the same run. With them, a placement-only adjustment to a mark composes
     /// with its anchor in LookupList order instead of declining the run.
     /// </summary>
-    internal IReadOnlyList<OfficeOpenTypeMarkAttachment>? Attachments { get; }
+    internal OfficeOpenTypeMarkAttachment[]? Attachments { get; }
+    internal OfficeTextFeatureSettings? IndicMarkSettings { get; }
 }
 
 internal sealed partial class OfficeOpenTypeKerning {
@@ -58,7 +60,8 @@ internal sealed partial class OfficeOpenTypeKerning {
         string? tag = primary switch {
             "ar" => "ARA ", "fa" => "FAR ", "ur" => "URD ", "ps" => "PAS ",
             "sd" => "SND ", "ug" => "UYG ", "ku" => "KUR ", "he" or "iw" => "IWR ",
-            "en" => "ENG ", "fr" => "FRA ", "de" => "DEU ", "tr" => "TRK ", _ => null
+            "en" => "ENG ", "fr" => "FRA ", "de" => "DEU ", "tr" => "TRK ",
+            "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => null
         };
         // Preserve the original default-language route for callers without a language hint.
         if (tag != null) {
@@ -89,10 +92,14 @@ internal sealed partial class OfficeOpenTypeKerning {
         private readonly bool _rejectMarkAdjustments;
         private readonly OfficeOpenTypeReader _reader;
         private readonly bool _kerning, _cursive, _distances;
+        private static readonly string[] PositioningFeatures = { "kern", "dist", "curs" };
+        private static readonly string[] IndicPositioningFeatures = { "kern", "dist", "curs", "abvm", "blwm", "mark", "mkmk" };
         // Mark attachment runs as its own stage. A placement-only adjustment to a mark adds
         // to its anchor when the attaching lookup precedes the adjusting lookup in LookupList
         // order; an attachment that follows replaces the earlier placement.
-        private readonly IReadOnlyList<OfficeOpenTypeMarkAttachment>? _attachments;
+        private readonly OfficeOpenTypeMarkAttachment[]? _attachments;
+        private readonly OfficeOpenTypeMarkPositioning? _indicMarks;
+        private readonly OfficeTextFeatureSettings? _indicMarkSettings;
         private int _currentLookup = -1;
         private readonly IReadOnlyList<bool>? _rightToLeft;
         private int[]? _cursiveChain;
@@ -106,7 +113,8 @@ internal sealed partial class OfficeOpenTypeKerning {
             _kerning = options?.Kerning ?? true; _cursive = options?.Cursive ?? false; _rightToLeft = options?.RightToLeft;
             _distances = options?.Distances ?? false;
             _attachments = options?.Attachments;
-            if (_attachments != null && _attachments.Count != tokens.Count)
+            _indicMarkSettings = options?.IndicMarkSettings;
+            if (_attachments != null && _attachments.Length != tokens.Count)
                 throw new ArgumentException("Mark attachments must match the glyph run.", nameof(options));
             _scripts = ResolveScripts(tokens);
             if (!reader.TryGetTable("GPOS", out _start, out int length)) {
@@ -115,6 +123,8 @@ internal sealed partial class OfficeOpenTypeKerning {
                 return;
             }
             _end = checked(_start + length);
+            if (_indicMarkSettings != null)
+                _indicMarks = new OfficeOpenTypeMarkPositioning(owner._data, reader, filter, cancellationToken);
             _budget = new PositioningWorkBudget(cancellationToken, _start, _end);
             Ensure(_start, 10);
             if (_start != owner._gpos || U16(_start) != 1 || U16(_start + 2) > 1)
@@ -138,8 +148,15 @@ internal sealed partial class OfficeOpenTypeKerning {
                 if (_start >= 0) {
                     // Kerning, distances and cursive attachment share one GPOS stage, so
                     // their lookups run in LookupList order.
-                    foreach (string feature in new[] { "kern", "dist", "curs" }) {
-                        if (feature == "kern" ? !_kerning : feature == "dist" ? !_distances : !_cursive) continue;
+                    string[] features = script == "dev2" && _indicMarks != null ? IndicPositioningFeatures : PositioningFeatures;
+                    foreach (string feature in features) {
+                        bool enabled = feature switch {
+                            "kern" => _kerning,
+                            "dist" => _distances,
+                            "curs" => _cursive,
+                            _ => !_indicMarkSettings!.TryGetValue(feature, out int value) || value != 0
+                        };
+                        if (!enabled) continue;
                         foreach (ushort lookup in _owner.GposFeatureLookupIndexes(_scriptList, _featureList,
                             feature, script, _budget, _language)) {
                             if (lookup >= U16(_lookupList)) throw new InvalidDataException("Invalid GPOS lookup index.");
@@ -183,7 +200,7 @@ internal sealed partial class OfficeOpenTypeKerning {
                 OfficeOpenTypeSubstitution.GlyphToken token = _tokens[index];
                 if (OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar))
                     throw new InvalidDataException("GPOS adjustment of a non-painting control is unsupported.");
-                if (OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar)
+                if (_scripts[index] != "dev2" && OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar)
                     || _filter.GetGlyphClass(token.GlyphId, token.Scalar,
                         token.LigatureComponentTextIndexes?.Count > 1, _budget.Charge) == 3) {
                     if (advanceX != 0 || advanceY != 0 || _attachments == null)
