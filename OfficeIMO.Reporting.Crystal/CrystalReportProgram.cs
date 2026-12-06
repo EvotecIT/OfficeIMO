@@ -18,10 +18,10 @@ internal sealed partial class CrystalReportProgram {
     private readonly IReadOnlyDictionary<int, CrystalSubreportLink>? _parameterLinks;
     private readonly ReportBandKind? _childBand;
     private readonly bool _isChild;
-    private readonly List<ReportRecordSum> _sums = new();
+    private readonly List<ReportRecordSummary> _sums = new();
     private readonly List<ReportRecordSort> _sorts = new();
     private readonly HashSet<string> _sortFields = new(StringComparer.Ordinal);
-    private readonly List<(int Ordinal, string Input, int InputOrdinal)> _calculatedSummaries = new();
+    private readonly List<(ReportRecordSummary Summary, int InputOrdinal)> _calculatedSummaries = new();
     private readonly List<RunningSumSource> _runningSumSources = new();
     private readonly HashSet<string> _runningSumNames = new(StringComparer.OrdinalIgnoreCase);
     private (string Field, int Ordinal)? _orderGuard;
@@ -76,6 +76,7 @@ internal sealed partial class CrystalReportProgram {
         bool promptOptions = false;
         bool isLegacyTen = false;
         bool isVersionEleven = false;
+        bool isVersionFourteen = false;
         bool printerSettings = false;
         bool groupName = false;
         int summaryOrdinal = 0;
@@ -93,6 +94,7 @@ internal sealed partial class CrystalReportProgram {
                     bool ordinaryRelease = record.Consume([0]);
                     isLegacyTen = ordinaryRelease && (major, minor) == (10, 2);
                     isVersionEleven = ordinaryRelease && (major, minor) == (11, 0);
+                    isVersionFourteen = ordinaryRelease && (major, minor) == (14, 0);
                     break;
                 case 0x0029 when schema == 0x0701:
                     ReadSort(record);
@@ -110,7 +112,7 @@ internal sealed partial class CrystalReportProgram {
                     ReadFormula(record, _formulaOrdinal++, isLegacyTen, isVersionEleven);
                     break;
                 case 0x007f:
-                    ReadSummary(record, summaryOrdinal++, isVersionEleven);
+                    ReadSummary(record, summaryOrdinal++, isVersionEleven, isVersionFourteen);
                     break;
                 case 0x0080:
                     ReadRunningSum(record);
@@ -196,6 +198,7 @@ internal sealed partial class CrystalReportProgram {
         Require(groupName == (_group is not null) && (!_deferredReportGroupName || _group?.NamedCurrency is not null),
             "Unmatched group name metadata");
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
+                && !_calculatedSummaries.Any(item => item.Summary.InGroup)
             : _orderGuard == (_group.Field, _groupOrderOrdinal), "Conditional group order or unresolved summary scope");
         BindNamedGroupOrder();
         BindTopGroups();
@@ -269,7 +272,7 @@ internal sealed partial class CrystalReportProgram {
         if (_groupSort is not { } sort) return;
 
         var summary = _sums.SingleOrDefault(item => item.Index == sort.Index);
-        Require(_group is not null && summary is { InGroup: true, AsPercentageOfReport: false, Calculation: null }
+        Require(_group is not null && summary is { Operation: ReportSummaryOperation.Sum, InGroup: true, AsPercentageOfReport: false, Calculation: null }
             && sort.Name == "Sum of " + summary.Field
             && _fields.Any(field => field.Name == summary.Field && field.Type == CrystalSavedFieldType.Currency),
             "Top N requires a grouped Currency sum");
@@ -504,17 +507,24 @@ internal sealed partial class CrystalReportProgram {
         _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.Number, expression));
     }
 
-    private void ReadSummary(CrystalRecordReader wrapper, int ordinal, bool isVersionEleven) {
+    private void ReadSummary(CrystalRecordReader wrapper, int ordinal, bool isVersionEleven, bool isVersionFourteen) {
         var summary = wrapper.ReadRecord(0x007e, Schema);
         var metadata = summary.ReadRecord(0x0071, Schema);
         int operation = summary.ReadNarrow();
-        Require((operation == 0 || (isVersionEleven && operation == 1))
-            && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0, "Non-sum summary");
+        var operationKind = operation switch {
+            0 => ReportSummaryOperation.Sum,
+            1 when isVersionEleven || isVersionFourteen => ReportSummaryOperation.Average,
+            3 when isVersionFourteen => ReportSummaryOperation.SampleStandardDeviation,
+            4 when isVersionFourteen => ReportSummaryOperation.Maximum,
+            5 when isVersionFourteen => ReportSummaryOperation.Minimum,
+            6 when isVersionFourteen => ReportSummaryOperation.Count,
+            9 when isVersionFourteen => ReportSummaryOperation.DistinctCount,
+            _ => throw Unsupported("Summary operation")
+        };
+        Require(summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0, "Summary options");
         var reference = ReadReference(summary);
         var field = reference.Pool == 1 ? null : Resolve(reference);
         var type = field?.Type ?? CrystalSavedFieldType.Number;
-        Require(type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Int32,
-            "Non-numeric summary");
         ReadUnset(summary);
         int percentageMode = summary.ReadUInt16();
         Require(percentageMode switch {
@@ -526,17 +536,29 @@ internal sealed partial class CrystalReportProgram {
         int level = wrapper.ReadUInt16();
         Require(wrapper.Remaining == 0, "Unsupported summary scope");
         bool asPercentage = percentageMode == 1;
-        Require(operation == 0 || (field is not null && type == CrystalSavedFieldType.Currency
-            && kind == 0 && level is > 0 and <= byte.MaxValue && !asPercentage), "Non-sum summary scope");
+        bool isCrossTab = kind == 0 && level is > 0 and <= byte.MaxValue;
+        bool isRecordScope = kind == 1 && level is 0 or 1;
+        bool isCount = operationKind is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount;
+        Require(operationKind switch {
+            ReportSummaryOperation.Sum => type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Int32,
+            ReportSummaryOperation.Average when isVersionEleven => field is not null && type == CrystalSavedFieldType.Currency && isCrossTab,
+            ReportSummaryOperation.Average => type == CrystalSavedFieldType.Number && isRecordScope,
+            ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount =>
+                field is not null && type == CrystalSavedFieldType.Int32 && isRecordScope,
+            _ => field is not null && type == CrystalSavedFieldType.Number && isRecordScope
+        }, "Summary operand type or scope");
         Require(!asPercentage || (type == CrystalSavedFieldType.Currency && kind == 1 && level == 1),
             "Percentage summary field or scope");
         var resultType = asPercentage ? CrystalSavedFieldType.Number : type;
-        Require(metadata.Matches([0, 0, 0, 1, 0, (byte)resultType, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+        byte resultWidth = isCount ? (byte)4 : (byte)8;
+        Require(metadata.Matches([0, 0, 0, 1, 0, (byte)resultType, 0, resultWidth, 0, 0, 0, 1, 0, 0, 0, 0, resultWidth]),
             "Summary type metadata");
+        var definition = new ReportRecordSummary(ordinal, reference.Name, level != 0, operationKind) { AsPercentageOfReport = asPercentage };
         if (field is null) {
-            Require(kind == 1 && level == 0, "Calculated summary must apply to the entire report");
-            _calculatedSummaries.Add((ordinal, reference.Name, reference.Index));
-        } else if (kind == 0 && level is > 0 and <= byte.MaxValue) {
+            Require(isRecordScope && (operationKind == ReportSummaryOperation.Average || level == 0),
+                "Calculated summary scope");
+            _calculatedSummaries.Add((definition, reference.Index));
+        } else if (isCrossTab) {
             if (!_crossTabMeasures.TryGetValue(level, out var measures)) {
                 measures = new List<CrystalCrossTabMeasureBinding>(2);
                 _crossTabMeasures.Add(level, measures);
@@ -545,8 +567,8 @@ internal sealed partial class CrystalReportProgram {
             measures.Add(new CrystalCrossTabMeasureBinding(field, ordinal,
                 operation == 0 ? ReportCrossTabOperation.Sum : ReportCrossTabOperation.Average));
         } else {
-            Require(kind == 1 && level is 0 or 1, "Unsupported summary scope");
-            _sums.Add(new ReportRecordSum(ordinal, field.Name, level != 0) { AsPercentageOfReport = asPercentage });
+            Require(isRecordScope, "Unsupported summary scope");
+            _sums.Add(definition with { Field = field.Name });
         }
     }
 

@@ -45,7 +45,9 @@ internal sealed partial class CrystalLayoutReader {
         var (name, pool, index) = ReadFieldReference(source);
         var group = _dataset.Execution?.Group;
         Require(source.Matches([0, 0, 0, 1]) && group is not null && pool == 2, "Grouped chart source");
-        if (!_sums.TryGetValue(index, out var summary) || summary is not { InGroup: true, AsPercentageOfReport: false, Calculation: null }
+        if (!_sums.TryGetValue(index, out var summary) || summary is not {
+                Operation: ReportSummaryOperation.Sum, InGroup: true, AsPercentageOfReport: false, Calculation: null
+            }
             || name != "Sum of " + summary.Field || _dataset.FieldTypes?.TryGetValue(summary.Field, out Type? valueType) != true
             || valueType != typeof(decimal)) {
             throw Unsupported("The grouped chart requires an absolute grouped Currency sum.");

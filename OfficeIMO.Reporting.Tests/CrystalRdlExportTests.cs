@@ -21,7 +21,7 @@ public sealed class CrystalRdlExportTests {
             ["Sales.Region"] = typeof(string), ["Sales.Amount"] = typeof(decimal), ["Sales Amount"] = typeof(decimal),
             ["Sales.Id"] = typeof(int)
         }, new ReportRecordExecution((_, _, _) => throw new InvalidOperationException("Authoring must be inert."),
-            new ReportRecordGroup("Sales.Region", StringComparer.Ordinal), new[] { new ReportRecordSum(0, "Sales.Amount", true) },
+            new ReportRecordGroup("Sales.Region", StringComparer.Ordinal), new[] { new ReportRecordSummary(0, "Sales.Amount", true) },
             selection));
         var title = Band(new CrystalStaticExpression("=Actual report title"));
         var pageHeader = Band(new CrystalStaticExpression("Order amount"));
@@ -221,7 +221,7 @@ public sealed class CrystalRdlExportTests {
             ["Sales.Region"] = "Source Region", [field] = "Source Amount"
         }, new Dictionary<string, Type> { ["Sales.Region"] = typeof(string), [field] = typeof(decimal) },
             new ReportRecordExecution(include: null,
-                new ReportRecordGroup("Sales.Region", StringComparer.Ordinal), new[] { new ReportRecordSum(0, field, true) }));
+                new ReportRecordGroup("Sales.Region", StringComparer.Ordinal), new[] { new ReportRecordSummary(0, field, true) }));
         var title = Band(new CrystalStaticExpression("Title"));
         var header = Band(new CrystalStaticExpression("Heading"));
         var footer = Band(new CrystalStaticExpression("Footer"));
@@ -318,7 +318,7 @@ public sealed class CrystalRdlExportTests {
         }, new Dictionary<string, Type> {
             ["Sales.Region"] = typeof(string), ["Sales.Channel"] = typeof(int), ["Sales.Amount"] = typeof(decimal)
         }, new ReportRecordExecution((_, _, _) => throw new InvalidOperationException("Authoring must be inert."),
-            group: null, Array.Empty<ReportRecordSum>(), new ReportRecordSelection.NumberAtLeastParameter("Sales.Channel", "Minimum")));
+            group: null, Array.Empty<ReportRecordSummary>(), new ReportRecordSelection.NumberAtLeastParameter("Sales.Channel", "Minimum")));
         var grid = new ReportTextAppearance(false, null, null, Frame: true, Shadow: false) { HairlineFrame = true };
         var label = new ReportCrossTabCellStyle(9, ReportTextAlignment.Left, true, grid);
         var amount = new ReportCrossTabCellStyle(8, ReportTextAlignment.Right, false, grid, "N2");

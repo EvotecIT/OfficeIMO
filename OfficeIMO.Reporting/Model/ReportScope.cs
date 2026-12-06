@@ -181,8 +181,8 @@ internal sealed class ReportScope {
         throw new ReportException("REPORT_SUMMARY_MISSING", dataset, "The requested dataset summary was not evaluated.");
     }
 
-    internal object GroupSummary(int index) {
-        if (_recordGroup is not null && _recordGroup.Summaries.TryGetValue(index, out var value)) return value;
+    internal object? GroupSummary(int index) {
+        if (_recordGroup is not null && _recordGroup.Summaries.TryGetValue(index, out var value)) return value is DBNull ? null : value;
         throw new ReportException("REPORT_SUMMARY_MISSING", "Group", "The requested group summary was not evaluated.");
     }
 

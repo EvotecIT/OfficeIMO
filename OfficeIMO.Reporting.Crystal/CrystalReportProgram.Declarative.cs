@@ -246,9 +246,9 @@ internal sealed partial class CrystalReportProgram {
         var readPassDependencies = new HashSet<int>();
         var runningSums = new Dictionary<int, CrystalRunningSum>();
         foreach (int ordinal in _declarativeFormulas.Keys) Bind(ordinal);
-        foreach (var (ordinal, input, inputOrdinal) in _calculatedSummaries) {
-            var calculation = BindSummableFormula(input, inputOrdinal);
-            _sums.Add(new ReportRecordSum(ordinal, input, InGroup: false) { Calculation = calculation.Expression! });
+        foreach (var (summary, inputOrdinal) in _calculatedSummaries) {
+            var calculation = BindSummableFormula(summary.Field, inputOrdinal);
+            _sums.Add(summary with { Calculation = calculation.Expression! });
         }
         _sums.Sort((left, right) => left.Index.CompareTo(right.Index));
         return Enumerable.Range(0, _runningSumSources.Count).Select(BindRunningSum).ToArray();

@@ -72,7 +72,7 @@ internal sealed class ReportDataJsonWriter(TextWriter output, CancellationToken 
         output.Write(']');
     }
 
-    private void Summary((Model.ReportRecordSum Definition, object Value) summary) {
+    private void Summary((Model.ReportRecordSummary Definition, object Value) summary) {
         var value = ReportDataValue.From(summary.Value);
         output.Write("{\"index\":");
         Integer(summary.Definition.Index);

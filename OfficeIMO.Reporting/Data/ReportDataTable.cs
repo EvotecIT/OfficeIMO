@@ -7,7 +7,18 @@ namespace OfficeIMO.Reporting.Data;
 internal readonly record struct ReportDataTable(DataTable Table, ReportEvaluatedRecords? Evaluation) {
     internal const int SchemaVersion = 0;
 
-    internal static string SummaryOperation(ReportRecordSum definition) => definition.AsPercentageOfReport ? "percentageOfReport" : "sum";
+    internal static string SummaryOperation(ReportRecordSummary definition) => definition.AsPercentageOfReport
+        ? "percentageOfReport"
+        : definition.Operation switch {
+            ReportSummaryOperation.Sum => "sum",
+            ReportSummaryOperation.Average => "average",
+            ReportSummaryOperation.SampleStandardDeviation => "standardDeviation",
+            ReportSummaryOperation.Maximum => "maximum",
+            ReportSummaryOperation.Minimum => "minimum",
+            ReportSummaryOperation.Count => "count",
+            ReportSummaryOperation.DistinctCount => "distinctCount",
+            _ => throw new ArgumentOutOfRangeException(nameof(definition))
+        };
 
     internal static IEnumerable<ReportDataTable> From(ReportResult report) {
         foreach (var table in report.Tables) {
@@ -25,7 +36,7 @@ internal readonly record struct ReportDataTable(DataTable Table, ReportEvaluated
         }
     }
 
-    internal IEnumerable<(ReportRecordSum Definition, object Value)> Summaries(ReportGroupResult? group = null) {
+    internal IEnumerable<(ReportRecordSummary Definition, object Value)> Summaries(ReportGroupResult? group = null) {
         if (Evaluation is null) yield break;
         var values = group?.Summaries ?? Evaluation.Summaries;
         foreach (var definition in Evaluation.SummaryDefinitions) {

@@ -13,7 +13,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly IReadOnlyDictionary<int, CrystalComputedField> _computedFields;
     private readonly int? _printCounterOrdinal;
     private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
-    private readonly IReadOnlyDictionary<int, ReportRecordSum> _sums;
+    private readonly IReadOnlyDictionary<int, ReportRecordSummary> _sums;
     private readonly IReadOnlyList<CrystalCrossTabBinding> _crossTabs;
     private readonly IReadOnlyList<CrystalRunningSum> _runningSums;
     private readonly CrystalPrintResources _resources;

@@ -498,26 +498,7 @@ internal sealed partial class CrystalLayoutReader {
                 }
                 return (expression, calculation.Type, null);
             case 2:
-                Require(_sums.TryGetValue(field.Index, out var sum) && bandType != 0x0095, "Unresolved summary scope");
-                string summaryPrefix = sum!.AsPercentageOfReport ? "Percentage of Sum of " : "Sum of ";
-                Require(field.Name == summaryPrefix + sum.Field, "Conflicting summary field name");
-                if (sum!.Calculation is { } input) {
-                    return (new CrystalStaticExpression(field.Name, scope => scope.RecordSummary(DatasetName, field.Index),
-                        definition: sum.InGroup ? null : ReportNumericSum.DescribeDatasetSum(DatasetName, input)),
-                        CrystalSavedFieldType.Number, null);
-                }
-                var summary = _fields.Single(item => item.Name == sum.Field);
-                if (sum!.InGroup) {
-                    Require(bandType is 0x0097 or 0x0099, "Unresolved group summary scope");
-                    if (sum.AsPercentageOfReport) {
-                        return (new CrystalStaticExpression(field.Name, scope => scope.GroupPercentageOfReport(summary.Name, field.Index),
-                            definition: new ReportExpressionDefinition.GroupPercentageOfReport(summary.Name)),
-                            CrystalSavedFieldType.Number, GroupPercentageFormat);
-                    }
-                    return (new CrystalStaticExpression(field.Name, scope => scope.GroupSummary(field.Index),
-                        definition: new ReportExpressionDefinition.Sum(summary.Name, InGroup: true)), summary.Type, null);
-                }
-                return (new CrystalStaticExpression(field.Name, summary.Name, field.Index), summary.Type, null);
+                return ReadSummaryField(field, bandType);
             case 3 when field is ("Print Date", 3, 0) && bandType is 0x008d or 0x0091 or 0x0093:
                 _requiresPrintDate = true;
                 return (new CrystalStaticExpression(field.Name, scope => PrintDate(scope),
@@ -553,6 +534,37 @@ internal sealed partial class CrystalLayoutReader {
             default:
                 throw Unsupported("Unqualified print field or scope");
         }
+    }
+
+    private (ReportExpression Expression, CrystalSavedFieldType Type, string? Format) ReadSummaryField(
+        (string Name, int Pool, int Index) field, ushort bandType) {
+        Require(_sums.TryGetValue(field.Index, out var summary) && bandType != 0x0095, "Unresolved summary scope");
+        Require(!summary!.InGroup || bandType is 0x0097 or 0x0099, "Unresolved group summary scope");
+        string prefix = summary.Operation switch {
+            ReportSummaryOperation.Sum => summary.AsPercentageOfReport ? "Percentage of Sum of " : "Sum of ",
+            ReportSummaryOperation.Average => "Avg of ",
+            ReportSummaryOperation.SampleStandardDeviation => "StdDev of ",
+            ReportSummaryOperation.Maximum => "Max of ",
+            ReportSummaryOperation.Minimum => "Min of ",
+            ReportSummaryOperation.Count => "Count of ",
+            ReportSummaryOperation.DistinctCount => "DistinctCount of ",
+            _ => throw Unsupported("Summary field operation")
+        };
+        Require(field.Name == prefix + summary.Field, "Conflicting summary field name");
+        if (summary.AsPercentageOfReport) {
+            return (new CrystalStaticExpression(field.Name, scope => scope.GroupPercentageOfReport(summary.Field, field.Index),
+                definition: new ReportExpressionDefinition.GroupPercentageOfReport(summary.Field)),
+                CrystalSavedFieldType.Number, GroupPercentageFormat);
+        }
+
+        ReportExpressionDefinition? definition = summary.Operation != ReportSummaryOperation.Sum ? null
+            : summary.Calculation is { } input ? ReportNumericSum.DescribeDatasetSum(DatasetName, input)
+            : new ReportExpressionDefinition.Sum(summary.Field, summary.InGroup);
+        var type = summary.Calculation is not null ? CrystalSavedFieldType.Number
+            : _fields.Single(item => item.Name == summary.Field).Type;
+        var expression = new CrystalStaticExpression(field.Name,
+            scope => summary.InGroup ? scope.GroupSummary(field.Index) : scope.RecordSummary(DatasetName, field.Index), definition: definition);
+        return (expression, type, null);
     }
 
     private CrystalStaticExpression BindReportMetadataText(string value, string location) {

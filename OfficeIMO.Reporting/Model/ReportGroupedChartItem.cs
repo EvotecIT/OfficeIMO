@@ -4,14 +4,14 @@ namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Plots an absolute summary from each selected group in its prepared display order.</summary>
 internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string dataset, ReportRecordGroup group,
-    ReportRecordSum summary, string title, string categoryTitle, string valueTitle, string fontFamily, int borderRgb)
+    ReportRecordSummary summary, string title, string categoryTitle, string valueTitle, string fontFamily, int borderRgb)
     : ReportColumnChartItem(rectangle, title, categoryTitle, valueTitle, fontFamily) {
     internal const int ColumnRgb = 0x5a79a5;
     internal const int PlotRgb = 0xeeeeee;
 
     internal string Dataset => dataset;
     internal ReportRecordGroup Group => group;
-    internal ReportRecordSum Summary => summary;
+    internal ReportRecordSummary Summary => summary;
     internal int BorderRgb => borderRgb;
 
     protected override (List<string> Labels, List<double> Values) ReadPoints(ReportScope scope, CancellationToken token) {

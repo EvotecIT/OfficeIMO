@@ -92,7 +92,7 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private void BindPrintConditions(CancellationToken token) {
-        var summaries = new Dictionary<int, ReportRecordSum>(_sums.Count);
+        var summaries = new Dictionary<int, ReportRecordSummary>(_sums.Count);
         foreach (var sum in _sums) {
             token.ThrowIfCancellationRequested();
             summaries.Add(sum.Index, sum);
@@ -111,7 +111,7 @@ internal sealed partial class CrystalReportProgram {
         }
     }
 
-    private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition, IReadOnlyDictionary<int, ReportRecordSum> summaries) {
+    private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition, IReadOnlyDictionary<int, ReportRecordSummary> summaries) {
         var tokens = new CrystalFormulaTokens(condition.Source, condition.Name);
         var first = tokens.Read();
         if (first.Kind == TokenKind.End && condition.References.Length == 0) return condition with { IsEmpty = true };
@@ -149,7 +149,7 @@ internal sealed partial class CrystalReportProgram {
             if (kind == CrystalDeclarativeFormula.ReferenceKind.ReportSummary) {
                 var sum = declared && reference.Pool == 2 && summaries.TryGetValue(reference.Index, out var bound) ? bound : null;
                 if (condition.UsesGroupSummary) {
-                    Require(sum is { InGroup: true, AsPercentageOfReport: false, Calculation: null }
+                    Require(sum is { Operation: ReportSummaryOperation.Sum, InGroup: true, AsPercentageOfReport: false, Calculation: null }
                         && reference.Name == "Sum of " + sum.Field
                         && _fields.Any(field => field.Name == sum.Field && field.Type == CrystalSavedFieldType.Currency),
                         "Conditional font requires a grouped Currency summary");
@@ -158,7 +158,7 @@ internal sealed partial class CrystalReportProgram {
                         (scope, _) => scope.GroupSummary(reference.Index),
                         Definition: new ReportExpressionDefinition.Sum(sum!.Field, InGroup: true));
                 }
-                Require(sum is { InGroup: false, Calculation: not null } && reference.Name == "Sum of " + sum.Field,
+                Require(sum is { Operation: ReportSummaryOperation.Sum, InGroup: false, Calculation: not null } && reference.Name == "Sum of " + sum.Field,
                     "Unqualified print visibility summary");
                 used.Add(symbol);
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false,

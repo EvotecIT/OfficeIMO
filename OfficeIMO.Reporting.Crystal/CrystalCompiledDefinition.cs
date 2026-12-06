@@ -5,7 +5,7 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed record CrystalCompiledDefinition(ReportDataset Dataset, IReadOnlyList<ReportParameter> Parameters,
     IReadOnlyList<CrystalParameterBinding> ParameterBindings, IReadOnlyDictionary<int, CrystalComputedField> ComputedFields,
     bool RecordSelectionUsesParameters,
-    IReadOnlyDictionary<int, CrystalPrintCondition> PrintConditions, IReadOnlyList<ReportRecordSum> Summaries,
+    IReadOnlyDictionary<int, CrystalPrintCondition> PrintConditions, IReadOnlyList<ReportRecordSummary> Summaries,
     IReadOnlyList<CrystalRunningSum> RunningSums, IReadOnlyList<CrystalCrossTabBinding> CrossTabs) {
     internal bool CommandUsesParameters => ParameterBindings.Any(binding => binding.IsCommand);
     internal int VariableCount { get; init; }

@@ -243,7 +243,7 @@ public sealed partial class CrystalReportProgramTests {
             TopGroups = ranked ? new ReportTopGroups(rankField, 1) : null
         };
         var execution = new ReportRecordExecution(null, group,
-            [.. program.Summaries, new ReportRecordSum(1, "Items.Credit", InGroup: false)],
+            [.. program.Summaries, new ReportRecordSummary(1, "Items.Credit", InGroup: false)],
             sorts: ranked ? [new ReportRecordSort("Items.Code", Descending: true)] : []);
         var dataset = program.Dataset with {
             Execution = execution,

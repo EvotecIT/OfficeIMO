@@ -28,7 +28,7 @@ public sealed class ReportDataExportTests {
 
         var ordering = new ReportRecordExecution((row, _, _) => (string)row["Region"] != "West",
             new ReportRecordGroup("Region", StringComparer.Ordinal),
-            [new ReportRecordSum(9, "Amount", true), new ReportRecordSum(3, "Amount", false)]);
+            [new ReportRecordSummary(9, "Amount", true), new ReportRecordSummary(3, "Amount", false)]);
         var definition = new ReportDefinition("Data Export", [Dataset("Sales", orders, ordering), Dataset("Empty", empty)],
             [], CultureInfo.GetCultureInfo("pl-PL"));
         var prepared = definition.Compile(ReportOutputs.DataJson | ReportOutputs.DataXml).Prepare(new ReportRunOptions {

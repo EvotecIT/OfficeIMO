@@ -55,7 +55,7 @@ public sealed class ReportFlowHtmlTests {
         rows.Rows.Add("North", 1.5m);
         var records = new ReportRecordExecution((row, _, _) => (string)row["Region"] != "Discarded",
             new ReportRecordGroup("Region", StringComparer.Ordinal), new[] {
-                new ReportRecordSum(1, "Amount", true), new ReportRecordSum(2, "Amount", false)
+                new ReportRecordSummary(1, "Amount", true), new ReportRecordSummary(2, "Amount", false)
             });
         var dataset = new ReportDataset("Sales", new Dictionary<string, string> {
             ["Region"] = "Region", ["Amount"] = "Amount"

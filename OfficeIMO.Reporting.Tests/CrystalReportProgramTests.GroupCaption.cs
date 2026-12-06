@@ -175,7 +175,7 @@ public sealed partial class CrystalReportProgramTests {
         bool printGroupDetails = false, bool keepTogether = false, int groupHeaderHeight = 400, int detailHeight = 500,
         byte[]? footerObject = null, byte[]? extraProgram = null, int repeatGroupHeader = 0, bool includeFooterCaption = false,
         byte[]? groupRecords = null, byte[]? groupOrder = null, byte[]? groupName = null,
-        bool compactGroupBands = false, bool groupAreaBreak = false) {
+        bool compactGroupBands = false, bool groupAreaBreak = false, int? producerMajor = null, byte[]? recordSelection = null) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
@@ -199,11 +199,13 @@ public sealed partial class CrystalReportProgramTests {
             .. Area(false, footerObject ?? (includeFooterCaption || (!inHeader && !inDetail) ? caption : null)),
             .. groupRecords ?? [.. Group(1), .. Record(0x00e6)], .. Record(0x0089)
         ];
-        byte[] version = compactGroupBands ? Record(0x0064, Word(11), Word(0), [0, 0, 0]) : [];
+        int? major = compactGroupBands ? 11 : producerMajor;
+        byte[] version = major is int value ? Record(0x0064, Word(value), Word(0), [0, 0, 0]) : [];
         byte[] contents = [.. version, .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
                 detailObject: printGroupDetails ? null : inDetail ? caption : [], pageHeight: printGroupDetails ? 2500 : 4500,
                 displayedDetail: printGroupDetails ? ("@Title", 0, false, null) : null, detailHeight: detailHeight),
-            .. Definition([], groupLayout: groupLayout, groupOrder: groupOrder, groupName: groupName), .. extraProgram ?? []];
+            .. Definition([], groupLayout: groupLayout, groupOrder: groupOrder, groupName: groupName,
+                recordSelection: recordSelection), .. extraProgram ?? []];
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents))]));
         return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
 

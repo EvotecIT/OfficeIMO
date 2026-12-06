@@ -73,7 +73,7 @@ internal sealed class ReportDataXmlWriter(XmlWriter output, CancellationToken to
         output.WriteEndElement();
     }
 
-    private void WriteSummaries(IEnumerable<(Model.ReportRecordSum Definition, object Value)> summaries) {
+    private void WriteSummaries(IEnumerable<(Model.ReportRecordSummary Definition, object Value)> summaries) {
         output.WriteStartElement("Summaries");
         foreach (var (definition, value) in summaries) {
             token.ThrowIfCancellationRequested();

@@ -14,7 +14,9 @@ internal abstract record ReportRecordSelection(string Field) {
     internal sealed record TextContainsPatternParameter(string Name, string Parameter) : ReportRecordSelection(Name);
     internal sealed record NumberAtLeastParameter(string Name, string Parameter) : ReportRecordSelection(Name);
 }
-internal sealed record ReportRecordSum(int Index, string Field, bool InGroup) {
+internal enum ReportSummaryOperation { Sum, Average, SampleStandardDeviation, Maximum, Minimum, Count, DistinctCount }
+
+internal sealed record ReportRecordSummary(int Index, string Field, bool InGroup, ReportSummaryOperation Operation = ReportSummaryOperation.Sum) {
     internal ReportExpression? Calculation { get; init; }
     internal bool AsPercentageOfReport { get; init; }
 }
@@ -22,19 +24,19 @@ internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows
 internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<ReportGroupResult> Groups,
     IReadOnlyDictionary<int, object> Summaries) {
     internal string? GroupField { get; init; }
-    internal IReadOnlyList<ReportRecordSum> SummaryDefinitions { get; init; } = Array.Empty<ReportRecordSum>();
+    internal IReadOnlyList<ReportRecordSummary> SummaryDefinitions { get; init; } = Array.Empty<ReportRecordSummary>();
     internal ReportReadPassValues? ReadPassValues { get; init; }
     internal IReadOnlyList<DataRow>? PreRankRows { get; init; }
     internal ReportReadPassValues? PreRankReadPassValues { get; init; }
 }
 
-/// <summary>Evaluates selection, stable group ordering and sums over one prepared typed dataset.</summary>
+/// <summary>Evaluates selection, stable group ordering and summaries over one prepared typed dataset.</summary>
 internal sealed class ReportRecordExecution {
     private readonly Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private readonly ReportRecordGroup? _group;
-    private readonly ReportRecordSum[] _groupSums;
-    private readonly ReportRecordSum[] _reportSums;
-    private readonly ReportRecordSum[] _summaryDefinitions;
+    private readonly ReportRecordSummary[] _groupSummaries;
+    private readonly ReportRecordSummary[] _reportSummaries;
+    private readonly ReportRecordSummary[] _summaryDefinitions;
     private readonly ReportReadPassNumber[] _readPassNumbers;
     private readonly string[] _percentageFields;
 
@@ -46,14 +48,14 @@ internal sealed class ReportRecordExecution {
     internal IReadOnlyList<ReportRecordSort> Sorts { get; }
 
     internal ReportRecordExecution(Func<DataRow, ReportScope, CancellationToken, bool>? include,
-        ReportRecordGroup? group, IReadOnlyList<ReportRecordSum> sums, ReportRecordSelection? selection = null,
+        ReportRecordGroup? group, IReadOnlyList<ReportRecordSummary> summaries, ReportRecordSelection? selection = null,
         IReadOnlyList<ReportRecordSort>? sorts = null, IReadOnlyList<ReportReadPassNumber>? readPassNumbers = null) {
         _include = include;
         _group = group;
-        _summaryDefinitions = sums.ToArray();
-        _groupSums = _summaryDefinitions.Where(summary => summary.InGroup).ToArray();
-        _reportSums = _summaryDefinitions.Where(summary => !summary.InGroup).ToArray();
-        _percentageFields = _groupSums.Where(summary => summary.AsPercentageOfReport).Select(summary => summary.Field)
+        _summaryDefinitions = summaries.ToArray();
+        _groupSummaries = _summaryDefinitions.Where(summary => summary.InGroup).ToArray();
+        _reportSummaries = _summaryDefinitions.Where(summary => !summary.InGroup).ToArray();
+        _percentageFields = _groupSummaries.Where(summary => summary.AsPercentageOfReport).Select(summary => summary.Field)
             .Distinct(StringComparer.Ordinal).ToArray();
         Selection = selection;
         Sorts = sorts?.ToArray() ?? Array.Empty<ReportRecordSort>();
@@ -99,7 +101,7 @@ internal sealed class ReportRecordExecution {
                         rows.Add(ImportSelected(row));
                     }
                     groups.Add(new ReportGroupResult(key, rows,
-                        Sum(_groupSums, rows, input.Columns, scope, token, percentageTotals: percentageTotals)));
+                        Summarize(_groupSummaries, rows, input.Columns, scope, token, percentageTotals: percentageTotals)));
                 }
             } else {
                 foreach (var row in ordered) {
@@ -108,12 +110,12 @@ internal sealed class ReportRecordExecution {
                 }
             }
             IReadOnlyList<DataRow>? calculationRows = preRankRows;
-            if (calculationRows is null && _group is not null && _reportSums.Length != 0
-                && (Sorts.Count != 0 || _reportSums.Any(definition => definition.Calculation is not null))) {
+            if (calculationRows is null && _group is not null && _reportSummaries.Length != 0
+                && (Sorts.Count != 0 || _reportSummaries.Any(definition => definition.Calculation is not null))) {
                 calculationRows = groups.SelectMany(group => group.Rows).ToArray();
             }
             var summaryRows = Sorts.Count != 0 && calculationRows is not null ? calculationRows : ordered;
-            return new ReportEvaluatedRecords(result, groups, Sum(_reportSums, summaryRows, input.Columns, scope, token, calculationRows)) {
+            return new ReportEvaluatedRecords(result, groups, Summarize(_reportSummaries, summaryRows, input.Columns, scope, token, calculationRows)) {
                 GroupField = _group?.Field,
                 SummaryDefinitions = _summaryDefinitions,
                 ReadPassValues = readPassValues,
@@ -168,27 +170,30 @@ internal sealed class ReportRecordExecution {
         }
     }
 
-    private static IReadOnlyDictionary<int, object> Sum(IReadOnlyList<ReportRecordSum> definitions, IReadOnlyList<DataRow> rows,
+    private static IReadOnlyDictionary<int, object> Summarize(IReadOnlyList<ReportRecordSummary> definitions, IReadOnlyList<DataRow> rows,
         DataColumnCollection columns, ReportScope scope, CancellationToken token, IReadOnlyList<DataRow>? calculationRows = null,
         IReadOnlyDictionary<string, decimal>? percentageTotals = null) {
-        var sums = new Dictionary<int, object>();
+        var summaries = new Dictionary<int, object>(definitions.Count);
         foreach (var summary in definitions) {
             token.ThrowIfCancellationRequested();
             object value;
-            if (summary.Calculation is { } calculation) {
+            if (summary.Operation != ReportSummaryOperation.Sum) {
+                var inputRows = summary.Calculation is null ? rows : calculationRows ?? rows;
+                value = ReportRecordAggregates.Evaluate(summary, inputRows, scope, token);
+            } else if (summary.Calculation is { } calculation) {
                 value = (object?)ReportNumericSum.CalculatedNumber(calculationRows ?? rows, calculation, scope, summary.Field, token)
                     ?? DBNull.Value;
             } else {
-                scope.SpendWork(rows.Count + 1);
+                scope.SpendWork(rows.Count + 1L);
                 value = SumValues(rows, summary.Field, columns[summary.Field]?.DataType == typeof(double), token);
                 if (summary.AsPercentageOfReport) {
                     decimal total = percentageTotals![summary.Field];
                     value = total == 0 ? DBNull.Value : 100 * (double)(decimal)value / (double)total;
                 }
             }
-            sums.Add(summary.Index, value);
+            summaries.Add(summary.Index, value);
         }
-        return sums;
+        return summaries;
     }
 
     private static object SumValues(IEnumerable<DataRow> rows, string field, bool floating, CancellationToken token) {
