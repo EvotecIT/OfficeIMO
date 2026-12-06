@@ -63,7 +63,10 @@ internal sealed class ReportFlowHtmlWriter {
         _writer.WriteAttributeString("content", "width=device-width, initial-scale=1");
         _writer.WriteEndElement();
         _writer.WriteElementString("title", "Report");
-        _writer.WriteElementString("style", Styles);
+        // A style sheet is raw text in HTML; escaping would turn the child combinator into "&gt;".
+        _writer.WriteStartElement("style");
+        _writer.WriteRaw(Styles);
+        _writer.WriteFullEndElement();
         _writer.WriteFullEndElement();
         _writer.WriteStartElement("body");
         _writer.WriteStartElement("main");
