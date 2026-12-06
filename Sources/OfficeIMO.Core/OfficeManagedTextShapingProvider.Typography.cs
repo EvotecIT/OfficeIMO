@@ -44,7 +44,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (devanagari && (variable || font is not OfficeTrueTypeFont || cached.Substitution == null)) return null;
             byte[] levels = ResolveTypographyLevels(request, scalars, out int paragraphLevel);
             if (!TryMapTypographyTokens(request, font, reader, scalars, starts, levels,
-                out List<OfficeOpenTypeSubstitution.GlyphToken> tokens)) return null;
+                out List<OfficeOpenTypeSubstitution.GlyphToken> tokens, usePinnedGraphemes: devanagari)) return null;
             if (tokens.Count == 0 || cached.Substitution != null && HasReversedLatinTypography(tokens, starts, levels, request)) return null;
             if (!ApplyTypographySubstitutions(cached.Substitution, font, tokens, request, starts, levels)) return null;
             MergeLigatureClusters(tokens, request.CancellationToken);

@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.TextAnalysis;
 
 namespace OfficeIMO.Drawing;
 
@@ -11,13 +12,18 @@ public sealed partial class OfficeManagedTextShapingProvider {
     // carry empty Unicode continuations, including retained non-painting controls.
     private static bool TryMapTypographyTokens(OfficeTextShapingRequest request, IOfficeFontProgram font,
         OfficeOpenTypeReader reader, int[] scalars, int[] starts, byte[] levels,
-        out List<OfficeOpenTypeSubstitution.GlyphToken> tokens) {
+        out List<OfficeOpenTypeSubstitution.GlyphToken> tokens, bool usePinnedGraphemes = false) {
         tokens = new List<OfficeOpenTypeSubstitution.GlyphToken>();
         if (request.Text.Length > MaximumNormalizationInput || scalars.Length != starts.Length
             || starts.Length != levels.Length || reader.UnitsPerEm != font.UnitsPerEm) return false;
         var blankGlyphs = new Dictionary<int, bool>();
         int sourceStart = 0;
-        foreach (string original in OfficeTextElements.Enumerate(request.Text)) {
+        // Legacy frameworks use older grapheme properties. Indic mark ownership
+        // must agree with the Unicode version used by the syllable shaper.
+        IEnumerable<string> elements = usePinnedGraphemes
+            ? EnumeratePinnedGraphemes(request.Text)
+            : OfficeTextElements.Enumerate(request.Text);
+        foreach (string original in elements) {
             request.CancellationToken.ThrowIfCancellationRequested();
             if (original.Length > MaximumNormalizedClusterScalars * 2) return false;
             int sourceScalar = Array.BinarySearch(starts, sourceStart);
@@ -59,6 +65,14 @@ public sealed partial class OfficeManagedTextShapingProvider {
             sourceStart = checked(sourceStart + original.Length);
         }
         return sourceStart == request.Text.Length && tokens.Count > 0;
+    }
+
+    private static IEnumerable<string> EnumeratePinnedGraphemes(string text) {
+        IReadOnlyList<int> boundaries = UnicodeTextSegmenter.GetGraphemeClusterBoundaries(text);
+        for (int index = 1; index < boundaries.Count; index++) {
+            int start = boundaries[index - 1];
+            yield return text.Substring(start, boundaries[index] - start);
+        }
     }
 
     private static List<int>? NormalizeTypographyCluster(string original, IOfficeFontProgram font,
