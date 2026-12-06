@@ -1,0 +1,4964 @@
+{
+  "producer": {
+    "application": "Microsoft Excel for Windows",
+    "excelVersion": "16.0",
+    "excelBuild": "20625",
+    "excelExeFileVersion": "16.0.20625.20142",
+    "calculationVersion": 191029,
+    "osVersion": "10.0.26300.0",
+    "uiCulture": "en-US",
+    "culture": "pl-PL",
+    "powerShellVersion": "7.6.10",
+    "generatedUtc": "2026-12-06T22:21:36.3200549Z",
+    "formulaSyntax": "Range.Formula (invariant); decimal dot and thousands comma",
+    "calculation": "Automatic; CalculateFullRebuild; SaveAs format 51"
+  },
+  "workbook": "stat-transforms.xlsx",
+  "worksheetPart": "xl/worksheets/sheet1.xml",
+  "workbookSha256": "2125f553d3a2e50a31ce3797ae3b7d61b276ab781291cf6d69ec3a526db34eb1",
+  "sheetSha256": "60acc1afe14563624697b479836528be7c427dfcc311681498b63135628dab3b",
+  "calculationXml": "<calcPr calcId=\"191029\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" />",
+  "inputs": [
+    {
+      "cell": "E2",
+      "name": "blank",
+      "inputKind": "blank",
+      "submitted": null,
+      "submittedBinary64": null,
+      "comBinary64": null,
+      "saved": null
+    },
+    {
+      "cell": "E3",
+      "name": "numeric text",
+      "inputKind": "text",
+      "submitted": "0.5",
+      "submittedBinary64": null,
+      "comBinary64": null,
+      "saved": {
+        "cell": "E3",
+        "xmlType": "s",
+        "formula": null,
+        "value": "6",
+        "text": "0.5",
+        "binary64": null
+      }
+    },
+    {
+      "cell": "E4",
+      "name": "nonnumeric text",
+      "inputKind": "text",
+      "submitted": "abc",
+      "submittedBinary64": null,
+      "comBinary64": null,
+      "saved": {
+        "cell": "E4",
+        "xmlType": "s",
+        "formula": null,
+        "value": "8",
+        "text": "abc",
+        "binary64": null
+      }
+    },
+    {
+      "cell": "E5",
+      "name": "TRUE",
+      "inputKind": "value",
+      "submitted": true,
+      "submittedBinary64": null,
+      "comBinary64": null,
+      "saved": {
+        "cell": "E5",
+        "xmlType": "b",
+        "formula": null,
+        "value": "1",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "cell": "E6",
+      "name": "FALSE",
+      "inputKind": "value",
+      "submitted": false,
+      "submittedBinary64": null,
+      "comBinary64": null,
+      "saved": {
+        "cell": "E6",
+        "xmlType": "b",
+        "formula": null,
+        "value": "0",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "cell": "E7",
+      "name": "#N/A",
+      "inputKind": "formula",
+      "submitted": "=NA()",
+      "submittedBinary64": null,
+      "comBinary64": null,
+      "saved": {
+        "cell": "E7",
+        "xmlType": "e",
+        "formula": "NA()",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "cell": "E8",
+      "name": "#DIV/0!",
+      "inputKind": "formula",
+      "submitted": "=1/0",
+      "submittedBinary64": null,
+      "comBinary64": null,
+      "saved": {
+        "cell": "E8",
+        "xmlType": "e",
+        "formula": "1/0",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "cell": "E9",
+      "name": "#VALUE!",
+      "inputKind": "formula",
+      "submitted": "=\"abc\"+1",
+      "submittedBinary64": null,
+      "comBinary64": null,
+      "saved": {
+        "cell": "E9",
+        "xmlType": "e",
+        "formula": "\"abc\"+1",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "cell": "E10",
+      "name": "#REF!",
+      "inputKind": "formula",
+      "submitted": "=#REF!",
+      "submittedBinary64": null,
+      "comBinary64": null,
+      "saved": {
+        "cell": "E10",
+        "xmlType": "e",
+        "formula": "#REF!",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "cell": "E11",
+      "name": "1 toward zero",
+      "inputKind": "value",
+      "submitted": 0.9999999999999999,
+      "submittedBinary64": "3FEFFFFFFFFFFFFF",
+      "comBinary64": "3FEFFFFFFFFFFFFF",
+      "saved": {
+        "cell": "E11",
+        "xmlType": null,
+        "formula": null,
+        "value": "0.99999999999999989",
+        "text": null,
+        "binary64": "3FEFFFFFFFFFFFFF"
+      }
+    },
+    {
+      "cell": "E12",
+      "name": "-1 toward zero",
+      "inputKind": "value",
+      "submitted": -0.9999999999999999,
+      "submittedBinary64": "BFEFFFFFFFFFFFFF",
+      "comBinary64": "BFEFFFFFFFFFFFFF",
+      "saved": {
+        "cell": "E12",
+        "xmlType": null,
+        "formula": null,
+        "value": "-0.99999999999999989",
+        "text": null,
+        "binary64": "BFEFFFFFFFFFFFFF"
+      }
+    },
+    {
+      "cell": "E13",
+      "name": "1 away from zero",
+      "inputKind": "value",
+      "submitted": 1.0000000000000002,
+      "submittedBinary64": "3FF0000000000001",
+      "comBinary64": "3FF0000000000001",
+      "saved": {
+        "cell": "E13",
+        "xmlType": null,
+        "formula": null,
+        "value": "1.0000000000000002",
+        "text": null,
+        "binary64": "3FF0000000000001"
+      }
+    },
+    {
+      "cell": "E14",
+      "name": "-1 away from zero",
+      "inputKind": "value",
+      "submitted": -1.0000000000000002,
+      "submittedBinary64": "BFF0000000000001",
+      "comBinary64": "BFF0000000000001",
+      "saved": {
+        "cell": "E14",
+        "xmlType": null,
+        "formula": null,
+        "value": "-1.0000000000000002",
+        "text": null,
+        "binary64": "BFF0000000000001"
+      }
+    },
+    {
+      "cell": "E15",
+      "name": "positive zero",
+      "inputKind": "value",
+      "submitted": 0.0,
+      "submittedBinary64": "0000000000000000",
+      "comBinary64": "0000000000000000",
+      "saved": {
+        "cell": "E15",
+        "xmlType": null,
+        "formula": null,
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "cell": "E16",
+      "name": "negative zero",
+      "inputKind": "value",
+      "submitted": -0.0,
+      "submittedBinary64": "8000000000000000",
+      "comBinary64": "0000000000000000",
+      "saved": {
+        "cell": "E16",
+        "xmlType": null,
+        "formula": null,
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "cell": "E17",
+      "name": "empty string",
+      "inputKind": "formula",
+      "submitted": "=\"\"",
+      "submittedBinary64": null,
+      "comBinary64": null,
+      "saved": {
+        "cell": "E17",
+        "xmlType": "str",
+        "formula": "\"\"",
+        "value": "",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "cell": "E18",
+      "name": "numeric 0.5",
+      "inputKind": "value",
+      "submitted": 0.5,
+      "submittedBinary64": "3FE0000000000000",
+      "comBinary64": "3FE0000000000000",
+      "saved": {
+        "cell": "E18",
+        "xmlType": null,
+        "formula": null,
+        "value": "0.5",
+        "text": null,
+        "binary64": "3FE0000000000000"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "case": "FISHER 0.5",
+      "submitted": "=FISHER(0.5)",
+      "labelCell": "A2",
+      "resultCell": "B2",
+      "entryError": null,
+      "comFormula": "=FISHER(0.5)",
+      "comBinary64": "3FE193EA7AAD030B",
+      "cache": {
+        "cell": "B2",
+        "xmlType": null,
+        "formula": "FISHER(0.5)",
+        "value": "0.54930614433405489",
+        "text": null,
+        "binary64": "3FE193EA7AAD030B"
+      }
+    },
+    {
+      "case": "FISHER -0.5",
+      "submitted": "=FISHER(-0.5)",
+      "labelCell": "A3",
+      "resultCell": "B3",
+      "entryError": null,
+      "comFormula": "=FISHER(-0.5)",
+      "comBinary64": "BFE193EA7AAD030B",
+      "cache": {
+        "cell": "B3",
+        "xmlType": null,
+        "formula": "FISHER(-0.5)",
+        "value": "-0.54930614433405489",
+        "text": null,
+        "binary64": "BFE193EA7AAD030B"
+      }
+    },
+    {
+      "case": "FISHER 0.9",
+      "submitted": "=FISHER(0.9)",
+      "labelCell": "A4",
+      "resultCell": "B4",
+      "entryError": null,
+      "comFormula": "=FISHER(0.9)",
+      "comBinary64": "3FF78E360604B32D",
+      "cache": {
+        "cell": "B4",
+        "xmlType": null,
+        "formula": "FISHER(0.9)",
+        "value": "1.4722194895832204",
+        "text": null,
+        "binary64": "3FF78E360604B32D"
+      }
+    },
+    {
+      "case": "FISHER -0.9",
+      "submitted": "=FISHER(-0.9)",
+      "labelCell": "A5",
+      "resultCell": "B5",
+      "entryError": null,
+      "comFormula": "=FISHER(-0.9)",
+      "comBinary64": "BFF78E360604B32D",
+      "cache": {
+        "cell": "B5",
+        "xmlType": null,
+        "formula": "FISHER(-0.9)",
+        "value": "-1.4722194895832204",
+        "text": null,
+        "binary64": "BFF78E360604B32D"
+      }
+    },
+    {
+      "case": "FISHER 1",
+      "submitted": "=FISHER(1)",
+      "labelCell": "A6",
+      "resultCell": "B6",
+      "entryError": null,
+      "comFormula": "=FISHER(1)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B6",
+        "xmlType": "e",
+        "formula": "FISHER(1)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER -1",
+      "submitted": "=FISHER(-1)",
+      "labelCell": "A7",
+      "resultCell": "B7",
+      "entryError": null,
+      "comFormula": "=FISHER(-1)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B7",
+        "xmlType": "e",
+        "formula": "FISHER(-1)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER 1.1",
+      "submitted": "=FISHER(1.1)",
+      "labelCell": "A8",
+      "resultCell": "B8",
+      "entryError": null,
+      "comFormula": "=FISHER(1.1)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B8",
+        "xmlType": "e",
+        "formula": "FISHER(1.1)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER -1.1",
+      "submitted": "=FISHER(-1.1)",
+      "labelCell": "A9",
+      "resultCell": "B9",
+      "entryError": null,
+      "comFormula": "=FISHER(-1.1)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B9",
+        "xmlType": "e",
+        "formula": "FISHER(-1.1)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER E11",
+      "submitted": "=FISHER(E11)",
+      "labelCell": "A10",
+      "resultCell": "B10",
+      "entryError": null,
+      "comFormula": "=FISHER(E11)",
+      "comBinary64": "4032B708872320E2",
+      "cache": {
+        "cell": "B10",
+        "xmlType": null,
+        "formula": "FISHER(E11)",
+        "value": "18.714973875118524",
+        "text": null,
+        "binary64": "4032B708872320E2"
+      }
+    },
+    {
+      "case": "FISHER E12",
+      "submitted": "=FISHER(E12)",
+      "labelCell": "A11",
+      "resultCell": "B11",
+      "entryError": null,
+      "comFormula": "=FISHER(E12)",
+      "comBinary64": "C032B708872320E2",
+      "cache": {
+        "cell": "B11",
+        "xmlType": null,
+        "formula": "FISHER(E12)",
+        "value": "-18.714973875118524",
+        "text": null,
+        "binary64": "C032B708872320E2"
+      }
+    },
+    {
+      "case": "FISHER E13",
+      "submitted": "=FISHER(E13)",
+      "labelCell": "A12",
+      "resultCell": "B12",
+      "entryError": null,
+      "comFormula": "=FISHER(E13)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B12",
+        "xmlType": "e",
+        "formula": "FISHER(E13)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER E14",
+      "submitted": "=FISHER(E14)",
+      "labelCell": "A13",
+      "resultCell": "B13",
+      "entryError": null,
+      "comFormula": "=FISHER(E14)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B13",
+        "xmlType": "e",
+        "formula": "FISHER(E14)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER 0",
+      "submitted": "=FISHER(0)",
+      "labelCell": "A14",
+      "resultCell": "B14",
+      "entryError": null,
+      "comFormula": "=FISHER(0)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B14",
+        "xmlType": null,
+        "formula": "FISHER(0)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER -0",
+      "submitted": "=FISHER(-0)",
+      "labelCell": "A15",
+      "resultCell": "B15",
+      "entryError": null,
+      "comFormula": "=FISHER(0)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B15",
+        "xmlType": null,
+        "formula": "FISHER(0)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER E15",
+      "submitted": "=FISHER(E15)",
+      "labelCell": "A16",
+      "resultCell": "B16",
+      "entryError": null,
+      "comFormula": "=FISHER(E15)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B16",
+        "xmlType": null,
+        "formula": "FISHER(E15)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER E16",
+      "submitted": "=FISHER(E16)",
+      "labelCell": "A17",
+      "resultCell": "B17",
+      "entryError": null,
+      "comFormula": "=FISHER(E16)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B17",
+        "xmlType": null,
+        "formula": "FISHER(E16)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER 2^-54",
+      "submitted": "=FISHER(2^-54)",
+      "labelCell": "A18",
+      "resultCell": "B18",
+      "entryError": null,
+      "comFormula": "=FISHER(2^-54)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B18",
+        "xmlType": null,
+        "formula": "FISHER(2^-54)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER -(2^-54)",
+      "submitted": "=FISHER(-(2^-54))",
+      "labelCell": "A19",
+      "resultCell": "B19",
+      "entryError": null,
+      "comFormula": "=FISHER(-(2^-54))",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B19",
+        "xmlType": null,
+        "formula": "FISHER(-(2^-54))",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER 2^-53",
+      "submitted": "=FISHER(2^-53)",
+      "labelCell": "A20",
+      "resultCell": "B20",
+      "entryError": null,
+      "comFormula": "=FISHER(2^-53)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B20",
+        "xmlType": null,
+        "formula": "FISHER(2^-53)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER -(2^-53)",
+      "submitted": "=FISHER(-(2^-53))",
+      "labelCell": "A21",
+      "resultCell": "B21",
+      "entryError": null,
+      "comFormula": "=FISHER(-(2^-53))",
+      "comBinary64": "BC90000000000000",
+      "cache": {
+        "cell": "B21",
+        "xmlType": null,
+        "formula": "FISHER(-(2^-53))",
+        "value": "-5.5511151231257827E-17",
+        "text": null,
+        "binary64": "BC90000000000000"
+      }
+    },
+    {
+      "case": "FISHER 2^-52",
+      "submitted": "=FISHER(2^-52)",
+      "labelCell": "A22",
+      "resultCell": "B22",
+      "entryError": null,
+      "comFormula": "=FISHER(2^-52)",
+      "comBinary64": "3CAFFFFFFFFFFFFE",
+      "cache": {
+        "cell": "B22",
+        "xmlType": null,
+        "formula": "FISHER(2^-52)",
+        "value": "2.2204460492503126E-16",
+        "text": null,
+        "binary64": "3CAFFFFFFFFFFFFE"
+      }
+    },
+    {
+      "case": "FISHER -(2^-52)",
+      "submitted": "=FISHER(-(2^-52))",
+      "labelCell": "A23",
+      "resultCell": "B23",
+      "entryError": null,
+      "comFormula": "=FISHER(-(2^-52))",
+      "comBinary64": "BCB0000000000001",
+      "cache": {
+        "cell": "B23",
+        "xmlType": null,
+        "formula": "FISHER(-(2^-52))",
+        "value": "-2.2204460492503136E-16",
+        "text": null,
+        "binary64": "BCB0000000000001"
+      }
+    },
+    {
+      "case": "FISHER 2^-51",
+      "submitted": "=FISHER(2^-51)",
+      "labelCell": "A24",
+      "resultCell": "B24",
+      "entryError": null,
+      "comFormula": "=FISHER(2^-51)",
+      "comBinary64": "3CBFFFFFFFFFFFFC",
+      "cache": {
+        "cell": "B24",
+        "xmlType": null,
+        "formula": "FISHER(2^-51)",
+        "value": "4.4408920985006242E-16",
+        "text": null,
+        "binary64": "3CBFFFFFFFFFFFFC"
+      }
+    },
+    {
+      "case": "FISHER -(2^-51)",
+      "submitted": "=FISHER(-(2^-51))",
+      "labelCell": "A25",
+      "resultCell": "B25",
+      "entryError": null,
+      "comFormula": "=FISHER(-(2^-51))",
+      "comBinary64": "BCC0000000000002",
+      "cache": {
+        "cell": "B25",
+        "xmlType": null,
+        "formula": "FISHER(-(2^-51))",
+        "value": "-4.4408920985006281E-16",
+        "text": null,
+        "binary64": "BCC0000000000002"
+      }
+    },
+    {
+      "case": "FISHER 1e-16",
+      "submitted": "=FISHER(1e-16)",
+      "labelCell": "A26",
+      "resultCell": "B26",
+      "entryError": null,
+      "comFormula": "=FISHER(0.0000000000000001)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B26",
+        "xmlType": null,
+        "formula": "FISHER(0.0000000000000001)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER -1e-16",
+      "submitted": "=FISHER(-1e-16)",
+      "labelCell": "A27",
+      "resultCell": "B27",
+      "entryError": null,
+      "comFormula": "=FISHER(-0.0000000000000001)",
+      "comBinary64": "BC90000000000000",
+      "cache": {
+        "cell": "B27",
+        "xmlType": null,
+        "formula": "FISHER(-0.0000000000000001)",
+        "value": "-5.5511151231257827E-17",
+        "text": null,
+        "binary64": "BC90000000000000"
+      }
+    },
+    {
+      "case": "FISHER 1e-15",
+      "submitted": "=FISHER(1e-15)",
+      "labelCell": "A28",
+      "resultCell": "B28",
+      "entryError": null,
+      "comFormula": "=FISHER(0.000000000000001)",
+      "comBinary64": "3CD3FFFFFFFFFFFA",
+      "cache": {
+        "cell": "B28",
+        "xmlType": null,
+        "formula": "FISHER(0.000000000000001)",
+        "value": "1.1102230246251554E-15",
+        "text": null,
+        "binary64": "3CD3FFFFFFFFFFFA"
+      }
+    },
+    {
+      "case": "FISHER -1e-15",
+      "submitted": "=FISHER(-1e-15)",
+      "labelCell": "A29",
+      "resultCell": "B29",
+      "entryError": null,
+      "comFormula": "=FISHER(-0.000000000000001)",
+      "comBinary64": "BCD3000000000006",
+      "cache": {
+        "cell": "B29",
+        "xmlType": null,
+        "formula": "FISHER(-0.000000000000001)",
+        "value": "-1.0547118733938999E-15",
+        "text": null,
+        "binary64": "BCD3000000000006"
+      }
+    },
+    {
+      "case": "FISHER 1e-20",
+      "submitted": "=FISHER(1e-20)",
+      "labelCell": "A30",
+      "resultCell": "B30",
+      "entryError": null,
+      "comFormula": "=FISHER(1E-20)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B30",
+        "xmlType": null,
+        "formula": "FISHER(1E-20)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER -1e-20",
+      "submitted": "=FISHER(-1e-20)",
+      "labelCell": "A31",
+      "resultCell": "B31",
+      "entryError": null,
+      "comFormula": "=FISHER(-1E-20)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B31",
+        "xmlType": null,
+        "formula": "FISHER(-1E-20)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER 1e-100",
+      "submitted": "=FISHER(1e-100)",
+      "labelCell": "A32",
+      "resultCell": "B32",
+      "entryError": null,
+      "comFormula": "=FISHER(1E-100)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B32",
+        "xmlType": null,
+        "formula": "FISHER(1E-100)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER -1e-100",
+      "submitted": "=FISHER(-1e-100)",
+      "labelCell": "A33",
+      "resultCell": "B33",
+      "entryError": null,
+      "comFormula": "=FISHER(-1E-100)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B33",
+        "xmlType": null,
+        "formula": "FISHER(-1E-100)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER direct TRUE",
+      "submitted": "=FISHER(TRUE)",
+      "labelCell": "A34",
+      "resultCell": "B34",
+      "entryError": null,
+      "comFormula": "=FISHER(TRUE)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B34",
+        "xmlType": "e",
+        "formula": "FISHER(TRUE)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER direct FALSE",
+      "submitted": "=FISHER(FALSE)",
+      "labelCell": "A35",
+      "resultCell": "B35",
+      "entryError": null,
+      "comFormula": "=FISHER(FALSE)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B35",
+        "xmlType": null,
+        "formula": "FISHER(FALSE)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER direct number as text",
+      "submitted": "=FISHER(\"0.5\")",
+      "labelCell": "A36",
+      "resultCell": "B36",
+      "entryError": null,
+      "comFormula": "=FISHER(\"0.5\")",
+      "comBinary64": "3FE193EA7AAD030B",
+      "cache": {
+        "cell": "B36",
+        "xmlType": null,
+        "formula": "FISHER(\"0.5\")",
+        "value": "0.54930614433405489",
+        "text": null,
+        "binary64": "3FE193EA7AAD030B"
+      }
+    },
+    {
+      "case": "FISHER direct invalid text",
+      "submitted": "=FISHER(\"abc\")",
+      "labelCell": "A37",
+      "resultCell": "B37",
+      "entryError": null,
+      "comFormula": "=FISHER(\"abc\")",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B37",
+        "xmlType": "e",
+        "formula": "FISHER(\"abc\")",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER direct empty string",
+      "submitted": "=FISHER(\"\")",
+      "labelCell": "A38",
+      "resultCell": "B38",
+      "entryError": null,
+      "comFormula": "=FISHER(\"\")",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B38",
+        "xmlType": "e",
+        "formula": "FISHER(\"\")",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER blank reference",
+      "submitted": "=FISHER(E2)",
+      "labelCell": "A39",
+      "resultCell": "B39",
+      "entryError": null,
+      "comFormula": "=FISHER(E2)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B39",
+        "xmlType": null,
+        "formula": "FISHER(E2)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER numeric text reference",
+      "submitted": "=FISHER(E3)",
+      "labelCell": "A40",
+      "resultCell": "B40",
+      "entryError": null,
+      "comFormula": "=FISHER(E3)",
+      "comBinary64": "3FE193EA7AAD030B",
+      "cache": {
+        "cell": "B40",
+        "xmlType": null,
+        "formula": "FISHER(E3)",
+        "value": "0.54930614433405489",
+        "text": null,
+        "binary64": "3FE193EA7AAD030B"
+      }
+    },
+    {
+      "case": "FISHER invalid text reference",
+      "submitted": "=FISHER(E4)",
+      "labelCell": "A41",
+      "resultCell": "B41",
+      "entryError": null,
+      "comFormula": "=FISHER(E4)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B41",
+        "xmlType": "e",
+        "formula": "FISHER(E4)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER TRUE reference",
+      "submitted": "=FISHER(E5)",
+      "labelCell": "A42",
+      "resultCell": "B42",
+      "entryError": null,
+      "comFormula": "=FISHER(E5)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B42",
+        "xmlType": "e",
+        "formula": "FISHER(E5)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER FALSE reference",
+      "submitted": "=FISHER(E6)",
+      "labelCell": "A43",
+      "resultCell": "B43",
+      "entryError": null,
+      "comFormula": "=FISHER(E6)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B43",
+        "xmlType": null,
+        "formula": "FISHER(E6)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHER empty string reference",
+      "submitted": "=FISHER(E17)",
+      "labelCell": "A44",
+      "resultCell": "B44",
+      "entryError": null,
+      "comFormula": "=FISHER(E17)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B44",
+        "xmlType": "e",
+        "formula": "FISHER(E17)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER numeric reference",
+      "submitted": "=FISHER(E18)",
+      "labelCell": "A45",
+      "resultCell": "B45",
+      "entryError": null,
+      "comFormula": "=FISHER(E18)",
+      "comBinary64": "3FE193EA7AAD030B",
+      "cache": {
+        "cell": "B45",
+        "xmlType": null,
+        "formula": "FISHER(E18)",
+        "value": "0.54930614433405489",
+        "text": null,
+        "binary64": "3FE193EA7AAD030B"
+      }
+    },
+    {
+      "case": "FISHER direct #N/A",
+      "submitted": "=FISHER(#N/A)",
+      "labelCell": "A46",
+      "resultCell": "B46",
+      "entryError": null,
+      "comFormula": "=FISHER(#N/A)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B46",
+        "xmlType": "e",
+        "formula": "FISHER(#N/A)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER direct #DIV/0!",
+      "submitted": "=FISHER(#DIV/0!)",
+      "labelCell": "A47",
+      "resultCell": "B47",
+      "entryError": null,
+      "comFormula": "=FISHER(#DIV/0!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B47",
+        "xmlType": "e",
+        "formula": "FISHER(#DIV/0!)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER direct #VALUE!",
+      "submitted": "=FISHER(#VALUE!)",
+      "labelCell": "A48",
+      "resultCell": "B48",
+      "entryError": null,
+      "comFormula": "=FISHER(#VALUE!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B48",
+        "xmlType": "e",
+        "formula": "FISHER(#VALUE!)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER direct #REF!",
+      "submitted": "=FISHER(#REF!)",
+      "labelCell": "A49",
+      "resultCell": "B49",
+      "entryError": null,
+      "comFormula": "=FISHER(#REF!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B49",
+        "xmlType": "e",
+        "formula": "FISHER(#REF!)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER #N/A reference",
+      "submitted": "=FISHER(E7)",
+      "labelCell": "A50",
+      "resultCell": "B50",
+      "entryError": null,
+      "comFormula": "=FISHER(E7)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B50",
+        "xmlType": "e",
+        "formula": "FISHER(E7)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER #DIV/0! reference",
+      "submitted": "=FISHER(E8)",
+      "labelCell": "A51",
+      "resultCell": "B51",
+      "entryError": null,
+      "comFormula": "=FISHER(E8)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B51",
+        "xmlType": "e",
+        "formula": "FISHER(E8)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER #VALUE! reference",
+      "submitted": "=FISHER(E9)",
+      "labelCell": "A52",
+      "resultCell": "B52",
+      "entryError": null,
+      "comFormula": "=FISHER(E9)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B52",
+        "xmlType": "e",
+        "formula": "FISHER(E9)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER #REF! reference",
+      "submitted": "=FISHER(E10)",
+      "labelCell": "A53",
+      "resultCell": "B53",
+      "entryError": null,
+      "comFormula": "=FISHER(E10)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B53",
+        "xmlType": "e",
+        "formula": "FISHER(E10)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHER no arguments",
+      "submitted": "=FISHER()",
+      "labelCell": "A54",
+      "resultCell": "B54",
+      "entryError": "800A03EC",
+      "comFormula": null,
+      "comBinary64": null,
+      "cache": null
+    },
+    {
+      "case": "FISHERINV 0.5",
+      "submitted": "=FISHERINV(0.5)",
+      "labelCell": "A55",
+      "resultCell": "B55",
+      "entryError": null,
+      "comFormula": "=FISHERINV(0.5)",
+      "comBinary64": "3FDD9353D7568AF3",
+      "cache": {
+        "cell": "B55",
+        "xmlType": null,
+        "formula": "FISHERINV(0.5)",
+        "value": "0.46211715726000974",
+        "text": null,
+        "binary64": "3FDD9353D7568AF3"
+      }
+    },
+    {
+      "case": "FISHERINV -0.5",
+      "submitted": "=FISHERINV(-0.5)",
+      "labelCell": "A56",
+      "resultCell": "B56",
+      "entryError": null,
+      "comFormula": "=FISHERINV(-0.5)",
+      "comBinary64": "BFDD9353D7568AF3",
+      "cache": {
+        "cell": "B56",
+        "xmlType": null,
+        "formula": "FISHERINV(-0.5)",
+        "value": "-0.46211715726000974",
+        "text": null,
+        "binary64": "BFDD9353D7568AF3"
+      }
+    },
+    {
+      "case": "FISHERINV 1",
+      "submitted": "=FISHERINV(1)",
+      "labelCell": "A57",
+      "resultCell": "B57",
+      "entryError": null,
+      "comFormula": "=FISHERINV(1)",
+      "comBinary64": "3FE85EFAB514F394",
+      "cache": {
+        "cell": "B57",
+        "xmlType": null,
+        "formula": "FISHERINV(1)",
+        "value": "0.76159415595576485",
+        "text": null,
+        "binary64": "3FE85EFAB514F394"
+      }
+    },
+    {
+      "case": "FISHERINV -1",
+      "submitted": "=FISHERINV(-1)",
+      "labelCell": "A58",
+      "resultCell": "B58",
+      "entryError": null,
+      "comFormula": "=FISHERINV(-1)",
+      "comBinary64": "BFE85EFAB514F394",
+      "cache": {
+        "cell": "B58",
+        "xmlType": null,
+        "formula": "FISHERINV(-1)",
+        "value": "-0.76159415595576485",
+        "text": null,
+        "binary64": "BFE85EFAB514F394"
+      }
+    },
+    {
+      "case": "FISHERINV E11",
+      "submitted": "=FISHERINV(E11)",
+      "labelCell": "A59",
+      "resultCell": "B59",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E11)",
+      "comBinary64": "3FE85EFAB514F394",
+      "cache": {
+        "cell": "B59",
+        "xmlType": null,
+        "formula": "FISHERINV(E11)",
+        "value": "0.76159415595576485",
+        "text": null,
+        "binary64": "3FE85EFAB514F394"
+      }
+    },
+    {
+      "case": "FISHERINV E12",
+      "submitted": "=FISHERINV(E12)",
+      "labelCell": "A60",
+      "resultCell": "B60",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E12)",
+      "comBinary64": "BFE85EFAB514F394",
+      "cache": {
+        "cell": "B60",
+        "xmlType": null,
+        "formula": "FISHERINV(E12)",
+        "value": "-0.76159415595576485",
+        "text": null,
+        "binary64": "BFE85EFAB514F394"
+      }
+    },
+    {
+      "case": "FISHERINV E13",
+      "submitted": "=FISHERINV(E13)",
+      "labelCell": "A61",
+      "resultCell": "B61",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E13)",
+      "comBinary64": "3FE85EFAB514F396",
+      "cache": {
+        "cell": "B61",
+        "xmlType": null,
+        "formula": "FISHERINV(E13)",
+        "value": "0.76159415595576507",
+        "text": null,
+        "binary64": "3FE85EFAB514F396"
+      }
+    },
+    {
+      "case": "FISHERINV E14",
+      "submitted": "=FISHERINV(E14)",
+      "labelCell": "A62",
+      "resultCell": "B62",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E14)",
+      "comBinary64": "BFE85EFAB514F396",
+      "cache": {
+        "cell": "B62",
+        "xmlType": null,
+        "formula": "FISHERINV(E14)",
+        "value": "-0.76159415595576507",
+        "text": null,
+        "binary64": "BFE85EFAB514F396"
+      }
+    },
+    {
+      "case": "FISHERINV 18",
+      "submitted": "=FISHERINV(18)",
+      "labelCell": "A63",
+      "resultCell": "B63",
+      "entryError": null,
+      "comFormula": "=FISHERINV(18)",
+      "comBinary64": "3FEFFFFFFFFFFFFC",
+      "cache": {
+        "cell": "B63",
+        "xmlType": null,
+        "formula": "FISHERINV(18)",
+        "value": "0.99999999999999956",
+        "text": null,
+        "binary64": "3FEFFFFFFFFFFFFC"
+      }
+    },
+    {
+      "case": "FISHERINV 19",
+      "submitted": "=FISHERINV(19)",
+      "labelCell": "A64",
+      "resultCell": "B64",
+      "entryError": null,
+      "comFormula": "=FISHERINV(19)",
+      "comBinary64": "3FF0000000000000",
+      "cache": {
+        "cell": "B64",
+        "xmlType": null,
+        "formula": "FISHERINV(19)",
+        "value": "1",
+        "text": null,
+        "binary64": "3FF0000000000000"
+      }
+    },
+    {
+      "case": "FISHERINV 20",
+      "submitted": "=FISHERINV(20)",
+      "labelCell": "A65",
+      "resultCell": "B65",
+      "entryError": null,
+      "comFormula": "=FISHERINV(20)",
+      "comBinary64": "3FF0000000000000",
+      "cache": {
+        "cell": "B65",
+        "xmlType": null,
+        "formula": "FISHERINV(20)",
+        "value": "1",
+        "text": null,
+        "binary64": "3FF0000000000000"
+      }
+    },
+    {
+      "case": "FISHERINV 350",
+      "submitted": "=FISHERINV(350)",
+      "labelCell": "A66",
+      "resultCell": "B66",
+      "entryError": null,
+      "comFormula": "=FISHERINV(350)",
+      "comBinary64": "3FF0000000000000",
+      "cache": {
+        "cell": "B66",
+        "xmlType": null,
+        "formula": "FISHERINV(350)",
+        "value": "1",
+        "text": null,
+        "binary64": "3FF0000000000000"
+      }
+    },
+    {
+      "case": "FISHERINV -350",
+      "submitted": "=FISHERINV(-350)",
+      "labelCell": "A67",
+      "resultCell": "B67",
+      "entryError": null,
+      "comFormula": "=FISHERINV(-350)",
+      "comBinary64": "BFF0000000000000",
+      "cache": {
+        "cell": "B67",
+        "xmlType": null,
+        "formula": "FISHERINV(-350)",
+        "value": "-1",
+        "text": null,
+        "binary64": "BFF0000000000000"
+      }
+    },
+    {
+      "case": "FISHERINV 355",
+      "submitted": "=FISHERINV(355)",
+      "labelCell": "A68",
+      "resultCell": "B68",
+      "entryError": null,
+      "comFormula": "=FISHERINV(355)",
+      "comBinary64": "3FF0000000000000",
+      "cache": {
+        "cell": "B68",
+        "xmlType": null,
+        "formula": "FISHERINV(355)",
+        "value": "1",
+        "text": null,
+        "binary64": "3FF0000000000000"
+      }
+    },
+    {
+      "case": "FISHERINV -355",
+      "submitted": "=FISHERINV(-355)",
+      "labelCell": "A69",
+      "resultCell": "B69",
+      "entryError": null,
+      "comFormula": "=FISHERINV(-355)",
+      "comBinary64": "BFF0000000000000",
+      "cache": {
+        "cell": "B69",
+        "xmlType": null,
+        "formula": "FISHERINV(-355)",
+        "value": "-1",
+        "text": null,
+        "binary64": "BFF0000000000000"
+      }
+    },
+    {
+      "case": "FISHERINV 1000",
+      "submitted": "=FISHERINV(1000)",
+      "labelCell": "A70",
+      "resultCell": "B70",
+      "entryError": null,
+      "comFormula": "=FISHERINV(1000)",
+      "comBinary64": "3FF0000000000000",
+      "cache": {
+        "cell": "B70",
+        "xmlType": null,
+        "formula": "FISHERINV(1000)",
+        "value": "1",
+        "text": null,
+        "binary64": "3FF0000000000000"
+      }
+    },
+    {
+      "case": "FISHERINV -1000",
+      "submitted": "=FISHERINV(-1000)",
+      "labelCell": "A71",
+      "resultCell": "B71",
+      "entryError": null,
+      "comFormula": "=FISHERINV(-1000)",
+      "comBinary64": "BFF0000000000000",
+      "cache": {
+        "cell": "B71",
+        "xmlType": null,
+        "formula": "FISHERINV(-1000)",
+        "value": "-1",
+        "text": null,
+        "binary64": "BFF0000000000000"
+      }
+    },
+    {
+      "case": "FISHERINV direct TRUE",
+      "submitted": "=FISHERINV(TRUE)",
+      "labelCell": "A72",
+      "resultCell": "B72",
+      "entryError": null,
+      "comFormula": "=FISHERINV(TRUE)",
+      "comBinary64": "3FE85EFAB514F394",
+      "cache": {
+        "cell": "B72",
+        "xmlType": null,
+        "formula": "FISHERINV(TRUE)",
+        "value": "0.76159415595576485",
+        "text": null,
+        "binary64": "3FE85EFAB514F394"
+      }
+    },
+    {
+      "case": "FISHERINV direct FALSE",
+      "submitted": "=FISHERINV(FALSE)",
+      "labelCell": "A73",
+      "resultCell": "B73",
+      "entryError": null,
+      "comFormula": "=FISHERINV(FALSE)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B73",
+        "xmlType": null,
+        "formula": "FISHERINV(FALSE)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHERINV direct number as text",
+      "submitted": "=FISHERINV(\"0.5\")",
+      "labelCell": "A74",
+      "resultCell": "B74",
+      "entryError": null,
+      "comFormula": "=FISHERINV(\"0.5\")",
+      "comBinary64": "3FDD9353D7568AF3",
+      "cache": {
+        "cell": "B74",
+        "xmlType": null,
+        "formula": "FISHERINV(\"0.5\")",
+        "value": "0.46211715726000974",
+        "text": null,
+        "binary64": "3FDD9353D7568AF3"
+      }
+    },
+    {
+      "case": "FISHERINV direct invalid text",
+      "submitted": "=FISHERINV(\"abc\")",
+      "labelCell": "A75",
+      "resultCell": "B75",
+      "entryError": null,
+      "comFormula": "=FISHERINV(\"abc\")",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B75",
+        "xmlType": "e",
+        "formula": "FISHERINV(\"abc\")",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV direct empty string",
+      "submitted": "=FISHERINV(\"\")",
+      "labelCell": "A76",
+      "resultCell": "B76",
+      "entryError": null,
+      "comFormula": "=FISHERINV(\"\")",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B76",
+        "xmlType": "e",
+        "formula": "FISHERINV(\"\")",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV blank reference",
+      "submitted": "=FISHERINV(E2)",
+      "labelCell": "A77",
+      "resultCell": "B77",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E2)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B77",
+        "xmlType": null,
+        "formula": "FISHERINV(E2)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHERINV numeric text reference",
+      "submitted": "=FISHERINV(E3)",
+      "labelCell": "A78",
+      "resultCell": "B78",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E3)",
+      "comBinary64": "3FDD9353D7568AF3",
+      "cache": {
+        "cell": "B78",
+        "xmlType": null,
+        "formula": "FISHERINV(E3)",
+        "value": "0.46211715726000974",
+        "text": null,
+        "binary64": "3FDD9353D7568AF3"
+      }
+    },
+    {
+      "case": "FISHERINV invalid text reference",
+      "submitted": "=FISHERINV(E4)",
+      "labelCell": "A79",
+      "resultCell": "B79",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E4)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B79",
+        "xmlType": "e",
+        "formula": "FISHERINV(E4)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV TRUE reference",
+      "submitted": "=FISHERINV(E5)",
+      "labelCell": "A80",
+      "resultCell": "B80",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E5)",
+      "comBinary64": "3FE85EFAB514F394",
+      "cache": {
+        "cell": "B80",
+        "xmlType": null,
+        "formula": "FISHERINV(E5)",
+        "value": "0.76159415595576485",
+        "text": null,
+        "binary64": "3FE85EFAB514F394"
+      }
+    },
+    {
+      "case": "FISHERINV FALSE reference",
+      "submitted": "=FISHERINV(E6)",
+      "labelCell": "A81",
+      "resultCell": "B81",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E6)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B81",
+        "xmlType": null,
+        "formula": "FISHERINV(E6)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "FISHERINV empty string reference",
+      "submitted": "=FISHERINV(E17)",
+      "labelCell": "A82",
+      "resultCell": "B82",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E17)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B82",
+        "xmlType": "e",
+        "formula": "FISHERINV(E17)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV numeric reference",
+      "submitted": "=FISHERINV(E18)",
+      "labelCell": "A83",
+      "resultCell": "B83",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E18)",
+      "comBinary64": "3FDD9353D7568AF3",
+      "cache": {
+        "cell": "B83",
+        "xmlType": null,
+        "formula": "FISHERINV(E18)",
+        "value": "0.46211715726000974",
+        "text": null,
+        "binary64": "3FDD9353D7568AF3"
+      }
+    },
+    {
+      "case": "FISHERINV direct #N/A",
+      "submitted": "=FISHERINV(#N/A)",
+      "labelCell": "A84",
+      "resultCell": "B84",
+      "entryError": null,
+      "comFormula": "=FISHERINV(#N/A)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B84",
+        "xmlType": "e",
+        "formula": "FISHERINV(#N/A)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV direct #DIV/0!",
+      "submitted": "=FISHERINV(#DIV/0!)",
+      "labelCell": "A85",
+      "resultCell": "B85",
+      "entryError": null,
+      "comFormula": "=FISHERINV(#DIV/0!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B85",
+        "xmlType": "e",
+        "formula": "FISHERINV(#DIV/0!)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV direct #VALUE!",
+      "submitted": "=FISHERINV(#VALUE!)",
+      "labelCell": "A86",
+      "resultCell": "B86",
+      "entryError": null,
+      "comFormula": "=FISHERINV(#VALUE!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B86",
+        "xmlType": "e",
+        "formula": "FISHERINV(#VALUE!)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV direct #REF!",
+      "submitted": "=FISHERINV(#REF!)",
+      "labelCell": "A87",
+      "resultCell": "B87",
+      "entryError": null,
+      "comFormula": "=FISHERINV(#REF!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B87",
+        "xmlType": "e",
+        "formula": "FISHERINV(#REF!)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV #N/A reference",
+      "submitted": "=FISHERINV(E7)",
+      "labelCell": "A88",
+      "resultCell": "B88",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E7)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B88",
+        "xmlType": "e",
+        "formula": "FISHERINV(E7)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV #DIV/0! reference",
+      "submitted": "=FISHERINV(E8)",
+      "labelCell": "A89",
+      "resultCell": "B89",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E8)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B89",
+        "xmlType": "e",
+        "formula": "FISHERINV(E8)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV #VALUE! reference",
+      "submitted": "=FISHERINV(E9)",
+      "labelCell": "A90",
+      "resultCell": "B90",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E9)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B90",
+        "xmlType": "e",
+        "formula": "FISHERINV(E9)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV #REF! reference",
+      "submitted": "=FISHERINV(E10)",
+      "labelCell": "A91",
+      "resultCell": "B91",
+      "entryError": null,
+      "comFormula": "=FISHERINV(E10)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B91",
+        "xmlType": "e",
+        "formula": "FISHERINV(E10)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "FISHERINV no arguments",
+      "submitted": "=FISHERINV()",
+      "labelCell": "A92",
+      "resultCell": "B92",
+      "entryError": "800A03EC",
+      "comFormula": null,
+      "comBinary64": null,
+      "cache": null
+    },
+    {
+      "case": "PHI 0",
+      "submitted": "=PHI(0)",
+      "labelCell": "A93",
+      "resultCell": "B93",
+      "entryError": null,
+      "comFormula": "=PHI(0)",
+      "comBinary64": "3FD9884533D43651",
+      "cache": {
+        "cell": "B93",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(0)",
+        "value": "0.3989422804014327",
+        "text": null,
+        "binary64": "3FD9884533D43651"
+      }
+    },
+    {
+      "case": "PHI 1",
+      "submitted": "=PHI(1)",
+      "labelCell": "A94",
+      "resultCell": "B94",
+      "entryError": null,
+      "comFormula": "=PHI(1)",
+      "comBinary64": "3FCEF8E58E331738",
+      "cache": {
+        "cell": "B94",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(1)",
+        "value": "0.24197072451914337",
+        "text": null,
+        "binary64": "3FCEF8E58E331738"
+      }
+    },
+    {
+      "case": "PHI -1",
+      "submitted": "=PHI(-1)",
+      "labelCell": "A95",
+      "resultCell": "B95",
+      "entryError": null,
+      "comFormula": "=PHI(-1)",
+      "comBinary64": "3FCEF8E58E331738",
+      "cache": {
+        "cell": "B95",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(-1)",
+        "value": "0.24197072451914337",
+        "text": null,
+        "binary64": "3FCEF8E58E331738"
+      }
+    },
+    {
+      "case": "PHI E11",
+      "submitted": "=PHI(E11)",
+      "labelCell": "A96",
+      "resultCell": "B96",
+      "entryError": null,
+      "comFormula": "=PHI(E11)",
+      "comBinary64": "3FCEF8E58E33173A",
+      "cache": {
+        "cell": "B96",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(E11)",
+        "value": "0.24197072451914342",
+        "text": null,
+        "binary64": "3FCEF8E58E33173A"
+      }
+    },
+    {
+      "case": "PHI E12",
+      "submitted": "=PHI(E12)",
+      "labelCell": "A97",
+      "resultCell": "B97",
+      "entryError": null,
+      "comFormula": "=PHI(E12)",
+      "comBinary64": "3FCEF8E58E33173A",
+      "cache": {
+        "cell": "B97",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(E12)",
+        "value": "0.24197072451914342",
+        "text": null,
+        "binary64": "3FCEF8E58E33173A"
+      }
+    },
+    {
+      "case": "PHI E13",
+      "submitted": "=PHI(E13)",
+      "labelCell": "A98",
+      "resultCell": "B98",
+      "entryError": null,
+      "comFormula": "=PHI(E13)",
+      "comBinary64": "3FCEF8E58E331736",
+      "cache": {
+        "cell": "B98",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(E13)",
+        "value": "0.24197072451914331",
+        "text": null,
+        "binary64": "3FCEF8E58E331736"
+      }
+    },
+    {
+      "case": "PHI E14",
+      "submitted": "=PHI(E14)",
+      "labelCell": "A99",
+      "resultCell": "B99",
+      "entryError": null,
+      "comFormula": "=PHI(E14)",
+      "comBinary64": "3FCEF8E58E331736",
+      "cache": {
+        "cell": "B99",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(E14)",
+        "value": "0.24197072451914331",
+        "text": null,
+        "binary64": "3FCEF8E58E331736"
+      }
+    },
+    {
+      "case": "PHI 8",
+      "submitted": "=PHI(8)",
+      "labelCell": "A100",
+      "resultCell": "B100",
+      "entryError": null,
+      "comFormula": "=PHI(8)",
+      "comBinary64": "3CF6C0DF3A094835",
+      "cache": {
+        "cell": "B100",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(8)",
+        "value": "5.0522710835368927E-15",
+        "text": null,
+        "binary64": "3CF6C0DF3A094835"
+      }
+    },
+    {
+      "case": "PHI 37",
+      "submitted": "=PHI(37)",
+      "labelCell": "A101",
+      "resultCell": "B101",
+      "entryError": null,
+      "comFormula": "=PHI(37)",
+      "comBinary64": "0221BF35E596C740",
+      "cache": {
+        "cell": "B101",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(37)",
+        "value": "2.1200065515246056E-298",
+        "text": null,
+        "binary64": "0221BF35E596C740"
+      }
+    },
+    {
+      "case": "PHI 37.5",
+      "submitted": "=PHI(37.5)",
+      "labelCell": "A102",
+      "resultCell": "B102",
+      "entryError": null,
+      "comFormula": "=PHI(37.5)",
+      "comBinary64": "00736AEF2C06D29B",
+      "cache": {
+        "cell": "B102",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(37.5)",
+        "value": "1.7282337322841054E-306",
+        "text": null,
+        "binary64": "00736AEF2C06D29B"
+      }
+    },
+    {
+      "case": "PHI 37.6",
+      "submitted": "=PHI(37.6)",
+      "labelCell": "A103",
+      "resultCell": "B103",
+      "entryError": null,
+      "comFormula": "=PHI(37.6)",
+      "comBinary64": "001D149D50B5F2BD",
+      "cache": {
+        "cell": "B103",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(37.6)",
+        "value": "4.0441448093482273E-308",
+        "text": null,
+        "binary64": "001D149D50B5F2BD"
+      }
+    },
+    {
+      "case": "PHI 37.61",
+      "submitted": "=PHI(37.61)",
+      "labelCell": "A104",
+      "resultCell": "B104",
+      "entryError": null,
+      "comFormula": "=PHI(37.61)",
+      "comBinary64": "0013F73BEF9D948F",
+      "cache": {
+        "cell": "B104",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(37.61)",
+        "value": "2.776580428767599E-308",
+        "text": null,
+        "binary64": "0013F73BEF9D948F"
+      }
+    },
+    {
+      "case": "PHI 37.615",
+      "submitted": "=PHI(37.615)",
+      "labelCell": "A105",
+      "resultCell": "B105",
+      "entryError": null,
+      "comFormula": "=PHI(37.615)",
+      "comBinary64": "00108AFAA4918347",
+      "cache": {
+        "cell": "B105",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(37.615)",
+        "value": "2.300571588873289E-308",
+        "text": null,
+        "binary64": "00108AFAA4918347"
+      }
+    },
+    {
+      "case": "PHI -37.615",
+      "submitted": "=PHI(-37.615)",
+      "labelCell": "A106",
+      "resultCell": "B106",
+      "entryError": null,
+      "comFormula": "=PHI(-37.615)",
+      "comBinary64": "00108AFAA4918347",
+      "cache": {
+        "cell": "B106",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(-37.615)",
+        "value": "2.300571588873289E-308",
+        "text": null,
+        "binary64": "00108AFAA4918347"
+      }
+    },
+    {
+      "case": "PHI 37.616",
+      "submitted": "=PHI(37.616)",
+      "labelCell": "A107",
+      "resultCell": "B107",
+      "entryError": null,
+      "comFormula": "=PHI(37.616)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B107",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(37.616)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI -37.616",
+      "submitted": "=PHI(-37.616)",
+      "labelCell": "A108",
+      "resultCell": "B108",
+      "entryError": null,
+      "comFormula": "=PHI(-37.616)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B108",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(-37.616)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI 37.62",
+      "submitted": "=PHI(37.62)",
+      "labelCell": "A109",
+      "resultCell": "B109",
+      "entryError": null,
+      "comFormula": "=PHI(37.62)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B109",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(37.62)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI 37.63",
+      "submitted": "=PHI(37.63)",
+      "labelCell": "A110",
+      "resultCell": "B110",
+      "entryError": null,
+      "comFormula": "=PHI(37.63)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B110",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(37.63)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI 38",
+      "submitted": "=PHI(38)",
+      "labelCell": "A111",
+      "resultCell": "B111",
+      "entryError": null,
+      "comFormula": "=PHI(38)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B111",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(38)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI -38",
+      "submitted": "=PHI(-38)",
+      "labelCell": "A112",
+      "resultCell": "B112",
+      "entryError": null,
+      "comFormula": "=PHI(-38)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B112",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(-38)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI 38.4",
+      "submitted": "=PHI(38.4)",
+      "labelCell": "A113",
+      "resultCell": "B113",
+      "entryError": null,
+      "comFormula": "=PHI(38.4)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B113",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(38.4)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI 38.45",
+      "submitted": "=PHI(38.45)",
+      "labelCell": "A114",
+      "resultCell": "B114",
+      "entryError": null,
+      "comFormula": "=PHI(38.45)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B114",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(38.45)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI 38.47",
+      "submitted": "=PHI(38.47)",
+      "labelCell": "A115",
+      "resultCell": "B115",
+      "entryError": null,
+      "comFormula": "=PHI(38.47)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B115",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(38.47)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI 38.5",
+      "submitted": "=PHI(38.5)",
+      "labelCell": "A116",
+      "resultCell": "B116",
+      "entryError": null,
+      "comFormula": "=PHI(38.5)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B116",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(38.5)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI 39",
+      "submitted": "=PHI(39)",
+      "labelCell": "A117",
+      "resultCell": "B117",
+      "entryError": null,
+      "comFormula": "=PHI(39)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B117",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(39)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI -39",
+      "submitted": "=PHI(-39)",
+      "labelCell": "A118",
+      "resultCell": "B118",
+      "entryError": null,
+      "comFormula": "=PHI(-39)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B118",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(-39)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI 1000",
+      "submitted": "=PHI(1000)",
+      "labelCell": "A119",
+      "resultCell": "B119",
+      "entryError": null,
+      "comFormula": "=PHI(1000)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B119",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(1000)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI -1000",
+      "submitted": "=PHI(-1000)",
+      "labelCell": "A120",
+      "resultCell": "B120",
+      "entryError": null,
+      "comFormula": "=PHI(-1000)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B120",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(-1000)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "PHI direct TRUE",
+      "submitted": "=PHI(TRUE)",
+      "labelCell": "A121",
+      "resultCell": "B121",
+      "entryError": null,
+      "comFormula": "=PHI(TRUE)",
+      "comBinary64": "3FCEF8E58E331738",
+      "cache": {
+        "cell": "B121",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(TRUE)",
+        "value": "0.24197072451914337",
+        "text": null,
+        "binary64": "3FCEF8E58E331738"
+      }
+    },
+    {
+      "case": "PHI direct FALSE",
+      "submitted": "=PHI(FALSE)",
+      "labelCell": "A122",
+      "resultCell": "B122",
+      "entryError": null,
+      "comFormula": "=PHI(FALSE)",
+      "comBinary64": "3FD9884533D43651",
+      "cache": {
+        "cell": "B122",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(FALSE)",
+        "value": "0.3989422804014327",
+        "text": null,
+        "binary64": "3FD9884533D43651"
+      }
+    },
+    {
+      "case": "PHI direct number as text",
+      "submitted": "=PHI(\"0.5\")",
+      "labelCell": "A123",
+      "resultCell": "B123",
+      "entryError": null,
+      "comFormula": "=PHI(\"0.5\")",
+      "comBinary64": "3FD6883D022086AD",
+      "cache": {
+        "cell": "B123",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(\"0.5\")",
+        "value": "0.35206532676429952",
+        "text": null,
+        "binary64": "3FD6883D022086AD"
+      }
+    },
+    {
+      "case": "PHI direct invalid text",
+      "submitted": "=PHI(\"abc\")",
+      "labelCell": "A124",
+      "resultCell": "B124",
+      "entryError": null,
+      "comFormula": "=PHI(\"abc\")",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B124",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(\"abc\")",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI direct empty string",
+      "submitted": "=PHI(\"\")",
+      "labelCell": "A125",
+      "resultCell": "B125",
+      "entryError": null,
+      "comFormula": "=PHI(\"\")",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B125",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(\"\")",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI blank reference",
+      "submitted": "=PHI(E2)",
+      "labelCell": "A126",
+      "resultCell": "B126",
+      "entryError": null,
+      "comFormula": "=PHI(E2)",
+      "comBinary64": "3FD9884533D43651",
+      "cache": {
+        "cell": "B126",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(E2)",
+        "value": "0.3989422804014327",
+        "text": null,
+        "binary64": "3FD9884533D43651"
+      }
+    },
+    {
+      "case": "PHI numeric text reference",
+      "submitted": "=PHI(E3)",
+      "labelCell": "A127",
+      "resultCell": "B127",
+      "entryError": null,
+      "comFormula": "=PHI(E3)",
+      "comBinary64": "3FD6883D022086AD",
+      "cache": {
+        "cell": "B127",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(E3)",
+        "value": "0.35206532676429952",
+        "text": null,
+        "binary64": "3FD6883D022086AD"
+      }
+    },
+    {
+      "case": "PHI invalid text reference",
+      "submitted": "=PHI(E4)",
+      "labelCell": "A128",
+      "resultCell": "B128",
+      "entryError": null,
+      "comFormula": "=PHI(E4)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B128",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(E4)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI TRUE reference",
+      "submitted": "=PHI(E5)",
+      "labelCell": "A129",
+      "resultCell": "B129",
+      "entryError": null,
+      "comFormula": "=PHI(E5)",
+      "comBinary64": "3FCEF8E58E331738",
+      "cache": {
+        "cell": "B129",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(E5)",
+        "value": "0.24197072451914337",
+        "text": null,
+        "binary64": "3FCEF8E58E331738"
+      }
+    },
+    {
+      "case": "PHI FALSE reference",
+      "submitted": "=PHI(E6)",
+      "labelCell": "A130",
+      "resultCell": "B130",
+      "entryError": null,
+      "comFormula": "=PHI(E6)",
+      "comBinary64": "3FD9884533D43651",
+      "cache": {
+        "cell": "B130",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(E6)",
+        "value": "0.3989422804014327",
+        "text": null,
+        "binary64": "3FD9884533D43651"
+      }
+    },
+    {
+      "case": "PHI empty string reference",
+      "submitted": "=PHI(E17)",
+      "labelCell": "A131",
+      "resultCell": "B131",
+      "entryError": null,
+      "comFormula": "=PHI(E17)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B131",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(E17)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI numeric reference",
+      "submitted": "=PHI(E18)",
+      "labelCell": "A132",
+      "resultCell": "B132",
+      "entryError": null,
+      "comFormula": "=PHI(E18)",
+      "comBinary64": "3FD6883D022086AD",
+      "cache": {
+        "cell": "B132",
+        "xmlType": null,
+        "formula": "_xlfn.PHI(E18)",
+        "value": "0.35206532676429952",
+        "text": null,
+        "binary64": "3FD6883D022086AD"
+      }
+    },
+    {
+      "case": "PHI direct #N/A",
+      "submitted": "=PHI(#N/A)",
+      "labelCell": "A133",
+      "resultCell": "B133",
+      "entryError": null,
+      "comFormula": "=PHI(#N/A)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B133",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(#N/A)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI direct #DIV/0!",
+      "submitted": "=PHI(#DIV/0!)",
+      "labelCell": "A134",
+      "resultCell": "B134",
+      "entryError": null,
+      "comFormula": "=PHI(#DIV/0!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B134",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(#DIV/0!)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI direct #VALUE!",
+      "submitted": "=PHI(#VALUE!)",
+      "labelCell": "A135",
+      "resultCell": "B135",
+      "entryError": null,
+      "comFormula": "=PHI(#VALUE!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B135",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(#VALUE!)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI direct #REF!",
+      "submitted": "=PHI(#REF!)",
+      "labelCell": "A136",
+      "resultCell": "B136",
+      "entryError": null,
+      "comFormula": "=PHI(#REF!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B136",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(#REF!)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI #N/A reference",
+      "submitted": "=PHI(E7)",
+      "labelCell": "A137",
+      "resultCell": "B137",
+      "entryError": null,
+      "comFormula": "=PHI(E7)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B137",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(E7)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI #DIV/0! reference",
+      "submitted": "=PHI(E8)",
+      "labelCell": "A138",
+      "resultCell": "B138",
+      "entryError": null,
+      "comFormula": "=PHI(E8)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B138",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(E8)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI #VALUE! reference",
+      "submitted": "=PHI(E9)",
+      "labelCell": "A139",
+      "resultCell": "B139",
+      "entryError": null,
+      "comFormula": "=PHI(E9)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B139",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(E9)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI #REF! reference",
+      "submitted": "=PHI(E10)",
+      "labelCell": "A140",
+      "resultCell": "B140",
+      "entryError": null,
+      "comFormula": "=PHI(E10)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B140",
+        "xmlType": "e",
+        "formula": "_xlfn.PHI(E10)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "PHI no arguments",
+      "submitted": "=PHI()",
+      "labelCell": "A141",
+      "resultCell": "B141",
+      "entryError": "800A03EC",
+      "comFormula": null,
+      "comBinary64": null,
+      "cache": null
+    },
+    {
+      "case": "GAUSS 0.5",
+      "submitted": "=GAUSS(0.5)",
+      "labelCell": "A142",
+      "resultCell": "B142",
+      "entryError": null,
+      "comFormula": "=GAUSS(0.5)",
+      "comBinary64": "3FC881D788CAB1DC",
+      "cache": {
+        "cell": "B142",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(0.5)",
+        "value": "0.19146246127401312",
+        "text": null,
+        "binary64": "3FC881D788CAB1DC"
+      }
+    },
+    {
+      "case": "GAUSS -0.5",
+      "submitted": "=GAUSS(-0.5)",
+      "labelCell": "A143",
+      "resultCell": "B143",
+      "entryError": null,
+      "comFormula": "=GAUSS(-0.5)",
+      "comBinary64": "BFC881D788CAB1DC",
+      "cache": {
+        "cell": "B143",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-0.5)",
+        "value": "-0.19146246127401312",
+        "text": null,
+        "binary64": "BFC881D788CAB1DC"
+      }
+    },
+    {
+      "case": "GAUSS 1",
+      "submitted": "=GAUSS(1)",
+      "labelCell": "A144",
+      "resultCell": "B144",
+      "entryError": null,
+      "comFormula": "=GAUSS(1)",
+      "comBinary64": "3FD5D897A241A6FC",
+      "cache": {
+        "cell": "B144",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(1)",
+        "value": "0.34134474606854304",
+        "text": null,
+        "binary64": "3FD5D897A241A6FC"
+      }
+    },
+    {
+      "case": "GAUSS -1",
+      "submitted": "=GAUSS(-1)",
+      "labelCell": "A145",
+      "resultCell": "B145",
+      "entryError": null,
+      "comFormula": "=GAUSS(-1)",
+      "comBinary64": "BFD5D897A241A6FC",
+      "cache": {
+        "cell": "B145",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-1)",
+        "value": "-0.34134474606854304",
+        "text": null,
+        "binary64": "BFD5D897A241A6FC"
+      }
+    },
+    {
+      "case": "GAUSS E11",
+      "submitted": "=GAUSS(E11)",
+      "labelCell": "A146",
+      "resultCell": "B146",
+      "entryError": null,
+      "comFormula": "=GAUSS(E11)",
+      "comBinary64": "3FD5D897A241A6F8",
+      "cache": {
+        "cell": "B146",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(E11)",
+        "value": "0.34134474606854281",
+        "text": null,
+        "binary64": "3FD5D897A241A6F8"
+      }
+    },
+    {
+      "case": "GAUSS E12",
+      "submitted": "=GAUSS(E12)",
+      "labelCell": "A147",
+      "resultCell": "B147",
+      "entryError": null,
+      "comFormula": "=GAUSS(E12)",
+      "comBinary64": "BFD5D897A241A6F9",
+      "cache": {
+        "cell": "B147",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(E12)",
+        "value": "-0.34134474606854287",
+        "text": null,
+        "binary64": "BFD5D897A241A6F9"
+      }
+    },
+    {
+      "case": "GAUSS E13",
+      "submitted": "=GAUSS(E13)",
+      "labelCell": "A148",
+      "resultCell": "B148",
+      "entryError": null,
+      "comFormula": "=GAUSS(E13)",
+      "comBinary64": "3FD5D897A241A6FC",
+      "cache": {
+        "cell": "B148",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(E13)",
+        "value": "0.34134474606854304",
+        "text": null,
+        "binary64": "3FD5D897A241A6FC"
+      }
+    },
+    {
+      "case": "GAUSS E14",
+      "submitted": "=GAUSS(E14)",
+      "labelCell": "A149",
+      "resultCell": "B149",
+      "entryError": null,
+      "comFormula": "=GAUSS(E14)",
+      "comBinary64": "BFD5D897A241A6FC",
+      "cache": {
+        "cell": "B149",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(E14)",
+        "value": "-0.34134474606854304",
+        "text": null,
+        "binary64": "BFD5D897A241A6FC"
+      }
+    },
+    {
+      "case": "GAUSS 8",
+      "submitted": "=GAUSS(8)",
+      "labelCell": "A150",
+      "resultCell": "B150",
+      "entryError": null,
+      "comFormula": "=GAUSS(8)",
+      "comBinary64": "3FDFFFFFFFFFFFF4",
+      "cache": {
+        "cell": "B150",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(8)",
+        "value": "0.49999999999999933",
+        "text": null,
+        "binary64": "3FDFFFFFFFFFFFF4"
+      }
+    },
+    {
+      "case": "GAUSS -8",
+      "submitted": "=GAUSS(-8)",
+      "labelCell": "A151",
+      "resultCell": "B151",
+      "entryError": null,
+      "comFormula": "=GAUSS(-8)",
+      "comBinary64": "BFDFFFFFFFFFFFF5",
+      "cache": {
+        "cell": "B151",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-8)",
+        "value": "-0.49999999999999939",
+        "text": null,
+        "binary64": "BFDFFFFFFFFFFFF5"
+      }
+    },
+    {
+      "case": "GAUSS 9",
+      "submitted": "=GAUSS(9)",
+      "labelCell": "A152",
+      "resultCell": "B152",
+      "entryError": null,
+      "comFormula": "=GAUSS(9)",
+      "comBinary64": "3FE0000000000000",
+      "cache": {
+        "cell": "B152",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(9)",
+        "value": "0.5",
+        "text": null,
+        "binary64": "3FE0000000000000"
+      }
+    },
+    {
+      "case": "GAUSS -9",
+      "submitted": "=GAUSS(-9)",
+      "labelCell": "A153",
+      "resultCell": "B153",
+      "entryError": null,
+      "comFormula": "=GAUSS(-9)",
+      "comBinary64": "BFE0000000000000",
+      "cache": {
+        "cell": "B153",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-9)",
+        "value": "-0.5",
+        "text": null,
+        "binary64": "BFE0000000000000"
+      }
+    },
+    {
+      "case": "GAUSS 1000",
+      "submitted": "=GAUSS(1000)",
+      "labelCell": "A154",
+      "resultCell": "B154",
+      "entryError": null,
+      "comFormula": "=GAUSS(1000)",
+      "comBinary64": "3FE0000000000000",
+      "cache": {
+        "cell": "B154",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(1000)",
+        "value": "0.5",
+        "text": null,
+        "binary64": "3FE0000000000000"
+      }
+    },
+    {
+      "case": "GAUSS -1000",
+      "submitted": "=GAUSS(-1000)",
+      "labelCell": "A155",
+      "resultCell": "B155",
+      "entryError": null,
+      "comFormula": "=GAUSS(-1000)",
+      "comBinary64": "BFE0000000000000",
+      "cache": {
+        "cell": "B155",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-1000)",
+        "value": "-0.5",
+        "text": null,
+        "binary64": "BFE0000000000000"
+      }
+    },
+    {
+      "case": "GAUSS 0",
+      "submitted": "=GAUSS(0)",
+      "labelCell": "A156",
+      "resultCell": "B156",
+      "entryError": null,
+      "comFormula": "=GAUSS(0)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B156",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(0)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "GAUSS -0",
+      "submitted": "=GAUSS(-0)",
+      "labelCell": "A157",
+      "resultCell": "B157",
+      "entryError": null,
+      "comFormula": "=GAUSS(0)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B157",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(0)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "GAUSS E15",
+      "submitted": "=GAUSS(E15)",
+      "labelCell": "A158",
+      "resultCell": "B158",
+      "entryError": null,
+      "comFormula": "=GAUSS(E15)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B158",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(E15)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "GAUSS E16",
+      "submitted": "=GAUSS(E16)",
+      "labelCell": "A159",
+      "resultCell": "B159",
+      "entryError": null,
+      "comFormula": "=GAUSS(E16)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B159",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(E16)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "GAUSS 2^-54",
+      "submitted": "=GAUSS(2^-54)",
+      "labelCell": "A160",
+      "resultCell": "B160",
+      "entryError": null,
+      "comFormula": "=GAUSS(2^-54)",
+      "comBinary64": "3C79884533D43651",
+      "cache": {
+        "cell": "B160",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(2^-54)",
+        "value": "2.2145745259906796E-17",
+        "text": null,
+        "binary64": "3C79884533D43651"
+      }
+    },
+    {
+      "case": "GAUSS -(2^-54)",
+      "submitted": "=GAUSS(-(2^-54))",
+      "labelCell": "A161",
+      "resultCell": "B161",
+      "entryError": null,
+      "comFormula": "=GAUSS(-(2^-54))",
+      "comBinary64": "BC79884533D43651",
+      "cache": {
+        "cell": "B161",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-(2^-54))",
+        "value": "-2.2145745259906796E-17",
+        "text": null,
+        "binary64": "BC79884533D43651"
+      }
+    },
+    {
+      "case": "GAUSS 2^-53",
+      "submitted": "=GAUSS(2^-53)",
+      "labelCell": "A162",
+      "resultCell": "B162",
+      "entryError": null,
+      "comFormula": "=GAUSS(2^-53)",
+      "comBinary64": "3C89884533D43651",
+      "cache": {
+        "cell": "B162",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(2^-53)",
+        "value": "4.4291490519813593E-17",
+        "text": null,
+        "binary64": "3C89884533D43651"
+      }
+    },
+    {
+      "case": "GAUSS -(2^-53)",
+      "submitted": "=GAUSS(-(2^-53))",
+      "labelCell": "A163",
+      "resultCell": "B163",
+      "entryError": null,
+      "comFormula": "=GAUSS(-(2^-53))",
+      "comBinary64": "BC89884533D43651",
+      "cache": {
+        "cell": "B163",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-(2^-53))",
+        "value": "-4.4291490519813593E-17",
+        "text": null,
+        "binary64": "BC89884533D43651"
+      }
+    },
+    {
+      "case": "GAUSS 2^-52",
+      "submitted": "=GAUSS(2^-52)",
+      "labelCell": "A164",
+      "resultCell": "B164",
+      "entryError": null,
+      "comFormula": "=GAUSS(2^-52)",
+      "comBinary64": "3C99884533D43651",
+      "cache": {
+        "cell": "B164",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(2^-52)",
+        "value": "8.8582981039627185E-17",
+        "text": null,
+        "binary64": "3C99884533D43651"
+      }
+    },
+    {
+      "case": "GAUSS -(2^-52)",
+      "submitted": "=GAUSS(-(2^-52))",
+      "labelCell": "A165",
+      "resultCell": "B165",
+      "entryError": null,
+      "comFormula": "=GAUSS(-(2^-52))",
+      "comBinary64": "BC99884533D43651",
+      "cache": {
+        "cell": "B165",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-(2^-52))",
+        "value": "-8.8582981039627185E-17",
+        "text": null,
+        "binary64": "BC99884533D43651"
+      }
+    },
+    {
+      "case": "GAUSS 2^-51",
+      "submitted": "=GAUSS(2^-51)",
+      "labelCell": "A166",
+      "resultCell": "B166",
+      "entryError": null,
+      "comFormula": "=GAUSS(2^-51)",
+      "comBinary64": "3CA9884533D43651",
+      "cache": {
+        "cell": "B166",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(2^-51)",
+        "value": "1.7716596207925437E-16",
+        "text": null,
+        "binary64": "3CA9884533D43651"
+      }
+    },
+    {
+      "case": "GAUSS -(2^-51)",
+      "submitted": "=GAUSS(-(2^-51))",
+      "labelCell": "A167",
+      "resultCell": "B167",
+      "entryError": null,
+      "comFormula": "=GAUSS(-(2^-51))",
+      "comBinary64": "BCA9884533D43651",
+      "cache": {
+        "cell": "B167",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-(2^-51))",
+        "value": "-1.7716596207925437E-16",
+        "text": null,
+        "binary64": "BCA9884533D43651"
+      }
+    },
+    {
+      "case": "GAUSS 1e-16",
+      "submitted": "=GAUSS(1e-16)",
+      "labelCell": "A168",
+      "resultCell": "B168",
+      "entryError": null,
+      "comFormula": "=GAUSS(0.0000000000000001)",
+      "comBinary64": "3C86FF5952A68CBE",
+      "cache": {
+        "cell": "B168",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(0.0000000000000001)",
+        "value": "3.9894228040143277E-17",
+        "text": null,
+        "binary64": "3C86FF5952A68CBE"
+      }
+    },
+    {
+      "case": "GAUSS -1e-16",
+      "submitted": "=GAUSS(-1e-16)",
+      "labelCell": "A169",
+      "resultCell": "B169",
+      "entryError": null,
+      "comFormula": "=GAUSS(-0.0000000000000001)",
+      "comBinary64": "BC86FF5952A68CBE",
+      "cache": {
+        "cell": "B169",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-0.0000000000000001)",
+        "value": "-3.9894228040143277E-17",
+        "text": null,
+        "binary64": "BC86FF5952A68CBE"
+      }
+    },
+    {
+      "case": "GAUSS 1e-15",
+      "submitted": "=GAUSS(1e-15)",
+      "labelCell": "A170",
+      "resultCell": "B170",
+      "entryError": null,
+      "comFormula": "=GAUSS(0.000000000000001)",
+      "comBinary64": "3CBCBF2FA7502FEE",
+      "cache": {
+        "cell": "B170",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(0.000000000000001)",
+        "value": "3.9894228040143279E-16",
+        "text": null,
+        "binary64": "3CBCBF2FA7502FEE"
+      }
+    },
+    {
+      "case": "GAUSS -1e-15",
+      "submitted": "=GAUSS(-1e-15)",
+      "labelCell": "A171",
+      "resultCell": "B171",
+      "entryError": null,
+      "comFormula": "=GAUSS(-0.000000000000001)",
+      "comBinary64": "BCBCBF2FA7502FEE",
+      "cache": {
+        "cell": "B171",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-0.000000000000001)",
+        "value": "-3.9894228040143279E-16",
+        "text": null,
+        "binary64": "BCBCBF2FA7502FEE"
+      }
+    },
+    {
+      "case": "GAUSS 1e-20",
+      "submitted": "=GAUSS(1e-20)",
+      "labelCell": "A172",
+      "resultCell": "B172",
+      "entryError": null,
+      "comFormula": "=GAUSS(1E-20)",
+      "comBinary64": "3BB2D6EA8E412ACB",
+      "cache": {
+        "cell": "B172",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(1E-20)",
+        "value": "3.9894228040143269E-21",
+        "text": null,
+        "binary64": "3BB2D6EA8E412ACB"
+      }
+    },
+    {
+      "case": "GAUSS -1e-20",
+      "submitted": "=GAUSS(-1e-20)",
+      "labelCell": "A173",
+      "resultCell": "B173",
+      "entryError": null,
+      "comFormula": "=GAUSS(-1E-20)",
+      "comBinary64": "BBB2D6EA8E412ACB",
+      "cache": {
+        "cell": "B173",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-1E-20)",
+        "value": "-3.9894228040143269E-21",
+        "text": null,
+        "binary64": "BBB2D6EA8E412ACB"
+      }
+    },
+    {
+      "case": "GAUSS 1e-100",
+      "submitted": "=GAUSS(1e-100)",
+      "labelCell": "A174",
+      "resultCell": "B174",
+      "entryError": null,
+      "comFormula": "=GAUSS(1E-100)",
+      "comBinary64": "2B165695B56FC94F",
+      "cache": {
+        "cell": "B174",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(1E-100)",
+        "value": "3.9894228040143276E-101",
+        "text": null,
+        "binary64": "2B165695B56FC94F"
+      }
+    },
+    {
+      "case": "GAUSS -1e-100",
+      "submitted": "=GAUSS(-1e-100)",
+      "labelCell": "A175",
+      "resultCell": "B175",
+      "entryError": null,
+      "comFormula": "=GAUSS(-1E-100)",
+      "comBinary64": "AB165695B56FC94F",
+      "cache": {
+        "cell": "B175",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(-1E-100)",
+        "value": "-3.9894228040143276E-101",
+        "text": null,
+        "binary64": "AB165695B56FC94F"
+      }
+    },
+    {
+      "case": "GAUSS direct TRUE",
+      "submitted": "=GAUSS(TRUE)",
+      "labelCell": "A176",
+      "resultCell": "B176",
+      "entryError": null,
+      "comFormula": "=GAUSS(TRUE)",
+      "comBinary64": "3FD5D897A241A6FC",
+      "cache": {
+        "cell": "B176",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(TRUE)",
+        "value": "0.34134474606854304",
+        "text": null,
+        "binary64": "3FD5D897A241A6FC"
+      }
+    },
+    {
+      "case": "GAUSS direct FALSE",
+      "submitted": "=GAUSS(FALSE)",
+      "labelCell": "A177",
+      "resultCell": "B177",
+      "entryError": null,
+      "comFormula": "=GAUSS(FALSE)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B177",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(FALSE)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "GAUSS direct number as text",
+      "submitted": "=GAUSS(\"0.5\")",
+      "labelCell": "A178",
+      "resultCell": "B178",
+      "entryError": null,
+      "comFormula": "=GAUSS(\"0.5\")",
+      "comBinary64": "3FC881D788CAB1DC",
+      "cache": {
+        "cell": "B178",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(\"0.5\")",
+        "value": "0.19146246127401312",
+        "text": null,
+        "binary64": "3FC881D788CAB1DC"
+      }
+    },
+    {
+      "case": "GAUSS direct invalid text",
+      "submitted": "=GAUSS(\"abc\")",
+      "labelCell": "A179",
+      "resultCell": "B179",
+      "entryError": null,
+      "comFormula": "=GAUSS(\"abc\")",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B179",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(\"abc\")",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS direct empty string",
+      "submitted": "=GAUSS(\"\")",
+      "labelCell": "A180",
+      "resultCell": "B180",
+      "entryError": null,
+      "comFormula": "=GAUSS(\"\")",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B180",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(\"\")",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS blank reference",
+      "submitted": "=GAUSS(E2)",
+      "labelCell": "A181",
+      "resultCell": "B181",
+      "entryError": null,
+      "comFormula": "=GAUSS(E2)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B181",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(E2)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "GAUSS numeric text reference",
+      "submitted": "=GAUSS(E3)",
+      "labelCell": "A182",
+      "resultCell": "B182",
+      "entryError": null,
+      "comFormula": "=GAUSS(E3)",
+      "comBinary64": "3FC881D788CAB1DC",
+      "cache": {
+        "cell": "B182",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(E3)",
+        "value": "0.19146246127401312",
+        "text": null,
+        "binary64": "3FC881D788CAB1DC"
+      }
+    },
+    {
+      "case": "GAUSS invalid text reference",
+      "submitted": "=GAUSS(E4)",
+      "labelCell": "A183",
+      "resultCell": "B183",
+      "entryError": null,
+      "comFormula": "=GAUSS(E4)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B183",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(E4)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS TRUE reference",
+      "submitted": "=GAUSS(E5)",
+      "labelCell": "A184",
+      "resultCell": "B184",
+      "entryError": null,
+      "comFormula": "=GAUSS(E5)",
+      "comBinary64": "3FD5D897A241A6FC",
+      "cache": {
+        "cell": "B184",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(E5)",
+        "value": "0.34134474606854304",
+        "text": null,
+        "binary64": "3FD5D897A241A6FC"
+      }
+    },
+    {
+      "case": "GAUSS FALSE reference",
+      "submitted": "=GAUSS(E6)",
+      "labelCell": "A185",
+      "resultCell": "B185",
+      "entryError": null,
+      "comFormula": "=GAUSS(E6)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B185",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(E6)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "GAUSS empty string reference",
+      "submitted": "=GAUSS(E17)",
+      "labelCell": "A186",
+      "resultCell": "B186",
+      "entryError": null,
+      "comFormula": "=GAUSS(E17)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B186",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(E17)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS numeric reference",
+      "submitted": "=GAUSS(E18)",
+      "labelCell": "A187",
+      "resultCell": "B187",
+      "entryError": null,
+      "comFormula": "=GAUSS(E18)",
+      "comBinary64": "3FC881D788CAB1DC",
+      "cache": {
+        "cell": "B187",
+        "xmlType": null,
+        "formula": "_xlfn.GAUSS(E18)",
+        "value": "0.19146246127401312",
+        "text": null,
+        "binary64": "3FC881D788CAB1DC"
+      }
+    },
+    {
+      "case": "GAUSS direct #N/A",
+      "submitted": "=GAUSS(#N/A)",
+      "labelCell": "A188",
+      "resultCell": "B188",
+      "entryError": null,
+      "comFormula": "=GAUSS(#N/A)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B188",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(#N/A)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS direct #DIV/0!",
+      "submitted": "=GAUSS(#DIV/0!)",
+      "labelCell": "A189",
+      "resultCell": "B189",
+      "entryError": null,
+      "comFormula": "=GAUSS(#DIV/0!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B189",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(#DIV/0!)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS direct #VALUE!",
+      "submitted": "=GAUSS(#VALUE!)",
+      "labelCell": "A190",
+      "resultCell": "B190",
+      "entryError": null,
+      "comFormula": "=GAUSS(#VALUE!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B190",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(#VALUE!)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS direct #REF!",
+      "submitted": "=GAUSS(#REF!)",
+      "labelCell": "A191",
+      "resultCell": "B191",
+      "entryError": null,
+      "comFormula": "=GAUSS(#REF!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B191",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(#REF!)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS #N/A reference",
+      "submitted": "=GAUSS(E7)",
+      "labelCell": "A192",
+      "resultCell": "B192",
+      "entryError": null,
+      "comFormula": "=GAUSS(E7)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B192",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(E7)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS #DIV/0! reference",
+      "submitted": "=GAUSS(E8)",
+      "labelCell": "A193",
+      "resultCell": "B193",
+      "entryError": null,
+      "comFormula": "=GAUSS(E8)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B193",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(E8)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS #VALUE! reference",
+      "submitted": "=GAUSS(E9)",
+      "labelCell": "A194",
+      "resultCell": "B194",
+      "entryError": null,
+      "comFormula": "=GAUSS(E9)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B194",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(E9)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS #REF! reference",
+      "submitted": "=GAUSS(E10)",
+      "labelCell": "A195",
+      "resultCell": "B195",
+      "entryError": null,
+      "comFormula": "=GAUSS(E10)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B195",
+        "xmlType": "e",
+        "formula": "_xlfn.GAUSS(E10)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "GAUSS no arguments",
+      "submitted": "=GAUSS()",
+      "labelCell": "A196",
+      "resultCell": "B196",
+      "entryError": "800A03EC",
+      "comFormula": null,
+      "comBinary64": null,
+      "cache": null
+    },
+    {
+      "case": "STANDARDIZE positive",
+      "submitted": "=STANDARDIZE(12,10,2)",
+      "labelCell": "A197",
+      "resultCell": "B197",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,2)",
+      "comBinary64": "3FF0000000000000",
+      "cache": {
+        "cell": "B197",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,10,2)",
+        "value": "1",
+        "text": null,
+        "binary64": "3FF0000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE negative",
+      "submitted": "=STANDARDIZE(8,10,2)",
+      "labelCell": "A198",
+      "resultCell": "B198",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(8,10,2)",
+      "comBinary64": "BFF0000000000000",
+      "cache": {
+        "cell": "B198",
+        "xmlType": null,
+        "formula": "STANDARDIZE(8,10,2)",
+        "value": "-1",
+        "text": null,
+        "binary64": "BFF0000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE center",
+      "submitted": "=STANDARDIZE(10,10,2)",
+      "labelCell": "A199",
+      "resultCell": "B199",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(10,10,2)",
+      "comBinary64": "0000000000000000",
+      "cache": {
+        "cell": "B199",
+        "xmlType": null,
+        "formula": "STANDARDIZE(10,10,2)",
+        "value": "0",
+        "text": null,
+        "binary64": "0000000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE negative inputs",
+      "submitted": "=STANDARDIZE(-8,-10,2)",
+      "labelCell": "A200",
+      "resultCell": "B200",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(-8,-10,2)",
+      "comBinary64": "3FF0000000000000",
+      "cache": {
+        "cell": "B200",
+        "xmlType": null,
+        "formula": "STANDARDIZE(-8,-10,2)",
+        "value": "1",
+        "text": null,
+        "binary64": "3FF0000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE zero divisor",
+      "submitted": "=STANDARDIZE(12,10,0)",
+      "labelCell": "A201",
+      "resultCell": "B201",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,0)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B201",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,0)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE negative zero divisor",
+      "submitted": "=STANDARDIZE(12,10,-0)",
+      "labelCell": "A202",
+      "resultCell": "B202",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,0)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B202",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,0)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE negative divisor",
+      "submitted": "=STANDARDIZE(12,10,-2)",
+      "labelCell": "A203",
+      "resultCell": "B203",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,-2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B203",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,-2)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE tiny positive divisor",
+      "submitted": "=STANDARDIZE(1,0,1e-100)",
+      "labelCell": "A204",
+      "resultCell": "B204",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(1,0,1E-100)",
+      "comBinary64": "54B249AD2594C37D",
+      "cache": {
+        "cell": "B204",
+        "xmlType": null,
+        "formula": "STANDARDIZE(1,0,1E-100)",
+        "value": "1E+100",
+        "text": null,
+        "binary64": "54B249AD2594C37D"
+      }
+    },
+    {
+      "case": "STANDARDIZE tiny negative divisor",
+      "submitted": "=STANDARDIZE(1,0,-1e-100)",
+      "labelCell": "A205",
+      "resultCell": "B205",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(1,0,-1E-100)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B205",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(1,0,-1E-100)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE quotient overflow",
+      "submitted": "=STANDARDIZE(1e100,0,1e-300)",
+      "labelCell": "A206",
+      "resultCell": "B206",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(1E+100,0,1E-300)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B206",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(1E+100,0,1E-300)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE subtraction overflow",
+      "submitted": "=STANDARDIZE(9e307,-9e307,2)",
+      "labelCell": "A207",
+      "resultCell": "B207",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(9E+307,-9E+307,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B207",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(9E+307,-9E+307,2)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE omitted x",
+      "submitted": "=STANDARDIZE(,10,2)",
+      "labelCell": "A208",
+      "resultCell": "B208",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(,10,2)",
+      "comBinary64": "C014000000000000",
+      "cache": {
+        "cell": "B208",
+        "xmlType": null,
+        "formula": "STANDARDIZE(,10,2)",
+        "value": "-5",
+        "text": null,
+        "binary64": "C014000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE omitted mean",
+      "submitted": "=STANDARDIZE(12,,2)",
+      "labelCell": "A209",
+      "resultCell": "B209",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,,2)",
+      "comBinary64": "4018000000000000",
+      "cache": {
+        "cell": "B209",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,,2)",
+        "value": "6",
+        "text": null,
+        "binary64": "4018000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE omitted divisor",
+      "submitted": "=STANDARDIZE(12,10,)",
+      "labelCell": "A210",
+      "resultCell": "B210",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B210",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE all omitted",
+      "submitted": "=STANDARDIZE(,,)",
+      "labelCell": "A211",
+      "resultCell": "B211",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(,,)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B211",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(,,)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x error before mean error",
+      "submitted": "=STANDARDIZE(E7,E8,2)",
+      "labelCell": "A212",
+      "resultCell": "B212",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E7,E8,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B212",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(E7,E8,2)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean error before divisor error",
+      "submitted": "=STANDARDIZE(12,E8,E10)",
+      "labelCell": "A213",
+      "resultCell": "B213",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E8,E10)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B213",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,E8,E10)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x error with negative divisor",
+      "submitted": "=STANDARDIZE(E7,10,-2)",
+      "labelCell": "A214",
+      "resultCell": "B214",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E7,10,-2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B214",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(E7,10,-2)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean error with zero divisor",
+      "submitted": "=STANDARDIZE(12,E10,0)",
+      "labelCell": "A215",
+      "resultCell": "B215",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E10,0)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B215",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,E10,0)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE invalid x text with zero divisor",
+      "submitted": "=STANDARDIZE(\"abc\",10,0)",
+      "labelCell": "A216",
+      "resultCell": "B216",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(\"abc\",10,0)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B216",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(\"abc\",10,0)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE invalid mean text with divisor error",
+      "submitted": "=STANDARDIZE(12,E4,E7)",
+      "labelCell": "A217",
+      "resultCell": "B217",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E4,E7)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B217",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,E4,E7)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE no arguments",
+      "submitted": "=STANDARDIZE()",
+      "labelCell": "A218",
+      "resultCell": "B218",
+      "entryError": "800A03EC",
+      "comFormula": null,
+      "comBinary64": null,
+      "cache": null
+    },
+    {
+      "case": "STANDARDIZE x direct TRUE",
+      "submitted": "=STANDARDIZE(TRUE,10,2)",
+      "labelCell": "A219",
+      "resultCell": "B219",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(TRUE,10,2)",
+      "comBinary64": "C012000000000000",
+      "cache": {
+        "cell": "B219",
+        "xmlType": null,
+        "formula": "STANDARDIZE(TRUE,10,2)",
+        "value": "-4.5",
+        "text": null,
+        "binary64": "C012000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE x direct FALSE",
+      "submitted": "=STANDARDIZE(FALSE,10,2)",
+      "labelCell": "A220",
+      "resultCell": "B220",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(FALSE,10,2)",
+      "comBinary64": "C014000000000000",
+      "cache": {
+        "cell": "B220",
+        "xmlType": null,
+        "formula": "STANDARDIZE(FALSE,10,2)",
+        "value": "-5",
+        "text": null,
+        "binary64": "C014000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE x direct number as text",
+      "submitted": "=STANDARDIZE(\"0.5\",10,2)",
+      "labelCell": "A221",
+      "resultCell": "B221",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(\"0.5\",10,2)",
+      "comBinary64": "C013000000000000",
+      "cache": {
+        "cell": "B221",
+        "xmlType": null,
+        "formula": "STANDARDIZE(\"0.5\",10,2)",
+        "value": "-4.75",
+        "text": null,
+        "binary64": "C013000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE x direct invalid text",
+      "submitted": "=STANDARDIZE(\"abc\",10,2)",
+      "labelCell": "A222",
+      "resultCell": "B222",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(\"abc\",10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B222",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(\"abc\",10,2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x direct empty string",
+      "submitted": "=STANDARDIZE(\"\",10,2)",
+      "labelCell": "A223",
+      "resultCell": "B223",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(\"\",10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B223",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(\"\",10,2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x blank reference",
+      "submitted": "=STANDARDIZE(E2,10,2)",
+      "labelCell": "A224",
+      "resultCell": "B224",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E2,10,2)",
+      "comBinary64": "C014000000000000",
+      "cache": {
+        "cell": "B224",
+        "xmlType": null,
+        "formula": "STANDARDIZE(E2,10,2)",
+        "value": "-5",
+        "text": null,
+        "binary64": "C014000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE x numeric text reference",
+      "submitted": "=STANDARDIZE(E3,10,2)",
+      "labelCell": "A225",
+      "resultCell": "B225",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E3,10,2)",
+      "comBinary64": "C013000000000000",
+      "cache": {
+        "cell": "B225",
+        "xmlType": null,
+        "formula": "STANDARDIZE(E3,10,2)",
+        "value": "-4.75",
+        "text": null,
+        "binary64": "C013000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE x invalid text reference",
+      "submitted": "=STANDARDIZE(E4,10,2)",
+      "labelCell": "A226",
+      "resultCell": "B226",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E4,10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B226",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(E4,10,2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x TRUE reference",
+      "submitted": "=STANDARDIZE(E5,10,2)",
+      "labelCell": "A227",
+      "resultCell": "B227",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E5,10,2)",
+      "comBinary64": "C012000000000000",
+      "cache": {
+        "cell": "B227",
+        "xmlType": null,
+        "formula": "STANDARDIZE(E5,10,2)",
+        "value": "-4.5",
+        "text": null,
+        "binary64": "C012000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE x FALSE reference",
+      "submitted": "=STANDARDIZE(E6,10,2)",
+      "labelCell": "A228",
+      "resultCell": "B228",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E6,10,2)",
+      "comBinary64": "C014000000000000",
+      "cache": {
+        "cell": "B228",
+        "xmlType": null,
+        "formula": "STANDARDIZE(E6,10,2)",
+        "value": "-5",
+        "text": null,
+        "binary64": "C014000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE x empty string reference",
+      "submitted": "=STANDARDIZE(E17,10,2)",
+      "labelCell": "A229",
+      "resultCell": "B229",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E17,10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B229",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(E17,10,2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x numeric reference",
+      "submitted": "=STANDARDIZE(E18,10,2)",
+      "labelCell": "A230",
+      "resultCell": "B230",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E18,10,2)",
+      "comBinary64": "C013000000000000",
+      "cache": {
+        "cell": "B230",
+        "xmlType": null,
+        "formula": "STANDARDIZE(E18,10,2)",
+        "value": "-4.75",
+        "text": null,
+        "binary64": "C013000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE x direct #N/A",
+      "submitted": "=STANDARDIZE(#N/A,10,2)",
+      "labelCell": "A231",
+      "resultCell": "B231",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(#N/A,10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B231",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(#N/A,10,2)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x direct #DIV/0!",
+      "submitted": "=STANDARDIZE(#DIV/0!,10,2)",
+      "labelCell": "A232",
+      "resultCell": "B232",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(#DIV/0!,10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B232",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(#DIV/0!,10,2)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x direct #VALUE!",
+      "submitted": "=STANDARDIZE(#VALUE!,10,2)",
+      "labelCell": "A233",
+      "resultCell": "B233",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(#VALUE!,10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B233",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(#VALUE!,10,2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x direct #REF!",
+      "submitted": "=STANDARDIZE(#REF!,10,2)",
+      "labelCell": "A234",
+      "resultCell": "B234",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(#REF!,10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B234",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(#REF!,10,2)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x #N/A reference",
+      "submitted": "=STANDARDIZE(E7,10,2)",
+      "labelCell": "A235",
+      "resultCell": "B235",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E7,10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B235",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(E7,10,2)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x #DIV/0! reference",
+      "submitted": "=STANDARDIZE(E8,10,2)",
+      "labelCell": "A236",
+      "resultCell": "B236",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E8,10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B236",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(E8,10,2)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x #VALUE! reference",
+      "submitted": "=STANDARDIZE(E9,10,2)",
+      "labelCell": "A237",
+      "resultCell": "B237",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E9,10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B237",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(E9,10,2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE x #REF! reference",
+      "submitted": "=STANDARDIZE(E10,10,2)",
+      "labelCell": "A238",
+      "resultCell": "B238",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(E10,10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B238",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(E10,10,2)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean direct TRUE",
+      "submitted": "=STANDARDIZE(12,TRUE,2)",
+      "labelCell": "A239",
+      "resultCell": "B239",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,TRUE,2)",
+      "comBinary64": "4016000000000000",
+      "cache": {
+        "cell": "B239",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,TRUE,2)",
+        "value": "5.5",
+        "text": null,
+        "binary64": "4016000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE mean direct FALSE",
+      "submitted": "=STANDARDIZE(12,FALSE,2)",
+      "labelCell": "A240",
+      "resultCell": "B240",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,FALSE,2)",
+      "comBinary64": "4018000000000000",
+      "cache": {
+        "cell": "B240",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,FALSE,2)",
+        "value": "6",
+        "text": null,
+        "binary64": "4018000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE mean direct number as text",
+      "submitted": "=STANDARDIZE(12,\"0.5\",2)",
+      "labelCell": "A241",
+      "resultCell": "B241",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,\"0.5\",2)",
+      "comBinary64": "4017000000000000",
+      "cache": {
+        "cell": "B241",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,\"0.5\",2)",
+        "value": "5.75",
+        "text": null,
+        "binary64": "4017000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE mean direct invalid text",
+      "submitted": "=STANDARDIZE(12,\"abc\",2)",
+      "labelCell": "A242",
+      "resultCell": "B242",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,\"abc\",2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B242",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,\"abc\",2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean direct empty string",
+      "submitted": "=STANDARDIZE(12,\"\",2)",
+      "labelCell": "A243",
+      "resultCell": "B243",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,\"\",2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B243",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,\"\",2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean blank reference",
+      "submitted": "=STANDARDIZE(12,E2,2)",
+      "labelCell": "A244",
+      "resultCell": "B244",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E2,2)",
+      "comBinary64": "4018000000000000",
+      "cache": {
+        "cell": "B244",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,E2,2)",
+        "value": "6",
+        "text": null,
+        "binary64": "4018000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE mean numeric text reference",
+      "submitted": "=STANDARDIZE(12,E3,2)",
+      "labelCell": "A245",
+      "resultCell": "B245",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E3,2)",
+      "comBinary64": "4017000000000000",
+      "cache": {
+        "cell": "B245",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,E3,2)",
+        "value": "5.75",
+        "text": null,
+        "binary64": "4017000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE mean invalid text reference",
+      "submitted": "=STANDARDIZE(12,E4,2)",
+      "labelCell": "A246",
+      "resultCell": "B246",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E4,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B246",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,E4,2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean TRUE reference",
+      "submitted": "=STANDARDIZE(12,E5,2)",
+      "labelCell": "A247",
+      "resultCell": "B247",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E5,2)",
+      "comBinary64": "4016000000000000",
+      "cache": {
+        "cell": "B247",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,E5,2)",
+        "value": "5.5",
+        "text": null,
+        "binary64": "4016000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE mean FALSE reference",
+      "submitted": "=STANDARDIZE(12,E6,2)",
+      "labelCell": "A248",
+      "resultCell": "B248",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E6,2)",
+      "comBinary64": "4018000000000000",
+      "cache": {
+        "cell": "B248",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,E6,2)",
+        "value": "6",
+        "text": null,
+        "binary64": "4018000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE mean empty string reference",
+      "submitted": "=STANDARDIZE(12,E17,2)",
+      "labelCell": "A249",
+      "resultCell": "B249",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E17,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B249",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,E17,2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean numeric reference",
+      "submitted": "=STANDARDIZE(12,E18,2)",
+      "labelCell": "A250",
+      "resultCell": "B250",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E18,2)",
+      "comBinary64": "4017000000000000",
+      "cache": {
+        "cell": "B250",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,E18,2)",
+        "value": "5.75",
+        "text": null,
+        "binary64": "4017000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE mean direct #N/A",
+      "submitted": "=STANDARDIZE(12,#N/A,2)",
+      "labelCell": "A251",
+      "resultCell": "B251",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,#N/A,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B251",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,#N/A,2)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean direct #DIV/0!",
+      "submitted": "=STANDARDIZE(12,#DIV/0!,2)",
+      "labelCell": "A252",
+      "resultCell": "B252",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,#DIV/0!,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B252",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,#DIV/0!,2)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean direct #VALUE!",
+      "submitted": "=STANDARDIZE(12,#VALUE!,2)",
+      "labelCell": "A253",
+      "resultCell": "B253",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,#VALUE!,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B253",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,#VALUE!,2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean direct #REF!",
+      "submitted": "=STANDARDIZE(12,#REF!,2)",
+      "labelCell": "A254",
+      "resultCell": "B254",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,#REF!,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B254",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,#REF!,2)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean #N/A reference",
+      "submitted": "=STANDARDIZE(12,E7,2)",
+      "labelCell": "A255",
+      "resultCell": "B255",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E7,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B255",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,E7,2)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean #DIV/0! reference",
+      "submitted": "=STANDARDIZE(12,E8,2)",
+      "labelCell": "A256",
+      "resultCell": "B256",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E8,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B256",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,E8,2)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean #VALUE! reference",
+      "submitted": "=STANDARDIZE(12,E9,2)",
+      "labelCell": "A257",
+      "resultCell": "B257",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E9,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B257",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,E9,2)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE mean #REF! reference",
+      "submitted": "=STANDARDIZE(12,E10,2)",
+      "labelCell": "A258",
+      "resultCell": "B258",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,E10,2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B258",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,E10,2)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor direct TRUE",
+      "submitted": "=STANDARDIZE(12,10,TRUE)",
+      "labelCell": "A259",
+      "resultCell": "B259",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,TRUE)",
+      "comBinary64": "4000000000000000",
+      "cache": {
+        "cell": "B259",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,10,TRUE)",
+        "value": "2",
+        "text": null,
+        "binary64": "4000000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor direct FALSE",
+      "submitted": "=STANDARDIZE(12,10,FALSE)",
+      "labelCell": "A260",
+      "resultCell": "B260",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,FALSE)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B260",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,FALSE)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor direct number as text",
+      "submitted": "=STANDARDIZE(12,10,\"0.5\")",
+      "labelCell": "A261",
+      "resultCell": "B261",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,\"0.5\")",
+      "comBinary64": "4010000000000000",
+      "cache": {
+        "cell": "B261",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,10,\"0.5\")",
+        "value": "4",
+        "text": null,
+        "binary64": "4010000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor direct invalid text",
+      "submitted": "=STANDARDIZE(12,10,\"abc\")",
+      "labelCell": "A262",
+      "resultCell": "B262",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,\"abc\")",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B262",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,\"abc\")",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor direct empty string",
+      "submitted": "=STANDARDIZE(12,10,\"\")",
+      "labelCell": "A263",
+      "resultCell": "B263",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,\"\")",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B263",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,\"\")",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor blank reference",
+      "submitted": "=STANDARDIZE(12,10,E2)",
+      "labelCell": "A264",
+      "resultCell": "B264",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,E2)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B264",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,E2)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor numeric text reference",
+      "submitted": "=STANDARDIZE(12,10,E3)",
+      "labelCell": "A265",
+      "resultCell": "B265",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,E3)",
+      "comBinary64": "4010000000000000",
+      "cache": {
+        "cell": "B265",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,10,E3)",
+        "value": "4",
+        "text": null,
+        "binary64": "4010000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor invalid text reference",
+      "submitted": "=STANDARDIZE(12,10,E4)",
+      "labelCell": "A266",
+      "resultCell": "B266",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,E4)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B266",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,E4)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor TRUE reference",
+      "submitted": "=STANDARDIZE(12,10,E5)",
+      "labelCell": "A267",
+      "resultCell": "B267",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,E5)",
+      "comBinary64": "4000000000000000",
+      "cache": {
+        "cell": "B267",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,10,E5)",
+        "value": "2",
+        "text": null,
+        "binary64": "4000000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor FALSE reference",
+      "submitted": "=STANDARDIZE(12,10,E6)",
+      "labelCell": "A268",
+      "resultCell": "B268",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,E6)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B268",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,E6)",
+        "value": "#NUM!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor empty string reference",
+      "submitted": "=STANDARDIZE(12,10,E17)",
+      "labelCell": "A269",
+      "resultCell": "B269",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,E17)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B269",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,E17)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor numeric reference",
+      "submitted": "=STANDARDIZE(12,10,E18)",
+      "labelCell": "A270",
+      "resultCell": "B270",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,E18)",
+      "comBinary64": "4010000000000000",
+      "cache": {
+        "cell": "B270",
+        "xmlType": null,
+        "formula": "STANDARDIZE(12,10,E18)",
+        "value": "4",
+        "text": null,
+        "binary64": "4010000000000000"
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor direct #N/A",
+      "submitted": "=STANDARDIZE(12,10,#N/A)",
+      "labelCell": "A271",
+      "resultCell": "B271",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,#N/A)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B271",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,#N/A)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor direct #DIV/0!",
+      "submitted": "=STANDARDIZE(12,10,#DIV/0!)",
+      "labelCell": "A272",
+      "resultCell": "B272",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,#DIV/0!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B272",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,#DIV/0!)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor direct #VALUE!",
+      "submitted": "=STANDARDIZE(12,10,#VALUE!)",
+      "labelCell": "A273",
+      "resultCell": "B273",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,#VALUE!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B273",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,#VALUE!)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor direct #REF!",
+      "submitted": "=STANDARDIZE(12,10,#REF!)",
+      "labelCell": "A274",
+      "resultCell": "B274",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,#REF!)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B274",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,#REF!)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor #N/A reference",
+      "submitted": "=STANDARDIZE(12,10,E7)",
+      "labelCell": "A275",
+      "resultCell": "B275",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,E7)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B275",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,E7)",
+        "value": "#N/A",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor #DIV/0! reference",
+      "submitted": "=STANDARDIZE(12,10,E8)",
+      "labelCell": "A276",
+      "resultCell": "B276",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,E8)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B276",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,E8)",
+        "value": "#DIV/0!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor #VALUE! reference",
+      "submitted": "=STANDARDIZE(12,10,E9)",
+      "labelCell": "A277",
+      "resultCell": "B277",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,E9)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B277",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,E9)",
+        "value": "#VALUE!",
+        "text": null,
+        "binary64": null
+      }
+    },
+    {
+      "case": "STANDARDIZE divisor #REF! reference",
+      "submitted": "=STANDARDIZE(12,10,E10)",
+      "labelCell": "A278",
+      "resultCell": "B278",
+      "entryError": null,
+      "comFormula": "=STANDARDIZE(12,10,E10)",
+      "comBinary64": null,
+      "cache": {
+        "cell": "B278",
+        "xmlType": "e",
+        "formula": "STANDARDIZE(12,10,E10)",
+        "value": "#REF!",
+        "text": null,
+        "binary64": null
+      }
+    }
+  ]
+}
