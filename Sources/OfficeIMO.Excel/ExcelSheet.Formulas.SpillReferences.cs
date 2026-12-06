@@ -22,7 +22,10 @@ namespace OfficeIMO.Excel {
             error = default;
             plan = null!;
             sheet = this;
-            if (TryParseFormulaErrorLiteral(anchor.Trim(), out string errorCode)) {
+            string operand = anchor.Trim();
+            int qualifierEnd = operand.LastIndexOf("!#", StringComparison.Ordinal);
+            if (TryParseFormulaErrorLiteral(operand, out string errorCode)
+                || qualifierEnd > 0 && TryParseFormulaErrorLiteral(operand.Substring(qualifierEnd + 1), out errorCode)) {
                 error = FormulaArgumentValue.Error(errorCode);
                 return false;
             }
@@ -44,6 +47,14 @@ namespace OfficeIMO.Excel {
             if (plan.Array != null) return true;
             error = value;
             return false;
+        }
+
+        private static bool ContainsSpillReference(string expression) {
+            if (expression.IndexOf('#') < 0 && expression.IndexOf("_xlfn.ANCHORARRAY", StringComparison.OrdinalIgnoreCase) < 0)
+                return false;
+            return ExcelFormulaSyntaxTree.Parse(expression).Nodes.Any(node =>
+                node is ExcelFormulaReferenceSyntax reference && reference.Text.EndsWith("#", StringComparison.Ordinal)
+                || node is ExcelFormulaFunctionSyntax function && function.Name.Equals("_xlfn.ANCHORARRAY", StringComparison.OrdinalIgnoreCase));
         }
     }
 }

@@ -133,9 +133,10 @@ namespace OfficeIMO.Excel {
             if (context.Cells.TryGetValue(key, out ExcelFormulaCell existing) && existing.HasContent
                 && !context.DynamicOwners.Any(owner => row >= owner.Top && row <= owner.Bottom
                     && column >= owner.Left && column <= owner.Right)) return false;
-            if (!context.PlanningDynamicOwners && !context.DynamicOwnersPlanned) PlanDynamicArrayOwners();
-            if (context.DynamicCells.TryGetValue(key, out result)) return true;
-            if (context.PlanningDynamicOwners && !context.DynamicOwnersPlanned) {
+            if (!context.DynamicOwnersPlanned && !context.PlanningDynamicOwners
+                && !context.DynamicOwners.Any(owner => _formulaEvaluationStack?.Contains(
+                    GetFormulaEvaluationCacheKey(owner.Cell.Reference!)) == true)) PlanDynamicArrayOwners();
+            if (!context.DynamicOwnersPlanned) {
                 for (int i = context.DynamicOwners.Count - 1; i >= 0; i--) {
                     FixedArrayOwner owner = context.DynamicOwners[i];
                     if (row < owner.Top || column < owner.Left
