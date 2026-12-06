@@ -57,6 +57,7 @@ internal sealed partial class BZip2Decoder {
             if (first >= 0 && !allowConcatenated) throw Corrupt(end, "the end of the packed extent after one bzip2 member");
         } while (first >= 0);
 
+        _input.ChargeConsumed();
         return _total;
     }
 
@@ -103,6 +104,7 @@ internal sealed partial class BZip2Decoder {
 
     private void FlushOutput() {
         if (_outputCount == 0) return;
+        _input.ChargeConsumed();
         Charge(_chargeExpansion ? _outputCount : 0, 2L * _outputCount);
         _blockCrc = BZip2Crc.Append(_blockCrc, _output, 0, _outputCount);
         _token.ThrowIfCancellationRequested();
@@ -122,12 +124,13 @@ internal sealed partial class BZip2Decoder {
         private readonly byte[] _buffer = new byte[8192];
         private int _index;
         private int _length;
+        private int _charged;
         private long _bytesConsumed;
         private ulong _bits;
         private int _available;
 
-        // Between fields the register contains at most seven bits, all from the last consumed byte.
-        internal long Offset => _bytesConsumed - (_available == 0 ? 0 : 1);
+        // The offset of the byte holding the next unread bit. A peek can leave more than one byte in the register.
+        internal long Offset => _bytesConsumed - (_available + 7) / 8;
 
         internal uint Read(int width, string expected) {
             while (_available < width) {
@@ -141,6 +144,23 @@ internal sealed partial class BZip2Decoder {
             return (uint)((_bits >> _available) & ((1UL << width) - 1));
         }
 
+        /// <summary>Returns the next <paramref name="width"/> bits without consuming them, or false at the end of input.</summary>
+        internal bool TryPeek(int width, out int value) {
+            while (_available < width) {
+                int next = ReadByte();
+                if (next < 0) {
+                    value = 0;
+                    return false;
+                }
+                _bits = (_bits << 8) | (uint)next;
+                _available += 8;
+            }
+            value = (int)((_bits >> (_available - width)) & ((1UL << width) - 1));
+            return true;
+        }
+
+        internal void Skip(int width) => _available -= width;
+
         internal void AlignToByte() {
             _bits = 0;
             _available = 0;
@@ -149,7 +169,9 @@ internal sealed partial class BZip2Decoder {
         internal int ReadByte() {
             token.ThrowIfCancellationRequested();
             if (_index == _length) {
+                ChargeConsumed();
                 _index = 0;
+                _charged = 0;
                 _length = source.Read(_buffer, 0, _buffer.Length);
                 token.ThrowIfCancellationRequested();
                 if (_length == 0) {
@@ -159,10 +181,16 @@ internal sealed partial class BZip2Decoder {
                 }
             }
 
-            // Charge the bytes actually parsed, including selector and length metadata, independently of read-ahead.
-            budget.Charge(0, 1);
             _bytesConsumed++;
             return _buffer[_index++];
+        }
+
+        /// <summary>Charges the bytes parsed since the last charge, including selector and length metadata, but not
+        /// bytes only read ahead. Called as each buffer is used up, before output is published and at the end.</summary>
+        internal void ChargeConsumed() {
+            if (_index == _charged) return;
+            budget.Charge(0, _index - _charged);
+            _charged = _index;
         }
     }
 }

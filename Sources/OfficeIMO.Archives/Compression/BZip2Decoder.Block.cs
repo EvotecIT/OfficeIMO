@@ -5,6 +5,7 @@ internal sealed partial class BZip2Decoder {
     private const int MaximumTrees = 6;
     private const int MaximumSelectors = (1 << 15) - 1;
     private const int MaximumCodeLength = 20;
+    private const int FastBits = 10;
     private const int AlphabetCapacity = 258;
 
     private byte[] _column = Array.Empty<byte>();
@@ -185,9 +186,12 @@ internal sealed partial class BZip2Decoder {
             first += count;
         }
 
+        // Each entry holds the next row above its column byte (rows stay below 2^24), so the walk reads one entry per
+        // output byte instead of the row and then the column.
         for (int row = 0; row < length; row++) {
             if ((row & 4095) == 0) _token.ThrowIfCancellationRequested();
-            _next[_occurrences[_column[row]]++] = row;
+            byte symbol = _column[row];
+            _next[_occurrences[symbol]++] = row << 8 | symbol;
         }
 
         // A periodic column can revisit a rotation early. The length determines when to end the walk.
@@ -195,8 +199,9 @@ internal sealed partial class BZip2Decoder {
         byte previous = 0;
         for (int decoded = 0; decoded < length; decoded++) {
             if ((decoded & 4095) == 0) _token.ThrowIfCancellationRequested();
-            nextRow = _next[nextRow];
-            byte value = _column[nextRow];
+            int entry = _next[nextRow];
+            nextRow = entry >> 8;
+            byte value = (byte)entry;
             if (repeats == 4) {
                 AppendRun(previous, value);
                 repeats = 0;
@@ -215,6 +220,8 @@ internal sealed partial class BZip2Decoder {
         private readonly int[] _firstIndices = new int[MaximumCodeLength + 1];
         private readonly int[] _writeIndices = new int[MaximumCodeLength + 1];
         private readonly int[] _orderedSymbols = new int[AlphabetCapacity];
+        // Codes of at most FastBits bits, indexed by the next FastBits input bits: symbol << 5 | width, or 0.
+        private readonly int[] _fast = new int[1 << FastBits];
         private int _minimumWidth;
         private int _maximumWidth;
 
@@ -242,10 +249,26 @@ internal sealed partial class BZip2Decoder {
 
             for (int symbol = 0; symbol < alphabetSize; symbol++)
                 _orderedSymbols[_writeIndices[lengths[symbol]]++] = symbol;
+
+            Array.Clear(_fast, 0, _fast.Length);
+            for (int width = 1; width <= FastBits; width++) {
+                for (int rank = 0; rank < _counts[width]; rank++) {
+                    int first = (_firstCodes[width] + rank) << (FastBits - width);
+                    int entry = _orderedSymbols[_firstIndices[width] + rank] << 5 | width;
+                    for (int fill = 0; fill < 1 << (FastBits - width); fill++) _fast[first + fill] = entry;
+                }
+            }
         }
 
         internal int Read(BitInput input, long offset) {
             const string field = "a Huffman code assigned by the selected tree";
+            if (input.TryPeek(FastBits, out int next)) {
+                int entry = _fast[next];
+                if (entry != 0) {
+                    input.Skip(entry & 31);
+                    return entry >> 5;
+                }
+            }
             int width = _minimumWidth;
             int code = (int)input.Read(width, field);
             while (true) {
