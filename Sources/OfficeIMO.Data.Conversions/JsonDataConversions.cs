@@ -144,7 +144,11 @@ public static class JsonDataConversions {
             default:
                 switch (node.GetValueKind()) {
                     case JsonValueKind.String:
-                        return JsonData.CreateString(node.GetValue<string>());
+                        return JsonData.CreateString(StringOf(node));
+                    case JsonValueKind.Array:
+                    case JsonValueKind.Object:
+                        // A JsonValue can hold an array or dictionary; its JSON text converts like the matching node.
+                        return ToData(JsonNode.Parse(node.ToJsonString()), depth);
                     case JsonValueKind.True:
                         return JsonData.CreateBoolean(true);
                     case JsonValueKind.False:
@@ -155,6 +159,16 @@ public static class JsonDataConversions {
                         return JsonData.CreateNull();
                 }
         }
+    }
+
+    /// <summary>
+    /// The string of a string-kind node. A node created from a value such as a DateTime or Guid holds that value, not a
+    /// string, so its JSON text gives the string.
+    /// </summary>
+    private static string StringOf(JsonNode node) {
+        if (node is JsonValue value && value.TryGetValue(out string? text)) return text;
+        using JsonDocument document = JsonDocument.Parse(node.ToJsonString());
+        return document.RootElement.GetString()!;
     }
 
     private static InvalidOperationException TooDeep() =>

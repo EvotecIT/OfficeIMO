@@ -242,6 +242,14 @@ public class TomlEditingTests {
     }
 
     [Fact]
+    public void ARenamedKeyStaysRenamedWhenItsValueIsReplaced() {
+        Assert.Equal("b = [2] # kept\nc = 3\n", Edit("a = 1 # kept\nc = 3\n", doc => {
+            doc.Root.RenameKey("a", "b");
+            doc.Root.Set("b", new[] { 2 });
+        }));
+    }
+
+    [Fact]
     public void ARenamedKeyKeepsItsPlaceAndTracksAsModified() {
         using TomlDocument doc = TomlDocument.Parse("a = 1\nb = 2\n[t]\nx = 1\n");
         TomlNode renamed = doc.Root.RenameKey("a", "z");

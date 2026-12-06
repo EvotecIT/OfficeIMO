@@ -15,6 +15,7 @@ public interface ITomlTypeInfoResolver {
 /// </summary>
 public sealed class TomlSerializerOptions {
     private readonly ConcurrentDictionary<Type, TomlTypeInfo> _cache = new ConcurrentDictionary<Type, TomlTypeInfo>();
+    private readonly ConcurrentDictionary<Type, TomlTypeInfo> _ownCache = new ConcurrentDictionary<Type, TomlTypeInfo>();
     private readonly OfficeIMO.Core.Internal.OfficeOptionList<TomlConverter> _converters;
     private OfficeNamingPolicy? _namingPolicy;
     private OfficeIgnoreCondition _defaultIgnoreCondition;
@@ -162,16 +163,31 @@ public sealed class TomlSerializerOptions {
         if (type is null) throw new ArgumentNullException(nameof(type));
         if (_cache.TryGetValue(type, out TomlTypeInfo? info)) return info;
         _readOnly = true;
-        info = FindConverter(type)?.CreateTypeInfo(this) ?? TomlMetadataServices.TryCreateBuiltIn(type, this);
-        if (info is null) {
-            ITomlTypeInfoResolver? resolver = _resolver ?? _reflectionResolver;
-            info = resolver?.GetTypeInfo(type, this);
-            if (info is null) throw NoMetadata(type, resolver);
-            if (!ReferenceEquals(info.Options, this) || info.Type != type) {
-                throw new InvalidOperationException("The resolver returned metadata for a different type or options instance than requested for " + TomlSerializationErrors.TypeName(type) + ".");
-            }
-        }
+        info = FindConverter(type)?.CreateTypeInfo(this) ?? CreateOwnTypeInfo(type);
         return _cache.GetOrAdd(type, info);
+    }
+
+    /// <summary>
+    /// Returns the metadata the serializer itself uses for <paramref name="type"/>, ignoring <see cref="Converters"/>: for
+    /// the value a converter returns, for dictionary keys, and for the tables of a polymorphic type's derived types.
+    /// </summary>
+    internal TomlTypeInfo GetOwnTypeInfo(Type type) {
+        if (FindConverter(type) is null) return GetTypeInfo(type);
+        if (_ownCache.TryGetValue(type, out TomlTypeInfo? info)) return info;
+        _readOnly = true;
+        return _ownCache.GetOrAdd(type, CreateOwnTypeInfo(type));
+    }
+
+    private TomlTypeInfo CreateOwnTypeInfo(Type type) {
+        TomlTypeInfo? info = TomlMetadataServices.TryCreateBuiltIn(type, this);
+        if (info is not null) return info;
+        ITomlTypeInfoResolver? resolver = _resolver ?? _reflectionResolver;
+        info = resolver?.GetTypeInfo(type, this);
+        if (info is null) throw NoMetadata(type, resolver);
+        if (!ReferenceEquals(info.Options, this) || info.Type != type) {
+            throw new InvalidOperationException("The resolver returned metadata for a different type or options instance than requested for " + TomlSerializationErrors.TypeName(type) + ".");
+        }
+        return info;
     }
 
     /// <summary>Lets overloads that allow reflection use it when no resolver is set; reflection never replaces a set resolver.</summary>

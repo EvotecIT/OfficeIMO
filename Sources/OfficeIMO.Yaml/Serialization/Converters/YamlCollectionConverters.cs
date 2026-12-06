@@ -10,7 +10,8 @@ namespace OfficeIMO.Yaml;
 internal sealed class YamlCollectionConverter<TCollection, TElement> : YamlCodec<TCollection> where TCollection : IEnumerable<TElement> {
     private readonly Func<List<TElement>, TCollection> _finish;
     private readonly bool _listIsResult;
-    private readonly bool _stringElements = typeof(TElement) == typeof(string);
+    // Strings that need no quotes go out in one step while the built-in string converter is in use; set when configured.
+    private bool _stringElements;
     private YamlTypeInfo<TElement>? _element;
 
     public YamlCollectionConverter(Func<List<TElement>, TCollection> finish) {
@@ -22,7 +23,10 @@ internal sealed class YamlCollectionConverter<TCollection, TElement> : YamlCodec
 
     public override bool HoldsOnlyScalars => _element!.IsScalar;
 
-    public override void Configure(YamlSerializerOptions options) => _element = (YamlTypeInfo<TElement>)options.GetTypeInfo(typeof(TElement));
+    public override void Configure(YamlSerializerOptions options) {
+        _element = (YamlTypeInfo<TElement>)options.GetTypeInfo(typeof(TElement));
+        _stringElements = _element.BuiltInScalar == YamlBuiltInScalar.String;
+    }
 
     public override TCollection Read(YamlEventCursor cursor, YamlReadState state) {
         if (cursor.TokenType != YamlTokenType.SequenceStart) throw YamlSerializationErrors.TypeMismatch(cursor, state, typeof(TCollection));
@@ -84,8 +88,10 @@ internal sealed class YamlDictionaryConverter<TDictionary, TKey, TValue> : YamlC
     where TKey : notnull {
     private readonly Func<Dictionary<TKey, TValue>, TDictionary> _finish;
     private readonly bool _dictionaryIsResult;
-    private readonly bool _stringValues = typeof(TValue) == typeof(string);
-    private readonly bool _stringKeys = typeof(TKey) == typeof(string);
+    // String keys and values take shortcuts only while the built-in string converter handles them; set when configured.
+    private bool _stringValues;
+    private bool _stringKeys;
+    private bool _plainStringKeys;
     private YamlTypeInfo<TKey>? _key;
     private YamlTypeInfo<TValue>? _value;
 
@@ -101,6 +107,10 @@ internal sealed class YamlDictionaryConverter<TDictionary, TKey, TValue> : YamlC
     public override void Configure(YamlSerializerOptions options) {
         _key = (YamlTypeInfo<TKey>)options.GetTypeInfo(typeof(TKey));
         _value = (YamlTypeInfo<TValue>)options.GetTypeInfo(typeof(TValue));
+        // A string key is written as text unless a converter replaces string handling, whatever the declared key type.
+        _plainStringKeys = ((YamlTypeInfo<string>)options.GetTypeInfo(typeof(string))).BuiltInScalar == YamlBuiltInScalar.String;
+        _stringKeys = typeof(TKey) == typeof(string) && _plainStringKeys;
+        _stringValues = _value.BuiltInScalar == YamlBuiltInScalar.String;
     }
 
     public override TDictionary Read(YamlEventCursor cursor, YamlReadState state) {
@@ -239,7 +249,7 @@ internal sealed class YamlDictionaryConverter<TDictionary, TKey, TValue> : YamlC
         // A dictionary with entries has its layout decided at once.
         if (value is ICollection<KeyValuePair<TKey, TValue>> { Count: > 0 }) writer.WriteStartNonEmpty(mapping: true);
         else writer.WriteStartMapping();
-        if (_stringValues && value is Dictionary<string, string> strings) {
+        if (_stringValues && _stringKeys && value is Dictionary<string, string> strings) {
             // String entries go out in one step, as WriteEntry would write them; the exact dictionary type keeps shared
             // generic code out of the loop.
             foreach (KeyValuePair<string, string> entry in strings) {
@@ -248,7 +258,7 @@ internal sealed class YamlDictionaryConverter<TDictionary, TKey, TValue> : YamlC
                 WriteEntry(writer, keyInfo, valueInfo, Unsafe.As<KeyValuePair<string, string>, KeyValuePair<TKey, TValue>>(ref pair), state);
             }
         } else if (value is Dictionary<TKey, TValue> dictionary) {
-            if (_stringValues) {
+            if (_stringValues && _plainStringKeys) {
                 foreach (KeyValuePair<TKey, TValue> entry in dictionary) {
                     TValue item = entry.Value;
                     if (entry.Key is string key && Unsafe.As<TValue, string?>(ref item) is string text && writer.TryWriteStringEntry(key, text, checkKey: true)) continue;
@@ -263,8 +273,8 @@ internal sealed class YamlDictionaryConverter<TDictionary, TKey, TValue> : YamlC
         writer.WriteEndMapping();
     }
 
-    private static void WriteEntry(YamlWriter writer, YamlTypeInfo<TKey> keyInfo, YamlTypeInfo<TValue> valueInfo, KeyValuePair<TKey, TValue> entry, YamlWriteState state) {
-        if (entry.Key is string text) writer.WriteKey(text);
+    private void WriteEntry(YamlWriter writer, YamlTypeInfo<TKey> keyInfo, YamlTypeInfo<TValue> valueInfo, KeyValuePair<TKey, TValue> entry, YamlWriteState state) {
+        if (_plainStringKeys && entry.Key is string text) writer.WriteKey(text);
         else keyInfo.Write(writer, entry.Key, state);
         valueInfo.Write(writer, entry.Value, state);
     }

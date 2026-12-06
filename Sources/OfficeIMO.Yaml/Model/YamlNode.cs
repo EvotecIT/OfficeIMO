@@ -34,6 +34,8 @@ internal sealed class YamlNodeProperties {
     public string? Comment;
     public bool SpaceBeforeSet;
     public bool SpaceBefore;
+    // The schema of the document a detached scalar was read from, so a converter's node resolves as that document did.
+    public YamlSchema? DetachedSchema;
 }
 
 /// <summary>
@@ -139,8 +141,11 @@ public abstract class YamlNode {
 
     internal YamlDocument? Document => _part?._document;
 
-    /// <summary>The schema typed reads use: the document part's, or the core schema for a node not in a document.</summary>
-    internal YamlSchema Schema => _part?.Schema ?? YamlSchema.Core;
+    /// <summary>
+    /// The schema typed reads use: the document part's; for a node not in a document, the schema of the document it was
+    /// read from, if the serializer recorded one, otherwise the core schema.
+    /// </summary>
+    internal YamlSchema Schema => _part?.Schema ?? _properties?.DetachedSchema ?? YamlSchema.Core;
 
     /// <summary>Whether the node's content is still the loaded source text at <see cref="_start"/>.</summary>
     internal bool HasSourceSpan => (_state & YamlNodeState.New) == 0 && _part is not null && _start >= 0;
