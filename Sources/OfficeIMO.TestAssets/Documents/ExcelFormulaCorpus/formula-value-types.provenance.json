@@ -1,0 +1,72 @@
+{
+  "excel": {
+    "version": "16.0",
+    "build": 20625.0,
+    "exeFileVersion": "16.0.20625.20142",
+    "exeProductVersion": "16.0.20625.20142",
+    "operatingSystem": "Windows (64-bit) NT 10.00",
+    "uiLanguageLcid": 1033,
+    "capturedUtc": "2026-12-06T22:31:51.9228591Z"
+  },
+  "originalSha256": "0F2FBC861FC7BE9193F057E262439B37F3390FD75D3283BB2301A8D0FE12E867",
+  "nativeFormulaAnchors": 586,
+  "comparedValue2Cells": 860,
+  "value2Differences": [
+    {
+      "cell": "Errors!B23",
+      "before": {
+        "type": "error",
+        "value": "#GETTING_DATA",
+        "hresult": -2146826245
+      },
+      "after": {
+        "type": "error",
+        "value": "#N/A",
+        "hresult": -2146826246
+      }
+    },
+    {
+      "cell": "Information!B284",
+      "before": {
+        "type": "error",
+        "value": "#GETTING_DATA",
+        "hresult": -2146826245
+      },
+      "after": {
+        "type": "error",
+        "value": "#N/A",
+        "hresult": -2146826246
+      }
+    },
+    {
+      "cell": "Information!E284",
+      "before": {
+        "type": "error",
+        "value": "#GETTING_DATA",
+        "hresult": -2146826245
+      },
+      "after": {
+        "type": "error",
+        "value": "#N/A",
+        "hresult": -2146826246
+      }
+    },
+    {
+      "cell": "Information!F284",
+      "before": {
+        "type": "error",
+        "value": "#GETTING_DATA",
+        "hresult": -2146826245
+      },
+      "after": {
+        "type": "error",
+        "value": "#N/A",
+        "hresult": -2146826246
+      }
+    }
+  ],
+  "rebuiltValue2Differences": [],
+  "sourceCommit": "248aa6b2ce91b1ffbb458eae00a927ff87e83dcf",
+  "replay": "Build/Verification/New-ExcelFormulaValueTypesOracle.ps1",
+  "originalReport": "Build/Verification/Evidence/ExcelFormulaValueTypes/typed-capture.json"
+}

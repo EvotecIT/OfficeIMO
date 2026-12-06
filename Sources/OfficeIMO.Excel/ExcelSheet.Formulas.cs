@@ -445,6 +445,9 @@ namespace OfficeIMO.Excel {
                         || function == "ISERROR" || function == "ISERR" || function == "ISNA" || function == "ISFORMULA")
                         return TryEvaluateInfoFunction(function, args, out result);
 
+                    if (function == "TYPE" || IsInformationProjection(function))
+                        return TryEvaluateInformationValue(function, args, out result);
+
                     if (function == "AVERAGEA" || function == "MINA" || function == "MAXA")
                         return TryEvaluateAValueAggregate(function, args, out result);
 
@@ -575,6 +578,13 @@ namespace OfficeIMO.Excel {
                         }
 
                         result = logicalResult ? 1d : 0d;
+                        return true;
+                    }
+
+                    if (function == "TYPE" || IsInformationProjection(function)) {
+                        if (!TryEvaluateInformationValue(function, args, out FormulaArgumentValue value)) return false;
+                        if (value.IsError) { error = value; return false; }
+                        result = value.Number!.Value;
                         return true;
                     }
 
