@@ -12,7 +12,7 @@ public sealed class XzArchiveWriterTests {
         using var source = new MemoryStream(plain, writable: false);
         using var packed = new MemoryStream();
 
-        XzArchive.Compress(source, packed);
+        XzArchive.Compress(source, packed, ArchiveCompressionLevel.Fastest, default);
 
         Assert.Equal(wireHex, BitConverter.ToString(packed.ToArray()).Replace("-", ""));
         Assert.True(source.CanRead);
@@ -39,9 +39,9 @@ public sealed class XzArchiveWriterTests {
         using var partialWrites = new ForwardOutput();
         partialWrites.WriteByte(0xcd);
 
-        XzArchive.Compress(source, whole);
-        XzArchive.Compress(shortReads, forward);
-        using (Stream writer = XzArchive.CreateWriter(partialWrites, leaveOpen: true)) {
+        XzArchive.Compress(source, whole, ArchiveCompressionLevel.Fastest, default);
+        XzArchive.Compress(shortReads, forward, ArchiveCompressionLevel.Fastest, default);
+        using (Stream writer = XzArchive.CreateWriter(partialWrites, ArchiveCompressionLevel.Fastest, leaveOpen: true)) {
             for (int offset = 0; offset < plain.Length; offset += 997) {
                 writer.Write(plain, offset, Math.Min(997, plain.Length - offset));
                 writer.Flush();
@@ -59,18 +59,35 @@ public sealed class XzArchiveWriterTests {
         Assert.Equal(ChunkSize, ChunkLength(wire, 25));
         Assert.Equal(0x5d, wire[29]);
         int stored = 30 + ChunkLength(wire, 27);
-        Assert.Equal(0x01, wire[stored]);
+        Assert.Equal(0x02, wire[stored]);
         Assert.Equal(ChunkSize, ChunkLength(wire, stored + 1));
         Assert.Equal(plain.Skip(ChunkSize).Take(ChunkSize).ToArray(), wire.Skip(stored + 3).Take(ChunkSize).ToArray());
         int last = stored + 3 + ChunkSize;
-        Assert.Equal(0xe0, wire[last]);
+        Assert.Equal(0xa0, wire[last]);
         Assert.Equal(2675, ChunkLength(wire, last + 1));
-        Assert.Equal(0, wire[last + 6 + ChunkLength(wire, last + 3)]);
+        Assert.Equal(0, wire[last + 5 + ChunkLength(wire, last + 3)]);
         Assert.True(wire.Length < plain.Length * 0.6);
 
         using var decoded = new MemoryStream();
         XzReadResult result = XzArchive.Decompress(new MemoryStream(wire), decoded);
         Assert.Equal(1, result.BlockCount);
+        Assert.Equal(plain, decoded.ToArray());
+    }
+
+    [Theory]
+    [InlineData(ArchiveCompressionLevel.Fastest, 8)]
+    [InlineData(ArchiveCompressionLevel.Fast, 16)]
+    [InlineData(ArchiveCompressionLevel.Default, 22)]
+    [InlineData(ArchiveCompressionLevel.Best, 26)]
+    [InlineData(ArchiveCompressionLevel.Smallest, 28)]
+    public void LevelsAdvertiseTheirDictionaryAndDecodeMixedData(ArchiveCompressionLevel level, int dictionaryProperty) {
+        byte[] plain = MixedInput();
+        using var encoded = new MemoryStream();
+        XzArchive.Compress(new MemoryStream(plain, writable: false), encoded, level, default);
+        Assert.Equal(dictionaryProperty, encoded.GetBuffer()[16]);
+        encoded.Position = 0;
+        using var decoded = new MemoryStream();
+        XzArchive.Decompress(encoded, decoded);
         Assert.Equal(plain, decoded.ToArray());
     }
 
@@ -83,9 +100,9 @@ public sealed class XzArchiveWriterTests {
         using var output = new ForwardOutput();
 
         if (cancelAtEof)
-            Assert.ThrowsAny<OperationCanceledException>(() => XzArchive.Compress(source, output, cancellation.Token));
+            Assert.ThrowsAny<OperationCanceledException>(() => XzArchive.Compress(source, output, ArchiveCompressionLevel.Fastest, cancellation.Token));
         else
-            Assert.Throws<IOException>(() => XzArchive.Compress(source, output));
+            Assert.Throws<IOException>(() => XzArchive.Compress(source, output, ArchiveCompressionLevel.Fastest, default));
 
         Assert.True(source.CanRead);
         Assert.True(output.CanWrite);

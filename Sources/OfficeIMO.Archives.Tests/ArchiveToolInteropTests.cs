@@ -122,6 +122,33 @@ public sealed class ArchiveToolInteropTests {
         }
     }
 
+    [SevenZipToolInteropFact]
+    public void ReferenceExtractorReadsLzmaModesAtEveryLevel() {
+        using var fixture = new ArchiveFixtures();
+        byte[] input = ArchiveDeflateEncoderTests.Sample("text");
+        string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
+        foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
+            foreach (ArchiveCompression method in new[] { ArchiveCompression.Lzma, ArchiveCompression.Lzma2 }) {
+                string archive = Path.Combine(fixture.Root, level + "-" + method + ".7z");
+                SevenZipArchiveWriter.Create(archive, new[] { ArchiveWriteEntry.File("input.txt", input) },
+                    new() { Compression = method, CompressionLevel = level });
+                Assert.Equal(Encoding.UTF8.GetString(input), Run(tool, "x", "-so", archive, "input.txt"));
+            }
+        }
+    }
+
+    [ToolInteropFact]
+    public void ReferenceXzReadsEveryWriterLevel() {
+        using var fixture = new ArchiveFixtures();
+        byte[] input = ArchiveDeflateEncoderTests.Sample("text");
+        foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
+            string archive = Path.Combine(fixture.Root, level + ".xz");
+            using (var source = new MemoryStream(input, writable: false))
+            using (var output = File.Create(archive)) XzArchive.Compress(source, output, level, default);
+            Assert.Equal(Encoding.UTF8.GetString(input), Run("xz", "-dc", archive));
+        }
+    }
+
     private sealed class SevenZipToolInteropFactAttribute : FactAttribute {
         public SevenZipToolInteropFactAttribute() {
             if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")))

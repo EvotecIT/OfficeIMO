@@ -4,17 +4,25 @@ namespace OfficeIMO.Archives;
 
 public static partial class XzArchive {
     /// <summary>Creates a deterministic xz stream writer. Dispose it to finish the stream and optionally close the destination.</summary>
-    /// <remarks>Nonempty input uses one CRC-32 checked LZMA2 block and a 64 KiB dictionary. Intermediate flushes flush
+    /// <remarks>Nonempty input uses one CRC-32 checked LZMA2 block. Intermediate flushes flush
     /// the destination while retaining a partial chunk. The destination can be nonseekable.</remarks>
     public static Stream CreateWriter(Stream destination, bool leaveOpen = false) =>
-        new XzWriteStream(destination, leaveOpen);
+        CreateWriter(destination, ArchiveCompressionLevel.Default, leaveOpen);
+
+    /// <summary>Creates an xz stream writer using the selected LZMA2 dictionary and compression effort.</summary>
+    public static Stream CreateWriter(Stream destination, ArchiveCompressionLevel level, bool leaveOpen) =>
+        new XzWriteStream(destination, leaveOpen, level);
 
     /// <summary>Compresses the source from its current position through EOF as one deterministic xz stream.
     /// Both streams stay open. Cancellation or an I/O failure can leave incomplete output.</summary>
-    public static void Compress(Stream source, Stream destination, CancellationToken cancellationToken = default) {
+    public static void Compress(Stream source, Stream destination, CancellationToken cancellationToken = default) =>
+        Compress(source, destination, ArchiveCompressionLevel.Default, cancellationToken);
+
+    /// <summary>Compresses the source through EOF at the selected level and leaves both streams open.</summary>
+    public static void Compress(Stream source, Stream destination, ArchiveCompressionLevel level, CancellationToken cancellationToken) {
         CompressedInput.CheckStreams(source, destination);
         cancellationToken.ThrowIfCancellationRequested();
-        using var writer = new XzWriteStream(destination, leaveOpen: true, cancellationToken);
+        using var writer = new XzWriteStream(destination, leaveOpen: true, level, cancellationToken);
         try {
             var buffer = new byte[81920];
             while (true) {
