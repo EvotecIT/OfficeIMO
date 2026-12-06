@@ -1,0 +1,340 @@
+{
+  "passes": [
+    {
+      "file": "excel-1900-pass1.xlsx",
+      "epoch": 1900,
+      "date1904Attribute": null,
+      "sheetOrder": [
+        "Early",
+        "Late"
+      ],
+      "calcPr": {
+        "calcId": "191029",
+        "calcMode": "manual",
+        "calcOnSave": "0"
+      },
+      "cells": {
+        "Early!A1": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "46363.001987962962"
+        },
+        "Early!A2": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "46363.001987962962"
+        },
+        "Early!A3": {
+          "formula": "TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "46363"
+        },
+        "Early!A4": {
+          "formula": "NOW()-NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A5": {
+          "formula": "INT(NOW())-TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A6": {
+          "formula": "A1-Late!A1",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A7": {
+          "formula": "RANDBETWEEN(7,7)",
+          "xmlTypeAttribute": null,
+          "rawCache": "7"
+        },
+        "Early!A8": {
+          "formula": "A7+1",
+          "xmlTypeAttribute": null,
+          "rawCache": "8"
+        },
+        "Late!A1": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "46363.001987962962"
+        },
+        "Late!A2": {
+          "formula": "TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "46363"
+        },
+        "Late!A3": {
+          "formula": "A1-Early!A1",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        }
+      }
+    },
+    {
+      "file": "excel-1900-pass2.xlsx",
+      "epoch": 1900,
+      "date1904Attribute": null,
+      "sheetOrder": [
+        "Early",
+        "Late"
+      ],
+      "calcPr": {
+        "calcId": "191029",
+        "calcMode": "manual",
+        "calcOnSave": "0"
+      },
+      "cells": {
+        "Early!A1": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "46363.002018402774"
+        },
+        "Early!A2": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "46363.002018402774"
+        },
+        "Early!A3": {
+          "formula": "TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "46363"
+        },
+        "Early!A4": {
+          "formula": "NOW()-NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A5": {
+          "formula": "INT(NOW())-TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A6": {
+          "formula": "A1-Late!A1",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A7": {
+          "formula": "RANDBETWEEN(7,7)",
+          "xmlTypeAttribute": null,
+          "rawCache": "7"
+        },
+        "Early!A8": {
+          "formula": "A7+1",
+          "xmlTypeAttribute": null,
+          "rawCache": "8"
+        },
+        "Late!A1": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "46363.002018402774"
+        },
+        "Late!A2": {
+          "formula": "TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "46363"
+        },
+        "Late!A3": {
+          "formula": "A1-Early!A1",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        }
+      }
+    },
+    {
+      "file": "excel-1904-pass1.xlsx",
+      "epoch": 1904,
+      "date1904Attribute": "1",
+      "sheetOrder": [
+        "Early",
+        "Late"
+      ],
+      "calcPr": {
+        "calcId": "191029",
+        "calcMode": "manual",
+        "calcOnSave": "0"
+      },
+      "cells": {
+        "Early!A1": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "44901.002019907406"
+        },
+        "Early!A2": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "44901.002019907406"
+        },
+        "Early!A3": {
+          "formula": "TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "44901"
+        },
+        "Early!A4": {
+          "formula": "NOW()-NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A5": {
+          "formula": "INT(NOW())-TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A6": {
+          "formula": "A1-Late!A1",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A7": {
+          "formula": "RANDBETWEEN(7,7)",
+          "xmlTypeAttribute": null,
+          "rawCache": "7"
+        },
+        "Early!A8": {
+          "formula": "A7+1",
+          "xmlTypeAttribute": null,
+          "rawCache": "8"
+        },
+        "Late!A1": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "44901.002019907406"
+        },
+        "Late!A2": {
+          "formula": "TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "44901"
+        },
+        "Late!A3": {
+          "formula": "A1-Early!A1",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        }
+      }
+    },
+    {
+      "file": "excel-1904-pass2.xlsx",
+      "epoch": 1904,
+      "date1904Attribute": "1",
+      "sheetOrder": [
+        "Early",
+        "Late"
+      ],
+      "calcPr": {
+        "calcId": "191029",
+        "calcMode": "manual",
+        "calcOnSave": "0"
+      },
+      "cells": {
+        "Early!A1": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "44901.002049421295"
+        },
+        "Early!A2": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "44901.002049421295"
+        },
+        "Early!A3": {
+          "formula": "TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "44901"
+        },
+        "Early!A4": {
+          "formula": "NOW()-NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A5": {
+          "formula": "INT(NOW())-TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A6": {
+          "formula": "A1-Late!A1",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        },
+        "Early!A7": {
+          "formula": "RANDBETWEEN(7,7)",
+          "xmlTypeAttribute": null,
+          "rawCache": "7"
+        },
+        "Early!A8": {
+          "formula": "A7+1",
+          "xmlTypeAttribute": null,
+          "rawCache": "8"
+        },
+        "Late!A1": {
+          "formula": "NOW()",
+          "xmlTypeAttribute": null,
+          "rawCache": "44901.002049421295"
+        },
+        "Late!A2": {
+          "formula": "TODAY()",
+          "xmlTypeAttribute": null,
+          "rawCache": "44901"
+        },
+        "Late!A3": {
+          "formula": "A1-Early!A1",
+          "xmlTypeAttribute": null,
+          "rawCache": "0"
+        }
+      }
+    }
+  ],
+  "differences": [
+    {
+      "epoch": 1900,
+      "elapsedAfterFirstSaveSeconds": 2.510588,
+      "nowDeltaSeconds": "2.629999756800",
+      "changedCaches": {
+        "Early!A1": [
+          "46363.001987962962",
+          "46363.002018402774"
+        ],
+        "Early!A2": [
+          "46363.001987962962",
+          "46363.002018402774"
+        ],
+        "Late!A1": [
+          "46363.001987962962",
+          "46363.002018402774"
+        ]
+      },
+      "changedZipParts": [
+        "docProps/core.xml",
+        "xl/workbook.xml",
+        "xl/worksheets/sheet1.xml",
+        "xl/worksheets/sheet2.xml"
+      ]
+    },
+    {
+      "epoch": 1904,
+      "elapsedAfterFirstSaveSeconds": 2.516277,
+      "nowDeltaSeconds": "2.550000009600",
+      "changedCaches": {
+        "Early!A1": [
+          "44901.002019907406",
+          "44901.002049421295"
+        ],
+        "Early!A2": [
+          "44901.002019907406",
+          "44901.002049421295"
+        ],
+        "Late!A1": [
+          "44901.002019907406",
+          "44901.002049421295"
+        ]
+      },
+      "changedZipParts": [
+        "docProps/core.xml",
+        "xl/workbook.xml",
+        "xl/worksheets/sheet1.xml",
+        "xl/worksheets/sheet2.xml"
+      ]
+    }
+  ]
+}

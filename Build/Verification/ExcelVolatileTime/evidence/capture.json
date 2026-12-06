@@ -1,0 +1,232 @@
+{
+  "excelVersion": "16.0",
+  "excelBuild": "20625",
+  "executableVersion": "16.0.20625.20142",
+  "installedPlatform": "x64",
+  "windowsLocale": "pl-PL",
+  "windowsTimeZone": "Central European Standard Time",
+  "calculationMode": "manual",
+  "calculateBeforeSave": false,
+  "passes": [
+    {
+      "file": "excel-1900-pass1.xlsx",
+      "epoch": 1900,
+      "pass": 1,
+      "calculationStartedLocal": "2026-12-07T00:02:51.7641822+01:00",
+      "calculationEndedLocal": "2026-12-07T00:02:51.7719374+01:00",
+      "saveCompletedLocal": "2026-12-07T00:02:51.8892052+01:00",
+      "value2": {
+        "Early!A1": {
+          "type": "System.Double",
+          "invariant": "46363.00198796296"
+        },
+        "Early!A2": {
+          "type": "System.Double",
+          "invariant": "46363.00198796296"
+        },
+        "Early!A3": {
+          "type": "System.Double",
+          "invariant": "46363"
+        },
+        "Early!A4": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A5": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A6": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A7": {
+          "type": "System.Double",
+          "invariant": "7"
+        },
+        "Early!A8": {
+          "type": "System.Double",
+          "invariant": "8"
+        },
+        "Late!A1": {
+          "type": "System.Double",
+          "invariant": "46363.00198796296"
+        },
+        "Late!A2": {
+          "type": "System.Double",
+          "invariant": "46363"
+        },
+        "Late!A3": {
+          "type": "System.Double",
+          "invariant": "0"
+        }
+      },
+      "sha256": "bc260b80efff513ac6856ac0ad0fa1cd8560635da7e21fd65e61019c7c0ef4ce"
+    },
+    {
+      "file": "excel-1900-pass2.xlsx",
+      "epoch": 1900,
+      "pass": 2,
+      "calculationStartedLocal": "2026-12-07T00:02:54.3997935+01:00",
+      "calculationEndedLocal": "2026-12-07T00:02:54.4038775+01:00",
+      "saveCompletedLocal": "2026-12-07T00:02:54.4265003+01:00",
+      "value2": {
+        "Early!A1": {
+          "type": "System.Double",
+          "invariant": "46363.002018402774"
+        },
+        "Early!A2": {
+          "type": "System.Double",
+          "invariant": "46363.002018402774"
+        },
+        "Early!A3": {
+          "type": "System.Double",
+          "invariant": "46363"
+        },
+        "Early!A4": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A5": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A6": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A7": {
+          "type": "System.Double",
+          "invariant": "7"
+        },
+        "Early!A8": {
+          "type": "System.Double",
+          "invariant": "8"
+        },
+        "Late!A1": {
+          "type": "System.Double",
+          "invariant": "46363.002018402774"
+        },
+        "Late!A2": {
+          "type": "System.Double",
+          "invariant": "46363"
+        },
+        "Late!A3": {
+          "type": "System.Double",
+          "invariant": "0"
+        }
+      },
+      "sha256": "7c280652d2ce2e8164d4e0f55aa72cc099318df703c44c419be61cdca5cbf36a"
+    },
+    {
+      "file": "excel-1904-pass1.xlsx",
+      "epoch": 1904,
+      "pass": 1,
+      "calculationStartedLocal": "2026-12-07T00:02:54.5235278+01:00",
+      "calculationEndedLocal": "2026-12-07T00:02:54.5264823+01:00",
+      "saveCompletedLocal": "2026-12-07T00:02:54.5579054+01:00",
+      "value2": {
+        "Early!A1": {
+          "type": "System.Double",
+          "invariant": "44901.002019907406"
+        },
+        "Early!A2": {
+          "type": "System.Double",
+          "invariant": "44901.002019907406"
+        },
+        "Early!A3": {
+          "type": "System.Double",
+          "invariant": "44901"
+        },
+        "Early!A4": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A5": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A6": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A7": {
+          "type": "System.Double",
+          "invariant": "7"
+        },
+        "Early!A8": {
+          "type": "System.Double",
+          "invariant": "8"
+        },
+        "Late!A1": {
+          "type": "System.Double",
+          "invariant": "44901.002019907406"
+        },
+        "Late!A2": {
+          "type": "System.Double",
+          "invariant": "44901"
+        },
+        "Late!A3": {
+          "type": "System.Double",
+          "invariant": "0"
+        }
+      },
+      "sha256": "0ee7d25b9d177f46d08b801b929a93f05de2e0eebc854300dc4ae25c72975f52"
+    },
+    {
+      "file": "excel-1904-pass2.xlsx",
+      "epoch": 1904,
+      "pass": 2,
+      "calculationStartedLocal": "2026-12-07T00:02:57.0741824+01:00",
+      "calculationEndedLocal": "2026-12-07T00:02:57.0779330+01:00",
+      "saveCompletedLocal": "2026-12-07T00:02:57.0944876+01:00",
+      "value2": {
+        "Early!A1": {
+          "type": "System.Double",
+          "invariant": "44901.002049421295"
+        },
+        "Early!A2": {
+          "type": "System.Double",
+          "invariant": "44901.002049421295"
+        },
+        "Early!A3": {
+          "type": "System.Double",
+          "invariant": "44901"
+        },
+        "Early!A4": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A5": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A6": {
+          "type": "System.Double",
+          "invariant": "0"
+        },
+        "Early!A7": {
+          "type": "System.Double",
+          "invariant": "7"
+        },
+        "Early!A8": {
+          "type": "System.Double",
+          "invariant": "8"
+        },
+        "Late!A1": {
+          "type": "System.Double",
+          "invariant": "44901.002049421295"
+        },
+        "Late!A2": {
+          "type": "System.Double",
+          "invariant": "44901"
+        },
+        "Late!A3": {
+          "type": "System.Double",
+          "invariant": "0"
+        }
+      },
+      "sha256": "a66ec71a671986223426187bfdad9c5ea7e2c3c39a7e313567d4d83968a8482b"
+    }
+  ]
+}
