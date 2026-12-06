@@ -117,8 +117,10 @@ internal sealed partial class CrystalLayoutReader {
             Require(!canGrow || (fieldType == CrystalSavedFieldType.String && !expression.DependsOnPage), "Growing field object");
             if (bandType == 0x0095) flowLabel = field.Name;
             font = ReadFont(records, conditionalField: true,
-                allowCalibriDetail: _isVersionEleven && !_subreport && bandType == 0x0095 && fieldType == CrystalSavedFieldType.String);
+                allowCalibriDetail: _isVersionEleven && !_subreport && bandType == 0x0095 && fieldType == CrystalSavedFieldType.String,
+                allowLogicalSummaryFont: _isVersionFourteen && !_subreport && bandType is 0x008f or 0x0099 && field.Pool == 2);
             _usesCalibriDetails |= font.Name == "Calibri" && visibility is not { Suppressed: true, Condition: null };
+            _usesLogicalSummaryFont |= font.Name == "MS Shell Dlg" && visibility is not { Suppressed: true, Condition: null };
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
             Require(conditions?.SuppressionUsesCurrentField != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
             bool xiFooterNumber = IsXiPageFooterNumber(field, bandType);
@@ -557,9 +559,15 @@ internal sealed partial class CrystalLayoutReader {
                 CrystalSavedFieldType.Number, GroupPercentageFormat);
         }
 
-        ReportExpressionDefinition? definition = summary.Operation != ReportSummaryOperation.Sum ? null
-            : summary.Calculation is { } input ? ReportNumericSum.DescribeDatasetSum(DatasetName, input)
-            : new ReportExpressionDefinition.Sum(summary.Field, summary.InGroup);
+        ReportExpressionDefinition? definition;
+        if (summary.Operation == ReportSummaryOperation.Sum) {
+            definition = summary.Calculation is { } input ? ReportNumericSum.DescribeDatasetSum(DatasetName, input)
+                : new ReportExpressionDefinition.Sum(summary.Field, summary.InGroup);
+        } else {
+            var operand = summary.Calculation is { } input ? input.Definition : new ReportExpressionDefinition.Field(summary.Field);
+            definition = operand is null ? null : new ReportExpressionDefinition.RecordAggregate(summary.Operation, operand,
+                summary.InGroup, summary.Calculation is not null);
+        }
         var type = summary.Calculation is not null ? CrystalSavedFieldType.Number
             : _fields.Single(item => item.Name == summary.Field).Type;
         var expression = new CrystalStaticExpression(field.Name,

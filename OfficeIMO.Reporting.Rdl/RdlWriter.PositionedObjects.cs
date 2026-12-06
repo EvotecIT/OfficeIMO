@@ -423,6 +423,8 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.NonNegativeIntegerField field when scope == PositionedScope.Detail =>
                 WriteNonNegativeIntegerField(field, binding, location),
             ReportExpressionDefinition.Sum sum when !IsPositionedPageScope(scope) => PositionedSum(sum, binding, scope),
+            ReportExpressionDefinition.RecordAggregate aggregate when !IsPositionedPageScope(scope) =>
+                PositionedRecordAggregate(aggregate, binding, scope, location),
             ReportExpressionDefinition.GroupPercentageOfReport percentage when scope == PositionedScope.Group =>
                 PositionedGroupPercentage(percentage, binding, scope),
             ReportExpressionDefinition.CalculatedSum sum => PositionedCalculatedSum(sum, binding, location),

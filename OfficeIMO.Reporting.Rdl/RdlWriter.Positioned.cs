@@ -8,6 +8,7 @@ internal sealed partial class RdlWriter {
     private bool _positionedConsumesContainerWhitespace;
     private bool _positionedUsesPrintDate;
     private bool _positionedCalculatedSumOrder;
+    private bool _positionedFloatingSummaries;
 
     private enum PositionedScope { Report, Detail, Group, Page, PageFirstRecord, PageLastRecord, ReportLastRecord }
 
@@ -118,6 +119,12 @@ internal sealed partial class RdlWriter {
         if (_positionedCalculatedSumOrder) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_CALCULATED_SUM_ORDER", OfficeDiagnosticSeverity.Information,
                 "RDL totals use dataset order. The original Crystal sort or grouping can change a floating-point total.",
+                location, lossKind: OfficeConversionLossKind.Approximation));
+        }
+        if (_positionedFloatingSummaries) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SUMMARY_PRECISION", OfficeDiagnosticSeverity.Information,
+                "RDL evaluates averages and sample standard deviations with its own floating-point arithmetic. " +
+                "Cancellation, rounding and the supported numeric range can affect the result.",
                 location, lossKind: OfficeConversionLossKind.Approximation));
         }
         if (_positionedGroupsText) {

@@ -111,7 +111,7 @@ internal sealed partial class CrystalLayoutReader {
         CrystalPrintCondition? ColorCondition);
 
     private PrintFont ReadFont(CrystalRecordReader records, bool conditionalField = false, bool allowImpactTitle = false,
-        bool allowCalibriDetail = false) {
+        bool allowCalibriDetail = false, bool allowLogicalSummaryFont = false) {
         var wrapper = records.ReadRecord(0x0101, Schema);
         var color = wrapper.ReadRecord(0x0100, Schema);
         int colorRef = color.ReadSignedInt32();
@@ -122,6 +122,12 @@ internal sealed partial class CrystalLayoutReader {
         Require(wrapper.Remaining == 0, "Extra conditional font properties");
         var font = records.ReadRecord(0x0008, Schema);
         string name = ReadString(font);
+        if (allowLogicalSummaryFont && name == "MS Shell Dlg") {
+            Require(font.Matches([0, 0, 1, 0, 10, 0, 0, 0, 0, 0, 0, 1, 144, 0, 0, 0, 200]),
+                "Logical summary font attributes");
+            Require(records.ReadRecord(0x0102, Schema).Remaining == 0, "Logical summary font boundary");
+            return new PrintFont(name, 10, false, false, false, ToRgb(colorRef & 0x00ffffff), condition);
+        }
         Require(name is "Arial" or "Helvetica" or "Verdana" or "Tahoma" || (allowImpactTitle && name == "Impact")
             || (allowCalibriDetail && name == "Calibri"),
             "Standard sans-serif font substitution");

@@ -184,7 +184,8 @@ public sealed partial class CrystalReportProgramTests {
         (int Ordinal, int ColorRef)? underlayBackground = null, string? underlaidHeaderName = null,
         (byte[] Tail, byte[]? DetailReferences)? legacySectionData = null, string detailFont = "Arial", bool growDetail = false,
         byte[]? pageRecords = null, bool legacyClippedFields = false, string? pageHeaderSectionName = null,
-        int? pageHeaderVisibility = null, bool emptyPageHeader = false, byte[]? pageFooterObject = null, int pageFooterHeight = 400) {
+        int? pageHeaderVisibility = null, bool emptyPageHeader = false, byte[]? pageFooterObject = null, int pageFooterHeight = 400,
+        byte[][]? reportFooterObjects = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -279,6 +280,7 @@ public sealed partial class CrystalReportProgramTests {
                         conditional: false, printAtBottom: printReportFooterAtBottom && !another.BottomFirst,
                         breaksBefore: reportFooterSectionBreak),
                     printAtBottom: printReportFooterAtBottom && another.BottomFirst)
+                : reportFooterObjects is not null ? Area(2, 0x008f, reportFooterHeight, [], extraObjects: reportFooterObjects)
                 : includeReportFooter ? Area(2, 0x008f, reportFooterHeight,
                     reportFooterObject ?? Text(footerName, footerPool, footerIndex, numericFurniture, height: firstReportFooterTextHeight),
                     printAtBottom: printReportFooterAtBottom, sectionBreak: reportFooterSectionBreak) : Area(2)),

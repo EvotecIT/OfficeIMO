@@ -35,6 +35,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool UsesLegacyPositionedLayout => _isVersionTen && (!_subreport || _embeddedBand == ReportBandKind.PageHeader);
     private bool _usesImpactTitle;
     private bool _usesCalibriDetails;
+    private bool _usesLogicalSummaryFont;
     private bool _usesNumericClipping;
     private bool _requiresPrintDate;
     private bool _requiresDataRefresh;
@@ -338,7 +339,8 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private OfficeDiagnostic? DescribePageFontSubstitution() {
-        (string? fontUse, string? location) = (_usesImpactTitle, _usesCalibriDetails) switch {
+        (string? fontUse, string? location) = _usesLogicalSummaryFont
+            ? ("the locale-dependent MS Shell Dlg summary font", "Summary fields") : (_usesImpactTitle, _usesCalibriDetails) switch {
             (true, true) => ("the authored Impact title and Calibri detail text", "Report"),
             (true, false) => ("the authored Impact title", "Report header"),
             (false, true) => ("the authored Calibri detail text", "Details"),

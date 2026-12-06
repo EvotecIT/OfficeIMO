@@ -175,7 +175,8 @@ public sealed partial class CrystalReportProgramTests {
         bool printGroupDetails = false, bool keepTogether = false, int groupHeaderHeight = 400, int detailHeight = 500,
         byte[]? footerObject = null, byte[]? extraProgram = null, int repeatGroupHeader = 0, bool includeFooterCaption = false,
         byte[]? groupRecords = null, byte[]? groupOrder = null, byte[]? groupName = null,
-        bool compactGroupBands = false, bool groupAreaBreak = false, int? producerMajor = null, byte[]? recordSelection = null) {
+        bool compactGroupBands = false, bool groupAreaBreak = false, int? producerMajor = null, byte[]? recordSelection = null,
+        byte[][]? footerObjects = null, byte[][]? reportFooterObjects = null) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
@@ -195,13 +196,15 @@ public sealed partial class CrystalReportProgramTests {
         byte[] groupAreaExtension = compactGroupBands ? [] : [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255];
         byte[] groupLayout = [
             .. Record(0x0088, Word(repeatGroupHeader), Word(keepTogether ? 1 : 0), [0, 0, 0, 0, 57, 81, 7, 0], groupAreaExtension),
-            .. Record(0x009b, [3], Word(0)), .. Area(true, inHeader && !inDetail ? caption : null),
-            .. Area(false, footerObject ?? (includeFooterCaption || (!inHeader && !inDetail) ? caption : null)),
+            .. Record(0x009b, [3], Word(0)), .. Area(true, inHeader && !inDetail ? [caption] : []),
+            .. Area(false, footerObjects ?? (footerObject is not null ? [footerObject]
+                : includeFooterCaption || (!inHeader && !inDetail) ? [caption] : [])),
             .. groupRecords ?? [.. Group(1), .. Record(0x00e6)], .. Record(0x0089)
         ];
         int? major = compactGroupBands ? 11 : producerMajor;
         byte[] version = major is int value ? Record(0x0064, Word(value), Word(0), [0, 0, 0]) : [];
         byte[] contents = [.. version, .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
+                reportFooterObjects: reportFooterObjects,
                 detailObject: printGroupDetails ? null : inDetail ? caption : [], pageHeight: printGroupDetails ? 2500 : 4500,
                 displayedDetail: printGroupDetails ? ("@Title", 0, false, null) : null, detailHeight: detailHeight),
             .. Definition([], groupLayout: groupLayout, groupOrder: groupOrder, groupName: groupName,
@@ -209,13 +212,13 @@ public sealed partial class CrystalReportProgramTests {
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents))]));
         return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
 
-        byte[] Area(bool header, byte[]? content) {
+        byte[] Area(bool header, byte[][] items) {
             ushort tag = header ? (ushort)0x0097 : (ushort)0x0099;
-            byte[] band = content is null ? [] : [
-                .. Record(tag, Record(0x008c, Dword(header ? groupHeaderHeight : 400), Word(0), Word(1))), .. Record(0x009d),
-                .. Format(header, true), .. content, .. Record((ushort)(tag + 1))
+            byte[] band = items.Length == 0 ? [] : [
+                .. Record(tag, Record(0x008c, Dword(header ? groupHeaderHeight : 400), Word(0), Word(items.Length))), .. Record(0x009d),
+                .. Format(header, true), .. items.SelectMany(item => item), .. Record((ushort)(tag + 1))
             ];
-            return [.. Record(0x008a, Dword(0), Word(content is null ? 0 : 1)), .. Record(0x009c),
+            return [.. Record(0x008a, Dword(0), Word(items.Length == 0 ? 0 : 1)), .. Record(0x009c),
                 .. Format(header, false), .. band, .. Record(0x008b)];
         }
 

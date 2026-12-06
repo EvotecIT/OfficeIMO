@@ -5,8 +5,12 @@ namespace OfficeIMO.Reporting.Crystal;
 /// <summary>Limits the observed bare integer style to the value range checked against native output.</summary>
 internal sealed class CrystalNonNegativeIntegerExpression(ReportExpression value) : ReportExpression(value.Source) {
     internal override bool DependsOnPage => value.DependsOnPage;
-    internal override ReportExpressionDefinition? Definition => value.Definition is ReportExpressionDefinition.Field integerField
-        ? new ReportExpressionDefinition.NonNegativeIntegerField(integerField.Name) : null;
+    internal override ReportExpressionDefinition? Definition => value.Definition switch {
+        ReportExpressionDefinition.Field integerField => new ReportExpressionDefinition.NonNegativeIntegerField(integerField.Name),
+        ReportExpressionDefinition.RecordAggregate { Operation: ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount }
+            count => count,
+        _ => null
+    };
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         var result = value.Evaluate(scope, cancellationToken);
