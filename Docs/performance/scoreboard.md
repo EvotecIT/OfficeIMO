@@ -255,15 +255,15 @@ faster OfficeIMO figure and the best other library from either suite.
 
 | Lane | OfficeIMO | Fastest other | Least-allocating other | Time gap | Alloc gap |
 |---|---|---|---|---:|---:|
-| Read generated, 50,000 x 10 | 4.38 ms / 20.8 MB | CsvHelper 34 4.42 ms | Sep 20.8 MB | 0.99 | 1.00 |
+| Read generated, 50,000 x 10 | 3.80 ms / 20.8 MB | CsvHelper 34 4.21 ms | Sep 20.8 MB | 0.90 | 1.00 |
 | Read generated, shared strings | 7.12 ms / 11.8 MB | CsvHelper 34 pooled 5.38 ms | Sep per-column pool 12.3 MB | 1.32 | 0.96 |
 | Parse generated to objects | 7.76 ms / 16.8 MB | CsvHelper 34 10.6 ms | ExcelReader.NET 16.8 MB | 0.73 | 1.00 |
 | Parse typed rows, 25,000 | 7.66 ms / 9.81 MB | Sep 11.1 ms | RecordParser 9.80 MB | 0.69 | 1.00 |
 | Parse typed rows, 100,000 | 45.3 ms / 39.3 MB | Sep 53.5 ms | Sep 39.3 MB | 0.85 | 1.00 |
-| Read MarkPflug 65K | 11.9 ms / 34.2 MB | CsvHelper 34 12.3 ms | Sep 34.2 MB | 0.97 | 1.00 |
-| Read PackageAssets, plain | 20.3 ms / 45.7 MB | Sep 18.4 ms | Sep 45.7 MB | 1.11 | 1.00 |
-| Read PackageAssets, quoted | 21.3 ms / 45.7 MB | Sep 21.7 ms | Sep 45.7 MB | 0.98 | 1.00 |
-| Read PackageAssets, spaces and quotes | 29.4 ms / 61.2 MB | Sep 26.2 ms | Sep 61.2 MB | 1.12 | 1.00 |
+| Read MarkPflug 65K | 10.9 ms / 34.2 MB | CsvHelper 34 12.3 ms | Sep 34.2 MB | 0.89 | 1.00 |
+| Read PackageAssets, plain | 18.7 ms / 45.7 MB | Sep 18.4 ms | Sep 45.7 MB | 1.02 | 1.00 |
+| Read PackageAssets, quoted | 19.4 ms / 45.7 MB | Sep 21.7 ms | Sep 45.7 MB | 0.89 | 1.00 |
+| Read PackageAssets, spaces and quotes | 27.2 ms / 61.2 MB | Sep 26.8 ms | Sep 61.2 MB | 1.02 | 1.00 |
 | Write typed rows, 50,000 x 10 | 4.85 ms / 22.4 MB | CsvHelper 34 4.26 ms | CsvHelper 34 20.9 MB | 1.14 | 1.07 |
 
 Writing objects, data readers and data tables (`CsvWriteComparisonBenchmarks`
@@ -286,8 +286,9 @@ CsvHelper 34 and 2 KB for ExcelReader.NET.
   benchmark's output `MemoryStream` growing to 8 MB for OfficeIMO's 5.8 MB of
   output; writing to `Stream.Null` instead, the two writers take about the
   same time.
-- **PackageAssets, plain and with spaces (1.11x and 1.12x).** Sep reads these
-  rows of 25 short fields faster. Quoted rows are even.
+- **PackageAssets, plain and with spaces (1.02x).** Within run-to-run
+  variation since the Arm64 reader builds its field masks with vector
+  instructions; the quoted rows are 11% ahead.
 
 ## Not run
 
