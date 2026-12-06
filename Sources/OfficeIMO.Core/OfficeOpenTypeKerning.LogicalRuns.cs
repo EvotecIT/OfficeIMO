@@ -150,7 +150,7 @@ internal sealed partial class OfficeOpenTypeKerning {
                     // their lookups run in LookupList order.
                     bool managed = OfficeSoutheastAsianProfiles.UsesManagedPositioning(script) && _indicMarks != null;
                     string[] features = managed ? IndicPositioningFeatures : PositioningFeatures;
-                    if (managed) ValidateIndicFeatures(script, features);
+                    if (managed) ValidateManagedFeatures(script, features);
                     foreach (string feature in features) {
                         bool enabled = feature switch {
                             "kern" => _kerning,
@@ -202,8 +202,8 @@ internal sealed partial class OfficeOpenTypeKerning {
                 OfficeOpenTypeSubstitution.GlyphToken token = _tokens[index];
                 if (OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar))
                     throw new InvalidDataException("GPOS adjustment of a non-painting control is unsupported.");
-                bool managed = OfficeIndicProfiles.IsActiveTag(_scripts[index]);
-                if (!indic && (OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar) ||
+                bool managed = OfficeSoutheastAsianProfiles.UsesManagedPositioning(_scripts[index]);
+                if (!managed && (OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar) ||
                     _filter.GetGlyphClass(token.GlyphId, token.Scalar,
                         token.LigatureComponentTextIndexes?.Count > 1, _budget.Charge) == 3)) {
                     if (advanceX != 0 || advanceY != 0 || _attachments == null)
@@ -214,7 +214,7 @@ internal sealed partial class OfficeOpenTypeKerning {
             _positions[index] = _positions[index].Add(x, advanceX, y, advanceY);
         }
 
-        private void ValidateIndicFeatures(string script, string[] supported) {
+        private void ValidateManagedFeatures(string script, string[] supported) {
             int scriptTable = _owner.FindScript(_scriptList, script, _budget);
             if (scriptTable < 0) scriptTable = _owner.FindScript(_scriptList, "DFLT", _budget);
             if (scriptTable < 0) return;
@@ -233,7 +233,7 @@ internal sealed partial class OfficeOpenTypeKerning {
                 bool authored = _indicMarkSettings!.TryGetValue(tag, out int value);
                 if (feature == required && ((authored && value == 0) || Array.IndexOf(supported, tag) < 0) ||
                     authored && value > 0 && Array.IndexOf(supported, tag) < 0)
-                    throw new InvalidDataException("A selected Indic GPOS feature cannot preserve its positioning contract.");
+                    throw new InvalidDataException("A selected managed GPOS feature cannot preserve its positioning contract.");
             }
         }
 

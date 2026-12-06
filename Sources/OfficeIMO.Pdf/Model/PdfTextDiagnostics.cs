@@ -1394,16 +1394,6 @@ internal static partial class PdfTextDiagnostics {
     }
 
     private static bool TryGetScriptLineBreakingName(int scalar, out string script) {
-        if (IsInRange(scalar, 0x0E00, 0x0E7F)) {
-            script = "Thai";
-            return true;
-        }
-
-        if (IsInRange(scalar, 0x0E80, 0x0EFF)) {
-            script = "Lao";
-            return true;
-        }
-
         if (IsInRange(scalar, 0x1780, 0x17FF)) {
             script = "Khmer";
             return true;

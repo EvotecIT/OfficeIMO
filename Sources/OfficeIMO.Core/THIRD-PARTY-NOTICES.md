@@ -18,6 +18,21 @@ Each generated file records its source files.
 Copyright © 1991-2026 Unicode, Inc. Distributed under the Unicode License V3, retained in
 `Licenses/Unicode-LICENSE.txt`.
 
+## Thai and Lao line-break dictionaries
+
+`Typography/LineBreaking/thai.trie.gz` uses the
+[PyThaiNLP Thai word list](https://github.com/PyThaiNLP/pythainlp/blob/8edda70fa17b87559bfed80f487d4087fdc7e69f/pythainlp/corpus/words_th.txt),
+dedicated to the public domain under CC0 1.0. The legal text is retained in
+`Licenses/sa-thai-LICENSE.txt`.
+
+`Typography/LineBreaking/lao.trie.gz` uses the
+[Lao Word List](https://github.com/veer66/lao-dictionary/blob/906682ac591334d06eb417947dfbc5c4cfdeee31/Lao-Dictionary.txt).
+Copyright © 2013 Brian Eugene Wilson and Robert Martin Campbell. The two-clause
+BSD license and copyright notice are retained in `Licenses/sa-lao-LICENSE.txt`.
+
+`Build/Generate-SaLineDictionaries.py` records the source digests and keeps entries
+consisting of UAX #14 class SA characters within each script's Unicode 17 block.
+
 ## Windows-1257 mapping data
 
 The Windows-1257 table in `Internal/OfficeLegacySingleByteEncoding.cs` uses the
