@@ -79,6 +79,17 @@ public sealed class PdfCffSeacSubsettingTests {
         Assert.Equal("OpenType", fallback.FontFileSubtype);
         Assert.Equal(cff, ReadCff(fallback.Data, out int embeddedGlyphCount));
         Assert.Equal(glyphCount, embeddedGlyphCount);
+
+        var report = new PdfConversionReport();
+        var options = new PdfCreateOptions { CompressEmbeddedFonts = false }
+            .ReportDiagnosticsTo(report, "OfficeIMO.Pdf.Tests")
+            .EmbedStandardFont(PdfStandardFont.Helvetica, source, "OfficeIMO Accent Proof");
+        byte[] pdf = PdfDocument.Create(options).Paragraph(p => p.AddText("Á")).ToBytes();
+        Assert.Contains("/Subtype /OpenType", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("Á", PdfDocument.Load(pdf).ExtractText(), StringComparison.Ordinal);
+        Assert.Contains(report.Warnings, warning => warning.Code == "opentype-cff-charstrings-not-subset"
+            && warning.Severity == PdfConversionWarningSeverity.Information);
+        Assert.False(report.HasLoss);
     }
 
     private static byte[] ReadFixture() => File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources",
