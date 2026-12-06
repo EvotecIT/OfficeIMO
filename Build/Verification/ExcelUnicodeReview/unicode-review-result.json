@@ -1,0 +1,2285 @@
+{
+    "producer":  "Microsoft Excel for Windows desktop",
+    "version":  "16.0",
+    "build":  "20625",
+    "fileVersion":  "16.0.20625.20142",
+    "generatedUtc":  "2026-12-06T21:34:16Z",
+    "priorEvidenceCommit":  "1112235ca795b5639d3875165851eb8fee80b1e7",
+    "reviewBaseCommit":  "3addce8c9aa6b008b24eea23733082c0b01c8d6d",
+    "generator":  "New-ExcelUnicodeReviewOracles.ps1",
+    "generatorSha256":  "3b0925373deec75e33d9d1d7c917a6b6de1cfe6132f0e4dccc875c8741d1f508",
+    "method":  "COM Formula2, CalculateFullRebuild, Excel SaveAs format 51, read-only ZIP cache inspection",
+    "notation":  "xmlCell, xmlSharedString and xmlStrCache are exact saved markup. xmlValue is XML text after entity resolution. UTF-16 uses hexadecimal code units. Long worksheet caches use lossless code-unit runs alongside the original XLSX.",
+    "workbooks":  [
+                      {
+                          "file":  "unicode-review-v1.xlsx",
+                          "sha256":  "ab5dc057b4195d3aa9234fe2814eadfb86e42ca38cd630441bf1113169bfe995",
+                          "compatibilityComValue":  1,
+                          "compatibilityXml":  {
+                                                   "effectiveVersion":  1,
+                                                   "setVersion":  null,
+                                                   "warnBelowVersion":  null
+                                               },
+                          "verifiedFormulaCacheCount":  112,
+                          "formulas":  [
+                                           {
+                                               "cell":  "B2",
+                                               "case":  "LEN emoji mode control",
+                                               "formula2":  "=LEN(\"😀\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B2\"\u003e\u003cf\u003eLEN(\"😀\")\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B3",
+                                               "case":  "MID escape prefix",
+                                               "formula2":  "=MID(\"_x0041😀\",1,7)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlCell":  "\u003cc r=\"B3\" t=\"str\"\u003e\u003cf\u003eMID(\"_x0041😀\",1,7)\u003c/f\u003e\u003cv\u003e_x0041_xD83D_\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "_x0041_xD83D_",
+                                               "singlePassXstringMatchesCom":  false,
+                                               "comUtf16":  "005F 0078 0030 0030 0034 0031 D83D",
+                                               "xmlSinglePassUtf16":  "0041 0078 0044 0038 0033 0044 005F"
+                                           },
+                                           {
+                                               "cell":  "B4",
+                                               "case":  "REPLACE escape prefix",
+                                               "formula2":  "=REPLACE(\"_x0041😀\",8,1,\"\")",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlCell":  "\u003cc r=\"B4\" t=\"str\"\u003e\u003cf\u003eREPLACE(\"_x0041😀\",8,1,\"\")\u003c/f\u003e\u003cv\u003e_x0041_xD83D_\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "_x0041_xD83D_",
+                                               "singlePassXstringMatchesCom":  false,
+                                               "comUtf16":  "005F 0078 0030 0030 0034 0031 D83D",
+                                               "xmlSinglePassUtf16":  "0041 0078 0044 0038 0033 0044 005F"
+                                           },
+                                           {
+                                               "cell":  "B5",
+                                               "case":  "SEARCH wildcard at 2",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",2)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B5\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",2)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B6",
+                                               "case":  "SEARCH missing x at 3",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",3)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B6\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",3)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B7",
+                                               "case":  "=SEARCH(\"\",\"😀\")",
+                                               "formula2":  "=SEARCH(\"\",\"😀\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B7\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\")\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B8",
+                                               "case":  "=SEARCH(\"\",\"😀\",1)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B8\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B9",
+                                               "case":  "=SEARCH(\"\",\"\")",
+                                               "formula2":  "=SEARCH(\"\",\"\")",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B9\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\")\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B10",
+                                               "case":  "=SEARCH(\"\",\"\",1)",
+                                               "formula2":  "=SEARCH(\"\",\"\",1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B10\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B11",
+                                               "case":  "=SEARCH(\"x\",\"\")",
+                                               "formula2":  "=SEARCH(\"x\",\"\")",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B11\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"\")\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B12",
+                                               "case":  "=SEARCH(\"x\",\"\",1)",
+                                               "formula2":  "=SEARCH(\"x\",\"\",1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B12\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"\",1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B13",
+                                               "case":  "=SEARCH(D1,\"😀\")",
+                                               "formula2":  "=SEARCH(D1,\"😀\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B13\"\u003e\u003cf\u003eSEARCH(D1,\"😀\")\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B14",
+                                               "case":  "=SEARCH(D1,\"😀\",1)",
+                                               "formula2":  "=SEARCH(D1,\"😀\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B14\"\u003e\u003cf\u003eSEARCH(D1,\"😀\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B15",
+                                               "case":  "=SEARCH(\"\",D1)",
+                                               "formula2":  "=SEARCH(\"\",D1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B15\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",D1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B16",
+                                               "case":  "=SEARCH(\"\",D1,1)",
+                                               "formula2":  "=SEARCH(\"\",D1,1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B16\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",D1,1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B17",
+                                               "case":  "=SEARCH(\"x\",D1)",
+                                               "formula2":  "=SEARCH(\"x\",D1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B17\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",D1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B18",
+                                               "case":  "=SEARCH(\"x\",D1,1)",
+                                               "formula2":  "=SEARCH(\"x\",D1,1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B18\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",D1,1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B19",
+                                               "case":  "=SEARCH(D1,D1)",
+                                               "formula2":  "=SEARCH(D1,D1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B19\" t=\"e\"\u003e\u003cf\u003eSEARCH(D1,D1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B20",
+                                               "case":  "=SEARCH(D1,D1,1)",
+                                               "formula2":  "=SEARCH(D1,D1,1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B20\" t=\"e\"\u003e\u003cf\u003eSEARCH(D1,D1,1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B21",
+                                               "case":  "=SEARCH(\"\",\"😀\",0)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B21\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B22",
+                                               "case":  "=SEARCH(\"\",\"😀\",1.1)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B22\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B23",
+                                               "case":  "=SEARCH(\"\",\"😀\",1.9)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B23\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B24",
+                                               "case":  "=SEARCH(\"\",\"😀\",2)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",2)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B24\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",2)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B25",
+                                               "case":  "=SEARCH(\"\",\"😀\",2.1)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",2.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B25\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",2.1)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B26",
+                                               "case":  "=SEARCH(\"\",\"😀\",2.9)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",2.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B26\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",2.9)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B27",
+                                               "case":  "=SEARCH(\"\",\"😀\",3)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",3)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B27\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",3)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B28",
+                                               "case":  "=SEARCH(\"\",\"😀\",3.1)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",3.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B28\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",3.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B29",
+                                               "case":  "=SEARCH(\"\",\"😀\",3.9)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",3.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B29\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",3.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B30",
+                                               "case":  "=SEARCH(\"\",\"😀\",4)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B30\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B31",
+                                               "case":  "=SEARCH(\"\",\"ab\",0)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B31\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B32",
+                                               "case":  "=SEARCH(\"\",\"ab\",1)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B32\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B33",
+                                               "case":  "=SEARCH(\"\",\"ab\",1.1)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B33\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B34",
+                                               "case":  "=SEARCH(\"\",\"ab\",1.9)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B34\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B35",
+                                               "case":  "=SEARCH(\"\",\"ab\",2)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",2)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B35\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",2)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B36",
+                                               "case":  "=SEARCH(\"\",\"ab\",2.1)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",2.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B36\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",2.1)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B37",
+                                               "case":  "=SEARCH(\"\",\"ab\",2.9)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",2.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B37\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",2.9)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B38",
+                                               "case":  "=SEARCH(\"\",\"ab\",3)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",3)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B38\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",3)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B39",
+                                               "case":  "=SEARCH(\"\",\"ab\",3.1)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",3.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B39\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",3.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B40",
+                                               "case":  "=SEARCH(\"\",\"ab\",3.9)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",3.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B40\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",3.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B41",
+                                               "case":  "=SEARCH(\"\",\"ab\",4)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B41\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B42",
+                                               "case":  "=SEARCH(\"\",\"\",0)",
+                                               "formula2":  "=SEARCH(\"\",\"\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B42\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B43",
+                                               "case":  "=SEARCH(\"\",\"\",0.9)",
+                                               "formula2":  "=SEARCH(\"\",\"\",0.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B43\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",0.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B44",
+                                               "case":  "=SEARCH(\"\",\"\",1.1)",
+                                               "formula2":  "=SEARCH(\"\",\"\",1.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B44\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",1.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B45",
+                                               "case":  "=SEARCH(\"\",\"\",1.9)",
+                                               "formula2":  "=SEARCH(\"\",\"\",1.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B45\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",1.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B46",
+                                               "case":  "=SEARCH(\"\",\"\",2)",
+                                               "formula2":  "=SEARCH(\"\",\"\",2)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B46\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",2)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B47",
+                                               "case":  "=FIND(\"\",\"😀\")",
+                                               "formula2":  "=FIND(\"\",\"😀\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B47\"\u003e\u003cf\u003eFIND(\"\",\"😀\")\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B48",
+                                               "case":  "=FIND(\"\",\"😀\",1)",
+                                               "formula2":  "=FIND(\"\",\"😀\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B48\"\u003e\u003cf\u003eFIND(\"\",\"😀\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B49",
+                                               "case":  "=FIND(\"\",\"\")",
+                                               "formula2":  "=FIND(\"\",\"\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B49\"\u003e\u003cf\u003eFIND(\"\",\"\")\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B50",
+                                               "case":  "=FIND(\"\",\"\",1)",
+                                               "formula2":  "=FIND(\"\",\"\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B50\"\u003e\u003cf\u003eFIND(\"\",\"\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B51",
+                                               "case":  "=FIND(\"x\",\"\")",
+                                               "formula2":  "=FIND(\"x\",\"\")",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B51\" t=\"e\"\u003e\u003cf\u003eFIND(\"x\",\"\")\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B52",
+                                               "case":  "=FIND(\"x\",\"\",1)",
+                                               "formula2":  "=FIND(\"x\",\"\",1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B52\" t=\"e\"\u003e\u003cf\u003eFIND(\"x\",\"\",1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B53",
+                                               "case":  "=FIND(D1,\"😀\")",
+                                               "formula2":  "=FIND(D1,\"😀\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B53\"\u003e\u003cf\u003eFIND(D1,\"😀\")\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B54",
+                                               "case":  "=FIND(D1,\"😀\",1)",
+                                               "formula2":  "=FIND(D1,\"😀\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B54\"\u003e\u003cf\u003eFIND(D1,\"😀\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B55",
+                                               "case":  "=FIND(\"\",D1)",
+                                               "formula2":  "=FIND(\"\",D1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B55\"\u003e\u003cf\u003eFIND(\"\",D1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B56",
+                                               "case":  "=FIND(\"\",D1,1)",
+                                               "formula2":  "=FIND(\"\",D1,1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B56\"\u003e\u003cf\u003eFIND(\"\",D1,1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B57",
+                                               "case":  "=FIND(\"x\",D1)",
+                                               "formula2":  "=FIND(\"x\",D1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B57\" t=\"e\"\u003e\u003cf\u003eFIND(\"x\",D1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B58",
+                                               "case":  "=FIND(\"x\",D1,1)",
+                                               "formula2":  "=FIND(\"x\",D1,1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B58\" t=\"e\"\u003e\u003cf\u003eFIND(\"x\",D1,1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B59",
+                                               "case":  "=FIND(D1,D1)",
+                                               "formula2":  "=FIND(D1,D1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B59\"\u003e\u003cf\u003eFIND(D1,D1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B60",
+                                               "case":  "=FIND(D1,D1,1)",
+                                               "formula2":  "=FIND(D1,D1,1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B60\"\u003e\u003cf\u003eFIND(D1,D1,1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B61",
+                                               "case":  "=FIND(\"\",\"😀\",0)",
+                                               "formula2":  "=FIND(\"\",\"😀\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B61\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"😀\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B62",
+                                               "case":  "=FIND(\"\",\"😀\",1.1)",
+                                               "formula2":  "=FIND(\"\",\"😀\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B62\"\u003e\u003cf\u003eFIND(\"\",\"😀\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B63",
+                                               "case":  "=FIND(\"\",\"😀\",1.9)",
+                                               "formula2":  "=FIND(\"\",\"😀\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B63\"\u003e\u003cf\u003eFIND(\"\",\"😀\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B64",
+                                               "case":  "=FIND(\"\",\"😀\",2)",
+                                               "formula2":  "=FIND(\"\",\"😀\",2)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B64\"\u003e\u003cf\u003eFIND(\"\",\"😀\",2)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B65",
+                                               "case":  "=FIND(\"\",\"😀\",2.1)",
+                                               "formula2":  "=FIND(\"\",\"😀\",2.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B65\"\u003e\u003cf\u003eFIND(\"\",\"😀\",2.1)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B66",
+                                               "case":  "=FIND(\"\",\"😀\",2.9)",
+                                               "formula2":  "=FIND(\"\",\"😀\",2.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B66\"\u003e\u003cf\u003eFIND(\"\",\"😀\",2.9)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B67",
+                                               "case":  "=FIND(\"\",\"😀\",3)",
+                                               "formula2":  "=FIND(\"\",\"😀\",3)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B67\"\u003e\u003cf\u003eFIND(\"\",\"😀\",3)\u003c/f\u003e\u003cv\u003e3\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "3"
+                                           },
+                                           {
+                                               "cell":  "B68",
+                                               "case":  "=FIND(\"\",\"😀\",3.1)",
+                                               "formula2":  "=FIND(\"\",\"😀\",3.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B68\"\u003e\u003cf\u003eFIND(\"\",\"😀\",3.1)\u003c/f\u003e\u003cv\u003e3\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "3"
+                                           },
+                                           {
+                                               "cell":  "B69",
+                                               "case":  "=FIND(\"\",\"😀\",3.9)",
+                                               "formula2":  "=FIND(\"\",\"😀\",3.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B69\"\u003e\u003cf\u003eFIND(\"\",\"😀\",3.9)\u003c/f\u003e\u003cv\u003e3\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "3"
+                                           },
+                                           {
+                                               "cell":  "B70",
+                                               "case":  "=FIND(\"\",\"😀\",4)",
+                                               "formula2":  "=FIND(\"\",\"😀\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B70\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"😀\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B71",
+                                               "case":  "=FIND(\"\",\"ab\",0)",
+                                               "formula2":  "=FIND(\"\",\"ab\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B71\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"ab\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B72",
+                                               "case":  "=FIND(\"\",\"ab\",1)",
+                                               "formula2":  "=FIND(\"\",\"ab\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B72\"\u003e\u003cf\u003eFIND(\"\",\"ab\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B73",
+                                               "case":  "=FIND(\"\",\"ab\",1.1)",
+                                               "formula2":  "=FIND(\"\",\"ab\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B73\"\u003e\u003cf\u003eFIND(\"\",\"ab\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B74",
+                                               "case":  "=FIND(\"\",\"ab\",1.9)",
+                                               "formula2":  "=FIND(\"\",\"ab\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B74\"\u003e\u003cf\u003eFIND(\"\",\"ab\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B75",
+                                               "case":  "=FIND(\"\",\"ab\",2)",
+                                               "formula2":  "=FIND(\"\",\"ab\",2)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B75\"\u003e\u003cf\u003eFIND(\"\",\"ab\",2)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B76",
+                                               "case":  "=FIND(\"\",\"ab\",2.1)",
+                                               "formula2":  "=FIND(\"\",\"ab\",2.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B76\"\u003e\u003cf\u003eFIND(\"\",\"ab\",2.1)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B77",
+                                               "case":  "=FIND(\"\",\"ab\",2.9)",
+                                               "formula2":  "=FIND(\"\",\"ab\",2.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B77\"\u003e\u003cf\u003eFIND(\"\",\"ab\",2.9)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B78",
+                                               "case":  "=FIND(\"\",\"ab\",3)",
+                                               "formula2":  "=FIND(\"\",\"ab\",3)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B78\"\u003e\u003cf\u003eFIND(\"\",\"ab\",3)\u003c/f\u003e\u003cv\u003e3\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "3"
+                                           },
+                                           {
+                                               "cell":  "B79",
+                                               "case":  "=FIND(\"\",\"ab\",3.1)",
+                                               "formula2":  "=FIND(\"\",\"ab\",3.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B79\"\u003e\u003cf\u003eFIND(\"\",\"ab\",3.1)\u003c/f\u003e\u003cv\u003e3\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "3"
+                                           },
+                                           {
+                                               "cell":  "B80",
+                                               "case":  "=FIND(\"\",\"ab\",3.9)",
+                                               "formula2":  "=FIND(\"\",\"ab\",3.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B80\"\u003e\u003cf\u003eFIND(\"\",\"ab\",3.9)\u003c/f\u003e\u003cv\u003e3\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "3"
+                                           },
+                                           {
+                                               "cell":  "B81",
+                                               "case":  "=FIND(\"\",\"ab\",4)",
+                                               "formula2":  "=FIND(\"\",\"ab\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B81\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"ab\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B82",
+                                               "case":  "=FIND(\"\",\"\",0)",
+                                               "formula2":  "=FIND(\"\",\"\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B82\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B83",
+                                               "case":  "=FIND(\"\",\"\",0.9)",
+                                               "formula2":  "=FIND(\"\",\"\",0.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B83\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"\",0.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B84",
+                                               "case":  "=FIND(\"\",\"\",1.1)",
+                                               "formula2":  "=FIND(\"\",\"\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B84\"\u003e\u003cf\u003eFIND(\"\",\"\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B85",
+                                               "case":  "=FIND(\"\",\"\",1.9)",
+                                               "formula2":  "=FIND(\"\",\"\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B85\"\u003e\u003cf\u003eFIND(\"\",\"\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B86",
+                                               "case":  "=FIND(\"\",\"\",2)",
+                                               "formula2":  "=FIND(\"\",\"\",2)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B86\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"\",2)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B87",
+                                               "case":  "=SEARCH(\"*\",\"😀\",1)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B87\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B88",
+                                               "case":  "=SEARCH(\"*\",\"😀\",1.1)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B88\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B89",
+                                               "case":  "=SEARCH(\"*\",\"😀\",1.9)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B89\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B90",
+                                               "case":  "=SEARCH(\"*\",\"😀\",2.1)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",2.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B90\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",2.1)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B91",
+                                               "case":  "=SEARCH(\"*\",\"😀\",2.9)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",2.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B91\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",2.9)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B92",
+                                               "case":  "=SEARCH(\"*\",\"😀\",3)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",3)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B92\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",3)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B93",
+                                               "case":  "=SEARCH(\"*\",\"😀\",3.1)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",3.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B93\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",3.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B94",
+                                               "case":  "=SEARCH(\"*\",\"😀\",3.9)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",3.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B94\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",3.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B95",
+                                               "case":  "=SEARCH(\"*\",\"😀\",4)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B95\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B96",
+                                               "case":  "=SEARCH(\"x\",\"😀\",1)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B96\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B97",
+                                               "case":  "=SEARCH(\"x\",\"😀\",1.1)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",1.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B97\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",1.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B98",
+                                               "case":  "=SEARCH(\"x\",\"😀\",1.9)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",1.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B98\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",1.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B99",
+                                               "case":  "=SEARCH(\"x\",\"😀\",2)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",2)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B99\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",2)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B100",
+                                               "case":  "=SEARCH(\"x\",\"😀\",2.1)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",2.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B100\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",2.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B101",
+                                               "case":  "=SEARCH(\"x\",\"😀\",2.9)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",2.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B101\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",2.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B102",
+                                               "case":  "=SEARCH(\"x\",\"😀\",3.1)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",3.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B102\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",3.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B103",
+                                               "case":  "=SEARCH(\"x\",\"😀\",3.9)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",3.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B103\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",3.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B104",
+                                               "case":  "=SEARCH(\"x\",\"😀\",4)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B104\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B105",
+                                               "case":  "SEARCH wildcard with empty source",
+                                               "formula2":  "=SEARCH(\"*\",\"\")",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B105\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"\")\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B106",
+                                               "case":  "SEARCH wildcard with empty source at 1",
+                                               "formula2":  "=SEARCH(\"*\",\"\",1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B106\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"\",1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B107",
+                                               "case":  "REPT above limit",
+                                               "formula2":  "=REPT(\"a\",32768)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B107\" t=\"e\"\u003e\u003cf\u003eREPT(\"a\",32768)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B108",
+                                               "case":  "IFERROR around REPT above limit",
+                                               "formula2":  "=IFERROR(REPT(\"a\",32768),\"overflow\")",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlCell":  "\u003cc r=\"B108\" t=\"str\"\u003e\u003cf\u003eIFERROR(REPT(\"a\",32768),\"overflow\")\u003c/f\u003e\u003cv\u003eoverflow\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "overflow",
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16":  "006F 0076 0065 0072 0066 006C 006F 0077",
+                                               "xmlSinglePassUtf16":  "006F 0076 0065 0072 0066 006C 006F 0077"
+                                           },
+                                           {
+                                               "cell":  "B109",
+                                               "case":  "Concatenation above limit",
+                                               "formula2":  "=REPT(\"a\",20000)\u0026REPT(\"b\",20000)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlFormula":  "REPT(\"a\",20000)\u0026REPT(\"b\",20000)",
+                                               "xmlValueLength":  32767,
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16Runs":  [
+                                                                    {
+                                                                        "unit":  "0061",
+                                                                        "count":  20000
+                                                                    },
+                                                                    {
+                                                                        "unit":  "0062",
+                                                                        "count":  12767
+                                                                    }
+                                                                ],
+                                               "xmlSinglePassUtf16Runs":  [
+                                                                              {
+                                                                                  "unit":  "0061",
+                                                                                  "count":  20000
+                                                                              },
+                                                                              {
+                                                                                  "unit":  "0062",
+                                                                                  "count":  12767
+                                                                              }
+                                                                          ]
+                                           },
+                                           {
+                                               "cell":  "B110",
+                                               "case":  "REPT at limit",
+                                               "formula2":  "=REPT(\"a\",32767)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlFormula":  "REPT(\"a\",32767)",
+                                               "xmlValueLength":  32767,
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16Runs":  [
+                                                                    {
+                                                                        "unit":  "0061",
+                                                                        "count":  32767
+                                                                    }
+                                                                ],
+                                               "xmlSinglePassUtf16Runs":  [
+                                                                              {
+                                                                                  "unit":  "0061",
+                                                                                  "count":  32767
+                                                                              }
+                                                                          ]
+                                           },
+                                           {
+                                               "cell":  "B111",
+                                               "case":  "Concatenation at limit",
+                                               "formula2":  "=REPT(\"a\",20000)\u0026REPT(\"b\",12767)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlFormula":  "REPT(\"a\",20000)\u0026REPT(\"b\",12767)",
+                                               "xmlValueLength":  32767,
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16Runs":  [
+                                                                    {
+                                                                        "unit":  "0061",
+                                                                        "count":  20000
+                                                                    },
+                                                                    {
+                                                                        "unit":  "0062",
+                                                                        "count":  12767
+                                                                    }
+                                                                ],
+                                               "xmlSinglePassUtf16Runs":  [
+                                                                              {
+                                                                                  "unit":  "0061",
+                                                                                  "count":  20000
+                                                                              },
+                                                                              {
+                                                                                  "unit":  "0062",
+                                                                                  "count":  12767
+                                                                              }
+                                                                          ]
+                                           },
+                                           {
+                                               "cell":  "B112",
+                                               "case":  "Concatenation one over limit",
+                                               "formula2":  "=REPT(\"a\",20000)\u0026REPT(\"b\",12768)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlFormula":  "REPT(\"a\",20000)\u0026REPT(\"b\",12768)",
+                                               "xmlValueLength":  32767,
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16Runs":  [
+                                                                    {
+                                                                        "unit":  "0061",
+                                                                        "count":  20000
+                                                                    },
+                                                                    {
+                                                                        "unit":  "0062",
+                                                                        "count":  12767
+                                                                    }
+                                                                ],
+                                               "xmlSinglePassUtf16Runs":  [
+                                                                              {
+                                                                                  "unit":  "0061",
+                                                                                  "count":  20000
+                                                                              },
+                                                                              {
+                                                                                  "unit":  "0062",
+                                                                                  "count":  12767
+                                                                              }
+                                                                          ]
+                                           },
+                                           {
+                                               "cell":  "D2",
+                                               "case":  "Chart category UNICHAR control",
+                                               "formula2":  "=UNICHAR(1)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlCell":  "\u003cc r=\"D2\" t=\"str\"\u003e\u003cf\u003e_xlfn.UNICHAR(1)\u003c/f\u003e\u003cv\u003e_x0001_\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "_x0001_",
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16":  "0001",
+                                               "xmlSinglePassUtf16":  "0001"
+                                           }
+                                       ],
+                          "literalCategoryCell":  {
+                                                      "cell":  "D3",
+                                                      "cacheType":  "s",
+                                                      "index":  2,
+                                                      "xmlSharedString":  "\u003csi\u003e\u003ct\u003e_x005F_x0041_\u003c/t\u003e\u003c/si\u003e",
+                                                      "comUtf16":  "005F 0078 0030 0030 0034 0031 005F"
+                                                  },
+                          "chart":  {
+                                        "part":  "xl/charts/chart1.xml",
+                                        "reference":  "Unicode!$D$2:$D$3",
+                                        "xmlStrCache":  "\u003cc:strCache\u003e\u003cc:ptCount val=\"2\"/\u003e\u003cc:pt idx=\"0\"\u003e\u003cc:v\u003e_x0001_\u003c/c:v\u003e\u003c/c:pt\u003e\u003cc:pt idx=\"1\"\u003e\u003cc:v\u003e_x005f_x0041_\u003c/c:v\u003e\u003c/c:pt\u003e\u003c/c:strCache\u003e",
+                                        "points":  [
+                                                       {
+                                                           "index":  0,
+                                                           "sourceComUtf16":  "0001",
+                                                           "xmlValue":  "_x0001_",
+                                                           "xmlSinglePassUtf16":  "0001"
+                                                       },
+                                                       {
+                                                           "index":  1,
+                                                           "sourceComUtf16":  "005F 0078 0030 0030 0034 0031 005F",
+                                                           "xmlValue":  "_x005f_x0041_",
+                                                           "xmlSinglePassUtf16":  "005F 0078 0030 0030 0034 0031 005F"
+                                                       }
+                                                   ]
+                                    }
+                      },
+                      {
+                          "file":  "unicode-review-v2.xlsx",
+                          "sha256":  "0c0a4c2c421b31edb08b8484c5b4e99bade85fb578e8a5b948846ebea6d07f7c",
+                          "compatibilityComValue":  2,
+                          "compatibilityXml":  {
+                                                   "effectiveVersion":  2,
+                                                   "setVersion":  "2",
+                                                   "warnBelowVersion":  "2"
+                                               },
+                          "verifiedFormulaCacheCount":  112,
+                          "formulas":  [
+                                           {
+                                               "cell":  "B2",
+                                               "case":  "LEN emoji mode control",
+                                               "formula2":  "=LEN(\"😀\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B2\"\u003e\u003cf\u003eLEN(\"😀\")\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B3",
+                                               "case":  "MID escape prefix",
+                                               "formula2":  "=MID(\"_x0041😀\",1,7)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlCell":  "\u003cc r=\"B3\" t=\"str\"\u003e\u003cf\u003eMID(\"_x0041😀\",1,7)\u003c/f\u003e\u003cv\u003e_x0041😀\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "_x0041😀",
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16":  "005F 0078 0030 0030 0034 0031 D83D DE00",
+                                               "xmlSinglePassUtf16":  "005F 0078 0030 0030 0034 0031 D83D DE00"
+                                           },
+                                           {
+                                               "cell":  "B4",
+                                               "case":  "REPLACE escape prefix",
+                                               "formula2":  "=REPLACE(\"_x0041😀\",8,1,\"\")",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlCell":  "\u003cc r=\"B4\" t=\"str\"\u003e\u003cf\u003eREPLACE(\"_x0041😀\",8,1,\"\")\u003c/f\u003e\u003cv\u003e_x0041😀\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "_x0041😀",
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16":  "005F 0078 0030 0030 0034 0031 D83D DE00",
+                                               "xmlSinglePassUtf16":  "005F 0078 0030 0030 0034 0031 D83D DE00"
+                                           },
+                                           {
+                                               "cell":  "B5",
+                                               "case":  "SEARCH wildcard at 2",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",2)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B5\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",2)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B6",
+                                               "case":  "SEARCH missing x at 3",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",3)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B6\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",3)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B7",
+                                               "case":  "=SEARCH(\"\",\"😀\")",
+                                               "formula2":  "=SEARCH(\"\",\"😀\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B7\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\")\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B8",
+                                               "case":  "=SEARCH(\"\",\"😀\",1)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B8\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B9",
+                                               "case":  "=SEARCH(\"\",\"\")",
+                                               "formula2":  "=SEARCH(\"\",\"\")",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B9\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\")\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B10",
+                                               "case":  "=SEARCH(\"\",\"\",1)",
+                                               "formula2":  "=SEARCH(\"\",\"\",1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B10\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B11",
+                                               "case":  "=SEARCH(\"x\",\"\")",
+                                               "formula2":  "=SEARCH(\"x\",\"\")",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B11\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"\")\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B12",
+                                               "case":  "=SEARCH(\"x\",\"\",1)",
+                                               "formula2":  "=SEARCH(\"x\",\"\",1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B12\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"\",1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B13",
+                                               "case":  "=SEARCH(D1,\"😀\")",
+                                               "formula2":  "=SEARCH(D1,\"😀\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B13\"\u003e\u003cf\u003eSEARCH(D1,\"😀\")\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B14",
+                                               "case":  "=SEARCH(D1,\"😀\",1)",
+                                               "formula2":  "=SEARCH(D1,\"😀\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B14\"\u003e\u003cf\u003eSEARCH(D1,\"😀\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B15",
+                                               "case":  "=SEARCH(\"\",D1)",
+                                               "formula2":  "=SEARCH(\"\",D1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B15\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",D1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B16",
+                                               "case":  "=SEARCH(\"\",D1,1)",
+                                               "formula2":  "=SEARCH(\"\",D1,1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B16\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",D1,1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B17",
+                                               "case":  "=SEARCH(\"x\",D1)",
+                                               "formula2":  "=SEARCH(\"x\",D1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B17\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",D1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B18",
+                                               "case":  "=SEARCH(\"x\",D1,1)",
+                                               "formula2":  "=SEARCH(\"x\",D1,1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B18\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",D1,1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B19",
+                                               "case":  "=SEARCH(D1,D1)",
+                                               "formula2":  "=SEARCH(D1,D1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B19\" t=\"e\"\u003e\u003cf\u003eSEARCH(D1,D1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B20",
+                                               "case":  "=SEARCH(D1,D1,1)",
+                                               "formula2":  "=SEARCH(D1,D1,1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B20\" t=\"e\"\u003e\u003cf\u003eSEARCH(D1,D1,1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B21",
+                                               "case":  "=SEARCH(\"\",\"😀\",0)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B21\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B22",
+                                               "case":  "=SEARCH(\"\",\"😀\",1.1)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B22\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B23",
+                                               "case":  "=SEARCH(\"\",\"😀\",1.9)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B23\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B24",
+                                               "case":  "=SEARCH(\"\",\"😀\",2)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",2)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B24\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",2)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B25",
+                                               "case":  "=SEARCH(\"\",\"😀\",2.1)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",2.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B25\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",2.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B26",
+                                               "case":  "=SEARCH(\"\",\"😀\",2.9)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",2.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B26\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",2.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B27",
+                                               "case":  "=SEARCH(\"\",\"😀\",3)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",3)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B27\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",3)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B28",
+                                               "case":  "=SEARCH(\"\",\"😀\",3.1)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",3.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B28\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",3.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B29",
+                                               "case":  "=SEARCH(\"\",\"😀\",3.9)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",3.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B29\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",3.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B30",
+                                               "case":  "=SEARCH(\"\",\"😀\",4)",
+                                               "formula2":  "=SEARCH(\"\",\"😀\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B30\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"😀\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B31",
+                                               "case":  "=SEARCH(\"\",\"ab\",0)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B31\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B32",
+                                               "case":  "=SEARCH(\"\",\"ab\",1)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B32\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B33",
+                                               "case":  "=SEARCH(\"\",\"ab\",1.1)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B33\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B34",
+                                               "case":  "=SEARCH(\"\",\"ab\",1.9)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B34\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B35",
+                                               "case":  "=SEARCH(\"\",\"ab\",2)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",2)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B35\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",2)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B36",
+                                               "case":  "=SEARCH(\"\",\"ab\",2.1)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",2.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B36\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",2.1)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B37",
+                                               "case":  "=SEARCH(\"\",\"ab\",2.9)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",2.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B37\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",2.9)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B38",
+                                               "case":  "=SEARCH(\"\",\"ab\",3)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",3)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B38\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",3)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B39",
+                                               "case":  "=SEARCH(\"\",\"ab\",3.1)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",3.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B39\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",3.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B40",
+                                               "case":  "=SEARCH(\"\",\"ab\",3.9)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",3.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B40\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",3.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B41",
+                                               "case":  "=SEARCH(\"\",\"ab\",4)",
+                                               "formula2":  "=SEARCH(\"\",\"ab\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B41\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"ab\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B42",
+                                               "case":  "=SEARCH(\"\",\"\",0)",
+                                               "formula2":  "=SEARCH(\"\",\"\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B42\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B43",
+                                               "case":  "=SEARCH(\"\",\"\",0.9)",
+                                               "formula2":  "=SEARCH(\"\",\"\",0.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B43\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",0.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B44",
+                                               "case":  "=SEARCH(\"\",\"\",1.1)",
+                                               "formula2":  "=SEARCH(\"\",\"\",1.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B44\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",1.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B45",
+                                               "case":  "=SEARCH(\"\",\"\",1.9)",
+                                               "formula2":  "=SEARCH(\"\",\"\",1.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B45\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",1.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B46",
+                                               "case":  "=SEARCH(\"\",\"\",2)",
+                                               "formula2":  "=SEARCH(\"\",\"\",2)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B46\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"\",\"\",2)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B47",
+                                               "case":  "=FIND(\"\",\"😀\")",
+                                               "formula2":  "=FIND(\"\",\"😀\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B47\"\u003e\u003cf\u003eFIND(\"\",\"😀\")\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B48",
+                                               "case":  "=FIND(\"\",\"😀\",1)",
+                                               "formula2":  "=FIND(\"\",\"😀\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B48\"\u003e\u003cf\u003eFIND(\"\",\"😀\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B49",
+                                               "case":  "=FIND(\"\",\"\")",
+                                               "formula2":  "=FIND(\"\",\"\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B49\"\u003e\u003cf\u003eFIND(\"\",\"\")\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B50",
+                                               "case":  "=FIND(\"\",\"\",1)",
+                                               "formula2":  "=FIND(\"\",\"\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B50\"\u003e\u003cf\u003eFIND(\"\",\"\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B51",
+                                               "case":  "=FIND(\"x\",\"\")",
+                                               "formula2":  "=FIND(\"x\",\"\")",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B51\" t=\"e\"\u003e\u003cf\u003eFIND(\"x\",\"\")\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B52",
+                                               "case":  "=FIND(\"x\",\"\",1)",
+                                               "formula2":  "=FIND(\"x\",\"\",1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B52\" t=\"e\"\u003e\u003cf\u003eFIND(\"x\",\"\",1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B53",
+                                               "case":  "=FIND(D1,\"😀\")",
+                                               "formula2":  "=FIND(D1,\"😀\")",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B53\"\u003e\u003cf\u003eFIND(D1,\"😀\")\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B54",
+                                               "case":  "=FIND(D1,\"😀\",1)",
+                                               "formula2":  "=FIND(D1,\"😀\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B54\"\u003e\u003cf\u003eFIND(D1,\"😀\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B55",
+                                               "case":  "=FIND(\"\",D1)",
+                                               "formula2":  "=FIND(\"\",D1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B55\"\u003e\u003cf\u003eFIND(\"\",D1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B56",
+                                               "case":  "=FIND(\"\",D1,1)",
+                                               "formula2":  "=FIND(\"\",D1,1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B56\"\u003e\u003cf\u003eFIND(\"\",D1,1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B57",
+                                               "case":  "=FIND(\"x\",D1)",
+                                               "formula2":  "=FIND(\"x\",D1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B57\" t=\"e\"\u003e\u003cf\u003eFIND(\"x\",D1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B58",
+                                               "case":  "=FIND(\"x\",D1,1)",
+                                               "formula2":  "=FIND(\"x\",D1,1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B58\" t=\"e\"\u003e\u003cf\u003eFIND(\"x\",D1,1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B59",
+                                               "case":  "=FIND(D1,D1)",
+                                               "formula2":  "=FIND(D1,D1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B59\"\u003e\u003cf\u003eFIND(D1,D1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B60",
+                                               "case":  "=FIND(D1,D1,1)",
+                                               "formula2":  "=FIND(D1,D1,1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B60\"\u003e\u003cf\u003eFIND(D1,D1,1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B61",
+                                               "case":  "=FIND(\"\",\"😀\",0)",
+                                               "formula2":  "=FIND(\"\",\"😀\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B61\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"😀\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B62",
+                                               "case":  "=FIND(\"\",\"😀\",1.1)",
+                                               "formula2":  "=FIND(\"\",\"😀\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B62\"\u003e\u003cf\u003eFIND(\"\",\"😀\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B63",
+                                               "case":  "=FIND(\"\",\"😀\",1.9)",
+                                               "formula2":  "=FIND(\"\",\"😀\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B63\"\u003e\u003cf\u003eFIND(\"\",\"😀\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B64",
+                                               "case":  "=FIND(\"\",\"😀\",2)",
+                                               "formula2":  "=FIND(\"\",\"😀\",2)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B64\"\u003e\u003cf\u003eFIND(\"\",\"😀\",2)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B65",
+                                               "case":  "=FIND(\"\",\"😀\",2.1)",
+                                               "formula2":  "=FIND(\"\",\"😀\",2.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B65\"\u003e\u003cf\u003eFIND(\"\",\"😀\",2.1)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B66",
+                                               "case":  "=FIND(\"\",\"😀\",2.9)",
+                                               "formula2":  "=FIND(\"\",\"😀\",2.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B66\"\u003e\u003cf\u003eFIND(\"\",\"😀\",2.9)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B67",
+                                               "case":  "=FIND(\"\",\"😀\",3)",
+                                               "formula2":  "=FIND(\"\",\"😀\",3)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B67\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"😀\",3)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B68",
+                                               "case":  "=FIND(\"\",\"😀\",3.1)",
+                                               "formula2":  "=FIND(\"\",\"😀\",3.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B68\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"😀\",3.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B69",
+                                               "case":  "=FIND(\"\",\"😀\",3.9)",
+                                               "formula2":  "=FIND(\"\",\"😀\",3.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B69\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"😀\",3.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B70",
+                                               "case":  "=FIND(\"\",\"😀\",4)",
+                                               "formula2":  "=FIND(\"\",\"😀\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B70\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"😀\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B71",
+                                               "case":  "=FIND(\"\",\"ab\",0)",
+                                               "formula2":  "=FIND(\"\",\"ab\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B71\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"ab\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B72",
+                                               "case":  "=FIND(\"\",\"ab\",1)",
+                                               "formula2":  "=FIND(\"\",\"ab\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B72\"\u003e\u003cf\u003eFIND(\"\",\"ab\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B73",
+                                               "case":  "=FIND(\"\",\"ab\",1.1)",
+                                               "formula2":  "=FIND(\"\",\"ab\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B73\"\u003e\u003cf\u003eFIND(\"\",\"ab\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B74",
+                                               "case":  "=FIND(\"\",\"ab\",1.9)",
+                                               "formula2":  "=FIND(\"\",\"ab\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B74\"\u003e\u003cf\u003eFIND(\"\",\"ab\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B75",
+                                               "case":  "=FIND(\"\",\"ab\",2)",
+                                               "formula2":  "=FIND(\"\",\"ab\",2)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B75\"\u003e\u003cf\u003eFIND(\"\",\"ab\",2)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B76",
+                                               "case":  "=FIND(\"\",\"ab\",2.1)",
+                                               "formula2":  "=FIND(\"\",\"ab\",2.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B76\"\u003e\u003cf\u003eFIND(\"\",\"ab\",2.1)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B77",
+                                               "case":  "=FIND(\"\",\"ab\",2.9)",
+                                               "formula2":  "=FIND(\"\",\"ab\",2.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B77\"\u003e\u003cf\u003eFIND(\"\",\"ab\",2.9)\u003c/f\u003e\u003cv\u003e2\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "2"
+                                           },
+                                           {
+                                               "cell":  "B78",
+                                               "case":  "=FIND(\"\",\"ab\",3)",
+                                               "formula2":  "=FIND(\"\",\"ab\",3)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B78\"\u003e\u003cf\u003eFIND(\"\",\"ab\",3)\u003c/f\u003e\u003cv\u003e3\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "3"
+                                           },
+                                           {
+                                               "cell":  "B79",
+                                               "case":  "=FIND(\"\",\"ab\",3.1)",
+                                               "formula2":  "=FIND(\"\",\"ab\",3.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B79\"\u003e\u003cf\u003eFIND(\"\",\"ab\",3.1)\u003c/f\u003e\u003cv\u003e3\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "3"
+                                           },
+                                           {
+                                               "cell":  "B80",
+                                               "case":  "=FIND(\"\",\"ab\",3.9)",
+                                               "formula2":  "=FIND(\"\",\"ab\",3.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B80\"\u003e\u003cf\u003eFIND(\"\",\"ab\",3.9)\u003c/f\u003e\u003cv\u003e3\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "3"
+                                           },
+                                           {
+                                               "cell":  "B81",
+                                               "case":  "=FIND(\"\",\"ab\",4)",
+                                               "formula2":  "=FIND(\"\",\"ab\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B81\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"ab\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B82",
+                                               "case":  "=FIND(\"\",\"\",0)",
+                                               "formula2":  "=FIND(\"\",\"\",0)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B82\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"\",0)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B83",
+                                               "case":  "=FIND(\"\",\"\",0.9)",
+                                               "formula2":  "=FIND(\"\",\"\",0.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B83\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"\",0.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B84",
+                                               "case":  "=FIND(\"\",\"\",1.1)",
+                                               "formula2":  "=FIND(\"\",\"\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B84\"\u003e\u003cf\u003eFIND(\"\",\"\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B85",
+                                               "case":  "=FIND(\"\",\"\",1.9)",
+                                               "formula2":  "=FIND(\"\",\"\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B85\"\u003e\u003cf\u003eFIND(\"\",\"\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B86",
+                                               "case":  "=FIND(\"\",\"\",2)",
+                                               "formula2":  "=FIND(\"\",\"\",2)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B86\" t=\"e\"\u003e\u003cf\u003eFIND(\"\",\"\",2)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B87",
+                                               "case":  "=SEARCH(\"*\",\"😀\",1)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B87\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B88",
+                                               "case":  "=SEARCH(\"*\",\"😀\",1.1)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",1.1)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B88\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",1.1)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B89",
+                                               "case":  "=SEARCH(\"*\",\"😀\",1.9)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",1.9)",
+                                               "xmlTypeAttribute":  "",
+                                               "cacheType":  "n",
+                                               "xmlCell":  "\u003cc r=\"B89\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",1.9)\u003c/f\u003e\u003cv\u003e1\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "1"
+                                           },
+                                           {
+                                               "cell":  "B90",
+                                               "case":  "=SEARCH(\"*\",\"😀\",2.1)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",2.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B90\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",2.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B91",
+                                               "case":  "=SEARCH(\"*\",\"😀\",2.9)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",2.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B91\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",2.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B92",
+                                               "case":  "=SEARCH(\"*\",\"😀\",3)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",3)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B92\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",3)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B93",
+                                               "case":  "=SEARCH(\"*\",\"😀\",3.1)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",3.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B93\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",3.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B94",
+                                               "case":  "=SEARCH(\"*\",\"😀\",3.9)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",3.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B94\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",3.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B95",
+                                               "case":  "=SEARCH(\"*\",\"😀\",4)",
+                                               "formula2":  "=SEARCH(\"*\",\"😀\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B95\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"😀\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B96",
+                                               "case":  "=SEARCH(\"x\",\"😀\",1)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B96\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B97",
+                                               "case":  "=SEARCH(\"x\",\"😀\",1.1)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",1.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B97\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",1.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B98",
+                                               "case":  "=SEARCH(\"x\",\"😀\",1.9)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",1.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B98\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",1.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B99",
+                                               "case":  "=SEARCH(\"x\",\"😀\",2)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",2)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B99\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",2)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B100",
+                                               "case":  "=SEARCH(\"x\",\"😀\",2.1)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",2.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B100\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",2.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B101",
+                                               "case":  "=SEARCH(\"x\",\"😀\",2.9)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",2.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B101\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",2.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B102",
+                                               "case":  "=SEARCH(\"x\",\"😀\",3.1)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",3.1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B102\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",3.1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B103",
+                                               "case":  "=SEARCH(\"x\",\"😀\",3.9)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",3.9)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B103\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",3.9)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B104",
+                                               "case":  "=SEARCH(\"x\",\"😀\",4)",
+                                               "formula2":  "=SEARCH(\"x\",\"😀\",4)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B104\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"x\",\"😀\",4)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B105",
+                                               "case":  "SEARCH wildcard with empty source",
+                                               "formula2":  "=SEARCH(\"*\",\"\")",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B105\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"\")\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B106",
+                                               "case":  "SEARCH wildcard with empty source at 1",
+                                               "formula2":  "=SEARCH(\"*\",\"\",1)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B106\" t=\"e\"\u003e\u003cf\u003eSEARCH(\"*\",\"\",1)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B107",
+                                               "case":  "REPT above limit",
+                                               "formula2":  "=REPT(\"a\",32768)",
+                                               "xmlTypeAttribute":  "e",
+                                               "cacheType":  "e",
+                                               "xmlCell":  "\u003cc r=\"B107\" t=\"e\"\u003e\u003cf\u003eREPT(\"a\",32768)\u003c/f\u003e\u003cv\u003e#VALUE!\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "#VALUE!"
+                                           },
+                                           {
+                                               "cell":  "B108",
+                                               "case":  "IFERROR around REPT above limit",
+                                               "formula2":  "=IFERROR(REPT(\"a\",32768),\"overflow\")",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlCell":  "\u003cc r=\"B108\" t=\"str\"\u003e\u003cf\u003eIFERROR(REPT(\"a\",32768),\"overflow\")\u003c/f\u003e\u003cv\u003eoverflow\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "overflow",
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16":  "006F 0076 0065 0072 0066 006C 006F 0077",
+                                               "xmlSinglePassUtf16":  "006F 0076 0065 0072 0066 006C 006F 0077"
+                                           },
+                                           {
+                                               "cell":  "B109",
+                                               "case":  "Concatenation above limit",
+                                               "formula2":  "=REPT(\"a\",20000)\u0026REPT(\"b\",20000)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlFormula":  "REPT(\"a\",20000)\u0026REPT(\"b\",20000)",
+                                               "xmlValueLength":  32767,
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16Runs":  [
+                                                                    {
+                                                                        "unit":  "0061",
+                                                                        "count":  20000
+                                                                    },
+                                                                    {
+                                                                        "unit":  "0062",
+                                                                        "count":  12767
+                                                                    }
+                                                                ],
+                                               "xmlSinglePassUtf16Runs":  [
+                                                                              {
+                                                                                  "unit":  "0061",
+                                                                                  "count":  20000
+                                                                              },
+                                                                              {
+                                                                                  "unit":  "0062",
+                                                                                  "count":  12767
+                                                                              }
+                                                                          ]
+                                           },
+                                           {
+                                               "cell":  "B110",
+                                               "case":  "REPT at limit",
+                                               "formula2":  "=REPT(\"a\",32767)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlFormula":  "REPT(\"a\",32767)",
+                                               "xmlValueLength":  32767,
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16Runs":  [
+                                                                    {
+                                                                        "unit":  "0061",
+                                                                        "count":  32767
+                                                                    }
+                                                                ],
+                                               "xmlSinglePassUtf16Runs":  [
+                                                                              {
+                                                                                  "unit":  "0061",
+                                                                                  "count":  32767
+                                                                              }
+                                                                          ]
+                                           },
+                                           {
+                                               "cell":  "B111",
+                                               "case":  "Concatenation at limit",
+                                               "formula2":  "=REPT(\"a\",20000)\u0026REPT(\"b\",12767)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlFormula":  "REPT(\"a\",20000)\u0026REPT(\"b\",12767)",
+                                               "xmlValueLength":  32767,
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16Runs":  [
+                                                                    {
+                                                                        "unit":  "0061",
+                                                                        "count":  20000
+                                                                    },
+                                                                    {
+                                                                        "unit":  "0062",
+                                                                        "count":  12767
+                                                                    }
+                                                                ],
+                                               "xmlSinglePassUtf16Runs":  [
+                                                                              {
+                                                                                  "unit":  "0061",
+                                                                                  "count":  20000
+                                                                              },
+                                                                              {
+                                                                                  "unit":  "0062",
+                                                                                  "count":  12767
+                                                                              }
+                                                                          ]
+                                           },
+                                           {
+                                               "cell":  "B112",
+                                               "case":  "Concatenation one over limit",
+                                               "formula2":  "=REPT(\"a\",20000)\u0026REPT(\"b\",12768)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlFormula":  "REPT(\"a\",20000)\u0026REPT(\"b\",12768)",
+                                               "xmlValueLength":  32767,
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16Runs":  [
+                                                                    {
+                                                                        "unit":  "0061",
+                                                                        "count":  20000
+                                                                    },
+                                                                    {
+                                                                        "unit":  "0062",
+                                                                        "count":  12767
+                                                                    }
+                                                                ],
+                                               "xmlSinglePassUtf16Runs":  [
+                                                                              {
+                                                                                  "unit":  "0061",
+                                                                                  "count":  20000
+                                                                              },
+                                                                              {
+                                                                                  "unit":  "0062",
+                                                                                  "count":  12767
+                                                                              }
+                                                                          ]
+                                           },
+                                           {
+                                               "cell":  "D2",
+                                               "case":  "Chart category UNICHAR control",
+                                               "formula2":  "=UNICHAR(1)",
+                                               "xmlTypeAttribute":  "str",
+                                               "cacheType":  "str",
+                                               "xmlCell":  "\u003cc r=\"D2\" t=\"str\"\u003e\u003cf\u003e_xlfn.UNICHAR(1)\u003c/f\u003e\u003cv\u003e_x0001_\u003c/v\u003e\u003c/c\u003e",
+                                               "xmlValue":  "_x0001_",
+                                               "singlePassXstringMatchesCom":  true,
+                                               "comUtf16":  "0001",
+                                               "xmlSinglePassUtf16":  "0001"
+                                           }
+                                       ],
+                          "literalCategoryCell":  {
+                                                      "cell":  "D3",
+                                                      "cacheType":  "s",
+                                                      "index":  2,
+                                                      "xmlSharedString":  "\u003csi\u003e\u003ct\u003e_x005F_x0041_\u003c/t\u003e\u003c/si\u003e",
+                                                      "comUtf16":  "005F 0078 0030 0030 0034 0031 005F"
+                                                  },
+                          "chart":  {
+                                        "part":  "xl/charts/chart1.xml",
+                                        "reference":  "Unicode!$D$2:$D$3",
+                                        "xmlStrCache":  "\u003cc:strCache\u003e\u003cc:ptCount val=\"2\"/\u003e\u003cc:pt idx=\"0\"\u003e\u003cc:v\u003e_x0001_\u003c/c:v\u003e\u003c/c:pt\u003e\u003cc:pt idx=\"1\"\u003e\u003cc:v\u003e_x005f_x0041_\u003c/c:v\u003e\u003c/c:pt\u003e\u003c/c:strCache\u003e",
+                                        "points":  [
+                                                       {
+                                                           "index":  0,
+                                                           "sourceComUtf16":  "0001",
+                                                           "xmlValue":  "_x0001_",
+                                                           "xmlSinglePassUtf16":  "0001"
+                                                       },
+                                                       {
+                                                           "index":  1,
+                                                           "sourceComUtf16":  "005F 0078 0030 0030 0034 0031 005F",
+                                                           "xmlValue":  "_x005f_x0041_",
+                                                           "xmlSinglePassUtf16":  "005F 0078 0030 0030 0034 0031 005F"
+                                                       }
+                                                   ]
+                                    }
+                      }
+                  ]
+}
