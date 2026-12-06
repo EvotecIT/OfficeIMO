@@ -12,6 +12,7 @@ public enum HtmlRenderHitTestAccuracy {
 }
 
 /// <summary>Limits and filters for one retained-scene hit test.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlRenderHitTestOptions {
     /// <summary>Default maximum matches returned by one query.</summary>
     public const int DefaultMaximumResults = 32;

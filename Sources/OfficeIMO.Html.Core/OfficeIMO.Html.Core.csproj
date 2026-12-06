@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <!-- Generate the fluent methods of the [Fluent] options (Directory.Build.targets). -->
+    <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Owned HTML document, editing, parser provider and lossless CSS syntax contracts for OfficeIMO.</Description>
     <PackageTags>html;dom;css;parser;document-model;officeimo</PackageTags>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>

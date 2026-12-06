@@ -4,6 +4,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Html;
 
 /// <summary>Limits for deterministic PNG or SVG page archive packaging.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlRenderArchiveOptions {
     /// <summary>Default maximum final ZIP size.</summary>
     public const long DefaultMaximumArchiveBytes = 1024L * 1024L * 1024L;

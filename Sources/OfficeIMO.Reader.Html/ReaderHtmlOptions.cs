@@ -7,6 +7,7 @@ namespace OfficeIMO.Reader.Html;
 /// <summary>
 /// Options for HTML ingestion pipeline (HTML -> Markdown).
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderHtmlOptions {
     /// <summary>Starts a new chunk at Markdown headings when possible.</summary>
     public bool ChunkByHeadings { get; set; } = true;

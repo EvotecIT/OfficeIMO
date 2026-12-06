@@ -5,7 +5,8 @@ namespace OfficeIMO.Word.Html {
     /// <summary>
     /// Options controlling Word to HTML conversion.
     /// </summary>
-    public class WordHtmlExportOptions {
+    [PowerForge.Fluent.Fluent]
+    public sealed class WordHtmlExportOptions {
         /// <summary>Rejects a converted target when completed stages report fidelity loss.</summary>
         public bool FailOnLoss { get; set; }
 
@@ -285,13 +286,13 @@ namespace OfficeIMO.Word.Html {
         /// Additional meta tags to include in the HTML head. Each tuple represents
         /// the <c>name</c> and <c>content</c> attributes of a meta element.
         /// </summary>
-        public List<(string Name, string Content)> AdditionalMetaTags { get; } = new();
+        public IList<(string Name, string Content)> AdditionalMetaTags { get; } = new List<(string Name, string Content)>();
 
         /// <summary>
         /// Additional link tags to include in the HTML head. Each tuple represents
         /// the <c>rel</c> and <c>href</c> attributes of a link element.
         /// </summary>
-        public List<(string Rel, string Href)> AdditionalLinkTags { get; } = new();
+        public IList<(string Rel, string Href)> AdditionalLinkTags { get; } = new List<(string Rel, string Href)>();
 
         /// <summary>
         /// Includes the default OfficeIMO theme CSS for readable standalone output. Enabled by default.
@@ -342,8 +343,8 @@ namespace OfficeIMO.Word.Html {
                 EmbedImagesAsBase64 = EmbedImagesAsBase64,
                 UseSharedDocumentShell = UseSharedDocumentShell
             };
-            clone.AdditionalMetaTags.AddRange(AdditionalMetaTags);
-            clone.AdditionalLinkTags.AddRange(AdditionalLinkTags);
+            foreach (var tag in AdditionalMetaTags) clone.AdditionalMetaTags.Add(tag);
+            foreach (var tag in AdditionalLinkTags) clone.AdditionalLinkTags.Add(tag);
             return clone;
         }
     }

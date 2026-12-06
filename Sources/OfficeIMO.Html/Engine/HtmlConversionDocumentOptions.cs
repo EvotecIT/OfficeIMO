@@ -3,12 +3,17 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Options for building the shared OfficeIMO HTML conversion document.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlConversionDocumentOptions {
     /// <summary>Inert parser supplying the document contract. The current provider is retained by default.</summary>
     public Dom.IHtmlParserProvider ParserProvider { get; set; } = HtmlDocumentEngine.Default.ParserProvider;
     /// <summary>Charset labels used when loading source HTML bytes. Explicit encodings override sniffing.
     /// External resource decoders use their own configured/default provider.</summary>
     public Dom.IHtmlEncodingProvider InputEncodingProvider { get; set; } = Providers.AngleSharpEncodingProvider.Instance;
+    /// <summary>Encoding used to decode source bytes when loading from a file or stream. When <see langword="null"/>
+    /// (the default), the encoding is detected from the byte order mark and the document's charset declaration
+    /// through <see cref="InputEncodingProvider"/>. Ignored when parsing a string.</summary>
+    public Encoding? InputEncoding { get; set; }
     private HtmlInputTrust _trust = HtmlInputTrust.Untrusted;
     private HtmlUrlPolicy _urlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile();
     private HtmlUrlPolicy _resourceUrlPolicy = CreateResourcePolicy(HtmlUrlPolicy.CreateWebOnlyProfile());
@@ -107,6 +112,7 @@ public sealed class HtmlConversionDocumentOptions {
         var clone = new HtmlConversionDocumentOptions {
             ParserProvider = ParserProvider,
             InputEncodingProvider = InputEncodingProvider,
+            InputEncoding = InputEncoding,
             Profile = Profile,
             Trust = Trust,
             BaseUri = BaseUri,

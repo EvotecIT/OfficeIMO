@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel.Html;
 /// <summary>
 /// Options for exporting Excel workbooks and worksheets to HTML.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ExcelHtmlExportOptions {
     private ExcelHtmlExportProfile _exportProfile = ExcelHtmlExportProfile.SemanticTables;
     private OfficeHtmlDocumentOptions _documentOutput = new() {

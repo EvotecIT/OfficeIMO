@@ -3,6 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Options controlling OfficeIMO normalized HTML output.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlNormalizationOptions {
     /// <summary>Optional base URI used to resolve URL-bearing attributes.</summary>
     public Uri? BaseUri { get; set; }

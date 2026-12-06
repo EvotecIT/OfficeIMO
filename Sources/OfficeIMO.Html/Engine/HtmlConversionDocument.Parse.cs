@@ -6,10 +6,10 @@ public sealed partial class HtmlConversionDocument {
     /// <summary>
     /// Parses HTML and builds a shared conversion document with logical, style, resource, and normalized-output evidence.
     /// </summary>
-    public static HtmlConversionDocument Parse(string html, HtmlConversionDocumentOptions? options = null) => Parse(html, options, CancellationToken.None);
-
-    /// <summary>Parses inert HTML with explicit cooperative cancellation.</summary>
-    public static HtmlConversionDocument Parse(string html, HtmlConversionDocumentOptions? options, CancellationToken cancellationToken) {
+    /// <param name="html">HTML source text.</param>
+    /// <param name="options">Parsing and trust options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="cancellationToken">Token that cancels parsing.</param>
+    public static HtmlConversionDocument Parse(string html, HtmlConversionDocumentOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(html);
 
         HtmlConversionDocumentOptions resolved = options?.Clone() ?? new HtmlConversionDocumentOptions();
@@ -52,11 +52,10 @@ public sealed partial class HtmlConversionDocument {
     }
 
     /// <summary>Creates a conversion snapshot from an owned tree without reparsing its serialized markup.</summary>
-    public static HtmlConversionDocument FromDocument(Dom.HtmlDocument document, HtmlConversionDocumentOptions? options = null) =>
-        FromDocument(document, options, CancellationToken.None);
-
-    /// <summary>Captures an owned tree with cooperative cancellation during validation, cloning, projection and serialization.</summary>
-    public static HtmlConversionDocument FromDocument(Dom.HtmlDocument document, HtmlConversionDocumentOptions? options, CancellationToken cancellationToken) {
+    /// <param name="document">Owned tree to capture. It is copied; later edits to it do not change the snapshot.</param>
+    /// <param name="options">Trust and limit options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="cancellationToken">Token that cancels validation, cloning, projection and serialization.</param>
+    public static HtmlConversionDocument FromDocument(Dom.HtmlDocument document, HtmlConversionDocumentOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         HtmlConversionDocumentOptions resolved = options?.Clone() ?? new HtmlConversionDocumentOptions();
         resolved.Validate();

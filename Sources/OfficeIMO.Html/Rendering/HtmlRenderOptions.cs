@@ -5,6 +5,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Shared layout and safety options used by HTML image and PDF rendering.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public partial class HtmlRenderOptions : OfficeImageExportOptions {
     /// <summary>Zero-based page used by single-image conversion and saving operations.</summary>
     public int PageIndex { get; set; }

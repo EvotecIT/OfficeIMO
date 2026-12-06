@@ -4,6 +4,7 @@ using OfficeIMO.Jupyter.Markdown;
 namespace OfficeIMO.Jupyter.Html;
 
 /// <summary>Controls the presentation of stored notebook content in offline HTML.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class JupyterHtmlExportOptions {
     private JupyterMarkdownExportOptions _projectionOptions = new JupyterMarkdownExportOptions();
 

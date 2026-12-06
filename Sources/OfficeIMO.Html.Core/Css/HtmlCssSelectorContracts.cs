@@ -248,6 +248,7 @@ public sealed class HtmlCssSelectorListParseResult {
 }
 
 /// <summary>Resource bounds for parsing a standalone selector.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlCssSelectorOptions {
     /// <summary>Maximum UTF-16 selector length.</summary>
     public int MaxInputCharacters { get; set; } = 64 * 1024;

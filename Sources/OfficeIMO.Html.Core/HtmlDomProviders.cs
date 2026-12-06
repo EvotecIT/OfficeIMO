@@ -24,6 +24,7 @@ public interface IHtmlDomServices {
 }
 
 /// <summary>Parser-local source and tree budgets. Conversion callers translate their shared budgets into this contract.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlParseOptions {
     /// <summary>Maximum UTF-16 input characters, or null for no source-length limit.</summary>
     public int? MaxInputCharacters { get; set; } = 72 * 1024 * 1024;

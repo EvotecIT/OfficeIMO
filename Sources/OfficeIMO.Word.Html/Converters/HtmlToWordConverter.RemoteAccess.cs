@@ -11,7 +11,7 @@ namespace OfficeIMO.Word.Html {
         private OfficeHttpCookieScope? _remoteResourceCookies;
 
         private async Task<HttpResponseMessage> FetchRemoteResourceAsync(Uri uri,
-            HashSet<string> allowedSchemes, HashSet<string> allowedHosts, CancellationToken cancellationToken,
+            ISet<string> allowedSchemes, ISet<string> allowedHosts, CancellationToken cancellationToken,
             HtmlUrlPolicy? urlPolicy = null) {
             bool allowPrivate = _options.AllowPrivateNetworkAddresses;
             try {
@@ -29,7 +29,7 @@ namespace OfficeIMO.Word.Html {
         }
 
         private async Task<HttpResponseMessage> FetchWithSharedClientAsync(Uri uri,
-            HashSet<string> allowedSchemes, HashSet<string> allowedHosts, HtmlUrlPolicy? urlPolicy,
+            ISet<string> allowedSchemes, ISet<string> allowedHosts, HtmlUrlPolicy? urlPolicy,
             bool allowPrivate, CancellationToken cancellationToken) {
             // One timeout covers the entire redirect chain.
             HttpClient sharedClient = OfficeNetworkAddressPolicy.GetClient(allowPrivate);

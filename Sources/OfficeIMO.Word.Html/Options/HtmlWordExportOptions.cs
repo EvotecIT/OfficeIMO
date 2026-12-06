@@ -5,7 +5,8 @@ namespace OfficeIMO.Word.Html {
     /// <summary>
     /// Options controlling HTML to Word conversion.
     /// </summary>
-    public class HtmlWordExportOptions {
+    [PowerForge.Fluent.Fluent]
+    public sealed class HtmlWordExportOptions {
         /// <summary>Rejects a converted target when completed stages report fidelity loss.</summary>
         public bool FailOnLoss { get; set; }
 
@@ -141,7 +142,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Maps HTML class names to paragraph styles. Example: <code>ClassStyles["title"] = WordParagraphStyles.Heading1;</code>
         /// </summary>
-        public Dictionary<string, WordParagraphStyles> ClassStyles { get; } = new Dictionary<string, WordParagraphStyles>(StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, WordParagraphStyles> ClassStyles { get; } = new Dictionary<string, WordParagraphStyles>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// When true, attempts to include list styling information during conversion.
@@ -275,7 +276,7 @@ namespace OfficeIMO.Word.Html {
         /// Declared image media types allowed when <see cref="ValidateImageContentTypes"/> is enabled.
         /// Add <c>image/*</c> to allow any declared image media type.
         /// </summary>
-        public HashSet<string> AllowedImageContentTypes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        public ISet<string> AllowedImageContentTypes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             "image/png",
             "image/jpeg",
             "image/jpg",
@@ -294,7 +295,7 @@ namespace OfficeIMO.Word.Html {
         /// Add <see cref="Uri.UriSchemeFile"/> or use <see cref="CreateTrustedDocumentProfile"/> for trusted local-file images.
         /// Remove entries to reject matching image sources before they are loaded or linked.
         /// </summary>
-        public HashSet<string> AllowedImageUriSchemes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        public ISet<string> AllowedImageUriSchemes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             Uri.UriSchemeHttp,
             Uri.UriSchemeHttps,
             "data"
@@ -303,13 +304,13 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Optional host allow-list for absolute non-file image URIs. When empty, all hosts are allowed.
         /// </summary>
-        public HashSet<string> AllowedImageHosts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public ISet<string> AllowedImageHosts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Stylesheet URI schemes allowed during import. Defaults allow HTTP, HTTPS, and file-based stylesheets.
         /// Remove entries to reject matching stylesheet sources before they are loaded.
         /// </summary>
-        public HashSet<string> AllowedStylesheetUriSchemes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        public ISet<string> AllowedStylesheetUriSchemes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             Uri.UriSchemeHttp,
             Uri.UriSchemeHttps,
             Uri.UriSchemeFile
@@ -318,7 +319,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Optional host allow-list for absolute non-file stylesheet URIs. When empty, all hosts are allowed.
         /// </summary>
-        public HashSet<string> AllowedStylesheetHosts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public ISet<string> AllowedStylesheetHosts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// When true, validates declared content types for remote stylesheet resources.
@@ -329,7 +330,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Declared stylesheet media types allowed when <see cref="ValidateStylesheetContentTypes"/> is enabled.
         /// </summary>
-        public HashSet<string> AllowedStylesheetContentTypes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        public ISet<string> AllowedStylesheetContentTypes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             "text/css"
         };
 
@@ -429,12 +430,12 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// File paths pointing to external stylesheets that should be applied during conversion.
         /// </summary>
-        public List<string> StylesheetPaths { get; } = new List<string>();
+        public IList<string> StylesheetPaths { get; } = new List<string>();
 
         /// <summary>
         /// Raw CSS stylesheet contents that should be applied during conversion.
         /// </summary>
-        public List<string> StylesheetContents { get; } = new List<string>();
+        public IList<string> StylesheetContents { get; } = new List<string>();
 
         /// <summary>
         /// When true, stylesheet links declared in the imported HTML document are loaded.

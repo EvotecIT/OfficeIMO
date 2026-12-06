@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel.Html;
 /// <summary>
 /// Options for importing semantic OfficeIMO Excel HTML into a workbook.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlExcelExportOptions {
     private HtmlImportLimits _limits = new HtmlImportLimits();
 

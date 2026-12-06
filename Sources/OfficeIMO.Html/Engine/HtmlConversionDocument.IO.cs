@@ -2,39 +2,51 @@ namespace OfficeIMO.Html;
 
 public sealed partial class HtmlConversionDocument {
     /// <summary>Loads and parses an HTML file.</summary>
-    public static HtmlConversionDocument Load(string path, HtmlConversionDocumentOptions? options = null, Encoding? encoding = null) {
+    /// <param name="path">HTML file to read.</param>
+    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
+    public static HtmlConversionDocument Load(string path, HtmlConversionDocumentOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return Load(stream, WithPathBaseUri(path, options), encoding);
+        return Load(stream, WithPathBaseUri(path, options), cancellationToken);
     }
 
     /// <summary>Loads and parses HTML from a caller-owned stream.</summary>
-    public static HtmlConversionDocument Load(Stream stream, HtmlConversionDocumentOptions? options = null, Encoding? encoding = null) {
+    /// <param name="stream">Readable stream with the HTML bytes. It is left open.</param>
+    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
+    public static HtmlConversionDocument Load(Stream stream, HtmlConversionDocumentOptions? options = null, CancellationToken cancellationToken = default) {
         HtmlConversionDocumentOptions resolved = (options ?? new HtmlConversionDocumentOptions()).Clone();
         resolved.Validate();
-        return Parse(ReadText(stream, encoding, resolved.Limits, resolved.InputEncodingProvider), resolved);
+        cancellationToken.ThrowIfCancellationRequested();
+        string html = ReadText(stream, resolved.InputEncoding, resolved.Limits, resolved.InputEncodingProvider);
+        return Parse(html, resolved, cancellationToken);
     }
 
     /// <summary>Asynchronously loads and parses an HTML file.</summary>
+    /// <param name="path">HTML file to read.</param>
+    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
     public static async Task<HtmlConversionDocument> LoadAsync(
         string path,
         HtmlConversionDocumentOptions? options = null,
-        Encoding? encoding = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
-        return await LoadAsync(stream, WithPathBaseUri(path, options), encoding, cancellationToken).ConfigureAwait(false);
+        return await LoadAsync(stream, WithPathBaseUri(path, options), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously loads and parses HTML from a caller-owned stream.</summary>
+    /// <param name="stream">Readable stream with the HTML bytes. It is left open.</param>
+    /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
     public static async Task<HtmlConversionDocument> LoadAsync(
         Stream stream,
         HtmlConversionDocumentOptions? options = null,
-        Encoding? encoding = null,
         CancellationToken cancellationToken = default) {
         HtmlConversionDocumentOptions resolved = (options ?? new HtmlConversionDocumentOptions()).Clone();
         resolved.Validate();
-        string html = await ReadTextAsync(stream, encoding, resolved.Limits, resolved.InputEncodingProvider, cancellationToken).ConfigureAwait(false);
+        string html = await ReadTextAsync(stream, resolved.InputEncoding, resolved.Limits, resolved.InputEncodingProvider, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return Parse(html, resolved, cancellationToken);
     }

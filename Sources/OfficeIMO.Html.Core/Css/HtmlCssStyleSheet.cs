@@ -75,6 +75,7 @@ public sealed class HtmlCssStyleBlock : HtmlCssSyntaxDocument {
 }
 
 /// <summary>Resource bounds for an owned CSS syntax parse.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlCssSyntaxOptions {
     /// <summary>Maximum UTF-16 input length, or null for caller-bounded input.</summary>
     public int? MaxInputCharacters { get; set; } = 8 * 1024 * 1024;

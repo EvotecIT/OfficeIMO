@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel.Html;
 /// <summary>
 /// Options for saving an Excel-to-HTML capability gallery scenario.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ExcelHtmlCapabilityGalleryOptions {
     /// <summary>Stable scenario identifier used for file names and manifests.</summary>
     public string ScenarioId { get; set; } = "excel-rich-workbook";

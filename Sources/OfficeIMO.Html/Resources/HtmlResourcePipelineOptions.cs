@@ -3,6 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Options controlling shared OfficeIMO HTML resource planning.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlResourcePipelineOptions {
     /// <summary>Optional base URI used to resolve relative resource references.</summary>
     public Uri? BaseUri { get; set; }

@@ -163,19 +163,29 @@ public sealed class HtmlCoreTests {
     }
 
     [Fact]
-    public void HtmlConversionDocument_ExplicitEncodingOverridesConflictingBom() {
+    public async Task HtmlConversionDocument_ExplicitEncodingOverridesConflictingBom() {
         byte[] prefix = new byte[] { 0xEF, 0xBB, 0xBF }
             .Concat(Encoding.ASCII.GetBytes("<p>caf"))
             .ToArray();
         byte[] html = prefix.Concat(new byte[] { 0xE9 }).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
-        using var stream = new MemoryStream(html);
+        var options = new HtmlConversionDocumentOptions { InputEncoding = Encoding.GetEncoding("iso-8859-1") };
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".html");
+        File.WriteAllBytes(path, html);
+        try {
+            using var stream = new MemoryStream(html);
+            HtmlConversionDocument[] conversions = {
+                HtmlConversionDocument.Load(stream, options),
+                await HtmlConversionDocument.LoadAsync(new MemoryStream(html), options),
+                HtmlConversionDocument.Load(path, options),
+                await HtmlConversionDocument.LoadAsync(path, options)
+            };
 
-        HtmlConversionDocument conversion = HtmlConversionDocument.Load(
-            stream,
-            encoding: Encoding.GetEncoding("iso-8859-1"));
-
-        Assert.Contains(conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks),
-            block => block.Text == "café");
+            Assert.All(conversions, conversion => Assert.Contains(
+                conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks),
+                block => block.Text == "café"));
+        } finally {
+            File.Delete(path);
+        }
     }
 
     [Fact]

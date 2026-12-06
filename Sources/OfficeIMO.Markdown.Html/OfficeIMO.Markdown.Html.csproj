@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
+        <!-- Generate the fluent methods of the [Fluent] options (Directory.Build.targets). -->
+        <OfficeIMOFluent>true</OfficeIMOFluent>
         <Description>HTML converter for OfficeIMO.Markdown - Convert HTML fragments or documents into OfficeIMO.Markdown documents and Markdown text.</Description>
         <VersionPrefix>3.6.2</VersionPrefix>
         <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>

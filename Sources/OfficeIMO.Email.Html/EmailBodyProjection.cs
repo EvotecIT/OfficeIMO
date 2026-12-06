@@ -39,6 +39,7 @@ public enum EmailConcealedTextPolicy {
 }
 
 /// <summary>Options for the dependency-isolated email body projection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailBodyProjectionOptions {
     /// <summary>Inspect the selected body for bounded instruction and concealment evidence.</summary>
     public bool InspectContentSafety { get; set; }

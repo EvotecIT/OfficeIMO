@@ -31,7 +31,7 @@ public sealed class NewOfficeHtmlRtfOptionsCommand : PSCmdlet {
         }
         foreach (var path in StylesheetPath ?? System.Array.Empty<string>())
             options.StylesheetPaths.Add(OfficePath.ResolveInput(SessionState, path, literal: true)[0]);
-        if (StylesheetContent != null) options.StylesheetContents.AddRange(StylesheetContent);
+        foreach (string content in StylesheetContent ?? System.Array.Empty<string>()) options.StylesheetContents.Add(content);
         WriteObject(options);
     }
 }

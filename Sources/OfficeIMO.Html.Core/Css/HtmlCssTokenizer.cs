@@ -53,6 +53,7 @@ internal static class HtmlCssTokenizer {
 }
 
 /// <summary>Source and token budgets for a standalone lexical operation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlCssTokenizationOptions {
     /// <summary>Maximum UTF-16 input length, or null for caller-bounded input.</summary>
     public int? MaxInputCharacters { get; set; } = 8 * 1024 * 1024;

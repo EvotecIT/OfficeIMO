@@ -5,6 +5,7 @@ namespace OfficeIMO.PowerPoint.Html;
 /// <summary>
 /// Options for importing semantic OfficeIMO PowerPoint HTML into a presentation.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlPowerPointExportOptions {
     private HtmlImportLimits _limits = new HtmlImportLimits();
 

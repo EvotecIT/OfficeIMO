@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
+        <!-- Generate the fluent methods of the [Fluent] options (Directory.Build.targets). -->
+        <OfficeIMOFluent>true</OfficeIMOFluent>
         <Description>HTML converter for OfficeIMO.Word - Convert Word documents to/from HTML using AngleSharp</Description>
 
         <VersionPrefix>3.6.2</VersionPrefix>
