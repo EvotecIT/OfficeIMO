@@ -59,6 +59,7 @@ internal sealed class OfficeType2CharStringInterpreter {
     }
 
     private const int MaximumSubroutineDepth = 32;
+    private const int MaximumFlattenedSubroutineDepth = 10;
     private readonly OfficeCffFontData _font;
     private readonly OfficeCffFontData.CffIndex _localSubroutines;
     private readonly OfficeCffFontData.CffIndex _globalSubroutines;
@@ -128,7 +129,10 @@ internal sealed class OfficeType2CharStringInterpreter {
     }
 
     private ExecutionResult Execute(OfficeCffFontData.CffSlice program, int depth) {
-        if (depth > MaximumSubroutineDepth) throw new InvalidDataException("The CFF CharString subroutine depth is excessive.");
+        if (depth > (_flattenSeac ? MaximumFlattenedSubroutineDepth : MaximumSubroutineDepth))
+            throw new InvalidDataException("The CFF CharString subroutine depth is excessive.");
+        if (_flattenSeac && program.Length > ushort.MaxValue)
+            throw new InvalidDataException("A Type 2 CharString exceeds its supported length.");
         int offset = program.Offset;
         int end = checked(program.Offset + program.Length);
         byte[] data = program.Data;
@@ -350,9 +354,14 @@ internal sealed class OfficeType2CharStringInterpreter {
     }
 
     private void ExecuteEscaped(int operation) {
+        // Only path construction and the obsolete hint no-op are independent
+        // of a reader's Type 2 stack arithmetic and random execution state.
+        if (_flattenSeac && operation is not (0 or 34 or 35 or 36 or 37))
+            throw new NotSupportedException("Computed CFF accent outlines cannot be embedded as exact static outlines.");
         switch (operation) {
             case 0:
                 if (_font.IsCff2) throw new InvalidDataException("A CFF2 CharString cannot use the deprecated dotsection operator.");
+                if (_flattenSeac && _stack.Count != 0) throw new InvalidDataException("A CFF dotsection operator cannot take operands.");
                 _stack.Clear();
                 break;
             case 3: Binary((left, right) => left != 0D && right != 0D ? 1D : 0D); break;
@@ -368,10 +377,7 @@ internal sealed class OfficeType2CharStringInterpreter {
             case 20: PutTransient(); break;
             case 21: GetTransient(); break;
             case 22: Conditional(); break;
-            case 23:
-                if (_flattenSeac) throw new NotSupportedException("Random CFF outlines cannot be embedded as static outlines.");
-                Push(_operationBudget.NextRandom());
-                break;
+            case 23: Push(_operationBudget.NextRandom()); break;
             case 24: Binary((left, right) => left * right); break;
             case 26:
                 double value = Pop();
@@ -475,7 +481,8 @@ internal sealed class OfficeType2CharStringInterpreter {
         if (!_widthConsumed && (_stack.Count == 1 || _stack.Count == 5)) ConsumeWidthDelta();
         _widthConsumed = true;
         if (_stack.Count == 4) {
-            if (_flattenSeac && _contourOpen) throw new InvalidDataException("A CFF accent composition contains outline operators.");
+            if (_flattenSeac && (_seacDepth != 0 || _contourOpen))
+                throw new InvalidDataException("A CFF accent composition contains outlines or another composition.");
             UsedSeac = true;
             double accentX = _stack[0];
             double accentY = _stack[1];

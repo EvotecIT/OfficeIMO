@@ -59,6 +59,10 @@ internal static class PdfCffCharStringSubsetter {
                 return PdfCffCharStringSubset.Unchanged(cffData, charStrings.Count, charStrings.DataLength);
             }
 
+            if (!PdfCffCidSubsetter.CanPruneOpenTypeCharStrings(cffData, topDictionaryIndex, charStrings, retainedGlyphIds)) {
+                return PdfCffCharStringSubset.Unsupported(cffData, "The retained CFF glyph dependencies cannot be pruned safely.");
+            }
+
             byte[][] programs = new byte[charStrings.Count][];
             int subsetProgramBytes = 0;
             for (int glyphId = 0; glyphId < charStrings.Count; glyphId++) {

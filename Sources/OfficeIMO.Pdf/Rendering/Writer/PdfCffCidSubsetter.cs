@@ -42,6 +42,27 @@ internal static class PdfCffCidSubsetter {
         }
     }
 
+    // A name-keyed CharString can address a glyph by StandardEncoding at endchar.
+    // The OpenType wrapper keeps those names, but it may only prune when all retained
+    // programs are known to have no such dependency.
+    internal static bool CanPruneOpenTypeCharStrings(byte[] cff, CffIndex topDictionaries,
+        CffIndex charStrings, IReadOnlyCollection<int> retainedGlyphs) {
+        List<DictEntry> top = ParseDict(cff, topDictionaries.GetObject(0));
+        if (Find(top, TopDictOperatorRos) != null) return true;
+        if (Find(top, TopDictOperatorSyntheticBase) != null) return false;
+        DictEntry? charstringType = Find(top, TopDictOperatorCharstringType);
+        if (charstringType != null && charstringType.Value.Integer(0) != 2) return false;
+        CffIndex strings = PdfCffCharStringSubsetter.ReadIndex(cff, topDictionaries.EndOffset);
+        CffIndex globalSubrs = PdfCffCharStringSubsetter.ReadIndex(cff, strings.EndOffset);
+        FontDictionary font = ReadFontDictionary(cff, new List<DictEntry>(), Find(top, DictOperatorPrivate));
+        var analyzer = new CharStringAnalyzer(cff, globalSubrs, new bool[globalSubrs.Count]);
+        foreach (int glyph in retainedGlyphs) {
+            if (!analyzer.Analyze(charStrings.GetObject(glyph), font.LocalSubrs, font.UsedLocal, out bool usesSeac) || usesSeac)
+                return false;
+        }
+        return true;
+    }
+
     private static PdfCffCharStringSubset? Create(byte[] cff, IReadOnlyList<int> usedGlyphIds, int expectedGlyphCount) {
         if (cff.Length < 4 || cff[0] != 1) return null;
         int headerSize = cff[2];
@@ -499,7 +520,7 @@ internal static class PdfCffCidSubsetter {
             _stems = 0;
             _ended = false;
             _usesSeac = false;
-            bool valid = Execute(program, localSubrs, usedLocal, 0);
+            bool valid = Execute(program, localSubrs, usedLocal, 0) && _ended;
             usesSeac = _usesSeac;
             return valid;
         }
@@ -546,12 +567,12 @@ internal static class PdfCffCidSubsetter {
                     if (index < 0 || index >= subrs.Count) return false;
                     used[index] = true;
                     if (!Execute(subrs.GetObject(index), localSubrs, usedLocal, depth + 1)) return false;
-                    if (_ended) return true;
+                    if (_ended) return position == end;
                 } else if (value == 11) {
-                    return true;
+                    return depth != 0 && position == end;
                 } else if (value == 14) {
                     // endchar with four (or five, including width) arguments is the deprecated seac accent form.
-                    if (_stack.Count > 5) return false;
+                    if (position != end || _stack.Count is 2 or 3 or > 5) return false;
                     _usesSeac = _stack.Count is 4 or 5;
                     _ended = true;
                     return true;
@@ -566,8 +587,9 @@ internal static class PdfCffCidSubsetter {
                 } else {
                     return false;
                 }
+                if (_stack.Count > 48) return false;
             }
-            return true;
+            return false;
         }
 
         private static int Bias(int count) => count < 1240 ? 107 : count < 33900 ? 1131 : 32768;

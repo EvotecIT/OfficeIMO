@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Resolves a name-keyed CFF accent into plain Type 2 cubic paths for a CID Font DICT.</summary>
 internal sealed class PdfCffSeacOutline : IOfficeCffPathSink, IDisposable {
-    private const int MaximumOutlineBytes = 65_536;
+    private const int MaximumOutlineBytes = ushort.MaxValue - 6; // Reserve space for the optional width and endchar.
     private readonly MemoryStream _outline = new();
     private double _x;
     private double _y;

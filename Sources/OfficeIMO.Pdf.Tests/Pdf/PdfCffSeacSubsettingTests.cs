@@ -46,17 +46,54 @@ public sealed class PdfCffSeacSubsettingTests {
         Assert.Null(PdfCffCidSubsetter.TryCreate(cff, new[] { 3 }, glyphCount));
     }
 
+    [Theory]
+    [InlineData("random")]
+    [InlineData("computed")]
+    [InlineData("nested")]
+    public void KeepsTheSourceCffWhenAnAccentComponentCannotBeFlattened(string component) {
+        byte[] source = ReadFixture();
+        byte[] cff = ReadCff(source, out int glyphCount, out int cffStart);
+        OfficeCffFontData font = OfficeCffFontData.ParseNameKeyedCff1(cff, glyphCount);
+        OfficeCffFontData.CffSlice program = font.GetCharString(1); // A, the base of GID 3 (Aacute).
+        byte[] operators = component switch {
+            "random" => new byte[] { 12, 23, 12, 18, 139, 139, 21, 159, 139, 5 }, // random drop 0 0 rmoveto 20 0 rlineto
+            // Choose the horizontal start from a comparison involving (1 / 3) * 3.
+            "computed" => new byte[] { 239, 248, 36, 140, 140, 142, 12, 12, 142, 12, 24, 12, 22, 22, 159, 6 },
+            "nested" => new byte[] { 139, 139, 247, 86, 247, 86 }, // Compose A from two acute glyphs.
+            _ => throw new ArgumentOutOfRangeException(nameof(component))
+        };
+        int padding = program.Length - operators.Length - 1;
+        Assert.True(padding >= 0 && padding % 2 == 0);
+        for (int offset = 0; offset < padding; offset += 2) {
+            cff[program.Offset + offset] = 12; // dotsection, a two-byte no-op.
+            cff[program.Offset + offset + 1] = 0;
+        }
+        operators.CopyTo(cff, program.Offset + padding);
+        cff[program.Offset + program.Length - 1] = 14;
+        cff.CopyTo(source, cffStart);
+
+        Assert.Null(PdfCffCidSubsetter.TryCreate(cff, new[] { 3 }, glyphCount));
+        PdfOpenTypeCffFontProgram embedding = PdfOpenTypeCffFontProgram.Parse(source, "OfficeIMO Accent Proof");
+        embedding.EncodeTextAsGlyphHex("Á");
+        PdfOpenTypeCffCompactFontFile fallback = embedding.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff: true);
+        Assert.Equal("OpenType", fallback.FontFileSubtype);
+        Assert.Equal(cff, ReadCff(fallback.Data, out int embeddedGlyphCount));
+        Assert.Equal(glyphCount, embeddedGlyphCount);
+    }
+
     private static byte[] ReadFixture() => File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources",
         "OfficeIMO.TestAssets", "Fonts", "OfficeIMOAccentProof-Regular.otf"));
 
-    private static byte[] ReadCff(byte[] font, out int glyphCount) {
+    private static byte[] ReadCff(byte[] font, out int glyphCount) => ReadCff(font, out glyphCount, out _);
+
+    private static byte[] ReadCff(byte[] font, out int glyphCount, out int cffStart) {
         int tableCount = BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(4, 2));
         int[] directory = Enumerable.Range(0, tableCount).Select(index => 12 + index * 16).ToArray();
         int maxp = directory.Single(offset => font.AsSpan(offset, 4).SequenceEqual("maxp"u8));
         int maxpStart = checked((int)BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(maxp + 8, 4)));
         glyphCount = BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(maxpStart + 4, 2));
         int cff = directory.Single(offset => font.AsSpan(offset, 4).SequenceEqual("CFF "u8));
-        int cffStart = checked((int)BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(cff + 8, 4)));
+        cffStart = checked((int)BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(cff + 8, 4)));
         int cffLength = checked((int)BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(cff + 12, 4)));
         return font.AsSpan(cffStart, cffLength).ToArray();
     }
