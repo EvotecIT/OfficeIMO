@@ -52,7 +52,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.True((int)rectangle.Element(ns + "ZIndex")! < (int)inside.Element(ns + "ZIndex")!);
 
         using var xlsx = new MemoryStream();
-        var workbook = result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Block, default);
+        var workbook = result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow, default);
         Assert.Single(workbook.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_BOX_OUTLINE"
             && diagnostic.Location!.StartsWith("Page 1", StringComparison.Ordinal));
     }

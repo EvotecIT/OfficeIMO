@@ -26,7 +26,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(1234.5d, english.Tables.Single().Rows[0]["Items.Code"]);
 
         using var workbook = new MemoryStream();
-        german.SaveAsLayoutXlsx(workbook);
+        german.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow);
         workbook.Position = 0;
         using (var package = new ZipArchive(workbook, ZipArchiveMode.Read)) {
             XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
