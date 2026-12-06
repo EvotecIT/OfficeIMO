@@ -42,10 +42,10 @@ namespace OfficeIMO.Word.Html {
             return true;
         }
 
-        private static List<WordParagraph> GetParagraphsInScope(WordSection section, WordTableCell? cell, WordHeaderFooter? headerFooter) =>
+        private static IReadOnlyList<WordParagraph> GetParagraphsInScope(WordSection section, WordTableCell? cell, WordHeaderFooter? headerFooter) =>
             cell?.Paragraphs ?? headerFooter?.Paragraphs ?? section.Paragraphs;
 
-        private static List<WordTable> GetTablesInScope(WordSection section, WordTableCell? cell, WordHeaderFooter? headerFooter) =>
+        private static IReadOnlyList<WordTable> GetTablesInScope(WordSection section, WordTableCell? cell, WordHeaderFooter? headerFooter) =>
             cell?.DirectNestedTables ?? headerFooter?.Tables ?? section.Tables;
 
         private List<WordParagraph> GetMaterializedContainerParagraphs(

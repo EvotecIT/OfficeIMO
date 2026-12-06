@@ -10,7 +10,7 @@ namespace OfficeIMO.Word {
         /// Collection of all comments inserted into the document.
         /// </summary>
         /// <returns>List of <see cref="WordComment"/> objects for each comment.</returns>
-        public List<WordComment> Comments {
+        public IReadOnlyList<WordComment> Comments {
             get { return WordComment.GetAllComments(this); }
         }
 
@@ -104,7 +104,9 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of sections contained in the document.
         /// </summary>
-        public List<WordSection> Sections {
+        public IReadOnlyList<WordSection> Sections => SectionList;
+
+        internal List<WordSection> SectionList {
             get {
                 if (_ownedModel is { } model) return _ownedSections ??= WordSection.LoadOwnedSections(this, model);
                 return _ownedSections ??= new List<WordSection>();
@@ -200,7 +202,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of custom document properties.
         /// </summary>
-        public Dictionary<string, WordCustomProperty> CustomProperties =>
+        public IDictionary<string, WordCustomProperty> CustomProperties =>
             _customProperties ??= WordCustomProperties.Read(GetCustomPropertiesRoot());
 
         private Dictionary<string, WordCustomProperty>? _customProperties;
@@ -220,7 +222,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of document variables accessible via <see cref="WordFieldType.DocVariable"/> fields.
         /// </summary>
-        public Dictionary<string, string> DocumentVariables {
+        public IDictionary<string, string> DocumentVariables {
             get {
                 if (_documentVariables == null) {
                     var variables = new Dictionary<string, string>();
@@ -238,7 +240,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of bibliographic sources used in the document.
         /// </summary>
-        public Dictionary<string, WordBibliographySource> BibliographySources =>
+        public IDictionary<string, WordBibliographySource> BibliographySources =>
             (_bibliography ??= WordBibliography.Read(this)).Sources;
 
         private WordBibliography? _bibliography;

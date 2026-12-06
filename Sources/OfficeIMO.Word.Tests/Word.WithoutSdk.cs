@@ -248,7 +248,7 @@ public sealed class WordWithoutSdkTests {
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source));
 
-        List<WordParagraph> paragraphs = document.Paragraphs;
+        IReadOnlyList<WordParagraph> paragraphs = document.Paragraphs;
         Assert.Equal(new[] { "Bold ", "plain", "  edges  ", "trimmed" }, paragraphs.Select(paragraph => paragraph.Text));
         Assert.Equal(new[] { true, false, false, false }, paragraphs.Select(paragraph => paragraph.Bold));
 
@@ -293,7 +293,7 @@ public sealed class WordWithoutSdkTests {
         byte[] source = CreatePackage(BodyXml(
             "<w:p><w:r><w:t>A</w:t></w:r></w:p><w:p><w:r><w:t>B</w:t></w:r></w:p><w:p><w:r><w:t>C</w:t></w:r></w:p>"));
         using WordDocument document = WordDocument.Load(new MemoryStream(source));
-        List<WordParagraph> paragraphs = document.Paragraphs;
+        IReadOnlyList<WordParagraph> paragraphs = document.Paragraphs;
 
         // Editing one paragraph keeps the other handles on their own elements.
         paragraphs[0].Remove();
@@ -381,7 +381,7 @@ public sealed class WordWithoutSdkTests {
     public void ParagraphsStayReadableAfterTheDocumentIsDisposed() {
         byte[] source = CreatePackage(BodyXml(
             "<w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>First</w:t></w:r></w:p><w:p><w:r><w:t>Second</w:t></w:r></w:p>"));
-        List<WordParagraph> paragraphs;
+        IReadOnlyList<WordParagraph> paragraphs;
         WordParagraph added, sameRun;
         using (WordDocument document = WordDocument.Load(new MemoryStream(source))) {
             paragraphs = document.Paragraphs;

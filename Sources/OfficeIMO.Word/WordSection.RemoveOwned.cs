@@ -39,7 +39,7 @@ public partial class WordSection {
 
         if (section.Parent.Exists) section.Remove();
 
-        _document.Sections.Remove(this);
+        _document.SectionList.Remove(this);
         RemoveOwnedOrphanedNumbering(model, numberingIds);
         model.MarkChanged();
         return true;

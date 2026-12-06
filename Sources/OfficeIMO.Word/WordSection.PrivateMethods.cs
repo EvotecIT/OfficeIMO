@@ -144,7 +144,7 @@ namespace OfficeIMO.Word {
             document._ownedModel != null ? document.BodyNode() : default;
 
         private int GetSectionOrdinal() {
-            int sectionIndex = _document.Sections.IndexOf(this);
+            int sectionIndex = _document.SectionList.IndexOf(this);
             if (sectionIndex < 0) {
                 throw new InvalidOperationException("The section is not attached to the document.");
             }

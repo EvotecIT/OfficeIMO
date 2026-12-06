@@ -316,7 +316,7 @@ public sealed class WordNoteCollectionTests {
             document.EndNotes.Select(note => note.ParentParagraph!.Text));
     }
 
-    private static string NoteText(List<WordParagraph>? paragraphs) {
+    private static string NoteText(IReadOnlyList<WordParagraph>? paragraphs) {
         Assert.NotNull(paragraphs);
         return string.Concat(paragraphs!.Select(paragraph => paragraph.Text));
     }

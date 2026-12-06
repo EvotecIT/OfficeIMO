@@ -72,7 +72,7 @@ public sealed partial class WordTextBox : WordElement {
     }
 
     /// <summary>Gets the editable paragraphs and runs inside the text box.</summary>
-    public List<WordParagraph> Paragraphs {
+    public IReadOnlyList<WordParagraph> Paragraphs {
         get {
             var paragraphs = new List<WordParagraph>();
             foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(BoxContentNode)) {
@@ -85,7 +85,7 @@ public sealed partial class WordTextBox : WordElement {
     }
 
     /// <summary>Gets the text box's direct body elements in document order.</summary>
-    public List<WordElement> Elements => WordDocumentTraversal.ProjectStoryElements(_document, BoxContentNode);
+    public IReadOnlyList<WordElement> Elements => WordDocumentTraversal.ProjectStoryElements(_document, BoxContentNode);
 
     /// <summary>Gets or sets the accessibility description for the text box.</summary>
     public string? Description {

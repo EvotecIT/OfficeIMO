@@ -16,7 +16,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the row's cells in document order, including cells inside content controls and custom XML.
         /// </summary>
-        public List<WordTableCell> Cells {
+        public IReadOnlyList<WordTableCell> Cells {
             get { return GetCells(); }
         }
 
@@ -25,7 +25,7 @@ namespace OfficeIMO.Word {
         /// are created only when a cell is written.
         /// </summary>
         /// <param name="readOnly">Kept for compatibility; reads are non-mutating either way.</param>
-        public List<WordTableCell> GetCells(bool readOnly = false) {
+        public IReadOnlyList<WordTableCell> GetCells(bool readOnly = false) {
             var list = new List<WordTableCell>();
             foreach (OfficeXmlNode cell in WordTableXml.Cells(RowNode)) {
                 list.Add(GetOrCreateCell(cell));
@@ -194,7 +194,13 @@ namespace OfficeIMO.Word {
         /// <param name="copyParagraphs">True to move paragraphs from merged cells to the first cell; false to discard them.</param>
         public void MergeVertically(int cellIndex, int rowsCount, bool copyParagraphs = false) {
             var rows = _wordTable.Rows;
-            int startIndex = rows.FindIndex(r => r.RowNode == RowNode);
+            int startIndex = -1;
+            for (int i = 0; i < rows.Count; i++) {
+                if (rows[i].RowNode == RowNode) {
+                    startIndex = i;
+                    break;
+                }
+            }
             if (startIndex < 0 || cellIndex < 0 || cellIndex >= CellsCount || rowsCount < 0) {
                 return;
             }

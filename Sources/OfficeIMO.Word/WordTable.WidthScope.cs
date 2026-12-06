@@ -45,7 +45,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Resolves the section whose content area determines the table's page geometry.</summary>
         private WordSection? ResolveOwningSection() {
-            List<WordSection> sections = _document.Sections;
+            List<WordSection> sections = _document.SectionList;
             if (sections.Count == 0) return null;
             OfficeXmlNode story = FindRunningStory();
             if (story.IsNone && sections.Count == 1) return sections[0];

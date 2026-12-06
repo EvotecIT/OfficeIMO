@@ -47,11 +47,12 @@ public static class WordMarkdownExtractionExtensions {
         foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var elements = section.Elements;
-            if (elements == null || elements.Count == 0) {
-                elements = new List<WordElement>(section.Paragraphs.Count + section.Tables.Count);
-                elements.AddRange(section.Paragraphs);
-                elements.AddRange(section.Tables);
+            IReadOnlyList<WordElement> elements = section.Elements;
+            if (elements.Count == 0) {
+                var combined = new List<WordElement>(section.Paragraphs.Count + section.Tables.Count);
+                combined.AddRange(section.Paragraphs);
+                combined.AddRange(section.Tables);
+                elements = combined;
             }
 
             for (int i = 0; i < elements.Count; i++) {

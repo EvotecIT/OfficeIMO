@@ -31,7 +31,7 @@ internal static class WordInlineCollections {
     }
 
     internal static IEnumerable<OfficeXmlNode> SectionBlocks(WordSection section, WordDocument document) {
-        List<WordSection> sections = document.Sections;
+        List<WordSection> sections = document.SectionList;
         int ordinal = sections.IndexOf(section);
         if (ordinal < 0) throw new InvalidOperationException("The section is not attached to the document.");
         OfficeXmlNode body = Body(document);

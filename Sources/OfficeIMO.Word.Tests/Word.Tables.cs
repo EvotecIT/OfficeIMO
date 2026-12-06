@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests {
                 WordTableRow row = wordTable.AddRow();
                 row.Cells[0].Paragraphs[0].Text = "Test 2";
 
-                List<WordTableRow> rows = wordTable.AddRows(2, 0);
+                IReadOnlyList<WordTableRow> rows = wordTable.AddRows(2, 0);
                 rows[0].Cells[0].Paragraphs[0].Text = "Test 3";
                 rows[1].Cells[0].Paragraphs[0].Text = "Test 4";
 
@@ -207,7 +207,7 @@ namespace OfficeIMO.Tests {
                 WordTableRow row = wordTable2.AddRow();
                 row.Cells[0].Paragraphs[0].Text = "Test 2";
 
-                List<WordTableRow> rows = wordTable2.AddRows(3, 0);
+                IReadOnlyList<WordTableRow> rows = wordTable2.AddRows(3, 0);
                 rows[0].Cells[0].Paragraphs[0].Text = "Test 3";
                 rows[1].Cells[0].Paragraphs[0].Text = "Test 4";
                 rows[2].Cells[0].Paragraphs[0].Text = "Test 5";

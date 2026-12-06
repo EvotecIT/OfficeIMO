@@ -8,21 +8,17 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(2, 2);
 
-            List<WordTableRow> firstRows = table.Rows;
-            List<WordTableRow> secondRows = table.Rows;
+            IReadOnlyList<WordTableRow> firstRows = table.Rows;
+            IReadOnlyList<WordTableRow> secondRows = table.Rows;
 
             Assert.NotSame(firstRows, secondRows);
             Assert.Same(firstRows[0], secondRows[0]);
-            firstRows.RemoveAt(0);
-            Assert.Equal(2, table.Rows.Count);
 
-            List<WordTableCell> firstCells = table.Rows[0].Cells;
-            List<WordTableCell> secondCells = table.Rows[0].Cells;
+            IReadOnlyList<WordTableCell> firstCells = table.Rows[0].Cells;
+            IReadOnlyList<WordTableCell> secondCells = table.Rows[0].Cells;
 
             Assert.NotSame(firstCells, secondCells);
             Assert.Same(firstCells[0], secondCells[0]);
-            firstCells.Clear();
-            Assert.Equal(2, table.Rows[0].Cells.Count);
 
             WordTableCell firstCell = secondCells[0];
             WordTableCell adjacentCell = secondCells[1];

@@ -118,7 +118,7 @@ namespace OfficeIMO.Word {
             body = CurrentBody(_document);
             regionStart = default;
             regionEnd = default;
-            List<WordSection> sections = _document.Sections;
+            List<WordSection> sections = _document.SectionList;
             int index = sections.IndexOf(this);
             if (body.IsNone || index < 0) {
                 return false;

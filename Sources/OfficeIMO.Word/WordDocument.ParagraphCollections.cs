@@ -5,7 +5,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns all paragraphs from every section of the document.
         /// </summary>
-        public List<WordParagraph> Paragraphs {
+        public IReadOnlyList<WordParagraph> Paragraphs {
             get {
                 if (_ownedModel is { } model) return WordOwnedParagraphs.CollectStory(this, model.Document, model.Body);
                 return WordSection.GetParagraphsOfAllSections(this);
@@ -15,7 +15,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain page breaks.
         /// </summary>
-        public List<WordParagraph> ParagraphsPageBreaks {
+        public IReadOnlyList<WordParagraph> ParagraphsPageBreaks {
             get {
                 return Paragraphs.Where(p => p.IsPageBreak).ToList();
             }
@@ -24,7 +24,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain any break elements.
         /// </summary>
-        public List<WordParagraph> ParagraphsBreaks {
+        public IReadOnlyList<WordParagraph> ParagraphsBreaks {
             get {
                 return Paragraphs.Where(p => p.IsBreak).ToList();
             }
@@ -33,7 +33,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that include hyperlinks.
         /// </summary>
-        public List<WordParagraph> ParagraphsHyperLinks {
+        public IReadOnlyList<WordParagraph> ParagraphsHyperLinks {
             get {
                 return Paragraphs.Where(p => p.IsHyperLink).ToList();
             }
@@ -42,7 +42,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain tab characters.
         /// </summary>
-        public List<WordParagraph> ParagraphsTabs {
+        public IReadOnlyList<WordParagraph> ParagraphsTabs {
             get {
                 return Paragraphs.Where(p => p.IsTab).ToList();
             }
@@ -51,7 +51,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that define tab stops.
         /// </summary>
-        public List<WordParagraph> ParagraphsTabStops {
+        public IReadOnlyList<WordParagraph> ParagraphsTabStops {
             get {
                 return Paragraphs.Where(p => p.TabStops.Count > 0).ToList();
             }
@@ -60,7 +60,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that include fields.
         /// </summary>
-        public List<WordParagraph> ParagraphsFields {
+        public IReadOnlyList<WordParagraph> ParagraphsFields {
             get {
                 return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsField).ToList();
             }
@@ -69,7 +69,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain bookmarks.
         /// </summary>
-        public List<WordParagraph> ParagraphsBookmarks {
+        public IReadOnlyList<WordParagraph> ParagraphsBookmarks {
             get {
                 return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsBookmark).ToList();
             }
@@ -78,7 +78,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs containing equations.
         /// </summary>
-        public List<WordParagraph> ParagraphsEquations {
+        public IReadOnlyList<WordParagraph> ParagraphsEquations {
             get {
                 return Paragraphs.Where(p => p.IsEquation).ToList();
             }
@@ -87,7 +87,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that host structured document tags.
         /// </summary>
-        public List<WordParagraph> ParagraphsStructuredDocumentTags {
+        public IReadOnlyList<WordParagraph> ParagraphsStructuredDocumentTags {
             get {
                 return Paragraphs.Where(p => p.IsStructuredDocumentTag).ToList();
             }
@@ -96,7 +96,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain check boxes.
         /// </summary>
-        public List<WordParagraph> ParagraphsCheckBoxes {
+        public IReadOnlyList<WordParagraph> ParagraphsCheckBoxes {
             get {
                 return Paragraphs.Where(p => p.IsCheckBox).ToList();
             }
@@ -105,7 +105,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain date picker controls.
         /// </summary>
-        public List<WordParagraph> ParagraphsDatePickers {
+        public IReadOnlyList<WordParagraph> ParagraphsDatePickers {
             get {
                 return Paragraphs.Where(p => p.IsDatePicker).ToList();
             }
@@ -114,7 +114,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain dropdown list controls.
         /// </summary>
-        public List<WordParagraph> ParagraphsDropDownLists {
+        public IReadOnlyList<WordParagraph> ParagraphsDropDownLists {
             get {
                 return Paragraphs.Where(p => p.IsDropDownList).ToList();
             }
@@ -123,7 +123,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain combo box controls.
         /// </summary>
-        public List<WordParagraph> ParagraphsComboBoxes {
+        public IReadOnlyList<WordParagraph> ParagraphsComboBoxes {
             get {
                 return Paragraphs.Where(p => p.IsComboBox).ToList();
             }
@@ -132,7 +132,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain picture controls.
         /// </summary>
-        public List<WordParagraph> ParagraphsPictureControls {
+        public IReadOnlyList<WordParagraph> ParagraphsPictureControls {
             get {
                 return Paragraphs.Where(p => p.IsPictureControl).ToList();
             }
@@ -141,7 +141,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain repeating section controls.
         /// </summary>
-        public List<WordParagraph> ParagraphsRepeatingSections {
+        public IReadOnlyList<WordParagraph> ParagraphsRepeatingSections {
             get {
                 return Paragraphs.Where(p => p.IsRepeatingSection).ToList();
             }
@@ -149,7 +149,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs with embedded charts.
         /// </summary>
-        public List<WordParagraph> ParagraphsCharts {
+        public IReadOnlyList<WordParagraph> ParagraphsCharts {
             get {
                 return EnumerateBodyParagraphs().Where(p => p.IsChart).ToList();
             }
@@ -158,7 +158,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs referencing endnotes.
         /// </summary>
-        public List<WordParagraph> ParagraphsEndNotes {
+        public IReadOnlyList<WordParagraph> ParagraphsEndNotes {
             get {
                 return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsEndNote).ToList();
             }
@@ -167,7 +167,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain text boxes.
         /// </summary>
-        public List<WordParagraph> ParagraphsTextBoxes {
+        public IReadOnlyList<WordParagraph> ParagraphsTextBoxes {
             get {
                 return WordInlineCollections.Runs(this, WordInlineCollections.Body(this).WElements("p")).Where(p => p.IsTextBox).ToList();
             }
@@ -176,7 +176,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of paragraphs that contain shapes.
         /// </summary>
-        public List<WordParagraph> ParagraphsShapes {
+        public IReadOnlyList<WordParagraph> ParagraphsShapes {
             get {
                 return WordInlineCollections.Runs(this, WordInlineCollections.Body(this).WElements("p")).Where(p => p.IsShape).ToList();
             }
@@ -185,7 +185,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that contain SmartArt diagrams.
         /// </summary>
-        public List<WordParagraph> ParagraphsSmartArts {
+        public IReadOnlyList<WordParagraph> ParagraphsSmartArts {
             get {
                 return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsSmartArt).ToList();
             }
@@ -194,7 +194,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs containing embedded objects.
         /// </summary>
-        public List<WordParagraph> ParagraphsEmbeddedObjects {
+        public IReadOnlyList<WordParagraph> ParagraphsEmbeddedObjects {
             get {
                 return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsEmbeddedObject).ToList();
             }
@@ -203,7 +203,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs referencing footnotes.
         /// </summary>
-        public List<WordParagraph> ParagraphsFootNotes {
+        public IReadOnlyList<WordParagraph> ParagraphsFootNotes {
             get {
                 return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsFootNote).ToList();
             }

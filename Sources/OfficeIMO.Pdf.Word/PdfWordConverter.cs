@@ -933,7 +933,7 @@ namespace OfficeIMO.Pdf.Word {
             bool headerRowIncluded,
             PdfWordExportOptions options,
             double typographyScale) {
-            List<WordTableRow> rows = table.Rows;
+            IReadOnlyList<WordTableRow> rows = table.Rows;
             table.RepeatHeaderRowAtTheTopOfEachPage = headerRowIncluded && options.RepeatHeaderRows;
             int rowOffset = headerRowIncluded ? 1 : 0;
 
@@ -1066,7 +1066,7 @@ namespace OfficeIMO.Pdf.Word {
             PdfWordExportOptions options,
             double typographyScale,
             IReadOnlyList<PdfCore.PdfLogicalTableCellStyle?>? styles = null) {
-            List<WordTableCell> cells = row.Cells;
+            IReadOnlyList<WordTableCell> cells = row.Cells;
             for (int columnIndex = 0; columnIndex < cells.Count; columnIndex++) {
                 string value = columnIndex < values.Count ? values[columnIndex] : string.Empty;
                 WordParagraph paragraph = cells[columnIndex].AddParagraph(value ?? string.Empty, removeExistingParagraphs: true);

@@ -139,7 +139,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         byte[] bytes = document.ToBytes();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal(322, reopened.GetNextBookmarkId());
-        List<WordBookmark> bookmarks = reopened.Bookmarks;
+        IReadOnlyList<WordBookmark> bookmarks = reopened.Bookmarks;
         Assert.Equal(321, Assert.Single(bookmarks, item => item.Name == "EditedBookmark").Id);
         Assert.DoesNotContain(bookmarks, item => item.Name == "Imported");
     }

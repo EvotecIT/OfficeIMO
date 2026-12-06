@@ -16,7 +16,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all numbering levels defined in the underlying <c>w:abstractNum</c> element.
         /// </summary>
-        public List<WordListLevel> Levels {
+        public IReadOnlyList<WordListLevel> Levels {
             get {
                 List<WordListLevel> levels = new List<WordListLevel>();
                 // Levels are children of the definition; nothing below them holds a w:lvl.

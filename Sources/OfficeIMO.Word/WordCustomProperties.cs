@@ -30,7 +30,7 @@ namespace OfficeIMO.Word {
         }
 
         internal static void Write(WordDocument document) {
-            Dictionary<string, WordCustomProperty> properties = document.CustomProperties;
+            IDictionary<string, WordCustomProperty> properties = document.CustomProperties;
             if (properties.Count == 0) return;
 
             // Convert all values before editing the package.

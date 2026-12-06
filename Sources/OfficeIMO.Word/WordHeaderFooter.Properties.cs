@@ -25,7 +25,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all paragraphs contained in the header or footer.
         /// </summary>
-        public List<WordParagraph> Paragraphs {
+        public IReadOnlyList<WordParagraph> Paragraphs {
             get {
                 return ReadOwnedStoryParagraphs() ?? new List<WordParagraph>();
             }
@@ -34,12 +34,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the direct child elements contained in the header or footer in document order.
         /// </summary>
-        public List<WordElement> Elements => GetWordElements();
+        public IReadOnlyList<WordElement> Elements => GetWordElements();
 
         /// <summary>
         /// Gets all tables contained in the header or footer.
         /// </summary>
-        public List<WordTable> Tables {
+        public IReadOnlyList<WordTable> Tables {
             get {
                 return WordSection.ConvertTableToWordTable(_document, StoryChildren("tbl"));
             }
@@ -48,7 +48,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all text boxes contained in the header or footer.
         /// </summary>
-        public List<WordTextBox> TextBoxes {
+        public IReadOnlyList<WordTextBox> TextBoxes {
             get {
                 var list = new List<WordTextBox>();
                 foreach (var paragraph in Paragraphs)
@@ -61,90 +61,90 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets paragraphs that contain a page break.
         /// </summary>
-        public List<WordParagraph> ParagraphsPageBreaks {
+        public IReadOnlyList<WordParagraph> ParagraphsPageBreaks {
             get { return Paragraphs.Where(p => p.IsPageBreak).ToList(); }
         }
 
         /// <summary>
         /// Gets paragraphs that contain a hyperlink.
         /// </summary>
-        public List<WordParagraph> ParagraphsHyperLinks {
+        public IReadOnlyList<WordParagraph> ParagraphsHyperLinks {
             get { return Paragraphs.Where(p => p.IsHyperLink).ToList(); }
         }
 
         /// <summary>
         /// Gets paragraphs that contain a field.
         /// </summary>
-        public List<WordParagraph> ParagraphsFields {
+        public IReadOnlyList<WordParagraph> ParagraphsFields {
             get { return Paragraphs.Where(p => p.IsField).ToList(); }
         }
 
         /// <summary>
         /// Gets paragraphs that contain a bookmark.
         /// </summary>
-        public List<WordParagraph> ParagraphsBookmarks {
+        public IReadOnlyList<WordParagraph> ParagraphsBookmarks {
             get { return Paragraphs.Where(p => p.IsBookmark).ToList(); }
         }
 
         /// <summary>
         /// Gets paragraphs that contain an equation.
         /// </summary>
-        public List<WordParagraph> ParagraphsEquations {
+        public IReadOnlyList<WordParagraph> ParagraphsEquations {
             get { return Paragraphs.Where(p => p.IsEquation).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain Structured Document Tags
         /// </summary>
-        public List<WordParagraph> ParagraphsStructuredDocumentTags {
+        public IReadOnlyList<WordParagraph> ParagraphsStructuredDocumentTags {
             get { return Paragraphs.Where(p => p.IsStructuredDocumentTag).ToList(); }
         }
 
         /// <summary>
         /// Gets paragraphs that contain a check box.
         /// </summary>
-        public List<WordParagraph> ParagraphsCheckBoxes {
+        public IReadOnlyList<WordParagraph> ParagraphsCheckBoxes {
             get { return Paragraphs.Where(p => p.IsCheckBox).ToList(); }
         }
 
         /// <summary>
         /// Gets paragraphs that contain a date picker control.
         /// </summary>
-        public List<WordParagraph> ParagraphsDatePickers {
+        public IReadOnlyList<WordParagraph> ParagraphsDatePickers {
             get { return Paragraphs.Where(p => p.IsDatePicker).ToList(); }
         }
 
         /// <summary>
         /// Gets paragraphs that contain a dropdown list control.
         /// </summary>
-        public List<WordParagraph> ParagraphsDropDownLists {
+        public IReadOnlyList<WordParagraph> ParagraphsDropDownLists {
             get { return Paragraphs.Where(p => p.IsDropDownList).ToList(); }
         }
 
         /// <summary>
         /// Gets paragraphs that contain a repeating section control.
         /// </summary>
-        public List<WordParagraph> ParagraphsRepeatingSections {
+        public IReadOnlyList<WordParagraph> ParagraphsRepeatingSections {
             get { return Paragraphs.Where(p => p.IsRepeatingSection).ToList(); }
         }
         /// <summary>
         /// Provides a list of paragraphs that contain Image
         /// </summary>
-        public List<WordParagraph> ParagraphsImages {
+        public IReadOnlyList<WordParagraph> ParagraphsImages {
             get { return Paragraphs.Where(p => p.IsImage).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain SmartArt diagrams.
         /// </summary>
-        public List<WordParagraph> ParagraphsSmartArts {
+        public IReadOnlyList<WordParagraph> ParagraphsSmartArts {
             get { return Paragraphs.Where(p => p.IsSmartArt).ToList(); }
         }
 
         /// <summary>
         /// Gets the page breaks contained in the header or footer.
         /// </summary>
-        public List<WordBreak> PageBreaks {
+        public IReadOnlyList<WordBreak> PageBreaks {
             get {
                 List<WordBreak> list = new List<WordBreak>();
                 var paragraphs = Paragraphs.Where(p => p.IsPageBreak).ToList();
@@ -160,7 +160,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Exposes Images in their Image form for easy access (saving, modifying)
         /// </summary>
-        public List<WordImage> Images {
+        public IReadOnlyList<WordImage> Images {
             get {
                 List<WordImage> list = new List<WordImage>();
                 var paragraphs = Paragraphs.Where(p => p.IsImage).ToList();
@@ -213,7 +213,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the SmartArt diagrams contained in the header or footer.
         /// </summary>
-        public List<WordSmartArt> SmartArts {
+        public IReadOnlyList<WordSmartArt> SmartArts {
             get {
                 List<WordSmartArt> list = new List<WordSmartArt>();
                 var paragraphs = Paragraphs.Where(p => p.IsSmartArt).ToList();
@@ -228,7 +228,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the bookmarks contained in the header or footer.
         /// </summary>
-        public List<WordBookmark> Bookmarks {
+        public IReadOnlyList<WordBookmark> Bookmarks {
             get {
                 List<WordBookmark> list = new List<WordBookmark>();
                 var visitedParagraphs = new HashSet<OfficeXmlNode>();
@@ -251,7 +251,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the fields contained in the header or footer.
         /// </summary>
-        public List<WordField> Fields {
+        public IReadOnlyList<WordField> Fields {
             get {
                 if (ReadOwnedStoryFields() is { } owned) return owned;
                 List<WordField> list = new List<WordField>();
@@ -285,7 +285,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the hyperlinks contained in the header or footer.
         /// </summary>
-        public List<WordHyperLink> HyperLinks {
+        public IReadOnlyList<WordHyperLink> HyperLinks {
             get {
                 List<WordHyperLink> list = new List<WordHyperLink>();
                 var paragraphs = Paragraphs.Where(p => p.IsHyperLink).ToList();
@@ -301,7 +301,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the equations contained in the header or footer.
         /// </summary>
-        public List<WordEquation> Equations {
+        public IReadOnlyList<WordEquation> Equations {
             get {
                 List<WordEquation> list = new List<WordEquation>();
                 var paragraphs = Paragraphs.Where(p => p.IsEquation).ToList();
@@ -317,23 +317,23 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the structured document tags contained in the header or footer.
         /// </summary>
-        public List<WordStructuredDocumentTag> StructuredDocumentTags => GetInlineControlParagraphs()
+        public IReadOnlyList<WordStructuredDocumentTag> StructuredDocumentTags => GetInlineControlParagraphs()
             .Select(paragraph => paragraph.StructuredDocumentTag).OfType<WordStructuredDocumentTag>().ToList();
 
         /// <summary>Gets the check boxes in the header or footer.</summary>
-        public List<WordCheckBox> CheckBoxes => GetInlineControlParagraphs()
+        public IReadOnlyList<WordCheckBox> CheckBoxes => GetInlineControlParagraphs()
             .Select(paragraph => paragraph.CheckBox).OfType<WordCheckBox>().ToList();
 
         /// <summary>Gets the date pickers in the header or footer.</summary>
-        public List<WordDatePicker> DatePickers => GetInlineControlParagraphs()
+        public IReadOnlyList<WordDatePicker> DatePickers => GetInlineControlParagraphs()
             .Select(paragraph => paragraph.DatePicker).OfType<WordDatePicker>().ToList();
 
         /// <summary>Gets the dropdown lists in the header or footer.</summary>
-        public List<WordDropDownList> DropDownLists => GetInlineControlParagraphs()
+        public IReadOnlyList<WordDropDownList> DropDownLists => GetInlineControlParagraphs()
             .Select(paragraph => paragraph.DropDownList).OfType<WordDropDownList>().ToList();
 
         /// <summary>Gets the repeating sections in the header or footer.</summary>
-        public List<WordRepeatingSection> RepeatingSections => GetInlineControlParagraphs()
+        public IReadOnlyList<WordRepeatingSection> RepeatingSections => GetInlineControlParagraphs()
             .Select(paragraph => paragraph.RepeatingSection).OfType<WordRepeatingSection>().ToList();
 
         private IEnumerable<WordParagraph> GetInlineControlParagraphs() {
@@ -345,7 +345,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the watermarks contained in the header or footer.
         /// </summary>
-        public List<WordWatermark> Watermarks {
+        public IReadOnlyList<WordWatermark> Watermarks {
             get {
                 OfficeXmlNode story = StoryRoot;
                 if (story.Tree is { } tree) TrackOwnedParagraphs(tree);

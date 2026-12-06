@@ -51,11 +51,12 @@ namespace OfficeIMO.Word.Markdown {
                     ReportOmittedRunningContent(section, sectionIndex, options, cancellationToken);
                 }
 
-                var elements = section.Elements;
-                if (elements == null || elements.Count == 0) {
-                    elements = new List<WordElement>(section.Paragraphs.Count + section.Tables.Count);
-                    elements.AddRange(section.Paragraphs);
-                    elements.AddRange(section.Tables);
+                IReadOnlyList<WordElement> elements = section.Elements;
+                if (elements.Count == 0) {
+                    var combined = new List<WordElement>(section.Paragraphs.Count + section.Tables.Count);
+                    combined.AddRange(section.Paragraphs);
+                    combined.AddRange(section.Tables);
+                    elements = combined;
                 }
 
                 AppendBlocksFromElements(
@@ -334,7 +335,7 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         private void AppendBlocksFromElements(
-            List<WordElement> elements,
+            IReadOnlyList<WordElement> elements,
             Action<IMarkdownBlock> addRootBlock,
             WordMarkdownExportOptions options,
             IReadOnlyDictionary<WordParagraph, (int Level, int Index)>? listIndices,

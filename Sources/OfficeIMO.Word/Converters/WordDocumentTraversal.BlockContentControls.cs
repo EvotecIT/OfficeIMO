@@ -67,7 +67,7 @@ internal static partial class WordDocumentTraversal {
     }
 
     /// <summary>Expands ordinary block controls in place for formats with only static block content.</summary>
-    internal static List<WordElement> ExpandBlockContentControls(List<WordElement> elements, CancellationToken cancellationToken) {
+    internal static IReadOnlyList<WordElement> ExpandBlockContentControls(IReadOnlyList<WordElement> elements, CancellationToken cancellationToken) {
         if (!elements.Any(element => element is WordStructuredDocumentTag control && control.SdtBlockNode().Exists)) return elements;
 
         var projected = new List<WordElement>(elements.Count);

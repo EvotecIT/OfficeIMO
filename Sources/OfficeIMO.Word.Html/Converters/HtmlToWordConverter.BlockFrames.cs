@@ -264,7 +264,7 @@ namespace OfficeIMO.Word.Html {
             WordTable table,
             bool applyTopBorder = true,
             bool applyBottomBorder = true) {
-            List<WordTableRow> rows = table.Rows;
+            IReadOnlyList<WordTableRow> rows = table.Rows;
             if (rows.Count == 0) {
                 return;
             }
@@ -295,7 +295,7 @@ namespace OfficeIMO.Word.Html {
                 }
             }
             foreach (WordTableRow row in rows) {
-                List<WordTableCell> cells = row.Cells;
+                IReadOnlyList<WordTableCell> cells = row.Cells;
                 if (cells.Count == 0) {
                     continue;
                 }

@@ -246,7 +246,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets or sets physical grid geometry independently of preferred widths.</summary>
-        public List<global::OfficeIMO.OfficeLength> GridColumnWidth {
+        public IReadOnlyList<global::OfficeIMO.OfficeLength> GridColumnWidth {
             get => TableNode.WChild("tblGrid").WElements("gridCol")
                 .Select(column => column.WAttr("w"))
                 .Where(width => width != null)
@@ -270,7 +270,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets first-row positional cell preferences, including absent slots, or applies preferences to each row.</summary>
         /// <remarks>Each item retains its own interpretation. Rows with fewer cells keep their existing shape;
         /// this collection addresses physical cells, not merged logical grid slots.</remarks>
-        public List<WordTableWidth?> ColumnWidth {
+        public IReadOnlyList<WordTableWidth?> ColumnWidth {
             get => Rows.Count == 0 ? new List<WordTableWidth?>() : Rows[0].Cells.Select(cell => cell.Width).ToList();
             set {
                 ArgumentNullException.ThrowIfNull(value);
@@ -288,7 +288,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets declared row heights, including absent constraints, or applies exact heights in row order.</summary>
         /// <remarks>Null removes a row's height constraint. All values are checked before any row is changed.</remarks>
-        public List<OfficeLength?> RowHeight {
+        public IReadOnlyList<OfficeLength?> RowHeight {
             get => Rows.Select(row => row.Height).ToList();
             set {
                 ArgumentNullException.ThrowIfNull(value);
@@ -306,7 +306,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Get all WordTableCells in a table. A short way to loop thru all cells
         /// </summary>
-        public List<WordTableCell> Cells {
+        public IReadOnlyList<WordTableCell> Cells {
             get {
                 var listReturn = new List<WordTableCell>();
                 foreach (var row in this.Rows) {
@@ -336,7 +336,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Get all nested tables in the table
         /// </summary>
-        public List<WordTable> NestedTables {
+        public IReadOnlyList<WordTable> NestedTables {
             get {
                 var listReturn = new List<WordTable>();
                 foreach (var cell in this.Cells) {
@@ -364,7 +364,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all structured document tags contained in the table, including nested tables.
         /// </summary>
-        public List<WordStructuredDocumentTag> StructuredDocumentTags {
+        public IReadOnlyList<WordStructuredDocumentTag> StructuredDocumentTags {
             get {
                 List<WordStructuredDocumentTag> list = new();
                 foreach (var cell in EnumerateContentControlCells()) {
@@ -378,19 +378,19 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets all checkbox content controls contained in the table, including nested tables.</summary>
-        public List<WordCheckBox> CheckBoxes => ContentControlParagraphs
+        public IReadOnlyList<WordCheckBox> CheckBoxes => ContentControlParagraphs
             .Select(paragraph => paragraph.CheckBox).OfType<WordCheckBox>().ToList();
 
         /// <summary>Gets all date picker content controls contained in the table, including nested tables.</summary>
-        public List<WordDatePicker> DatePickers => ContentControlParagraphs
+        public IReadOnlyList<WordDatePicker> DatePickers => ContentControlParagraphs
             .Select(paragraph => paragraph.DatePicker).OfType<WordDatePicker>().ToList();
 
         /// <summary>Gets all dropdown list content controls contained in the table, including nested tables.</summary>
-        public List<WordDropDownList> DropDownLists => ContentControlParagraphs
+        public IReadOnlyList<WordDropDownList> DropDownLists => ContentControlParagraphs
             .Select(paragraph => paragraph.DropDownList).OfType<WordDropDownList>().ToList();
 
         /// <summary>Gets all repeating section content controls contained in the table, including nested tables.</summary>
-        public List<WordRepeatingSection> RepeatingSections => ContentControlParagraphs
+        public IReadOnlyList<WordRepeatingSection> RepeatingSections => ContentControlParagraphs
             .Select(paragraph => paragraph.RepeatingSection).OfType<WordRepeatingSection>().ToList();
 
         /// <summary>Shares the generic control collection's cell traversal with native family projections.</summary>

@@ -234,12 +234,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the raw switch parameters from the field code.
         /// </summary>
-        public List<String> FieldSwitches => new List<String>(GetParsedField().Switches);
+        public IReadOnlyList<String> FieldSwitches => new List<String>(GetParsedField().Switches);
 
         /// <summary>
         /// Gets the instructions portion of the field code.
         /// </summary>
-        public List<String> FieldInstructions => new List<String>(GetParsedField().Instructions);
+        public IReadOnlyList<String> FieldInstructions => new List<String>(GetParsedField().Instructions);
 
         private string? _parsedFieldCode;
         private WordFieldParser? _parsedField;

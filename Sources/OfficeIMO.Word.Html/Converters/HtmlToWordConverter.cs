@@ -186,7 +186,7 @@ namespace OfficeIMO.Word.Html {
 
             WordDocument doc = cell.Document;
             OfficeXmlNode[] existingBlocks = CaptureImportBlocks(doc, cell.Node());
-            List<WordParagraph> paragraphs = cell.Paragraphs;
+            IReadOnlyList<WordParagraph> paragraphs = cell.Paragraphs;
             WordParagraph? placeholder = paragraphs.Count == 1 && IsReplaceableEmptyCellParagraph(paragraphs[0])
                 ? paragraphs[0]
                 : null;

@@ -419,7 +419,7 @@ namespace OfficeIMO.Tests {
                 edited = loaded.ToBytes();
             }
             using var reloadedEdit = WordDocument.Load(new MemoryStream(edited, writable: false));
-            List<WordParagraph> paragraphs = reloadedEdit.Paragraphs;
+            IReadOnlyList<WordParagraph> paragraphs = reloadedEdit.Paragraphs;
             Assert.Equal(count + 1, paragraphs.Count);
             Assert.Equal("Paragraph 2999 carries enough text to make the body part large.", paragraphs[count - 1].Text);
             Assert.Equal("Added after loading", paragraphs[count].Text);

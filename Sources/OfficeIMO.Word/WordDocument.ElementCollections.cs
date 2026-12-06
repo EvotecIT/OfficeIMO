@@ -7,7 +7,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// List of all elements in the document from all the sections
         /// </summary>
-        public List<WordElement> Elements {
+        public IReadOnlyList<WordElement> Elements {
             get {
                 List<WordElement> list = new List<WordElement>();
                 using (UseBodySectionSnapshot()) {
@@ -22,7 +22,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// List of all elements in the document from all the sections by their subtype
         /// </summary>
-        public List<WordElement> ElementsByType {
+        public IReadOnlyList<WordElement> ElementsByType {
             get {
                 List<WordElement> list = new List<WordElement>();
                 using (UseBodySectionSnapshot()) {
@@ -37,7 +37,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// List of all PageBreaks in the document from all the sections
         /// </summary>
-        public List<WordBreak> PageBreaks {
+        public IReadOnlyList<WordBreak> PageBreaks {
             get {
                 List<WordBreak> list = new List<WordBreak>();
                 using (UseBodySectionSnapshot()) {
@@ -54,7 +54,7 @@ namespace OfficeIMO.Word {
         /// Collection of all break elements (page, column, or text wrapping) found across the document.
         /// </summary>
         /// <returns>List of <see cref="WordBreak"/> items representing every break instance.</returns>
-        public List<WordBreak> Breaks {
+        public IReadOnlyList<WordBreak> Breaks {
             get {
                 List<WordBreak> list = new List<WordBreak>();
                 using (UseBodySectionSnapshot()) {
@@ -71,7 +71,7 @@ namespace OfficeIMO.Word {
         /// Collection of all endnotes referenced throughout the document.
         /// </summary>
         /// <returns>List of <see cref="WordEndNote"/> items representing endnote references.</returns>
-        public List<WordEndNote> EndNotes {
+        public IReadOnlyList<WordEndNote> EndNotes {
             get {
                 List<WordEndNote> list = new List<WordEndNote>();
                 using (UseBodySectionSnapshot()) {
@@ -87,7 +87,7 @@ namespace OfficeIMO.Word {
         /// Collection of all footnotes referenced throughout the document.
         /// </summary>
         /// <returns>List of <see cref="WordFootNote"/> items representing footnote references.</returns>
-        public List<WordFootNote> FootNotes {
+        public IReadOnlyList<WordFootNote> FootNotes {
             get {
                 if (_ownedModel is { } model && !WordOwnedParagraphs.HasFootnotes(model)) return new List<WordFootNote>();
                 List<WordFootNote> list;
@@ -119,12 +119,12 @@ namespace OfficeIMO.Word {
         /// <value>
         /// The lists.
         /// </value>
-        public List<WordList> Lists => WordSection.GetAllDocumentsLists(this);
+        public IReadOnlyList<WordList> Lists => WordSection.GetAllDocumentsLists(this);
 
         /// <summary>
         /// Provides a list of Bookmarks in the document from all the sections
         /// </summary>
-        public List<WordBookmark> Bookmarks {
+        public IReadOnlyList<WordBookmark> Bookmarks {
             get {
                 List<WordBookmark> list = new List<WordBookmark>();
                 using (UseBodySectionSnapshot()) {
@@ -140,7 +140,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of all tables within the document from all the sections, excluding nested tables
         /// </summary>
-        public List<WordTable> Tables {
+        public IReadOnlyList<WordTable> Tables {
             get {
                 return WordSection.GetTablesOfAllSections(this);
             }
@@ -150,7 +150,7 @@ namespace OfficeIMO.Word {
         /// Provides a list of all watermarks within the document from all the
         /// sections, including watermarks defined in headers.
         /// </summary>
-        public List<WordWatermark> Watermarks {
+        public IReadOnlyList<WordWatermark> Watermarks {
             get {
                 List<WordWatermark> list = new List<WordWatermark>();
                 using (UseBodySectionSnapshot()) {
@@ -166,7 +166,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of all embedded documents within the document.
         /// </summary>
-        public List<WordEmbeddedDocument> EmbeddedDocuments {
+        public IReadOnlyList<WordEmbeddedDocument> EmbeddedDocuments {
             get => WordInlineCollections.Body(this).ModelChildren("altChunk")
                 .Select(block => new WordEmbeddedDocument(this, block)).ToList();
         }
@@ -174,7 +174,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of all tables within the document from all the sections, including nested tables
         /// </summary>
-        public List<WordTable> TablesIncludingNestedTables {
+        public IReadOnlyList<WordTable> TablesIncludingNestedTables {
             get {
                 List<WordTable> list = new List<WordTable>();
                 using (UseBodySectionSnapshot()) {
@@ -189,7 +189,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of paragraphs that contain Image
         /// </summary>
-        public List<WordParagraph> ParagraphsImages {
+        public IReadOnlyList<WordParagraph> ParagraphsImages {
             get {
                 return WordInlineCollections.BodyRuns(this).Where(p => p.IsImage).ToList();
             }
@@ -198,7 +198,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Exposes Images in their Image form for easy access (saving, modifying)
         /// </summary>
-        public List<WordImage> Images {
+        public IReadOnlyList<WordImage> Images {
             get {
                 return ParagraphsImages
                     .Select(p => p.Image)
@@ -211,7 +211,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of all embedded objects within the document.
         /// </summary>
-        public List<WordEmbeddedObject> EmbeddedObjects {
+        public IReadOnlyList<WordEmbeddedObject> EmbeddedObjects {
             get {
                 List<WordEmbeddedObject> list = new List<WordEmbeddedObject>();
                 using (UseBodySectionSnapshot()) {
@@ -226,7 +226,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of all fields within the document.
         /// </summary>
-        public List<WordField> Fields {
+        public IReadOnlyList<WordField> Fields {
             get {
                 List<WordField> list = new List<WordField>();
                 using (UseBodySectionSnapshot()) {
@@ -242,7 +242,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of the charts in the document body. <see cref="AllCharts"/> also lists header, footer, footnote and endnote charts.
         /// </summary>
-        public List<WordChart> Charts {
+        public IReadOnlyList<WordChart> Charts {
             get {
                 OfficeXmlNode body = WordFieldInventory.BodyNode(this);
                 return body.IsNone ? new List<WordChart>() : CollectCharts(body.Elements());
@@ -253,7 +253,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all hyperlinks in the document.
         /// </summary>
-        public List<WordHyperLink> HyperLinks {
+        public IReadOnlyList<WordHyperLink> HyperLinks {
             get {
                 List<WordHyperLink> list = new List<WordHyperLink>();
                 using (UseBodySectionSnapshot()) {
@@ -269,7 +269,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all text boxes in the document.
         /// </summary>
-        public List<WordTextBox> TextBoxes {
+        public IReadOnlyList<WordTextBox> TextBoxes {
             get {
                 List<WordTextBox> list = new List<WordTextBox>();
                 using (UseBodySectionSnapshot()) {
@@ -285,7 +285,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all shapes in the document.
         /// </summary>
-        public List<WordShape> Shapes {
+        public IReadOnlyList<WordShape> Shapes {
             get {
                 List<WordShape> list = new List<WordShape>();
                 using (UseBodySectionSnapshot()) {
@@ -301,7 +301,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all SmartArt diagrams in the document.
         /// </summary>
-        public List<WordSmartArt> SmartArts {
+        public IReadOnlyList<WordSmartArt> SmartArts {
             get {
                 List<WordSmartArt> list = new List<WordSmartArt>();
                 using (UseBodySectionSnapshot()) {
@@ -317,7 +317,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of tab character elements in the document.
         /// </summary>
-        public List<WordTabChar> TabChars {
+        public IReadOnlyList<WordTabChar> TabChars {
             get {
                 List<WordTabChar> list = new List<WordTabChar>();
                 using (UseBodySectionSnapshot()) {
@@ -333,7 +333,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of structured document tags in the document.
         /// </summary>
-        public List<WordStructuredDocumentTag> StructuredDocumentTags {
+        public IReadOnlyList<WordStructuredDocumentTag> StructuredDocumentTags {
             get {
                 List<WordStructuredDocumentTag> list = new List<WordStructuredDocumentTag>();
                 using (UseBodySectionSnapshot()) {
@@ -349,7 +349,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all check boxes in the document.
         /// </summary>
-        public List<WordCheckBox> CheckBoxes {
+        public IReadOnlyList<WordCheckBox> CheckBoxes {
             get {
                 List<WordCheckBox> list = new List<WordCheckBox>();
                 using (UseBodySectionSnapshot()) {
@@ -365,7 +365,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all date picker controls in the document.
         /// </summary>
-        public List<WordDatePicker> DatePickers {
+        public IReadOnlyList<WordDatePicker> DatePickers {
             get {
                 List<WordDatePicker> list = new List<WordDatePicker>();
                 using (UseBodySectionSnapshot()) {
@@ -380,7 +380,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all dropdown list controls in the document.
         /// </summary>
-        public List<WordDropDownList> DropDownLists {
+        public IReadOnlyList<WordDropDownList> DropDownLists {
             get {
                 List<WordDropDownList> list = new List<WordDropDownList>();
                 using (UseBodySectionSnapshot()) {
@@ -395,7 +395,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all combo box controls in the document.
         /// </summary>
-        public List<WordComboBox> ComboBoxes {
+        public IReadOnlyList<WordComboBox> ComboBoxes {
             get {
                 List<WordComboBox> list = new List<WordComboBox>();
                 using (UseBodySectionSnapshot()) {
@@ -410,7 +410,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all picture controls in the document.
         /// </summary>
-        public List<WordPictureControl> PictureControls {
+        public IReadOnlyList<WordPictureControl> PictureControls {
             get {
                 List<WordPictureControl> list = new List<WordPictureControl>();
                 using (UseBodySectionSnapshot()) {
@@ -425,7 +425,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all repeating section controls in the document.
         /// </summary>
-        public List<WordRepeatingSection> RepeatingSections {
+        public IReadOnlyList<WordRepeatingSection> RepeatingSections {
             get {
                 List<WordRepeatingSection> list = new List<WordRepeatingSection>();
                 using (UseBodySectionSnapshot()) {
@@ -439,7 +439,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all equations in the document.
         /// </summary>
-        public List<WordEquation> Equations {
+        public IReadOnlyList<WordEquation> Equations {
             get {
                 List<WordEquation> list = new List<WordEquation>();
                 using (UseBodySectionSnapshot()) {

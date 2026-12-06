@@ -80,9 +80,9 @@ namespace OfficeIMO.Word.Pdf {
                 EnsureNativeTableDepth(depth);
                 yield return table;
 
-                List<WordTableRow> rows = table.Rows;
+                IReadOnlyList<WordTableRow> rows = table.Rows;
                 for (int rowIndex = rows.Count - 1; rowIndex >= 0; rowIndex--) {
-                    List<WordTableCell> cells = rows[rowIndex].Cells;
+                    IReadOnlyList<WordTableCell> cells = rows[rowIndex].Cells;
                     for (int cellIndex = cells.Count - 1; cellIndex >= 0; cellIndex--) {
                         List<WordTable> nestedTables = EnumerateNativeTableCellElements(cells[cellIndex])
                             .OfType<WordTable>()

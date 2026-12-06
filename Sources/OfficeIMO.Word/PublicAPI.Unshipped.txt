@@ -54,7 +54,6 @@ OfficeIMO.Word.WordDocument.AddTable(System.Collections.Generic.IEnumerable<obje
 OfficeIMO.Word.WordDocument.AppendDocument(OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.WordDocumentMergeOptions? options) -> void
 *REMOVED*OfficeIMO.Word.WordDocument.BuiltinDocumentProperties.get -> OfficeIMO.Word.WordBuiltinDocumentProperties!
 *REMOVED*OfficeIMO.Word.WordDocument.CustomDocumentProperties.get -> System.Collections.Generic.Dictionary<string!, OfficeIMO.Word.WordCustomProperty!>!
-OfficeIMO.Word.WordDocument.CustomProperties.get -> System.Collections.Generic.Dictionary<string!, OfficeIMO.Word.WordCustomProperty!>!
 *REMOVED*OfficeIMO.Word.WordDocument.DifferentFirstPage.get -> bool
 *REMOVED*OfficeIMO.Word.WordDocument.DifferentFirstPage.set -> void
 *REMOVED*OfficeIMO.Word.WordDocument.DifferentOddAndEvenPages.get -> bool
@@ -275,7 +274,6 @@ OfficeIMO.Word.WordSmartArt.SetNodeText(int index, string! text, bool bold, bool
 *REMOVED*OfficeIMO.Word.WordStructuredDocumentTag.ColorHex.set -> void
 *REMOVED*OfficeIMO.Word.WordStructuredDocumentTag.SetColorHex(string! color) -> OfficeIMO.Word.WordStructuredDocumentTag!
 *REMOVED*OfficeIMO.Word.WordTable.AddRow(int rowsCount, int cellsCount) -> System.Collections.Generic.List<OfficeIMO.Word.WordTableRow!>!
-OfficeIMO.Word.WordTable.AddRows(int rowCount, int cellCount) -> System.Collections.Generic.List<OfficeIMO.Word.WordTableRow!>!
 OfficeIMO.Word.WordTable.AutoFitToContents() -> OfficeIMO.Word.WordTable!
 *REMOVED*OfficeIMO.Word.WordTable.AutoFitToContents() -> void
 OfficeIMO.Word.WordTable.AutoFitToWindow() -> OfficeIMO.Word.WordTable!
@@ -369,7 +367,6 @@ OfficeIMO.Word.WordTextBox.FillColor.set -> void
 *REMOVED*OfficeIMO.Word.WordWatermark.ColorHex.get -> string!
 *REMOVED*OfficeIMO.Word.WordWatermark.ColorHex.set -> void
 *REMOVED*static OfficeIMO.Word.WordDocument.FindAndReplace(System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>! paragraphs, string! textToFind, string! textToReplace, System.StringComparison stringComparison = System.StringComparison.OrdinalIgnoreCase) -> int
-static OfficeIMO.Word.WordDocument.ReplaceAll(System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>! paragraphs, string! text, string! replacement, OfficeIMO.OfficeTextSearchOptions? options = null) -> int
 static OfficeIMO.Word.WordDocument.SignPackage(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options) -> OfficeIMO.Security.OfficePackageSigningResult!
 *REMOVED*static OfficeIMO.Word.WordDocument.SignPackageSignature(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options = null) -> OfficeIMO.Security.OfficePackageSigningResult!
 static OfficeIMO.Word.WordDocument.TrySignPackage(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options) -> OfficeIMO.Security.OfficePackageSigningResult!
@@ -802,16 +799,13 @@ OfficeIMO.Word.WordDocumentFluent
 OfficeIMO.Word.WordDocumentMergeOptionsFluent
 OfficeIMO.Word.WordDropDownListFluent
 OfficeIMO.Word.WordEmbeddedObjectOptionsFluent
-OfficeIMO.Word.WordEndNoteFluent
 OfficeIMO.Word.WordEndnoteSettingsFluent
 OfficeIMO.Word.WordEquationFluent
 OfficeIMO.Word.WordFieldBuilderFluent
 OfficeIMO.Word.WordFieldFluent
 OfficeIMO.Word.WordFieldUpdateOptionsFluent
 OfficeIMO.Word.WordFileNameFieldFluent
-OfficeIMO.Word.WordFootNoteFluent
 OfficeIMO.Word.WordFootnoteSettingsFluent
-OfficeIMO.Word.WordHeaderFooterFluent
 OfficeIMO.Word.WordHyperLinkFluent
 OfficeIMO.Word.WordImageFluent
 OfficeIMO.Word.WordImageOptimizationOptionsFluent
@@ -953,10 +947,6 @@ static OfficeIMO.Word.WordFootnoteSettingsFluent.NumberingFormat(this OfficeIMO.
 static OfficeIMO.Word.WordFootnoteSettingsFluent.NumberingRestart(this OfficeIMO.Word.WordFootnoteSettings! wordFootnoteSettings, OfficeIMO.Word.WordNoteNumberRestart? value) -> OfficeIMO.Word.WordFootnoteSettings!
 static OfficeIMO.Word.WordFootnoteSettingsFluent.Position(this OfficeIMO.Word.WordFootnoteSettings! wordFootnoteSettings, OfficeIMO.Word.WordFootnotePosition? value) -> OfficeIMO.Word.WordFootnoteSettings!
 static OfficeIMO.Word.WordFootnoteSettingsFluent.StartNumber(this OfficeIMO.Word.WordFootnoteSettings! wordFootnoteSettings, int? value) -> OfficeIMO.Word.WordFootnoteSettings!
-static OfficeIMO.Word.WordHeaderFooterFluent.Field<TSelf>(this TSelf! wordHeaderFooter, OfficeIMO.Word.WordField! item) -> TSelf!
-static OfficeIMO.Word.WordHeaderFooterFluent.Fields<TSelf>(this TSelf! wordHeaderFooter, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordField!>! items) -> TSelf!
-static OfficeIMO.Word.WordHeaderFooterFluent.Paragraph<TSelf>(this TSelf! wordHeaderFooter, OfficeIMO.Word.WordParagraph! item) -> TSelf!
-static OfficeIMO.Word.WordHeaderFooterFluent.Paragraphs<TSelf>(this TSelf! wordHeaderFooter, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> TSelf!
 static OfficeIMO.Word.WordImageOptimizationOptionsFluent.AllowMetadataLoss(this OfficeIMO.Word.WordImageOptimizationOptions! wordImageOptimizationOptions, bool value = true) -> OfficeIMO.Word.WordImageOptimizationOptions!
 static OfficeIMO.Word.WordImageOptimizationOptionsFluent.JpegQuality(this OfficeIMO.Word.WordImageOptimizationOptions! wordImageOptimizationOptions, int value) -> OfficeIMO.Word.WordImageOptimizationOptions!
 static OfficeIMO.Word.WordImageOptimizationOptionsFluent.KeepOriginalWhenNotSmaller(this OfficeIMO.Word.WordImageOptimizationOptions! wordImageOptimizationOptions, bool value = true) -> OfficeIMO.Word.WordImageOptimizationOptions!
@@ -1037,12 +1027,6 @@ static OfficeIMO.Word.WordPageNumberSettingsFluent.NumberingFormat(this OfficeIM
 static OfficeIMO.Word.WordPageNumberSettingsFluent.StartNumber(this OfficeIMO.Word.WordPageNumberSettings! wordPageNumberSettings, int? value) -> OfficeIMO.Word.WordPageNumberSettings!
 static OfficeIMO.Word.WordPageSetupFluent.DifferentFirstPage(this OfficeIMO.Word.WordPageSetup! wordPageSetup, bool value = true) -> OfficeIMO.Word.WordPageSetup!
 static OfficeIMO.Word.WordPageSetupFluent.DifferentOddAndEvenPages(this OfficeIMO.Word.WordPageSetup! wordPageSetup, bool value = true) -> OfficeIMO.Word.WordPageSetup!
-static OfficeIMO.Word.WordPageSetupFluent.EvenPageFooter(this OfficeIMO.Word.WordPageSetup! wordPageSetup, System.Action<OfficeIMO.Word.WordFooter!>! configure) -> OfficeIMO.Word.WordPageSetup!
-static OfficeIMO.Word.WordPageSetupFluent.EvenPageHeader(this OfficeIMO.Word.WordPageSetup! wordPageSetup, System.Action<OfficeIMO.Word.WordHeader!>! configure) -> OfficeIMO.Word.WordPageSetup!
-static OfficeIMO.Word.WordPageSetupFluent.FirstPageFooter(this OfficeIMO.Word.WordPageSetup! wordPageSetup, System.Action<OfficeIMO.Word.WordFooter!>! configure) -> OfficeIMO.Word.WordPageSetup!
-static OfficeIMO.Word.WordPageSetupFluent.FirstPageHeader(this OfficeIMO.Word.WordPageSetup! wordPageSetup, System.Action<OfficeIMO.Word.WordHeader!>! configure) -> OfficeIMO.Word.WordPageSetup!
-static OfficeIMO.Word.WordPageSetupFluent.Footer(this OfficeIMO.Word.WordPageSetup! wordPageSetup, System.Action<OfficeIMO.Word.WordFooter!>! configure) -> OfficeIMO.Word.WordPageSetup!
-static OfficeIMO.Word.WordPageSetupFluent.Header(this OfficeIMO.Word.WordPageSetup! wordPageSetup, System.Action<OfficeIMO.Word.WordHeader!>! configure) -> OfficeIMO.Word.WordPageSetup!
 static OfficeIMO.Word.WordPageSetupFluent.Margins(this OfficeIMO.Word.WordPageSetup! wordPageSetup, System.Action<OfficeIMO.Word.WordMargins!>! configure) -> OfficeIMO.Word.WordPageSetup!
 static OfficeIMO.Word.WordPageSetupFluent.Orientation(this OfficeIMO.Word.WordPageSetup! wordPageSetup, OfficeIMO.OfficePageOrientation value) -> OfficeIMO.Word.WordPageSetup!
 static OfficeIMO.Word.WordPageSetupFluent.Size(this OfficeIMO.Word.WordPageSetup! wordPageSetup, System.Action<OfficeIMO.Word.WordPageSizes!>! configure) -> OfficeIMO.Word.WordPageSetup!
@@ -1209,8 +1193,6 @@ OfficeIMO.Word.WordDocumentScope.Borders(OfficeIMO.Word.WordBorders! value) -> O
 OfficeIMO.Word.WordDocumentScope.Borders(System.Action<OfficeIMO.Word.WordBorders!>! configure) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Break(OfficeIMO.Word.WordBreakType? breakType = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Callout(OfficeIMO.OfficeCalloutKind kind, string! title, string! body, OfficeIMO.OfficeTheme? theme = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.Chart(OfficeIMO.Word.WordChart! item) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.Charts(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordChart!>! items) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.CodeBlock(string! code, string? language = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.CompatibilitySettings(OfficeIMO.Word.WordCompatibilitySettings! value) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.CompatibilitySettings(System.Action<OfficeIMO.Word.WordCompatibilitySettings!>! configure) -> OfficeIMO.Word.WordDocumentScope!
@@ -1221,8 +1203,6 @@ OfficeIMO.Word.WordDocumentScope.Equation(string! omml, System.Action<OfficeIMO.
 OfficeIMO.Word.WordDocumentScope.Field(OfficeIMO.Word.WordFieldBuilder! builder, bool advanced = false, System.Action<OfficeIMO.Word.WordFieldScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Field(OfficeIMO.Word.WordFieldCode! fieldCode, OfficeIMO.Word.WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, System.Action<OfficeIMO.Word.WordFieldScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Field(OfficeIMO.Word.WordFieldType wordFieldType, OfficeIMO.Word.WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, System.Collections.Generic.List<string!>? parameters = null, System.Action<OfficeIMO.Word.WordFieldScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.FootNote(OfficeIMO.Word.WordFootNote! item) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.FootNotes(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordFootNote!>! items) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Footer(System.Action<OfficeIMO.Word.WordFooterScope!>! configure) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.FootnoteSettings(System.Action<OfficeIMO.Word.WordFootnoteSettings!>! configure) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Header(System.Action<OfficeIMO.Word.WordHeaderScope!>! configure) -> OfficeIMO.Word.WordDocumentScope!
@@ -1237,16 +1217,12 @@ OfficeIMO.Word.WordDocumentScope.Model.get -> OfficeIMO.Word.WordDocument!
 OfficeIMO.Word.WordDocumentScope.PageBreak(System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.PageNumberSettings(System.Action<OfficeIMO.Word.WordPageNumberSettings!>! configure) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.PageSetup(System.Action<OfficeIMO.Word.WordPageSetupScope!>! configure) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.Paragraph(OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Paragraph(System.Action<OfficeIMO.Word.WordParagraphScope!>! configure) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Paragraph(string! text, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.Paragraphs(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Properties(System.Action<OfficeIMO.Word.WordBuiltinDocumentProperties!>! configure) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.RtlGutter(bool value = true) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.Section(OfficeIMO.Word.WordSection! item) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Section(OfficeIMO.Word.WordSectionBreakType breakType, System.Action<OfficeIMO.Word.WordSectionScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Section(System.Action<OfficeIMO.Word.WordSectionScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.Sections(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordSection!>! items) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Settings(System.Action<OfficeIMO.Word.WordSettings!>! configure) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Shape(OfficeIMO.Word.WordShapeType shapeType, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? strokeColor = null, OfficeIMO.OfficeLength? strokeWeight = null, double arcSize = 0.25, System.Action<OfficeIMO.Word.WordShapeScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.SmartArt(OfficeIMO.Word.WordSmartArtType type, System.Action<OfficeIMO.Word.WordSmartArtScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
@@ -1278,11 +1254,9 @@ OfficeIMO.Word.WordFieldScope.Text(string! value) -> OfficeIMO.Word.WordFieldSco
 OfficeIMO.Word.WordFieldScope.UpdateField(bool value = true) -> OfficeIMO.Word.WordFieldScope!
 OfficeIMO.Word.WordFooterScope
 OfficeIMO.Word.WordFooterScope.Bookmark(string! bookmarkName, System.Action<OfficeIMO.Word.WordBookmarkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
-OfficeIMO.Word.WordFooterScope.Field(OfficeIMO.Word.WordField! item) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.Field(OfficeIMO.Word.WordFieldBuilder! builder, bool advanced = false, System.Action<OfficeIMO.Word.WordFieldScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.Field(OfficeIMO.Word.WordFieldCode! fieldCode, OfficeIMO.Word.WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, System.Action<OfficeIMO.Word.WordFieldScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.Field(OfficeIMO.Word.WordFieldType wordFieldType, OfficeIMO.Word.WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, System.Action<OfficeIMO.Word.WordFieldScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
-OfficeIMO.Word.WordFooterScope.Fields(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordField!>! items) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.HorizontalLine(OfficeIMO.Word.WordBorderStyle? lineType = null, OfficeIMO.OfficeColor? color = null, uint size = 12, uint space = 1, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.HyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.HyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
@@ -1290,19 +1264,15 @@ OfficeIMO.Word.WordFooterScope.List(OfficeIMO.Word.WordListStyle style, System.A
 OfficeIMO.Word.WordFooterScope.Model.get -> OfficeIMO.Word.WordFooter!
 OfficeIMO.Word.WordFooterScope.PageNumber(OfficeIMO.Word.WordPageNumberStyle wordPageNumberStyle, System.Action<OfficeIMO.Word.WordPageNumberScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.PageNumber(bool includeTotalPages = false, OfficeIMO.Word.WordFieldFormat? format = null, string! separator = " of ", System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
-OfficeIMO.Word.WordFooterScope.Paragraph(OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.Paragraph(System.Action<OfficeIMO.Word.WordParagraphScope!>! configure) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.Paragraph(string! text, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
-OfficeIMO.Word.WordFooterScope.Paragraphs(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.Table(System.Action<OfficeIMO.Word.WordTableBuilder!>! compose) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.Table(int rows, int columns, OfficeIMO.Word.WordTableStyle tableStyle = OfficeIMO.Word.WordTableStyle.TableGrid, System.Action<OfficeIMO.Word.WordTableScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordHeaderScope
 OfficeIMO.Word.WordHeaderScope.Bookmark(string! bookmarkName, System.Action<OfficeIMO.Word.WordBookmarkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
-OfficeIMO.Word.WordHeaderScope.Field(OfficeIMO.Word.WordField! item) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.Field(OfficeIMO.Word.WordFieldBuilder! builder, bool advanced = false, System.Action<OfficeIMO.Word.WordFieldScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.Field(OfficeIMO.Word.WordFieldCode! fieldCode, OfficeIMO.Word.WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, System.Action<OfficeIMO.Word.WordFieldScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.Field(OfficeIMO.Word.WordFieldType wordFieldType, OfficeIMO.Word.WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, System.Action<OfficeIMO.Word.WordFieldScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
-OfficeIMO.Word.WordHeaderScope.Fields(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordField!>! items) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.HorizontalLine(OfficeIMO.Word.WordBorderStyle? lineType = null, OfficeIMO.OfficeColor? color = null, uint size = 12, uint space = 1, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.HyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.HyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
@@ -1311,10 +1281,8 @@ OfficeIMO.Word.WordHeaderScope.List(OfficeIMO.Word.WordListStyle style, System.A
 OfficeIMO.Word.WordHeaderScope.Model.get -> OfficeIMO.Word.WordHeader!
 OfficeIMO.Word.WordHeaderScope.PageNumber(OfficeIMO.Word.WordPageNumberStyle wordPageNumberStyle, System.Action<OfficeIMO.Word.WordPageNumberScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.PageNumber(bool includeTotalPages = false, OfficeIMO.Word.WordFieldFormat? format = null, string! separator = " of ", System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
-OfficeIMO.Word.WordHeaderScope.Paragraph(OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.Paragraph(System.Action<OfficeIMO.Word.WordParagraphScope!>! configure) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.Paragraph(string! text, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
-OfficeIMO.Word.WordHeaderScope.Paragraphs(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.Shape(OfficeIMO.Word.WordShapeType shapeType, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? strokeColor = null, OfficeIMO.OfficeLength? strokeWeight = null, double arcSize = 0.25, System.Action<OfficeIMO.Word.WordShapeScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.Table(System.Action<OfficeIMO.Word.WordTableBuilder!>! compose) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.Table(int rows, int columns, OfficeIMO.Word.WordTableStyle tableStyle = OfficeIMO.Word.WordTableStyle.TableGrid, System.Action<OfficeIMO.Word.WordTableScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
@@ -1398,8 +1366,6 @@ OfficeIMO.Word.WordListScope.FontSize(OfficeIMO.OfficeLength? value) -> OfficeIM
 OfficeIMO.Word.WordListScope.Italic(bool value = true) -> OfficeIMO.Word.WordListScope!
 OfficeIMO.Word.WordListScope.Item(string? text, int level = 0, OfficeIMO.Word.WordParagraph? wordParagraph = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
 OfficeIMO.Word.WordListScope.LinkItem(string! text, System.Uri! destination, bool addStyle = false, int level = 0, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
-OfficeIMO.Word.WordListScope.ListItem(OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordListScope!
-OfficeIMO.Word.WordListScope.ListItems(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordListScope!
 OfficeIMO.Word.WordListScope.Model.get -> OfficeIMO.Word.WordList!
 OfficeIMO.Word.WordListScope.RestartNumberingAfterBreak(bool value = true) -> OfficeIMO.Word.WordListScope!
 OfficeIMO.Word.WordListScope.StartNumberingValue(int value, int level = 0) -> OfficeIMO.Word.WordListScope!
@@ -1460,7 +1426,6 @@ OfficeIMO.Word.WordParagraphScope.DoubleStrikethrough(bool doubleStrikethrough =
 OfficeIMO.Word.WordParagraphScope.DropDownList(System.Action<OfficeIMO.Word.WordDropDownList!>! configure) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.DropDownList(System.Collections.Generic.IEnumerable<string!>! items, string? alias = null, string? tag = null, System.Action<OfficeIMO.Word.WordDropDownListScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Emboss(bool isEmboss = true) -> OfficeIMO.Word.WordParagraphScope!
-OfficeIMO.Word.WordParagraphScope.EndNote(System.Action<OfficeIMO.Word.WordEndNote!>! configure) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Equation(OfficeIMO.Drawing.OfficeMathExpression! expression, System.Action<OfficeIMO.Word.WordEquationScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Equation(System.Action<OfficeIMO.Word.WordEquation!>! configure) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Equation(string! omml, System.Action<OfficeIMO.Word.WordEquationScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
@@ -1474,7 +1439,6 @@ OfficeIMO.Word.WordParagraphScope.FontFamilyEastAsia(string? value) -> OfficeIMO
 OfficeIMO.Word.WordParagraphScope.FontFamilyHighAnsi(string? value) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.FontSize(OfficeIMO.OfficeLength fontSize) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.FontSize(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
-OfficeIMO.Word.WordParagraphScope.FootNote(System.Action<OfficeIMO.Word.WordFootNote!>! configure) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Hidden(bool? value = true) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Highlight(OfficeIMO.Word.WordHighlightColor highlight) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Highlight(OfficeIMO.Word.WordHighlightColor? value) -> OfficeIMO.Word.WordParagraphScope!
@@ -1541,20 +1505,12 @@ OfficeIMO.Word.WordParagraphScope.Underline(OfficeIMO.Word.WordUnderlineStyle? v
 OfficeIMO.Word.WordParagraphScope.VerticalCharacterAlignmentOnLine(OfficeIMO.Word.WordVerticalCharacterAlignment? value) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.VerticalTextAlignment(OfficeIMO.Word.WordVerticalTextPosition? verticalPositionValue) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordSectionScope
-OfficeIMO.Word.WordSectionScope.Bookmark(OfficeIMO.Word.WordBookmark! item) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.Bookmarks(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordBookmark!>! items) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.Borders(OfficeIMO.Word.WordBorder wordBorder) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.Borders(System.Action<OfficeIMO.Word.WordBorders!>! configure) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.BreakType(OfficeIMO.Word.WordSectionBreakType value) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.Chart(OfficeIMO.Word.WordChart! item) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.Charts(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordChart!>! items) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.ColumnCount(int? value) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.ColumnDefinitions(System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordSectionColumn!>! value) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.ColumnsSpace(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.Element(OfficeIMO.Word.WordElement! item) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.Elements(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordElement!>! items) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.Field(OfficeIMO.Word.WordField! item) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.Fields(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordField!>! items) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.Footer(System.Action<OfficeIMO.Word.WordFooterScope!>! configure) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.HasColumnSeparator(bool value = true) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.Header(System.Action<OfficeIMO.Word.WordHeaderScope!>! configure) -> OfficeIMO.Word.WordSectionScope!
@@ -1564,10 +1520,8 @@ OfficeIMO.Word.WordSectionScope.HyperLink(string! text, string! anchor, bool add
 OfficeIMO.Word.WordSectionScope.Image(string! path, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Word.WordImageOptions? options = null, System.Action<OfficeIMO.Word.WordImageScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.Model.get -> OfficeIMO.Word.WordSection!
 OfficeIMO.Word.WordSectionScope.PageSetup(System.Action<OfficeIMO.Word.WordPageSetupScope!>! configure) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.Paragraph(OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.Paragraph(System.Action<OfficeIMO.Word.WordParagraphScope!>! configure) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.Paragraph(string! text = "", System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.Paragraphs(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.RtlGutter(bool value = true) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.Shape(OfficeIMO.Word.WordShapeType shapeType, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? strokeColor = null, OfficeIMO.OfficeLength? strokeWeight = null, double arcSize = 0.25, System.Action<OfficeIMO.Word.WordShapeScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.SmartArt(OfficeIMO.Word.WordSmartArtType type, System.Action<OfficeIMO.Word.WordSmartArtScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
@@ -1725,8 +1679,6 @@ OfficeIMO.Word.WordParagraphScope.Chart(OfficeIMO.OfficeChartType chartKind, Off
 *REMOVED*OfficeIMO.Word.WordElement.WordElement() -> void
 *REMOVED*OfficeIMO.Word.WordHeaderFooter.WordHeaderFooter() -> void
 *REMOVED*OfficeIMO.Word.WordHeaderFooter._document -> OfficeIMO.Word.WordDocument!
-OfficeIMO.Word.WordFooterFluent
-OfficeIMO.Word.WordHeaderFluent
 static OfficeIMO.Word.WordApplicationPropertiesFluent.Application(this OfficeIMO.Word.WordApplicationProperties! wordApplicationProperties, string! value) -> OfficeIMO.Word.WordApplicationProperties!
 static OfficeIMO.Word.WordApplicationPropertiesFluent.ApplicationVersion(this OfficeIMO.Word.WordApplicationProperties! wordApplicationProperties, string! value) -> OfficeIMO.Word.WordApplicationProperties!
 static OfficeIMO.Word.WordApplicationPropertiesFluent.Characters(this OfficeIMO.Word.WordApplicationProperties! wordApplicationProperties, string! value) -> OfficeIMO.Word.WordApplicationProperties!
@@ -1849,23 +1801,15 @@ static OfficeIMO.Word.WordDocumentFluent.Background(this OfficeIMO.Word.WordDocu
 static OfficeIMO.Word.WordDocumentFluent.Background(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordBackground!>! configure) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.Borders(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordBorders! value) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.Borders(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordBorders!>! configure) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordDocumentFluent.Chart(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordChart! item) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordDocumentFluent.Charts(this OfficeIMO.Word.WordDocument! wordDocument, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordChart!>! items) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.CompatibilitySettings(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordCompatibilitySettings! value) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.CompatibilitySettings(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordCompatibilitySettings!>! configure) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.CoverPageProperties(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordCoverPageProperties!>! configure) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.EndnoteSettings(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordEndnoteSettings!>! configure) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordDocumentFluent.FootNote(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordFootNote! item) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordDocumentFluent.FootNotes(this OfficeIMO.Word.WordDocument! wordDocument, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordFootNote!>! items) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.FootnoteSettings(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordFootnoteSettings!>! configure) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.PageNumberSettings(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordPageNumberSettings!>! configure) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.PageSetup(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordPageSetup!>! configure) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordDocumentFluent.Paragraph(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordDocumentFluent.Paragraphs(this OfficeIMO.Word.WordDocument! wordDocument, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.Properties(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordBuiltinDocumentProperties!>! configure) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.RtlGutter(this OfficeIMO.Word.WordDocument! wordDocument, bool value = true) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordDocumentFluent.Section(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordSection! item) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordDocumentFluent.Sections(this OfficeIMO.Word.WordDocument! wordDocument, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordSection!>! items) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.Settings(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordSettings!>! configure) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.TableOfContent(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordTableOfContent!>! configure) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.Theme(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordTheme!>! configure) -> OfficeIMO.Word.WordDocument!
@@ -1877,10 +1821,6 @@ static OfficeIMO.Word.WordEmbeddedObjectOptionsFluent.DisplayAsIcon(this OfficeI
 static OfficeIMO.Word.WordEmbeddedObjectOptionsFluent.Height(this OfficeIMO.Word.WordEmbeddedObjectOptions! wordEmbeddedObjectOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordEmbeddedObjectOptions!
 static OfficeIMO.Word.WordEmbeddedObjectOptionsFluent.IconPath(this OfficeIMO.Word.WordEmbeddedObjectOptions! wordEmbeddedObjectOptions, string? value) -> OfficeIMO.Word.WordEmbeddedObjectOptions!
 static OfficeIMO.Word.WordEmbeddedObjectOptionsFluent.Width(this OfficeIMO.Word.WordEmbeddedObjectOptions! wordEmbeddedObjectOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordEmbeddedObjectOptions!
-static OfficeIMO.Word.WordEndNoteFluent.Paragraph(this OfficeIMO.Word.WordEndNote! wordEndNote, OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordEndNote!
-static OfficeIMO.Word.WordEndNoteFluent.Paragraph(this OfficeIMO.Word.WordEndNote! wordEndNote, System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordEndNote!
-static OfficeIMO.Word.WordEndNoteFluent.Paragraphs(this OfficeIMO.Word.WordEndNote! wordEndNote, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordEndNote!
-static OfficeIMO.Word.WordEndNoteFluent.ParentParagraph(this OfficeIMO.Word.WordEndNote! wordEndNote, System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordEndNote!
 static OfficeIMO.Word.WordEquationFluent.Expression(this OfficeIMO.Word.WordEquation! wordEquation, OfficeIMO.Drawing.OfficeMathExpression! expression) -> OfficeIMO.Word.WordEquation!
 static OfficeIMO.Word.WordEquationFluent.Paragraph(this OfficeIMO.Word.WordEquation! wordEquation, System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordEquation!
 static OfficeIMO.Word.WordEquationFluent.Text(this OfficeIMO.Word.WordEquation! wordEquation, string! value) -> OfficeIMO.Word.WordEquation!
@@ -1891,18 +1831,6 @@ static OfficeIMO.Word.WordFieldFluent.Paragraph(this OfficeIMO.Word.WordField! w
 static OfficeIMO.Word.WordFieldFluent.Text(this OfficeIMO.Word.WordField! wordField, string! value) -> OfficeIMO.Word.WordField!
 static OfficeIMO.Word.WordFieldFluent.UpdateField(this OfficeIMO.Word.WordField! wordField, bool value = true) -> OfficeIMO.Word.WordField!
 static OfficeIMO.Word.WordFileNameFieldFluent.IncludePath(this OfficeIMO.Word.WordFileNameField! wordFileNameField, bool value = true) -> OfficeIMO.Word.WordFileNameField!
-static OfficeIMO.Word.WordFootNoteFluent.Paragraph(this OfficeIMO.Word.WordFootNote! wordFootNote, OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordFootNote!
-static OfficeIMO.Word.WordFootNoteFluent.Paragraph(this OfficeIMO.Word.WordFootNote! wordFootNote, System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordFootNote!
-static OfficeIMO.Word.WordFootNoteFluent.Paragraphs(this OfficeIMO.Word.WordFootNote! wordFootNote, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordFootNote!
-static OfficeIMO.Word.WordFootNoteFluent.ParentParagraph(this OfficeIMO.Word.WordFootNote! wordFootNote, System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordFootNote!
-static OfficeIMO.Word.WordFooterFluent.Field(this OfficeIMO.Word.WordFooter! wordFooter, OfficeIMO.Word.WordField! item) -> OfficeIMO.Word.WordFooter!
-static OfficeIMO.Word.WordFooterFluent.Fields(this OfficeIMO.Word.WordFooter! wordFooter, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordField!>! items) -> OfficeIMO.Word.WordFooter!
-static OfficeIMO.Word.WordFooterFluent.Paragraph(this OfficeIMO.Word.WordFooter! wordFooter, OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordFooter!
-static OfficeIMO.Word.WordFooterFluent.Paragraphs(this OfficeIMO.Word.WordFooter! wordFooter, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordFooter!
-static OfficeIMO.Word.WordHeaderFluent.Field(this OfficeIMO.Word.WordHeader! wordHeader, OfficeIMO.Word.WordField! item) -> OfficeIMO.Word.WordHeader!
-static OfficeIMO.Word.WordHeaderFluent.Fields(this OfficeIMO.Word.WordHeader! wordHeader, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordField!>! items) -> OfficeIMO.Word.WordHeader!
-static OfficeIMO.Word.WordHeaderFluent.Paragraph(this OfficeIMO.Word.WordHeader! wordHeader, OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordHeader!
-static OfficeIMO.Word.WordHeaderFluent.Paragraphs(this OfficeIMO.Word.WordHeader! wordHeader, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordHeader!
 static OfficeIMO.Word.WordHyperLinkFluent.Anchor(this OfficeIMO.Word.WordHyperLink! wordHyperLink, string? value) -> OfficeIMO.Word.WordHyperLink!
 static OfficeIMO.Word.WordHyperLinkFluent.DocLocation(this OfficeIMO.Word.WordHyperLink! wordHyperLink, string? value) -> OfficeIMO.Word.WordHyperLink!
 static OfficeIMO.Word.WordHyperLinkFluent.History(this OfficeIMO.Word.WordHyperLink! wordHyperLink, bool value = true) -> OfficeIMO.Word.WordHyperLink!
@@ -1986,8 +1914,6 @@ static OfficeIMO.Word.WordListFluent.DoubleStrikethrough(this OfficeIMO.Word.Wor
 static OfficeIMO.Word.WordListFluent.FontFamily(this OfficeIMO.Word.WordList! wordList, string? value) -> OfficeIMO.Word.WordList!
 static OfficeIMO.Word.WordListFluent.FontSize(this OfficeIMO.Word.WordList! wordList, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordList!
 static OfficeIMO.Word.WordListFluent.Italic(this OfficeIMO.Word.WordList! wordList, bool value = true) -> OfficeIMO.Word.WordList!
-static OfficeIMO.Word.WordListFluent.ListItem(this OfficeIMO.Word.WordList! wordList, OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordList!
-static OfficeIMO.Word.WordListFluent.ListItems(this OfficeIMO.Word.WordList! wordList, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordList!
 static OfficeIMO.Word.WordListFluent.RestartNumberingAfterBreak(this OfficeIMO.Word.WordList! wordList, bool value = true) -> OfficeIMO.Word.WordList!
 static OfficeIMO.Word.WordListFluent.StartNumberingValue(this OfficeIMO.Word.WordList! wordList, int value, int level = 0) -> OfficeIMO.Word.WordList!
 static OfficeIMO.Word.WordListFluent.Strikethrough(this OfficeIMO.Word.WordList! wordList, bool value = true) -> OfficeIMO.Word.WordList!
@@ -2073,7 +1999,6 @@ static OfficeIMO.Word.WordParagraphFluent.DoNotCheckSpellingOrGrammar(this Offic
 static OfficeIMO.Word.WordParagraphFluent.DoubleStrikethrough(this OfficeIMO.Word.WordParagraph! wordParagraph, bool doubleStrikethrough = true) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.DropDownList(this OfficeIMO.Word.WordParagraph! wordParagraph, System.Action<OfficeIMO.Word.WordDropDownList!>! configure) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.Emboss(this OfficeIMO.Word.WordParagraph! wordParagraph, bool isEmboss = true) -> OfficeIMO.Word.WordParagraph!
-static OfficeIMO.Word.WordParagraphFluent.EndNote(this OfficeIMO.Word.WordParagraph! wordParagraph, System.Action<OfficeIMO.Word.WordEndNote!>! configure) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.Equation(this OfficeIMO.Word.WordParagraph! wordParagraph, System.Action<OfficeIMO.Word.WordEquation!>! configure) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.Field(this OfficeIMO.Word.WordParagraph! wordParagraph, System.Action<OfficeIMO.Word.WordField!>! configure) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.FontFamily(this OfficeIMO.Word.WordParagraph! wordParagraph, string! fontFamily) -> OfficeIMO.Word.WordParagraph!
@@ -2082,7 +2007,6 @@ static OfficeIMO.Word.WordParagraphFluent.FontFamilyEastAsia(this OfficeIMO.Word
 static OfficeIMO.Word.WordParagraphFluent.FontFamilyHighAnsi(this OfficeIMO.Word.WordParagraph! wordParagraph, string? value) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.FontSize(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength fontSize) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.FontSize(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
-static OfficeIMO.Word.WordParagraphFluent.FootNote(this OfficeIMO.Word.WordParagraph! wordParagraph, System.Action<OfficeIMO.Word.WordFootNote!>! configure) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.Hidden(this OfficeIMO.Word.WordParagraph! wordParagraph, bool? value = true) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.Highlight(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordHighlightColor highlight) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.Highlight(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordHighlightColor? value) -> OfficeIMO.Word.WordParagraph!
@@ -2144,24 +2068,14 @@ static OfficeIMO.Word.WordRefFieldFluent.Bookmark(this OfficeIMO.Word.WordRefFie
 static OfficeIMO.Word.WordRefFieldFluent.InsertHyperlink(this OfficeIMO.Word.WordRefField! wordRefField, bool value = true) -> OfficeIMO.Word.WordRefField!
 static OfficeIMO.Word.WordRepeatingSectionFluent.Tag(this OfficeIMO.Word.WordRepeatingSection! wordRepeatingSection, string? value) -> OfficeIMO.Word.WordRepeatingSection!
 static OfficeIMO.Word.WordRepeatingSectionFluent.TextItems(this OfficeIMO.Word.WordRepeatingSection! wordRepeatingSection, System.Collections.Generic.IEnumerable<string?>! values) -> OfficeIMO.Word.WordRepeatingSection!
-static OfficeIMO.Word.WordSectionFluent.Bookmark(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordBookmark! item) -> OfficeIMO.Word.WordSection!
-static OfficeIMO.Word.WordSectionFluent.Bookmarks(this OfficeIMO.Word.WordSection! wordSection, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordBookmark!>! items) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSectionFluent.Borders(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordBorder wordBorder) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSectionFluent.Borders(this OfficeIMO.Word.WordSection! wordSection, System.Action<OfficeIMO.Word.WordBorders!>! configure) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSectionFluent.BreakType(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordSectionBreakType value) -> OfficeIMO.Word.WordSection!
-static OfficeIMO.Word.WordSectionFluent.Chart(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordChart! item) -> OfficeIMO.Word.WordSection!
-static OfficeIMO.Word.WordSectionFluent.Charts(this OfficeIMO.Word.WordSection! wordSection, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordChart!>! items) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSectionFluent.ColumnCount(this OfficeIMO.Word.WordSection! wordSection, int? value) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSectionFluent.ColumnDefinitions(this OfficeIMO.Word.WordSection! wordSection, System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordSectionColumn!>! value) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSectionFluent.ColumnsSpace(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordSection!
-static OfficeIMO.Word.WordSectionFluent.Element(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordElement! item) -> OfficeIMO.Word.WordSection!
-static OfficeIMO.Word.WordSectionFluent.Elements(this OfficeIMO.Word.WordSection! wordSection, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordElement!>! items) -> OfficeIMO.Word.WordSection!
-static OfficeIMO.Word.WordSectionFluent.Field(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordField! item) -> OfficeIMO.Word.WordSection!
-static OfficeIMO.Word.WordSectionFluent.Fields(this OfficeIMO.Word.WordSection! wordSection, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordField!>! items) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSectionFluent.HasColumnSeparator(this OfficeIMO.Word.WordSection! wordSection, bool value = true) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSectionFluent.PageSetup(this OfficeIMO.Word.WordSection! wordSection, System.Action<OfficeIMO.Word.WordPageSetup!>! configure) -> OfficeIMO.Word.WordSection!
-static OfficeIMO.Word.WordSectionFluent.Paragraph(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordParagraph! item) -> OfficeIMO.Word.WordSection!
-static OfficeIMO.Word.WordSectionFluent.Paragraphs(this OfficeIMO.Word.WordSection! wordSection, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! items) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSectionFluent.RtlGutter(this OfficeIMO.Word.WordSection! wordSection, bool value = true) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSetFieldFluent.Bookmark(this OfficeIMO.Word.WordSetField! wordSetField, string? value) -> OfficeIMO.Word.WordSetField!
 static OfficeIMO.Word.WordSetFieldFluent.Value(this OfficeIMO.Word.WordSetField! wordSetField, string? value) -> OfficeIMO.Word.WordSetField!
@@ -2365,3 +2279,348 @@ static OfficeIMO.Word.WordWatermarkFluent.Stroked(this OfficeIMO.Word.WordWaterm
 static OfficeIMO.Word.WordWatermarkFluent.Text(this OfficeIMO.Word.WordWatermark! wordWatermark, string! value) -> OfficeIMO.Word.WordWatermark!
 static OfficeIMO.Word.WordWatermarkFluent.VerticalOffset(this OfficeIMO.Word.WordWatermark! wordWatermark, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordWatermark!
 static OfficeIMO.Word.WordWatermarkFluent.Width(this OfficeIMO.Word.WordWatermark! wordWatermark, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordWatermark!
+*REMOVED*OfficeIMO.Word.WordComment.Replies.get -> System.Collections.Generic.List<OfficeIMO.Word.WordComment!>!
+*REMOVED*OfficeIMO.Word.WordDocument.BibliographySources.get -> System.Collections.Generic.Dictionary<string!, OfficeIMO.Word.WordBibliographySource!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Bookmarks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordBookmark!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Breaks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordBreak!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Charts.get -> System.Collections.Generic.List<OfficeIMO.Word.WordChart!>!
+*REMOVED*OfficeIMO.Word.WordDocument.CheckBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordCheckBox!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ComboBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordComboBox!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Comments.get -> System.Collections.Generic.List<OfficeIMO.Word.WordComment!>!
+*REMOVED*OfficeIMO.Word.WordDocument.DatePickers.get -> System.Collections.Generic.List<OfficeIMO.Word.WordDatePicker!>!
+*REMOVED*OfficeIMO.Word.WordDocument.DocumentVariables.get -> System.Collections.Generic.Dictionary<string!, string!>!
+*REMOVED*OfficeIMO.Word.WordDocument.DropDownLists.get -> System.Collections.Generic.List<OfficeIMO.Word.WordDropDownList!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Elements.get -> System.Collections.Generic.List<OfficeIMO.Word.WordElement!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ElementsByType.get -> System.Collections.Generic.List<OfficeIMO.Word.WordElement!>!
+*REMOVED*OfficeIMO.Word.WordDocument.EmbeddedDocuments.get -> System.Collections.Generic.List<OfficeIMO.Word.WordEmbeddedDocument!>!
+*REMOVED*OfficeIMO.Word.WordDocument.EmbeddedObjects.get -> System.Collections.Generic.List<OfficeIMO.Word.WordEmbeddedObject!>!
+*REMOVED*OfficeIMO.Word.WordDocument.EndNotes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordEndNote!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Equations.get -> System.Collections.Generic.List<OfficeIMO.Word.WordEquation!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ExtractContentControlValues(OfficeIMO.Word.WordContentControlFormKey keyMode = OfficeIMO.Word.WordContentControlFormKey.TagThenAlias) -> System.Collections.Generic.Dictionary<string!, object?>!
+*REMOVED*OfficeIMO.Word.WordDocument.Fields.get -> System.Collections.Generic.List<OfficeIMO.Word.WordField!>!
+*REMOVED*OfficeIMO.Word.WordDocument.FootNotes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordFootNote!>!
+*REMOVED*OfficeIMO.Word.WordDocument.HyperLinks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordHyperLink!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Images.get -> System.Collections.Generic.List<OfficeIMO.Word.WordImage!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Lists.get -> System.Collections.Generic.List<OfficeIMO.Word.WordList!>!
+*REMOVED*OfficeIMO.Word.WordDocument.PageBreaks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordBreak!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Paragraphs.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsBookmarks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsBreaks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsCharts.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsCheckBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsComboBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsDatePickers.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsDropDownLists.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsEmbeddedObjects.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsEndNotes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsEquations.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsFields.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsFootNotes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsHyperLinks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsImages.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsPageBreaks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsPictureControls.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsRepeatingSections.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsShapes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsSmartArts.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsStructuredDocumentTags.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsTabStops.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsTabs.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ParagraphsTextBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordDocument.PictureControls.get -> System.Collections.Generic.List<OfficeIMO.Word.WordPictureControl!>!
+*REMOVED*OfficeIMO.Word.WordDocument.RepeatingSections.get -> System.Collections.Generic.List<OfficeIMO.Word.WordRepeatingSection!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Sections.get -> System.Collections.Generic.List<OfficeIMO.Word.WordSection!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Shapes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordShape!>!
+*REMOVED*OfficeIMO.Word.WordDocument.SmartArts.get -> System.Collections.Generic.List<OfficeIMO.Word.WordSmartArt!>!
+*REMOVED*OfficeIMO.Word.WordDocument.StructuredDocumentTags.get -> System.Collections.Generic.List<OfficeIMO.Word.WordStructuredDocumentTag!>!
+*REMOVED*OfficeIMO.Word.WordDocument.TabChars.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTabChar!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Tables.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTable!>!
+*REMOVED*OfficeIMO.Word.WordDocument.TablesIncludingNestedTables.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTable!>!
+*REMOVED*OfficeIMO.Word.WordDocument.TextBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTextBox!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Watermarks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordWatermark!>!
+*REMOVED*OfficeIMO.Word.WordEndNote.Paragraphs.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>?
+*REMOVED*OfficeIMO.Word.WordField.FieldInstructions.get -> System.Collections.Generic.List<string!>!
+*REMOVED*OfficeIMO.Word.WordField.FieldSwitches.get -> System.Collections.Generic.List<string!>!
+*REMOVED*OfficeIMO.Word.WordFootNote.Paragraphs.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>?
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.Bookmarks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordBookmark!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.CheckBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordCheckBox!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.DatePickers.get -> System.Collections.Generic.List<OfficeIMO.Word.WordDatePicker!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.DropDownLists.get -> System.Collections.Generic.List<OfficeIMO.Word.WordDropDownList!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.Elements.get -> System.Collections.Generic.List<OfficeIMO.Word.WordElement!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.Equations.get -> System.Collections.Generic.List<OfficeIMO.Word.WordEquation!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.Fields.get -> System.Collections.Generic.List<OfficeIMO.Word.WordField!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.HyperLinks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordHyperLink!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.Images.get -> System.Collections.Generic.List<OfficeIMO.Word.WordImage!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.PageBreaks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordBreak!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.Paragraphs.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsBookmarks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsCheckBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsDatePickers.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsDropDownLists.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsEquations.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsFields.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsHyperLinks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsImages.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsPageBreaks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsRepeatingSections.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsSmartArts.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsStructuredDocumentTags.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.RepeatingSections.get -> System.Collections.Generic.List<OfficeIMO.Word.WordRepeatingSection!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.SmartArts.get -> System.Collections.Generic.List<OfficeIMO.Word.WordSmartArt!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.StructuredDocumentTags.get -> System.Collections.Generic.List<OfficeIMO.Word.WordStructuredDocumentTag!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.Tables.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTable!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.TextBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTextBox!>!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.Watermarks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordWatermark!>!
+*REMOVED*OfficeIMO.Word.WordList.ListItems.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordListNumbering.Levels.get -> System.Collections.Generic.List<OfficeIMO.Word.WordListLevel!>!
+*REMOVED*OfficeIMO.Word.WordParagraph.TabStops.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTabStop!>!
+*REMOVED*OfficeIMO.Word.WordSection.Bookmarks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordBookmark!>!
+*REMOVED*OfficeIMO.Word.WordSection.Breaks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordBreak!>!
+*REMOVED*OfficeIMO.Word.WordSection.Charts.get -> System.Collections.Generic.List<OfficeIMO.Word.WordChart!>!
+*REMOVED*OfficeIMO.Word.WordSection.CheckBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordCheckBox!>!
+*REMOVED*OfficeIMO.Word.WordSection.ComboBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordComboBox!>!
+*REMOVED*OfficeIMO.Word.WordSection.DatePickers.get -> System.Collections.Generic.List<OfficeIMO.Word.WordDatePicker!>!
+*REMOVED*OfficeIMO.Word.WordSection.DropDownLists.get -> System.Collections.Generic.List<OfficeIMO.Word.WordDropDownList!>!
+*REMOVED*OfficeIMO.Word.WordSection.Elements.get -> System.Collections.Generic.List<OfficeIMO.Word.WordElement!>!
+*REMOVED*OfficeIMO.Word.WordSection.ElementsByType.get -> System.Collections.Generic.List<OfficeIMO.Word.WordElement!>!
+*REMOVED*OfficeIMO.Word.WordSection.EmbeddedDocuments.get -> System.Collections.Generic.List<OfficeIMO.Word.WordEmbeddedDocument!>!
+*REMOVED*OfficeIMO.Word.WordSection.EmbeddedObjects.get -> System.Collections.Generic.List<OfficeIMO.Word.WordEmbeddedObject!>!
+*REMOVED*OfficeIMO.Word.WordSection.EndNotes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordEndNote!>!
+*REMOVED*OfficeIMO.Word.WordSection.Equations.get -> System.Collections.Generic.List<OfficeIMO.Word.WordEquation!>!
+*REMOVED*OfficeIMO.Word.WordSection.Fields.get -> System.Collections.Generic.List<OfficeIMO.Word.WordField!>!
+*REMOVED*OfficeIMO.Word.WordSection.FootNotes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordFootNote!>!
+*REMOVED*OfficeIMO.Word.WordSection.HyperLinks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordHyperLink!>!
+*REMOVED*OfficeIMO.Word.WordSection.Images.get -> System.Collections.Generic.List<OfficeIMO.Word.WordImage!>!
+*REMOVED*OfficeIMO.Word.WordSection.Lists.get -> System.Collections.Generic.List<OfficeIMO.Word.WordList!>!
+*REMOVED*OfficeIMO.Word.WordSection.PageBreaks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordBreak!>!
+*REMOVED*OfficeIMO.Word.WordSection.Paragraphs.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsBookmarks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsBreaks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsCharts.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsCheckBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsComboBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsDatePickers.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsDropDownLists.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsEmbeddedObjects.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsEndNotes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsEquations.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsFields.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsFootNotes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsHyperLinks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsImages.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsPageBreaks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsPictureControls.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsRepeatingSections.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsShapes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsSmartArts.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsStructuredDocumentTags.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsTabStops.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsTabs.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.ParagraphsTextBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.PictureControls.get -> System.Collections.Generic.List<OfficeIMO.Word.WordPictureControl!>!
+*REMOVED*OfficeIMO.Word.WordSection.RepeatingSections.get -> System.Collections.Generic.List<OfficeIMO.Word.WordRepeatingSection!>!
+*REMOVED*OfficeIMO.Word.WordSection.Shapes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordShape!>!
+*REMOVED*OfficeIMO.Word.WordSection.SmartArts.get -> System.Collections.Generic.List<OfficeIMO.Word.WordSmartArt!>!
+*REMOVED*OfficeIMO.Word.WordSection.StructuredDocumentTags.get -> System.Collections.Generic.List<OfficeIMO.Word.WordStructuredDocumentTag!>!
+*REMOVED*OfficeIMO.Word.WordSection.Tables.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTable!>!
+*REMOVED*OfficeIMO.Word.WordSection.TablesIncludingNestedTables.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTable!>!
+*REMOVED*OfficeIMO.Word.WordSection.Tabs.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTabChar!>!
+*REMOVED*OfficeIMO.Word.WordSection.TextBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTextBox!>!
+*REMOVED*OfficeIMO.Word.WordSection.Watermarks.get -> System.Collections.Generic.List<OfficeIMO.Word.WordWatermark!>!
+*REMOVED*OfficeIMO.Word.WordTable.Cells.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTableCell!>!
+*REMOVED*OfficeIMO.Word.WordTable.CheckBoxes.get -> System.Collections.Generic.List<OfficeIMO.Word.WordCheckBox!>!
+*REMOVED*OfficeIMO.Word.WordTable.ColumnWidth.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTableWidth?>!
+*REMOVED*OfficeIMO.Word.WordTable.DatePickers.get -> System.Collections.Generic.List<OfficeIMO.Word.WordDatePicker!>!
+*REMOVED*OfficeIMO.Word.WordTable.DropDownLists.get -> System.Collections.Generic.List<OfficeIMO.Word.WordDropDownList!>!
+*REMOVED*OfficeIMO.Word.WordTable.GridColumnWidth.get -> System.Collections.Generic.List<OfficeIMO.OfficeLength>!
+*REMOVED*OfficeIMO.Word.WordTable.NestedTables.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTable!>!
+*REMOVED*OfficeIMO.Word.WordTable.Paragraphs.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordTable.RepeatingSections.get -> System.Collections.Generic.List<OfficeIMO.Word.WordRepeatingSection!>!
+*REMOVED*OfficeIMO.Word.WordTable.RowHeight.get -> System.Collections.Generic.List<OfficeIMO.OfficeLength?>!
+*REMOVED*OfficeIMO.Word.WordTable.Rows.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTableRow!>!
+*REMOVED*OfficeIMO.Word.WordTable.StructuredDocumentTags.get -> System.Collections.Generic.List<OfficeIMO.Word.WordStructuredDocumentTag!>!
+*REMOVED*OfficeIMO.Word.WordTableCell.Elements.get -> System.Collections.Generic.List<OfficeIMO.Word.WordElement!>!
+*REMOVED*OfficeIMO.Word.WordTableCell.NestedTables.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTable!>!
+*REMOVED*OfficeIMO.Word.WordTableCell.Paragraphs.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordTableRow.Cells.get -> System.Collections.Generic.List<OfficeIMO.Word.WordTableCell!>!
+*REMOVED*OfficeIMO.Word.WordTableRow.GetCells(bool readOnly = false) -> System.Collections.Generic.List<OfficeIMO.Word.WordTableCell!>!
+*REMOVED*OfficeIMO.Word.WordTextBox.Elements.get -> System.Collections.Generic.List<OfficeIMO.Word.WordElement!>!
+*REMOVED*OfficeIMO.Word.WordTextBox.Paragraphs.get -> System.Collections.Generic.List<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*static OfficeIMO.Word.WordComment.GetAllComments(OfficeIMO.Word.WordDocument! document) -> System.Collections.Generic.List<OfficeIMO.Word.WordComment!>!
+OfficeIMO.Word.WordComment.Replies.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordComment!>!
+OfficeIMO.Word.WordDocument.BibliographySources.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Word.WordBibliographySource!>!
+OfficeIMO.Word.WordDocument.Bookmarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordBookmark!>!
+OfficeIMO.Word.WordDocument.Breaks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordBreak!>!
+OfficeIMO.Word.WordDocument.Charts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordChart!>!
+OfficeIMO.Word.WordDocument.CheckBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCheckBox!>!
+OfficeIMO.Word.WordDocument.ComboBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordComboBox!>!
+OfficeIMO.Word.WordDocument.Comments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordComment!>!
+OfficeIMO.Word.WordDocument.CustomProperties.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Word.WordCustomProperty!>!
+OfficeIMO.Word.WordDocument.DatePickers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordDatePicker!>!
+OfficeIMO.Word.WordDocument.DocumentVariables.get -> System.Collections.Generic.IDictionary<string!, string!>!
+OfficeIMO.Word.WordDocument.DropDownLists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordDropDownList!>!
+OfficeIMO.Word.WordDocument.Elements.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+OfficeIMO.Word.WordDocument.ElementsByType.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+OfficeIMO.Word.WordDocument.EmbeddedDocuments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEmbeddedDocument!>!
+OfficeIMO.Word.WordDocument.EmbeddedObjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEmbeddedObject!>!
+OfficeIMO.Word.WordDocument.EndNotes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEndNote!>!
+OfficeIMO.Word.WordDocument.Equations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEquation!>!
+OfficeIMO.Word.WordDocument.ExtractContentControlValues(OfficeIMO.Word.WordContentControlFormKey keyMode = OfficeIMO.Word.WordContentControlFormKey.TagThenAlias) -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
+OfficeIMO.Word.WordDocument.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordField!>!
+OfficeIMO.Word.WordDocument.FootNotes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFootNote!>!
+OfficeIMO.Word.WordDocument.HyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperLink!>!
+OfficeIMO.Word.WordDocument.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordImage!>!
+OfficeIMO.Word.WordDocument.Lists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordList!>!
+OfficeIMO.Word.WordDocument.PageBreaks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordBreak!>!
+OfficeIMO.Word.WordDocument.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsBookmarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsBreaks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsCharts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsCheckBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsComboBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsDatePickers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsDropDownLists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsEmbeddedObjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsEndNotes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsEquations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsFootNotes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsHyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsImages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsPageBreaks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsPictureControls.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsRepeatingSections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsShapes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsSmartArts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsStructuredDocumentTags.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsTabStops.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsTabs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.ParagraphsTextBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordDocument.PictureControls.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordPictureControl!>!
+OfficeIMO.Word.WordDocument.RepeatingSections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordRepeatingSection!>!
+OfficeIMO.Word.WordDocument.Sections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordSection!>!
+OfficeIMO.Word.WordDocument.Shapes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordShape!>!
+OfficeIMO.Word.WordDocument.SmartArts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordSmartArt!>!
+OfficeIMO.Word.WordDocument.StructuredDocumentTags.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordStructuredDocumentTag!>!
+OfficeIMO.Word.WordDocument.TabChars.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTabChar!>!
+OfficeIMO.Word.WordDocument.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTable!>!
+OfficeIMO.Word.WordDocument.TablesIncludingNestedTables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTable!>!
+OfficeIMO.Word.WordDocument.TextBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTextBox!>!
+OfficeIMO.Word.WordDocument.Watermarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordWatermark!>!
+OfficeIMO.Word.WordEndNote.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>?
+OfficeIMO.Word.WordField.FieldInstructions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Word.WordField.FieldSwitches.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Word.WordFootNote.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>?
+OfficeIMO.Word.WordHeaderFooter.Bookmarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordBookmark!>!
+OfficeIMO.Word.WordHeaderFooter.CheckBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCheckBox!>!
+OfficeIMO.Word.WordHeaderFooter.DatePickers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordDatePicker!>!
+OfficeIMO.Word.WordHeaderFooter.DropDownLists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordDropDownList!>!
+OfficeIMO.Word.WordHeaderFooter.Elements.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+OfficeIMO.Word.WordHeaderFooter.Equations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEquation!>!
+OfficeIMO.Word.WordHeaderFooter.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordField!>!
+OfficeIMO.Word.WordHeaderFooter.HyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperLink!>!
+OfficeIMO.Word.WordHeaderFooter.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordImage!>!
+OfficeIMO.Word.WordHeaderFooter.PageBreaks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordBreak!>!
+OfficeIMO.Word.WordHeaderFooter.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsBookmarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsCheckBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsDatePickers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsDropDownLists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsEquations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsHyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsImages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsPageBreaks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsRepeatingSections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsSmartArts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.ParagraphsStructuredDocumentTags.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordHeaderFooter.RepeatingSections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordRepeatingSection!>!
+OfficeIMO.Word.WordHeaderFooter.SmartArts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordSmartArt!>!
+OfficeIMO.Word.WordHeaderFooter.StructuredDocumentTags.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordStructuredDocumentTag!>!
+OfficeIMO.Word.WordHeaderFooter.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTable!>!
+OfficeIMO.Word.WordHeaderFooter.TextBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTextBox!>!
+OfficeIMO.Word.WordHeaderFooter.Watermarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordWatermark!>!
+OfficeIMO.Word.WordList.ListItems.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordListNumbering.Levels.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordListLevel!>!
+OfficeIMO.Word.WordParagraph.TabStops.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTabStop!>!
+OfficeIMO.Word.WordSection.Bookmarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordBookmark!>!
+OfficeIMO.Word.WordSection.Breaks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordBreak!>!
+OfficeIMO.Word.WordSection.Charts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordChart!>!
+OfficeIMO.Word.WordSection.CheckBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCheckBox!>!
+OfficeIMO.Word.WordSection.ComboBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordComboBox!>!
+OfficeIMO.Word.WordSection.DatePickers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordDatePicker!>!
+OfficeIMO.Word.WordSection.DropDownLists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordDropDownList!>!
+OfficeIMO.Word.WordSection.Elements.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+OfficeIMO.Word.WordSection.ElementsByType.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+OfficeIMO.Word.WordSection.EmbeddedDocuments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEmbeddedDocument!>!
+OfficeIMO.Word.WordSection.EmbeddedObjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEmbeddedObject!>!
+OfficeIMO.Word.WordSection.EndNotes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEndNote!>!
+OfficeIMO.Word.WordSection.Equations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEquation!>!
+OfficeIMO.Word.WordSection.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordField!>!
+OfficeIMO.Word.WordSection.FootNotes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFootNote!>!
+OfficeIMO.Word.WordSection.HyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperLink!>!
+OfficeIMO.Word.WordSection.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordImage!>!
+OfficeIMO.Word.WordSection.Lists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordList!>!
+OfficeIMO.Word.WordSection.PageBreaks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordBreak!>!
+OfficeIMO.Word.WordSection.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsBookmarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsBreaks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsCharts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsCheckBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsComboBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsDatePickers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsDropDownLists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsEmbeddedObjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsEndNotes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsEquations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsFootNotes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsHyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsImages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsPageBreaks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsPictureControls.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsRepeatingSections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsShapes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsSmartArts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsStructuredDocumentTags.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsTabStops.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsTabs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.ParagraphsTextBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.PictureControls.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordPictureControl!>!
+OfficeIMO.Word.WordSection.RepeatingSections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordRepeatingSection!>!
+OfficeIMO.Word.WordSection.Shapes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordShape!>!
+OfficeIMO.Word.WordSection.SmartArts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordSmartArt!>!
+OfficeIMO.Word.WordSection.StructuredDocumentTags.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordStructuredDocumentTag!>!
+OfficeIMO.Word.WordSection.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTable!>!
+OfficeIMO.Word.WordSection.TablesIncludingNestedTables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTable!>!
+OfficeIMO.Word.WordSection.Tabs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTabChar!>!
+OfficeIMO.Word.WordSection.TextBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTextBox!>!
+OfficeIMO.Word.WordSection.Watermarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordWatermark!>!
+OfficeIMO.Word.WordTable.AddRows(int rowCount, int cellCount) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableRow!>!
+OfficeIMO.Word.WordTable.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableCell!>!
+OfficeIMO.Word.WordTable.CheckBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCheckBox!>!
+OfficeIMO.Word.WordTable.ColumnWidth.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableWidth?>!
+OfficeIMO.Word.WordTable.DatePickers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordDatePicker!>!
+OfficeIMO.Word.WordTable.DropDownLists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordDropDownList!>!
+OfficeIMO.Word.WordTable.GridColumnWidth.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>!
+OfficeIMO.Word.WordTable.NestedTables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTable!>!
+OfficeIMO.Word.WordTable.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordTable.RepeatingSections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordRepeatingSection!>!
+OfficeIMO.Word.WordTable.RowHeight.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>!
+OfficeIMO.Word.WordTable.Rows.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableRow!>!
+OfficeIMO.Word.WordTable.StructuredDocumentTags.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordStructuredDocumentTag!>!
+OfficeIMO.Word.WordTableCell.Elements.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+OfficeIMO.Word.WordTableCell.NestedTables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTable!>!
+OfficeIMO.Word.WordTableCell.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordTableRow.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableCell!>!
+OfficeIMO.Word.WordTableRow.GetCells(bool readOnly = false) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableCell!>!
+OfficeIMO.Word.WordTableScope.ColumnWidth(System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableWidth?>! value) -> OfficeIMO.Word.WordTableScope!
+OfficeIMO.Word.WordTableScope.GridColumnWidth(System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>! value) -> OfficeIMO.Word.WordTableScope!
+OfficeIMO.Word.WordTableScope.RowHeight(System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>! value) -> OfficeIMO.Word.WordTableScope!
+OfficeIMO.Word.WordTextBox.Elements.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+OfficeIMO.Word.WordTextBox.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+static OfficeIMO.Word.WordComment.GetAllComments(OfficeIMO.Word.WordDocument! document) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordComment!>!
+static OfficeIMO.Word.WordDocument.ReplaceAll(System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>! paragraphs, string! text, string! replacement, OfficeIMO.OfficeTextSearchOptions? options = null) -> int
+static OfficeIMO.Word.WordTableFluent.ColumnWidth(this OfficeIMO.Word.WordTable! wordTable, System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableWidth?>! value) -> OfficeIMO.Word.WordTable!
+static OfficeIMO.Word.WordTableFluent.GridColumnWidth(this OfficeIMO.Word.WordTable! wordTable, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>! value) -> OfficeIMO.Word.WordTable!
+static OfficeIMO.Word.WordTableFluent.RowHeight(this OfficeIMO.Word.WordTable! wordTable, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>! value) -> OfficeIMO.Word.WordTable!

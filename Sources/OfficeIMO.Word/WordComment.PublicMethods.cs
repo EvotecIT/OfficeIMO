@@ -74,7 +74,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="document">Word document containing comments.</param>
         /// <returns>List of <see cref="WordComment"/> objects.</returns>
-        public static List<WordComment> GetAllComments(WordDocument document) {
+        public static IReadOnlyList<WordComment> GetAllComments(WordDocument document) {
             ArgumentNullException.ThrowIfNull(document);
             OfficeXmlNode comments = GetCommentRoot(document, extended: false, create: false);
             var result = new List<WordComment>();

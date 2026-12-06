@@ -10,29 +10,29 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of all elements within the section including paragraphs, tables, images, etc.
         /// </summary>
-        public List<WordElement> Elements => GetWordElements();
+        public IReadOnlyList<WordElement> Elements => GetWordElements();
 
         /// <summary>
         /// Provides a list of all elements within the section including paragraphs, tables, images, etc.
         /// </summary>
-        public List<WordElement> ElementsByType => GetWordElementsByType();
+        public IReadOnlyList<WordElement> ElementsByType => GetWordElementsByType();
 
         /// <summary>
         /// Provides a list of all paragraphs within the section
         /// </summary>
-        public List<WordParagraph> Paragraphs => GetParagraphsList();
+        public IReadOnlyList<WordParagraph> Paragraphs => GetParagraphsList();
 
         /// <summary>
         /// Provides a list of all paragraphs with page breaks within the section
         /// </summary>
-        public List<WordParagraph> ParagraphsPageBreaks {
+        public IReadOnlyList<WordParagraph> ParagraphsPageBreaks {
             get { return Paragraphs.Where(p => p.IsPageBreak).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of all paragraphs with breaks within the section
         /// </summary>
-        public List<WordParagraph> ParagraphsBreaks {
+        public IReadOnlyList<WordParagraph> ParagraphsBreaks {
             get { return Paragraphs.Where(p => p.IsBreak).ToList(); }
         }
 
@@ -57,153 +57,153 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of paragraphs that contain hyperlinks.
         /// </summary>
-        public List<WordParagraph> ParagraphsHyperLinks {
+        public IReadOnlyList<WordParagraph> ParagraphsHyperLinks {
             get { return Paragraphs.Where(p => p.IsHyperLink).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain fields.
         /// </summary>
-        public List<WordParagraph> ParagraphsFields {
+        public IReadOnlyList<WordParagraph> ParagraphsFields {
             get { return Paragraphs.Where(p => p.IsField).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain Bookmarks
         /// </summary>
-        public List<WordParagraph> ParagraphsBookmarks {
+        public IReadOnlyList<WordParagraph> ParagraphsBookmarks {
             get { return Paragraphs.Where(p => p.IsBookmark).ToList(); }
         }
 
         /// <summary>
         /// Provies a list of paragraphs that contain Equations
         /// </summary>
-        public List<WordParagraph> ParagraphsEquations {
+        public IReadOnlyList<WordParagraph> ParagraphsEquations {
             get { return Paragraphs.Where(p => p.IsEquation).ToList(); }
         }
 
         /// <summary>
         /// Provies a list of paragraphs that contain Tabs
         /// </summary>
-        public List<WordParagraph> ParagraphsTabs {
+        public IReadOnlyList<WordParagraph> ParagraphsTabs {
             get { return Paragraphs.Where(p => p.IsTab).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain TabStops
         /// </summary>
-        public List<WordParagraph> ParagraphsTabStops {
+        public IReadOnlyList<WordParagraph> ParagraphsTabStops {
             get { return Paragraphs.Where(p => p.TabStops.Count > 0).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain Structured Document Tags
         /// </summary>
-        public List<WordParagraph> ParagraphsStructuredDocumentTags {
+        public IReadOnlyList<WordParagraph> ParagraphsStructuredDocumentTags {
             get { return Paragraphs.Where(p => p.IsStructuredDocumentTag).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain checkbox controls
         /// </summary>
-        public List<WordParagraph> ParagraphsCheckBoxes {
+        public IReadOnlyList<WordParagraph> ParagraphsCheckBoxes {
             get { return Paragraphs.Where(p => p.IsCheckBox).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain date picker controls
         /// </summary>
-        public List<WordParagraph> ParagraphsDatePickers {
+        public IReadOnlyList<WordParagraph> ParagraphsDatePickers {
             get { return Paragraphs.Where(p => p.IsDatePicker).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain dropdown list controls
         /// </summary>
-        public List<WordParagraph> ParagraphsDropDownLists {
+        public IReadOnlyList<WordParagraph> ParagraphsDropDownLists {
             get { return Paragraphs.Where(p => p.IsDropDownList).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain combo box controls
         /// </summary>
-        public List<WordParagraph> ParagraphsComboBoxes {
+        public IReadOnlyList<WordParagraph> ParagraphsComboBoxes {
             get { return Paragraphs.Where(p => p.IsComboBox).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain picture controls
         /// </summary>
-        public List<WordParagraph> ParagraphsPictureControls {
+        public IReadOnlyList<WordParagraph> ParagraphsPictureControls {
             get { return Paragraphs.Where(p => p.IsPictureControl).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain repeating section controls
         /// </summary>
-        public List<WordParagraph> ParagraphsRepeatingSections {
+        public IReadOnlyList<WordParagraph> ParagraphsRepeatingSections {
             get { return Paragraphs.Where(p => p.IsRepeatingSection).ToList(); }
         }
         /// <summary>
         /// Provides a list of paragraphs that contain Image
         /// </summary>
-        public List<WordParagraph> ParagraphsImages {
+        public IReadOnlyList<WordParagraph> ParagraphsImages {
             get { return Paragraphs.Where(p => p.IsImage).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain embedded objects.
         /// </summary>
-        public List<WordParagraph> ParagraphsEmbeddedObjects {
+        public IReadOnlyList<WordParagraph> ParagraphsEmbeddedObjects {
             get { return Paragraphs.Where(p => p.IsEmbeddedObject).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain charts.
         /// </summary>
-        public List<WordParagraph> ParagraphsCharts {
+        public IReadOnlyList<WordParagraph> ParagraphsCharts {
             get { return Paragraphs.Where(p => p.IsChart).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain end notes.
         /// </summary>
-        public List<WordParagraph> ParagraphsEndNotes {
+        public IReadOnlyList<WordParagraph> ParagraphsEndNotes {
             get { return Paragraphs.Where(p => p.IsEndNote).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain foot notes.
         /// </summary>
-        public List<WordParagraph> ParagraphsFootNotes {
+        public IReadOnlyList<WordParagraph> ParagraphsFootNotes {
             get { return Paragraphs.Where(p => p.IsFootNote).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain text boxes.
         /// </summary>
-        public List<WordParagraph> ParagraphsTextBoxes {
+        public IReadOnlyList<WordParagraph> ParagraphsTextBoxes {
             get { return Paragraphs.Where(p => p.IsTextBox).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain shapes.
         /// </summary>
-        public List<WordParagraph> ParagraphsShapes {
+        public IReadOnlyList<WordParagraph> ParagraphsShapes {
             get { return Paragraphs.Where(p => p.IsShape).ToList(); }
         }
 
         /// <summary>
         /// Provides a list of paragraphs that contain SmartArt diagrams.
         /// </summary>
-        public List<WordParagraph> ParagraphsSmartArts {
+        public IReadOnlyList<WordParagraph> ParagraphsSmartArts {
             get { return Paragraphs.Where(p => p.IsSmartArt).ToList(); }
         }
 
         /// <summary>
         /// Gets all page break objects within the section.
         /// </summary>
-        public List<WordBreak> PageBreaks {
+        public IReadOnlyList<WordBreak> PageBreaks {
             get {
                 List<WordBreak> list = new List<WordBreak>();
                 var paragraphs = Paragraphs.Where(p => p.IsPageBreak).ToList();
@@ -219,7 +219,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all charts contained in the section.
         /// </summary>
-        public List<WordChart> Charts {
+        public IReadOnlyList<WordChart> Charts {
             get {
                 return _document.CollectCharts(GetSectionBodyChildNodes());
             }
@@ -228,7 +228,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all line breaks within the section.
         /// </summary>
-        public List<WordBreak> Breaks {
+        public IReadOnlyList<WordBreak> Breaks {
             get {
                 List<WordBreak> list = new List<WordBreak>();
                 var paragraphs = Paragraphs.Where(p => p.IsBreak).ToList();
@@ -244,7 +244,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Exposes Images in their Image form for easy access (saving, modifying)
         /// </summary>
-        public List<WordImage> Images {
+        public IReadOnlyList<WordImage> Images {
             get {
                 List<WordImage> list = new List<WordImage>();
                 var paragraphs = Paragraphs.Where(p => p.IsImage).ToList();
@@ -260,7 +260,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all embedded objects within the section.
         /// </summary>
-        public List<WordEmbeddedObject> EmbeddedObjects {
+        public IReadOnlyList<WordEmbeddedObject> EmbeddedObjects {
             get {
                 List<WordEmbeddedObject> list = new List<WordEmbeddedObject>();
                 var paragraphs = Paragraphs.Where(p => p.IsEmbeddedObject).ToList();
@@ -275,7 +275,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all bookmarks defined in the section.
         /// </summary>
-        public List<WordBookmark> Bookmarks {
+        public IReadOnlyList<WordBookmark> Bookmarks {
             get {
                 List<WordBookmark> list = new List<WordBookmark>();
                 AddBookmarksFromParagraphs(Paragraphs, list);
@@ -334,7 +334,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all fields within the section.
         /// </summary>
-        public List<WordField> Fields {
+        public IReadOnlyList<WordField> Fields {
             get {
                 List<WordField> list = new List<WordField>();
                 var paragraphs = Paragraphs.Where(p => p.IsField).ToList();
@@ -366,7 +366,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets endnotes referenced in the section's body, including tables and content controls, in source order.
         /// </summary>
-        public List<WordEndNote> EndNotes {
+        public IReadOnlyList<WordEndNote> EndNotes {
             get {
                 List<WordEndNote> list = new List<WordEndNote>();
                 foreach (var note in EnumerateNoteReferences("endnoteReference")) {
@@ -379,7 +379,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets footnotes referenced in the section's body, including tables and content controls, in source order.
         /// </summary>
-        public List<WordFootNote> FootNotes {
+        public IReadOnlyList<WordFootNote> FootNotes {
             get {
                 List<WordFootNote> list = new List<WordFootNote>();
                 foreach (var note in EnumerateNoteReferences("footnoteReference")) {
@@ -392,12 +392,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all hyperlinks within the section.
         /// </summary>
-        public List<WordHyperLink> HyperLinks => GetSectionHyperlinks();
+        public IReadOnlyList<WordHyperLink> HyperLinks => GetSectionHyperlinks();
 
         /// <summary>
         /// Gets all tab characters defined in the section.
         /// </summary>
-        public List<WordTabChar> Tabs {
+        public IReadOnlyList<WordTabChar> Tabs {
             get {
                 List<WordTabChar> list = new List<WordTabChar>();
                 var paragraphs = Paragraphs.Where(p => p.IsTab).ToList();
@@ -414,7 +414,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all text boxes within the section.
         /// </summary>
-        public List<WordTextBox> TextBoxes {
+        public IReadOnlyList<WordTextBox> TextBoxes {
             get {
                 List<WordTextBox> list = new List<WordTextBox>();
                 foreach (var paragraph in Paragraphs)
@@ -427,7 +427,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of shapes available within the section.
         /// </summary>
-        public List<WordShape> Shapes {
+        public IReadOnlyList<WordShape> Shapes {
             get {
                 List<WordShape> list = new List<WordShape>();
                 foreach (var paragraph in Paragraphs) {
@@ -440,7 +440,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of SmartArt diagrams available within the section.
         /// </summary>
-        public List<WordSmartArt> SmartArts {
+        public IReadOnlyList<WordSmartArt> SmartArts {
             get {
                 List<WordSmartArt> list = new List<WordSmartArt>();
                 var paragraphs = ParagraphsSmartArts;
@@ -457,35 +457,35 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all equations within the section.
         /// </summary>
-        public List<WordEquation> Equations => WordEquation.Collect(_document, Paragraphs);
+        public IReadOnlyList<WordEquation> Equations => WordEquation.Collect(_document, Paragraphs);
 
         /// <summary>
         /// Gets all structured document tags within the section.
         /// </summary>
-        public List<WordStructuredDocumentTag> StructuredDocumentTags => GetStructuredControls();
+        public IReadOnlyList<WordStructuredDocumentTag> StructuredDocumentTags => GetStructuredControls();
 
         /// <summary>Gets all checkbox content controls within the section.</summary>
-        public List<WordCheckBox> CheckBoxes => GetContentControlParagraphs()
+        public IReadOnlyList<WordCheckBox> CheckBoxes => GetContentControlParagraphs()
             .Select(paragraph => paragraph.CheckBox).OfType<WordCheckBox>().ToList();
 
         /// <summary>Gets all date picker content controls within the section.</summary>
-        public List<WordDatePicker> DatePickers => GetContentControlParagraphs()
+        public IReadOnlyList<WordDatePicker> DatePickers => GetContentControlParagraphs()
             .Select(paragraph => paragraph.DatePicker).OfType<WordDatePicker>().ToList();
 
         /// <summary>Gets all dropdown list content controls within the section.</summary>
-        public List<WordDropDownList> DropDownLists => GetContentControlParagraphs()
+        public IReadOnlyList<WordDropDownList> DropDownLists => GetContentControlParagraphs()
             .Select(paragraph => paragraph.DropDownList).OfType<WordDropDownList>().ToList();
 
         /// <summary>Gets all combo box content controls within the section.</summary>
-        public List<WordComboBox> ComboBoxes => GetContentControlParagraphs()
+        public IReadOnlyList<WordComboBox> ComboBoxes => GetContentControlParagraphs()
             .Select(paragraph => paragraph.ComboBox).OfType<WordComboBox>().ToList();
 
         /// <summary>Gets all picture content controls within the section.</summary>
-        public List<WordPictureControl> PictureControls => GetContentControlParagraphs()
+        public IReadOnlyList<WordPictureControl> PictureControls => GetContentControlParagraphs()
             .Select(paragraph => paragraph.PictureControl).OfType<WordPictureControl>().ToList();
 
         /// <summary>Gets all repeating section content controls within the section.</summary>
-        public List<WordRepeatingSection> RepeatingSections => GetContentControlParagraphs()
+        public IReadOnlyList<WordRepeatingSection> RepeatingSections => GetContentControlParagraphs()
             .Select(paragraph => paragraph.RepeatingSection).OfType<WordRepeatingSection>().ToList();
 
         private WordFooters _footers = new WordFooters();
@@ -525,23 +525,23 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of all lists within the section
         /// </summary>
-        public List<WordList> Lists => GetLists();
+        public IReadOnlyList<WordList> Lists => GetLists();
 
         /// <summary>
         /// Provides a list of all tables within the section, excluding nested tables
         /// </summary>
-        public List<WordTable> Tables => GetTablesList();
+        public IReadOnlyList<WordTable> Tables => GetTablesList();
 
         /// <summary>
         /// Provides a list of all embedded documents within the section
         /// </summary>
-        public List<WordEmbeddedDocument> EmbeddedDocuments => GetEmbeddedDocumentsList();
+        public IReadOnlyList<WordEmbeddedDocument> EmbeddedDocuments => GetEmbeddedDocumentsList();
 
         /// <summary>
         /// Provides a list of all watermarks within the section, including
         /// any watermarks found in the section headers.
         /// </summary>
-        public List<WordWatermark> Watermarks {
+        public IReadOnlyList<WordWatermark> Watermarks {
             get {
                 List<WordWatermark> list = ProjectWatermarks(_document, WordInlineCollections.SectionBlocks(this, _document));
 
@@ -556,7 +556,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of all tables within the section, including nested tables
         /// </summary>
-        public List<WordTable> TablesIncludingNestedTables {
+        public IReadOnlyList<WordTable> TablesIncludingNestedTables {
             get {
                 List<WordTable> list = new List<WordTable>();
                 foreach (var table in Tables) {

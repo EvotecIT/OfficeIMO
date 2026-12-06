@@ -49,7 +49,7 @@ namespace OfficeIMO.Word.Html {
                 return ScopeMark.ForBody(lastBlock, lastParagraph, wrapperCount);
             }
 
-            List<WordParagraph> paragraphs = GetParagraphsInScope(section, cell, headerFooter);
+            IReadOnlyList<WordParagraph> paragraphs = GetParagraphsInScope(section, cell, headerFooter);
             int paragraphStartIndex = replaceableCellParagraphIsGenerated &&
                                       cell != null &&
                                       paragraphs.Count == 1 &&
@@ -89,7 +89,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>Returns the first paragraph added to the scope after <paramref name="mark"/>, if any.</summary>
         private static WordParagraph? GetFirstGeneratedParagraph(WordSection section, WordTableCell? cell, WordHeaderFooter? headerFooter, ScopeMark mark) {
             if (!mark.IsBodyMark) {
-                List<WordParagraph> scoped = GetParagraphsInScope(section, cell, headerFooter);
+                IReadOnlyList<WordParagraph> scoped = GetParagraphsInScope(section, cell, headerFooter);
                 return scoped.Count > mark.ParagraphStartIndex ? scoped[mark.ParagraphStartIndex] : null;
             }
 
@@ -116,7 +116,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>Returns the last paragraph of the scope when content was added to it after <paramref name="mark"/>.</summary>
         private static WordParagraph? GetLastGeneratedParagraph(WordSection section, WordTableCell? cell, WordHeaderFooter? headerFooter, ScopeMark mark) {
             if (!mark.IsBodyMark) {
-                List<WordParagraph> scoped = GetParagraphsInScope(section, cell, headerFooter);
+                IReadOnlyList<WordParagraph> scoped = GetParagraphsInScope(section, cell, headerFooter);
                 return scoped.Count > mark.ParagraphStartIndex ? scoped[scoped.Count - 1] : null;
             }
 
@@ -142,12 +142,18 @@ namespace OfficeIMO.Word.Html {
 
         /// <summary>Full-list fallback for body marks when the section layout cannot be walked from its end.</summary>
         private static List<WordParagraph> GetSectionParagraphsAfter(WordSection section, ScopeMark mark) {
-            List<WordParagraph> paragraphs = section.Paragraphs;
+            IReadOnlyList<WordParagraph> paragraphs = section.Paragraphs;
             if (mark.LastParagraph.IsNone) {
-                return paragraphs;
+                return paragraphs.ToList();
             }
 
-            int anchorIndex = paragraphs.FindIndex(paragraph => paragraph.Node() == mark.LastParagraph);
+            int anchorIndex = -1;
+            for (int i = 0; i < paragraphs.Count; i++) {
+                if (paragraphs[i].Node() == mark.LastParagraph) {
+                    anchorIndex = i;
+                    break;
+                }
+            }
             return anchorIndex < 0
                 ? new List<WordParagraph>()
                 : paragraphs.Skip(anchorIndex + mark.LastParagraphWrapperCount).ToList();
@@ -172,9 +178,9 @@ namespace OfficeIMO.Word.Html {
 
         /// <summary>Full-list fallback for body marks when the section layout cannot be walked from its end.</summary>
         private static List<WordTable> GetSectionTablesAfter(WordSection section, OfficeXmlNode lastBlock) {
-            List<WordTable> tables = section.Tables;
+            IReadOnlyList<WordTable> tables = section.Tables;
             if (lastBlock.IsNone) {
-                return tables;
+                return tables.ToList();
             }
 
             var following = new HashSet<OfficeXmlNode>();

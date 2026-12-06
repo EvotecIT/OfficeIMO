@@ -1424,7 +1424,7 @@ namespace OfficeIMO.Tests {
                     }
                 });
 
-            List<WordComparisonFinding> contentControlFindings = result.Findings
+            IReadOnlyList<WordComparisonFinding> contentControlFindings = result.Findings
                 .Where(finding => finding.Scope == WordComparisonScope.ContentControl &&
                                   finding.ChangeKind == WordComparisonChangeKind.Modified)
                 .ToList();
@@ -2617,7 +2617,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WrapCellInCellContentControl(WordTableCell cell, string alias) {
-            int index = cell.Parent.Cells.FindIndex(candidate => candidate.CellNode.Equals(cell.CellNode));
+            int index = cell.Parent.Cells.ToList().FindIndex(candidate => candidate.CellNode.Equals(cell.CellNode));
             Assert.True(index >= 0);
             cell.Parent.Edit(row => {
                 TableCell target = row.Elements<TableCell>().ElementAt(index);

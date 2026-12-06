@@ -21,7 +21,7 @@ public partial class WordSection {
     /// <summary>Resolves an authored numbering restart after Word's odd/even section-start constraint.</summary>
     internal int? GetEffectivePageNumberStart() {
         if (OfficeXmlViewValues.ParseInt32(FindSectionChild(SectionNode, "pgNumType").Attribute(SectionNamespace, "start")) is not int start || start <= 0) return null;
-        if (_document.Sections.IndexOf(this) > 0 &&
+        if (_document.SectionList.IndexOf(this) > 0 &&
             ((BreakType == WordSectionBreakType.OddPage && start % 2 == 0) ||
              (BreakType == WordSectionBreakType.EvenPage && start % 2 != 0))) return checked(start + 1);
         return start;

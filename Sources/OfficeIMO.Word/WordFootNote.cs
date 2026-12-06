@@ -21,7 +21,7 @@ namespace OfficeIMO.Word {
         /// Gets the paragraphs of the referenced ordinary footnote, or null when its body cannot be resolved.
         /// A note can contain multiple paragraphs with different formatting.
         /// </summary>
-        public List<WordParagraph>? Paragraphs => _note.Paragraphs;
+        public IReadOnlyList<WordParagraph>? Paragraphs => _note.Paragraphs;
 
         /// <summary>
         /// Gets visible text for each top-level paragraph of the referenced ordinary footnote,
