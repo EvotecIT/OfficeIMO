@@ -1,4 +1,5 @@
 using System.Data;
+using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -6,6 +7,27 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void CrystalRdlKeepsThePrinterAllowanceWithinTheAuthoredPaperWidth() {
+        var definition = ReadGroupSectionPagination(restart: false, groupPageBreak: false);
+        using var output = new MemoryStream();
+        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_PRINTER_MARGIN"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+        var report = XDocument.Load(output).Root!;
+        XNamespace ns = report.Name.Namespace;
+        var section = Assert.Single(report.Descendants(ns + "ReportSection"));
+        var page = section.Element(ns + "Page")!;
+        Assert.Equal("594.95pt", page.Element(ns + "PageWidth")!.Value);
+        Assert.Equal("36pt", page.Element(ns + "LeftMargin")!.Value);
+        Assert.Equal("35.6pt", page.Element(ns + "RightMargin")!.Value);
+        Assert.Equal("523.35pt", section.Element(ns + "Width")!.Value);
+        var fill = Assert.Single(section.Descendants(ns + "Rectangle"), box => box.Element(ns + "Style")?
+            .Element(ns + "BackgroundColor")?.Value.Equals("#5F3A1F", StringComparison.OrdinalIgnoreCase) == true);
+        Assert.Equal("0pt", fill.Element(ns + "Left")!.Value);
+        Assert.Equal("523.35pt", fill.Element(ns + "Width")!.Value);
+    }
+
     [Theory]
     [InlineData(true, "1,2,1,2,1")]
     [InlineData(false, "1,2,3,4,5")]
@@ -60,7 +82,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static ReportDefinition ReadGroupSectionPagination(bool restart, int boxWidth = 10467, int boxEndSection = 2,
-        string formName = "crPaperSizeDefault", int setupOption = 4) {
+        string formName = "crPaperSizeDefault", int setupOption = 4, bool groupPageBreak = true) {
         byte[] source = Definition([]);
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
@@ -111,7 +133,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Area(1, false, 0x0093, 400, false, PrintableField("Page Number", 3, 17, pageNumber: true)), .. Record(0x0085),
             .. Record(0x0088, [0, 0, 0, 0, 0, 0, 0, 0, 57, 81, 7, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255]),
             .. Record(0x009b, [3], Word(0)),
-            .. Area(3, true, 0x0097, 720, true, GroupSectionBox(boxWidth, boxEndSection), PrintableField(GroupField, 0, 0)),
+            .. Area(3, true, 0x0097, 720, groupPageBreak, GroupSectionBox(boxWidth, boxEndSection), PrintableField(GroupField, 0, 0)),
             .. Area(3, false), .. Group(1), .. Record(0x00e6), .. Record(0x0089),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Area(4, true, 0x0095, 5000, false, PrintableField(GroupField, 0, 0)), .. Area(4, false), .. Record(0x0087),

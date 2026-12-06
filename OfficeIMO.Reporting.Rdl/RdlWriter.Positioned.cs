@@ -151,7 +151,13 @@ internal sealed partial class RdlWriter {
     private XElement WritePositionedSection(ReportSection section, ReportPageBands pageBands, PositionedBinding binding,
         ReportCrossTabItem? matrix, ReportCrossTabChartItem? chart) {
         const string location = "Crystal section";
-        double width = section.PrintableWidth;
+        double width = section.MeasurementWidth;
+        double rightMargin = section.RightMargin - section.RightMarginOverlap;
+        if (section.RightMarginOverlap > 0) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PRINTER_MARGIN", OfficeDiagnosticSeverity.Information,
+                "The RDL right margin is reduced by the Crystal printer's printable allowance to retain the authored content positions and paper size.",
+                location, lossKind: OfficeConversionLossKind.Approximation));
+        }
         int headerCount = pageBands.FirstPageHeader.Count - pageBands.Header.Count;
         if (headerCount < 0 || !pageBands.FirstPageHeader.Skip(headerCount).SequenceEqual(pageBands.Header)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
@@ -255,7 +261,7 @@ internal sealed partial class RdlWriter {
             Size("Height", Math.Max(bodyHeight, underlayBottom), location));
         var page = new XElement(_ns + "Page", Size("PageWidth", section.Width, location, positive: true),
             Size("PageHeight", section.Height, location, positive: true), Size("LeftMargin", section.LeftMargin, location),
-            Size("RightMargin", section.RightMargin, location), Size("TopMargin", section.TopMargin, location),
+            Size("RightMargin", rightMargin, location), Size("TopMargin", section.TopMargin, location),
             Size("BottomMargin", section.BottomMargin, location));
         var physicalFooter = recordFooter ?? (pageBands.Footer.Count == 0 ? null
             : WritePositionedPageBand("PageFooter", pageBands.Footer, width, footerHeight, binding, PositionedScope.Page));
