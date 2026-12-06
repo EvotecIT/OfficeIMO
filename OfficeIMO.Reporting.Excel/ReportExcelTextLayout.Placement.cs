@@ -133,7 +133,7 @@ internal sealed partial class ReportExcelTextLayout {
         if (ResolveAdjustmentFont(text, ref remainingWork) is not { } font) return null;
         text = text with { Appearance = text.Appearance with { FontFamily = font.Family } };
         Spend(ref remainingWork, text.Value.Length);
-        var fit = Measure(text, text.FontSize, location, useStandardWidths: font.Face is null, font.Face, useWorksheetLineHeight);
+        var fit = Measure(text, text.FontSize, location, ref remainingWork, useStandardWidths: font.Face is null, font.Face, useWorksheetLineHeight);
         return new TrimFont(font.Family, fit, font.Face);
     }
 

@@ -162,9 +162,11 @@ internal sealed class ReportFlowHtmlWriter {
     private void WriteText(string tag, PlacedReportText text) {
         _writer.WriteStartElement(tag);
         if (text.ToolTip is { } toolTip) _writer.WriteAttributeString("title", toolTip);
-        if (text.Appearance.TextRgb.HasValue || text.Appearance.BackgroundRgb.HasValue || text.Decoration.Underline) {
+        bool justified = text.Alignment == ReportTextAlignment.Justify;
+        if (justified || text.Appearance.TextRgb.HasValue || text.Appearance.BackgroundRgb.HasValue || text.Decoration.Underline) {
             string style = CssColor("color", text.Appearance.TextRgb) + CssColor("background-color", text.Appearance.BackgroundRgb)
-                + (text.Decoration.Underline ? "text-decoration:underline;" : string.Empty);
+                + (text.Decoration.Underline ? "text-decoration:underline;" : string.Empty)
+                + (justified ? FormattableString.Invariant($"max-width:{text.Rectangle.Width:R}pt;text-align:justify;") : string.Empty);
             _writer.WriteAttributeString("style", style);
         }
         if (text.Hyperlink is { } target) {

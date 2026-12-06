@@ -56,13 +56,18 @@ internal sealed partial class CrystalLayoutReader {
             var paragraph = records.ReadRecord(0x00c0, Schema);
             Require(paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0, "Text paragraph indentation");
             int paragraphAlignment = paragraph.ReadNarrow();
-            Require(paragraphAlignment is 1 or 2 or 3 && paragraph.ReadUInt16() == 0, "Styled text paragraph");
+            Require((visibility.FixedFooterParagraph ? paragraphAlignment == 4 : paragraphAlignment is 1 or 2 or 3)
+                && paragraph.ReadUInt16() == 0, "Styled text paragraph");
             int runCount = paragraph.ReadUInt16();
             // Each run consumes at least a four-byte record header with a schema. The definition has its own record limit.
             Require(runCount > 0 && runCount <= records.Remaining / 4 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
-                && (runCount == 1 || paragraph.Matches([0])), "Styled text paragraph runs");
+                && ((runCount == 1 && !visibility.FixedFooterParagraph) || paragraph.Matches([0])), "Styled text paragraph runs");
             if (alignmentCode == 0) alignment = TextAlignment(paragraphAlignment);
-            Require(!repositorySnapshot || (runCount == 1 && !canGrow && heading == 0),
+            if (visibility.FixedFooterParagraph) {
+                Require(conditions is null, "Conditional fixed page footer paragraph");
+                alignment = ReportTextAlignment.Justify;
+            }
+            Require(!repositorySnapshot || (runCount == 1 && (!canGrow || visibility.FixedFooterParagraph) && heading == 0),
                 "Repository text snapshot paragraph");
             var firstRun = records.ReadRecord(out ushort runTag, out ushort? runSchema);
             Require(runSchema == Schema && runTag is 0x00c2 or 0x00c4, "Initial text run");
@@ -91,7 +96,7 @@ internal sealed partial class CrystalLayoutReader {
                     ReadPageTotalRuns(records, font, expressions);
                     flowRunCount = 2;
                 } else {
-                    Require(!canGrow, "Growing text object");
+                    Require(!canGrow || visibility.FixedFooterParagraph, "Growing text object");
                 }
             }
             records.ReadRecord(0x00c1, Schema);
@@ -176,6 +181,7 @@ internal sealed partial class CrystalLayoutReader {
                 UsesInlineTabs = usesInlineTabs,
                 UsesSingleLineRichLayout = reportDates && canGrow,
                 Grows = (tag == 0x009f || reportDates) && canGrow,
+                MustFitAuthoredHeight = visibility.FixedFooterParagraph,
                 TruncateWrappedLines = truncateWrappedLines
             };
     }

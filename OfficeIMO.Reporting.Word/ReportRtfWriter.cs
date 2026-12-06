@@ -139,6 +139,7 @@ internal sealed partial class ReportRtfWriter {
         destination.Alignment = source.Alignment switch {
             ReportTextAlignment.Right => RtfTextAlignment.Right,
             ReportTextAlignment.Center => RtfTextAlignment.Center,
+            ReportTextAlignment.Justify => RtfTextAlignment.Justify,
             _ => RtfTextAlignment.Left
         };
         var targetParagraph = LinkResult(source, destination, location);

@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Reporting.Model;
 
-internal enum ReportTextAlignment { Left, Right, NumericRight, Center }
+internal enum ReportTextAlignment { Left, Right, NumericRight, Center, Justify }
 
 internal readonly record struct ReportTextRunFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate = false,
     bool AppendTwelveHourClock = false) {
@@ -67,6 +67,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool AppendTwelveHourClock { get; init; }
     internal bool SuppressZeroDisplay { get; init; }
     internal bool Grows { get; init; }
+    internal bool MustFitAuthoredHeight { get; init; }
     internal bool TruncateWrappedLines { get; init; }
     internal bool HasFixedScalarClipping { get; init; }
     internal bool UsesInlineTabs { get; init; }
@@ -143,6 +144,9 @@ internal sealed partial class ReportTextItem : ReportItem {
         var (height, wrappedText) = Grows ? UsesSingleLineRichLayout
             ? (MeasureSingleLineRichText(pieces, scope, cancellationToken), null)
             : MeasureGrowingText(value, scope, cancellationToken) : (Rectangle.Height, null);
+        if (MustFitAuthoredHeight && MeasureGrowingText(value, scope, cancellationToken).Height > height + .001) {
+            throw new ReportException("REPORT_TEXT_GROWTH_LIMIT", "Textbox", "The paragraph exceeds its reserved height.");
+        }
         if (Rectangle.Left + Rectangle.Width + appearance.ShadowOffset > availableWidth + 0.001) {
             throw new ReportException("REPORT_WIDTH_OVERFLOW", "Textbox", "A textbox exceeds the report or cell width.");
         }

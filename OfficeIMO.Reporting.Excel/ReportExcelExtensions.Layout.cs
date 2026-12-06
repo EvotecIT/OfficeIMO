@@ -194,11 +194,12 @@ public static partial class ReportExcelExtensions {
                 Value = ReportExcelTextLayout.WorksheetText(text.Value, usesInlineTabs: true)
             } : text, culture, location);
         }
-        if (fit.Wrap) cell.SetWrapText();
+        if (fit.Wrap || text.Alignment == ReportTextAlignment.Justify) cell.SetWrapText();
         cell.SetFontSize(OfficeLength.Points(fit.FontSize))
             .SetHorizontalAlignment(text.Alignment switch {
                 ReportTextAlignment.Right => ExcelHorizontalAlignment.Right,
                 ReportTextAlignment.Center => ExcelHorizontalAlignment.Center,
+                ReportTextAlignment.Justify => ExcelHorizontalAlignment.Justify,
                 _ => ExcelHorizontalAlignment.Left
             })
             .SetVerticalAlignment(ExcelVerticalAlignment.Top);

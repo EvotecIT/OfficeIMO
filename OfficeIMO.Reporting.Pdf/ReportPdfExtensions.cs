@@ -121,6 +121,7 @@ public static partial class ReportPdfExtensions {
                                 Align = item.Alignment switch {
                                     ReportTextAlignment.Center => OfficeAlignment.Center,
                                     ReportTextAlignment.Right => OfficeAlignment.Right,
+                                    ReportTextAlignment.Justify => OfficeAlignment.Justify,
                                     _ => OfficeAlignment.Left
                                 },
                                 Font = PdfStandardFont.Helvetica,

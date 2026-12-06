@@ -34,9 +34,13 @@ internal sealed partial class ReportDocxWriter {
     }
 
     private void WriteText(int paragraph, PlacedReportText source, string location, bool writeLabel = true) {
-        if (source.Alignment is ReportTextAlignment.Right or ReportTextAlignment.Center) {
-            Property(Append(paragraph, "pPr"), "jc", source.Alignment == ReportTextAlignment.Right ? "right" : "center");
-        }
+        string? alignment = source.Alignment switch {
+            ReportTextAlignment.Right => "right",
+            ReportTextAlignment.Center => "center",
+            ReportTextAlignment.Justify => "both",
+            _ => null
+        };
+        if (alignment is not null) Property(Append(paragraph, "pPr"), "jc", alignment);
         if (writeLabel && source.FlowLabel is { Length: > 0 } label) WriteHeading(paragraph, label + ": ", location);
         int parent = paragraph;
         if (source.Hyperlink is { } target) {

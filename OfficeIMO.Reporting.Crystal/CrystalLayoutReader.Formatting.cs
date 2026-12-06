@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalLayoutReader {
     private const string GroupPercentageFormat = @"#,##0.00\%";
     private readonly record struct ObjectVisibility(bool Suppressed, CrystalPrintCondition? Condition, CrystalPrintCondition? DisplayString,
-        string? ToolTip, string? Hyperlink);
+        string? ToolTip, string? Hyperlink, bool FixedFooterParagraph);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, byte[]? expectedTail = null,
         int conditionCount = 14, bool allowZeroExtension = false, bool allowLegacyProperties = false) =>
@@ -45,8 +45,11 @@ internal sealed partial class CrystalLayoutReader {
             visibility = default;
             return alignment;
         }
+        bool fixedFooterParagraph = false;
         if (canGrow && validateGrowthOptions) {
-            Require(format.Consume([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])
+            fixedFooterParagraph = repositorySnapshot && visible == 1 && alignment == 1
+                && format.Matches([0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]);
+            Require(fixedFooterParagraph || format.Consume([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])
                 && (format.Remaining == 0 || format.Matches([0, 0])), "Growing text object options");
         }
         Require(expectedTail is null || (format.Consume(expectedTail)
@@ -70,7 +73,7 @@ internal sealed partial class CrystalLayoutReader {
             nextProperty = displayStringSlot + 1;
         }
         ReadUnsetReferences(wrapper, conditionCount - nextProperty);
-        visibility = new ObjectVisibility(visible == 0, condition, displayString, toolTip ?? linkHint, hyperlink);
+        visibility = new ObjectVisibility(visible == 0, condition, displayString, toolTip ?? linkHint, hyperlink, fixedFooterParagraph);
         Require(wrapper.Remaining == 0, "Extra conditional object properties");
         return alignment;
     }

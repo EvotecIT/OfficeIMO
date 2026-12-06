@@ -58,6 +58,11 @@ internal sealed partial class RdlWriter {
                 "The editable textbox contains the saved literal. RDL cannot refresh it from the Crystal repository.",
                 name, lossKind: OfficeConversionLossKind.Omission));
         }
+        if (text.Alignment == ReportTextAlignment.Justify) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_TEXT_JUSTIFICATION", OfficeDiagnosticSeverity.Warning,
+                "The editable RDL leaves the paragraph left aligned because portable RDL has no justified paragraph alignment.",
+                name, lossKind: OfficeConversionLossKind.Approximation));
+        }
         bool fixedPageText = text.Grows && IsPositionedPageScope(scope);
         bool grows = text.Grows && !fixedPageText && !text.UsesSingleLineRichLayout;
         if (grows && (!allowGrowth || text.Runs.Count != 1)) throw UnsupportedGrowingText(name);
@@ -238,7 +243,7 @@ internal sealed partial class RdlWriter {
     private XElement WritePositionedParagraph(IEnumerable<XElement> runs, ReportTextAlignment alignment, string? expression = null) =>
         new(_ns + "Paragraph", new XElement(_ns + "TextRuns", runs),
             new XElement(_ns + "Style", new XElement(_ns + "TextAlign", expression ?? alignment switch {
-                ReportTextAlignment.Left => "Left",
+                ReportTextAlignment.Left or ReportTextAlignment.Justify => "Left",
                 ReportTextAlignment.Center => "Center",
                 _ => "Right"
             })));

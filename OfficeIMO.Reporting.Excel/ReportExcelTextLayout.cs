@@ -51,10 +51,10 @@ internal sealed partial class ReportExcelTextLayout {
         string? family = text.Appearance.FontFamily;
         if (text.Value.Length == 0) return (text.FontSize, false, family);
         var bounds = ReportExcelPageGrid.Snap(text.Rectangle);
-        var known = _policy == OfficeConversionLossPolicy.Allow || text.StyledRuns is not null
+        var known = _policy == OfficeConversionLossPolicy.Allow || text.StyledRuns is not null || text.Alignment == ReportTextAlignment.Justify
             ? ResolveAdjustmentFont(text, ref remainingWork) : null;
         var sameFamily = known is { } original && string.Equals(family, original.Family, StringComparison.OrdinalIgnoreCase) ? known : null;
-        var fit = Measure(text, text.FontSize, location, sameFamily is { Face: null }, sameFamily?.Face);
+        var fit = Measure(text, text.FontSize, location, ref remainingWork, sameFamily is { Face: null }, sameFamily?.Face);
         bool substituteStyledFont = _policy == OfficeConversionLossPolicy.Allow && text.StyledRuns is not null
             && known.HasValue && !sameFamily.HasValue;
         if (fit.Fits(bounds) && !substituteStyledFont) return (text.FontSize, fit.Lines > 1, family);
@@ -63,7 +63,7 @@ internal sealed partial class ReportExcelTextLayout {
             double size = text.FontSize;
             bool substituted = sameFamily is null;
             bool fitsAtOriginalSize = substituted &&
-                Measure(projected, size, location, useStandardWidths: true).Fits(bounds);
+                Measure(projected, size, location, ref remainingWork, useStandardWidths: true).Fits(bounds);
             if (fitsAtOriginalSize || TryFitSmaller(projected, bounds, location, ref remainingWork, out size, selected.Face)) {
                 if (substituted) RecordFontSubstitution(family, selected.Family, location);
                 if (size != text.FontSize) RecordSmallerFont(text.FontSize, size, location);
@@ -87,7 +87,7 @@ internal sealed partial class ReportExcelTextLayout {
             int halfPoints = first + (last - first) / 2;
             double candidate = halfPoints / 2d;
             Spend(ref remainingWork, text.Value.Length);
-            if (Measure(text, candidate, location, useStandardWidths: installedFace is null, installedFace).Fits(bounds)) {
+            if (Measure(text, candidate, location, ref remainingWork, useStandardWidths: installedFace is null, installedFace).Fits(bounds)) {
                 size = candidate;
                 first = halfPoints + 1;
             } else {
@@ -140,7 +140,7 @@ internal sealed partial class ReportExcelTextLayout {
         return face;
     }
 
-    private TextFit Measure(PlacedReportText text, double size, string location, bool useStandardWidths,
+    private TextFit Measure(PlacedReportText text, double size, string location, ref long remainingWork, bool useStandardWidths,
         OfficeTrueTypeFont? installedFace = null, bool useWorksheetLineHeight = false) {
         if (text.Value.Length > CoerceValueHelper.SharedStringCharacterLimit) {
             throw ReportExcelExtensions.LayoutError(location, "The textbox exceeds the text limit of an Excel cell.");
@@ -159,7 +159,21 @@ internal sealed partial class ReportExcelTextLayout {
             width = layout.Width;
             lineCount = layout.Lines.Count;
         } else {
-            var lines = OfficeTextLayoutEngine.MeasureUnwrappedLines(ExcelDisplay(text), size, (line, _) => MeasureWidth(line, fontStyle));
+            string value = ExcelDisplay(text);
+            IReadOnlyList<OfficeTextLine> lines;
+            if (text.Alignment == ReportTextAlignment.Justify) {
+                double usableWidth = ReportExcelPageGrid.Snap(text.Rectangle).Width - CellPadding;
+                long wrapWork = remainingWork;
+                lines = OfficeTextLayoutEngine.WrapLines(value, size, usableWidth, (line, _) => {
+                    _token.ThrowIfCancellationRequested();
+                    Spend(ref wrapWork, line?.Length ?? 0);
+                    return MeasureWidth(line, fontStyle);
+                }, null, out bool clipped);
+                remainingWork = wrapWork;
+                if (clipped) throw ReportExcelExtensions.LayoutError(location, "The worksheet paragraph exceeds the text wrapping limit.");
+            } else {
+                lines = OfficeTextLayoutEngine.MeasureUnwrappedLines(value, size, (line, _) => MeasureWidth(line, fontStyle));
+            }
             width = lines.Max(line => line.Width);
             lineCount = lines.Count;
         }
