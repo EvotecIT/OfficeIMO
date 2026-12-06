@@ -1,7 +1,12 @@
+using System.Runtime.CompilerServices;
+
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeTrueTypeFont {
     private byte[]? _fontDataForShaping;
+    private ConditionalWeakTable<OfficeTextShapingResult, PreparedStaticRun>? _shortShapedRuns;
+
+    private sealed record PreparedStaticRun(string Source, ShapedTextRun Run);
 
     internal byte[] FontDataForShaping {
         get {
@@ -152,6 +157,22 @@ public sealed partial class OfficeTrueTypeFont {
                 "Drawing text shaping provider returned no glyphs for non-empty text.",
                 nameof(result));
         }
+        if (_variations == null && _tracking == null && text.Length <= 128 && result.Glyphs.Count <= 192) {
+            // Measurement and painting can share validation for the same immutable
+            // result on this font. Cache entries live only while their results are retained.
+            cancellationToken.ThrowIfCancellationRequested();
+            var cache = LazyInitializer.EnsureInitialized(ref _shortShapedRuns);
+            if (!cache.TryGetValue(result, out PreparedStaticRun? prepared)) {
+                prepared = cache.GetValue(result, key => new PreparedStaticRun(text,
+                    BuildShapedTextRun(text, key, variationWorkBudget, cancellationToken)));
+            }
+            if (string.Equals(prepared.Source, text, StringComparison.Ordinal)) return prepared.Run;
+        }
+        return BuildShapedTextRun(text, result, variationWorkBudget, cancellationToken);
+    }
+
+    private ShapedTextRun BuildShapedTextRun(string text, OfficeTextShapingResult result,
+        OfficeTrueTypeVariations.WorkBudget? variationWorkBudget, CancellationToken cancellationToken) {
         variationWorkBudget ??= _variations?.CreateWorkBudget();
 
         var glyphs = new PositionedGlyph[result.Glyphs.Count];
