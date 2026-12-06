@@ -9,7 +9,7 @@ namespace OfficeIMO.Toml;
 public class TomlException : Exception {
     private readonly string _reason;
 
-    internal TomlException(string code, string message, TomlPosition position, Exception? innerException = null)
+    internal TomlException(string code, string message, OfficeTextPosition position, Exception? innerException = null)
         : base(FormatMessage(message, position), innerException) {
         Code = code;
         Position = position;
@@ -20,7 +20,7 @@ public class TomlException : Exception {
     public string Code { get; }
 
     /// <summary>Gets where the problem was detected in the decoded text.</summary>
-    public TomlPosition Position { get; }
+    public OfficeTextPosition Position { get; }
 
     /// <summary>Gets the one-based line where the problem was detected.</summary>
     public int Line => Position.Line;
@@ -43,7 +43,7 @@ public class TomlException : Exception {
         new OfficeDiagnostic(OfficeDiagnosticCodeText.FromDottedCode(Code), OfficeDiagnosticSeverity.Error, _reason,
             Position.Line > 0 ? Position.ToString() : null, "TOML");
 
-    private static string FormatMessage(string message, TomlPosition position) =>
+    private static string FormatMessage(string message, OfficeTextPosition position) =>
         position.Line > 0
             ? message + " (line " + position.Line.ToString(CultureInfo.InvariantCulture) + ", column " + position.Column.ToString(CultureInfo.InvariantCulture) + ")"
             : message;
@@ -54,7 +54,7 @@ public class TomlException : Exception {
 /// input may be valid TOML; the limit protects the caller from resource exhaustion.
 /// </summary>
 public sealed class TomlLimitExceededException : TomlException {
-    internal TomlLimitExceededException(string limitName, long limit, TomlPosition position)
+    internal TomlLimitExceededException(string limitName, long limit, OfficeTextPosition position)
         : base(TomlErrorCodes.LimitExceeded, "The TOML input exceeds " + limitName + " (" + limit.ToString(CultureInfo.InvariantCulture) + ").", position) {
         LimitName = limitName;
         Limit = limit;
@@ -105,6 +105,8 @@ public static class TomlErrorCodes {
     public const string TypeMismatch = "Toml.Serialization.TypeMismatch";
     /// <summary>A table without a key that the target type requires.</summary>
     public const string MissingRequiredMember = "Toml.Serialization.MissingRequiredMember";
+    /// <summary>A key no property of the target type reads, when <see cref="TomlSerializerOptions.UnmappedMemberHandling"/> disallows them.</summary>
+    public const string UnmappedMember = "Toml.Serialization.UnmappedMember";
     /// <summary>A discriminator that is missing or not registered with <c>[OfficeDerivedType]</c> for the target type.</summary>
     public const string UnknownDiscriminator = "Toml.Serialization.UnknownDiscriminator";
     /// <summary>An object that contains itself, which TOML cannot write.</summary>

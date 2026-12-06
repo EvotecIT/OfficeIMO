@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 namespace OfficeIMO.Toml.Configuration;
 
 /// <summary>A TOML stream as an <see cref="IConfigurationSource"/>.</summary>
-public class TomlStreamConfigurationSource : StreamConfigurationSource {
+public sealed class TomlStreamConfigurationSource : StreamConfigurationSource {
     /// <summary>Builds the <see cref="TomlStreamConfigurationProvider"/> for this source.</summary>
     /// <param name="builder">The <see cref="IConfigurationBuilder"/>.</param>
     /// <returns>A <see cref="TomlStreamConfigurationProvider"/>.</returns>
@@ -11,7 +11,7 @@ public class TomlStreamConfigurationSource : StreamConfigurationSource {
 }
 
 /// <summary>Reads TOML from a stream into configuration keys, with the rules of <see cref="TomlConfigurationProvider"/>.</summary>
-public class TomlStreamConfigurationProvider : StreamConfigurationProvider {
+public sealed class TomlStreamConfigurationProvider : StreamConfigurationProvider {
     /// <summary>Initializes a new instance with the specified source.</summary>
     /// <param name="source">The <see cref="TomlStreamConfigurationSource"/>.</param>
     public TomlStreamConfigurationProvider(TomlStreamConfigurationSource source) : base(source) { }

@@ -8,7 +8,7 @@ namespace OfficeIMO.Yaml;
 /// that other YAML libraries also read; reading also accepts a sequence of names. Names are read ignoring case, and
 /// integers are accepted. A value no member names is written as its number.
 /// </summary>
-internal sealed class YamlEnumConverter<TEnum> : YamlConverter<TEnum> where TEnum : struct, Enum {
+internal sealed class YamlEnumConverter<TEnum> : YamlCodec<TEnum> where TEnum : struct, Enum {
     public override bool IsScalar => true;
 
     private readonly Dictionary<string, TEnum> _byName;

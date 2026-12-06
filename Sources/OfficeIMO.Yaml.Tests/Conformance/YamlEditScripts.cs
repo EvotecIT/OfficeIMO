@@ -214,7 +214,7 @@ public static class YamlEditScripts {
             case YamlEditKind.EditComment:
                 lo = LineStart(yaml, node.Parent is YamlMapping ? Math.Min(start, (int)KeyOf(node).Start.Offset) : start);
                 hi = Math.Max(LineEnd(yaml, end), ValueLineEnd(yaml, node));
-                node.SetComment("edited comment");
+                node.TrailingComment("edited comment");
                 return;
             case YamlEditKind.ReplaceWithMapping: {
                 lo = node.Parent is YamlMapping ? LineStart(yaml, KeyOf(node).Start.Offset) : LineStart(yaml, start);
@@ -278,7 +278,7 @@ public static class YamlEditScripts {
                 int index = KeyIndex(mapping, node);
                 lo = PreviousContent(document, yaml, start);
                 hi = LineEnd(yaml, start);
-                node.SetCommentBefore("edited note");
+                node.LeadingComment("edited note");
                 return;
             }
             case YamlEditKind.RenameKey: {
@@ -454,15 +454,15 @@ public static class YamlEditScripts {
     /// <summary>Checks that every node reports the same comments and blank line in the edited model and in the reloaded output.</summary>
     private static string? CompareComments(YamlDocument expected, YamlDocument actual) {
         for (int d = 0; d < expected.Documents.Count; d++) {
-            if (expected.Documents[d].CommentBefore != actual.Documents[d].CommentBefore) return "document header '" + actual.Documents[d].CommentBefore + "' instead of '" + expected.Documents[d].CommentBefore + "'";
-            if (expected.Documents[d].CommentAfter != actual.Documents[d].CommentAfter) return "document footer '" + actual.Documents[d].CommentAfter + "' instead of '" + expected.Documents[d].CommentAfter + "'";
+            if (expected.Documents[d].LeadingComment != actual.Documents[d].LeadingComment) return "document header '" + actual.Documents[d].LeadingComment + "' instead of '" + expected.Documents[d].LeadingComment + "'";
+            if (expected.Documents[d].TrailingComment != actual.Documents[d].TrailingComment) return "document footer '" + actual.Documents[d].TrailingComment + "' instead of '" + expected.Documents[d].TrailingComment + "'";
             using var left = expected.Documents[d].Root.Descendants().GetEnumerator();
             using var right = actual.Documents[d].Root.Descendants().GetEnumerator();
             while (left.MoveNext() && right.MoveNext()) {
                 YamlNode e = left.Current, a = right.Current;
                 if (InFlow(e)) continue;
-                if (e.CommentBefore != a.CommentBefore) return Id(expected, d, e) + ": comment above '" + a.CommentBefore + "' instead of '" + e.CommentBefore + "'";
-                if (e.Comment != a.Comment) return Id(expected, d, e) + ": comment '" + a.Comment + "' instead of '" + e.Comment + "'";
+                if (e.LeadingComment != a.LeadingComment) return Id(expected, d, e) + ": comment above '" + a.LeadingComment + "' instead of '" + e.LeadingComment + "'";
+                if (e.TrailingComment != a.TrailingComment) return Id(expected, d, e) + ": comment '" + a.TrailingComment + "' instead of '" + e.TrailingComment + "'";
                 if (e.SpaceBefore != a.SpaceBefore) return Id(expected, d, e) + ": blank line above " + a.SpaceBefore + " instead of " + e.SpaceBefore;
             }
         }

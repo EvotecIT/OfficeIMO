@@ -325,15 +325,19 @@ public sealed class YamlConfigurationTests {
     private static IConfiguration Build(string yaml) => new ConfigurationBuilder().AddYamlStream(Utf8(yaml)).Build();
 
     private static IDictionary<string, string?> Load(string yaml) {
-        var provider = new ProbeProvider(Utf8(yaml));
+        var provider = new YamlStreamConfigurationProvider(new YamlStreamConfigurationSource { Stream = Utf8(yaml) });
         provider.Load();
-        return provider.Values;
+        var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        Collect(provider, null, values);
+        return values;
     }
 
-    private sealed class ProbeProvider : YamlStreamConfigurationProvider {
-        public ProbeProvider(Stream stream) : base(new YamlStreamConfigurationSource { Stream = stream }) { }
-
-        public IDictionary<string, string?> Values => Data;
+    private static void Collect(IConfigurationProvider provider, string? parent, IDictionary<string, string?> values) {
+        foreach (string child in provider.GetChildKeys(Array.Empty<string>(), parent).Distinct(StringComparer.OrdinalIgnoreCase)) {
+            string path = parent is null ? child : parent + ":" + child;
+            if (provider.TryGet(path, out string? value)) values[path] = value;
+            Collect(provider, path, values);
+        }
     }
 
     private static MemoryStream Utf8(string text) => new MemoryStream(Encoding.UTF8.GetBytes(text));

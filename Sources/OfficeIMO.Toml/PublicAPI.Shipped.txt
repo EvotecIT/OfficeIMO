@@ -1,0 +1,425 @@
+#nullable enable
+OfficeIMO.Toml.ITomlTypeInfoResolver
+OfficeIMO.Toml.ITomlTypeInfoResolver.GetTypeInfo(System.Type! type, OfficeIMO.Toml.TomlSerializerOptions! options) -> OfficeIMO.Toml.TomlTypeInfo?
+OfficeIMO.Toml.TomlArray
+OfficeIMO.Toml.TomlArray.Add(object! value) -> OfficeIMO.Toml.TomlNode!
+OfficeIMO.Toml.TomlArray.AddArray() -> OfficeIMO.Toml.TomlArray!
+OfficeIMO.Toml.TomlArray.AddInlineTable() -> OfficeIMO.Toml.TomlTable!
+OfficeIMO.Toml.TomlArray.Count.get -> int
+OfficeIMO.Toml.TomlArray.Enumerator
+OfficeIMO.Toml.TomlArray.Enumerator.Current.get -> OfficeIMO.Toml.TomlNode!
+OfficeIMO.Toml.TomlArray.Enumerator.Dispose() -> void
+OfficeIMO.Toml.TomlArray.Enumerator.Enumerator() -> void
+OfficeIMO.Toml.TomlArray.Enumerator.MoveNext() -> bool
+OfficeIMO.Toml.TomlArray.Enumerator.Reset() -> void
+OfficeIMO.Toml.TomlArray.GetEnumerator() -> OfficeIMO.Toml.TomlArray.Enumerator
+OfficeIMO.Toml.TomlArray.Insert(int index, object! value) -> OfficeIMO.Toml.TomlNode!
+OfficeIMO.Toml.TomlArray.RemoveAt(int index) -> void
+OfficeIMO.Toml.TomlArray.Set(int index, object! value) -> OfficeIMO.Toml.TomlNode!
+OfficeIMO.Toml.TomlArray.this[int index].get -> OfficeIMO.Toml.TomlNode!
+OfficeIMO.Toml.TomlArrayMerge
+OfficeIMO.Toml.TomlDateTime
+OfficeIMO.Toml.TomlDateTime.Day.get -> int
+OfficeIMO.Toml.TomlDateTime.Equals(OfficeIMO.Toml.TomlDateTime other) -> bool
+OfficeIMO.Toml.TomlDateTime.FractionDigits.get -> int
+OfficeIMO.Toml.TomlDateTime.Hour.get -> int
+OfficeIMO.Toml.TomlDateTime.Kind.get -> OfficeIMO.Toml.TomlDateTimeKind
+OfficeIMO.Toml.TomlDateTime.Minute.get -> int
+OfficeIMO.Toml.TomlDateTime.Month.get -> int
+OfficeIMO.Toml.TomlDateTime.Nanosecond.get -> int
+OfficeIMO.Toml.TomlDateTime.Offset.get -> System.TimeSpan?
+OfficeIMO.Toml.TomlDateTime.Second.get -> int
+OfficeIMO.Toml.TomlDateTime.ToDateTime() -> System.DateTime
+OfficeIMO.Toml.TomlDateTime.ToDateTimeOffset() -> System.DateTimeOffset
+OfficeIMO.Toml.TomlDateTime.ToTimeOfDay() -> System.TimeSpan
+OfficeIMO.Toml.TomlDateTime.TomlDateTime() -> void
+OfficeIMO.Toml.TomlDateTime.Year.get -> int
+OfficeIMO.Toml.TomlDateTimeKind
+OfficeIMO.Toml.TomlDateTimeKind.LocalDate = 2 -> OfficeIMO.Toml.TomlDateTimeKind
+OfficeIMO.Toml.TomlDateTimeKind.LocalDateTime = 1 -> OfficeIMO.Toml.TomlDateTimeKind
+OfficeIMO.Toml.TomlDateTimeKind.LocalTime = 3 -> OfficeIMO.Toml.TomlDateTimeKind
+OfficeIMO.Toml.TomlDateTimeKind.OffsetDateTime = 0 -> OfficeIMO.Toml.TomlDateTimeKind
+OfficeIMO.Toml.TomlDocument
+OfficeIMO.Toml.TomlDocument.ApplyJsonPatch(string! patch) -> OfficeIMO.Toml.TomlPatchReport!
+OfficeIMO.Toml.TomlDocument.ApplyMergePatch(string! patch) -> OfficeIMO.Toml.TomlPatchReport!
+OfficeIMO.Toml.TomlDocument.Dispose() -> void
+OfficeIMO.Toml.TomlDocument.FilePath.get -> string?
+OfficeIMO.Toml.TomlDocument.Merge(OfficeIMO.Toml.TomlDocument! overlay, OfficeIMO.Toml.TomlMergeOptions? options = null) -> OfficeIMO.Toml.TomlMergeReport!
+OfficeIMO.Toml.TomlDocument.Query(string! query) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Toml.TomlQueryMatch!>!
+OfficeIMO.Toml.TomlDocument.Remove(string! path) -> bool
+OfficeIMO.Toml.TomlDocument.Root.get -> OfficeIMO.Toml.TomlTable!
+OfficeIMO.Toml.TomlDocument.Save() -> void
+OfficeIMO.Toml.TomlDocument.Save(System.IO.Stream! stream) -> void
+OfficeIMO.Toml.TomlDocument.Save(string! path) -> void
+OfficeIMO.Toml.TomlDocument.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Toml.TomlDocument.SaveAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Toml.TomlDocument.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Toml.TomlDocument.Select(string! path) -> OfficeIMO.Toml.TomlNode?
+OfficeIMO.Toml.TomlDocument.Set(string! path, object! value) -> OfficeIMO.Toml.TomlNode!
+OfficeIMO.Toml.TomlDocument.ToJsonData() -> OfficeIMO.Json.JsonData!
+OfficeIMO.Toml.TomlDocument.Validate(OfficeIMO.Json.JsonSchema! schema) -> OfficeIMO.Json.JsonSchemaValidationResult!
+OfficeIMO.Toml.TomlErrorCodes
+OfficeIMO.Toml.TomlException
+OfficeIMO.Toml.TomlException.Code.get -> string!
+OfficeIMO.Toml.TomlException.Column.get -> int
+OfficeIMO.Toml.TomlException.Line.get -> int
+OfficeIMO.Toml.TomlException.Position.get -> OfficeIMO.Toml.TomlPosition
+OfficeIMO.Toml.TomlException.ToDiagnostic() -> OfficeIMO.OfficeDiagnostic!
+OfficeIMO.Toml.TomlInlineTableAttribute
+OfficeIMO.Toml.TomlInlineTableAttribute.TomlInlineTableAttribute() -> void
+OfficeIMO.Toml.TomlLimitExceededException
+OfficeIMO.Toml.TomlLimitExceededException.Limit.get -> long
+OfficeIMO.Toml.TomlLimitExceededException.LimitName.get -> string!
+OfficeIMO.Toml.TomlLoadOptions
+OfficeIMO.Toml.TomlLoadOptions.MaxDepth.get -> int
+OfficeIMO.Toml.TomlLoadOptions.MaxDepth.set -> void
+OfficeIMO.Toml.TomlLoadOptions.MaxInputBytes.get -> long?
+OfficeIMO.Toml.TomlLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Toml.TomlLoadOptions.MaxNodes.get -> int
+OfficeIMO.Toml.TomlLoadOptions.MaxNodes.set -> void
+OfficeIMO.Toml.TomlLoadOptions.MaxStringLength.get -> int
+OfficeIMO.Toml.TomlLoadOptions.MaxStringLength.set -> void
+OfficeIMO.Toml.TomlLoadOptions.TomlLoadOptions() -> void
+OfficeIMO.Toml.TomlMergeOptions
+OfficeIMO.Toml.TomlMergeOptions.Arrays.get -> OfficeIMO.Toml.TomlArrayMerge!
+OfficeIMO.Toml.TomlMergeOptions.Arrays.set -> void
+OfficeIMO.Toml.TomlMergeOptions.TomlMergeOptions() -> void
+OfficeIMO.Toml.TomlMergeReport
+OfficeIMO.Toml.TomlMergeReport.Added.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Toml.TomlMergeReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Toml.TomlMergeReport.Replaced.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Toml.TomlMetadataServices
+OfficeIMO.Toml.TomlNode
+OfficeIMO.Toml.TomlNode.AsArray() -> OfficeIMO.Toml.TomlArray!
+OfficeIMO.Toml.TomlNode.AsString() -> string!
+OfficeIMO.Toml.TomlNode.AsTable() -> OfficeIMO.Toml.TomlTable!
+OfficeIMO.Toml.TomlNode.AsTableArray() -> OfficeIMO.Toml.TomlTableArray!
+OfficeIMO.Toml.TomlNode.AsValue() -> OfficeIMO.Toml.TomlValue!
+OfficeIMO.Toml.TomlNode.End.get -> OfficeIMO.Toml.TomlPosition
+OfficeIMO.Toml.TomlNode.GetValue<T>() -> T
+OfficeIMO.Toml.TomlNode.Key.get -> string?
+OfficeIMO.Toml.TomlNode.KeyEnd.get -> OfficeIMO.Toml.TomlPosition
+OfficeIMO.Toml.TomlNode.KeyStart.get -> OfficeIMO.Toml.TomlPosition
+OfficeIMO.Toml.TomlNode.LeadingComments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Toml.TomlNode.Parent.get -> OfficeIMO.Toml.TomlNode?
+OfficeIMO.Toml.TomlNode.Query(string! query) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Toml.TomlQueryMatch!>!
+OfficeIMO.Toml.TomlNode.Select(string! path) -> OfficeIMO.Toml.TomlNode?
+OfficeIMO.Toml.TomlNode.SetComment(string? comment) -> OfficeIMO.Toml.TomlNode!
+OfficeIMO.Toml.TomlNode.Start.get -> OfficeIMO.Toml.TomlPosition
+OfficeIMO.Toml.TomlNode.ToJsonData() -> OfficeIMO.Json.JsonData!
+OfficeIMO.Toml.TomlNode.TrailingComment.get -> string?
+OfficeIMO.Toml.TomlNode.TryGetValue<T>(out T value) -> bool
+OfficeIMO.Toml.TomlNodeKind
+OfficeIMO.Toml.TomlNodeKind.Array = 2 -> OfficeIMO.Toml.TomlNodeKind
+OfficeIMO.Toml.TomlNodeKind.Boolean = 6 -> OfficeIMO.Toml.TomlNodeKind
+OfficeIMO.Toml.TomlNodeKind.DateTime = 7 -> OfficeIMO.Toml.TomlNodeKind
+OfficeIMO.Toml.TomlNodeKind.Float = 5 -> OfficeIMO.Toml.TomlNodeKind
+OfficeIMO.Toml.TomlNodeKind.Integer = 4 -> OfficeIMO.Toml.TomlNodeKind
+OfficeIMO.Toml.TomlNodeKind.String = 3 -> OfficeIMO.Toml.TomlNodeKind
+OfficeIMO.Toml.TomlNodeKind.Table = 0 -> OfficeIMO.Toml.TomlNodeKind
+OfficeIMO.Toml.TomlNodeKind.TableArray = 1 -> OfficeIMO.Toml.TomlNodeKind
+OfficeIMO.Toml.TomlNullHandling
+OfficeIMO.Toml.TomlNullHandling.Error = 1 -> OfficeIMO.Toml.TomlNullHandling
+OfficeIMO.Toml.TomlNullHandling.Omit = 0 -> OfficeIMO.Toml.TomlNullHandling
+OfficeIMO.Toml.TomlObjectInfoValues<T>
+OfficeIMO.Toml.TomlObjectInfoValues<T>.ConstructorParameterMetadataInitializer.get -> System.Func<OfficeIMO.Toml.TomlParameterInfoValues![]!>?
+OfficeIMO.Toml.TomlObjectInfoValues<T>.ConstructorParameterMetadataInitializer.set -> void
+OfficeIMO.Toml.TomlObjectInfoValues<T>.DerivedTypes.get -> OfficeIMO.OfficeDerivedTypeAttribute![]?
+OfficeIMO.Toml.TomlObjectInfoValues<T>.DerivedTypes.set -> void
+OfficeIMO.Toml.TomlObjectInfoValues<T>.DiscriminatorPropertyName.get -> string?
+OfficeIMO.Toml.TomlObjectInfoValues<T>.DiscriminatorPropertyName.set -> void
+OfficeIMO.Toml.TomlObjectInfoValues<T>.IsInlineTable.get -> bool
+OfficeIMO.Toml.TomlObjectInfoValues<T>.IsInlineTable.set -> void
+OfficeIMO.Toml.TomlObjectInfoValues<T>.ObjectCreator.get -> System.Func<T>?
+OfficeIMO.Toml.TomlObjectInfoValues<T>.ObjectCreator.set -> void
+OfficeIMO.Toml.TomlObjectInfoValues<T>.ObjectWithParameterizedConstructorCreator.get -> System.Func<object?[]!, T>?
+OfficeIMO.Toml.TomlObjectInfoValues<T>.ObjectWithParameterizedConstructorCreator.set -> void
+OfficeIMO.Toml.TomlObjectInfoValues<T>.PropertyMetadataInitializer.get -> System.Func<OfficeIMO.Toml.TomlSerializerOptions!, OfficeIMO.Toml.TomlPropertyInfo![]!>?
+OfficeIMO.Toml.TomlObjectInfoValues<T>.PropertyMetadataInitializer.set -> void
+OfficeIMO.Toml.TomlObjectInfoValues<T>.TomlObjectInfoValues() -> void
+OfficeIMO.Toml.TomlParameterInfoValues
+OfficeIMO.Toml.TomlParameterInfoValues.DefaultValue.get -> object?
+OfficeIMO.Toml.TomlParameterInfoValues.DefaultValue.set -> void
+OfficeIMO.Toml.TomlParameterInfoValues.Name.get -> string!
+OfficeIMO.Toml.TomlParameterInfoValues.Name.set -> void
+OfficeIMO.Toml.TomlParameterInfoValues.ParameterType.get -> System.Type!
+OfficeIMO.Toml.TomlParameterInfoValues.ParameterType.set -> void
+OfficeIMO.Toml.TomlParameterInfoValues.Position.get -> int
+OfficeIMO.Toml.TomlParameterInfoValues.Position.set -> void
+OfficeIMO.Toml.TomlParameterInfoValues.TomlParameterInfoValues() -> void
+OfficeIMO.Toml.TomlPatchException
+OfficeIMO.Toml.TomlPatchException.OperationIndex.get -> int
+OfficeIMO.Toml.TomlPatchException.Path.get -> string?
+OfficeIMO.Toml.TomlPatchReport
+OfficeIMO.Toml.TomlPatchReport.Added.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Toml.TomlPatchReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Toml.TomlPatchReport.Removed.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Toml.TomlPatchReport.Replaced.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Toml.TomlPosition
+OfficeIMO.Toml.TomlPosition.Column.get -> int
+OfficeIMO.Toml.TomlPosition.Equals(OfficeIMO.Toml.TomlPosition other) -> bool
+OfficeIMO.Toml.TomlPosition.Line.get -> int
+OfficeIMO.Toml.TomlPosition.Offset.get -> long
+OfficeIMO.Toml.TomlPosition.TomlPosition() -> void
+OfficeIMO.Toml.TomlPosition.TomlPosition(long offset, int line, int column) -> void
+OfficeIMO.Toml.TomlPropertyInfo
+OfficeIMO.Toml.TomlPropertyInfoValues<T>
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.Getter.get -> System.Func<object!, T>?
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.Getter.set -> void
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.IgnoreCondition.get -> OfficeIMO.OfficeIgnoreCondition?
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.IgnoreCondition.set -> void
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.IsInlineTable.get -> bool
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.IsInlineTable.set -> void
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.IsRequired.get -> bool
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.IsRequired.set -> void
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.Name.get -> string!
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.Name.set -> void
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.Setter.get -> System.Action<object!, T>?
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.Setter.set -> void
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.TomlName.get -> string?
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.TomlName.set -> void
+OfficeIMO.Toml.TomlPropertyInfoValues<T>.TomlPropertyInfoValues() -> void
+OfficeIMO.Toml.TomlQueryMatch
+OfficeIMO.Toml.TomlQueryMatch.Node.get -> OfficeIMO.Toml.TomlNode!
+OfficeIMO.Toml.TomlQueryMatch.Path.get -> string!
+OfficeIMO.Toml.TomlReader
+OfficeIMO.Toml.TomlReader.Depth.get -> int
+OfficeIMO.Toml.TomlReader.Dispose() -> void
+OfficeIMO.Toml.TomlReader.End.get -> OfficeIMO.Toml.TomlPosition
+OfficeIMO.Toml.TomlReader.GetBoolean() -> bool
+OfficeIMO.Toml.TomlReader.GetDateTime() -> OfficeIMO.Toml.TomlDateTime
+OfficeIMO.Toml.TomlReader.GetDouble() -> double
+OfficeIMO.Toml.TomlReader.GetInt64() -> long
+OfficeIMO.Toml.TomlReader.GetString() -> string!
+OfficeIMO.Toml.TomlReader.Read() -> bool
+OfficeIMO.Toml.TomlReader.Start.get -> OfficeIMO.Toml.TomlPosition
+OfficeIMO.Toml.TomlReader.StringStyle.get -> OfficeIMO.Toml.TomlStringStyle
+OfficeIMO.Toml.TomlReader.TokenType.get -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlReader.TomlReader(System.IO.Stream! stream, OfficeIMO.Toml.TomlReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Toml.TomlReader.TomlReader(System.IO.TextReader! reader, OfficeIMO.Toml.TomlReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Toml.TomlReader.TomlReader(System.ReadOnlyMemory<char> toml, OfficeIMO.Toml.TomlReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Toml.TomlReader.TomlReader(string! toml, OfficeIMO.Toml.TomlReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Toml.TomlReader.ValueSpan.get -> System.ReadOnlySpan<char>
+OfficeIMO.Toml.TomlReaderOptions
+OfficeIMO.Toml.TomlReaderOptions.IncludeComments.get -> bool
+OfficeIMO.Toml.TomlReaderOptions.IncludeComments.set -> void
+OfficeIMO.Toml.TomlReaderOptions.MaxDepth.get -> int
+OfficeIMO.Toml.TomlReaderOptions.MaxDepth.set -> void
+OfficeIMO.Toml.TomlReaderOptions.MaxInputBytes.get -> long?
+OfficeIMO.Toml.TomlReaderOptions.MaxInputBytes.set -> void
+OfficeIMO.Toml.TomlReaderOptions.MaxStringLength.get -> int
+OfficeIMO.Toml.TomlReaderOptions.MaxStringLength.set -> void
+OfficeIMO.Toml.TomlReaderOptions.TomlReaderOptions() -> void
+OfficeIMO.Toml.TomlSerializableAttribute
+OfficeIMO.Toml.TomlSerializableAttribute.TomlSerializableAttribute(System.Type! type) -> void
+OfficeIMO.Toml.TomlSerializableAttribute.Type.get -> System.Type!
+OfficeIMO.Toml.TomlSerializer
+OfficeIMO.Toml.TomlSerializerContext
+OfficeIMO.Toml.TomlSerializerContext.GetTypeInfo(System.Type! type) -> OfficeIMO.Toml.TomlTypeInfo?
+OfficeIMO.Toml.TomlSerializerContext.Options.get -> OfficeIMO.Toml.TomlSerializerOptions!
+OfficeIMO.Toml.TomlSerializerContext.TomlSerializerContext(OfficeIMO.Toml.TomlSerializerOptions? options) -> void
+OfficeIMO.Toml.TomlSerializerOptions
+OfficeIMO.Toml.TomlSerializerOptions.DefaultIgnoreCondition.get -> OfficeIMO.OfficeIgnoreCondition
+OfficeIMO.Toml.TomlSerializerOptions.DefaultIgnoreCondition.set -> void
+OfficeIMO.Toml.TomlSerializerOptions.GetTypeInfo(System.Type! type) -> OfficeIMO.Toml.TomlTypeInfo!
+OfficeIMO.Toml.TomlSerializerOptions.IsReadOnly.get -> bool
+OfficeIMO.Toml.TomlSerializerOptions.LoadOptions.get -> OfficeIMO.Toml.TomlLoadOptions?
+OfficeIMO.Toml.TomlSerializerOptions.LoadOptions.set -> void
+OfficeIMO.Toml.TomlSerializerOptions.NullHandling.get -> OfficeIMO.Toml.TomlNullHandling
+OfficeIMO.Toml.TomlSerializerOptions.NullHandling.set -> void
+OfficeIMO.Toml.TomlSerializerOptions.PropertyNamingPolicy.get -> OfficeIMO.OfficeNamingPolicy?
+OfficeIMO.Toml.TomlSerializerOptions.PropertyNamingPolicy.set -> void
+OfficeIMO.Toml.TomlSerializerOptions.TomlSerializerOptions() -> void
+OfficeIMO.Toml.TomlSerializerOptions.TomlSerializerOptions(OfficeIMO.Toml.TomlSerializerOptions! options) -> void
+OfficeIMO.Toml.TomlSerializerOptions.TypeInfoResolver.get -> OfficeIMO.Toml.ITomlTypeInfoResolver?
+OfficeIMO.Toml.TomlSerializerOptions.TypeInfoResolver.set -> void
+OfficeIMO.Toml.TomlSerializerOptions.WriterOptions.get -> OfficeIMO.Toml.TomlWriterOptions?
+OfficeIMO.Toml.TomlSerializerOptions.WriterOptions.set -> void
+OfficeIMO.Toml.TomlStringStyle
+OfficeIMO.Toml.TomlStringStyle.Bare = 0 -> OfficeIMO.Toml.TomlStringStyle
+OfficeIMO.Toml.TomlStringStyle.Basic = 1 -> OfficeIMO.Toml.TomlStringStyle
+OfficeIMO.Toml.TomlStringStyle.Literal = 2 -> OfficeIMO.Toml.TomlStringStyle
+OfficeIMO.Toml.TomlStringStyle.MultilineBasic = 3 -> OfficeIMO.Toml.TomlStringStyle
+OfficeIMO.Toml.TomlStringStyle.MultilineLiteral = 4 -> OfficeIMO.Toml.TomlStringStyle
+OfficeIMO.Toml.TomlTable
+OfficeIMO.Toml.TomlTable.Add(string! key, object! value) -> OfficeIMO.Toml.TomlNode!
+OfficeIMO.Toml.TomlTable.AddArray(string! key) -> OfficeIMO.Toml.TomlArray!
+OfficeIMO.Toml.TomlTable.AddInlineTable(string! key) -> OfficeIMO.Toml.TomlTable!
+OfficeIMO.Toml.TomlTable.AddTable(string! key) -> OfficeIMO.Toml.TomlTable!
+OfficeIMO.Toml.TomlTable.AddTableArray(string! key) -> OfficeIMO.Toml.TomlTableArray!
+OfficeIMO.Toml.TomlTable.ContainsKey(string! key) -> bool
+OfficeIMO.Toml.TomlTable.Count.get -> int
+OfficeIMO.Toml.TomlTable.Enumerator
+OfficeIMO.Toml.TomlTable.Enumerator.Current.get -> System.Collections.Generic.KeyValuePair<string!, OfficeIMO.Toml.TomlNode!>
+OfficeIMO.Toml.TomlTable.Enumerator.Dispose() -> void
+OfficeIMO.Toml.TomlTable.Enumerator.Enumerator() -> void
+OfficeIMO.Toml.TomlTable.Enumerator.MoveNext() -> bool
+OfficeIMO.Toml.TomlTable.Enumerator.Reset() -> void
+OfficeIMO.Toml.TomlTable.GetEnumerator() -> OfficeIMO.Toml.TomlTable.Enumerator
+OfficeIMO.Toml.TomlTable.Keys.get -> System.Collections.Generic.IEnumerable<string!>!
+OfficeIMO.Toml.TomlTable.Remove(string! key) -> bool
+OfficeIMO.Toml.TomlTable.Set(string! key, object! value) -> OfficeIMO.Toml.TomlNode!
+OfficeIMO.Toml.TomlTable.TableKind.get -> OfficeIMO.Toml.TomlTableKind
+OfficeIMO.Toml.TomlTable.TryGetValue(string! key, out OfficeIMO.Toml.TomlNode? node) -> bool
+OfficeIMO.Toml.TomlTable.this[string! key].get -> OfficeIMO.Toml.TomlNode!
+OfficeIMO.Toml.TomlTableArray
+OfficeIMO.Toml.TomlTableArray.AddTable() -> OfficeIMO.Toml.TomlTable!
+OfficeIMO.Toml.TomlTableArray.Count.get -> int
+OfficeIMO.Toml.TomlTableArray.Enumerator
+OfficeIMO.Toml.TomlTableArray.Enumerator.Current.get -> OfficeIMO.Toml.TomlTable!
+OfficeIMO.Toml.TomlTableArray.Enumerator.Dispose() -> void
+OfficeIMO.Toml.TomlTableArray.Enumerator.Enumerator() -> void
+OfficeIMO.Toml.TomlTableArray.Enumerator.MoveNext() -> bool
+OfficeIMO.Toml.TomlTableArray.Enumerator.Reset() -> void
+OfficeIMO.Toml.TomlTableArray.GetEnumerator() -> OfficeIMO.Toml.TomlTableArray.Enumerator
+OfficeIMO.Toml.TomlTableArray.RemoveAt(int index) -> void
+OfficeIMO.Toml.TomlTableArray.this[int index].get -> OfficeIMO.Toml.TomlTable!
+OfficeIMO.Toml.TomlTableKind
+OfficeIMO.Toml.TomlTableKind.ArrayItem = 5 -> OfficeIMO.Toml.TomlTableKind
+OfficeIMO.Toml.TomlTableKind.Dotted = 3 -> OfficeIMO.Toml.TomlTableKind
+OfficeIMO.Toml.TomlTableKind.Header = 1 -> OfficeIMO.Toml.TomlTableKind
+OfficeIMO.Toml.TomlTableKind.Implicit = 2 -> OfficeIMO.Toml.TomlTableKind
+OfficeIMO.Toml.TomlTableKind.Inline = 4 -> OfficeIMO.Toml.TomlTableKind
+OfficeIMO.Toml.TomlTableKind.Root = 0 -> OfficeIMO.Toml.TomlTableKind
+OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.ArrayOfTablesHeaderEnd = 4 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.ArrayOfTablesHeaderStart = 3 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.Boolean = 9 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.Comment = 18 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.EndArray = 15 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.EndInlineTable = 17 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.Float = 8 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.Integer = 7 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.Key = 5 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.LocalDate = 12 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.LocalDateTime = 11 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.LocalTime = 13 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.None = 0 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.OffsetDateTime = 10 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.StartArray = 14 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.StartInlineTable = 16 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.String = 6 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.TableHeaderEnd = 2 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTokenType.TableHeaderStart = 1 -> OfficeIMO.Toml.TomlTokenType
+OfficeIMO.Toml.TomlTypeInfo
+OfficeIMO.Toml.TomlTypeInfo.Options.get -> OfficeIMO.Toml.TomlSerializerOptions!
+OfficeIMO.Toml.TomlTypeInfo.Type.get -> System.Type!
+OfficeIMO.Toml.TomlTypeInfo<T>
+OfficeIMO.Toml.TomlValue
+OfficeIMO.Toml.TomlValue.SetValue(object! value) -> OfficeIMO.Toml.TomlValue!
+OfficeIMO.Toml.TomlValue.StringStyle.get -> OfficeIMO.Toml.TomlStringStyle
+OfficeIMO.Toml.TomlValue.Value.get -> object!
+OfficeIMO.Toml.TomlWriter
+OfficeIMO.Toml.TomlWriter.Dispose() -> void
+OfficeIMO.Toml.TomlWriter.Flush() -> void
+OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.Stream! stream, OfficeIMO.Toml.TomlWriterOptions? options = null, bool leaveOpen = false) -> void
+OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.TextWriter! writer, OfficeIMO.Toml.TomlWriterOptions? options = null, bool leaveOpen = false) -> void
+OfficeIMO.Toml.TomlWriter.WriteArrayOfTablesHeader(params string![]! keys) -> void
+OfficeIMO.Toml.TomlWriter.WriteBoolean(bool value) -> void
+OfficeIMO.Toml.TomlWriter.WriteComment(string! comment) -> void
+OfficeIMO.Toml.TomlWriter.WriteDateTime(OfficeIMO.Toml.TomlDateTime value) -> void
+OfficeIMO.Toml.TomlWriter.WriteEndArray() -> void
+OfficeIMO.Toml.TomlWriter.WriteEndInlineTable() -> void
+OfficeIMO.Toml.TomlWriter.WriteFloat(double value) -> void
+OfficeIMO.Toml.TomlWriter.WriteInteger(long value) -> void
+OfficeIMO.Toml.TomlWriter.WriteKey(params string![]! keys) -> void
+OfficeIMO.Toml.TomlWriter.WriteStartArray() -> void
+OfficeIMO.Toml.TomlWriter.WriteStartInlineTable() -> void
+OfficeIMO.Toml.TomlWriter.WriteString(string! value, OfficeIMO.Toml.TomlStringStyle style = OfficeIMO.Toml.TomlStringStyle.Basic) -> void
+OfficeIMO.Toml.TomlWriter.WriteTableHeader(params string![]! keys) -> void
+OfficeIMO.Toml.TomlWriterOptions
+OfficeIMO.Toml.TomlWriterOptions.NewLine.get -> string!
+OfficeIMO.Toml.TomlWriterOptions.NewLine.set -> void
+OfficeIMO.Toml.TomlWriterOptions.TomlWriterOptions() -> void
+abstract OfficeIMO.Toml.TomlNode.Kind.get -> OfficeIMO.Toml.TomlNodeKind
+abstract OfficeIMO.Toml.TomlSerializerContext.CreateTypeInfo(System.Type! type, OfficeIMO.Toml.TomlSerializerOptions! options) -> OfficeIMO.Toml.TomlTypeInfo?
+const OfficeIMO.Toml.TomlErrorCodes.DuplicateKey = "Toml.Load.DuplicateKey" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.InvalidArrayOfTables = "Toml.Load.InvalidArrayOfTables" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.InvalidCharacter = "Toml.Syntax.InvalidCharacter" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.InvalidDateTime = "Toml.Syntax.InvalidDateTime" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.InvalidEncoding = "Toml.Encoding.Invalid" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.InvalidEscape = "Toml.Syntax.InvalidEscape" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.InvalidFloat = "Toml.Syntax.InvalidFloat" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.InvalidInteger = "Toml.Syntax.InvalidInteger" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.InvalidKey = "Toml.Syntax.InvalidKey" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.InvalidTable = "Toml.Load.InvalidTable" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.InvalidValue = "Toml.Syntax.InvalidValue" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.LimitExceeded = "Toml.Limit.Exceeded" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.MissingRequiredMember = "Toml.Serialization.MissingRequiredMember" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.ReferenceCycle = "Toml.Serialization.ReferenceCycle" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.TypeMismatch = "Toml.Serialization.TypeMismatch" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.UnexpectedToken = "Toml.Syntax.UnexpectedToken" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.UnknownDiscriminator = "Toml.Serialization.UnknownDiscriminator" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.UnrepresentableValue = "Toml.Serialization.UnrepresentableValue" -> string!
+const OfficeIMO.Toml.TomlErrorCodes.UnterminatedString = "Toml.Syntax.UnterminatedString" -> string!
+override OfficeIMO.Toml.TomlArray.Kind.get -> OfficeIMO.Toml.TomlNodeKind
+override OfficeIMO.Toml.TomlDateTime.Equals(object? obj) -> bool
+override OfficeIMO.Toml.TomlDateTime.GetHashCode() -> int
+override OfficeIMO.Toml.TomlDateTime.ToString() -> string!
+override OfficeIMO.Toml.TomlDocument.ToString() -> string!
+override OfficeIMO.Toml.TomlNode.ToString() -> string!
+override OfficeIMO.Toml.TomlPosition.Equals(object? obj) -> bool
+override OfficeIMO.Toml.TomlPosition.GetHashCode() -> int
+override OfficeIMO.Toml.TomlPosition.ToString() -> string!
+override OfficeIMO.Toml.TomlQueryMatch.ToString() -> string!
+override OfficeIMO.Toml.TomlTable.Kind.get -> OfficeIMO.Toml.TomlNodeKind
+override OfficeIMO.Toml.TomlTableArray.Kind.get -> OfficeIMO.Toml.TomlNodeKind
+override OfficeIMO.Toml.TomlValue.Kind.get -> OfficeIMO.Toml.TomlNodeKind
+static OfficeIMO.Toml.TomlArrayMerge.Append.get -> OfficeIMO.Toml.TomlArrayMerge!
+static OfficeIMO.Toml.TomlArrayMerge.MergeByKey(string! keyName) -> OfficeIMO.Toml.TomlArrayMerge!
+static OfficeIMO.Toml.TomlArrayMerge.Replace.get -> OfficeIMO.Toml.TomlArrayMerge!
+static OfficeIMO.Toml.TomlDateTime.FromDate(int year, int month, int day) -> OfficeIMO.Toml.TomlDateTime
+static OfficeIMO.Toml.TomlDateTime.FromDateTime(System.DateTime value) -> OfficeIMO.Toml.TomlDateTime
+static OfficeIMO.Toml.TomlDateTime.FromDateTimeOffset(System.DateTimeOffset value) -> OfficeIMO.Toml.TomlDateTime
+static OfficeIMO.Toml.TomlDateTime.FromTime(int hour, int minute, int second, int nanosecond = 0) -> OfficeIMO.Toml.TomlDateTime
+static OfficeIMO.Toml.TomlDateTime.operator !=(OfficeIMO.Toml.TomlDateTime left, OfficeIMO.Toml.TomlDateTime right) -> bool
+static OfficeIMO.Toml.TomlDateTime.operator ==(OfficeIMO.Toml.TomlDateTime left, OfficeIMO.Toml.TomlDateTime right) -> bool
+static OfficeIMO.Toml.TomlDocument.Create() -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Toml.TomlDocument.Create(string! path) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Toml.TomlDocument.Load(System.IO.Stream! stream, OfficeIMO.Toml.TomlLoadOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Toml.TomlDocument.Load(string! path, OfficeIMO.Toml.TomlLoadOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Toml.TomlDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Toml.TomlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Toml.TomlDocument!>!
+static OfficeIMO.Toml.TomlDocument.LoadAsync(string! path, OfficeIMO.Toml.TomlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Toml.TomlDocument!>!
+static OfficeIMO.Toml.TomlDocument.Parse(string! toml, OfficeIMO.Toml.TomlLoadOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Toml.TomlLoadOptions.UntrustedDefaults.get -> OfficeIMO.Toml.TomlLoadOptions!
+static OfficeIMO.Toml.TomlMetadataServices.CreateCollectionInfo<TCollection, TElement>(OfficeIMO.Toml.TomlSerializerOptions! options, System.Func<System.Collections.Generic.List<TElement>!, TCollection>! finish) -> OfficeIMO.Toml.TomlTypeInfo<TCollection>!
+static OfficeIMO.Toml.TomlMetadataServices.CreateDictionaryInfo<TDictionary, TKey, TValue>(OfficeIMO.Toml.TomlSerializerOptions! options, System.Func<System.Collections.Generic.Dictionary<TKey, TValue>!, TDictionary>! finish) -> OfficeIMO.Toml.TomlTypeInfo<TDictionary>!
+static OfficeIMO.Toml.TomlMetadataServices.CreateEnumInfo<T>(OfficeIMO.Toml.TomlSerializerOptions! options) -> OfficeIMO.Toml.TomlTypeInfo<T>!
+static OfficeIMO.Toml.TomlMetadataServices.CreateNullableInfo<T>(OfficeIMO.Toml.TomlSerializerOptions! options) -> OfficeIMO.Toml.TomlTypeInfo<T?>!
+static OfficeIMO.Toml.TomlMetadataServices.CreateObjectInfo<T>(OfficeIMO.Toml.TomlSerializerOptions! options, OfficeIMO.Toml.TomlObjectInfoValues<T>! values) -> OfficeIMO.Toml.TomlTypeInfo<T>!
+static OfficeIMO.Toml.TomlMetadataServices.CreatePropertyInfo<T>(OfficeIMO.Toml.TomlSerializerOptions! options, OfficeIMO.Toml.TomlPropertyInfoValues<T>! values) -> OfficeIMO.Toml.TomlPropertyInfo!
+static OfficeIMO.Toml.TomlPosition.operator !=(OfficeIMO.Toml.TomlPosition left, OfficeIMO.Toml.TomlPosition right) -> bool
+static OfficeIMO.Toml.TomlPosition.operator ==(OfficeIMO.Toml.TomlPosition left, OfficeIMO.Toml.TomlPosition right) -> bool
+static OfficeIMO.Toml.TomlSerializer.Deserialize(OfficeIMO.Toml.TomlNode! node, System.Type! returnType, OfficeIMO.Toml.TomlSerializerContext! context) -> object!
+static OfficeIMO.Toml.TomlSerializer.Deserialize(OfficeIMO.Toml.TomlNode! node, System.Type! returnType, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> object!
+static OfficeIMO.Toml.TomlSerializer.Deserialize(System.IO.Stream! utf8Toml, System.Type! returnType, OfficeIMO.Toml.TomlSerializerContext! context) -> object!
+static OfficeIMO.Toml.TomlSerializer.Deserialize(System.IO.Stream! utf8Toml, System.Type! returnType, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> object!
+static OfficeIMO.Toml.TomlSerializer.Deserialize(System.IO.TextReader! reader, System.Type! returnType, OfficeIMO.Toml.TomlSerializerContext! context) -> object!
+static OfficeIMO.Toml.TomlSerializer.Deserialize(System.IO.TextReader! reader, System.Type! returnType, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> object!
+static OfficeIMO.Toml.TomlSerializer.Deserialize(string! toml, System.Type! returnType, OfficeIMO.Toml.TomlSerializerContext! context) -> object!
+static OfficeIMO.Toml.TomlSerializer.Deserialize(string! toml, System.Type! returnType, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> object!
+static OfficeIMO.Toml.TomlSerializer.Deserialize<T>(OfficeIMO.Toml.TomlNode! node, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> T
+static OfficeIMO.Toml.TomlSerializer.Deserialize<T>(OfficeIMO.Toml.TomlNode! node, OfficeIMO.Toml.TomlTypeInfo<T>! typeInfo) -> T
+static OfficeIMO.Toml.TomlSerializer.Deserialize<T>(System.IO.Stream! utf8Toml, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> T
+static OfficeIMO.Toml.TomlSerializer.Deserialize<T>(System.IO.Stream! utf8Toml, OfficeIMO.Toml.TomlTypeInfo<T>! typeInfo) -> T
+static OfficeIMO.Toml.TomlSerializer.Deserialize<T>(System.IO.TextReader! reader, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> T
+static OfficeIMO.Toml.TomlSerializer.Deserialize<T>(System.IO.TextReader! reader, OfficeIMO.Toml.TomlTypeInfo<T>! typeInfo) -> T
+static OfficeIMO.Toml.TomlSerializer.Deserialize<T>(string! toml, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> T
+static OfficeIMO.Toml.TomlSerializer.Deserialize<T>(string! toml, OfficeIMO.Toml.TomlTypeInfo<T>! typeInfo) -> T
+static OfficeIMO.Toml.TomlSerializer.Serialize(System.IO.Stream! utf8Toml, object! value, System.Type! inputType, OfficeIMO.Toml.TomlSerializerContext! context) -> void
+static OfficeIMO.Toml.TomlSerializer.Serialize(System.IO.Stream! utf8Toml, object! value, System.Type! inputType, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> void
+static OfficeIMO.Toml.TomlSerializer.Serialize(System.IO.TextWriter! writer, object! value, System.Type! inputType, OfficeIMO.Toml.TomlSerializerContext! context) -> void
+static OfficeIMO.Toml.TomlSerializer.Serialize(System.IO.TextWriter! writer, object! value, System.Type! inputType, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> void
+static OfficeIMO.Toml.TomlSerializer.Serialize(object! value, System.Type! inputType, OfficeIMO.Toml.TomlSerializerContext! context) -> string!
+static OfficeIMO.Toml.TomlSerializer.Serialize(object! value, System.Type! inputType, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> string!
+static OfficeIMO.Toml.TomlSerializer.Serialize<T>(System.IO.Stream! utf8Toml, T value, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> void
+static OfficeIMO.Toml.TomlSerializer.Serialize<T>(System.IO.Stream! utf8Toml, T value, OfficeIMO.Toml.TomlTypeInfo<T>! typeInfo) -> void
+static OfficeIMO.Toml.TomlSerializer.Serialize<T>(System.IO.TextWriter! writer, T value, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> void
+static OfficeIMO.Toml.TomlSerializer.Serialize<T>(System.IO.TextWriter! writer, T value, OfficeIMO.Toml.TomlTypeInfo<T>! typeInfo) -> void
+static OfficeIMO.Toml.TomlSerializer.Serialize<T>(T value, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> string!
+static OfficeIMO.Toml.TomlSerializer.Serialize<T>(T value, OfficeIMO.Toml.TomlTypeInfo<T>! typeInfo) -> string!
+static OfficeIMO.Toml.TomlSerializer.SerializeToUtf8Bytes(object! value, System.Type! inputType, OfficeIMO.Toml.TomlSerializerContext! context) -> byte[]!
+static OfficeIMO.Toml.TomlSerializer.SerializeToUtf8Bytes(object! value, System.Type! inputType, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> byte[]!
+static OfficeIMO.Toml.TomlSerializer.SerializeToUtf8Bytes<T>(T value, OfficeIMO.Toml.TomlSerializerOptions? options = null) -> byte[]!
+static OfficeIMO.Toml.TomlSerializer.SerializeToUtf8Bytes<T>(T value, OfficeIMO.Toml.TomlTypeInfo<T>! typeInfo) -> byte[]!
+static OfficeIMO.Toml.TomlSerializerOptions.Default.get -> OfficeIMO.Toml.TomlSerializerOptions!

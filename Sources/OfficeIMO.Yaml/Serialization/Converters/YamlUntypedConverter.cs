@@ -12,7 +12,7 @@ namespace OfficeIMO.Yaml;
 /// tags stay strings. Writing uses the runtime type: the common .NET values, dictionaries and enumerables directly, and
 /// other types through the options' metadata.
 /// </summary>
-internal sealed class YamlUntypedConverter : YamlConverter<object> {
+internal sealed class YamlUntypedConverter : YamlCodec<object> {
     public static YamlUntypedConverter Instance { get; } = new YamlUntypedConverter();
 
     // Booleans are read as one of two boxes instead of a new box per value.

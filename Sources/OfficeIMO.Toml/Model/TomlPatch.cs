@@ -30,10 +30,10 @@ internal sealed class TomlPatch {
 
     // ------------------------------------------------------------------ entry points
 
-    public static TomlPatchReport ApplyJsonPatch(TomlDocument document, string patch) =>
+    public static OfficeEditReport ApplyJsonPatch(TomlDocument document, string patch) =>
         Atomically(document, PrepareJsonPatch(patch));
 
-    public static TomlPatchReport ApplyMergePatch(TomlDocument document, string patch) =>
+    public static OfficeEditReport ApplyMergePatch(TomlDocument document, string patch) =>
         Atomically(document, PrepareMergePatch(patch));
 
     public static string PreviewJsonPatch(TomlDocument document, string patch) =>
@@ -42,7 +42,7 @@ internal sealed class TomlPatch {
     public static string PreviewMergePatch(TomlDocument document, string patch) =>
         Preview(document, PrepareMergePatch(patch));
 
-    private static Func<TomlDocument, TomlPatchReport> PrepareJsonPatch(string patch) {
+    private static Func<TomlDocument, OfficeEditReport> PrepareJsonPatch(string patch) {
         if (patch is null) throw new ArgumentNullException(nameof(patch));
         List<Operation> operations = ReadOperations(TomlPatchJson.Parse(patch));
         return target => {
@@ -52,30 +52,30 @@ internal sealed class TomlPatch {
         };
     }
 
-    private static Func<TomlDocument, TomlPatchReport> PrepareMergePatch(string patch) {
+    private static Func<TomlDocument, OfficeEditReport> PrepareMergePatch(string patch) {
         if (patch is null) throw new ArgumentNullException(nameof(patch));
         object? value = TomlPatchJson.Parse(patch);
         if (value is not OrderedDictionary members) {
-            throw new TomlPatchException(-1, null, "A merge patch for TOML is an object, since the document root is a table; this patch is " + Describe(value) + ".", null);
+            throw new OfficePatchException(-1, null, "A merge patch for TOML is an object, since the document root is a table; this patch is " + Describe(value) + ".", null);
         }
         return target => {
             var run = new TomlPatch(target);
             try {
                 run.MergePatch(members);
             } catch (Exception exception) when (exception is InvalidOperationException or ArgumentException) {
-                throw new TomlPatchException(-1, null, "The merge patch cannot be applied: " + exception.Message, exception);
+                throw new OfficePatchException(-1, null, "The merge patch cannot be applied: " + exception.Message, exception);
             }
             return run.Report();
         };
     }
 
     /// <summary>Runs a patch on a copy of the document, then on the document, so a failure changes nothing.</summary>
-    private static TomlPatchReport Atomically(TomlDocument document, Func<TomlDocument, TomlPatchReport> apply) {
+    private static OfficeEditReport Atomically(TomlDocument document, Func<TomlDocument, OfficeEditReport> apply) {
         using (TomlDocument copy = LoadCopy(document, document.ToString())) apply(copy);
         return apply(document);
     }
 
-    private static string Preview(TomlDocument document, Func<TomlDocument, TomlPatchReport> apply) {
+    private static string Preview(TomlDocument document, Func<TomlDocument, OfficeEditReport> apply) {
         string before = document.ToString();
         using TomlDocument copy = LoadCopy(document, before);
         apply(copy);
@@ -83,7 +83,7 @@ internal sealed class TomlPatch {
     }
 
     private static TomlDocument LoadCopy(TomlDocument document, string source) {
-        var options = new TomlLoadOptions { MaxDepth = int.MaxValue, MaxNodes = int.MaxValue, MaxStringLength = int.MaxValue };
+        var options = new TomlLoadOptions { MaxDepth = int.MaxValue, MaxNodes = int.MaxValue, MaxScalarLength = int.MaxValue };
         TomlDocument copy = TomlDocument.Parse(source, options);
         AddEmptyTableArrays(document.Root, copy.Root);
         return copy;
@@ -107,7 +107,7 @@ internal sealed class TomlPatch {
         }
     }
 
-    private TomlPatchReport Report() => new TomlPatchReport(_added, _replaced, _removed, _diagnostics);
+    private OfficeEditReport Report() => new OfficeEditReport(_added, _replaced, _removed, _diagnostics);
 
     // ------------------------------------------------------------------ reading a JSON Patch
 
@@ -128,19 +128,19 @@ internal sealed class TomlPatch {
     }
 
     private static List<Operation> ReadOperations(object? patch) {
-        if (patch is not List<object?> list) throw new TomlPatchException(-1, null, "A JSON Patch is an array of operations.", null);
+        if (patch is not List<object?> list) throw new OfficePatchException(-1, null, "A JSON Patch is an array of operations.", null);
         var operations = new List<Operation>(list.Count);
         for (int i = 0; i < list.Count; i++) {
-            if (list[i] is not OrderedDictionary item) throw new TomlPatchException(i, null, "The operation is not an object.", null);
+            if (list[i] is not OrderedDictionary item) throw new OfficePatchException(i, null, "The operation is not an object.", null);
             string name = Member(item, "op", i, null);
             string path = Member(item, "path", i, null);
             if (!JsonPatchOperations.TryParse(name, out JsonPatchOperationKind kind)) {
-                throw new TomlPatchException(i, path, "'" + name + "' is not an operation; use add, remove, replace, move, copy or test.", null);
+                throw new OfficePatchException(i, path, "'" + name + "' is not an operation; use add, remove, replace, move, copy or test.", null);
             }
             var operation = new Operation(i, kind, path, Pointer(path, i, path));
             if (JsonPatchOperations.NeedsFrom(kind)) operation.From = Pointer(Member(item, "from", i, path), i, path);
             if (JsonPatchOperations.NeedsValue(kind)) {
-                if (!item.Contains("value")) throw new TomlPatchException(i, path, "The '" + name + "' operation has no 'value' member.", null);
+                if (!item.Contains("value")) throw new OfficePatchException(i, path, "The '" + name + "' operation has no 'value' member.", null);
                 operation.Value = item["value"];
             }
             operations.Add(operation);
@@ -149,12 +149,12 @@ internal sealed class TomlPatch {
     }
 
     private static string Member(OrderedDictionary item, string name, int index, string? path) {
-        if (!item.Contains(name)) throw new TomlPatchException(index, path, "The operation has no '" + name + "' member.", null);
-        return item[name] as string ?? throw new TomlPatchException(index, path, "The operation's '" + name + "' member is not a string.", null);
+        if (!item.Contains(name)) throw new OfficePatchException(index, path, "The operation has no '" + name + "' member.", null);
+        return item[name] as string ?? throw new OfficePatchException(index, path, "The operation's '" + name + "' member is not a string.", null);
     }
 
     private static string[] Pointer(string pointer, int index, string path) =>
-        JsonPointer.Parse(pointer, out string? error) ?? throw new TomlPatchException(index, path, "'" + pointer + "' is not a JSON Pointer: " + error + ".", null);
+        JsonPointer.Parse(pointer, out string? error) ?? throw new OfficePatchException(index, path, "'" + pointer + "' is not a JSON Pointer: " + error + ".", null);
 
     // ------------------------------------------------------------------ applying a JSON Patch
 
@@ -347,7 +347,7 @@ internal sealed class TomlPatch {
         foreach (DictionaryEntry member in patch) {
             if (member.Value is not null) Build(overlay.Root, (string)member.Key, WithoutNulls(member.Value, 0));
         }
-        TomlMergeReport merged = TomlMerge.Merge(_document, overlay, new TomlMergeOptions { MergePatch = true });
+        OfficeEditReport merged = TomlMerge.Merge(_document, overlay, new TomlMergeOptions { MergePatch = true });
         _added.AddRange(merged.Added);
         _replaced.AddRange(merged.Replaced);
         _diagnostics.AddRange(merged.Diagnostics);
@@ -510,6 +510,6 @@ internal sealed class TomlPatch {
         return pointer.ToString();
     }
 
-    private static TomlPatchException Fail(Operation operation, string message, Exception? inner = null) =>
-        inner as TomlPatchException ?? new TomlPatchException(operation.Index, operation.Path, message, inner);
+    private static OfficePatchException Fail(Operation operation, string message, Exception? inner = null) =>
+        inner as OfficePatchException ?? new OfficePatchException(operation.Index, operation.Path, message, inner);
 }

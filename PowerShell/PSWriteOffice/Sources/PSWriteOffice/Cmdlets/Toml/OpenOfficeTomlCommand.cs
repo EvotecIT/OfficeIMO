@@ -50,7 +50,7 @@ public sealed class OpenOfficeTomlCommand : OfficeLifecycleCmdlet<TomlDocument> 
     /// <summary>A readable stream, read from its current position; it stays open.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Stream"), ValidateNotNull]
     public Stream? Stream { get; set; }
-    /// <summary>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxStringLength and MaxInputBytes.</summary>
+    /// <summary>Native load options or a hashtable of their properties: MaxDepth, MaxNodes, MaxScalarLength and MaxInputBytes.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(TomlLoadOptions)), ValidateNotNull]
     public TomlLoadOptions? Options { get; set; }
     /// <summary>Caps every limit at the engine's untrusted defaults, for files from outside.</summary>

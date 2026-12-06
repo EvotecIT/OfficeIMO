@@ -31,7 +31,7 @@ The C# rules and PowerShell rules in the [API design](officeimo.api-design.md) a
   - Options are `YamlLoadOptions` (with `UntrustedDefaults`), `YamlSaveOptions`, `YamlReaderOptions`, `YamlWriterOptions`, `YamlLintOptions` and `YamlFormatOptions`.
 - **Authoring:** one object model.
   - `Add*` and `Insert*` methods return the node they create.
-  - Mutators that configure a node return that node, so calls chain naturally: `mapping.Add("image", "nginx").SetComment("pinned by CI")`.
+  - Mutators that configure a node return that node, so calls chain naturally: `mapping.Add("image", "nginx").TrailingComment("pinned by CI")`.
 
   Any fluent builder is a thin wrapper over these same names, never a second model.
 - **Conversion grammar:** the engine exposes no conversion routes. The structured-data routes in the [roadmap](ROADMAP.md#yaml-engine) use the shared `To{Target}`/`SaveAs{Target}` forms. Markdown front matter reads and writes through `YamlDocument`, and `OfficeIMO.Markup` reads its front matter through Markdown's `FrontMatterBlock`. YAML has no format-engine dependencies of its own.
@@ -49,7 +49,7 @@ PSWriteOffice's YAML commands are built on the same public API, with `Yaml` as t
 | `Import-OfficeYaml -Path` / `Export-OfficeYaml -InputObject -Path` | Objects from and to files through the serializer, with the same parameters as the text commands |
 | `ConvertFrom-OfficeYaml` / `ConvertTo-OfficeYaml` | Text to objects and objects to text, following PowerShell's `ConvertFrom-Json`/`ConvertTo-Json` pattern: `-AsHashtable` (ordered), `-Depth`, `-NoEnumerate`, plus `-AllDocuments` for streams and `-Schema` (`Failsafe` keeps every scalar a string) |
 | `Test-OfficeYaml` | Validate without changing the file. Returns `$true`/`$false` like `Test-Json`; `-Detailed` returns the error code, 1-based line and column, and the load diagnostics |
-| `Merge-OfficeDocument` | The shared cross-format command; for YAML (`.yaml` and `.yml`) it overlays files or a live document with the [merge](#merging) rules, and `-PassThruReport` writes one `YamlMergeReport` per overlay |
+| `Merge-OfficeDocument` | The shared cross-format command; for YAML (`.yaml` and `.yml`) it overlays files or a live document with the [merge](#merging) rules, and `-PassThruReport` writes one `OfficeEditReport` per overlay |
 
 Typical script:
 
@@ -92,7 +92,7 @@ Source text (internal)                  decoded once, kept for lossless save
 
 - A `ref struct` over `ReadOnlySpan<char>` that produces `YamlToken` structs: kind, start, length and flags. Token creation never allocates.
 - Whitespace, comments and line breaks are not separate token objects. They are the gaps between token spans, recoverable from the source on demand. Flags mark tokens whose scalar needs decoding (escapes, folding, multi-line plain scalars) so the common case skips decoding entirely.
-- Hot loops use `IndexOfAny`/`SearchValues` on net8.0+ (vectorized) and a scalar fallback on netstandard2.0/net472, the same split as the CSV parser. No regular expressions, no LINQ and no closures in the scanner or parser.
+- Hot loops use `IndexOfAny`/`SearchValues` on .NET 10 (vectorized) and a scalar fallback on netstandard2.0/net472, the same split as the CSV parser. No regular expressions, no LINQ and no closures in the scanner or parser.
 - Indentation tracking, simple-key candidates (with the specification's 1024-character limit) and flow-level state live in small pooled stacks.
 - The token queue serves the general case. The block lines that dominate real files skip it: a one-line key at the open mapping's indentation, a scalar value on its `:` line and a scalar sequence item go from the scanner to the parser directly, and a block implicit-key candidate is settled from the rest of its line instead of by scanning the next one. These paths leave the scanner exactly as queuing and consuming the tokens would, so events, positions and errors do not depend on them.
 
@@ -126,7 +126,7 @@ doc.Save("deployment.yaml");
   - `YamlNode` objects are views created on first use, one mapping entry or sequence item at a time, and keep their identity from then on. An alias finds its anchored node by record when it is first followed. A path edit creates only the entries on the path, even in a mapping with thousands of keys, and an untouched subtree never becomes objects: saving copies its source text, and inserting or removing an entry moves the others without creating them.
   - Mapping duplicates are checked on the records while loading, on the key text in the source, so the common key costs no string. Key lookups go through a hash index over the key texts, read from the source for entries without objects. Keys get their decoded text, shared between equal keys, when their entry is first created. Both hashes use the runtime's randomized string hash on .NET, so crafted keys cannot force collisions.
   - Creating objects takes a lock, so concurrent readers of a loaded document see one object per node. Disposing a document returns the table to the pool: nodes created before keep their values, and reaching a node that was not created before throws `ObjectDisposedException`.
-- Nodes store spans into the retained source. Trivia (comments, blank lines, indentation) stay in the source gaps and aren't materialized unless asked for: `node.CommentBefore`, `node.Comment` and `node.SpaceBefore` read the gaps lazily, and `YamlDocumentPart.CommentBefore`/`CommentAfter` hold a document's header and footer. `YamlDocumentPart.Comment` is the comment at the end of the `---` line when nothing else starts there; when the root or its properties start on that line, the comment is the root's. The model allocates nothing for trivia.
+- Nodes store spans into the retained source. Trivia (comments, blank lines, indentation) stay in the source gaps and aren't materialized unless asked for: `node.LeadingComment`, `node.TrailingComment` and `node.SpaceBefore` read the gaps lazily, and `YamlDocumentPart.LeadingComment`/`TrailingComment` hold a document's header and footer. `YamlDocumentPart.MarkerComment` is the comment at the end of the `---` line when nothing else starts there; when the root or its properties start on that line, the comment is the root's. The model allocates nothing for trivia.
 - **Source positions:** `node.Start`/`End` turn the stored offsets into line and column through one line table the document builds on first use, so loading allocates nothing for positions. `node.IsModified` reads the edit flags: whether the node or anything inside it changed since load, so a consumer knows whether the position still describes the text that saving writes. Nodes whose content comes from editing have no position.
 - Typed reads go through the schema: `scalar.GetValue<T>()`, `TryGetValue<T>`, `AsString()`. Reading never changes raw text.
 - **Assigning a value:**
@@ -160,7 +160,7 @@ Layered configuration is a common YAML job: Helm values overlays, per-environmen
 ```csharp
 using var baseDoc = YamlDocument.Load("values.yaml");
 using var prod = YamlDocument.Load("values.prod.yaml");
-YamlMergeReport report = baseDoc.Merge(prod);
+OfficeEditReport report = baseDoc.Merge(prod);
 baseDoc.Save("values.merged.yaml");
 ```
 
@@ -168,7 +168,7 @@ baseDoc.Save("values.merged.yaml");
 - **Mappings** merge key by key, recursively.
 - **Scalars:** overlay scalars replace base scalars through the normal assignment rule, so an equal value keeps the base spelling.
 - **New keys** from the overlay are appended with the overlay's comments and in the base document's inferred style.
-- **Sequences** follow `YamlMergeOptions.Sequences`:
+- **Sequences** follow `YamlMergeOptions.Lists`:
   - `Replace` is the default and matches Helm and `yq`'s `*` operator.
   - `Append` appends the overlay's items.
   - `MergeByKey(keyName)` merges items whose mapping has the same key value (for example containers by `name`) and appends the rest.
@@ -181,7 +181,7 @@ baseDoc.Save("values.merged.yaml");
 - **Merge keys:** the overlay is read through its typed view, so the entries its `<<` keys provide count as its own. In the base, a key only a merge provides gets an entry of its own; merged mappings are never edited or flattened.
 - **Aliases that cannot follow their anchor:** an overlay alias whose anchored node merged into an existing base node, or that would come before its anchor in the base, is written as a copy of the anchored node and reported (`yaml-merge-alias-expanded`), because the merged base node no longer holds the overlay's value.
 - **Empty overlay documents** change nothing. With `NullRemovesKey`, a null for a key the base lacks adds nothing. A key that a null cannot remove (a merge provides it, or aliases refer into it) stays and is reported (`yaml-merge-key-not-removed`).
-- **`YamlMergeReport`** lists every added, replaced and removed path, plus diagnostics for conflicts (`yaml-merge-kind-conflict`), alias edits (`yaml-aliased-node-edited`) and renamed anchors (`yaml-merge-anchor-renamed`). `Merge-OfficeDocument -PassThruReport` writes it to the pipeline.
+- **`OfficeEditReport`** lists every added, replaced and removed path, plus diagnostics for conflicts (`yaml-merge-kind-conflict`), alias edits (`yaml-aliased-node-edited`) and renamed anchors (`yaml-merge-anchor-renamed`). `Merge-OfficeDocument -PassThruReport` writes it to the pipeline.
 - **Qualification:** committed base and overlay pairs (`Sources/OfficeIMO.TestAssets/Yaml/Merge`) must change only the lines the report accounts for, load in YamlDotNet to the result of an independent Helm-rules merge of YamlDotNet-loaded data, load alike in SharpYaml, and merge to the same bytes every time.
 
 ### Patching
@@ -190,12 +190,12 @@ baseDoc.Save("values.merged.yaml");
 
 - **Input:** JSON text, YAML text or a loaded `YamlDocument`. JSON is parsed by the YAML reader (JSON is YAML), so the engine takes no JSON dependency; patch text loads with `DuplicateKeys = Error`, since RFC 6902 gives an operation with a repeated member no meaning.
 - **Addressing:** RFC 6901 pointers start at the first document of the stream and walk the typed view, as `Select` does: aliases are followed and keys that `<<` merges provide are found. `-` appends to a sequence; indexes are `0` or digits without a leading zero.
-- **All or nothing:** the patch runs first on a copy loaded from the document's saved text (with its schema, strictness and duplicate-key policy, without limits). Only when every operation succeeds there does it run on the document, so a failed `test`, a pointer to nothing or a refused edit throws `YamlPatchException` and changes nothing. The cost is one extra load and patch of the document.
+- **All or nothing:** the patch runs first on a copy loaded from the document's saved text (with its schema, strictness and duplicate-key policy, without limits). Only when every operation succeeds there does it run on the document, so a failed `test`, a pointer to nothing or a refused edit throws `OfficePatchException` and changes nothing. The cost is one extra load and patch of the document.
 - **Values** are copied as their typed view (aliases expanded, merges flattened, anchors dropped), so a JSON patch and the same patch in YAML agree. New collections are block, or flow inside a flow collection; strings take the document's quoting. `move` moves the node itself and keeps its comments and spelling; `copy` writes a fresh copy.
 - **Aliases and merge keys** keep the editing rules: a patch through an alias edits the anchored node and is reported as `yaml-aliased-node-edited`; setting a key that only a merge provides adds an own entry; removing such a key, or a merge patch null for it, fails, because merged mappings are never edited. Removing or replacing a node that aliases use fails, and a `move` that leaves an alias before its anchor fails.
 - **`test`** compares as JSON: mappings by their typed view regardless of order, sequences item by item, numbers by value (`2` equals `2.0`), other scalars by kind and value, so `"10"` does not equal `10`.
 - **Merge patch** delegates to `YamlMerge` with `NullRemovesKey` and an internal merge-patch mode: copied patch objects drop their null members, kind changes are not reported as conflicts, and an edit the merge would only report fails instead. A patch object over a root that is not a mapping replaces it first; a patch that is not an object replaces the root unless equal.
-- **`YamlPatchReport`** has the shape of `YamlMergeReport`: added, replaced and removed paths in the `Select` grammar, and the diagnostics the edits recorded.
+- **`OfficeEditReport`** has the shape of `OfficeEditReport`: added, replaced and removed paths in the `Select` grammar, and the diagnostics the edits recorded.
 
 ### Writer
 

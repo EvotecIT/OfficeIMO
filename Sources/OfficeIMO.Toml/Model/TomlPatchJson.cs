@@ -16,7 +16,7 @@ internal sealed class TomlPatchJson {
 
     private TomlPatchJson(string text) => _text = text;
 
-    /// <exception cref="TomlPatchException">The text is not one JSON value, or an object repeats a member name.</exception>
+    /// <exception cref="OfficePatchException">The text is not one JSON value, or an object repeats a member name.</exception>
     public static object? Parse(string text) {
         var reader = new TomlPatchJson(text);
         reader.SkipSpace();
@@ -213,6 +213,6 @@ internal sealed class TomlPatchJson {
         while (_position < _text.Length && _text[_position] is ' ' or '\t' or '\n' or '\r') _position++;
     }
 
-    private TomlPatchException Error(string reason) =>
-        new TomlPatchException(-1, null, "The patch is not valid JSON at offset " + _position.ToString(CultureInfo.InvariantCulture) + ": " + reason + ".", null);
+    private OfficePatchException Error(string reason) =>
+        new OfficePatchException(-1, null, "The patch is not valid JSON at offset " + _position.ToString(CultureInfo.InvariantCulture) + ": " + reason + ".", null);
 }

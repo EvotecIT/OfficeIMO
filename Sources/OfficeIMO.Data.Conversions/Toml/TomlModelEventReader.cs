@@ -195,7 +195,7 @@ internal sealed class TomlModelEventReader : DataEventReader {
     private static bool OwnsLine(TomlNode node) => node.Parent is TomlTable { TableKind: not TomlTableKind.Inline };
 
     private void LeadingComments(TomlNode node) {
-        IReadOnlyList<string> comments = node.LeadingComments;
+        IReadOnlyList<string> comments = node.LeadingComment?.Split('\n') ?? Array.Empty<string>();
         for (int i = 0; i < comments.Count; i++) _pending.Enqueue(new Pending(DataTokenType.Comment, text: CommentText(comments[i])));
         _comments += comments.Count;
     }

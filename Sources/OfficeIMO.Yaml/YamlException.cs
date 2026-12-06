@@ -9,7 +9,7 @@ namespace OfficeIMO.Yaml;
 public class YamlException : Exception {
     private readonly string _reason;
 
-    internal YamlException(string code, string message, YamlPosition position, Exception? innerException = null)
+    internal YamlException(string code, string message, OfficeTextPosition position, Exception? innerException = null)
         : base(FormatMessage(message, position), innerException) {
         Code = code;
         Position = position;
@@ -20,7 +20,7 @@ public class YamlException : Exception {
     public string Code { get; }
 
     /// <summary>Gets where the problem was detected in the decoded text.</summary>
-    public YamlPosition Position { get; }
+    public OfficeTextPosition Position { get; }
 
     /// <summary>Gets the one-based line where the problem was detected.</summary>
     public int Line => Position.Line;
@@ -63,7 +63,7 @@ public class YamlException : Exception {
         return false;
     }
 
-    private static string FormatMessage(string message, YamlPosition position) =>
+    private static string FormatMessage(string message, OfficeTextPosition position) =>
         position.Line > 0
             ? message + " (line " + position.Line.ToString(CultureInfo.InvariantCulture) + ", column " + position.Column.ToString(CultureInfo.InvariantCulture) + ")"
             : message;
@@ -74,7 +74,7 @@ public class YamlException : Exception {
 /// the limit protects the caller from resource exhaustion.
 /// </summary>
 public sealed class YamlLimitExceededException : YamlException {
-    internal YamlLimitExceededException(string limitName, long limit, YamlPosition position)
+    internal YamlLimitExceededException(string limitName, long limit, OfficeTextPosition position)
         : base(YamlErrorCodes.LimitExceeded, "The YAML input exceeds " + limitName + " (" + limit.ToString(CultureInfo.InvariantCulture) + ").", position) {
         LimitName = limitName;
         Limit = limit;
@@ -136,6 +136,8 @@ public static class YamlErrorCodes {
     public const string TypeMismatch = "Yaml.Serialization.TypeMismatch";
     /// <summary>A mapping read by <see cref="YamlSerializer"/> lacks a key for a required member or constructor parameter.</summary>
     public const string MissingRequiredMember = "Yaml.Serialization.MissingRequiredMember";
+    /// <summary>A key no property of the target type reads, when <see cref="YamlSerializerOptions.UnmappedMemberHandling"/> disallows them.</summary>
+    public const string UnmappedMember = "Yaml.Serialization.UnmappedMember";
     /// <summary>A polymorphic value has no discriminator its type accepts, or one that no derived type registers.</summary>
     public const string UnknownDiscriminator = "Yaml.Serialization.UnknownDiscriminator";
     /// <summary>

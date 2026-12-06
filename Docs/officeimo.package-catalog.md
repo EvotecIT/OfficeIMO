@@ -575,7 +575,7 @@ _Dependency footprint:_ BCL compatibility packages only; no third-party CSV pars
 - [x] YAML 1.2.2 reading checked against the yaml-test-suite, with Failsafe, JSON, Core and YAML 1.1 schemas, anchors, aliases, merge keys, tags and multi-document streams
 - [x] Lossless `YamlDocument`: unchanged files save byte for byte, and edits rewrite only the edited text while comments, quoting, indentation and spellings survive elsewhere
 - [x] Path-based reads and edits, comment and anchor editing, and new nodes that follow their neighbors' style
-- [x] Overlay merging with replace, append and merge-by-key sequence rules, Helm-style null removal and a `YamlMergeReport`
+- [x] Overlay merging with replace, append and merge-by-key sequence rules, Helm-style null removal and a `OfficeEditReport`
 - [x] Allocation-free `YamlReader` pull events and a deterministic `YamlWriter` with YAML 1.1-safe quoting
 - [x] `YamlSerializer` with a packaged source generator for trimming and NativeAOT, plus reflection metadata
 - [x] De-facto YAML by default with positioned warnings, `Strict` for the specification's exact rules, duplicate-key policy, resource limits, cancellation and stable error codes

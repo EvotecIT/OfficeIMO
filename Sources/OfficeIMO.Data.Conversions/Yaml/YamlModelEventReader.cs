@@ -82,7 +82,7 @@ internal sealed class YamlModelEventReader : DataEventReader {
             _schema = part.Schema;
             _inPart = true;
             _pending.Enqueue(new Pending(DataTokenType.StartDocument));
-            if (part.CommentBefore is { } header) {
+            if (part.LeadingComment is { } header) {
                 foreach (string line in header.Split('\n')) _pending.Enqueue(new Pending(DataTokenType.Comment, text: line.TrimEnd('\r')));
             }
 
@@ -167,7 +167,7 @@ internal sealed class YamlModelEventReader : DataEventReader {
     }
 
     private void Comments(YamlNode node, bool leading) {
-        string? text = leading ? node.CommentBefore : node.Comment;
+        string? text = leading ? node.LeadingComment : node.TrailingComment;
         if (text == null) return;
         foreach (string line in text.Split('\n')) _pending.Enqueue(new Pending(DataTokenType.Comment, text: line.TrimEnd('\r')));
     }

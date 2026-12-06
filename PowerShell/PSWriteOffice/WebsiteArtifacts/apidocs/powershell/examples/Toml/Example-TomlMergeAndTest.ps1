@@ -41,6 +41,6 @@ version = "1.0"
 Test-OfficeToml -Path $shared, $local -Detailed | Select-Object -Property Path, IsValid, Line, Column, Code
 
 # Merge: tables merge key by key, [[plugin]] tables match by name, and the shared file keeps its comments.
-$report = Merge-OfficeDocument -Path $shared, $local -OutputPath $merged -Options @{ Arrays = @{ MergeByKey = 'name' } } -PassThruReport
+$report = Merge-OfficeDocument -Path $shared, $local -OutputPath $merged -Options @{ Lists = @{ MergeByKey = 'name' } } -PassThruReport
 $report | Select-Object -Property Added, Replaced
 Get-Content -LiteralPath $merged -Raw

@@ -90,7 +90,7 @@ public class YamlDocumentEditingTests {
 
         document = YamlDocument.Parse(yaml);
         document.Documents[document.Documents.Count - 1].Root!.AsMapping().Remove("b");
-        document.Documents[document.Documents.Count - 1].SetCommentAfter("end");
+        document.Documents[document.Documents.Count - 1].TrailingComment("end");
         document.AddDocument(new YamlSequence { 1 });
         string nl = yaml.Contains("\r\n") ? "\r\n" : "\n";
         Assert.Equal(removed + "# end" + nl + "---" + nl + "- 1" + nl, document.ToString());
@@ -121,14 +121,14 @@ public class YamlDocumentEditingTests {
     public void ChainedMutatorsSetCommentsAndBlankLines() {
         YamlDocument document = YamlDocument.Parse("image: nginx\n");
         YamlMapping root = document.Root!.AsMapping();
-        root.Add("tag", "1.25").SetComment("pinned by CI").SetCommentBefore("Release").SetSpaceBefore(true);
+        root.Add("tag", "1.25").TrailingComment("pinned by CI").LeadingComment("Release").SetSpaceBefore(true);
         Assert.Equal("image: nginx\n\n# Release\ntag: '1.25' # pinned by CI\n", document.ToString());
     }
 
     [Fact]
     public void DocumentHeaderAndFooterAreEditable() {
         YamlDocument document = YamlDocument.Parse("# old license\n\na: 1\n# old footer\n");
-        document.Documents[0].SetCommentBefore("SPDX-License-Identifier: MIT").SetCommentAfter(null);
+        document.Documents[0].LeadingComment("SPDX-License-Identifier: MIT").TrailingComment(null);
         Assert.Equal("# SPDX-License-Identifier: MIT\n\na: 1\n", document.ToString());
     }
 

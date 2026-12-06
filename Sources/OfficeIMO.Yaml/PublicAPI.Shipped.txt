@@ -22,15 +22,11 @@ OfficeIMO.Yaml.YamlDocument.Select(string! path) -> OfficeIMO.Yaml.YamlNode?
 OfficeIMO.Yaml.YamlDocument.Set(string! path, OfficeIMO.Yaml.YamlNode? value) -> OfficeIMO.Yaml.YamlNode!
 OfficeIMO.Yaml.YamlDocument.ToString(OfficeIMO.Yaml.YamlSaveOptions? options) -> string!
 OfficeIMO.Yaml.YamlDocumentPart
-OfficeIMO.Yaml.YamlDocumentPart.CommentAfter.get -> string?
-OfficeIMO.Yaml.YamlDocumentPart.CommentBefore.get -> string?
 OfficeIMO.Yaml.YamlDocumentPart.HasEndMarker.get -> bool
 OfficeIMO.Yaml.YamlDocumentPart.HasStartMarker.get -> bool
 OfficeIMO.Yaml.YamlDocumentPart.Root.get -> OfficeIMO.Yaml.YamlNode!
 OfficeIMO.Yaml.YamlDocumentPart.Root.set -> void
 OfficeIMO.Yaml.YamlDocumentPart.Schema.get -> OfficeIMO.Yaml.YamlSchema
-OfficeIMO.Yaml.YamlDocumentPart.SetCommentAfter(string? text) -> OfficeIMO.Yaml.YamlDocumentPart!
-OfficeIMO.Yaml.YamlDocumentPart.SetCommentBefore(string? text) -> OfficeIMO.Yaml.YamlDocumentPart!
 OfficeIMO.Yaml.YamlDocumentPart.TagDirectives.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Yaml.YamlTagDirective>!
 OfficeIMO.Yaml.YamlDocumentPart.Version.get -> string?
 OfficeIMO.Yaml.YamlDuplicateKeyPolicy
@@ -42,7 +38,6 @@ OfficeIMO.Yaml.YamlException
 OfficeIMO.Yaml.YamlException.Code.get -> string!
 OfficeIMO.Yaml.YamlException.Column.get -> int
 OfficeIMO.Yaml.YamlException.Line.get -> int
-OfficeIMO.Yaml.YamlException.Position.get -> OfficeIMO.Yaml.YamlPosition
 OfficeIMO.Yaml.YamlLimitExceededException
 OfficeIMO.Yaml.YamlLimitExceededException.Limit.get -> long
 OfficeIMO.Yaml.YamlLimitExceededException.LimitName.get -> string!
@@ -97,22 +92,13 @@ OfficeIMO.Yaml.YamlNode.AsMapping() -> OfficeIMO.Yaml.YamlMapping!
 OfficeIMO.Yaml.YamlNode.AsScalar() -> OfficeIMO.Yaml.YamlScalar!
 OfficeIMO.Yaml.YamlNode.AsSequence() -> OfficeIMO.Yaml.YamlSequence!
 OfficeIMO.Yaml.YamlNode.AsString() -> string!
-OfficeIMO.Yaml.YamlNode.Comment.get -> string?
-OfficeIMO.Yaml.YamlNode.CommentBefore.get -> string?
 OfficeIMO.Yaml.YamlNode.Descendants() -> OfficeIMO.Yaml.YamlNodeWalk
-OfficeIMO.Yaml.YamlNode.End.get -> OfficeIMO.Yaml.YamlPosition
 OfficeIMO.Yaml.YamlNode.GetPath() -> string!
 OfficeIMO.Yaml.YamlNode.GetValue<T>() -> T
 OfficeIMO.Yaml.YamlNode.IsNull.get -> bool
 OfficeIMO.Yaml.YamlNode.Parent.get -> OfficeIMO.Yaml.YamlNode?
 OfficeIMO.Yaml.YamlNode.Select(string! path) -> OfficeIMO.Yaml.YamlNode?
-OfficeIMO.Yaml.YamlNode.SetAnchor(string? name) -> OfficeIMO.Yaml.YamlNode!
-OfficeIMO.Yaml.YamlNode.SetComment(string? text) -> OfficeIMO.Yaml.YamlNode!
-OfficeIMO.Yaml.YamlNode.SetCommentBefore(string? text) -> OfficeIMO.Yaml.YamlNode!
-OfficeIMO.Yaml.YamlNode.SetSpaceBefore(bool value) -> OfficeIMO.Yaml.YamlNode!
-OfficeIMO.Yaml.YamlNode.SetTag(string? tag) -> OfficeIMO.Yaml.YamlNode!
 OfficeIMO.Yaml.YamlNode.SpaceBefore.get -> bool
-OfficeIMO.Yaml.YamlNode.Start.get -> OfficeIMO.Yaml.YamlPosition
 OfficeIMO.Yaml.YamlNode.Style.get -> OfficeIMO.Yaml.YamlStyle
 OfficeIMO.Yaml.YamlNode.Tag.get -> string?
 OfficeIMO.Yaml.YamlNode.TryGetValue<T>(out T value) -> bool
@@ -125,22 +111,13 @@ OfficeIMO.Yaml.YamlNodeWalk.Enumerator.MoveNext() -> bool
 OfficeIMO.Yaml.YamlNodeWalk.Enumerator.Reset() -> void
 OfficeIMO.Yaml.YamlNodeWalk.GetEnumerator() -> OfficeIMO.Yaml.YamlNodeWalk.Enumerator
 OfficeIMO.Yaml.YamlNodeWalk.YamlNodeWalk() -> void
-OfficeIMO.Yaml.YamlPosition
-OfficeIMO.Yaml.YamlPosition.Column.get -> int
-OfficeIMO.Yaml.YamlPosition.Equals(OfficeIMO.Yaml.YamlPosition other) -> bool
-OfficeIMO.Yaml.YamlPosition.Line.get -> int
-OfficeIMO.Yaml.YamlPosition.Offset.get -> long
-OfficeIMO.Yaml.YamlPosition.YamlPosition() -> void
-OfficeIMO.Yaml.YamlPosition.YamlPosition(long offset, int line, int column) -> void
 OfficeIMO.Yaml.YamlReader
 OfficeIMO.Yaml.YamlReader.Anchor.get -> string?
 OfficeIMO.Yaml.YamlReader.Dispose() -> void
-OfficeIMO.Yaml.YamlReader.End.get -> OfficeIMO.Yaml.YamlPosition
 OfficeIMO.Yaml.YamlReader.GetString() -> string!
 OfficeIMO.Yaml.YamlReader.IsImplicit.get -> bool
 OfficeIMO.Yaml.YamlReader.IsNull() -> bool
 OfficeIMO.Yaml.YamlReader.Read() -> bool
-OfficeIMO.Yaml.YamlReader.Start.get -> OfficeIMO.Yaml.YamlPosition
 OfficeIMO.Yaml.YamlReader.Style.get -> OfficeIMO.Yaml.YamlStyle
 OfficeIMO.Yaml.YamlReader.Tag.get -> string?
 OfficeIMO.Yaml.YamlReader.TokenType.get -> OfficeIMO.Yaml.YamlTokenType
@@ -294,9 +271,6 @@ const OfficeIMO.Yaml.YamlErrorCodes.UnterminatedScalar = "Yaml.Syntax.Unterminat
 override OfficeIMO.Yaml.YamlDocument.ToString() -> string!
 override OfficeIMO.Yaml.YamlException.Message.get -> string!
 override OfficeIMO.Yaml.YamlNode.ToString() -> string!
-override OfficeIMO.Yaml.YamlPosition.Equals(object? obj) -> bool
-override OfficeIMO.Yaml.YamlPosition.GetHashCode() -> int
-override OfficeIMO.Yaml.YamlPosition.ToString() -> string!
 static OfficeIMO.Yaml.YamlDocument.Create() -> OfficeIMO.Yaml.YamlDocument!
 static OfficeIMO.Yaml.YamlDocument.Load(System.IO.Stream! stream, OfficeIMO.Yaml.YamlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Yaml.YamlDocument!
 static OfficeIMO.Yaml.YamlDocument.Load(string! path, OfficeIMO.Yaml.YamlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Yaml.YamlDocument!
@@ -308,5 +282,3 @@ static OfficeIMO.Yaml.YamlNode.implicit operator OfficeIMO.Yaml.YamlNode!(bool v
 static OfficeIMO.Yaml.YamlNode.implicit operator OfficeIMO.Yaml.YamlNode!(double value) -> OfficeIMO.Yaml.YamlNode!
 static OfficeIMO.Yaml.YamlNode.implicit operator OfficeIMO.Yaml.YamlNode!(long value) -> OfficeIMO.Yaml.YamlNode!
 static OfficeIMO.Yaml.YamlNode.implicit operator OfficeIMO.Yaml.YamlNode!(string? value) -> OfficeIMO.Yaml.YamlNode!
-static OfficeIMO.Yaml.YamlPosition.operator !=(OfficeIMO.Yaml.YamlPosition left, OfficeIMO.Yaml.YamlPosition right) -> bool
-static OfficeIMO.Yaml.YamlPosition.operator ==(OfficeIMO.Yaml.YamlPosition left, OfficeIMO.Yaml.YamlPosition right) -> bool

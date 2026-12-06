@@ -19,7 +19,7 @@ public static class YamlMergeChecks {
     public static IReadOnlyList<string> Run(byte[] baseBytes, byte[] overlayBytes, string sequences, bool nullRemovesKey, out byte[] merged) {
         var failures = new List<string>();
         YamlMergeOptions options = Options(sequences, nullRemovesKey, out YamlHelmSequenceRule rule, out string? itemKey);
-        merged = Merge(baseBytes, overlayBytes, options, out YamlMergeReport report);
+        merged = Merge(baseBytes, overlayBytes, options, out OfficeEditReport report);
         byte[] again = Merge(baseBytes, overlayBytes, options, out _);
         if (!merged.AsSpan().SequenceEqual(again)) failures.Add("determinism: a second merge wrote different bytes");
 
@@ -56,11 +56,11 @@ public static class YamlMergeChecks {
         var options = new YamlMergeOptions { NullRemovesKey = nullRemovesKey };
         if (sequences == "append") {
             rule = YamlHelmSequenceRule.Append;
-            options.Sequences = YamlSequenceMerge.Append;
+            options.Lists = OfficeListMerge.Append;
         } else if (sequences.StartsWith("mergeByKey:", StringComparison.Ordinal)) {
             rule = YamlHelmSequenceRule.MergeByKey;
             itemKey = sequences.Substring("mergeByKey:".Length);
-            options.Sequences = YamlSequenceMerge.MergeByKey(itemKey);
+            options.Lists = OfficeListMerge.MergeByKey(itemKey);
         } else if (sequences == "replace") {
             rule = YamlHelmSequenceRule.Replace;
         } else {
@@ -70,7 +70,7 @@ public static class YamlMergeChecks {
         return options;
     }
 
-    private static byte[] Merge(byte[] baseBytes, byte[] overlayBytes, YamlMergeOptions options, out YamlMergeReport report) {
+    private static byte[] Merge(byte[] baseBytes, byte[] overlayBytes, YamlMergeOptions options, out OfficeEditReport report) {
         using YamlDocument document = YamlDocument.Load(new MemoryStream(baseBytes, writable: false));
         using YamlDocument overlay = YamlDocument.Load(new MemoryStream(overlayBytes, writable: false));
         report = document.Merge(overlay, options);
@@ -84,7 +84,7 @@ public static class YamlMergeChecks {
     /// replaced or removed node with its key line and the comment and blank lines around it, or the end of the collection
     /// that received an added path.
     /// </summary>
-    private static string? CheckDiff(byte[] baseBytes, byte[] mergedBytes, YamlMergeReport report) {
+    private static string? CheckDiff(byte[] baseBytes, byte[] mergedBytes, OfficeEditReport report) {
         string baseText = Decode(baseBytes);
         string[] before = SplitLines(baseText), after = SplitLines(Decode(mergedBytes));
         using YamlDocument document = YamlDocument.Load(new MemoryStream(baseBytes, writable: false));

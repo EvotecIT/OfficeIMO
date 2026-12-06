@@ -1,6 +1,6 @@
 # OfficeIMO.Toml
 
-OfficeIMO's own TOML 1.1 engine. It reads, edits and writes TOML without changing anything you didn't change, has no runtime dependencies beyond `OfficeIMO.Core`, and targets .NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10.
+OfficeIMO's own TOML 1.1 engine. It reads, edits and writes TOML without changing anything you didn't change, has no runtime dependencies beyond `OfficeIMO.Core`, and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 
 The package provides `TomlDocument`, a lossless editable model, `TomlReader`, a forward-only pull reader, `TomlWriter`, a forward-only emitter, and `TomlSerializer`, which maps .NET objects to TOML with a NativeAOT source generator.
 
@@ -38,16 +38,16 @@ document.Save();                                                 // back to pypr
 
 A table is one object even when the file spreads it out: `[a]`, `[a.b]` and `a.c = 1` lines all contribute to the same tree.
 
-- **Typed reads**: `GetValue<T>()` and `TryGetValue<T>()` for `string`, `bool`, `int`, `long`, `double`, `float`, `decimal`, `TomlDateTime`, `DateTime`, `DateTimeOffset` and `TimeSpan`, plus `DateOnly` and `TimeOnly` on .NET 8 and later. `AsString()` returns a string's text, or the TOML spelling of any other value. `AsTable()`, `AsArray()`, `AsTableArray()` and `AsValue()` throw an exception naming the actual kind.
+- **Typed reads**: `GetValue<T>()` and `TryGetValue<T>()` for `string`, `bool`, `int`, `long`, `double`, `float`, `decimal`, `TomlDateTime`, `DateTime`, `DateTimeOffset` and `TimeSpan`, plus `DateOnly` and `TimeOnly` on .NET 10. `AsString()` returns a string's text, or the TOML spelling of any other value. `AsTable()`, `AsArray()`, `AsTableArray()` and `AsValue()` throw an exception naming the actual kind.
 - **Paths**: `Select("tool.ruff.line-length")` returns a node or `null`. Use `["key"]` with JSON escapes for keys containing dots or brackets, and `[n]` for array items and the tables of an array of tables (`package[3].name`). `Set(path, value)` and `Remove(path)` edit by path. The grammar matches the paths `OfficeIMO.Reader.Toml` reports.
 - **Queries**: `Query(query)` returns every node a query selects, in document order, each with its `Path` and the node's `Start` position. Queries extend paths with `*` and `[*]`, `..` (any depth: `..version`), `[-1]` and filters: `package[?(@.name == 'serde')].version`, `dependencies[?(@.optional == true)]`. The grammar is the one `YamlDocument.Query` takes, so one query reads TOML, YAML and JSON (`officeimo query` runs it from the command line). Numeric literals and integers compare exactly. Floating-point scalars compare using the shortest decimal that round-trips the parsed value. Negative infinity sorts below finite numbers and positive infinity above them. NaN equals only NaN and has no strict ordering.
 - **Positions**: `Start` and `End` locate a loaded node in the text, and `KeyStart` and `KeyEnd` the key segment that names it (for a table made by dotted keys or deeper headers, its segment of the first such key). Nodes added by editing have the default position, whose `Line` is 0.
-- **Comments**: `LeadingComments` returns the comment lines directly above a node, and `TrailingComment` the comment after it. `SetComment(text)` sets, replaces or removes the comment after a key/value pair or table header.
+- **Comments**: `LeadingComment` returns the comment lines directly above a node, joined with line breaks, and `TrailingComment` the comment after it. `TrailingComment(text)` sets, replaces or removes the comment after a key/value pair or table header.
 - **Dates and times**: `TomlDateTime` keeps all four TOML kinds (offset date-time, local date-time, local date, local time) with nanosecond precision, and converts to `DateTimeOffset`, `DateTime` and `TimeSpan`.
 
 ### Editing
 
-Every editing method returns the node it creates or changes, so calls chain: `table.Add("version", "1.0").SetComment("pinned")`.
+Every editing method returns the node it creates or changes, so calls chain: `table.Add("version", "1.0").TrailingComment("pinned")`.
 
 | Method | Effect on save |
 |---|---|
@@ -57,9 +57,12 @@ Every editing method returns the node it creates or changes, so calls chain: `ta
 | `TomlTable.AddArray(key)` / `AddInlineTable(key)` | `key = []` or `key = {}` to fill. |
 | `TomlArray.Add` / `Insert` / `Set` / `RemoveAt` | In the array's own layout (`Set` at the array's count appends, as does a path `Set` such as `deps[3]` on a three-item array): a new line with the same indentation and comma style in a multi-line array, `, item` on one line otherwise. |
 | `TomlTable.Remove(key)` / `TomlTableArray.RemoveAt(i)` | The key/value line with the comment lines directly above it, or a table's sections, wherever in the file they are. |
-| `SetComment(text)` | Only the comment after the node changes. |
+| `TrailingComment(text)` | Only the comment after the node changes. |
+| `TomlTable.RenameKey(key, newKey)` | The key wherever the file spells it: its pair or header, and the dotted keys and headers of everything below it (`[server]` and `[server.tls]` both become `[web...]`). |
 
 Values passed to `Add` and `Set` can be strings, booleans, integers, floating-point numbers, `TomlDateTime`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, sequences (arrays) and dictionaries with string keys (inline tables). TOML has no null; passing `null` throws.
+
+`node.GetPath()` returns a path `Select` reads back, `Descendants()` walks a subtree in document order, and `IsModified` tells whether editing touched a node. `TomlDocument.Diagnostics` keeps the warnings merges recorded, such as a value replaced by a table.
 
 New text uses the document's line endings. Text written by OfficeIMO stays readable by TOML 1.0 parsers: strings never use the 1.1-only `\e` and `\x` escapes, and times always have seconds.
 
@@ -70,12 +73,12 @@ New text uses the document's line endings. Text written by OfficeIMO stays reada
 ```csharp
 using var config = TomlDocument.Load("pyproject.toml");
 using var local = TomlDocument.Load("pyproject.local.toml");
-TomlMergeReport report = config.Merge(local);
+OfficeEditReport report = config.Merge(local);
 config.Save();
 // report.Added, report.Replaced: paths such as tool.ruff.line-length
 ```
 
-`TomlMergeOptions.Arrays` chooses how arrays combine: `TomlArrayMerge.Replace` (the default), `Append`, or `MergeByKey("name")` to match `[[package]]` tables of a lock file by name and append the rest. When a value changes kind, such as a table over a string, the overlay wins and `report.Diagnostics` lists a `toml-merge-kind-conflict` warning. TOML has no null, so where tables merge an overlay cannot remove a key; only a replaced array drops the items, and keys of table items, that the overlay's array lacks.
+`TomlMergeOptions.Lists` chooses how arrays combine: `OfficeListMerge.Replace` (the default), `Append`, or `MergeByKey("name")` to match `[[package]]` tables of a lock file by name and append the rest. When a value changes kind, such as a table over a string, the overlay wins and `report.Diagnostics` lists a `toml-merge-kind-conflict` warning. TOML has no null, so where tables merge an overlay cannot remove a key; only a replaced array drops the items, and keys of table items, that the overlay's array lacks.
 
 `ApplyJsonPatch` applies an [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) JSON Patch and `ApplyMergePatch` an [RFC 7386](https://www.rfc-editor.org/rfc/rfc7386) JSON Merge Patch, both given as JSON text, through the same editing operations, so only the patched lines change:
 
@@ -89,14 +92,14 @@ string patch = """
     ]
     """;
 Console.Write(project.PreviewJsonPatch(patch));
-TomlPatchReport report = project.ApplyJsonPatch(patch);
+OfficeEditReport report = project.ApplyJsonPatch(patch);
 project.ApplyMergePatch("""{ "tool": { "ruff": { "line-length": 100, "exclude": null } } }""");
 project.Save();
 ```
 
 `PreviewJsonPatch` and `PreviewMergePatch` run on a copy of the current document, including pending edits. They return a unified diff, or an empty string when the two versions have identical text.
 
-RFC 6901 pointers address tables by key and arrays and arrays of tables by index. A patch is all or nothing: a failed `test`, a pointer to nothing or an edit that cannot be made throws `TomlPatchException` and leaves the document unchanged. Objects become `[header]` tables and arrays of objects `[[header]]` arrays of tables (inline tables inside inline tables and arrays), and an array of tables takes new tables only at its end. TOML has no null, so a null value fails a JSON Patch, while a merge patch null removes the key. `TomlPatchReport` lists the added, replaced and removed paths.
+RFC 6901 pointers address tables by key and arrays and arrays of tables by index. A patch is all or nothing: a failed `test`, a pointer to nothing or an edit that cannot be made throws `OfficePatchException` and leaves the document unchanged. Objects become `[header]` tables and arrays of objects `[[header]]` arrays of tables (inline tables inside inline tables and arrays), and an array of tables takes new tables only at its end. TOML has no null, so a null value fails a JSON Patch, while a merge patch null removes the key. `OfficeEditReport` lists the added, replaced and removed paths.
 
 ### Validating with JSON Schema
 
@@ -215,7 +218,7 @@ Reading accepts every form for every type: an array of tables or an array of inl
 
 ### Supported types
 
-- **Objects:** classes, structs and records with public properties, as `YamlSerializer` maps them: `init` properties, the parameterless, only or `[OfficeConstructor]` constructor with parameters bound by name, C# `required` and `[OfficeRequired]` members, `[OfficePropertyName]` and `[OfficeIgnore]`. Unknown keys are skipped.
+- **Objects:** classes, structs and records with public properties, as `YamlSerializer` maps them: `init` properties, the parameterless, only or `[OfficeConstructor]` constructor with parameters bound by name, C# `required` and `[OfficeRequired]` members, `[OfficePropertyName]` and `[OfficeIgnore]`. Unknown keys are skipped; set `UnmappedMemberHandling = OfficeUnmappedMemberHandling.Disallow` to fail with `UnmappedMember` instead.
 - **Collections:** arrays, `List<T>`, the list and set interfaces, `HashSet<T>`, and other collections with a parameterless constructor and `Add`.
 - **Dictionaries:** tables. Keys are strings, or numbers, enums and other scalars written as their text (`[ports]` with `8080 = "web"`).
 - **Scalars:**
@@ -239,7 +242,19 @@ Reading accepts every form for every type: an array of tables or an array of inl
 - **`object`:** tables read as `Dictionary<string, object?>`, arrays and arrays of tables as `List<object?>`, and values as `string`, `long`, `double`, `bool` or `TomlDateTime`, which keeps the date-time kind.
 - **Polymorphism** through `[OfficeDerivedType]` registrations on the base type. TOML has no tags, so the discriminator is the first key, `"$type" = "http"`, or the key `[OfficePolymorphic(DiscriminatorPropertyName = "kind")]` names. Reading finds it anywhere in the table; an unknown discriminator fails with `UnknownDiscriminator`.
 
-Reading applies every TOML rule and the limits in `TomlSerializerOptions.LoadOptions`, as `TomlDocument` does. A value that does not fit its type fails with `TomlException` code `TypeMismatch`, its line and column, and its path, such as `tool.ruff.lint.select[1]`. A missing required key fails with `MissingRequiredMember`; an object that contains itself fails with `ReferenceCycle`.
+A type the built-in mapping does not fit gets a converter. `Read` receives the value's node, and `Write` returns a value written in its place on the key's line:
+
+```csharp
+sealed class VersionConverter : TomlConverter<Version> {
+    public override Version Read(TomlNode node, TomlSerializerOptions options) => Version.Parse(node.AsString());
+    public override object Write(Version value, TomlSerializerOptions options) => value.ToString();
+}
+
+var options = new TomlSerializerOptions();
+options.Converters.Add(new VersionConverter());
+```
+
+Reading applies every TOML rule and the limits in `TomlSerializerOptions.ReaderOptions`, as `TomlDocument` does. A value that does not fit its type fails with `TomlException` code `TypeMismatch`, its line and column, and its path, such as `tool.ruff.lint.select[1]`. A missing required key fails with `MissingRequiredMember`, a key no property reads with `UnmappedMember` when those are disallowed, and an object that contains itself fails with `ReferenceCycle`.
 
 ## Safety and errors
 

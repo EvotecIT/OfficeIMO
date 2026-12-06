@@ -99,8 +99,8 @@ public sealed class DataConversionOptions {
     /// <summary>YAML output layout (indentation, sequence style, line endings). Null uses the YAML writer's defaults.</summary>
     public OfficeIMO.Yaml.YamlWriterOptions? YamlWriter { get; set; }
 
-    /// <summary>TOML loading settings, including the limits. Null uses the TOML engine's defaults.</summary>
-    public OfficeIMO.Toml.TomlLoadOptions? TomlLoad { get; set; }
+    /// <summary>TOML parsing limits. Null uses the TOML engine's defaults.</summary>
+    public OfficeIMO.Toml.TomlReaderOptions? TomlReader { get; set; }
 
     /// <summary>TOML output settings (line endings). Null writes LF line endings.</summary>
     public OfficeIMO.Toml.TomlWriterOptions? TomlWriter { get; set; }

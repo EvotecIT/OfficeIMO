@@ -58,18 +58,18 @@ public abstract class TomlTypeInfo {
 /// <summary>Serialization metadata for <typeparamref name="T"/>.</summary>
 /// <typeparam name="T">The described type.</typeparam>
 public sealed class TomlTypeInfo<T> : TomlTypeInfo {
-    private readonly TomlConverter<T> _converter;
+    private readonly TomlCodec<T> _converter;
     private readonly TomlTypeInfo? _nonPolymorphic;
     // Set when configured: whether values are reference-type containers, which a cycle check guards.
     private bool _tracksReferences;
 
-    internal TomlTypeInfo(TomlSerializerOptions options, TomlConverter<T> converter, TomlTypeInfo? nonPolymorphic = null)
+    internal TomlTypeInfo(TomlSerializerOptions options, TomlCodec<T> converter, TomlTypeInfo? nonPolymorphic = null)
         : base(typeof(T), options) {
         _converter = converter;
         _nonPolymorphic = nonPolymorphic;
     }
 
-    internal TomlConverter<T> Converter => _converter;
+    internal TomlCodec<T> Converter => _converter;
 
     internal override TomlTypeInfo NonPolymorphic => _nonPolymorphic ?? this;
 
@@ -166,7 +166,7 @@ internal enum TomlShape : byte {
 }
 
 /// <summary>Reads and writes one type. Converters are internal; metadata reaches them through <see cref="TomlTypeInfo{T}"/>.</summary>
-internal abstract class TomlConverter<T> {
+internal abstract class TomlCodec<T> {
     /// <summary>How values are written when the type decides it.</summary>
     public virtual TomlShape Shape => TomlShape.Scalar;
 
