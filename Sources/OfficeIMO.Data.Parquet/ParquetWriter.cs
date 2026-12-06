@@ -31,6 +31,7 @@ internal sealed class ParquetWriter {
             throw new ArgumentException("Parquet writing requires an empty, writable stream at its beginning.", nameof(destination));
         options = options == null ? new ParquetWriteOptions() : new ParquetWriteOptions {
             RowsPerGroup = options.RowsPerGroup, Compression = options.Compression, UseDictionary = options.UseDictionary,
+            UseDeltaEncoding = options.UseDeltaEncoding,
             MaxPageBytes = options.MaxPageBytes, MaxBufferedBytes = options.MaxBufferedBytes, MaxRowGroups = options.MaxRowGroups,
             MaxFooterBytes = options.MaxFooterBytes, MaxMetadataItems = options.MaxMetadataItems
         };
@@ -89,6 +90,9 @@ internal sealed class ParquetWriter {
             uncompressed += WritePage(2, dictionary.Page, 7, new Compact().Put(1, dictionary.Count).Put(2, 0));
         }
 
+        byte[]? wholeDelta = dictionary == null ? DeltaIfSmaller(leaf.Field, values) : null;
+        int encoding = dictionary != null ? 8 : wholeDelta != null ? 5 : 0;
+
         long dataOffset = _position;
         int offset = 0;
         while (offset < cells.Count) {
@@ -98,14 +102,20 @@ internal sealed class ParquetWriter {
             if (leaf.Repetition > 0) Encodings.WriteLevels(page, PageLevels(cells, offset, count, repetition: true), count, leaf.Repetition);
             if (leaf.Definition > 0) Encodings.WriteLevels(page, PageLevels(cells, offset, count, repetition: false), count, leaf.Definition);
             if (dictionary != null) dictionary.WriteIndices(page, cells, offset, count, _token);
+            else if (wholeDelta != null && offset == 0 && end == cells.Count) page.Write(wholeDelta, 0, wholeDelta.Length);
+            else if (wholeDelta != null) WriteDeltaPage(page, leaf.Field, cells, offset, count);
             else WritePlainPage(page, leaf.Field, cells, offset, count);
             uncompressed += WritePage(0, page.ToArray(), 5,
-                new Compact().Put(1, count).Put(2, dictionary == null ? 0 : 8).Put(3, 3).Put(4, 3));
+                new Compact().Put(1, count).Put(2, encoding).Put(3, 3).Put(4, 3));
             offset = end;
         }
 
         var metadata = new Compact().Put(1, leaf.Field.Physical)
-            .PutList(2, CompactType.I32, dictionary == null ? new object[] { 0L, 3L } : new object[] { 0L, 3L, 8L })
+            .PutList(2, CompactType.I32, encoding switch {
+                8 => new object[] { 0L, 3L, 8L },
+                5 => new object[] { 3L, 5L },
+                _ => new object[] { 0L, 3L }
+            })
             .PutList(3, CompactType.Binary, leaf.Path.Select(Wire.Utf8.GetBytes).ToArray()).Put(4, (int)_options.Compression)
             .Put(5, (long)cells.Count).Put(6, uncompressed).Put(7, _position - start).Put(9, dataOffset)
             .Put(12, ColumnStatistics.Build(leaf.Field, values, cells.Count - values.Length, _token));
@@ -126,6 +136,29 @@ internal sealed class ParquetWriter {
             if ((end & 4095) == 0) _token.ThrowIfCancellationRequested();
         }
         return end;
+    }
+
+    // Delta encoding is used only when it beats PLAIN for the whole chunk; random full-range values can cost more.
+    private byte[]? DeltaIfSmaller(ParquetField field, object[] values) {
+        // Only plain integer columns: some widely used readers reject delta-encoded dates, times, timestamps and decimals.
+        if (!_options.UseDeltaEncoding || field.Type is not (ParquetType.Int32 or ParquetType.Int64) || values.Length == 0) return null;
+        bool int32 = field.Physical == 1;
+        var numbers = new long[values.Length];
+        for (int i = 0; i < values.Length; i++) numbers[i] = int32 ? (int)values[i] : (long)values[i];
+        using var encoded = new MemoryStream();
+        Encodings.WriteDelta(encoded, numbers, numbers.Length, int32);
+        return encoded.Length < (long)values.Length * (int32 ? 4 : 8) ? encoded.ToArray() : null;
+    }
+
+    private void WriteDeltaPage(Stream output, ParquetField field, List<Cell> cells, int offset, int count) {
+        bool int32 = field.Physical == 1;
+        var numbers = new long[count];
+        int present = 0;
+        for (int i = 0; i < count; i++) {
+            if ((i & 4095) == 0) _token.ThrowIfCancellationRequested();
+            if (cells[offset + i].Value is object value) numbers[present++] = int32 ? (int)value : (long)value;
+        }
+        Encodings.WriteDelta(output, numbers, present, int32);
     }
 
     private int[] PageLevels(List<Cell> cells, int offset, int count, bool repetition) {

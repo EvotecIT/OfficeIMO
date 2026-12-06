@@ -46,6 +46,13 @@ public sealed class ParquetWriteOptions {
     public ParquetCompression Compression { get; set; } = ParquetCompression.Snappy;
     /// <summary>Indicates whether to use dictionary encoding when it reduces the encoded size.</summary>
     public bool UseDictionary { get; set; } = true;
+    /// <summary>
+    /// Indicates whether <see cref="ParquetType.Int32"/> and <see cref="ParquetType.Int64"/> columns use DELTA_BINARY_PACKED
+    /// when dictionary encoding doesn't apply and delta encoding is smaller than PLAIN. Dates, times, timestamps and decimals
+    /// stay PLAIN because some readers don't accept them delta-encoded. Turn off, together with <see cref="UseDictionary"/>,
+    /// for readers that only accept PLAIN values.
+    /// </summary>
+    public bool UseDeltaEncoding { get; set; } = true;
     /// <summary>Gets or sets the maximum uncompressed page size in bytes.</summary>
     public int MaxPageBytes { get; set; } = 16 * 1024 * 1024;
     /// <summary>Gets or sets the budget for values buffered in one row group.</summary>
