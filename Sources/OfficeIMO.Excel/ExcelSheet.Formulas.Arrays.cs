@@ -184,7 +184,8 @@ namespace OfficeIMO.Excel {
 
         private bool IsSupportedArrayExpression(string expression) {
             if (IsSupportedArrayCall(expression) || expression.TrimStart().StartsWith("{", StringComparison.Ordinal)
-                || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)) return true;
+                || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)
+                || expression.IndexOf('(') >= 0 && TryGetLambdaInvocation(expression, out _, out _)) return true;
             if (TryParseQualifiedFormulaRange(expression, out _, out _, out _, out _, out _)
                 || TryParseQualifiedFormulaCellReference(expression, out _, out _, out _)) return true;
             return TrySplitQualifiedReference(expression, out _, out string name) && IsFormulaDefinedNameToken(name);
@@ -238,6 +239,16 @@ namespace OfficeIMO.Excel {
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
             if (function == "LET") return TryEvaluateLetArray(call!.Arguments, depth, out array, preserveScalarValue);
+            if (function == "LAMBDA") {
+                array = ArrayError("#CALC!");
+                return true;
+            }
+            if ((call == null || !call.IsBuiltIn) && expression.IndexOf('(') >= 0
+                && TryGetLambdaInvocation(expression, out FormulaLambda lambda, out string lambdaArguments)) {
+                if (!TryEvaluateLambdaCall(lambda, lambdaArguments, arrayContext: true, depth, out FormulaLexicalValue value)) return false;
+                array = value.Array ?? new FormulaArrayValue(1, 1, new[] { value.Scalar });
+                return true;
+            }
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);

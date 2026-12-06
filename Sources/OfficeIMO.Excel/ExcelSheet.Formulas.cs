@@ -19,6 +19,7 @@ namespace OfficeIMO.Excel {
 
         internal sealed class FormulaEvaluationGuardState {
             internal bool DependencyGuardBlocked { get; set; }
+            internal int LambdaDepth { get; set; }
             internal HashSet<string> ActiveDefinedNames { get; } = new(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -419,6 +420,10 @@ namespace OfficeIMO.Excel {
                     if (function is "MIRR" or "CUMIPMT" or "CUMPRINC")
                         return TryEvaluateCumulativeCashFlow(function, args, out result);
                     if (function == "LET") return TryEvaluateLetScalar(args, out result);
+                    if (function == "LAMBDA") {
+                        result = FormulaArgumentValue.Error("#CALC!");
+                        return true;
+                    }
                     if (function == "NETWORKDAYS.INTL") return TryEvaluateNetworkDaysIntl(args, out result);
                     if (function == "OFFSET") return TryEvaluateOffsetValue(args, out result);
                     if (function == "INDIRECT") return TryEvaluateIndirectValue(args, out result);
@@ -459,6 +464,13 @@ namespace OfficeIMO.Excel {
 
                     if (function == "INDEX") return TryEvaluateIndexValue(args, out result);
                 }
+
+            if (functionCall == null && formula.IndexOf('(') >= 0
+                && TryGetLambdaInvocation(formula, out FormulaLambda lambda, out string lambdaArguments)) {
+                if (!TryEvaluateLambdaCall(lambda, lambdaArguments, arrayContext: false, 0, out FormulaLexicalValue value)) return false;
+                result = value.Scalar;
+                return true;
+            }
 
             if (functionCall == null && TryEvaluateCustomFormulaFunction(formula, out result)) {
                 return true;

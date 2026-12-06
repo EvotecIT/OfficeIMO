@@ -89,8 +89,27 @@ namespace OfficeIMO.Excel {
             return call != null;
         }
 
-        private static bool TryParseFunctionCallCore(string formula, out ExcelFormulaFunctionCallSyntax? call) {
+        private static bool TryParseFunctionCallCore(string formula, out ExcelFormulaFunctionCallSyntax? call) =>
+            TryParseFunctionCallCore(formula, out call, allowTrailing: false, out _);
+
+        internal static bool TryParseLambdaInvocation(string formula, out ExcelFormulaFunctionCallSyntax? definition,
+            out string arguments) {
+            arguments = string.Empty;
+            definition = null;
+            if (formula.IndexOf("LAMBDA", StringComparison.OrdinalIgnoreCase) < 0
+                || !TryParseFunctionCallCore(formula, out definition, allowTrailing: true, out int end)
+                || end == formula.Length || formula[end] != '('
+                || !definition!.Name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)
+                    && !definition.Name.Equals("_xlfn.LAMBDA", StringComparison.OrdinalIgnoreCase)
+                || !TryReadCallArguments(formula, ref end, out arguments)) return false;
+            SkipWhitespace(formula, ref end);
+            return end == formula.Length;
+        }
+
+        private static bool TryParseFunctionCallCore(string formula, out ExcelFormulaFunctionCallSyntax? call,
+            bool allowTrailing, out int end) {
             call = null;
+            end = 0;
             if (formula == null) return false;
             int cursor = 0;
             SkipWhitespace(formula, ref cursor);
@@ -106,6 +125,21 @@ namespace OfficeIMO.Excel {
             SkipWhitespace(formula, ref cursor);
             if (cursor >= formula.Length || formula[cursor] != '(') return false;
 
+            if (!TryReadCallArguments(formula, ref cursor, out string arguments)) return false;
+            SkipWhitespace(formula, ref cursor);
+            if (!allowTrailing && cursor != formula.Length) return false;
+            end = cursor;
+
+            call = new ExcelFormulaFunctionCallSyntax(
+                formula.Substring(nameStart, nameEnd - nameStart),
+                arguments,
+                nameStart,
+                nameEnd - nameStart);
+            return true;
+        }
+
+        private static bool TryReadCallArguments(string formula, ref int cursor, out string arguments) {
+            arguments = string.Empty;
             int argumentsStart = ++cursor;
             int depth = 1;
             int structuredDepth = 0;
@@ -152,14 +186,7 @@ namespace OfficeIMO.Excel {
             }
             if (inString || inQuotedQualifier || structuredDepth != 0 || depth != 0) return false;
             int close = cursor++;
-            SkipWhitespace(formula, ref cursor);
-            if (cursor != formula.Length) return false;
-
-            call = new ExcelFormulaFunctionCallSyntax(
-                formula.Substring(nameStart, nameEnd - nameStart),
-                formula.Substring(argumentsStart, close - argumentsStart),
-                nameStart,
-                nameEnd - nameStart);
+            arguments = formula.Substring(argumentsStart, close - argumentsStart);
             return true;
         }
 
