@@ -31,9 +31,16 @@ internal static class ColumnLanes {
         };
     }
 
-    internal static object Convert(SchemaNode node, object value, bool temporalAsInteger, DecodeBudget budget) {
+    /// <summary>
+    /// Converts a stored value; a byte array is copied, so its size is charged to <paramref name="budget"/> and, when
+    /// given, to the reader's cumulative <paramref name="expanded"/> budget.
+    /// </summary>
+    internal static object Convert(SchemaNode node, object value, bool temporalAsInteger, DecodeBudget budget, DecodeBudget? expanded = null) {
         try {
-            if (value is byte[] bytes) budget.Charge(2L * bytes.Length);
+            if (value is byte[] bytes) {
+                budget.Charge(2L * bytes.Length);
+                expanded?.Charge(2L * bytes.Length);
+            }
             return Values.FromPhysical(node.Field, value, temporalAsInteger);
         } catch (Exception ex) when (ex is OverflowException or ArgumentOutOfRangeException) {
             throw new InvalidDataException($"Parquet value in {string.Join(".", node.Path)} exceeds the range of {node.Field.Type}.", ex);

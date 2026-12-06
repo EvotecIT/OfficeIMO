@@ -75,7 +75,9 @@ public sealed class ParquetReader : DbDataReader {
         token.ThrowIfCancellationRequested();
         _current = null;
         while (_row == _groupRows) {
+            // Release the finished group before the next one loads, and at the end of the file.
             _loaded = null;
+            Array.Clear(_rowColumns, 0, _rowColumns.Length);
             if (_groupIndex == _groups.Length) return false;
             Load(_footer.Groups[_groups[_groupIndex]], token);
             _groupIndex++;
@@ -289,6 +291,7 @@ public sealed class ParquetReader : DbDataReader {
         _closed = true;
         _current = null;
         _loaded = null;
+        Array.Clear(_rowColumns, 0, _rowColumns.Length);
         if (!_options.LeaveOpen) _source.Dispose();
     }
 

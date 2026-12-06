@@ -26,12 +26,15 @@ internal sealed class ColumnRows {
     private int[]? _repetitions;
     private int[]? _valueIndex;
     private readonly List<PhysicalValues> _pages = new();
+    // Charged for what the chunk keeps beyond its decoded pages: grown level arrays and decoded dictionary text.
+    private readonly DecodeBudget _budget;
     private string?[]? _dictionaryText;
     private int _cells;
     private int _row;
     private int _present;
 
-    internal ColumnRows(SchemaNode leaf, int rowCount) {
+    internal ColumnRows(SchemaNode leaf, int rowCount, DecodeBudget budget) {
+        _budget = budget;
         _maxDefinition = leaf.Definition;
         _maxRepetition = leaf.Repetition;
         _rows = rowCount;
@@ -46,13 +49,14 @@ internal sealed class ColumnRows {
 
     internal PhysicalValues Values { get; private set; } = null!;
 
-    internal void AddPage(int[] repetitions, int[] definitions, PhysicalValues values, CancellationToken token) {
+    /// <summary>Adds a page of <paramref name="count"/> cells; a level array is empty when the column has no such levels.</summary>
+    internal void AddPage(int[] repetitions, int[] definitions, int count, PhysicalValues values, CancellationToken token) {
         if (_starts == null) {
-            AddUnrepeatedPage(definitions, values);
+            AddUnrepeatedPage(definitions, count, values);
             return;
         }
-        EnsureCapacity(_cells + definitions.Length);
-        for (int i = 0; i < definitions.Length; i++) {
+        EnsureCapacity(_cells + count);
+        for (int i = 0; i < count; i++) {
             if ((i & 4095) == 0) token.ThrowIfCancellationRequested();
             int repetition = repetitions[i];
             if (repetition == 0) {
@@ -76,28 +80,34 @@ internal sealed class ColumnRows {
     }
 
     // Without repetition every level is zero, so every cell starts a row.
-    private void AddUnrepeatedPage(int[] definitions, PhysicalValues values) {
-        if (definitions.Length > _rows - _row) throw Wire.Invalid("Column contains too many rows.");
+    private void AddUnrepeatedPage(int[] definitions, int count, PhysicalValues values) {
+        if (count > _rows - _row) throw Wire.Invalid("Column contains too many rows.");
         if (_definitions != null) {
-            Array.Copy(definitions, 0, _definitions, _cells, definitions.Length);
+            Array.Copy(definitions, 0, _definitions, _cells, count);
             int[] valueIndex = _valueIndex!;
-            for (int i = 0; i < definitions.Length; i++)
+            for (int i = 0; i < count; i++)
                 valueIndex[_cells + i] = definitions[i] == _maxDefinition ? _present++ : -1;
         } else {
-            _present += definitions.Length;
+            _present += count;
         }
-        _cells += definitions.Length;
-        _row += definitions.Length;
+        _cells += count;
+        _row += count;
         if (values.Count > 0) _pages.Add(values);
     }
 
+    // Each cell's levels are charged with its page; the room grown beyond the cells is charged here, before it is allocated.
     private void EnsureCapacity(int cells) {
         if (_definitions != null && _definitions.Length < cells) {
-            int size = Math.Max(cells, _definitions.Length * 2);
+            int size = (int)Math.Min(int.MaxValue, Math.Max(cells, _definitions.Length * 2L));
+            _budget.Charge((size - (long)cells) * 2 * sizeof(int));
             Array.Resize(ref _definitions, size);
             Array.Resize(ref _valueIndex, size);
         }
-        if (_repetitions != null && _repetitions.Length < cells) Array.Resize(ref _repetitions, Math.Max(cells, _repetitions.Length * 2));
+        if (_repetitions != null && _repetitions.Length < cells) {
+            int size = (int)Math.Min(int.MaxValue, Math.Max(cells, _repetitions.Length * 2L));
+            _budget.Charge((size - (long)cells) * sizeof(int));
+            Array.Resize(ref _repetitions, size);
+        }
     }
 
     internal void Finish() {
@@ -120,12 +130,21 @@ internal sealed class ColumnRows {
 
     internal CellSlice Row(int row) => _starts == null ? new(this, row, row + 1) : new(this, _starts[row], _starts[row + 1]);
 
-    /// <summary>Decodes UTF-8 text, once per dictionary entry when the chunk is dictionary-encoded.</summary>
+    /// <summary>Indicates whether <see cref="Text"/> decodes each dictionary entry once and keeps it with the chunk.</summary>
+    internal bool KeepsText => Values is DictionaryValues;
+
+    /// <summary>
+    /// Decodes UTF-8 text, once per dictionary entry when the chunk is dictionary-encoded. A kept entry is charged to
+    /// the chunk's budget when it is first decoded; callers charge text they keep from other chunks.
+    /// </summary>
     internal string Text(int index) {
         if (Values is not DictionaryValues dictionary) return Wire.Utf8.GetString(Values.Bytes(index));
         int entry = dictionary.Indices[index];
         _dictionaryText ??= new string?[dictionary.Dictionary.Count];
-        return _dictionaryText[entry] ??= Wire.Utf8.GetString(dictionary.Dictionary.Bytes(entry));
+        if (_dictionaryText[entry] is string kept) return kept;
+        byte[] bytes = dictionary.Dictionary.Bytes(entry);
+        _budget.Charge(2L * bytes.Length);
+        return _dictionaryText[entry] = Wire.Utf8.GetString(bytes);
     }
 }
 
@@ -150,7 +169,10 @@ internal static class ColumnPages {
     internal static ColumnRows Read(Stream input, ColumnChunk chunk, SchemaNode leaf, int rows, ParquetReadOptions options,
         DecodeBudget total, DecodeBudget group, CancellationToken token) {
         group.Charge((rows + 1L) * sizeof(int));
-        var result = new ColumnRows(leaf, rows);
+        var result = new ColumnRows(leaf, rows, group);
+        // An unrepeated column holds one cell per row, so its pages can declare no more values than that.
+        long cellsLeft = leaf.Repetition == 0 ? rows : long.MaxValue;
+        int levelArrays = (leaf.Repetition > 0 ? 1 : 0) + (leaf.Definition > 0 ? 1 : 0);
         input.Position = chunk.Offset;
         long remaining = chunk.Count;
         PhysicalValues? dictionary = null;
@@ -188,12 +210,15 @@ internal static class ColumnPages {
             sawData = true;
             var details = page.Structure(kind == 0 ? 5 : 8);
             int valueCount = Wire.Count((ulong)details.Integer(1), (int)Math.Min(int.MaxValue, remaining));
-            group.Charge(valueCount * ValueCost(leaf));
+            if (valueCount > cellsLeft) throw Wire.Invalid("Column contains too many rows.");
+            cellsLeft -= valueCount;
+            // The page's level arrays are charged with its values, before either is allocated.
+            group.Charge(valueCount * (ValueCost(leaf) + levelArrays * (long)sizeof(int)));
             if (kind == 0) {
                 using var content = Wire.View(PageCompression.Decode(data, chunk.Codec, unpacked, token));
                 var repetitions = Encodings.Levels(content, leaf.Repetition, valueCount, details.Int(4), null);
                 var definitions = Encodings.Levels(content, leaf.Definition, valueCount, details.Int(3), null);
-                Append(result, content, leaf, details.Int(2), repetitions, definitions, dictionary, group, total, token);
+                Append(result, content, leaf, details.Int(2), repetitions, definitions, valueCount, dictionary, group, total, token);
             } else {
                 ReadV2(result, leaf, details, data, unpacked, chunk.Codec, valueCount, dictionary, group, total, token);
             }
@@ -211,21 +236,22 @@ internal static class ColumnPages {
         using var levelStream = Wire.View(data, 0, levelSize);
         var repetitions = Encodings.Levels(levelStream, leaf.Repetition, count, 3, repLength);
         var definitions = Encodings.Levels(levelStream, leaf.Definition, count, 3, defLength);
-        if ((count > 0 && repetitions[0] != 0) || details.Int(3) != repetitions.Count(level => level == 0)
-            || details.Int(2) != definitions.Count(level => level != leaf.Definition))
+        int pageRows = leaf.Repetition == 0 ? count : repetitions.Count(level => level == 0);
+        int nulls = leaf.Definition == 0 ? 0 : definitions.Count(level => level != leaf.Definition);
+        if ((count > 0 && leaf.Repetition > 0 && repetitions[0] != 0) || details.Int(3) != pageRows || details.Int(2) != nulls)
             throw Wire.Invalid("Page v2 row or null count disagrees with its levels.");
         using var storedValues = Wire.View(data, levelSize, data.Length - levelSize);
         using var values = Wire.View(PageCompression.Decode(Wire.Bytes(storedValues, (int)storedValues.Length, token),
             details.Boolean(7, true) && data.Length != levelSize ? codec : 0, unpacked - levelSize, token));
-        Append(rows, values, leaf, details.Int(4), repetitions, definitions, dictionary, budget, total, token);
+        Append(rows, values, leaf, details.Int(4), repetitions, definitions, count, dictionary, budget, total, token);
     }
 
     private static void Append(ColumnRows rows, Stream data, SchemaNode leaf, int encoding, int[] repetitions,
-        int[] definitions, PhysicalValues? dictionary, DecodeBudget budget, DecodeBudget total, CancellationToken token) {
-        int present = 0;
+        int[] definitions, int count, PhysicalValues? dictionary, DecodeBudget budget, DecodeBudget total, CancellationToken token) {
+        int present = leaf.Definition == 0 ? count : 0;
         for (int i = 0; i < definitions.Length; i++) if (definitions[i] == leaf.Definition) present++;
         var values = Encodings.ReadValues(data, leaf.Field, encoding, present, dictionary, budget, total, token);
-        rows.AddPage(repetitions, definitions, values, token);
+        rows.AddPage(repetitions, definitions, count, values, token);
     }
 
     private static void VerifyChecksum(byte[] data, int expected, CancellationToken token) {

@@ -8,9 +8,10 @@ internal static partial class Encodings {
     }
 
     internal static int[] Levels(Stream stream, int maximum, int count, int encoding, int? length) {
+        // Every level of a column without levels is zero, so none are stored: callers use the page's value count.
         if (maximum == 0) {
             if (length.GetValueOrDefault() != 0) throw Wire.Invalid("Unexpected levels on a required column.");
-            return new int[count];
+            return Array.Empty<int>();
         }
         int width = Width(maximum);
         if (encoding == 4) {

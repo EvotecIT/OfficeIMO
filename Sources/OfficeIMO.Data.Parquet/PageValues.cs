@@ -130,7 +130,9 @@ internal static partial class Encodings {
         long previous = maxWidth == 32 ? unchecked((int)first) : first;
         if (narrow != null) narrow[0] = (int)previous;
         else wide![0] = previous;
-        var deltas = new ulong[miniSize];
+        if (count == 1) return;
+        // A miniblock never holds more deltas than remain, so a large declared block costs no more than the values.
+        var deltas = new ulong[Math.Min(miniSize, count - 1)];
         int offset = 1;
         while (offset < count) {
             token.ThrowIfCancellationRequested();
