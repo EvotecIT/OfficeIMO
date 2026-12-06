@@ -68,16 +68,28 @@ internal static class CsvBenchmarkData
         ];
     }
 
-    /// <summary>Builds expected decoded values with invariant CLR formatting.</summary>
+    /// <summary>
+    /// Builds expected decoded values with invariant CLR formatting. Dates use the ISO 8601 text the CSV writer
+    /// produces by default; the generator only creates whole-second UTC values.
+    /// </summary>
     internal static string?[] ProjectTextRow(object?[] row)
     {
         var values = new string?[row.Length];
         for (var i = 0; i < row.Length; i++)
         {
-            values[i] = Convert.ToString(row[i], CultureInfo.InvariantCulture);
+            values[i] = row[i] is DateTime date
+                ? FormatDate(date)
+                : Convert.ToString(row[i], CultureInfo.InvariantCulture);
         }
 
         return values;
+    }
+
+    private static string FormatDate(DateTime date)
+    {
+        if (date.Kind != DateTimeKind.Utc || date.Ticks % TimeSpan.TicksPerSecond != 0)
+            throw new InvalidOperationException("The generated dates are whole-second UTC values.");
+        return date.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
     }
 
     private static readonly string[] Regions = ["NA", "EU", "APAC", "LATAM"];

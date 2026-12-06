@@ -242,6 +242,51 @@ other library's reader in this suite.
   template lane calls the document-level `Replace` once per field, while the
   SDK lane fills every field in one pass.
 
+## CSV
+
+**Libraries:** Sep 0.17.1, Sylvan.Data.Csv 1.4.4, CsvHelper 33.1.0 and
+34.0.0, ExcelReader.NET 7.5.0, RecordParser 2.3.0, FourLambda.Csv 1.1.0,
+Dataplat.Dbatools.Csv 1.1.15 and LumenWorksCsvReader2 4.4.0, from
+`OfficeIMO.Csv.Benchmarks` and `OfficeIMO.Csv.Benchmarks.Modern` at
+`823ce251e9`. Every read lane checks each field it returns, and every write
+lane reads its output back. Reads return every field as a string unless the
+lane says otherwise. Where a lane runs in both suites, the table shows the
+faster OfficeIMO figure and the best other library from either suite.
+
+| Lane | OfficeIMO | Fastest other | Least-allocating other | Time gap | Alloc gap |
+|---|---|---|---|---:|---:|
+| Read generated, 50,000 x 10 | 4.38 ms / 20.8 MB | CsvHelper 34 4.42 ms | Sep 20.8 MB | 0.99 | 1.00 |
+| Read generated, shared strings | 16.7 ms / 11.8 MB | CsvHelper 34 pooled 5.40 ms | Sep per-column pool 12.3 MB | 3.10 | 0.96 |
+| Parse generated to objects | 7.76 ms / 16.8 MB | CsvHelper 34 10.6 ms | ExcelReader.NET 16.8 MB | 0.73 | 1.00 |
+| Parse typed rows, 25,000 | 7.66 ms / 9.81 MB | Sep 11.1 ms | RecordParser 9.80 MB | 0.69 | 1.00 |
+| Parse typed rows, 100,000 | 45.3 ms / 39.3 MB | Sep 53.5 ms | Sep 39.3 MB | 0.85 | 1.00 |
+| Read MarkPflug 65K | 11.9 ms / 34.2 MB | CsvHelper 34 12.3 ms | Sep 34.2 MB | 0.97 | 1.00 |
+| Read PackageAssets, plain | 20.3 ms / 45.7 MB | Sep 18.4 ms | Sep 45.7 MB | 1.11 | 1.00 |
+| Read PackageAssets, quoted | 21.3 ms / 45.7 MB | Sep 21.7 ms | Sep 45.7 MB | 0.98 | 1.00 |
+| Read PackageAssets, spaces and quotes | 29.4 ms / 61.2 MB | Sep 26.2 ms | Sep 61.2 MB | 1.12 | 1.00 |
+| Write typed rows, 50,000 x 10 | 4.85 ms / 22.4 MB | CsvHelper 34 4.26 ms | CsvHelper 34 20.9 MB | 1.14 | 1.07 |
+
+Writing objects, data readers and data tables (`CsvWriteComparisonBenchmarks`
+and `CsvWriteModernBenchmarks`, four shapes of 50,000 rows) is faster in every
+lane: quoted text 4.38 ms against CsvHelper 34's 8.91 ms, numbers 4.14 ms
+against 5.69 ms, dates 3.75 ms against 5.95 ms and a wide row 2.50 ms against
+3.00 ms. Allocation matches the others when writing text. Writing UTF-8 to a
+stream, OfficeIMO allocates 4.6 to 6.7 KB per call, against 0.5 to 3 KB for
+CsvHelper 34 and 2 KB for ExcelReader.NET.
+
+**Where OfficeIMO is slower or allocates more:**
+
+- **Shared strings (3.1x).** `InternStrings` kept every distinct value of the
+  read in one growing set, so columns of unique keys and timestamps paid a
+  lookup and kept their strings alive into Gen1.
+- **Typed writes (1.14x, 7% more allocation).** Each `bool` property was boxed
+  for formatting, 1.2 MB over 50,000 rows. The rest of the allocation is the
+  benchmark's output `MemoryStream` growing to 8 MB for OfficeIMO's 5.8 MB of
+  output; writing to `Stream.Null` instead, the two writers take about the
+  same time.
+- **PackageAssets, plain and with spaces (1.11x and 1.12x).** Sep reads these
+  rows of 25 short fields faster. Quoted rows are even.
+
 ## Not run
 
 - Telerik and IronXL (licences), and DocX, whose licence forbids publishing
