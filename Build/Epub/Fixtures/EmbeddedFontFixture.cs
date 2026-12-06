@@ -35,7 +35,7 @@ internal static class EmbeddedFontFixture {
             <pre><code>publication.AddChapter("a-long-chapter-identifier", "EPUB/text/chapter.xhtml", "Chapter", content);</code></pre>
             <p><a href="#arabic">Return to the Arabic paragraph</a></p>
             """, ["style"]);
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "Latin, Arabic and Japanese passages with explicit languages, an Arabic direction scope, isolated Latin identifiers, a table and code. No audio, flashing or motion."

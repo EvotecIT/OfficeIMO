@@ -12,8 +12,8 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void AmbiguousOrMisorderedSourceCannotBeEdited(bool misordered) {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(1, 0).SetString("North");
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(1, 0).Text("North");
         OdsDataPilotTable pivot = document.AddDataPilotTable("Pivot", "Data.A1:Data.A2", "Data.C1:Data.D2");
         pivot.AddField("Region", "row");
         XElement element = document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Table + "data-pilot-table").Single();
@@ -31,8 +31,8 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void MissingSpreadsheetBodyLeavesDataPilotInspected() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(1, 0).SetString("North");
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(1, 0).Text("North");
         document.AddDataPilotTable("Pivot", "Data.A1:Data.A2", "Data.C1:Data.D2").AddField("Region", "row");
         XElement body = document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Office + "spreadsheet").Single();
         body.Name = OdfNamespaces.Office + "text";
@@ -71,10 +71,10 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void AuthorsLocalRangePivotAndReopensWithFields() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("North");
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
         OdsDataPilotTable pivot = document.AddDataPilotTable("SalesPivot", "Data.A1:Data.B2", "Data.D1:Data.E3");
         pivot.AddField("Region", "row");
         pivot.AddField("Sales", "data", "sum");
@@ -115,8 +115,8 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void PivotAndNamedExpressionsPrecedeExistingSpreadsheetTail() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(1, 0).SetString("North");
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(1, 0).Text("North");
         XElement spreadsheet = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Office + "spreadsheet").Single();
         spreadsheet.Add(new XElement(OdfNamespaces.Table + "consolidation"),
@@ -137,8 +137,8 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void ImportedHiddenPivotFieldIsInspectedAndNotClaimedEditable() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(1, 0).SetString("North");
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(1, 0).Text("North");
         OdsDataPilotTable pivot = document.AddDataPilotTable("Pivot", "Data.A1:Data.A2", "Data.C1:Data.C2");
         OdsDataPilotField field = pivot.AddField("Region", "row");
         field.Element.SetAttributeValue(OdfNamespaces.Table + "orientation", "hidden");
@@ -153,11 +153,11 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void StaleImportedFieldBindingIsInspectedAndCannotBeExtended() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(1, 0).SetString("North");
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(1, 0).Text("North");
         OdsDataPilotTable pivot = document.AddDataPilotTable("Pivot", "Data.A1:Data.A2", "Data.C1:Data.C2");
         pivot.AddField("Region", "row");
-        sheet.Cell(0, 0).SetString("Area");
+        sheet.Cell(0, 0).Text("Area");
 
         Assert.Contains(document.InspectFeatures().Findings, finding =>
             finding.Name == "spreadsheet-data-pilot-tables" && finding.Count == 1 &&
@@ -170,8 +170,8 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void ImportedGrandTotalPreventsFieldAppendAfterLaterOrderChild() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(1, 0).SetString("North");
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(1, 0).Text("North");
         OdsDataPilotTable pivot = document.AddDataPilotTable("Pivot", "Data.A1:Data.A2", "Data.C1:Data.C2");
         pivot.Element.Add(new XElement(OdfNamespaces.Table + "data-pilot-grand-total",
             new XAttribute(OdfNamespaces.Table + "display", "true")));
@@ -185,10 +185,10 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void SourceHeadersAreCheckedBeforeMutationAndDistinctDataAggregationsAreAllowed() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("North");
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
         OdsDataPilotTable pivot = document.AddDataPilotTable("Pivot", "Data.A1:Data.B2", "Data.D1:Data.E3");
 
         Assert.Throws<ArgumentException>(() => pivot.AddField("Missing", "row"));
@@ -208,8 +208,8 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void MalformedSourceRunsLeaveDataPilotInspected(string attribute, string value, bool hasField) {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(1, 0).SetString("North");
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(1, 0).Text("North");
         OdsDataPilotTable pivot = document.AddDataPilotTable("Pivot", "Data.A1:Data.A2", "Data.C1:Data.D2");
         if (hasField) pivot.AddField("Region", "row");
         XElement row = sheet.Element.Elements(OdfNamespaces.Table + "table-row").First();
@@ -229,8 +229,8 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void DuplicateSourceHeadersCannotBindAField() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Sales");
-        sheet.Cell(0, 1).SetString("Sales");
+        sheet.Cell(0, 0).Text("Sales");
+        sheet.Cell(0, 1).Text("Sales");
         OdsDataPilotTable pivot = document.AddDataPilotTable("Pivot", "Data.A1:Data.B2", "Data.D1:Data.E3");
 
         Assert.Throws<ArgumentException>(() => pivot.AddField("Sales", "data", "sum"));
@@ -241,7 +241,7 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void RemovingTargetSheetPreventsFieldMutation() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet source = document.AddSheet("Data");
-        source.Cell(0, 0).SetString("Sales");
+        source.Cell(0, 0).Text("Sales");
         document.AddSheet("Output");
         OdsDataPilotTable pivot = document.AddDataPilotTable("Pivot", "Data.A1:Data.A2", "Output.A1:Output.B2");
         Assert.True(document.RemoveSheet("Output"));
@@ -254,7 +254,7 @@ public sealed class OpenDocumentOdsDataPilotTests {
     public void EmbeddedSpreadsheetPilotIsInspectedButNotEditable() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Sales");
+        sheet.Cell(0, 0).Text("Sales");
         OdsDataPilotTable pivot = document.AddDataPilotTable("Pivot", "Data.A1:Data.A2", "Data.C1:Data.D2");
         pivot.AddField("Sales", "data", "sum");
         XDocument embedded = new XDocument(document.Package.GetXml("content.xml"));

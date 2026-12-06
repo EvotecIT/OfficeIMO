@@ -221,7 +221,7 @@ public sealed partial class OneNoteRenderingTests {
         var ink = new OneNoteInk();
         ink.Ink.Add(new OfficeInkStroke().AddPoint(0D, 0.2D).AddPoint(4D, 0.2D));
         outline.Children.Add(ink);
-        outline.Children.Add(new OneNoteMath().SetExpression(OfficeMath.Identifier("MMMMMMMMMMMM")));
+        outline.Children.Add(new OneNoteMath().Expression(OfficeMath.Identifier("MMMMMMMMMMMM")));
         page.Outlines.Add(outline);
 
         OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page);

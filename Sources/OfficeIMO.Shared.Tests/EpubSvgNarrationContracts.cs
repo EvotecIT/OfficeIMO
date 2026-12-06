@@ -72,7 +72,7 @@ public sealed class EpubSvgNarrationContracts {
         else {
             book.AddResource("content", "EPUB/page.svg", "image/svg+xml", Encoding.UTF8.GetBytes(svg));
             book.AddSpineItem("content");
-            book.SetNavigation(new[] { new EpubNavigationEntry("Page", "EPUB/page.svg") });
+            book.Navigation(new[] { new EpubNavigationEntry("Page", "EPUB/page.svg") });
         }
         book.AddResource("audio", "EPUB/audio.mp3", "audio/mpeg", new byte[] { 1, 2, 3 });
         return book;

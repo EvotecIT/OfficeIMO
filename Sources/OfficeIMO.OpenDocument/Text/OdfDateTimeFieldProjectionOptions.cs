@@ -11,6 +11,7 @@ public enum OdfDateTimeFieldProjectionMode {
 }
 
 /// <summary>Deterministic date/time field settings. Projection never reads the system clock.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfDateTimeFieldProjectionOptions {
     /// <summary>Evaluation mode. Default: saved display text.</summary>
     public OdfDateTimeFieldProjectionMode Mode { get; set; }

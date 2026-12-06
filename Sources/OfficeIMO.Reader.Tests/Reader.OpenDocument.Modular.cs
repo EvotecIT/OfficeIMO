@@ -16,7 +16,7 @@ public class ReaderOpenDocumentModularTests {
         OdfDocument document;
         if (kind == "ods") {
             OdsDocument spreadsheet = OdsDocument.Create();
-            spreadsheet.AddSheet("Data").Cell(0, 0).SetString(new string('x', 600));
+            spreadsheet.AddSheet("Data").Cell(0, 0).Text(new string('x', 600));
             document = spreadsheet;
         } else if (kind == "odp") {
             OdpPresentation presentation = OdpPresentation.Create();
@@ -79,8 +79,8 @@ public class ReaderOpenDocumentModularTests {
         if (kind == "ods") {
             OdsDocument sheetDocument = OdsDocument.Create();
             OdsSheet sheet = sheetDocument.AddSheet("Data");
-            sheet.Cell(0, 0).SetString("Header");
-            sheet.Cell(1, 0).SetString(payload);
+            sheet.Cell(0, 0).Text("Header");
+            sheet.Cell(1, 0).Text(payload);
             document = sheetDocument;
         } else if (kind == "odp") {
             OdpPresentation slides = OdpPresentation.Create();
@@ -122,13 +122,13 @@ public class ReaderOpenDocumentModularTests {
     public void RegisteredAdapterHonorsRequestedOdsRange() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("A");
-        sheet.Cell(0, 1).SetString("B");
-        sheet.Cell(0, 2).SetString("C");
-        sheet.Cell(1, 0).SetString("Outside");
-        sheet.Cell(1, 1).SetString("Two");
-        sheet.Cell(1, 2).SetString("Three");
-        sheet.Cell(2, 1).SetString("Outside row");
+        sheet.Cell(0, 0).Text("A");
+        sheet.Cell(0, 1).Text("B");
+        sheet.Cell(0, 2).Text("C");
+        sheet.Cell(1, 0).Text("Outside");
+        sheet.Cell(1, 1).Text("Two");
+        sheet.Cell(1, 2).Text("Three");
+        sheet.Cell(2, 1).Text("Outside row");
 
         OfficeDocumentReader reader = OfficeIMO.Reader.Tests.ReaderTestReaders.OpenDocument(a1Range: "B1:C2");
             ReaderChunk chunk = Assert.Single(reader.Enumerate(document.ToBytes(), "range.ods"));
@@ -145,8 +145,8 @@ public class ReaderOpenDocumentModularTests {
     public void RegisteredAdapterAcceptsBoundedOdsSelectionBeyondExcelRowLimit() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("LargeGrid");
-        sheet.Cell(1_048_576, 0).SetString("Header");
-        sheet.Cell(1_048_577, 0).SetString("Value");
+        sheet.Cell(1_048_576, 0).Text("Header");
+        sheet.Cell(1_048_577, 0).Text("Value");
         OfficeDocumentReader reader = OfficeIMO.Reader.Tests.ReaderTestReaders.OpenDocument(
             a1Range: "A1048577:A1048578");
 
@@ -165,7 +165,7 @@ public class ReaderOpenDocumentModularTests {
     [InlineData("B2:A1")]
     public void RegisteredAdapterRejectsNonCellOrMalformedOdsRanges(string requestedRange) {
         OdsDocument document = OdsDocument.Create();
-        document.AddSheet("Data").Cell(0, 0).SetString("A");
+        document.AddSheet("Data").Cell(0, 0).Text("A");
         OfficeDocumentReader reader = OfficeIMO.Reader.Tests.ReaderTestReaders.OpenDocument(a1Range: requestedRange);
 
         Assert.Throws<FormatException>(() => reader.Enumerate(document.ToBytes(), "range.ods").ToList());
@@ -214,10 +214,10 @@ public class ReaderOpenDocumentModularTests {
     public void RegisteredAdapterEmitsBoundedOdsSheetTableChunk() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Metrics");
-        sheet.Cell(0, 0).SetString("Name");
-        sheet.Cell(0, 1).SetString("Value");
-        sheet.Cell(1, 0).SetString("Revenue");
-        sheet.Cell(1, 1).SetDecimal(42.5m);
+        sheet.Cell(0, 0).Text("Name");
+        sheet.Cell(0, 1).Text("Value");
+        sheet.Cell(1, 0).Text("Revenue");
+        sheet.Cell(1, 1).Decimal(42.5m);
 
         OfficeDocumentReader reader = CreateReader();
             ReaderChunk chunk = Assert.Single(reader.Enumerate(document.ToBytes(), "metrics.ods"));

@@ -75,6 +75,7 @@ public enum OneNoteTagKind {
 /// <summary>
 /// A note tag or task marker associated with content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteTag {
     /// <summary>Tag definition identity. Serialization assigns and retains it for a new non-task tag.</summary>
     public OneNoteExtendedGuid? DefinitionId { get; set; }

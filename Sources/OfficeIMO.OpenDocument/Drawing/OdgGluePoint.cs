@@ -43,6 +43,7 @@ public enum OdgGluePointEscapeDirection {
 }
 
 /// <summary>A persistent attachment point on a Draw shape.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdgGluePoint {
     internal OdgShape Shape { get; }
     internal XElement Element { get; }

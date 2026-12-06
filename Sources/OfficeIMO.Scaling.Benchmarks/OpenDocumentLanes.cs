@@ -42,9 +42,9 @@ internal sealed class OdsBuildLane : ScalingLane {
         var document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         for (int row = 0; row < Units; row++) {
-            sheet.Cell(row, 0).SetNumber(row);
+            sheet.Cell(row, 0).Number(row);
             for (int column = 1; column < 5; column++) {
-                sheet.Cell(row, column).SetString($"r{row}c{column}");
+                sheet.Cell(row, column).Text($"r{row}c{column}");
             }
         }
 

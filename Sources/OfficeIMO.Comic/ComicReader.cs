@@ -79,7 +79,7 @@ public static partial class ComicReader {
             book = EpubPublication.Create(title, "und");
         }
         ApplyMetadata(book, metadata, format, diagnostics);
-        book.SetRenditionLayout(EpubRenditionLayout.PrePaginated);
+        book.RenditionLayout(EpubRenditionLayout.PrePaginated);
         var annotations = ReadPages(metadata, pages.Length, format, diagnostics);
         string? firstImage = null;
         string? coverImage = null;
@@ -106,7 +106,7 @@ public static partial class ComicReader {
             if (annotation.Cover) coverImage ??= imageId;
         }
         if (firstImage == null) throw new InvalidDataException($"The {format} archive contains no readable comic pages.");
-        book.SetCoverImage(coverImage ?? firstImage);
+        book.CoverImage(coverImage ?? firstImage);
         return new OfficeConversionResult<EpubPublication>(book, new OfficeConversionReport(sourceName, "EPUB", diagnostics: diagnostics));
     }
 

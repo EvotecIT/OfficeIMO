@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed named ODT section.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtSection {
     private readonly OdtDocument _document;
     private readonly XElement _element;

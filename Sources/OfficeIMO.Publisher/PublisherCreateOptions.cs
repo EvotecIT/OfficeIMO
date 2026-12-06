@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Publisher;
 
 /// <summary>Page size and resource bounds for an in-memory publication. Native PUB saving requires a supported loaded source.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PublisherCreateOptions {
     /// <summary>Width of the initial page. Defaults to A4 portrait, 210 millimeters.</summary>
     public OfficeLength Width { get; set; } = OfficeLength.Millimeters(210);

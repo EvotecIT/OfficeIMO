@@ -10,6 +10,7 @@ public enum EpubChapterMergeStylePolicy {
 }
 
 /// <summary>Explicit reconciliation choices for chapter merges. Other structural conflicts remain errors.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubChapterMergeOptions {
     /// <summary>
     /// Explicit replacements for second-chapter body identifiers, excluding shared merge containers.

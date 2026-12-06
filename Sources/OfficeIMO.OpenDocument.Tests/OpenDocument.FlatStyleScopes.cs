@@ -219,9 +219,9 @@ public sealed class OpenDocumentFlatStyleScopeTests {
     public void SparseReadIndexesTrackNativeAndMarkedXmlEditsWithoutExpandingRuns() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1000, 1000).SetString("last");
+        sheet.Cell(1000, 1000).Text("last");
         Assert.Equal("last", sheet.GetValue(1000, 1000).ToString());
-        sheet.Cell(500, 500).SetString("middle");
+        sheet.Cell(500, 500).Text("middle");
         Assert.Equal("middle", sheet.GetValue(500, 500).ToString());
         Assert.Equal("last", sheet.GetValue(1000, 1000).ToString());
         sheet.Cell(500, 500).Formula = "of:=1+1";
@@ -230,7 +230,7 @@ public sealed class OpenDocumentFlatStyleScopeTests {
         firstRow.SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", OdsRepeatModel.Read(firstRow, OdfNamespaces.Table + "number-rows-repeated") + 1);
         source.Package.MarkXmlDirty("content.xml");
         Assert.Equal("of:=1+1", sheet.GetFormula(501, 500));
-        sheet.Cell(502, 500).SetString("after shift");
+        sheet.Cell(502, 500).Text("after shift");
         Assert.Equal("of:=1+1", sheet.GetFormula(501, 500));
         Assert.Equal("after shift", sheet.GetValue(502, 500).ToString());
         Assert.True(sheet.RowRuns.Count < 10);

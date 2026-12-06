@@ -3,6 +3,7 @@ namespace OfficeIMO.OneNote;
 /// <summary>
 /// A OneNote page, including subpage level, content, revisions, and conflict metadata.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNotePage {
     internal OneNotePagePreservationIds PreservationIds { get; } = new OneNotePagePreservationIds();
 
@@ -130,6 +131,7 @@ public enum OneNotePageOrientation {
 }
 
 /// <summary>Page margins and margin origins in OneNote half-inch units.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNotePageMargins {
     /// <summary>Left margin width.</summary>
     public double? Left { get; set; }
@@ -162,6 +164,7 @@ internal sealed class OneNotePagePreservationIds {
 /// <summary>
 /// Author metadata attached to a page or content object.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteAuthor {
     /// <summary>Display name.</summary>
     public string? Name { get; set; }

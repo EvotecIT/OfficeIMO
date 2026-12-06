@@ -77,7 +77,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             new OdfTextParagraph(document, continuation, shape.Element).Text = "B\t123,45";
             foreach (var paragraph in shape.Paragraphs) {
                 paragraph.MarginLeft = declaredMargin.HasValue ? OdfLength.Points(declaredMargin.Value) : null;
-                paragraph.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(80), "char", ",") });
+                paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(80), "char", ",") });
             }
             var properties = document.GetXml("content.xml").Descendants(OdfNamespaces.Style + "list-level-properties").Single();
             properties.ReplaceAttributes(new XAttribute(OdfNamespaces.Text + "list-level-position-and-space-mode", "label-alignment"));
@@ -119,7 +119,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         foreach (var paragraph in shape.Paragraphs) {
             paragraph.FontFamily = "Arial"; paragraph.FontSize = OdfLength.Points(10); paragraph.LineHeight = OdfLength.Points(11);
             paragraph.TextAlign = "left";
-            paragraph.SetTabStops(new[] { new OdfTabStop(OdfLength.Centimeters(1.5), "char", ",") });
+            paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Centimeters(1.5), "char", ",") });
         }
         var level = document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single().Elements().Single();
         level.Element(OdfNamespaces.Style + "list-level-properties")!.SetAttributeValue(OdfNamespaces.Text + "min-label-width", "0.6cm");

@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Controls OpenDocument serialization.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfSaveOptions {
     /// <summary>Compatibility profile used for versioned output.</summary>
     public OdfCompatibilityProfile CompatibilityProfile { get; set; } = OdfCompatibilityProfile.Odf14;

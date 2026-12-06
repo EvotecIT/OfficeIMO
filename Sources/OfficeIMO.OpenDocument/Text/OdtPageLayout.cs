@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ODT page layout and its standard master page.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtPageLayout {
     private readonly OdtDocument _document;
     private readonly XElement _layout;
@@ -157,6 +158,7 @@ public sealed class OdtPageLayout {
 }
 
 /// <summary>XML-backed header or footer content on an ODT master page.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtHeaderFooter {
     private readonly OdtDocument _document;
     private readonly XElement _element;

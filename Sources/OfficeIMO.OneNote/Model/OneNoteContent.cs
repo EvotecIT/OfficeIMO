@@ -27,6 +27,7 @@ public enum OneNoteElementKind {
 /// <summary>
 /// Base class for typed page elements.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public abstract class OneNoteElement {
     /// <summary>Object identifier within the revision store. Serialization assigns and retains an identity for new content.</summary>
     public OneNoteExtendedGuid? Id { get; set; }
@@ -50,6 +51,7 @@ public abstract class OneNoteElement {
 /// <summary>
 /// Placement and size of a OneNote element.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteLayout {
     /// <summary>Horizontal offset from the parent or page.</summary>
     public double? X { get; set; }
@@ -142,6 +144,7 @@ public sealed class OneNoteParagraph : OneNoteElement {
 /// <summary>
 /// A formatted text run.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteTextRun {
     internal OneNoteMathInlineDescriptor? MathDescriptor { get; set; }
     internal OfficeIMO.Drawing.OfficeMathExpression? PreservedMathExpression { get; set; }
@@ -157,7 +160,8 @@ public sealed class OneNoteTextRun {
     public OfficeIMO.Drawing.OfficeMathExpression? MathExpression { get; set; }
 
     /// <summary>Assigns a structured inline mathematical expression and its readable text projection.</summary>
-    public OneNoteTextRun SetMathExpression(OfficeIMO.Drawing.OfficeMathExpression expression) {
+    [PowerForge.Fluent.FluentMutator]
+    internal OneNoteTextRun SetMathExpression(OfficeIMO.Drawing.OfficeMathExpression expression) {
         MathExpression = expression ?? throw new ArgumentNullException(nameof(expression));
         PreservedMathExpression = null;
         PreservedNativeMathRuns = null;
@@ -214,6 +218,7 @@ public sealed class OneNoteTextRun {
 /// <summary>
 /// Character formatting for a text run.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteTextStyle {
     /// <summary>Font family.</summary>
     public string? FontFamily { get; set; }
@@ -258,6 +263,7 @@ public sealed class OneNoteTextStyle {
 /// <summary>
 /// Paragraph alignment and spacing.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteParagraphStyle {
     internal OneNoteExtendedGuid? ObjectId { get; set; }
 
@@ -294,6 +300,7 @@ public enum OneNoteParagraphAlignment {
 /// <summary>
 /// List marker metadata for a paragraph.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteListInfo {
     /// <summary>Largest zero-based list level representable by the native one-byte child-level property.</summary>
     public const int MaxLevel = byte.MaxValue - 1;
@@ -347,6 +354,7 @@ public sealed class OneNoteTable : OneNoteElement {
 /// <summary>
 /// A row in a OneNote table.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteTableRow {
     internal OneNoteExtendedGuid? ObjectId { get; set; }
 
@@ -357,6 +365,7 @@ public sealed class OneNoteTableRow {
 /// <summary>
 /// A cell in a OneNote table.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteTableCell {
     internal OneNoteExtendedGuid? ObjectId { get; set; }
 

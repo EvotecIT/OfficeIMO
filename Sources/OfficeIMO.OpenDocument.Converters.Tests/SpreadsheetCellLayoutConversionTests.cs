@@ -20,7 +20,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         fontOnly.Element.Add(new XElement(OdfNamespaces.Style + "text-properties",
             new XAttribute(OdfNamespaces.Fo + "color", "#FF0000")));
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Value");
+        sheet.Cell(0, 0).Text("Value");
         sheet.Cell(0, 1).StyleName = fontOnly.Name;
         XElement padding = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-cell").Last();
         padding.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 1023);
@@ -92,7 +92,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdfStyle child = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         child.ParentStyleName = parent.Name;
         OdsCell cell = source.AddSheet("Layout").Cell(0, 0);
-        cell.SetString("Inherited");
+        cell.Text("Inherited");
         cell.StyleName = child.Name;
 
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(source.ToBytes()));
@@ -119,7 +119,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
 
         OdsDocument ods = OdsDocument.Create();
         OdsCell cell = ods.AddSheet("Layout").Cell(0, 0);
-        cell.SetString("Direction-sensitive");
+        cell.Text("Direction-sensitive");
         cell.TextAlign = "start";
         OdfConversionResult<ExcelDocument> toExcel = ods.ConvertToExcelWithEvidence();
         using ExcelDocument target = toExcel.Value;
@@ -144,8 +144,8 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Column(0).DefaultCellStyleName = columnStyle.Name;
         sheet.Row(0).DefaultCellStyleName = rowStyle.Name;
-        sheet.Cell(0, 0).SetString("Row wins");
-        sheet.Cell(1, 0).SetString("Column applies");
+        sheet.Cell(0, 0).Text("Row wins");
+        sheet.Cell(1, 0).Text("Column applies");
         Assert.Null(sheet.Cell(0, 0).StyleName);
         Assert.Null(sheet.Cell(1, 0).StyleName);
 
@@ -173,7 +173,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         style.TextAlign = "center";
         style.CellTextAlignSource = "value-type";
         OdsCell cell = source.AddSheet("Layout").Cell(0, 0);
-        cell.SetString("Text");
+        cell.Text("Text");
         cell.StyleName = style.Name;
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
@@ -191,7 +191,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         style.TextAlign = "center";
         style.CellTextAlignSource = null;
         OdsCell cell = source.AddSheet("Layout").Cell(0, 0);
-        cell.SetNumber(42);
+        cell.Number(42);
         cell.StyleName = style.Name;
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
@@ -217,7 +217,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         sheet.Column(0).DefaultCellStyleName = left.Name;
         sheet.Column(1).DefaultCellStyleName = right.Name;
         OdsCell cell = sheet.Cell(0, 0);
-        cell.SetString("Repeated");
+        cell.Text("Repeated");
         cell.Element.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", "2");
         source.MarkPartDirty("content.xml");
 
@@ -241,7 +241,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
                 new XAttribute(OdfNamespaces.Style + "text-align-source", "fix"),
                 new XAttribute(OdfNamespaces.Fo + "wrap-option", "wrap"))));
         source.MarkPartDirty("styles.xml");
-        source.AddSheet("Layout").Cell(0, 0).SetString("Default");
+        source.AddSheet("Layout").Cell(0, 0).Text("Default");
 
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
@@ -261,7 +261,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         sheet.Row(0).DefaultCellStyleName = style.Name;
         sheet.Cell(0, 0);
         sheet.Column(1).DefaultCellStyleName = style.Name;
-        sheet.Cell(1, 0).SetString("Value");
+        sheet.Cell(1, 0).Text("Value");
         sheet.Cell(1, 1);
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
@@ -281,7 +281,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         style.BackgroundColor = OdfColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Column(1).DefaultCellStyleName = style.Name;
-        sheet.Cell(0, 0).SetString("Value");
+        sheet.Cell(0, 0).Text("Value");
         sheet.Cell(0, 1);
         sheet.Element.Elements(OdfNamespaces.Table + "table-row").Single()
             .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", "128");
@@ -317,7 +317,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         styles.Add(new XElement(OdfNamespaces.Style + "default-style",
             new XAttribute(OdfNamespaces.Style + "family", "table-cell")));
         source.Package.MarkXmlDirty("styles.xml");
-        source.AddSheet("Layout").Cell(0, 0).SetString("Value");
+        source.AddSheet("Layout").Cell(0, 0).Text("Value");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
@@ -332,7 +332,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Row(0).DefaultCellStyleName = empty.Name;
         sheet.Column(1).DefaultCellStyleName = empty.Name;
-        sheet.Cell(0, 0).SetString("Value");
+        sheet.Cell(0, 0).Text("Value");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
@@ -350,7 +350,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             new XElement(OdfNamespaces.Style + "text-properties",
                 new XAttribute(OdfNamespaces.Fo + "color", "#336699"))));
         source.Package.MarkXmlDirty("styles.xml");
-        source.AddSheet("Layout").Cell(0, 0).SetString("Styled");
+        source.AddSheet("Layout").Cell(0, 0).Text("Styled");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
@@ -366,7 +366,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdfStyle style = source.Styles.CreateNamed("SparseColumn", OdfStyleFamily.TableCell);
         style.BackgroundColor = OdfColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
-        sheet.Cell(0, 0).SetString("Value");
+        sheet.Cell(0, 0).Text("Value");
         sheet.Column(4).DefaultCellStyleName = style.Name;
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
@@ -384,7 +384,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Grouped");
         sheet.Column(0);
-        sheet.Cell(0, 0).SetNumber(42);
+        sheet.Cell(0, 0).Number(42);
         XElement column = sheet.Element.Elements(OdfNamespaces.Table + "table-column").Single();
         column.ReplaceWith(new XElement(OdfNamespaces.Table + "table-column-group",
             new XAttribute(OdfNamespaces.Table + "display", "false"), new XElement(column)));
@@ -422,7 +422,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdfStyle style = source.Styles.CreateNamed("FixedStart", OdfStyleFamily.TableCell);
         style.CellTextAlignSource = "fix";
         OdsCell cell = source.AddSheet("Layout").Cell(0, 0);
-        cell.SetNumber(42);
+        cell.Number(42);
         cell.StyleName = style.Name;
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
@@ -440,7 +440,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Filtered");
         sheet.Column(0);
-        sheet.Cell(0, 0).SetNumber(42);
+        sheet.Cell(0, 0).Number(42);
         sheet.Element.Elements(OdfNamespaces.Table + "table-column").Single()
             .SetAttributeValue(OdfNamespaces.Table + "visibility", "filter");
         sheet.Element.Elements(OdfNamespaces.Table + "table-row").Single()

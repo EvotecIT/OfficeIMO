@@ -124,7 +124,7 @@ public sealed class OpenDocumentEncryptionTests {
     [Fact]
     public void EncryptionRoundTripsSpreadsheetAndPresentationPackages() {
         OdsDocument spreadsheet = OdsDocument.Create();
-        spreadsheet.AddSheet("Secure").Cell(0, 0).SetString("sheet secret");
+        spreadsheet.AddSheet("Secure").Cell(0, 0).Text("sheet secret");
         byte[] ods = spreadsheet.ToBytes(new OdfSaveOptions { Encryption = new OdfEncryptionOptions { Password = Password } });
         Assert.Equal("sheet secret", OdsDocument.Load(new MemoryStream(ods), new OdfLoadOptions { Password = Password })
             .Sheets[0].Cell(0, 0).Value.DisplayText);

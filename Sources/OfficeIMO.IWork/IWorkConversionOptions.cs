@@ -1,6 +1,7 @@
 namespace OfficeIMO.IWork;
 
 /// <summary>Controls how an opened iWork source is represented by a destination adapter.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class IWorkConversionOptions {
     /// <summary>Gets or sets whether conversion prefers editable content or requires a particular representation.</summary>
     public IWorkConversionMode Mode { get; set; } = IWorkConversionMode.Auto;

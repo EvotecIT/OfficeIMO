@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ODP master page.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdpMasterPage {
     private readonly OdpPresentation _presentation;
     private readonly XElement _element;

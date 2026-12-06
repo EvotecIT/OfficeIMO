@@ -30,7 +30,7 @@ public class OpenDocumentOdgGeometryTests {
         var bounds = OdfRect.FromCentimeters(1, 1, 20, 20); var box = new OdfViewBox(0, 0, 1, 1);
         var shape = page.Shapes.AddPath(bounds, box, "M0.0004 0.00000003Q0.123456789012345 0.987654321098765 0.999999999999999 0.00000009C0.2 0.3 0.4 0.5 0.6 0.7Z");
         var original = shape.PathCommands.ToArray();
-        shape.SetPathCommands(original);
+        shape.PathCommands(original);
         var typed = page.Shapes.AddPath(bounds, box, original);
         var reopened = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         foreach (var candidate in new[] { shape, typed, reopened.Pages[0].Shapes[0], reopened.Pages[0].Shapes[1] }) {
@@ -115,7 +115,7 @@ public class OpenDocumentOdgGeometryTests {
         Assert.Equal(new OfficePoint(0, 0), projected.Shape.PathCommands[0].Point);
         Assert.Equal(new OfficePoint(80, 40), projected.Shape.PathCommands[2].Point);
         Assert.Equal(OfficeFillRule.EvenOdd, projected.Shape.FillRule);
-        shape.SetPathCommands(new[] { OfficePathCommand.MoveTo(-100, 50), OfficePathCommand.QuadraticBezierTo(100, 150, 300, 250) });
+        shape.PathCommands(new[] { OfficePathCommand.MoveTo(-100, 50), OfficePathCommand.QuadraticBezierTo(100, 150, 300, 250) });
         shape.Bounds = new OdfRect(bounds.X, bounds.Y, OdfLength.Points(160), bounds.Height);
         var read = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         projected = Assert.Single(read.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingShape>());
@@ -131,7 +131,7 @@ public class OpenDocumentOdgGeometryTests {
         var polygon = page.Shapes.AddPolygon(OdfRect.FromCentimeters(1, 1, 4, 2), new OdfViewBox(10, 20, 100, 100), points);
         var line = page.Shapes.AddPolyline(OdfRect.FromCentimeters(1, 4, 4, 0), new OdfViewBox(10, 20, 100, 100), points);
         Assert.Null(line.FillColor);
-        polygon.SetPoints(Enumerable.Reverse(points));
+        polygon.Points(Enumerable.Reverse(points));
         var read = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(Enumerable.Reverse(points), read.Pages[0].Shapes[0].Points);
         var geometry = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value.Elements.OfType<OfficeDrawingShape>().ToList();

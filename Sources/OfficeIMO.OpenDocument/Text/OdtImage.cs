@@ -9,6 +9,7 @@ public enum OdtImageAnchor {
 }
 
 /// <summary>An XML-backed ODT image frame.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtImage {
     private readonly OdtDocument _document;
     private readonly string _partPath;

@@ -110,7 +110,7 @@ public sealed class OpenDocumentValidationContractTests {
     [Fact]
     public void FeatureInspection_Classifies_Named_Ranges_And_Validations() {
         OdsDocument document = OdsDocument.Create();
-        document.AddSheet("Data").Cell(0, 0).SetNumber(1);
+        document.AddSheet("Data").Cell(0, 0).Number(1);
         document.AddNamedRange("Input", "$'Data'.$A$1");
         document.AddValidation("Positive", "cell-content()>0");
 

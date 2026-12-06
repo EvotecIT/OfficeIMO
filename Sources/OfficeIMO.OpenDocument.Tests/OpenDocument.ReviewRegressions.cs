@@ -152,8 +152,8 @@ public sealed class OpenDocumentReviewRegressionTests {
     public void OdsHeaderRowsParticipateInTheLogicalRowModel() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Header");
-        sheet.Cell(1, 0).SetString("Body");
+        sheet.Cell(0, 0).Text("Header");
+        sheet.Cell(1, 0).Text("Body");
         XElement table = document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table").Single();
         XElement[] rows = table.Elements(OdfNamespaces.Table + "table-row").ToArray();
         rows[0].Remove();

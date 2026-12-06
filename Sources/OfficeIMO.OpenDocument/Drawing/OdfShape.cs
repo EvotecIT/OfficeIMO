@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Shared XML-backed shape properties for OpenDocument presentations and drawings.</summary>
+[PowerForge.Fluent.Fluent]
 public abstract partial class OdfShape {
     internal OdfShape(OdfDocument document, XElement element) { Document = document; Element = element; }
     /// <summary>Shape name.</summary>

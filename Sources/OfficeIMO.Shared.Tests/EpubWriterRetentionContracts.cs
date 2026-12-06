@@ -42,7 +42,7 @@ public sealed class EpubWriterRetentionContracts {
             content.Root!.SetAttributeValue("id", "root");
             book.SetContentXml("first", content);
         }
-        book.SetNavigation(new[] { new EpubNavigationEntry("Root", path + "#root") });
+        book.Navigation(new[] { new EpubNavigationEntry("Root", path + "#root") });
         Assert.NotEmpty(book.Write().Bytes);
     }
 
@@ -94,7 +94,7 @@ public sealed class EpubWriterRetentionContracts {
         byte[] before = book.Write().Bytes;
         var nested = new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml", new[] {
             new EpubNavigationEntry("Second", "EPUB/second.xhtml", semanticType: "text") }, semanticType: "text") };
-        Assert.Throws<NotSupportedException>(() => book.SetNavigation(new[] { new EpubNavigationEntry("Contents", "EPUB/first.xhtml") },
+        Assert.Throws<NotSupportedException>(() => book.Navigation(new[] { new EpubNavigationEntry("Contents", "EPUB/first.xhtml") },
             pageList: landmarks ? null : nested, landmarks: landmarks ? nested : null));
         Assert.Equal(before, book.Write().Bytes);
     }
@@ -118,7 +118,7 @@ public sealed class EpubWriterRetentionContracts {
             baseUri.MakeRelativeUri(new Uri(documentUri, anchor.Attribute("href")!.Value)).OriginalString);
         book.SetContentXml("navigation", nav);
         if (append) book.AddChapter("third", "EPUB/third.xhtml", "Third", "<p>Third</p>");
-        else book.SetNavigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml#root") });
+        else book.Navigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml#root") });
         nav = book.GetContentXml("navigation");
         Assert.Equal(baseHref, nav.Root!.Element(Html + "head")!.Element(Html + "base")!.Attribute("href")!.Value);
         string expected = append ? "EPUB/third.xhtml" : "EPUB/first.xhtml";
@@ -142,7 +142,7 @@ public sealed class EpubWriterRetentionContracts {
         int count = book.Manifest.Count;
         Assert.Throws<NotSupportedException>(() => {
             if (append) book.AddChapter("third", "EPUB/third.xhtml", "Third", "<p>Third</p>");
-            else book.SetNavigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") });
+            else book.Navigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") });
         });
         Assert.Equal(before, book.GetResourceBytes("navigation"));
         Assert.Equal(count, book.Manifest.Count);
@@ -221,7 +221,7 @@ public sealed class EpubWriterRetentionContracts {
         book.SetContentXml("first", content);
         book.AddChapter("third", "EPUB/third.xhtml", "Third", "<p>Third</p>", new[] { "style" });
         book.AddResource("cover", "EPUB/cover.png", "IMAGE/PNG", new byte[] { 1 });
-        book.SetCoverImage("cover");
+        book.CoverImage("cover");
         EpubPublication loaded = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
         Assert.Equal(declared, loaded.Manifest.Single(item => item.Id == "navigation").MediaType);
         Assert.Equal("IMAGE/PNG", loaded.Manifest.Single(item => item.Id == "cover").MediaType);
@@ -267,14 +267,14 @@ public sealed class EpubWriterRetentionContracts {
     [Fact]
     public void Epub2_PageListClearingRejectsUnavoidableHeaderAndExtensionLoss() {
         EpubPublication book = EpubWritingContracts.CreateBook(EpubVersion.Epub2);
-        book.SetNavigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") },
+        book.Navigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") },
             pageList: new[] { new EpubNavigationEntry("2", "EPUB/second.xhtml") });
         XDocument ncx = book.GetContentXml("navigation");
         XNamespace ns = "http://www.daisy.org/z3986/2005/ncx/";
         ncx.Root!.Element(ns + "pageList")!.Add(new XElement(XName.Get("retained", "urn:extension"), "Keep me"));
         book.UpdateResource("navigation", Encoding.UTF8.GetBytes(ncx.ToString()));
         byte[] before = book.Write().Bytes;
-        Assert.Throws<NotSupportedException>(() => book.SetNavigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") }, pageList: Array.Empty<EpubNavigationEntry>()));
+        Assert.Throws<NotSupportedException>(() => book.Navigation(new[] { new EpubNavigationEntry("First", "EPUB/first.xhtml") }, pageList: Array.Empty<EpubNavigationEntry>()));
         Assert.Equal(before, book.Write().Bytes);
     }
 }

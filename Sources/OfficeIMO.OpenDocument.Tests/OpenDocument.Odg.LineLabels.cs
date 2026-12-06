@@ -72,7 +72,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     public void LabelsUseSavedRouteBoundsRatherThanTheEndpointMidpoint() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var connector = page.Shapes.AddConnector(new OfficePoint(40, 40), new OfficePoint(160, 80), OdgConnectorKind.Lines);
-        connector.SetConnectorRoute(new[] { OfficePathCommand.MoveTo(40, 40), OfficePathCommand.LineTo(40, 180),
+        connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(40, 40), OfficePathCommand.LineTo(40, 180),
             OfficePathCommand.LineTo(160, 180), OfficePathCommand.LineTo(160, 80) });
         AddLabel(document, connector);
         var frame = Assert.Single(Frames(page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value));
@@ -207,7 +207,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         switch (profile) {
             case "rotated-curve":
                 connector.ConnectorKind = OdgConnectorKind.Curve;
-                connector.SetConnectorRoute(new[] { OfficePathCommand.MoveTo(40, 40),
+                connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(40, 40),
                     OfficePathCommand.CubicBezierTo(40, 100, 160, 100, 160, 80) });
                 connector.Transform = "rotate(0.2) translate(80pt 40pt)"; break;
             case "invalid-text-area-alignment": Graphic(document, connector).SetProperty(OdfNamespaces.Style + "graphic-properties",

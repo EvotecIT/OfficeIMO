@@ -9,6 +9,7 @@ public enum EpubVersion {
 }
 
 /// <summary>Bounds the complete package retained for editing, independently of chapter extraction.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubPublicationLoadOptions {
     /// <summary>Maximum compressed input bytes.</summary>
     public long MaxInputBytes { get; set; } = 128L * 1024 * 1024;
@@ -23,6 +24,7 @@ public sealed class EpubPublicationLoadOptions {
 }
 
 /// <summary>Bounds serialized output and controls explicit signature invalidation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubSaveOptions {
     /// <summary>Reader-specific output or offline review. Standard preserves the existing write behavior.</summary>
     public EpubReaderProfile ReaderProfile { get; set; }

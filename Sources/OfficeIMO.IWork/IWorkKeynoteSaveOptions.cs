@@ -1,6 +1,7 @@
 namespace OfficeIMO.IWork;
 
 /// <summary>Operation-level limits for native Keynote creation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class IWorkKeynoteSaveOptions {
     /// <summary>Gets or sets the maximum number of slides in one output.</summary>
     public int MaxSlides { get; set; } = 4096;

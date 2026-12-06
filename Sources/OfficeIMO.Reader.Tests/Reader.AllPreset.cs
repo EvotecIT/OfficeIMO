@@ -198,7 +198,7 @@ public sealed class ReaderAllPresetTests {
         OdtDocument text = OdtDocument.Create();
         text.AddParagraph("ODT semantic marker");
         OdsDocument spreadsheet = OdsDocument.Create();
-        spreadsheet.AddSheet("Data").Cell(0, 0).SetString("ODS semantic marker");
+        spreadsheet.AddSheet("Data").Cell(0, 0).Text("ODS semantic marker");
         OdpPresentation presentation = OdpPresentation.Create();
         presentation.AddSlide("Summary")
             .AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 3), "ODP semantic marker");

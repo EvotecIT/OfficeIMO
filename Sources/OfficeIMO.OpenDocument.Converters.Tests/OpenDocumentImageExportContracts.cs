@@ -14,7 +14,7 @@ public sealed class OpenDocumentImageExportContracts {
     [Fact]
     public async System.Threading.Tasks.Task DirectOpenDocumentImageSavesRetainCountsSourceAndEncoding() {
         var text = OdtDocument.Create(); text.AddParagraph("Saved ODT");
-        var spreadsheet = OdsDocument.Create(); spreadsheet.AddSheet("Saved ODS").Cell(0, 0).SetString("Cell");
+        var spreadsheet = OdsDocument.Create(); spreadsheet.AddSheet("Saved ODS").Cell(0, 0).Text("Cell");
         var presentation = OdpPresentation.Create(); presentation.AddSlide("Saved ODP");
         string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "officeimo-odf-images-" + System.Guid.NewGuid().ToString("N"));
         try {
@@ -45,7 +45,7 @@ public sealed class OpenDocumentImageExportContracts {
 
         OdsDocument spreadsheet = OdsDocument.Create();
         OdsCell cell = spreadsheet.AddSheet("Typography").Cell(0, 0);
-        cell.SetString("Styled ODS");
+        cell.Text("Styled ODS");
         cell.Bold = true;
         cell.Italic = true;
         cell.UnderlineStyle = OdfTextDecorationStyle.Dotted;
@@ -102,8 +102,8 @@ public sealed class OpenDocumentImageExportContracts {
     [Fact]
     public void OdsImageBridgeStreamsWorkbookSheetsThroughExcelRenderer() {
         OdsDocument source = OdsDocument.Create();
-        source.AddSheet("One").Cell(0, 0).SetString("First");
-        source.AddSheet("Two").Cell(0, 0).SetNumber(2);
+        source.AddSheet("One").Cell(0, 0).Text("First");
+        source.AddSheet("Two").Cell(0, 0).Number(2);
         var names = new List<string?>();
 
         source.ToImages(

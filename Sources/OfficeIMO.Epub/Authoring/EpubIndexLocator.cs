@@ -1,6 +1,7 @@
 namespace OfficeIMO.Epub;
 
 /// <summary>A publisher-labelled link from an index entry to existing publication content.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubIndexLocator {
     /// <summary>Manifest identifier of an XHTML spine document.</summary>
     public string ManifestId { get; set; } = string.Empty;

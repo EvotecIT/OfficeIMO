@@ -15,7 +15,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     public void CurvedCaptionsUseTheTrueRouteBoundsAcrossPackageAndFlatReopening(string profile, double nativeX, double nativeY) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var connector = page.Shapes.AddConnector(new OfficePoint(0, 0), new OfficePoint(1, 1), OdgConnectorKind.Curve);
-        connector.SetConnectorRoute(Curve(profile)); AddLabel(document, connector);
+        connector.ConnectorRoute(Curve(profile)); AddLabel(document, connector);
         string before = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
             var result = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
@@ -39,7 +39,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var document = LoadProducer(); var page = document.Pages[0];
         var original = page.Shapes.Single(s => s.XmlId == "id13");
         original.AttachStartToShape(null); original.ConnectorKind = OdgConnectorKind.Curve;
-        original.SetConnectorRoute(Curve("cubic"));
+        original.ConnectorRoute(Curve("cubic"));
         for (int i = page.Shapes.Count - 1; i >= 0; i--) if (page.Shapes[i].XmlId != "id13") page.Shapes.RemoveAt(i);
         Graphic(document, original).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
         if (operation.StartsWith("group", StringComparison.Ordinal)) {

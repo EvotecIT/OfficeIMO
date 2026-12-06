@@ -11,7 +11,7 @@ public sealed class OdsCellStyleInheritanceTests {
         sheet.Column(2);
         sheet.Column(0);
         sheet.Column(1);
-        sheet.Cell(0, 0).SetString("Same");
+        sheet.Cell(0, 0).Text("Same");
         XElement cell = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-cell").Single();
         cell.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 3);
@@ -28,7 +28,7 @@ public sealed class OdsCellStyleInheritanceTests {
     public void EditingNestedRepeatedColumnUsesItsLogicalPosition(string wrapperName) {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Value");
+        sheet.Cell(0, 0).Text("Value");
         XElement table = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table").Single();
         table.Elements(OdfNamespaces.Table + "table-column").Remove();
@@ -57,7 +57,7 @@ public sealed class OdsCellStyleInheritanceTests {
         rowStyle.Bold = false;
         OdsSheet sheet = document.AddSheet("Data");
         OdsCell cell = sheet.Cell(0, 0);
-        cell.SetString("Value");
+        cell.Text("Value");
 
         sheet.Column(0).DefaultCellStyleName = columnStyle.Name;
         Assert.True(cell.Bold);
@@ -78,9 +78,9 @@ public sealed class OdsCellStyleInheritanceTests {
         if (rowDefault) sheet.Row(0).DefaultCellStyleName = shared.Name;
         else sheet.Column(0).DefaultCellStyleName = shared.Name;
         OdsCell edited = sheet.Cell(0, 0);
-        edited.SetString("Edited");
+        edited.Text("Edited");
         OdsCell sibling = rowDefault ? sheet.Cell(0, 1) : sheet.Cell(1, 0);
-        sibling.SetString("Sibling");
+        sibling.Text("Sibling");
 
         edited.Italic = true;
 
@@ -108,7 +108,7 @@ public sealed class OdsCellStyleInheritanceTests {
         OdfStyle named = document.Styles.CreateNamed("AlignmentOnly", OdfStyleFamily.TableCell);
         named.TextAlign = "right";
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
-        cell.SetString("Value");
+        cell.Text("Value");
         cell.StyleName = named.Name;
 
         Assert.True(cell.Bold);
@@ -123,8 +123,8 @@ public sealed class OdsCellStyleInheritanceTests {
         OdfStyle rowStyle = document.Styles.CreateNamed("RowStyle", OdfStyleFamily.TableCell);
         OdfStyle columnStyle = document.Styles.CreateNamed("ColumnStyle", OdfStyleFamily.TableCell);
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("First");
-        sheet.Cell(1, 0).SetString("Second");
+        sheet.Cell(0, 0).Text("First");
+        sheet.Cell(1, 0).Text("Second");
         OdsRowRun firstRow = sheet.RowRuns.Single(run => run.StartRow == 0);
         OdsRowRun secondRow = sheet.RowRuns.Single(run => run.StartRow == 1);
         OdsCellRun firstCell = firstRow.CellRuns.Single();
@@ -147,7 +147,7 @@ public sealed class OdsCellStyleInheritanceTests {
         OdsSheet sheet = document.AddSheet("Data");
         sheet.Column(0).DefaultCellStyleName = left.Name;
         sheet.Column(1).DefaultCellStyleName = right.Name;
-        sheet.Cell(0, 0).SetString("Same");
+        sheet.Cell(0, 0).Text("Same");
         XElement cell = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-cell").Single();
         cell.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 2);
@@ -167,7 +167,7 @@ public sealed class OdsCellStyleInheritanceTests {
         OdfStyle left = document.Styles.CreateNamed("Left", OdfStyleFamily.TableCell);
         OdfStyle right = document.Styles.CreateNamed("Right", OdfStyleFamily.TableCell);
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Same");
+        sheet.Cell(0, 0).Text("Same");
         XElement cell = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-cell").Single();
         cell.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 4);

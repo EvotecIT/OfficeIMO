@@ -27,14 +27,14 @@ public sealed class EpubWriterFallbackContracts {
     public void Navigation_RequiresAnExplicitSpineEntryForFallbackTargets(EpubVersion version) {
         EpubPublication book = CreateForeignBook(version);
         byte[] original = book.Write().Bytes;
-        Assert.Throws<InvalidDataException>(() => book.SetNavigation(new[] { new EpubNavigationEntry("Fallback", "EPUB/fallback.xhtml#start") }));
-        Assert.Throws<InvalidDataException>(() => book.SetNavigation(new[] { new EpubNavigationEntry("Foreign", "EPUB/foreign.bin") },
+        Assert.Throws<InvalidDataException>(() => book.Navigation(new[] { new EpubNavigationEntry("Fallback", "EPUB/fallback.xhtml#start") }));
+        Assert.Throws<InvalidDataException>(() => book.Navigation(new[] { new EpubNavigationEntry("Foreign", "EPUB/foreign.bin") },
             pageList: new[] { new EpubNavigationEntry("1", "EPUB/fallback.xhtml#start") }));
-        Assert.Throws<InvalidDataException>(() => book.SetNavigation(new[] { new EpubNavigationEntry("Foreign", "EPUB/foreign.bin") },
+        Assert.Throws<InvalidDataException>(() => book.Navigation(new[] { new EpubNavigationEntry("Foreign", "EPUB/foreign.bin") },
             landmarks: new[] { new EpubNavigationEntry("Start", "EPUB/fallback.xhtml#start", semanticType: version == EpubVersion.Epub2 ? "text" : "bodymatter") }));
         Assert.Equal(original, book.Write().Bytes);
         book.AddSpineItem("fallback", linear: false);
-        book.SetNavigation(new[] { new EpubNavigationEntry("Readable fallback", "EPUB/fallback.xhtml#start") },
+        book.Navigation(new[] { new EpubNavigationEntry("Readable fallback", "EPUB/fallback.xhtml#start") },
             new[] { new EpubNavigationEntry("1", "EPUB/fallback.xhtml#start") },
             new[] { new EpubNavigationEntry("Start", "EPUB/fallback.xhtml#start", semanticType: version == EpubVersion.Epub2 ? "text" : "bodymatter") });
         EpubDocument read = book.Read();
@@ -46,7 +46,7 @@ public sealed class EpubWriterFallbackContracts {
         Assert.Single(book.Read(new EpubLoadOptions { IncludeNonLinearSpineItems = false }).Chapters);
         book.AddResource("other", "EPUB/other.xhtml", "application/xhtml+xml", Encoding.UTF8.GetBytes(EpubIntegrityFixtures.Xhtml("<p>Other</p>")));
         byte[] before = book.Write().Bytes;
-        Assert.Throws<InvalidDataException>(() => book.SetNavigation(new[] { new EpubNavigationEntry("Other", "EPUB/other.xhtml") }));
+        Assert.Throws<InvalidDataException>(() => book.Navigation(new[] { new EpubNavigationEntry("Other", "EPUB/other.xhtml") }));
         Assert.Equal(before, book.Write().Bytes);
     }
 
@@ -57,7 +57,7 @@ public sealed class EpubWriterFallbackContracts {
         foreign.FallbackId = "fallback";
         book.RemoveSpineItem(0);
         book.AddSpineItem("foreign");
-        book.SetNavigation(new[] { new EpubNavigationEntry("Foreign document", "EPUB/foreign.bin") });
+        book.Navigation(new[] { new EpubNavigationEntry("Foreign document", "EPUB/foreign.bin") });
         return book;
     }
 }

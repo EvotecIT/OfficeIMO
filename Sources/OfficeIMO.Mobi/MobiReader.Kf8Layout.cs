@@ -15,7 +15,7 @@ public static partial class MobiReader {
             string? layout = TextMetadata(122).FirstOrDefault()?.ToLowerInvariant();
             _fixedLayout = layout == "true";
             if (layout is "true" or "false")
-                book.SetRenditionLayout(_fixedLayout ? EpubRenditionLayout.PrePaginated : EpubRenditionLayout.Reflowable);
+                book.RenditionLayout(_fixedLayout ? EpubRenditionLayout.PrePaginated : EpubRenditionLayout.Reflowable);
             else if (layout != null)
                 Warn("MOBI_FIXED_LAYOUT_OMITTED", "The Kindle fixed-layout declaration was not recognized.", "EXTH 122");
             if (TextMetadata(126).FirstOrDefault() is { } resolution) {

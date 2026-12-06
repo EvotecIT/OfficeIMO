@@ -47,7 +47,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             "Names",
             OdsValidationConditionSyntax.CreateList(new[] { "Last, First" }));
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
-        cell.SetString("Last, First");
+        cell.Text("Last, First");
         cell.ValidationName = validation.Name;
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
@@ -334,7 +334,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsDataStyle style = source.AddPercentageStyle("Rate", 3, useGrouping: true);
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
-        cell.SetPercentage(0.125M);
+        cell.Percentage(0.125M);
         cell.NumberFormatName = style.Name;
 
         using ExcelDocument target = source.ConvertToExcelWithEvidence().Value;
@@ -348,7 +348,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsDataStyle style = source.AddCurrencyStyle("Amount", "EUR", 1, useGrouping: true);
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
-        cell.SetCurrency(12.5M, "EUR");
+        cell.Currency(12.5M, "EUR");
         cell.NumberFormatName = style.Name;
 
         using ExcelDocument target = source.ConvertToExcelWithEvidence().Value;
@@ -399,7 +399,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsDataStyle style = source.AddNumberStyle("Unbounded", int.MaxValue);
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
-        cell.SetDecimal(1.25M);
+        cell.Decimal(1.25M);
         cell.NumberFormatName = style.Name;
 
         Assert.False(style.TryGetExcelNumberFormatCode(out _));
@@ -420,7 +420,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsDataStyle style = source.AddDateStyle("Localized");
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
-        cell.SetDate(new DateTime(2026, 8, 9));
+        cell.Date(new DateTime(2026, 8, 9));
         cell.NumberFormatName = style.Name;
         XDocument flat = source.ToFlatXml();
         XElement dateStyle = flat.Descendants(OdfNamespaces.Number + "date-style").Single();
@@ -491,7 +491,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     public void OffsetBearingOdsDateTimesNormalizeToUtcAndReportOffsetLoss() {
         OdsDocument source = OdsDocument.Create();
         var timestamp = new DateTimeOffset(2026, 8, 10, 10, 0, 0, TimeSpan.FromHours(5));
-        source.AddSheet("Data").Cell(0, 0).SetDateTime(timestamp);
+        source.AddSheet("Data").Cell(0, 0).DateTime(timestamp);
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
@@ -516,7 +516,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsDataStyle style = source.AddDateStyle("BuddhistDate");
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
-        cell.SetDate(new DateTime(2026, 8, 9));
+        cell.Date(new DateTime(2026, 8, 9));
         cell.NumberFormatName = style.Name;
         XDocument flat = source.ToFlatXml();
         flat.Descendants(OdfNamespaces.Number + "year").Single()
@@ -542,7 +542,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsDataStyle style = source.AddPercentageStyle("WordsOnly", 2);
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
-        cell.SetPercentage(0.25M);
+        cell.Percentage(0.25M);
         cell.NumberFormatName = style.Name;
         XDocument flat = source.ToFlatXml();
         flat.Descendants(OdfNamespaces.Number + "percentage-style").Single()

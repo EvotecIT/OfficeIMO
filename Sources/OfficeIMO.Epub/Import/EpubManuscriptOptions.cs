@@ -3,6 +3,7 @@ using OfficeIMO.Html;
 namespace OfficeIMO.Epub;
 
 /// <summary>Metadata, chapter boundaries and resource policy for a reflowable manuscript import.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubManuscriptOptions {
     /// <summary>Overrides the source document title. A title is required when the source has none.</summary>
     public string? Title { get; set; }

@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Configures interoperable password encryption for an OpenDocument package.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfEncryptionOptions {
     /// <summary>Password used to encrypt the output package.</summary>
     /// <remarks>The password is encoded as UTF-8, used for this operation, and is not retained.</remarks>

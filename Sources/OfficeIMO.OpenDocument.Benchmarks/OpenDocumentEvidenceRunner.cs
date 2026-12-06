@@ -194,7 +194,7 @@ internal static class OpenDocumentEvidenceRunner {
                 OdsDocument document = OdsDocument.Load(sourcePath);
                 OdsSheet sheet = document.Sheets.Single();
                 long row = sheet.UsedRange?.LastRow + 1 ?? 0;
-                sheet.Cell(row, 0).SetString(EditMarker);
+                sheet.Cell(row, 0).Text(EditMarker);
                 count = checked((int)(row + 1));
                 package = document.ToBytes();
                 break;

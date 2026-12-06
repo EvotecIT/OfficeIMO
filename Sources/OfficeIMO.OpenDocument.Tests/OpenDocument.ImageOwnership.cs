@@ -19,11 +19,11 @@ public sealed class OpenDocumentImageOwnershipTests {
             var presentation = OdpPresentation.Create(); presentation.AddSlide().AddImage(caller, "pixel.png", bounds); document = presentation;
         } else {
             var drawing = OdgDocument.Create(); var page = drawing.AddPage();
-            if (consumer == "page") page.Background.SetBitmap(caller);
-            else if (consumer == "master") page.MasterBackground.SetBitmap(caller);
+            if (consumer == "page") page.Background.Bitmap(caller);
+            else if (consumer == "master") page.MasterBackground.Bitmap(caller);
             else page.Shapes.AddImage(caller, "pixel.png", bounds);
             var clone = drawing.ClonePage(0);
-            if (consumer == "page") clone.Background.SetBitmap(caller);
+            if (consumer == "page") clone.Background.Bitmap(caller);
             document = drawing;
         }
         string path = Assert.Single(document.PackageEntries, entry => entry.StartsWith("Pictures/", StringComparison.Ordinal));

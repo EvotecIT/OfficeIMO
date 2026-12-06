@@ -106,7 +106,7 @@ public sealed class EpubChapterSplitContracts {
     [InlineData(EpubVersion.Epub3)]
     public void NestedNavigationAndPageTargetsAreRepairedWithoutFlattening(EpubVersion version) {
         var book = Book(version);
-        book.SetNavigation(new[] { new EpubNavigationEntry("Chapter", "EPUB/one.xhtml#cut", new[] {
+        book.Navigation(new[] { new EpubNavigationEntry("Chapter", "EPUB/one.xhtml#cut", new[] {
             new EpubNavigationEntry("Earlier", "EPUB/one.xhtml#before"), new EpubNavigationEntry("Later", "EPUB/one.xhtml#cut") }) },
             new[] { new EpubNavigationEntry("2", "EPUB/one.xhtml#cut") });
         book.SplitChapter("one", "cut", "second", "EPUB/parts/second.xhtml", "Second");

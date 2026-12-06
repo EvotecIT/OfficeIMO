@@ -69,11 +69,11 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
     public void SpreadsheetBooleanLexicalsSupportXmlSchemaNumericForms() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetBoolean(true);
-        sheet.Cell(0, 1).SetBoolean(false);
+        sheet.Cell(0, 0).Boolean(true);
+        sheet.Cell(0, 1).Boolean(false);
         OdsValidation validation = source.AddValidation("NumericBoolean", "cell-content()>0");
-        validation.SetHelpMessage("Help", "Enter a value", display: true);
-        validation.SetErrorMessage("Error", "Invalid value", display: false);
+        validation.HelpMessage("Help", "Enter a value", display: true);
+        validation.ErrorMessage("Error", "Invalid value", display: false);
 
         XDocument flat = source.ToFlatXml();
         XElement[] booleanCells = flat.Descendants(OdfNamespaces.Table + "table-cell")
@@ -106,8 +106,8 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
     public void SpreadsheetValidationMessagesRemainInSchemaOrderRegardlessOfSetterOrder() {
         OdsDocument source = OdsDocument.Create();
         OdsValidation validation = source.AddValidation("OrderedMessages", "cell-content()>0");
-        validation.SetErrorMessage("Error", "Invalid value", display: true);
-        validation.SetHelpMessage("Help", "Enter a positive value", display: true);
+        validation.ErrorMessage("Error", "Invalid value", display: true);
+        validation.HelpMessage("Help", "Enter a positive value", display: true);
 
         XElement validationElement = source.ToFlatXml()
             .Descendants(OdfNamespaces.Table + "content-validation")
@@ -154,8 +154,8 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
     public void NewOdsColumnsStayAtTableScopeWhenHeaderRowsComeFirst() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Header");
-        sheet.Cell(1, 0).SetString("Body");
+        sheet.Cell(0, 0).Text("Header");
+        sheet.Cell(1, 0).Text("Body");
         XElement table = sheet.Element;
         WrapFirstRowAsHeader(table);
 
@@ -487,7 +487,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
     public void SpreadsheetValidationMessagesRoundTripOdfWhitespaceElements() {
         OdsDocument document = OdsDocument.Create();
         OdsValidation validation = document.AddValidation("Message", "cell-content()>0");
-        validation.SetHelpMessage("Input", "Enter  value\tbefore\nafter");
+        validation.HelpMessage("Input", "Enter  value\tbefore\nafter");
 
         OdsValidation reopened = OdsDocument.Load(new MemoryStream(document.ToBytes())).Validations.Single();
 
@@ -498,8 +498,8 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
     public void SpreadsheetMergeValidationIncludesHeaderRows() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Anchor");
-        sheet.Cell(0, 1).SetString("Not covered");
+        sheet.Cell(0, 0).Text("Anchor");
+        sheet.Cell(0, 1).Text("Not covered");
         XElement row = sheet.Element.Elements(OdfNamespaces.Table + "table-row").Single();
         row.Elements(OdfNamespaces.Table + "table-cell").First()
             .SetAttributeValue(OdfNamespaces.Table + "number-columns-spanned", 2);

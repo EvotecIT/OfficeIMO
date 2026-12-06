@@ -1,6 +1,7 @@
 namespace OfficeIMO.Epub;
 
 /// <summary>A named person or organization and EPUB 3 contributor refinements.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubContributorMetadata {
     /// <summary>Display name, in its original script and order.</summary>
     public string Name { get; set; } = string.Empty;

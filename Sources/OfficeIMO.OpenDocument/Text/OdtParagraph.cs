@@ -17,6 +17,7 @@ public enum OdtParagraphAlignment {
 }
 
 /// <summary>An XML-backed ODT paragraph or heading.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtParagraph {
     private readonly OdtDocument _document;
     private XElement _element;

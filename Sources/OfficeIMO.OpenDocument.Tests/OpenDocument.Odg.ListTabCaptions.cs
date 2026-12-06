@@ -80,7 +80,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         } else {
             foreach (string value in new[] { profile == "char" ? "123,45" : "Body", "Next" }) {
                 var paragraph = shape.AddParagraph("A\t" + value);
-                paragraph.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(50), profile, profile == "char" ? "," : null) });
+                paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(50), profile, profile == "char" ? "," : null) });
             }
         }
         foreach (var paragraph in shape.Paragraphs) { paragraph.FontSize = OdfLength.Points(10); paragraph.TextAlign = "left"; }

@@ -5,6 +5,7 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>XML-backed background paint in a page or master's drawing-page style chain.</summary>
 /// <remarks>Page declarations override master paint except for native no-fill, which retains the master.
 /// Master edits affect all referencing pages. Referenced gradient definitions and image bytes remain shared.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OdgBackground {
     private static readonly XName PropertiesName = OdfNamespaces.Style + "drawing-page-properties";
     private readonly OdgDocument _document;
@@ -80,7 +81,8 @@ public sealed class OdgBackground {
     /// <summary>Embeds a supported raster and selects stretched bitmap fill without changing opacity or paint area.</summary>
     /// <remarks>Uses the shared PNG/JPEG/GIF/BMP/TIFF/WebP drawing/PDF resource profile. Image entries are deduplicated;
     /// a new common definition prevents changes to other bindings. Inactive paint properties and unrelated XML are retained.</remarks>
-    public void SetBitmap(byte[] data, string fileName = "background.png") {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetBitmap(byte[] data, string fileName = "background.png") {
         ArgumentNullException.ThrowIfNull(data);
         if (!OfficeImageReader.TryValidateContent(data, fileName, out OfficeImageInfo info) || !OdgPage.IsWithinRasterProjectionProfile(info))
             throw new ArgumentException("Background data must be a complete raster inside the shared drawing/PDF profile.", nameof(data));

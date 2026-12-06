@@ -17,7 +17,7 @@ public sealed class OpenDocumentOdgTextClippingTests {
         var paragraph = shape.Paragraphs[0];
         if (constraint == "tab") {
             paragraph.Text = "A\tB";
-            paragraph.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(60)) });
+            paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(60)) });
         } else {
             paragraph.MarginLeft = OdfLength.Points(constraint == "left-margin" ? 40 : constraint == "both-margins" ? 20 : 0);
             paragraph.MarginRight = OdfLength.Points(constraint == "right-margin" ? 40 : constraint == "both-margins" ? 20 : 0);

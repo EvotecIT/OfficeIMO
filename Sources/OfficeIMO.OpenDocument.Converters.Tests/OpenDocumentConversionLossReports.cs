@@ -217,7 +217,7 @@ public sealed class OpenDocumentConversionLossReportTests {
     public void OpenFormulaConversionMapsArgumentSeparatorsOutsideStrings() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetNumber(1);
+        sheet.Cell(0, 0).Number(1);
         sheet.Cell(0, 1).Formula = "of:=IF([.A1]>0;\"yes;still\";\"no\")";
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
@@ -476,9 +476,9 @@ public sealed class OpenDocumentConversionLossReportTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet hidden = source.AddSheet("Hidden");
         hidden.Hidden = true;
-        hidden.Cell(0, 0).SetNumber(1);
-        hidden.Cell(0, 1).SetNumber(2);
-        source.AddSheet("Visible").Cell(0, 0).SetNumber(3);
+        hidden.Cell(0, 0).Number(1);
+        hidden.Cell(0, 1).Number(2);
+        source.AddSheet("Visible").Cell(0, 0).Number(3);
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence(new ExcelOpenDocumentConversionOptions {
             MaximumExpandedCells = 1

@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed named dash definition shared by referencing shapes.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfStrokeDash {
     private readonly OdfDocument _document;
     private readonly XElement _element;

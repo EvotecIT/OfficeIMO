@@ -245,6 +245,7 @@ public sealed class OneNoteMath : OneNoteElement {
     public override OneNoteElementKind Kind => OneNoteElementKind.Math;
 
     /// <summary>Structured, editable mathematical content owned by OfficeIMO.Drawing.</summary>
+    [PowerForge.Fluent.NoFluent]
     public OfficeMathExpression? Expression { get; set; }
 
     /// <summary>Plain-text mathematical projection.</summary>
@@ -260,7 +261,8 @@ public sealed class OneNoteMath : OneNoteElement {
     public OneNoteBinaryPayload? RawPayload { get; set; }
 
     /// <summary>Assigns a structured expression and refreshes its portable projections.</summary>
-    public OneNoteMath SetExpression(OfficeMathExpression expression, bool populateProjections = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal OneNoteMath SetExpression(OfficeMathExpression expression, bool populateProjections = true) {
         Expression = expression ?? throw new ArgumentNullException(nameof(expression));
         Text = expression.ToPlainText();
         if (populateProjections) {

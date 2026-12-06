@@ -191,7 +191,7 @@ public sealed class EpubWritingContracts {
     [Fact]
     public void Navigation_PreservesHierarchyPageListAndLandmarks() {
         EpubPublication book = CreateBook();
-        book.SetNavigation(new[] { new EpubNavigationEntry("Part", "EPUB/first.xhtml", new[] {
+        book.Navigation(new[] { new EpubNavigationEntry("Part", "EPUB/first.xhtml", new[] {
             new EpubNavigationEntry("Second", "EPUB/second.xhtml#heading") }) },
             new[] { new EpubNavigationEntry("1", "EPUB/second.xhtml#heading") },
             new[] { new EpubNavigationEntry("Start", "EPUB/first.xhtml", semanticType: "bodymatter") });
@@ -240,7 +240,7 @@ public sealed class EpubWritingContracts {
     public void Navigation_RejectsMissingFragmentsAndKeepsIdentityConsistent(EpubVersion version) {
         EpubPublication book = CreateBook(version);
         book.Identifier = "urn:book:edited-identity";
-        book.SetNavigation(new[] { new EpubNavigationEntry("Second", "EPUB/second.xhtml#heading") },
+        book.Navigation(new[] { new EpubNavigationEntry("Second", "EPUB/second.xhtml#heading") },
             pageList: new[] { new EpubNavigationEntry("1", "EPUB/second.xhtml#heading") });
         byte[] bytes = book.Write().Bytes;
         if (version == EpubVersion.Epub2) {
@@ -249,7 +249,7 @@ public sealed class EpubWritingContracts {
             Assert.Single(ncx.Descendants().Attributes("playOrder").Select(attribute => attribute.Value).Distinct());
             Assert.Equal("1", ncx.Descendants().Single(element => (string?)element.Attribute("name") == "dtb:totalPageCount").Attribute("content")!.Value);
         }
-        book.SetNavigation(new[] { new EpubNavigationEntry("Broken", "EPUB/second.xhtml#absent") });
+        book.Navigation(new[] { new EpubNavigationEntry("Broken", "EPUB/second.xhtml#absent") });
         Assert.Throws<InvalidDataException>(() => book.Write());
     }
 
@@ -320,7 +320,7 @@ public sealed class EpubWritingContracts {
         Assert.True(result.HasLoss);
         Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
         book.AddResource("cover", "EPUB/cover.png", "image/png", new byte[] { 1 });
-        book.SetCoverImage("cover");
+        book.CoverImage("cover");
         Assert.Throws<InvalidOperationException>(() => book.RemoveResource("cover"));
     }
 
@@ -485,7 +485,7 @@ public sealed class EpubWritingContracts {
         package.Root!.Add(new XElement(opf + "guide", new XAttribute(custom + "flag", "retained"), new XElement(custom + "extension", "Guide extension")));
         source = AddEntries(EpubIntegrityFixtures.ReplaceEntry(source, book.PackagePath, Encoding.UTF8.GetBytes(package.ToString())));
         book = EpubPublication.Load(new MemoryStream(source));
-        book.SetNavigation(new[] { new EpubNavigationEntry("Replacement", "EPUB/first.xhtml") },
+        book.Navigation(new[] { new EpubNavigationEntry("Replacement", "EPUB/first.xhtml") },
             new[] { new EpubNavigationEntry("2", "EPUB/second.xhtml#heading") },
             new[] { new EpubNavigationEntry("Start", "EPUB/first.xhtml", semanticType: "text") });
         byte[] output = book.Write().Bytes;
@@ -510,7 +510,7 @@ public sealed class EpubWritingContracts {
         XNamespace xhtml = "http://www.w3.org/1999/xhtml";
         html.Descendants(xhtml + "ol").First().SetAttributeValue("class", "custom-contents");
         book.SetContentXml("navigation", html);
-        book.SetNavigation(new[] { new EpubNavigationEntry("Replacement", "EPUB/first.xhtml") });
+        book.Navigation(new[] { new EpubNavigationEntry("Replacement", "EPUB/first.xhtml") });
         Assert.Equal("custom-contents", book.GetContentXml("navigation").Descendants(xhtml + "ol").First().Attribute("class")!.Value);
     }
 

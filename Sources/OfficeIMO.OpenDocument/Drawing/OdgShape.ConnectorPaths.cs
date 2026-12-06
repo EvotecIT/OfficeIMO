@@ -41,7 +41,8 @@ public sealed partial class OdgShape {
     /// attached endpoints within 0.1 point of their glue positions are snapped to those positions before native-grid rounding.
     /// Native applications can subsequently reroute it.
     /// </summary>
-    public void SetConnectorRoute(IEnumerable<OfficePathCommand> commands) => SetConnectorRouteCore(commands, null);
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetConnectorRoute(IEnumerable<OfficePathCommand> commands) => SetConnectorRouteCore(commands, null);
 
     private void SetConnectorRouteCore(IEnumerable<OfficePathCommand> commands, OdgConnectorKind? routingKind) {
         RequireConnector();

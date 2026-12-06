@@ -71,7 +71,7 @@ public sealed class EpubSvgFixedLayoutContracts {
             </svg>
             """));
         book.AddSpineItem("page");
-        book.SetNavigation(new[] { new EpubNavigationEntry("SVG page", "EPUB/page.svg") });
+        book.Navigation(new[] { new EpubNavigationEntry("SVG page", "EPUB/page.svg") });
         return book;
     }
 }

@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed named start/end marker definition in common styles.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfMarker {
     private readonly OdfDocument _document;
     private readonly XElement _element;

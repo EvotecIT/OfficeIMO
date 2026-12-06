@@ -3,6 +3,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Common package lifecycle for ODT, ODS, and ODP documents.</summary>
+[PowerForge.Fluent.Fluent]
 public abstract partial class OdfDocument {
     /// <summary>Creates an empty ODF 1.4 model with an optional associated save path, without writing a file.</summary>
     public static OdfDocument Create(OdfDocumentKind kind, string? path = null) {

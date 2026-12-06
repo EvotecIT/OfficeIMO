@@ -9,7 +9,7 @@ public sealed class OpenDocumentRoundTripNumberTextTests {
     public void CellValueUsesTheShortestRoundTripDigits() {
         OdsDocument document = OdsDocument.Create();
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
-        cell.SetNumber(0.4694715627858908D);
+        cell.Number(0.4694715627858908D);
 
         Assert.Equal("0.4694715627858908", (string?)cell.Element.Attribute(OdfNamespaces.Office + "value"));
     }

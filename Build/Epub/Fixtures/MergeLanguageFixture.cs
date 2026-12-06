@@ -10,7 +10,7 @@ internal static class MergeLanguageFixture {
         second.Root!.SetAttributeValue("lang", "ar"); second.Root.SetAttributeValue(XNamespace.Xml + "lang", "ar"); second.Root.SetAttributeValue("dir", "rtl");
         book.SetContentXml("two", second);
         book.MergeChapters("one", "two", "arabic-start", new EpubChapterMergeOptions { PreserveSecondChapterLanguageAndDirection = true });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "English and Arabic chapters with an explicitly marked French passage and reciprocal navigation links. No flashing, motion or audio."

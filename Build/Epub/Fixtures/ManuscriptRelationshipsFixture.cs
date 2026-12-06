@@ -16,7 +16,7 @@ internal static class ManuscriptRelationshipsFixture {
         result.ThrowIfLoss();
         var book = result.Value;
         if (book.Spine.Count != 2) throw new InvalidDataException("Related sections must share a chapter while the independent heading starts another.");
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = new IReadOnlyList<string>[] { ["textual"] },
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "Text with heading navigation, a labelled section and an explicitly described passage. No images, flashing, motion or audio."

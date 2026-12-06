@@ -4,7 +4,8 @@ public sealed partial class EpubPublication {
     private static readonly XNamespace Ncx = "http://www.daisy.org/z3986/2005/ncx/";
 
     /// <summary>Replaces TOC entries and optionally page-list/landmark entries while retaining unrelated navigation XML.</summary>
-    public void SetNavigation(IEnumerable<EpubNavigationEntry> tableOfContents,
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetNavigation(IEnumerable<EpubNavigationEntry> tableOfContents,
         IEnumerable<EpubNavigationEntry>? pageList = null, IEnumerable<EpubNavigationEntry>? landmarks = null) {
         ArgumentNullException.ThrowIfNull(tableOfContents);
         UpdateNavigation(tableOfContents.ToArray(), pageList, landmarks);

@@ -21,6 +21,7 @@ public enum OdsValidationDisplayList {
 }
 
 /// <summary>An XML-backed workbook named range.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdsNamedRange {
     private readonly OdsDocument _document;
     private readonly XElement _element;
@@ -44,6 +45,7 @@ public sealed class OdsNamedRange {
 }
 
 /// <summary>An XML-backed spreadsheet content validation rule.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdsValidation {
     private readonly OdsDocument _document;
     private readonly XElement _element;
@@ -94,7 +96,8 @@ public sealed class OdsValidation {
     }
 
     /// <summary>Sets the optional input help shown when a validated cell is selected.</summary>
-    public void SetHelpMessage(string? title, string? text, bool display = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetHelpMessage(string? title, string? text, bool display = true) {
         SetMessage(OdfNamespaces.Table + "help-message", title, text, display, null, preserveEmpty: false);
     }
 
@@ -104,7 +107,8 @@ public sealed class OdsValidation {
     }
 
     /// <summary>Sets the optional error shown when the entered value fails validation.</summary>
-    public void SetErrorMessage(
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetErrorMessage(
         string? title,
         string? text,
         OdsValidationMessageType messageType = OdsValidationMessageType.Stop,

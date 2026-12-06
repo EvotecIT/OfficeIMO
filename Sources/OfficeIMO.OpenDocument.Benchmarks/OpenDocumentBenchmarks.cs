@@ -22,7 +22,7 @@ public class OpenDocumentPackageBenchmarks {
     [Benchmark]
     public int CreateSparseOdsAtExtremeCoordinate() {
         OdsDocument document = OdsDocument.Create();
-        document.AddSheet("Sparse").Cell(1_000_000, 500_000).SetString("edge");
+        document.AddSheet("Sparse").Cell(1_000_000, 500_000).Text("edge");
         return document.ToBytes().Length;
     }
 }
@@ -35,7 +35,7 @@ public class OpenDocumentFormulaBenchmarks {
     public void Setup() {
         _document = OdsDocument.Create();
         OdsSheet sheet = _document.AddSheet("Data");
-        for (int row = 0; row < 1_000; row++) sheet.Cell(row, 0).SetNumber(row + 1D);
+        for (int row = 0; row < 1_000; row++) sheet.Cell(row, 0).Number(row + 1D);
         sheet.Cell(0, 1).Formula = "of:=SUM([.A1:.A1000])+AVERAGE([.A1:.A1000])";
     }
 

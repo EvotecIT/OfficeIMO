@@ -87,7 +87,8 @@ public sealed partial class EpubPublication {
         EditPackageElement(Root, proposed => proposed.SetAttributeValue("prefix", (current + " " + prefix + ": " + vocabularyUri).Trim()));
     }
     /// <summary>Sets typed package layout metadata. This declares layout; it does not create fixed-page geometry.</summary>
-    public void SetRenditionLayout(EpubRenditionLayout layout) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetRenditionLayout(EpubRenditionLayout layout) {
         if (!Enum.IsDefined(typeof(EpubRenditionLayout), layout)) throw new ArgumentOutOfRangeException(nameof(layout));
         if (EpubVocabulary.Expand(Root, "rendition:layout") != "http://www.idpf.org/vocab/rendition/#layout")
             throw new InvalidOperationException("The rendition prefix has been reassigned to a different vocabulary.");

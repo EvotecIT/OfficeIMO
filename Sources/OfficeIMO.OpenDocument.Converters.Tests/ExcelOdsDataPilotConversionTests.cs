@@ -13,10 +13,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         for (int column = 0; column < 128; column++) {
-            sheet.Cell(0, column).SetString("Field-" + (column + 1));
-            sheet.Cell(1, column).SetString("Item-" + column);
+            sheet.Cell(0, column).Text("Field-" + (column + 1));
+            sheet.Cell(1, column).Text("Item-" + column);
         }
-        sheet.Cell(1, 127).SetNumber(10);
+        sheet.Cell(1, 127).Number(10);
         OdsDataPilotTable pivot = source.AddDataPilotTable("WideOdsPivot",
             "Data.A1:Data.DX2", "Data.EA1:Data.EB3");
         pivot.AddField("Field-1", "row");
@@ -193,10 +193,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
         OdsSheet sheet = source.AddSheet("Data");
         for (int index = 0; index < 40; index++) {
             int row = index * 4;
-            sheet.Cell(row, 0).SetString("Region");
-            sheet.Cell(row, 1).SetString("Sales");
-            sheet.Cell(row + 1, 0).SetString("North");
-            sheet.Cell(row + 1, 1).SetNumber(index);
+            sheet.Cell(row, 0).Text("Region");
+            sheet.Cell(row, 1).Text("Sales");
+            sheet.Cell(row + 1, 0).Text("North");
+            sheet.Cell(row + 1, 1).Number(index);
             OdsDataPilotTable pivot = source.AddDataPilotTable("Pivot" + index,
                 $"Data.A{row + 1}:Data.B{row + 2}", $"Data.D{row + 1}:Data.E{row + 3}");
             pivot.AddField("Region", "row");
@@ -279,10 +279,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void BooleanOdsPivotHeaderReportsLossWhenExcelHeaderTextChanges() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetBoolean(true);
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetBoolean(false);
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Boolean(true);
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Boolean(false);
+        sheet.Cell(1, 1).Number(10);
         OdsDataPilotTable pivot = source.AddDataPilotTable("BooleanHeader", "Data.A1:Data.B2", "Data.D1:Data.E3");
         pivot.AddField("TRUE", "row");
         pivot.AddField("Sales", "data", "sum");
@@ -340,10 +340,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void OdsPivotOutputCannotOverlapAnotherPivotsSource() {
         OdsDocument source = CreateSimpleOdsPivot("First", "Data.D1:Data.E3");
         OdsSheet sheet = source.GetSheet("Data")!;
-        sheet.Cell(0, 6).SetString("Region");
-        sheet.Cell(0, 7).SetString("Sales");
-        sheet.Cell(1, 6).SetString("South");
-        sheet.Cell(1, 7).SetNumber(20);
+        sheet.Cell(0, 6).Text("Region");
+        sheet.Cell(0, 7).Text("Sales");
+        sheet.Cell(1, 6).Text("South");
+        sheet.Cell(1, 7).Number(20);
         OdsDataPilotTable second = source.AddDataPilotTable("Second", "Data.G1:Data.H2", "Data.A1:Data.B3");
         second.AddField("Region", "row");
         second.AddField("Sales", "data", "sum");
@@ -359,10 +359,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void EarlierOdsPivotCannotOverwriteALaterSource() {
         OdsDocument source = CreateSimpleOdsPivot("First", "Data.G1:Data.H3");
         OdsSheet sheet = source.GetSheet("Data")!;
-        sheet.Cell(0, 6).SetString("Region");
-        sheet.Cell(0, 7).SetString("Sales");
-        sheet.Cell(1, 6).SetString("South");
-        sheet.Cell(1, 7).SetNumber(20);
+        sheet.Cell(0, 6).Text("Region");
+        sheet.Cell(0, 7).Text("Sales");
+        sheet.Cell(1, 6).Text("South");
+        sheet.Cell(1, 7).Number(20);
         OdsDataPilotTable second = source.AddDataPilotTable("Second", "Data.G1:Data.H2", "Data.J1:Data.K3");
         second.AddField("Region", "row");
         second.AddField("Sales", "data", "sum");
@@ -409,10 +409,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void RetainedTargetRangesShareThePivotScanBudget() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("North");
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
         foreach ((string name, string targetRange) in new[] {
             ("First", "Data.D1:Data.E350000"),
             ("Second", "Data.G1:Data.H350000")
@@ -433,10 +433,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void RejectedOversizedPivotDoesNotConsumeTheNextPivotBudget() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("North");
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
         OdsDataPilotTable rejected = source.AddDataPilotTable("Rejected",
             "Data.A1:Data.B450000", "Data.D1:Data.E100001");
         rejected.AddField("Region", "row");
@@ -489,10 +489,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void MissingTrailingOdsHeaderIsExplicitLoss() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("North");
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
         OdsDataPilotTable pivot = source.AddDataPilotTable("MissingHeader",
             "Data.A1:Data.C2", "Data.E1:Data.F3");
         pivot.AddField("Region", "row");
@@ -519,10 +519,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     private static OdsDocument CreateSimpleOdsPivot(string name, string targetRange) {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("North");
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
         OdsDataPilotTable pivot = source.AddDataPilotTable(name, "Data.A1:Data.B2", targetRange);
         pivot.AddField("Region", "row");
         pivot.AddField("Sales", "data", "sum");
@@ -578,12 +578,12 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void CaseAmbiguousOdsHeadersRemainExplicitPivotLoss() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Sales");
-        sheet.Cell(0, 1).SetString("sales");
-        sheet.Cell(0, 2).SetString("Region");
-        sheet.Cell(1, 0).SetNumber(10);
-        sheet.Cell(1, 1).SetNumber(20);
-        sheet.Cell(1, 2).SetString("North");
+        sheet.Cell(0, 0).Text("Sales");
+        sheet.Cell(0, 1).Text("sales");
+        sheet.Cell(0, 2).Text("Region");
+        sheet.Cell(1, 0).Number(10);
+        sheet.Cell(1, 1).Number(20);
+        sheet.Cell(1, 2).Text("North");
         OdsDataPilotTable pivot = source.AddDataPilotTable("Ambiguous",
             "Data.A1:Data.C2", "Data.E1:Data.F3");
         pivot.AddField("Region", "row");
@@ -600,12 +600,12 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void WhitespaceAmbiguousOdsHeadersRemainExplicitPivotLoss() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Sales");
-        sheet.Cell(0, 1).SetString(" Sales ");
-        sheet.Cell(0, 2).SetString("Region");
-        sheet.Cell(1, 0).SetNumber(10);
-        sheet.Cell(1, 1).SetNumber(20);
-        sheet.Cell(1, 2).SetString("North");
+        sheet.Cell(0, 0).Text("Sales");
+        sheet.Cell(0, 1).Text(" Sales ");
+        sheet.Cell(0, 2).Text("Region");
+        sheet.Cell(1, 0).Number(10);
+        sheet.Cell(1, 1).Number(20);
+        sheet.Cell(1, 2).Text("North");
         OdsDataPilotTable pivot = source.AddDataPilotTable("Ambiguous",
             "Data.A1:Data.C2", "Data.E1:Data.F3");
         pivot.AddField("Region", "row");
@@ -705,10 +705,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
         const string sourceName = "WorksheetNameLongerThanThirtyOneCharacters";
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet(sourceName);
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("North");
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
         OdsDataPilotTable authored = source.AddDataPilotTable("RenamedPivot",
             sourceName + ".A1:" + sourceName + ".B2",
             sourceName + ".D1:" + sourceName + ".E3");
@@ -728,10 +728,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void UnsupportedPageFieldRemainsExplicitLoss() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("North");
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
         OdsDataPilotTable pivot = source.AddDataPilotTable("Filtered", "Data.A1:Data.B2", "Data.D1:Data.E3");
         pivot.AddField("Region", "page");
         pivot.AddField("Sales", "data", "sum");
@@ -751,10 +751,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void PivotWhoseGeneratedLocationExceedsWorksheetRemainsExplicitLoss() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("North");
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
         OdsDataPilotTable pivot = source.AddDataPilotTable("EdgePivot",
             "Data.A1:Data.B2", "Data.XFD1048576:Data.XFD1048576");
         pivot.AddField("Region", "row");
@@ -771,10 +771,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void EmptyRepeatedTailOutsidePivotDoesNotDiscardItsConvertedRange() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("North");
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
         OdsDataPilotTable pivot = source.AddDataPilotTable("SalesPivot", "Data.A1:Data.B2", "Data.D1:Data.E3");
         pivot.AddField("Region", "row");
         pivot.AddField("Sales", "data", "sum");
@@ -795,10 +795,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void PivotWithClippedSourceCellRemainsExplicitLoss() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Region");
-        sheet.Cell(0, 1).SetString("Sales");
-        sheet.Cell(1, 0).SetString("North");
-        sheet.Cell(1, 1).SetNumber(10);
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
         OdsDataPilotTable pivot = source.AddDataPilotTable("SalesPivot", "Data.A1:Data.B2", "Data.D1:Data.E3");
         pivot.AddField("Region", "row");
         pivot.AddField("Sales", "data", "sum");

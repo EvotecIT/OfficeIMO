@@ -5,6 +5,7 @@ namespace OfficeIMO.IWork;
 
 /// <summary>Creates template-free native Pages documents with page settings, headers/footers, rich body paragraphs, images and scalar tables.</summary>
 /// <remarks>Instances are not thread safe. This model does not modify loaded packages or measure pagination.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed partial class IWorkPagesDocument {
     private readonly List<IWorkPagesParagraphData> _paragraphs = new();
     private readonly List<IWorkPagesTable> _tables = new();

@@ -3,6 +3,7 @@ namespace OfficeIMO.Epub;
 /// <summary>
 /// Controls EPUB extraction behavior.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubLoadOptions {
     /// <summary>Maximum compressed EPUB package size read from a file or stream.</summary>
     public long MaxPackageBytes { get; set; } = 512L * 1024 * 1024;

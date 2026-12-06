@@ -60,7 +60,7 @@ public sealed class OpenDocumentTextWhitespaceTests {
         element.Add("\n One  ", new XElement(OdfNamespaces.Text + "span", " Two \t "), " Three \n");
         Assert.Equal(text.Text, paragraph.Text);
         Assert.Equal(paragraph.Text, string.Concat(paragraph.InlineNodes.Select(n => n.Text)));
-        var ods = OdsDocument.Create(); var cell = ods.AddSheet("Data").Cell(0, 0); cell.SetString("Seed");
+        var ods = OdsDocument.Create(); var cell = ods.AddSheet("Data").Cell(0, 0); cell.Text("Seed");
         cell.Element.Element(OdfNamespaces.Text + "p")!.ReplaceNodes(element.Nodes().Select(n => n is XElement e ? (XNode)new XElement(e) : new XText(((XText)n).Value)));
         Assert.Equal(text.Text, cell.Text);
     }

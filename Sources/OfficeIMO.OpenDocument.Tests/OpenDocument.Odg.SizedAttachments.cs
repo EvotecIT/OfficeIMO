@@ -70,7 +70,7 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         target.TextBoxMinimumWidth = OdfLength.Points(60); target.TextBoxMinimumHeight = OdfLength.Points(24);
         var connector = page.Shapes.AddConnector(new OfficePoint(140, 54), new OfficePoint(300, 42));
         connector.AttachStart(target.AddGluePoint(OdgGluePointAlignment.Right));
-        connector.SetConnectorRoute(new[] { OfficePathCommand.MoveTo(140, 54), OfficePathCommand.LineTo(300, 42) });
+        connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(140, 54), OfficePathCommand.LineTo(300, 42) });
         string[] before = XmlState(document); var result = page.ToDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Status == OdfConversionMappingStatus.Skipped &&
             m.Feature == "shape:" + connector.Name);

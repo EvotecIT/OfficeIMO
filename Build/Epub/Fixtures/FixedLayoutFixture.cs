@@ -3,7 +3,7 @@ using OfficeIMO.Epub;
 internal static class FixedLayoutFixture {
     internal static EpubPublication Create(bool rightToLeft, bool packageLayout = true) {
         var book = EpubPublication.Create(packageLayout ? "Fixed-layout package qualification" : "Fixed-layout item override qualification", "en", "urn:officeimo:fixture:fixed-layout:" + (rightToLeft ? "rtl" : "ltr") + (packageLayout ? ":package" : ":item"));
-        if (packageLayout) book.SetRenditionLayout(EpubRenditionLayout.PrePaginated);
+        if (packageLayout) book.RenditionLayout(EpubRenditionLayout.PrePaginated);
         book.PageProgressionDirection = rightToLeft ? "rtl" : "ltr";
         book.Creator = "OfficeIMO validation";
         book.AddChapter("landscape", "EPUB/landscape.xhtml", "Landscape canvas",
@@ -35,7 +35,7 @@ internal static class FixedLayoutFixture {
 
     internal static EpubPublication EscapedIdentifier() {
         var book = EpubPublication.Create("Positioned identifier qualification", "en", "urn:officeimo:fixture:fixed-layout:escaped-id");
-        book.SetRenditionLayout(EpubRenditionLayout.PrePaginated);
+        book.RenditionLayout(EpubRenditionLayout.PrePaginated);
         book.AddChapter("page", "EPUB/page.xhtml", "Identifier-safe placement",
             "<section id='ordinary'><h1>Identifier-safe placement</h1><p>This box is positioned by a quoted CSS attribute selector.</p></section>");
         var document = book.GetContentXml("page");
@@ -50,7 +50,7 @@ internal static class FixedLayoutFixture {
         return book;
     }
 
-    private static void DescribeAccessibility(EpubPublication book) => book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+    private static void DescribeAccessibility(EpubPublication book) => book.AccessibilityMetadata(new EpubAccessibilityMetadata {
         AccessModes = new[] { "textual" },
         SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "textual" } },
         Features = new[] { "structuralNavigation", "tableOfContents" },

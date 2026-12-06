@@ -71,7 +71,7 @@ public class OpenDocumentOdgOrthogonalRoutingTests {
     public void FailedObstacleSearchRetainsExistingCurveAndXml(string failure) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var connector = page.Shapes.AddConnector(new OfficePoint(10, 20), new OfficePoint(100, 80), OdgConnectorKind.Curve);
-        connector.SetConnectorRoute(new[] { OfficePathCommand.MoveTo(10, 20), OfficePathCommand.CubicBezierTo(20, 0, 80, 100, 100, 80) });
+        connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(10, 20), OfficePathCommand.CubicBezierTo(20, 0, 80, 100, 100, 80) });
         var obstacle = page.Shapes.AddRectangle(Rect(-100, -100, 500, 500));
         IEnumerable<OdgShape> input = failure switch {
             "group" => new[] { page.Shapes.AddGroup() },

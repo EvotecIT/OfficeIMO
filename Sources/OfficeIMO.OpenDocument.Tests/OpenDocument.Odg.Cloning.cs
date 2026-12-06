@@ -14,7 +14,7 @@ public class OpenDocumentOdgCloningTests {
         start.Text = "Original"; start.Layer = "Content"; start.FillColor = OdfColor.Parse("123456");
         var end = page.Shapes.AddRectangle(Rect(200, 30, 40, 30), "End");
         var connector = page.Shapes.AddConnector(start.AddGluePoint(OdgGluePointAlignment.Right), end.AddGluePoint(OdgGluePointAlignment.Left), "Link");
-        connector.SetConnectorRoute(new[] { OfficePathCommand.MoveTo(60, 45), OfficePathCommand.LineTo(200, 45) });
+        connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(60, 45), OfficePathCommand.LineTo(200, 45) });
         byte[] image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         page.Shapes.AddImage(image, "pixel.png", Rect(20, 100, 20, 20), "Image");
         string[] entries = document.PackageEntries.ToArray();
@@ -28,7 +28,7 @@ public class OpenDocumentOdgCloningTests {
         Assert.Equal(start.GluePoints[0].Id, copiedStart.GluePoints[0].Id);
         copiedStart.Text = "Changed"; copiedStart.FillColor = OdfColor.Parse("ABCDEF");
         copiedStart.Bounds = Rect(30, 40, 50, 30);
-        copy.Shapes[2].SetConnectorRoute(new[] { OfficePathCommand.MoveTo(80, 55), OfficePathCommand.LineTo(200, 45) });
+        copy.Shapes[2].ConnectorRoute(new[] { OfficePathCommand.MoveTo(80, 55), OfficePathCommand.LineTo(200, 45) });
         copy.Layers.Find("Content")!.IsProtected = true;
         foreach (var read in RoundTrips(document)) {
             var original = read.Pages[0]; var cloned = read.Pages[1];

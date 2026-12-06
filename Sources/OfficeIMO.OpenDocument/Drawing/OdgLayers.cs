@@ -15,6 +15,7 @@ public enum OdgLayerDisplay {
 }
 
 /// <summary>An XML-backed Draw layer. Protection is an editing hint for native applications.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdgLayer {
     private readonly OdfDocument _document;
     private readonly XElement _element;

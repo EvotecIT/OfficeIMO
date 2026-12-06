@@ -11,7 +11,7 @@ public sealed class TypographyReviewClosureTests {
         OdsDocument source = OdsDocument.Create();
         source.Properties.Language = "tr-TR";
         OdsCell cell = source.AddSheet("Text").Cell(0, 0);
-        cell.SetString("i");
+        cell.Text("i");
         cell.TextTransform = OdfTextTransform.Uppercase;
 
         using ExcelDocument target = source.ConvertToExcelWithEvidence().Value;
@@ -24,7 +24,7 @@ public sealed class TypographyReviewClosureTests {
         OdsDocument source = OdsDocument.Create();
         source.Properties.Language = "not-a-culture";
         OdsCell cell = source.AddSheet("Text").Cell(0, 0);
-        cell.SetString("i");
+        cell.Text("i");
         cell.TextTransform = OdfTextTransform.Uppercase;
 
         using ExcelDocument target = source.ConvertToExcelWithEvidence().Value;
@@ -37,7 +37,7 @@ public sealed class TypographyReviewClosureTests {
         OdsDocument source = OdsDocument.Create();
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
         cell.Formula = "of:=IF(1=1;\"MiXeD\";\"other\")";
-        cell.SetString("MiXeD");
+        cell.Text("MiXeD");
         cell.TextTransform = OdfTextTransform.Uppercase;
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();

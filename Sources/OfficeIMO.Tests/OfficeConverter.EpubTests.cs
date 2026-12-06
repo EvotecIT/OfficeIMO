@@ -58,7 +58,7 @@ public sealed class OfficeConverterEpubTests {
             "<div style='transform:translateY(5px)'><h1 id='heading'>Closing text</h1></div>"
             + "<p id='top'><a href='#heading'>Back to heading</a></p><img src='../art/dot.png' alt='Closing figure' />",
             ["print"]);
-        book.SetNavigation([new EpubNavigationEntry("Beginning", "EPUB/text/z.xhtml",
+        book.Navigation([new EpubNavigationEntry("Beginning", "EPUB/text/z.xhtml",
             [new EpubNavigationEntry("End of the story", "EPUB/text/a.xhtml#heading")])]);
         var navigation = book.GetContentXml("navigation");
         var parent = navigation.Descendants().First(element => element.Name.LocalName == "a");
@@ -160,7 +160,7 @@ public sealed class OfficeConverterEpubTests {
         var book = EpubPublication.Create("Tagged publication", "en", "urn:officeimo:epub-pdfua-outline");
         book.AddChapter("one", "EPUB/text/one.xhtml", "Opening", "<h1>First heading</h1><p>First chapter.</p>");
         book.AddChapter("two", "EPUB/text/two.xhtml", "Closing", "<h1 id='closing'>Second heading</h1><p>Second chapter.</p>");
-        book.SetNavigation([new EpubNavigationEntry("Opening", "EPUB/text/one.xhtml"),
+        book.Navigation([new EpubNavigationEntry("Opening", "EPUB/text/one.xhtml"),
             new EpubNavigationEntry("Closing", "EPUB/text/two.xhtml#closing")]);
         string font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "OfficeIMOBaselineSans-Regular.ttf");
         var html = new HtmlPdfExportOptions { PdfOptions = new PdfCreateOptions()

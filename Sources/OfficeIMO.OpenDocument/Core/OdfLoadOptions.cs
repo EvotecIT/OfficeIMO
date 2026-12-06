@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Controls bounded package and XML loading.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfLoadOptions {
     /// <summary>Defers unencrypted non-XML package payload expansion until native byte access or save. Default: false.</summary>
     /// <remarks>The document owns a bounded immutable compressed snapshot. XML/control entries are read eagerly.

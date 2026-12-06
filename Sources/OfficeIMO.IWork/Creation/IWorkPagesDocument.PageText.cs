@@ -13,13 +13,15 @@ public sealed partial class IWorkPagesDocument {
     /// <summary>Sets one left-aligned header paragraph for every page in the document's single section.</summary>
     /// <remarks>Text must contain at least one character and uses one font and color. Line breaks, tabs, page-number fields and alternate-page templates are not authored.
     /// The distance must be nonnegative and smaller than the top body margin. Native wrapping depends on fonts and text width.</remarks>
-    public void SetHeader(string text, string fontName = "Arial", float fontSizePoints = 12,
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetHeader(string text, string fontName = "Arial", float fontSizePoints = 12,
         string color = "000000", float distancePoints = 36) =>
         SetHeader(new IWorkTextRunData(text, fontName, fontSizePoints, color), distancePoints);
 
     /// <summary>Sets a snapshot of one immutable character run as the left header for every page.</summary>
     /// <remarks>Supports the run's decorations. The same single-paragraph and distance bounds as the string overload apply.</remarks>
-    public void SetHeader(IWorkTextRunData run, float distancePoints = 36) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetHeader(IWorkTextRunData run, float distancePoints = 36) {
         ValidatePageText(run, distancePoints, TopMarginPoints);
         Header = run; HeaderDistancePoints = distancePoints;
     }
@@ -27,13 +29,15 @@ public sealed partial class IWorkPagesDocument {
     /// <summary>Sets one left-aligned footer paragraph for every page in the document's single section.</summary>
     /// <remarks>Text must contain at least one character and uses one font and color. Line breaks, tabs, page-number fields and alternate-page templates are not authored.
     /// The distance must be nonnegative and smaller than the bottom body margin. Native wrapping depends on fonts and text width.</remarks>
-    public void SetFooter(string text, string fontName = "Arial", float fontSizePoints = 12,
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetFooter(string text, string fontName = "Arial", float fontSizePoints = 12,
         string color = "000000", float distancePoints = 36) =>
         SetFooter(new IWorkTextRunData(text, fontName, fontSizePoints, color), distancePoints);
 
     /// <summary>Sets a snapshot of one immutable character run as the left footer for every page.</summary>
     /// <remarks>Supports the run's decorations. The same single-paragraph and distance bounds as the string overload apply.</remarks>
-    public void SetFooter(IWorkTextRunData run, float distancePoints = 36) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetFooter(IWorkTextRunData run, float distancePoints = 36) {
         ValidatePageText(run, distancePoints, BottomMarginPoints);
         Footer = run; FooterDistancePoints = distancePoints;
     }

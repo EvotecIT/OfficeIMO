@@ -34,8 +34,8 @@ internal static class OpenDocumentMilestones {
         {
             OdsDocument spreadsheet = OdsDocument.Create();
             OdsSheet data = spreadsheet.AddSheet("Data");
-            data.Cell(0, 0).SetNumber(20D);
-            data.Cell(1, 0).SetNumber(22D);
+            data.Cell(0, 0).Number(20D);
+            data.Cell(1, 0).Number(22D);
             data.Cell(0, 1).Formula = "of:=SUM([.A1:.A2])";
             OdsRecalculationReport calculation = spreadsheet.Recalculate();
             if (calculation.FailedCells != 0) throw new InvalidOperationException("The OpenFormula example did not recalculate.");

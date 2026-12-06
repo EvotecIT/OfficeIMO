@@ -13,6 +13,7 @@ public enum OdfTextFieldKind {
 }
 
 /// <summary>A basic native field. Other field kinds remain preserved as opaque inline XML.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class OdfTextField {
     private readonly OdfDocument _document;
     private readonly XElement _element;

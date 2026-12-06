@@ -247,8 +247,8 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         for (int index = 0; index < 3; index++) {
-            sheet.Cell(index, 0).SetString("Category " + index);
-            sheet.Cell(index, 1).SetNumber(index + 1);
+            sheet.Cell(index, 0).Text("Category " + index);
+            sheet.Cell(index, 1).Number(index + 1);
         }
         sheet.AddChart(OdsChartType.Pie, "Data.$A$1:.$A$3",
             new[] { new OdsChartSeries("Data.$B$1:.$B$3") },
@@ -300,8 +300,8 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         for (int index = 0; index < 2; index++) {
-            sheet.Cell(index, 0).SetString("Category " + index);
-            sheet.Cell(index, 1).SetNumber(index + 1);
+            sheet.Cell(index, 0).Text("Category " + index);
+            sheet.Cell(index, 1).Number(index + 1);
         }
         sheet.AddChart(OdsChartType.Pie, "Data.$A$1:.$A$2",
             new[] { new OdsChartSeries("Data.$B$1:.$B$2") },
@@ -332,8 +332,8 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         for (int index = 0; index < 3; index++) {
-            sheet.Cell(index, 0).SetString("Category " + index);
-            sheet.Cell(index, 1).SetNumber(index + 1);
+            sheet.Cell(index, 0).Text("Category " + index);
+            sheet.Cell(index, 1).Number(index + 1);
         }
         sheet.AddChart(OdsChartType.Line, "Data.$A$1:.$A$3",
             new[] { new OdsChartSeries("Data.$B$1:.$B$3") },
@@ -406,9 +406,9 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         for (int index = 0; index < 3; index++) {
-            sheet.Cell(index, 0).SetString(new[] { "Pass", "Fail", "Unknown" }[index]);
-            sheet.Cell(index, 1).SetNumber(index + 3);
-            sheet.Cell(index, 2).SetNumber(index + 6);
+            sheet.Cell(index, 0).Text(new[] { "Pass", "Fail", "Unknown" }[index]);
+            sheet.Cell(index, 1).Number(index + 3);
+            sheet.Cell(index, 2).Number(index + 6);
         }
         sheet.AddChart(OdsChartType.Doughnut, "Data.$A$1:.$A$3", new[] {
             new OdsChartSeries("Data.$B$1:.$B$3").WithPointStyles(CreatePointStyles()),
@@ -479,8 +479,8 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         for (int index = 0; index < 3; index++) {
-            sheet.Cell(index, 0).SetString(new[] { "Pass", "Fail", "Unknown" }[index]);
-            sheet.Cell(index, 1).SetNumber(index + 3);
+            sheet.Cell(index, 0).Text(new[] { "Pass", "Fail", "Unknown" }[index]);
+            sheet.Cell(index, 1).Number(index + 3);
         }
         sheet.AddChart(type, "Data.$A$1:.$A$3",
             new[] { new OdsChartSeries("Data.$B$1:.$B$3")

@@ -1,6 +1,7 @@
 namespace OfficeIMO.IWork;
 
 /// <summary>Operation-level limits for template-free native Pages creation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class IWorkPagesSaveOptions {
     /// <summary>Gets or sets the maximum number of authored paragraphs, including headers/footers and image/table attachments.</summary>
     public int MaxParagraphs { get; set; } = 65_536;

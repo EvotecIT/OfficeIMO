@@ -35,6 +35,7 @@ public enum EpubPageSide {
 }
 
 /// <summary>EPUB 3 XHTML or SVG page canvas and reading-system presentation requests.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubFixedLayoutPage {
     /// <summary>Creates a canvas measured in CSS pixels. Dimensions must be positive.</summary>
     public EpubFixedLayoutPage(int width, int height) { Width = width; Height = height; }

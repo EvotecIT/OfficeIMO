@@ -9,8 +9,8 @@ using W = DocumentFormat.OpenXml.Wordprocessing;
 internal static class NativePagesHeaderFooterWriterSmoke {
     internal static void Run() {
         var document = IWorkPagesDocument.Create();
-        document.SetHeader(new IWorkTextRunData("OfficeIMO — Pages header", "Arial", 14, "003366", bold: true), 30);
-        document.SetFooter(new IWorkTextRunData("Zażółć café — footer", "Arial", 12, "555555", italic: true), 36);
+        document.Header(new IWorkTextRunData("OfficeIMO — Pages header", "Arial", 14, "003366", bold: true), 30);
+        document.Footer(new IWorkTextRunData("Zażółć café — footer", "Arial", 12, "555555", italic: true), 36);
         document.AddParagraph("Native header and footer creation", fontSizePoints: 20);
         for (int index = 1; index <= 72; index++)
             document.AddParagraph("Body line " + index.ToString("D2", CultureInfo.InvariantCulture) + " — header/footer creation");
@@ -31,8 +31,8 @@ internal static class NativePagesHeaderFooterWriterSmoke {
         try { document.Save(output, cancellationToken: cancelled.Token); throw new InvalidOperationException("Cancelled page-text save succeeded."); }
         catch (OperationCanceledException) { Require(output.ToArray().SequenceEqual(new byte[] { 9, 8, 7 }), "Cancelled save mutated output."); }
         foreach (Action setEmpty in new Action[] {
-            () => document.SetHeader(new IWorkTextRunData("", "Times New Roman", 24, "003366", bold: true)),
-            () => document.SetFooter("") }) {
+            () => document.Header(new IWorkTextRunData("", "Times New Roman", 24, "003366", bold: true)),
+            () => document.Footer("") }) {
             try { setEmpty(); throw new InvalidOperationException("Zero-length page text was accepted."); }
             catch (ArgumentException) { Require(bytes.SequenceEqual(document.ToBytes()), "Rejected page text mutated the model."); }
         }

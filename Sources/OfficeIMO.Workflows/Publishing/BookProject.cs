@@ -102,7 +102,7 @@ public sealed partial class BookProject {
             proposed.MoveSpineItem(fromIndex, toIndex);
             if (rootIndex >= 0 && targetIndex >= 0 && rootIndex != targetIndex) {
                 EpubNavigationItem moved = roots[rootIndex]; roots.RemoveAt(rootIndex); roots.Insert(targetIndex, moved);
-                proposed.SetNavigation(roots.Select(item => ToNavigation(item)));
+                proposed.Navigation(roots.Select(item => ToNavigation(item)));
             }
         }, cancellationToken);
     }
@@ -127,7 +127,7 @@ public sealed partial class BookProject {
             if (heading?.Value.Trim() == previousTitle && !heading.Elements().Any()) heading.Value = title;
             documentTitle.Value = title;
             proposed.SetContentXml(id, content);
-            proposed.SetNavigation(reading.TableOfContents.Select(item => ToNavigation(item, primary, title)));
+            proposed.Navigation(reading.TableOfContents.Select(item => ToNavigation(item, primary, title)));
     }
     /// <summary>Changes the project typography stylesheet without replacing imported source CSS.</summary>
     public void SetStylesheet(string css, CancellationToken cancellationToken = default) {
@@ -199,7 +199,7 @@ public sealed partial class BookProject {
                 path = "EPUB/resources/book-cover-" + next++ + extension;
             } while (proposed.Manifest.Any(item => item.Id == id) || proposed.EntryPaths.Contains(path));
             proposed.AddResource(id, path, mediaType.ToLowerInvariant(), bytes);
-            proposed.SetCoverImage(id);
+            proposed.CoverImage(id);
         }, cancellationToken);
     }
     /// <summary>Renders one current chapter through the existing EPUB image owner, using retained package resources only.</summary>

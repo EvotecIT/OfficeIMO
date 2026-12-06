@@ -30,7 +30,7 @@ internal static class NotesAndPagesFixture {
             NoteId = "endnote-2", Kind = EpubNoteKind.Endnote, BodyXhtml = "<p>Supporting detail in the back matter.</p>",
             BacklinkText = "Return to endnote reference 2"
         });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = new IReadOnlyList<string>[] { ["textual"] },
             Features = ["structuralNavigation", "tableOfContents", "pageNavigation"], Hazards = ["none"],
             Summary = "Text with labelled footnote and endnote links, return links, and three synthetic print-page markers. No images, flashing, motion or audio."

@@ -26,6 +26,7 @@ public sealed class OdtList {
 }
 
 /// <summary>An XML-backed ODT list item.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtListItem {
     private readonly OdtDocument _document;
     private readonly XElement _element;

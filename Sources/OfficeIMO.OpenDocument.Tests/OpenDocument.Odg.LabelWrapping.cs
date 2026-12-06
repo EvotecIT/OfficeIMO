@@ -20,9 +20,9 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         OdgShape shape = line ? page.Shapes.AddLine(OdfLength.Points(start.X), OdfLength.Points(start.Y),
             OdfLength.Points(end.X), OdfLength.Points(end.Y)) : page.Shapes.AddConnector(start, end,
                 route == "curve" ? OdgConnectorKind.Curve : route == "bent" ? OdgConnectorKind.Lines : OdgConnectorKind.Line);
-        if (route == "curve") shape.SetConnectorRoute(new[] { OfficePathCommand.MoveTo(start),
+        if (route == "curve") shape.ConnectorRoute(new[] { OfficePathCommand.MoveTo(start),
             OfficePathCommand.CubicBezierTo(100, 260, 180, 260, end.X, end.Y) });
-        if (route == "bent") shape.SetConnectorRoute(new[] { OfficePathCommand.MoveTo(start), OfficePathCommand.LineTo(100, 240),
+        if (route == "bent") shape.ConnectorRoute(new[] { OfficePathCommand.MoveTo(start), OfficePathCommand.LineTo(100, 240),
             OfficePathCommand.LineTo(180, 240), OfficePathCommand.LineTo(end) });
         shape.Name = "Caption"; AddLabel(document, shape);
         shape.Paragraphs[0].Text = "Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu";

@@ -9,7 +9,7 @@ public class OpenDocumentOdsTests {
     public void StringCellsUseElementContentAsTheCanonicalValue() {
         OdsDocument document = OdsDocument.Create();
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
-        cell.SetString("OfficeIMO  value\twith\na line");
+        cell.Text("OfficeIMO  value\twith\na line");
 
         XElement rawCell = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-cell").Single();
@@ -28,12 +28,12 @@ public class OpenDocumentOdsTests {
         OdsSheet sheet = document.AddSheet("Data");
         for (var row = 0; row < 50; row++) {
             for (var column = 0; column < 8; column++) {
-                sheet.Cell(row, column).SetString($"R{row}C{column}");
+                sheet.Cell(row, column).Text($"R{row}C{column}");
             }
         }
 
-        sheet.Cell(25, 3).SetString("Backfilled");
-        sheet.Cell(50, 0).SetString("Appended");
+        sheet.Cell(25, 3).Text("Backfilled");
+        sheet.Cell(50, 0).Text("Appended");
 
         Assert.Equal(new OdsUsedRange(0, 0, 50, 7), sheet.UsedRange);
         Assert.Equal("R49C7", sheet.GetValue(49, 7).DisplayText);
@@ -81,7 +81,7 @@ public class OpenDocumentOdsTests {
     public void CellAnnotationPrecedesTextContentAndRejectsASecondAnnotation() {
         OdsDocument document = OdsDocument.Create();
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
-        cell.SetString("Visible");
+        cell.Text("Visible");
 
         OdsAnnotation annotation = cell.AddAnnotation("Review", "Alice");
 
@@ -97,7 +97,7 @@ public class OpenDocumentOdsTests {
     public void CellTextCaseChangesOnlyDirectDisplayParagraphs() {
         OdsDocument document = OdsDocument.Create();
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
-        cell.SetString("first sentence.");
+        cell.Text("first sentence.");
         cell.AddAnnotation("Do NOT change this note", "Alice Example");
 
         XElement rawCell = document.Package.GetXml("content.xml")
@@ -117,7 +117,7 @@ public class OpenDocumentOdsTests {
     public void CellTextCaseTransformsStoredOnlyStringValueWithoutMaterializingDisplayParagraphs() {
         OdsDocument document = OdsDocument.Create();
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);
-        cell.SetString("stored only");
+        cell.Text("stored only");
         XElement rawCell = document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Table + "table-cell").Single();
         rawCell.SetAttributeValue(OdfNamespaces.Office + "string-value", "stored only");
@@ -156,7 +156,7 @@ public class OpenDocumentOdsTests {
         OdsSheet sheet = document.Sheets.First(item => item.UsedRange.HasValue);
         OdsUsedRange used = sheet.UsedRange!.Value;
 
-        sheet.Cell(used.FirstRow, used.FirstColumn).SetString("OfficeIMO");
+        sheet.Cell(used.FirstRow, used.FirstColumn).Text("OfficeIMO");
         byte[] output = document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource });
 
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(output));
@@ -181,7 +181,7 @@ public class OpenDocumentOdsTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Sparse");
 
-        sheet.Cell(1_000_000, 500_000).SetString("edge");
+        sheet.Cell(1_000_000, 500_000).Text("edge");
 
         Assert.Equal(3, sheet.RowRuns.Count);
         Assert.Equal(999_999, sheet.RowRuns[1].RepeatCount);
@@ -201,18 +201,18 @@ public class OpenDocumentOdsTests {
     public void WritesTypedValuesFormulaStylesMergeRangesAndValidation() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
-        sheet.Cell(0, 0).SetString("Label");
-        sheet.Cell(0, 1).SetDecimal(12.5m);
-        sheet.Cell(0, 2).SetBoolean(true);
-        sheet.Cell(0, 3).SetDate(new DateTime(2026, 7, 10));
-        sheet.Cell(0, 4).SetTime(TimeSpan.FromHours(14.5));
-        sheet.Cell(0, 5).SetDuration(TimeSpan.FromDays(2) + TimeSpan.FromMinutes(3));
-        sheet.Cell(0, 6).SetPercentage(0.125m);
-        sheet.Cell(0, 7).SetCurrency(99.95m, "EUR");
-        sheet.Cell(1, 0).SetHyperlink("OfficeIMO", "https://github.com/EvotecIT/OfficeIMO");
+        sheet.Cell(0, 0).Text("Label");
+        sheet.Cell(0, 1).Decimal(12.5m);
+        sheet.Cell(0, 2).Boolean(true);
+        sheet.Cell(0, 3).Date(new DateTime(2026, 7, 10));
+        sheet.Cell(0, 4).Time(TimeSpan.FromHours(14.5));
+        sheet.Cell(0, 5).Duration(TimeSpan.FromDays(2) + TimeSpan.FromMinutes(3));
+        sheet.Cell(0, 6).Percentage(0.125m);
+        sheet.Cell(0, 7).Currency(99.95m, "EUR");
+        sheet.Cell(1, 0).Hyperlink("OfficeIMO", "https://github.com/EvotecIT/OfficeIMO");
         OdsCell formula = sheet.Cell(1, 1);
         formula.Formula = "of:=SUM([.B1:.B1])";
-        formula.SetDecimal(12.5m);
+        formula.Decimal(12.5m);
 
         OdsDataStyle numberStyle = document.AddNumberStyle("Amount", 2);
         formula.NumberFormatName = numberStyle.Name;
@@ -220,7 +220,7 @@ public class OpenDocumentOdsTests {
         OdsValidation validation = document.AddValidation("Positive", "cell-content()>=0");
         formula.ValidationName = validation.Name;
         document.AddNamedRange("Amounts", "$Data.$B$1:$B$2");
-        sheet.Merge(3, 0, 2, 3).SetString("Merged");
+        sheet.Merge(3, 0, 2, 3).Text("Merged");
         sheet.Row(3).Height = OdfLength.Centimeters(1);
         sheet.Row(4).Hidden = true;
         sheet.Column(1).Width = OdfLength.Centimeters(3);

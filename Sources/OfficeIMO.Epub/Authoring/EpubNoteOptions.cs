@@ -9,6 +9,7 @@ public enum EpubNoteKind {
 }
 
 /// <summary>Connects an existing XHTML reference marker to a newly authored note and return link.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubNoteOptions {
     /// <summary>Manifest identifier of the document containing the reference marker.</summary>
     public string SourceManifestId { get; set; } = string.Empty;

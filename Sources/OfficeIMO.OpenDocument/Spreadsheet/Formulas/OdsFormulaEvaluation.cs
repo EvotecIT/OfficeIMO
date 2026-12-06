@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Bounds deterministic OpenFormula parsing, dependency traversal, and recalculation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdsFormulaEvaluationOptions {
     /// <summary>Maximum parser and evaluator operations in one evaluation context.</summary>
     public int MaximumOperations { get; set; } = 100_000;

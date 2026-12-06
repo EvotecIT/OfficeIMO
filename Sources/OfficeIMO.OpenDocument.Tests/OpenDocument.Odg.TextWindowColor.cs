@@ -88,7 +88,7 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
             var parent = document.Styles.CreateNamed("WindowLeaderParent", OdfStyleFamily.Text);
             parent.Color = OdfColor.Parse("#0000FF"); SetWindowPolicy(parent, policy); SetOpacity(parent, opacity);
             var style = document.Styles.CreateNamed("WindowLeader", OdfStyleFamily.Text, parent.Name); style.Bold = true;
-            paragraph.SetTabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style) });
+            paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style) });
         }
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read);

@@ -23,7 +23,7 @@ internal static class MergeStyleFixture {
             book.SetContentXml(id, xml);
         }
         book.MergeChapters("one", "two", "second-start", new EpubChapterMergeOptions { StylePolicy = EpubChapterMergeStylePolicy.AppendSecondStyles });
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = ["textual"], SufficientAccessModes = [new[] { "textual" }],
             Features = ["structuralNavigation", "tableOfContents"], Hazards = ["none"],
             Summary = "Two merged text chapters with repaired navigation and explicitly combined styles. No images, flashing, motion or audio."

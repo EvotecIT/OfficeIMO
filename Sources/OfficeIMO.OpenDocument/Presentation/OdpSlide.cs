@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ODP slide.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdpSlide {
     private readonly OdpPresentation _presentation;
     internal OdpSlide(OdpPresentation presentation, XElement element) { _presentation = presentation; Element = element; }

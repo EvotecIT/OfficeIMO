@@ -44,7 +44,7 @@ internal static class BibliographyFixture {
             !entries[1].Descendants().Any(element => element.Name == html + "i" || element.Name == html + "em" ||
                 ((string?)element.Attribute("style"))?.Contains("italic", StringComparison.Ordinal) == true))
             throw new InvalidDataException("CSL sorting, escaped text, or italic formatting did not survive EPUB reopening.");
-        book.SetAccessibilityMetadata(new EpubAccessibilityMetadata {
+        book.AccessibilityMetadata(new EpubAccessibilityMetadata {
             AccessModes = new[] { "textual" }, SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "textual" } },
             Features = new[] { "structuralNavigation", "tableOfContents" }, Hazards = new[] { "none" },
             Summary = "Two CSL-formatted bibliography entries with three citations and labelled return links. No images, flashing, motion, or audio."
