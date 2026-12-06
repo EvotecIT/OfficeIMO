@@ -82,7 +82,8 @@ internal static class OfficeSaLineBreaks {
         while (offset < length) {
             int target = next[offset];
             bool known = target > 0;
-            if (offset > 0 && (known || previousKnown))
+            // The repeat sign belongs to the preceding word inside an unspaced run.
+            if (offset > 0 && (known || previousKnown) && scalars[start + offset] is not (0x0E46 or 0x0EC6))
                 actions[start + offset] = OfficeUnicodeLineBreaker.BreakAction.Allowed;
             previousKnown = known;
             offset = Math.Abs(target);
