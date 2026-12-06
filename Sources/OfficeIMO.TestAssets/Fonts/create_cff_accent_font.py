@@ -14,13 +14,14 @@ glyphs = {
               80, 0, -40, -85, -110, -35, "rlineto", "endchar"],
     "Aacute": [20, 220, 620, 65, 194, "endchar"],
     "Aacute.alt": [220, 620, 65, 194, "endchar"],
+    "space": [-300, "endchar"],
 }
 for n in range(80):
     glyphs[f"unused{n:02d}"] = [20, 0, "rmoveto", 0, 400, 400, 0, 0, -400, "rlineto", "endchar"]
 builder = FontBuilder(1000, isTTF=False)
 builder.setupGlyphOrder(list(glyphs))
-builder.setupCharacterMap({65: "A", 0x00C1: "Aacute", 0x0102: "Aacute.alt"})
-builder.setupHorizontalMetrics({name: (620 if name == "Aacute" else 600, 0) for name in glyphs})
+builder.setupCharacterMap({32: "space", 65: "A", 0x00C1: "Aacute", 0x0102: "Aacute.alt"})
+builder.setupHorizontalMetrics({name: (620 if name == "Aacute" else 300 if name == "space" else 600, 0) for name in glyphs})
 builder.setupHorizontalHeader(ascent=900, descent=-200)
 builder.setupNameTable({
     "familyName": "OfficeIMO Accent Proof",
