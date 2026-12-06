@@ -6,10 +6,6 @@ public sealed class ProjectDesktopOracleTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "DesktopOracle", "Workshop.mpp");
         using var native = ProjectDocument.Load(path);
         AssertWorkshop(native);
-        Assert.Contains(native.ReadDiagnostics, diagnostic =>
-            diagnostic.Code == "PROJECT_NATIVE_RTF_NOTES" && diagnostic.Location == "/Task[UID=2]/Notes");
-        Assert.Contains(native.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml }).NativeDiagnostics,
-            diagnostic => diagnostic.Code == "PROJECT_NATIVE_RTF_NOTES_LOSS" && diagnostic.RepresentsLoss);
 
         using var converted = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { AllowLoss = true }));
         AssertWorkshop(converted);
@@ -31,7 +27,7 @@ public sealed class ProjectDesktopOracleTests {
                 Assert.Equal(240m, ProjectTimeUnits.Minutes(Assert.IsType<ProjectDuration>(verify.Duration), project.Settings));
                 Assert.Equal(new DateTime(2026, 2, 3, 8, 0, 0), verify.Start);
                 Assert.Equal(new DateTime(2026, 2, 3, 12, 0, 0), verify.Finish);
-                Assert.Null(verify.Notes);
+                Assert.Equal("Check birch and maple separately.", verify.Notes);
             });
         var dependency = Assert.Single(project.Dependencies);
         Assert.Equal(1, dependency.Predecessor?.Uid);
