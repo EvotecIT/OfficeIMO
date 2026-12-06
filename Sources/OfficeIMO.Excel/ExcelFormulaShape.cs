@@ -49,7 +49,7 @@ namespace OfficeIMO.Excel {
             "TRUE", "FALSE", "NA", "AND", "OR", "NOT", "IFERROR", "IFNA",
             "NORM.DIST", "NORM.INV", "NORM.S.DIST", "NORM.S.INV", "T.DIST", "T.DIST.2T", "T.DIST.RT", "T.INV", "T.INV.2T",
             "CHISQ.DIST", "CHISQ.DIST.RT", "CHISQ.INV", "CHISQ.INV.RT", "NORMDIST", "NORMINV", "NORMSDIST", "NORMSINV",
-            "TDIST", "TINV", "CHIDIST", "CHIINV",
+            "TDIST", "TINV", "CHIDIST", "CHIINV", "FISHER", "FISHERINV", "PHI", "GAUSS", "STANDARDIZE",
         };
 
         private static readonly string[] ErrorLiterals = { "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#NULL!" };

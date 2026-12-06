@@ -1,0 +1,23 @@
+{
+  "producer": {
+    "application": "Microsoft Excel for Windows",
+    "excelVersion": "16.0",
+    "excelBuild": "20625",
+    "excelExeFileVersion": "16.0.20625.20142",
+    "calculationVersion": 191029,
+    "osVersion": "10.0.26300.0",
+    "uiCulture": "en-US",
+    "culture": "pl-PL",
+    "powerShellVersion": "7.6.10",
+    "generatedUtc": "2026-12-06T22:21:36.3200549Z",
+    "formulaSyntax": "Range.Formula (invariant); decimal dot and thousands comma",
+    "calculation": "Automatic; CalculateFullRebuild; SaveAs format 51"
+  },
+  "workbookSha256": "2125f553d3a2e50a31ce3797ae3b7d61b276ab781291cf6d69ec3a526db34eb1",
+  "sheetSha256": "60acc1afe14563624697b479836528be7c427dfcc311681498b63135628dab3b",
+  "calculationXml": "<calcPr calcId=\"191029\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" />",
+  "sourceCommit": "dc94d0f7d9e5d29a74092671829411fdcfe408e2",
+  "replay": "Build/Verification/New-ExcelStatTransformsOracle.ps1",
+  "comparisonCount": 272,
+  "rejectedAtEntry": 5
+}
