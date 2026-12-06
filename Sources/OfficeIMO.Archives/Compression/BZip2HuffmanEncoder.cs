@@ -5,6 +5,7 @@ internal sealed class BZip2HuffmanEncoder {
     private const int AlphabetCapacity = 258;
     private const int GroupSize = 50;
     private const int MaximumCodeLength = 20;
+    private const int CostBits = 10;
     private readonly int[] _frequencies = new int[AlphabetCapacity];
     private readonly int _iterations;
 
@@ -49,11 +50,16 @@ internal sealed class BZip2HuffmanEncoder {
         output.Write((uint)groups, 15);
         SelectorBits(selectors, best.Length, output);
         foreach (Table table in best) table.WriteLengths(output);
-        for (int i = 0; i < count; i++) {
-            if ((i & 4095) == 0) token.ThrowIfCancellationRequested();
-            Table table = best[selectors[i / GroupSize]];
-            int symbol = symbols[i];
-            output.Write(table.Codes[symbol], table.Lengths[symbol]);
+        for (int group = 0; group < groups; group++) {
+            if ((group & 127) == 0) token.ThrowIfCancellationRequested();
+            Table table = best[selectors[group]];
+            uint[] codes = table.Codes;
+            byte[] lengths = table.Lengths;
+            int end = Math.Min(count, (group + 1) * GroupSize);
+            for (int i = group * GroupSize; i < end; i++) {
+                int symbol = symbols[i];
+                output.Write(codes[symbol], lengths[symbol]);
+            }
         }
 
         int SingleCost(Table table) {
@@ -83,16 +89,23 @@ internal sealed class BZip2HuffmanEncoder {
             histogram[table] = Ones(alphabet);
             bits += tables[table].HeaderBits;
         }
+        // A group's cost under every table is summed at once: each symbol's code lengths sit side by side in one
+        // number, ten bits per table, and a group of fifty codes of at most twenty bits fits in ten bits.
+        var packed = new ulong[alphabet];
+        for (int table = 0; table < tables.Length; table++) {
+            byte[] lengths = tables[table].Lengths;
+            for (int symbol = 0; symbol < alphabet; symbol++) packed[symbol] |= (ulong)lengths[symbol] << (CostBits * table);
+        }
         for (int group = 0; group < selectors.Length; group++) {
             if ((group & 127) == 0) token.ThrowIfCancellationRequested();
             int start = group * GroupSize;
             int end = Math.Min(count, start + GroupSize);
+            ulong costs = 0;
+            for (int i = start; i < end; i++) costs += packed[symbols[i]];
             int bestTable = 0;
             int bestCost = int.MaxValue;
             for (int table = 0; table < tables.Length; table++) {
-                byte[] lengths = tables[table].Lengths;
-                int cost = 0;
-                for (int i = start; i < end; i++) cost += lengths[symbols[i]];
+                int cost = (int)(costs >> (CostBits * table)) & ((1 << CostBits) - 1);
                 if (cost < bestCost) {
                     bestCost = cost;
                     bestTable = table;
@@ -100,7 +113,8 @@ internal sealed class BZip2HuffmanEncoder {
             }
             selectors[group] = (byte)bestTable;
             bits += bestCost;
-            for (int i = start; i < end; i++) histogram[bestTable][symbols[i]]++;
+            int[] chosen = histogram[bestTable];
+            for (int i = start; i < end; i++) chosen[symbols[i]]++;
         }
         frequencies = histogram;
         return bits + SelectorBits(selectors, tables.Length, null);
