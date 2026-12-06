@@ -58,6 +58,7 @@ public sealed class PdfUnderstandingPageContext {
     public int MaxWordsPerPage { get; }
     /// <summary>Maximum table candidates accepted for this page.</summary>
     public int MaxTableCandidatesPerPage { get; internal set; } = 1_024;
+    internal bool InferTableHeaderFromColumnTypes { get; set; } = true;
     /// <summary>Maximum viable image-caption association edges retained before deterministic matching.</summary>
     public int MaxImageCaptionCandidatesPerPage { get; internal set; } = 100_000;
     /// <summary>Cancellation token observed by built-in and cooperative custom stages.</summary>

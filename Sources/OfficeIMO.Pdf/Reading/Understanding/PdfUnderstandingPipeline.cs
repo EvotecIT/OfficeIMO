@@ -46,6 +46,11 @@ public sealed class PdfUnderstandingPipelineOptions {
     public int MaxLinesPerPage { get; set; } = 50_000;
     /// <summary>Maximum table candidates retained for one page.</summary>
     public int MaxTableCandidatesPerPage { get; set; } = 1_024;
+    /// <summary>
+    /// Treat a table's first row as its header when every cell in it is text and a column below it holds numbers or
+    /// dates. Used only when the PDF has no tagged header row and no distinct header styling. True by default.
+    /// </summary>
+    public bool InferTableHeaderFromColumnTypes { get; set; } = true;
     /// <summary>Maximum regions and semantic elements retained for one page.</summary>
     public int MaxRegionsPerPage { get; set; } = 10_000;
     internal const int DefaultMaxImageRegionsPerPage = 10_000;
@@ -76,6 +81,7 @@ public sealed class PdfUnderstandingPipelineOptions {
             MaxWordsPerPage = source.MaxWordsPerPage,
             MaxLinesPerPage = source.MaxLinesPerPage,
             MaxTableCandidatesPerPage = source.MaxTableCandidatesPerPage,
+            InferTableHeaderFromColumnTypes = source.InferTableHeaderFromColumnTypes,
             MaxRegionsPerPage = source.MaxRegionsPerPage,
             MaxImageRegionsPerPage = source.MaxImageRegionsPerPage,
             MaxImageCaptionCandidatesPerPage = source.MaxImageCaptionCandidatesPerPage,
@@ -251,7 +257,8 @@ internal sealed partial class PdfUnderstandingPipeline {
         EnsureTextCharacters(words.Select(static word => word.Text), _limits.MaxTextCharactersPerPage);
         var context = new PdfUnderstandingPageContext(page, pageNumber, _layout,
             _limits.MaxTextCharactersPerPage, _limits.MaxWordsPerPage, _limits.MaxWorkUnitsPerPage, token) {
-            MaxTableCandidatesPerPage = _limits.MaxTableCandidatesPerPage
+            MaxTableCandidatesPerPage = _limits.MaxTableCandidatesPerPage,
+            InferTableHeaderFromColumnTypes = _limits.InferTableHeaderFromColumnTypes
         };
         try {
             IReadOnlyList<PdfUnderstandingTableCandidate> tables = PdfAdvancedUnderstandingStages.TableDetection.DetectTables(context, lines);
@@ -459,6 +466,7 @@ internal sealed partial class PdfUnderstandingPipeline {
             _limits.MaxWorkUnitsPerPage,
         cancellationToken) {
             MaxTableCandidatesPerPage = _limits.MaxTableCandidatesPerPage,
+            InferTableHeaderFromColumnTypes = _limits.InferTableHeaderFromColumnTypes,
             MaxImageCaptionCandidatesPerPage = _limits.MaxImageCaptionCandidatesPerPage
         };
         if (_includeImages) context.ImagePlacements = GetImagePlacements(context, cancellationToken);

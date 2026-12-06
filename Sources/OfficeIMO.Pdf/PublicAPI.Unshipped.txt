@@ -3077,3 +3077,6 @@ OfficeIMO.Pdf.PdfContentBuilder.Paragraph(string! text, OfficeIMO.OfficeAlignmen
 OfficeIMO.Pdf.PdfContentBuilder.Table(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfTableCell![]!>! rows, OfficeIMO.OfficeAlignment align = OfficeIMO.OfficeAlignment.Left, OfficeIMO.Pdf.PdfTableStyle? style = null) -> OfficeIMO.Pdf.PdfContentBuilder!
 OfficeIMO.Pdf.PdfContentBuilder.Table(System.Collections.Generic.IEnumerable<string![]!>! rows, OfficeIMO.OfficeAlignment align = OfficeIMO.OfficeAlignment.Left, OfficeIMO.Pdf.PdfTableStyle? style = null) -> OfficeIMO.Pdf.PdfContentBuilder!
 OfficeIMO.Pdf.PdfContentBuilder.Table<T>(System.Collections.Generic.IEnumerable<T>! rows, OfficeIMO.OfficeTableOptions? options = null) -> OfficeIMO.Pdf.PdfContentBuilder!
+OfficeIMO.Pdf.PdfUnderstandingPipelineOptions.InferTableHeaderFromColumnTypes.get -> bool
+OfficeIMO.Pdf.PdfUnderstandingPipelineOptions.InferTableHeaderFromColumnTypes.set -> void
+static OfficeIMO.Pdf.PdfUnderstandingPipelineOptionsFluent.InferTableHeaderFromColumnTypes(this OfficeIMO.Pdf.PdfUnderstandingPipelineOptions! pdfUnderstandingPipelineOptions, bool value = true) -> OfficeIMO.Pdf.PdfUnderstandingPipelineOptions!
