@@ -30,6 +30,10 @@ carrier use exact `BigInteger` counts. Decimals with precision up to 28 use
 `BigInteger` coefficient and scale. UUID uses `Guid`. Deprecated INT96 is
 read as a UTC `DateTime` at .NET tick precision.
 
+The writer stores dates, times, timestamps and decimals as PLAIN even when
+delta encoding would be smaller, because some widely used readers reject those
+types when they are delta-encoded. Keep it that way unless those readers change.
+
 The reader buffers one selected row group and applies default limits to the
 footer bytes and metadata items, row-group count, rows per group, compressed/uncompressed page size,
 buffered data and cumulative decompressed bytes. The writer buffers one row
