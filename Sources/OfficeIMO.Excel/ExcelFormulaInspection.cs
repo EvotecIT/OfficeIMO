@@ -728,17 +728,17 @@ namespace OfficeIMO.Excel {
             return FunctionSet.Contains(name);
         }
 
-        private static readonly Dictionary<string, string> CanonicalFunctionNames =
-            AllFunctions.ToDictionary(name => name, name => name, StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, (string Name, bool IsText)> CanonicalFunctions =
+            AllFunctions.ToDictionary(name => name, name => (name, IsTextFunction(name)), StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>
-        /// The upper-case function name. A built-in name returns its single shared instance, so evaluator comparisons
-        /// against the literal names match by reference and allocate nothing.
-        /// </summary>
-        internal static string ToCanonicalFunctionName(string name) =>
-            CanonicalFunctionNames.TryGetValue(name, out string? canonical) ? canonical : name.ToUpperInvariant();
+        /// <summary>Resolves the canonical name and registration metadata together when the parser reads a call.</summary>
+        internal static string ToCanonicalFunctionName(string name, out bool builtIn, out bool textFunction) {
+            builtIn = CanonicalFunctions.TryGetValue(name, out var function);
+            textFunction = function.IsText;
+            return builtIn ? function.Name : name.ToUpperInvariant();
+        }
 
-        internal static bool IsTextFunction(string function) => function is
+        private static bool IsTextFunction(string function) => function is
             "FORMULATEXT" or "CONCAT" or "CONCATENATE" or "TEXTJOIN" or "TEXT" or "TEXTBEFORE" or "TEXTAFTER" or
             "LEFT" or "RIGHT" or "MID" or "LEN" or "TRIM" or "UPPER" or "LOWER" or "PROPER" or "SUBSTITUTE" or
             "FIND" or "SEARCH" or "VALUE" or "EXACT" or "REPT" or

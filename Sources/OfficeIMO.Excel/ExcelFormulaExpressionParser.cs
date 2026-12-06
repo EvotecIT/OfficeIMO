@@ -7,9 +7,9 @@ namespace OfficeIMO.Excel {
             Arguments = arguments;
             NameStart = nameStart;
             NameLength = nameLength;
-            UpperName = ExcelFormulaCapabilities.ToCanonicalFunctionName(name);
-            IsBuiltIn = ExcelFormulaCapabilities.IsBuiltInFunction(name);
-            IsTextFunction = IsBuiltIn && ExcelFormulaCapabilities.IsTextFunction(UpperName);
+            UpperName = ExcelFormulaCapabilities.ToCanonicalFunctionName(name, out bool builtIn, out bool textFunction);
+            IsBuiltIn = builtIn;
+            IsTextFunction = textFunction;
         }
 
         internal string Name { get; }
