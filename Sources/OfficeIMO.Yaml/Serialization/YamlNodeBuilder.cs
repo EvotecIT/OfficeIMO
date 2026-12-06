@@ -16,6 +16,9 @@ internal sealed class YamlNodeBuilder {
     private string? _tag;
     private Dictionary<string, YamlNode>? _anchors;
 
+    /// <summary>Gets or sets the schema the scalars resolve under until they join a document; null for the core schema.</summary>
+    public YamlSchema? Schema { get; set; }
+
     /// <summary>Gets the finished root node, or null before one is written.</summary>
     public YamlNode? Root { get; private set; }
 
@@ -36,7 +39,10 @@ internal sealed class YamlNodeBuilder {
         _frames[--_depth] = default;
     }
 
-    public void Scalar(YamlScalar scalar) => Add(scalar);
+    public void Scalar(YamlScalar scalar) {
+        if (Schema is { } schema) (scalar._properties ??= new YamlNodeProperties()).DetachedSchema = schema;
+        Add(scalar);
+    }
 
     public void Alias(string name) {
         if (_anchors is null || !_anchors.TryGetValue(name, out YamlNode? target)) throw new InvalidOperationException("The alias '*" + name + "' refers to no anchor written before it.");

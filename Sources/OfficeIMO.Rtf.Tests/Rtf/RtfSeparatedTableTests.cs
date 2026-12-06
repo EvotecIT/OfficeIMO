@@ -28,6 +28,21 @@ public sealed class RtfSeparatedTableTests {
         if (hasParagraph) Assert.Equal("Between planets", Assert.IsType<RtfParagraph>(reopened.Blocks[1]).ToPlainText());
     }
 
+    [Fact]
+    public void WriterKeepsConsecutiveTablesApartAndSkipsEmptyTables() {
+        RtfDocument document = RtfDocument.Create();
+        document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("First");
+        document.AddTable(0, 1);
+        document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Second");
+
+        RtfDocument reopened = RtfDocument.ParseResult(document.ToRtf()).Document;
+
+        Assert.Collection(reopened.Blocks,
+            block => AssertRows(Assert.IsType<RtfTable>(block), "First"),
+            block => Assert.Equal(string.Empty, Assert.IsType<RtfParagraph>(block).ToPlainText()),
+            block => AssertRows(Assert.IsType<RtfTable>(block), "Second"));
+    }
+
     private static void AssertRows(RtfTable table, params string[] expected) =>
         Assert.Equal(expected, table.Rows.Select(row => Assert.Single(Assert.Single(row.Cells).Paragraphs).ToPlainText()));
 }

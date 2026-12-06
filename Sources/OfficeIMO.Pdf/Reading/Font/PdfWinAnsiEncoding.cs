@@ -89,6 +89,14 @@ internal static class PdfWinAnsiEncoding {
     internal static bool CanEncodeCharacter(char value) =>
         TryGetByte(value, out _);
 
+    internal static bool CanEncodeLayoutText(string text) {
+        foreach (char character in text) {
+            if (character is '\r' or '\n' or '\t' or '\u200B') continue;
+            if (!CanEncodeCharacter(character)) return false;
+        }
+        return true;
+    }
+
     internal static bool TryGetByte(char ch, out byte value) {
         if (IsUnsupportedControlCharacter(ch)) {
             value = 0;

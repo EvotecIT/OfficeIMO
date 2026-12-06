@@ -108,13 +108,13 @@
     {
       "sourcePath": "Website/content/project-docs/docs/config-data-formats.md",
       "source": {
-        "bytes": 11332,
-        "sha256": "f3e13b9a4bb747a7961a3739ac038fd84e313210aecf0686cacffda681fbd4de"
+        "bytes": 11330,
+        "sha256": "cc2f223b353c570faa84e1aa2b587a986516adfa95c81f432e2a70b80e4d00f1"
       },
       "sitePath": "content/docs/pswriteoffice/config-data-formats/index.md",
       "derived": {
-        "bytes": 11536,
-        "sha256": "93b46195518e1776c2a16cb8284aaf831aab25c151e48c6c6bd2f808a038f794"
+        "bytes": 11534,
+        "sha256": "54ffee8b20c6dd457ece32bf06694f5a40be2b3158997b6df1cfe6c45f5a126d"
       }
     },
     {

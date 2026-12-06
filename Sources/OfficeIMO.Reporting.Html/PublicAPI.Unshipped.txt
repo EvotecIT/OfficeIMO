@@ -1,0 +1,6 @@
+#nullable enable
+OfficeIMO.Reporting.Html.ReportHtmlExtensions
+static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsFixedHtml(this OfficeIMO.Reporting.ReportResult! report, string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsFixedHtml(this OfficeIMO.Reporting.ReportResult! report, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsFlowHtml(this OfficeIMO.Reporting.ReportResult! report, string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Html.ReportHtmlExtensions.SaveAsFlowHtml(this OfficeIMO.Reporting.ReportResult! report, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!

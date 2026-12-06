@@ -222,11 +222,16 @@ internal sealed class YamlMerge {
                 }
                 break;
             case OfficeListMergeMode.MergeByKey:
+                // An overlay item without the key makes the whole list a replacement, as OfficeListMerge describes.
+                if (!AllKeyed(overlay, mode.Key!)) goto default;
+                // Each base item takes at most one overlay item; appended items are never matched.
+                int baseCount = target._count;
+                var matched = new bool[baseCount];
                 for (int i = 0; i < overlay._count; i++) {
                     YamlNode item = overlay.Items[i];
-                    string? id = ItemKey(item, mode.Key!);
-                    int match = id is null ? -1 : FindItem(target, mode.Key!, id);
+                    int match = FindItem(target, baseCount, matched, mode.Key!, ItemKey(item, mode.Key!)!);
                     if (match >= 0) {
+                        matched[match] = true;
                         MergeMappings((YamlMapping)target.Items[match].Resolved, (YamlMapping)item.Resolved, YamlPath.AppendIndex(path, match), depth + 1);
                     } else {
                         int index = target._count;
@@ -246,9 +251,16 @@ internal sealed class YamlMerge {
             ? scalar.Value
             : null;
 
-    private static int FindItem(YamlSequence sequence, string key, string id) {
-        for (int i = 0; i < sequence._count; i++) {
-            if (ItemKey(sequence.Items[i], key) == id) return i;
+    private static bool AllKeyed(YamlSequence overlay, string key) {
+        for (int i = 0; i < overlay._count; i++) {
+            if (ItemKey(overlay.Items[i], key) is null) return false;
+        }
+        return true;
+    }
+
+    private static int FindItem(YamlSequence sequence, int count, bool[] matched, string key, string id) {
+        for (int i = 0; i < count; i++) {
+            if (!matched[i] && ItemKey(sequence.Items[i], key) == id) return i;
         }
         return -1;
     }

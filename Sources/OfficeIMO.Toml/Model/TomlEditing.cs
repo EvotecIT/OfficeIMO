@@ -25,6 +25,13 @@ internal static class TomlEditing {
         node._end = old._end;
         node._keyStart = old._keyStart;
         node._state |= TomlNodeState.Dirty;
+        if ((old._state & TomlNodeState.KeyRenamed) != 0) {
+            // The new value sits under the renamed key's source spelling, so saving must still rewrite that key.
+            node._state |= TomlNodeState.KeyRenamed;
+            List<TomlNode>? renamed = old._document._renamedKeys;
+            int at = renamed?.IndexOf(old) ?? -1;
+            if (at >= 0) renamed![at] = node;
+        }
     }
 
     /// <summary>

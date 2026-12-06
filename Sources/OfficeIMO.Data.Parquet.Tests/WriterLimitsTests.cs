@@ -89,6 +89,59 @@ public sealed class WriterLimitsTests {
     }
 
     [Fact]
+    public void MovesARowWithASinglePassListToTheNextRowGroupWithItsValues() {
+        var schema = new[] {
+            ParquetField.Primitive("blob", ParquetType.Binary, false),
+            ParquetField.List("ids", ParquetField.Primitive("element", ParquetType.Int32, false))
+        };
+        var options = new ParquetWriteOptions { MaxBufferedBytes = 200, RowGroupBytes = 200 };
+        using var file = new MemoryStream();
+        // Each row's list yields its items only on the first enumeration, like a sequence read from a stream.
+        ParquetDocument.Write(file, new[] { 1, 2 }, schema, row => new object?[] { new byte[100], new SinglePass(row) }, options);
+
+        file.Position = 0;
+        using (var columns = ParquetDocument.OpenColumns(new MemoryStream(file.ToArray()))) Assert.Equal(2, columns.RowGroupCount);
+        using var reader = ParquetDocument.Open(file);
+        var lists = new List<object?>();
+        while (reader.Read()) lists.Add(reader.GetValue(1));
+        Assert.Equal(new object[] { new object[] { 1 }, new object[] { 2 } }, lists.Select(list => ((IEnumerable<object?>)list!).ToArray()));
+    }
+
+    [Fact]
+    public void MovesARowFromASequentialAccessReaderWithoutReadingItsColumnsAgain() {
+        var table = new System.Data.DataTable();
+        table.Columns.Add("id", typeof(int));
+        table.Columns.Add("blob", typeof(byte[]));
+        table.Rows.Add(1, new byte[55]);
+        table.Rows.Add(2, Enumerable.Repeat((byte)7, 55).ToArray());
+        using var file = new MemoryStream();
+        using (var source = new SequentialReader(table.CreateDataReader()))
+            ParquetDocument.Write(file, source, options: new ParquetWriteOptions { MaxBufferedBytes = 100, RowGroupBytes = 100 });
+
+        file.Position = 0;
+        using var reader = ParquetDocument.OpenColumns(file);
+        Assert.Equal(2, reader.RowGroupCount);
+        Assert.Equal(2, reader.ReadColumn<int>(1, 0).Values[0]);
+        Assert.Equal(table.Rows[1][1], reader.ReadColumn<byte[]>(1, 1).Values[0]);
+    }
+
+    [Fact]
+    public void StartsTheNextRowGroupWithANestedRowThatWouldPassTheBufferLimit() {
+        var schema = new[] { ParquetField.List("blobs", ParquetField.Primitive("element", ParquetType.Binary, false)) };
+        var options = new ParquetWriteOptions { MaxBufferedBytes = 1024, RowGroupBytes = 1024 };
+        var rows = new[] { new byte[600], Enumerable.Repeat((byte)7, 600).ToArray() };
+        using var file = new MemoryStream();
+        ParquetDocument.Write(file, rows, schema, row => new object?[] { new[] { row } }, options);
+
+        file.Position = 0;
+        using (var columns = ParquetDocument.OpenColumns(new MemoryStream(file.ToArray()))) Assert.Equal(2, columns.RowGroupCount);
+        using var reader = ParquetDocument.Open(file);
+        var read = new List<byte[]>();
+        while (reader.Read()) read.Add((byte[])((IEnumerable<object?>)reader.GetValue(0)).Single()!);
+        Assert.Equal(rows, read);
+    }
+
+    [Fact]
     public void WritesANullableColumnWhoseFirstRowGroupHasOnlyNulls() {
         var schema = new[] { ParquetField.Primitive("count", ParquetType.Int32) };
         int?[] rows = { null, null, 5, 6 };
@@ -131,5 +184,59 @@ public sealed class WriterLimitsTests {
             if (Armed) cancellation.Cancel();
             base.Write(buffer, offset, count);
         }
+    }
+
+    private sealed class SinglePass(int value) : IEnumerable<int> {
+        private bool _used;
+        public IEnumerator<int> GetEnumerator() {
+            bool first = !_used;
+            _used = true;
+            return (first ? new[] { value } : Array.Empty<int>()).AsEnumerable().GetEnumerator();
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    // Reads each column of a row at most once and in order, as a reader opened with CommandBehavior.SequentialAccess does.
+    private sealed class SequentialReader(System.Data.Common.DbDataReader inner) : System.Data.Common.DbDataReader {
+        private int _last = -1;
+        private int Next(int ordinal) {
+            if (ordinal < _last) throw new InvalidOperationException($"Column {ordinal} was read after column {_last}.");
+            _last = ordinal;
+            return ordinal;
+        }
+        public override bool Read() {
+            _last = -1;
+            return inner.Read();
+        }
+        public override object GetValue(int ordinal) => inner.GetValue(Next(ordinal));
+        public override bool IsDBNull(int ordinal) => inner.IsDBNull(Next(ordinal));
+        public override int GetInt32(int ordinal) => inner.GetInt32(Next(ordinal));
+        public override long GetInt64(int ordinal) => inner.GetInt64(Next(ordinal));
+        public override double GetDouble(int ordinal) => inner.GetDouble(Next(ordinal));
+        public override float GetFloat(int ordinal) => inner.GetFloat(Next(ordinal));
+        public override bool GetBoolean(int ordinal) => inner.GetBoolean(Next(ordinal));
+        public override string GetString(int ordinal) => inner.GetString(Next(ordinal));
+        public override int FieldCount => inner.FieldCount;
+        public override Type GetFieldType(int ordinal) => inner.GetFieldType(ordinal);
+        public override string GetName(int ordinal) => inner.GetName(ordinal);
+        public override int GetOrdinal(string name) => inner.GetOrdinal(name);
+        public override string GetDataTypeName(int ordinal) => inner.GetDataTypeName(ordinal);
+        public override object this[int ordinal] => GetValue(ordinal);
+        public override object this[string name] => GetValue(GetOrdinal(name));
+        public override int Depth => 0;
+        public override bool HasRows => inner.HasRows;
+        public override bool IsClosed => inner.IsClosed;
+        public override int RecordsAffected => -1;
+        public override bool NextResult() => false;
+        public override byte GetByte(int ordinal) => throw new NotSupportedException();
+        public override long GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) => throw new NotSupportedException();
+        public override char GetChar(int ordinal) => throw new NotSupportedException();
+        public override long GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length) => throw new NotSupportedException();
+        public override DateTime GetDateTime(int ordinal) => throw new NotSupportedException();
+        public override decimal GetDecimal(int ordinal) => throw new NotSupportedException();
+        public override Guid GetGuid(int ordinal) => throw new NotSupportedException();
+        public override short GetInt16(int ordinal) => throw new NotSupportedException();
+        public override int GetValues(object[] values) => throw new NotSupportedException();
+        public override System.Collections.IEnumerator GetEnumerator() => throw new NotSupportedException();
     }
 }

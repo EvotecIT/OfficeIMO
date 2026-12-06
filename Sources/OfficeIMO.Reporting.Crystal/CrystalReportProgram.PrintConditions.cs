@@ -1,0 +1,181 @@
+using System.Xml;
+using OfficeIMO.Reporting.Model;
+using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+internal sealed partial class CrystalReportProgram {
+    private void ReadPrintCondition(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
+        CrystalRecordReader metadata, CrystalRecordReader body, CrystalRecordReader wrapper, bool isVersionEleven, bool isVersionFourteen) {
+        int selector = body.ReadNarrow();
+        var property = (selector, name) switch {
+            (1, "Font_Color") => CrystalPrintProperty.FontColor,
+            (2, "Back_Color") => CrystalPrintProperty.BackgroundColor,
+            (2, "Section_Back_Color") => CrystalPrintProperty.SectionBackgroundColor,
+            (22, "New_Page_Before") => CrystalPrintProperty.NewPageBefore,
+            (22, "Object_Visibility") => CrystalPrintProperty.ObjectVisibility,
+            (22, "Section_Visibility") => CrystalPrintProperty.SectionVisibility,
+            (23, "Display_String") => CrystalPrintProperty.DisplayString,
+            (23, "Tool_Tip_Text") => CrystalPrintProperty.ToolTip,
+            _ => throw Unsupported($"Print condition '{name}'")
+        };
+        Require(wrapper.Matches([0, 0, 0, 0]) && body.Remaining == 18, "Print condition record shape");
+        byte[] attributes = body.ReadBytes(18);
+        bool IsAttributes(params int[] allowed) => attributes.Select((value, index) => value == (allowed.Contains(index) ? 1 : 0)).All(match => match);
+        var condition = new CrystalPrintCondition(name, property, source, references);
+        switch (property) {
+            case CrystalPrintProperty.NewPageBefore:
+                Require(references.Length == 0 && source.Length != 0
+                    && metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) && IsAttributes(5), "Conditional page-break attributes");
+                break;
+            case CrystalPrintProperty.BackgroundColor:
+                Require(references.Length == 0 && source.Length != 0
+                    && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]) && IsAttributes(), "Conditional background attributes");
+                break;
+            case CrystalPrintProperty.SectionBackgroundColor:
+                bool usesXiRecordNumber = isVersionEleven && references.Length == 1 && IsAttributes(5);
+                bool calculatedBackground = isVersionFourteen && references.Length == 1 && references[0].Pool == 1 && IsAttributes(1);
+                Require(metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
+                    && (references.Length == 0 ? IsAttributes() : usesXiRecordNumber || calculatedBackground || IsAttributes(5, 15)),
+                    "Conditional section background attributes");
+                condition = condition with {
+                    UsesXiRecordNumber = usesXiRecordNumber,
+                    UsesCalculatedBackgroundPredicate = calculatedBackground
+                };
+                break;
+            case CrystalPrintProperty.FontColor:
+                bool groupSummary = references.Length == 1 && IsAttributes(1, 3);
+                Require(source.Length != 0 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
+                    && (groupSummary || (references.Length == 0 ? IsAttributes() : IsAttributes(1))), "Conditional font attributes");
+                condition = condition with { UsesGroupSummary = groupSummary };
+                break;
+            case CrystalPrintProperty.ObjectVisibility:
+            case CrystalPrintProperty.SectionVisibility:
+                bool allowsPageNumber = property == CrystalPrintProperty.SectionVisibility
+                    && references.Length == 1 && references[0] is ("Page Number", 3, 17) && IsAttributes(5);
+                Require(metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) &&
+                    (allowsPageNumber || (references.Length == 0 ? IsAttributes() : IsAttributes() || IsAttributes(1)
+                        || IsAttributes(1, 3) || IsAttributes(1, 9) || IsAttributes(1, 9, 15) || IsAttributes(15)
+                        || (property == CrystalPrintProperty.SectionVisibility && IsAttributes(1, 15)))),
+                    "Conditional object visibility attributes");
+                condition = condition with { AllowsPageNumber = allowsPageNumber };
+                break;
+            case CrystalPrintProperty.DisplayString:
+                bool stringField = IsAttributes(1, 9);
+                Require(references.Length == 2 && source.Length != 0 && (stringField
+                    ? metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
+                    : IsAttributes(1) && metadata.Matches([11, 0, 152, 0, 0, 0, 1, 0, 0, 0, 1, 48])),
+                    "Conditional display string attributes");
+                condition = condition with {
+                    DisplayFieldType = stringField ? CrystalSavedFieldType.String : CrystalSavedFieldType.Number
+                };
+                break;
+            case CrystalPrintProperty.ToolTip:
+                Require(references.Length == 0 && IsAttributes(), "Static field tooltip attributes");
+                condition = ReadStaticToolTip(condition, metadata);
+                break;
+        }
+        _printConditions.Add(ordinal, condition);
+    }
+
+    private static CrystalPrintCondition ReadStaticToolTip(CrystalPrintCondition condition, CrystalRecordReader metadata) {
+        var tokens = new CrystalFormulaTokens(condition.Source, condition.Name);
+        var text = tokens.Read();
+        Require(text.Kind == TokenKind.String && tokens.Read().Kind == TokenKind.End, "Static field tooltip formula");
+        bool empty = text.Text.Length == 0;
+        // The producer can retain deferred String storage for a cleared tooltip.
+        bool deferred = empty && metadata.Remaining == 12 && metadata.PeekByte(2) == 255;
+        Require(deferred ? metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
+            : ReadDeclarativeType(metadata, text.Text.Length + 1) == CrystalSavedFieldType.String, "Static field tooltip value metadata");
+        try {
+            XmlConvert.VerifyXmlChars(text.Text);
+        } catch (XmlException ex) {
+            throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", condition.Name, "The tooltip contains invalid text characters.", ex);
+        }
+        return condition with { ToolTip = empty ? null : text.Text, IsEmpty = empty };
+    }
+
+    private void BindPrintConditions(CancellationToken token) {
+        var summaries = new Dictionary<int, ReportRecordSummary>(_sums.Count);
+        foreach (var sum in _sums) {
+            token.ThrowIfCancellationRequested();
+            summaries.Add(sum.Index, sum);
+        }
+        foreach (int ordinal in _printConditions.Keys.ToArray()) {
+            token.ThrowIfCancellationRequested();
+            var condition = _printConditions[ordinal];
+            if (condition.Property is not (CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility
+                or CrystalPrintProperty.FontColor or CrystalPrintProperty.SectionBackgroundColor or CrystalPrintProperty.DisplayString)) continue;
+            try {
+                _printConditions[ordinal] = BindPrintCondition(condition, summaries);
+            } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED") {
+                string location = ex.Location == "Contents" ? condition.Name : ex.Location;
+                _printConditions[ordinal] = condition with { BindingError = $"{location}. {ex.Message}" };
+            }
+        }
+    }
+
+    private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition, IReadOnlyDictionary<int, ReportRecordSummary> summaries) {
+        var tokens = new CrystalFormulaTokens(condition.Source, condition.Name);
+        var first = tokens.Read();
+        if (first.Kind == TokenKind.End && condition.References.Length == 0) return condition with { IsEmpty = true };
+        if (condition.Property == CrystalPrintProperty.ObjectVisibility && condition.References.Length == 0 && IsWord(first, "CurrentFieldValue")) {
+            Require(tokens.Read() is { Kind: TokenKind.Symbol, Text: "=" } && tokens.Read() is { Kind: TokenKind.Integer, Text: "0" }
+                && tokens.Read().Kind == TokenKind.End, "Current-field suppression expression");
+            return condition with { SuppressesZero = true };
+        }
+        var references = new Dictionary<string, (string Name, int Pool, int Index)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var reference in condition.References) {
+            Require(!references.ContainsKey(reference.Name), "Duplicate print condition dependency");
+            references.Add(reference.Name, reference);
+        }
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? groupField = null;
+        if (condition.UsesGroupSummary) {
+            Require(_group is not null, "Conditional font group scope");
+            groupField = _group!.Field;
+        }
+        var formula = CrystalDeclarativeFormula.CompilePrint(condition, (symbol, kind) => {
+            bool declared = references.TryGetValue(symbol, out var reference);
+            if (condition.Property == CrystalPrintProperty.SectionBackgroundColor && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
+                int expectedOrdinal = condition.UsesXiRecordNumber ? 8 : 13;
+                Require(declared && reference == ("Record Number", 3, expectedOrdinal), "Unqualified section background record number");
+                used.Add(symbol);
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Int32, true,
+                    (scope, _) => scope.CurrentRecordNumber(), IsInteger: true);
+            }
+            if (condition.AllowsPageNumber && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
+                Require(declared && reference is ("Page Number", 3, 17),
+                    "Unqualified section visibility page number");
+                used.Add(symbol);
+                return DeclarativeOperand(reference, _ => throw Unsupported("Unresolved page number"));
+            }
+            if (kind == CrystalDeclarativeFormula.ReferenceKind.ReportSummary) {
+                var sum = declared && reference.Pool == 2 && summaries.TryGetValue(reference.Index, out var bound) ? bound : null;
+                if (condition.UsesGroupSummary) {
+                    Require(sum is { Operation: ReportSummaryOperation.Sum, InGroup: true, AsPercentageOfReport: false, Calculation: null }
+                        && reference.Name == "Sum of " + sum.Field
+                        && _fields.Any(field => field.Name == sum.Field && field.Type == CrystalSavedFieldType.Currency),
+                        "Conditional font requires a grouped Currency summary");
+                    used.Add(symbol);
+                    return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Currency, false,
+                        (scope, _) => scope.GroupSummary(reference.Index),
+                        Definition: new ReportExpressionDefinition.Sum(sum!.Field, InGroup: true));
+                }
+                Require(sum is { Operation: ReportSummaryOperation.Sum, InGroup: false, Calculation: not null } && reference.Name == "Sum of " + sum.Field,
+                    "Unqualified print visibility summary");
+                used.Add(symbol);
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false,
+                    (scope, _) => scope.RecordSummary(CrystalLayoutReader.DatasetName, reference.Index),
+                    Definition: ReportNumericSum.DescribeDatasetSum(CrystalLayoutReader.DatasetName, sum!.Calculation!));
+            }
+            Require(declared && kind == CrystalDeclarativeFormula.ReferenceKind.Field && reference.Pool is 0 or 1 or 5,
+                "Undeclared or unqualified print condition dependency");
+            used.Add(symbol);
+            return DeclarativeOperand(reference, slot => _computedFields.TryGetValue(slot, out var field)
+                ? field : throw Unsupported("Unresolved print condition calculated field"));
+        }, groupField);
+        Require(used.Count == references.Count, "Unused print condition dependency");
+        return condition with { Formula = formula };
+    }
+}

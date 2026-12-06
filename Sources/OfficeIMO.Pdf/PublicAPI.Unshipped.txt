@@ -3100,3 +3100,28 @@ OfficeIMO.Pdf.PdfContentBuilder.Table<T>(System.Collections.Generic.IEnumerable<
 OfficeIMO.Pdf.PdfUnderstandingPipelineOptions.InferTableHeaderFromColumnTypes.get -> bool
 OfficeIMO.Pdf.PdfUnderstandingPipelineOptions.InferTableHeaderFromColumnTypes.set -> void
 static OfficeIMO.Pdf.PdfUnderstandingPipelineOptionsFluent.InferTableHeaderFromColumnTypes(this OfficeIMO.Pdf.PdfUnderstandingPipelineOptions! pdfUnderstandingPipelineOptions, bool value = true) -> OfficeIMO.Pdf.PdfUnderstandingPipelineOptions!
+OfficeIMO.Pdf.PdfCanvasTextBoxStyle.FitRightAlignedInk.get -> bool
+OfficeIMO.Pdf.PdfCanvasTextBoxStyle.FitRightAlignedInk.set -> void
+OfficeIMO.Pdf.PdfCanvasTextBoxStyle.MeasureLine(OfficeIMO.Pdf.PdfTextRun! run, OfficeIMO.Pdf.PdfCreateOptions! options, bool measurePaint = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfCanvasTextLineMeasurement?
+OfficeIMO.Pdf.PdfCanvasTextBoxStyle.TextLeftInset.get -> OfficeIMO.OfficeLength
+OfficeIMO.Pdf.PdfCanvasTextBoxStyle.TextLeftInset.set -> void
+OfficeIMO.Pdf.PdfCanvasTextBoxStyle.TextTopInset.get -> OfficeIMO.OfficeLength
+OfficeIMO.Pdf.PdfCanvasTextBoxStyle.TextTopInset.set -> void
+OfficeIMO.Pdf.PdfCanvasTextBoxStyle.TruncateWrappedLines.get -> bool
+OfficeIMO.Pdf.PdfCanvasTextBoxStyle.TruncateWrappedLines.set -> void
+OfficeIMO.Pdf.PdfCanvasTextLineMeasurement
+OfficeIMO.Pdf.PdfCanvasTextLineMeasurement.Advance.get -> double
+OfficeIMO.Pdf.PdfCanvasTextLineMeasurement.BaselineOffset.get -> double
+OfficeIMO.Pdf.PdfCanvasTextLineMeasurement.CanEncode.get -> bool
+OfficeIMO.Pdf.PdfCanvasTextLineMeasurement.Height.get -> double
+OfficeIMO.Pdf.PdfCanvasTextLineMeasurement.PaintWidth.get -> double?
+OfficeIMO.Pdf.PdfImageExportOptions.UseStandardFontFaces(OfficeIMO.Pdf.PdfStandardFont family, OfficeIMO.Pdf.PdfEmbeddedFontFamily! faces) -> OfficeIMO.Pdf.PdfImageExportOptions!
+OfficeIMO.Pdf.PdfStandardFontMetrics
+OfficeIMO.Pdf.PdfTextRun.WithText(string! text) -> OfficeIMO.Pdf.PdfTextRun!
+static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.FitRightAlignedInk(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, bool value = true) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
+static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.TextLeftInset(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
+static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.TextTopInset(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
+static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.TruncateWrappedLines(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, bool value = true) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
+static OfficeIMO.Pdf.PdfStandardFontMetrics.GetLeftInkOverhang(string! text, OfficeIMO.Pdf.PdfStandardFont font, double fontSize) -> double
+static OfficeIMO.Pdf.PdfStandardFontMetrics.GetTopInkOverhang(string! text, OfficeIMO.Pdf.PdfStandardFont font, double fontSize) -> double
+static OfficeIMO.Pdf.PdfStandardFontMetrics.MeasureWidth(string! text, OfficeIMO.Pdf.PdfStandardFont font, double fontSize) -> double

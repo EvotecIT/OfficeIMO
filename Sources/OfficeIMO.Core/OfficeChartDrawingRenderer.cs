@@ -110,6 +110,12 @@ public static partial class OfficeChartDrawingRenderer {
             return drawing;
         }
 
+        if (snapshot.ChartKind == OfficeChartType.Funnel) {
+            AddFunnelSeries(drawing, snapshot, width, height, contentTop);
+            drawOverlayTitle?.Invoke();
+            return drawing;
+        }
+
         IReadOnlyList<OfficeSeries> legendSeries = GetPointColoredLegendSeries(snapshot) is IReadOnlyList<OfficeSeries> pointEntries
             ? WithTrendlineLegendEntries(snapshot, style, pointEntries, snapshot.Data.Series)
             : GetRenderableLegendSeries(snapshot, style);
@@ -1381,7 +1387,7 @@ public static partial class OfficeChartDrawingRenderer {
         List<(OfficeSeries Series, int SourceIndex, OfficeChartType Kind)> areaSeries = GetRenderableAreaSeries(snapshot);
         if (axisGroup.HasValue) areaSeries = areaSeries.Where(item =>
             item.Series.AxisGroup == axisGroup.Value).ToList();
-        if (categories.Count < 2 || areaSeries.Count == 0) {
+        if (categories.Count == 0 || areaSeries.Count == 0) {
             return;
         }
 
@@ -1404,6 +1410,10 @@ public static partial class OfficeChartDrawingRenderer {
         // Error bars sit above every area, so they are drawn once all areas are filled.
         var errorBars = new List<Action>();
         foreach ((OfficeSeries currentSeries, int sourceSeriesIndex, OfficeChartType kind) in areaSeries) {
+            bool showMarkers = kind == OfficeChartType.Area && layout.ShowMarkers
+                && currentSeries.HasExplicitMarkerVisibility && currentSeries.ShowMarkers
+                && currentSeries.MarkerShape is { } markerShape && markerShape != OfficeChartMarkerShape.None;
+            if (categories.Count == 1 && !showMarkers) continue;
             bool currentStacked = IsStackedAreaChart(kind) || IsPercentStackedAreaChart(kind);
             bool currentPercentStacked = IsPercentStackedAreaChart(kind);
             double[] positiveCumulative = currentStacked ? GetCumulative(positiveCumulativeByKind, kind, categories.Count) : Array.Empty<double>();
@@ -1441,6 +1451,11 @@ public static partial class OfficeChartDrawingRenderer {
                     ? baseline
                     : ToPlotY(baseline, range.Min, range.Max, plotTop, plotHeight)));
                 runCategoryIndices.Add(i);
+                if (showMarkers && (!clipPlot || topValue >= range.Min && topValue <= range.Max)) {
+                    var point = new OfficePoint(x, ToPlotY(topValue, range.Min, range.Max, plotTop, plotHeight));
+                    var pointColor = GetPointColor(currentSeries.PointColors, i, color);
+                    AddMarker(labels, currentSeries, point, 4D, pointColor, 1D, GetPointStyle(currentSeries.PointStyles, i));
+                }
                 if (!currentPercentStacked && currentSeries.ErrorBars != null) {
                     OfficeSeries barSeries = currentSeries;
                     int point = i;

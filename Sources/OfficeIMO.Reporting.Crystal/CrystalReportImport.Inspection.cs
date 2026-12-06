@@ -1,0 +1,38 @@
+using OfficeIMO.Internal;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+public static partial class CrystalReportImport {
+    /// <summary>Inventories native declarations and checks the data and print definitions without running the report.</summary>
+    /// <remarks>The count describes the saved-record catalog. Inspection leaves saved-row payloads unread.</remarks>
+    internal static CrystalReportInspection InspectReport(Stream source, byte[]? formatKey, int defaultPrintMarginTwips,
+        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
+        (int Width, int Height)? defaultPaperTwips = null) {
+        OfficeLegacyImportLimits settings = limits?.Clone() ?? new OfficeLegacyImportLimits();
+        byte[] sourceBytes = OfficeLegacyImportBuffer.ReadAll(source, settings, cancellationToken);
+        return ReadFromCompound(sourceBytes, settings, "crystal-report-definition", cancellationToken, (compound, options) => {
+            int inspectedRecords = 0;
+            using Stream contents = OpenRootStream(compound, "Contents");
+            byte[] data = CrystalDefinitionPayload.Read(contents, options, formatKey, cancellationToken, ref inspectedRecords);
+            var features = CrystalReportInspection.ReadFeatures(data, cancellationToken);
+            var result = new CrystalReportInspection(GetSha256(sourceBytes), GetSha256(data), features);
+            cancellationToken.ThrowIfCancellationRequested();
+            try {
+                var (catalog, decodedBytes, savedDataDiagnostic) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey,
+                    options, cancellationToken, allowUnsupportedLayout: true);
+                result = result with { DeclaredSavedRows = catalog?.RecordCount, SavedDataDiagnostic = savedDataDiagnostic };
+                var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData: false,
+                    defaultPrintMarginTwips, options, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips);
+                return result with {
+                    Definition = report.Definition,
+                    RecordSelectionUsesParameters = report.RecordSelectionUsesParameters,
+                    CommandUsesParameters = report.CommandUsesParameters
+                };
+            } catch (ReportException exception) when (exception.Code == "CRYSTAL_DATA_UNSUPPORTED") {
+                return result with { DataDiagnostic = exception };
+            } catch (NotSupportedException exception) {
+                return result with { DataDiagnostic = new ReportException("CRYSTAL_DATA_UNSUPPORTED", "Contents", exception.Message, exception) };
+            }
+        });
+    }
+}

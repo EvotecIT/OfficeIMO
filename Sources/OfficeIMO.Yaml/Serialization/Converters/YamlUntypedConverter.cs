@@ -21,11 +21,22 @@ internal sealed class YamlUntypedConverter : YamlCodec<object> {
 
     private YamlTypeInfo<Dictionary<string, object?>>? _mapping;
     private YamlTypeInfo<List<object?>>? _sequence;
+    // The runtime types a registered converter writes, which skip the shortcuts below; null when there are none.
+    private HashSet<Type>? _converted;
+    // With a string converter, mappings are written through their metadata, which reads them back, so keys convert too.
+    private bool _convertedStrings;
 
     public override void Configure(YamlSerializerOptions options) {
         _mapping = (YamlTypeInfo<Dictionary<string, object?>>)options.GetTypeInfo(typeof(Dictionary<string, object?>));
         _sequence = (YamlTypeInfo<List<object?>>)options.GetTypeInfo(typeof(List<object?>));
+        if (options.Converters.Count > 0) {
+            _converted = new HashSet<Type>();
+            foreach (YamlConverter converter in options.Converters) _converted.Add(converter.Type);
+            _convertedStrings = _converted.Contains(typeof(string));
+        }
     }
+
+    private bool IsConverted(object? value) => _converted is not null && value is not null && _converted.Contains(value.GetType());
 
     public override object Read(YamlEventCursor cursor, YamlReadState state) {
         switch (cursor.TokenType) {
@@ -80,13 +91,19 @@ internal sealed class YamlUntypedConverter : YamlCodec<object> {
     /// them, goes through <see cref="WriteOther"/>, which matches as before.
     /// </summary>
     private void WriteNode(YamlWriter writer, object value, YamlWriteState state) {
+        if (IsConverted(value)) {
+            state.Options.GetTypeInfo(value.GetType()).WriteBoxed(writer, value, state);
+            return;
+        }
         if (value is string text) {
             writer.WriteScalar(text);
             return;
         }
         Type type = value.GetType();
-        if (type == typeof(Dictionary<string, object?>)) WriteMapping(writer, Unsafe.As<Dictionary<string, object?>>(value), state);
-        else if (type == typeof(List<object?>)) WriteSequence(writer, Unsafe.As<List<object?>>(value), state);
+        if (type == typeof(Dictionary<string, object?>)) {
+            if (_convertedStrings) _mapping!.Write(writer, Unsafe.As<Dictionary<string, object?>>(value), state);
+            else WriteMapping(writer, Unsafe.As<Dictionary<string, object?>>(value), state);
+        } else if (type == typeof(List<object?>)) WriteSequence(writer, Unsafe.As<List<object?>>(value), state);
         else WriteOther(writer, value, state);
     }
 
@@ -97,7 +114,7 @@ internal sealed class YamlUntypedConverter : YamlCodec<object> {
         if (mapping.Count > 0) writer.WriteStartNonEmpty(mapping: true);
         else writer.WriteStartMapping();
         foreach (KeyValuePair<string, object?> entry in mapping) {
-            if (TryWritePlainEntry(writer, entry.Key, entry.Value)) continue;
+            if (!IsConverted(entry.Value) && TryWritePlainEntry(writer, entry.Key, entry.Value)) continue;
             writer.WriteKey(entry.Key);
             WriteValue(writer, entry.Value, state);
         }
@@ -110,7 +127,7 @@ internal sealed class YamlUntypedConverter : YamlCodec<object> {
         writer.WriteStartSequence();
         for (int i = 0; i < list.Count; i++) {
             object? item = list[i];
-            if (TryWritePlainItem(writer, item)) continue;
+            if (!IsConverted(item) && TryWritePlainItem(writer, item)) continue;
             WriteValue(writer, item, state);
         }
         writer.WriteEndSequence();

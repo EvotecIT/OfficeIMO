@@ -170,25 +170,26 @@ public sealed class YamlTypeInfo<T> : YamlTypeInfo {
 
     /// <summary>Writes a value at the writer's position: an alias for a value already written under Preserve, otherwise the node.</summary>
     internal void Write(YamlWriter writer, T value, YamlWriteState state) {
-        // The common scalars go straight to the writer, as their built-in converters would: the JIT folds these checks
-        // for value types, and strings use a flag because shared generic code cannot fold them.
-        if (typeof(T) == typeof(int)) {
+        // The common scalars go straight to the writer, as their built-in converters would: the JIT folds the type checks
+        // for value types, and strings use a flag because shared generic code cannot fold them. A registered converter
+        // replaces the built-in one, so the shortcuts apply only while the built-in converter is in use.
+        if (typeof(T) == typeof(int) && BuiltInScalar == YamlBuiltInScalar.Int32) {
             writer.WriteScalar((long)(int)(object)value!);
             return;
         }
-        if (typeof(T) == typeof(long)) {
+        if (typeof(T) == typeof(long) && BuiltInScalar == YamlBuiltInScalar.Int64) {
             writer.WriteScalar((long)(object)value!);
             return;
         }
-        if (typeof(T) == typeof(bool)) {
+        if (typeof(T) == typeof(bool) && BuiltInScalar == YamlBuiltInScalar.Boolean) {
             writer.WriteScalar((bool)(object)value!);
             return;
         }
-        if (typeof(T) == typeof(double)) {
+        if (typeof(T) == typeof(double) && BuiltInScalar == YamlBuiltInScalar.Double) {
             writer.WriteScalar((double)(object)value!);
             return;
         }
-        if (IsString) {
+        if (IsString && BuiltInScalar == YamlBuiltInScalar.String) {
             string? text = Unsafe.As<T, string?>(ref value);
             if (text is null) writer.WriteNull();
             else writer.WriteScalar(text);
@@ -387,21 +388,23 @@ internal sealed class YamlPropertyInfo<T> : YamlPropertyInfo {
                 break;
         }
         if (NameIsPlain) {
-            // Strings and the common scalars write the whole entry at once where the writer allows; the text is the
-            // same as the key and the value written one by one below.
-            if (typeof(T) == typeof(int)) {
-                if (writer.TryWritePlainEntry(Name, (long)(int)(object)value!)) return;
-            } else if (typeof(T) == typeof(long)) {
-                if (writer.TryWritePlainEntry(Name, (long)(object)value!)) return;
-            } else if (typeof(T) == typeof(bool)) {
-                if (writer.TryWritePlainEntry(Name, (bool)(object)value!)) return;
-            } else if (typeof(T) == typeof(double)) {
-                if (writer.TryWritePlainEntry(Name, (double)(object)value!)) return;
-            } else if (typeof(T) == typeof(decimal)) {
-                if (writer.TryWritePlainEntry(Name, (decimal)(object)value!)) return;
-            } else if (_isString) {
-                string? text = Unsafe.As<T, string?>(ref value);
-                if (text is not null && writer.TryWriteStringEntry(Name, text)) return;
+            // Strings and the common scalars write the whole entry at once where the writer allows, while their built-in
+            // converter is in use; the text is the same as the key and the value written one by one below.
+            if (TypeInfo.BuiltInScalar != YamlBuiltInScalar.None) {
+                if (typeof(T) == typeof(int)) {
+                    if (writer.TryWritePlainEntry(Name, (long)(int)(object)value!)) return;
+                } else if (typeof(T) == typeof(long)) {
+                    if (writer.TryWritePlainEntry(Name, (long)(object)value!)) return;
+                } else if (typeof(T) == typeof(bool)) {
+                    if (writer.TryWritePlainEntry(Name, (bool)(object)value!)) return;
+                } else if (typeof(T) == typeof(double)) {
+                    if (writer.TryWritePlainEntry(Name, (double)(object)value!)) return;
+                } else if (typeof(T) == typeof(decimal)) {
+                    if (writer.TryWritePlainEntry(Name, (decimal)(object)value!)) return;
+                } else if (_isString) {
+                    string? text = Unsafe.As<T, string?>(ref value);
+                    if (text is not null && writer.TryWriteStringEntry(Name, text)) return;
+                }
             }
             writer.WritePlainKey(Name);
         } else {

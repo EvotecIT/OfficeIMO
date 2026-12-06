@@ -1,3 +1,5 @@
+using OfficeIMO.Rtf.Writing;
+
 namespace OfficeIMO.Rtf;
 
 internal static class RtfTextEncoding {
@@ -11,13 +13,21 @@ internal static class RtfTextEncoding {
     }
 
     public static string EncodeText(string text, int unicodeFallbackCharacterCount, bool useNamedCharacters = true) {
+        var builder = new StringBuilder(text?.Length ?? 0);
+        AppendText(builder, text, unicodeFallbackCharacterCount, useNamedCharacters);
+        return builder.ToString();
+    }
+
+    internal static void AppendText(StringBuilder builder, string? text, int unicodeFallbackCharacterCount,
+        bool useNamedCharacters = true, RtfWriteContext? context = null) {
         if (unicodeFallbackCharacterCount < 0 || unicodeFallbackCharacterCount > MaxUnicodeFallbackCharacterCount)
             throw new ArgumentOutOfRangeException(nameof(unicodeFallbackCharacterCount),
                 $"Unicode fallback character count must be between 0 and {MaxUnicodeFallbackCharacterCount}.");
-        if (string.IsNullOrEmpty(text)) return string.Empty;
+        if (string.IsNullOrEmpty(text)) return;
 
-        var builder = new StringBuilder(text.Length);
-        foreach (char ch in text) {
+        for (int index = 0; index < text!.Length; index++) {
+            if ((index & 4095) == 0) context?.CheckOutput(builder);
+            char ch = text[index];
             if (!useNamedCharacters && ch > 0x7F) {
                 AppendUnicodeCharacter(builder, ch, unicodeFallbackCharacterCount);
                 continue;
@@ -107,7 +117,7 @@ internal static class RtfTextEncoding {
             }
         }
 
-        return builder.ToString();
+        context?.CheckOutput(builder);
     }
 
     private static void AppendNamedCharacter(StringBuilder builder, string controlWord) {

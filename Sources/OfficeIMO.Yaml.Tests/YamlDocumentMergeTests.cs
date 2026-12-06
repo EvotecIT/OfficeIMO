@@ -72,6 +72,16 @@ public class YamlDocumentMergeTests {
         Assert.Equal(new[] { "containers[2]" }, report.Added);
     }
 
+    [Theory]
+    // Each base item takes at most one overlay item, so equal keys pair up in order.
+    [InlineData("name", "- {name: a, v: 1}\n- {name: a, v: 2}\n", "- {name: a, v: 3}\n- {name: a, v: 4}\n", "- {name: a, v: 3}\n- {name: a, v: 4}\n")]
+    // An overlay item without the key replaces the whole list.
+    [InlineData("id", "- {id: a}\n", "- 7\n", "- 7\n")]
+    public void MergeByKeyMatchesEachBaseItemOnceAndReplacesListsWithUnkeyedItems(string key, string baseText, string overlay, string expected) {
+        string merged = Merge(baseText, overlay, new YamlMergeOptions { Lists = OfficeListMerge.MergeByKey(key) }, out _);
+        Assert.Equal(expected, merged);
+    }
+
     [Fact]
     public void OverlayValuesThatLandOnAnAliasEditTheAnchoredNode() {
         const string baseText = "base: &limits\n  cpu: 1\nworker: *limits\n";

@@ -143,15 +143,5 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>The <c>a:prstDash</c> token for a stroke dash style.</summary>
-        private static string MapDashStyle(OfficeStrokeDashStyle style) {
-            switch (style) {
-                case OfficeStrokeDashStyle.Dash: return "dash";
-                case OfficeStrokeDashStyle.Dot: return "dot";
-                case OfficeStrokeDashStyle.DashDot: return "dashDot";
-                case OfficeStrokeDashStyle.DashDotDot: return "lgDashDotDot";
-                default: return "solid";
-            }
-        }
     }
 }

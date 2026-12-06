@@ -1,0 +1,36 @@
+{
+  "fixture": "RegionalSales.rdlc",
+  "origin": "Original OfficeIMO test definition with synthetic application data",
+  "sha256": "865441e35c045e945a847e64bc82aff8528588b5208fcdbda83d4fe0eb5d39bf",
+  "producer": {
+    "name": "Microsoft.ReportingServices.ReportViewerControl.Winforms",
+    "version": "150.1652.0",
+    "mode": "Windows LocalReport with a supplied Sales DataTable",
+    "locale": "en-US"
+  },
+  "inputs": [
+    { "Region": "North", "Amount": 10 },
+    { "Region": "South", "Amount": 7.5 },
+    { "Region": "North", "Amount": 27.5 }
+  ],
+  "expected": {
+    "pages": 1,
+    "pagePoints": [612, 792],
+    "pageText": "Regional sales North 37.5 South 7.5 Grand total 45.0"
+  },
+  "variants": [
+    {
+      "rdlNamespaceVersion": "2008/01",
+      "transformation": "Move the sole ReportSection's Body, Width, and Page directly under Report.",
+      "observedProducerPdfSha256": "8bb274d8f2a8485a6423721dc48fe56d7c098f0777da85ee5c57adcad345cb24"
+    },
+    {
+      "rdlNamespaceVersion": "2010/01",
+      "observedProducerPdfSha256": "bcd935a11b8f45b7efff69a4c9c0d7f16a559b689e4d50f11a5b5581fc161a06"
+    },
+    {
+      "rdlNamespaceVersion": "2016/01",
+      "observedProducerPdfSha256": "f2a152d3880782be59643f3ab56c033953ab570fa67f4b97ec642bbcd4379f15"
+    }
+  ]
+}

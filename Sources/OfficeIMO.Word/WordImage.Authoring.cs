@@ -51,6 +51,27 @@ public partial class WordImage {
         }
     }
 
+    /// <summary>Gets or sets the screen tip of the hyperlink wrapping this image.</summary>
+    /// <remarks>
+    /// Set <see cref="Hyperlink"/> first. Null or an empty string removes the screen tip; setting text on an image without a
+    /// hyperlink throws <see cref="InvalidOperationException"/>.
+    /// </remarks>
+    public string? HyperlinkTooltip {
+        get {
+            OfficeXmlNode link = OccurrenceNode.AncestorOrSelf(WordXml.W, "hyperlink");
+            return link.IsNone ? null : link.Attribute(WordXml.W, "tooltip");
+        }
+        set {
+            OfficeXmlNode link = OccurrenceNode.AncestorOrSelf(WordXml.W, "hyperlink");
+            if (link.IsNone) {
+                if (string.IsNullOrEmpty(value)) return;
+                throw new InvalidOperationException("The image has no hyperlink to describe.");
+            }
+            link.SetAttribute(WordXml.W, "tooltip", string.IsNullOrEmpty(value) ? null : value);
+            MarkImageChanged();
+        }
+    }
+
     private OfficeXmlNode IsolateImageRun(OfficeXmlNode run) {
         OfficeXmlNode content = OccurrenceNode;
         while (content.Parent != run) {

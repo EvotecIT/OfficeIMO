@@ -108,6 +108,15 @@
     <InternalsVisibleTo Include="OfficeIMO.Access" />
     <InternalsVisibleTo Include="OfficeIMO.Project.Verification" />
     <InternalsVisibleTo Include="OfficeIMO.Project.Tests" />
+    <!-- Reporting core owns the atomic file commit and stream contract for every report output. -->
+    <InternalsVisibleTo Include="OfficeIMO.Reporting" />
+    <!-- Crystal import reads compound files, OLE property sets and zlib streams under the shared legacy import limits. -->
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Crystal" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Tests" />
+    <!-- Positioned XLSX layout measures text with the shared font metrics and layout engine. -->
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Excel" />
+    <!-- RDL packages share the bounded output, file commit and image conversion plumbing. -->
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Rdl" />
     <InternalsVisibleTo Include="OfficeIMO.DocBook" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Opml" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Web" />

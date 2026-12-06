@@ -49,4 +49,58 @@ public class TomlConverterTests {
         Monitoring monitoring = TomlSerializer.Deserialize<Monitoring>("[Probe]\nPort = 22\n\"$type\" = \"tcp\"\n", strict);
         Assert.IsType<TcpProbe>(monitoring.Probe);
     }
+
+    public sealed class Labels {
+        public string Name { get; set; } = string.Empty;
+        public int Count { get; set; }
+        public Dictionary<int, string> ById { get; set; } = new Dictionary<int, string>();
+    }
+
+    // Returns a value of its own type, which the serializer must write as a plain string rather than convert again.
+    private sealed class UpperCaseConverter : TomlConverter<string> {
+        public override string Read(TomlNode node, TomlSerializerOptions options) => node.GetValue<string>();
+
+        public override object Write(string value, TomlSerializerOptions options) => value.ToUpperInvariant();
+    }
+
+    private sealed class Int64Converter : TomlConverter<int> {
+        public override int Read(TomlNode node, TomlSerializerOptions options) => node.GetValue<int>();
+
+        public override object Write(int value, TomlSerializerOptions options) => (long)value * 10;
+    }
+
+    [Fact]
+    public void AConvertersValueIsWrittenOnceAndDictionaryKeysStayText() {
+        var options = new TomlSerializerOptions();
+        options.Converters.Add(new UpperCaseConverter());
+        options.Converters.Add(new Int64Converter());
+        var labels = new Labels { Name = "app", Count = 2, ById = { [1] = "one" } };
+
+        string toml = TomlSerializer.Serialize(labels, options);
+        Labels read = TomlSerializer.Deserialize<Labels>(toml, options);
+
+        Assert.Contains("Name = \"APP\"", toml, StringComparison.Ordinal);
+        Assert.Contains("Count = 20", toml, StringComparison.Ordinal);
+        Assert.Equal("APP", read.Name);
+        Assert.Equal("ONE", read.ById[1]);
+    }
+
+    private sealed class HttpProbeConverter : TomlConverter<HttpProbe> {
+        public override HttpProbe Read(TomlNode node, TomlSerializerOptions options) => new HttpProbe { Path = node.GetValue<string>() };
+
+        public override object Write(HttpProbe value, TomlSerializerOptions options) => value.Path;
+    }
+
+    [Fact]
+    public void APolymorphicBaseWritesItsDerivedTablesWhenADerivedTypeHasAConverter() {
+        var options = new TomlSerializerOptions();
+        options.Converters.Add(new HttpProbeConverter());
+        var monitoring = new Monitoring { Probe = new TcpProbe { Port = 22 }, Probes = { new HttpProbe { Path = "/health" } } };
+
+        Monitoring read = TomlSerializer.Deserialize<Monitoring>(TomlSerializer.Serialize(monitoring, options), options);
+
+        Assert.Equal(22, Assert.IsType<TcpProbe>(read.Probe).Port);
+        Assert.Equal("/health", Assert.IsType<HttpProbe>(Assert.Single(read.Probes)).Path);
+        Assert.Equal("/ready", TomlSerializer.Deserialize<Dictionary<string, HttpProbe>>("probe = \"/ready\"\n", options)["probe"].Path);
+    }
 }

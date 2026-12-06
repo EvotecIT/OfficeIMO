@@ -2624,3 +2624,8 @@ static OfficeIMO.Word.WordDocument.ReplaceAll(System.Collections.Generic.IReadOn
 static OfficeIMO.Word.WordTableFluent.ColumnWidth(this OfficeIMO.Word.WordTable! wordTable, System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableWidth?>! value) -> OfficeIMO.Word.WordTable!
 static OfficeIMO.Word.WordTableFluent.GridColumnWidth(this OfficeIMO.Word.WordTable! wordTable, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>! value) -> OfficeIMO.Word.WordTable!
 static OfficeIMO.Word.WordTableFluent.RowHeight(this OfficeIMO.Word.WordTable! wordTable, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>! value) -> OfficeIMO.Word.WordTable!
+OfficeIMO.Word.WordHyperLink.AddText(string! text) -> OfficeIMO.Word.WordParagraph!
+OfficeIMO.Word.WordImage.HyperlinkTooltip.get -> string?
+OfficeIMO.Word.WordImage.HyperlinkTooltip.set -> void
+OfficeIMO.Word.WordImageScope.HyperlinkTooltip(string? value) -> OfficeIMO.Word.WordImageScope!
+static OfficeIMO.Word.WordImageFluent.HyperlinkTooltip(this OfficeIMO.Word.WordImage! wordImage, string? value) -> OfficeIMO.Word.WordImage!

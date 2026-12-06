@@ -22,8 +22,52 @@ public sealed class PdfCanvasTextBoxStyle {
     private PdfStandardFont? _font;
     private PdfVerticalAlign _verticalAlign = PdfVerticalAlign.Top;
 
+    private global::OfficeIMO.OfficeLength _textTopInset;
+    private global::OfficeIMO.OfficeLength _textLeftInset;
+
     // Format adapters can retain their native line-box baseline on fixed canvas text.
     internal PdfLineSpacing? LineSpacing { get; set; }
+
+    /// <summary>
+    /// Space reserved above the first line, in addition to the top padding. Unlike padding, the inset moves the text
+    /// without shrinking the area that clips it, so glyphs that rise above the font's ascender stay visible.
+    /// </summary>
+    public global::OfficeIMO.OfficeLength TextTopInset {
+        get => _textTopInset;
+        set {
+            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(TextTopInset), "Canvas text box top text inset must be a non-negative finite value.");
+            _textTopInset = value;
+        }
+    }
+
+    /// <summary>
+    /// Space reserved before the start of each line, in addition to the left padding. Unlike padding, the inset moves the
+    /// text without shrinking the area that clips it, so glyphs that extend left of their origin stay visible.
+    /// </summary>
+    public global::OfficeIMO.OfficeLength TextLeftInset {
+        get => _textLeftInset;
+        set {
+            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(TextLeftInset), "Canvas text box left text inset must be a non-negative finite value.");
+            _textLeftInset = value;
+        }
+    }
+
+    /// <summary>
+    /// When true and the text is right-aligned, each line is placed so that its painted glyphs, not only their advance
+    /// widths, end inside the text area. Italic and other glyphs that overhang their advance then stay unclipped.
+    /// </summary>
+    public bool FitRightAlignedInk { get; set; }
+
+    /// <summary>
+    /// When true, wrapped lines that do not fit the box height are dropped instead of being reported as clipped content.
+    /// For a box with one text run, paragraphs that start below the last visible line are not written, so their characters
+    /// do not need to be encodable in the selected font.
+    /// </summary>
+    public bool TruncateWrappedLines { get; set; }
+
+    internal double EffectiveTextTopInset => _textTopInset.ToPoints();
+
+    internal double EffectiveTextLeftInset => _textLeftInset.ToPoints();
 
     /// <summary>Background fill color. Set to null for a transparent text box.</summary>
     public global::OfficeIMO.OfficeColor? Background { get; set; } = global::OfficeIMO.OfficeColor.White;
@@ -180,6 +224,23 @@ public sealed class PdfCanvasTextBoxStyle {
         }
     }
 
+    /// <summary>
+    /// Measures a text run as one unwrapped line, composed with this style and the fonts of the supplied options exactly
+    /// as a canvas text box would compose it.
+    /// </summary>
+    /// <param name="run">Text run to measure.</param>
+    /// <param name="options">Document options that supply the default and registered fonts.</param>
+    /// <param name="measurePaint">True to also measure the painted glyph extent, which reads glyph outlines.</param>
+    /// <param name="cancellationToken">Cancels the measurement.</param>
+    /// <returns>The line measurement, or null when the run does not compose to exactly one line, for example when it contains a line break.</returns>
+    public PdfCanvasTextLineMeasurement? MeasureLine(PdfTextRun run, PdfCreateOptions options, bool measurePaint = false,
+        System.Threading.CancellationToken cancellationToken = default) {
+        Guard.NotNull(run, nameof(run));
+        Guard.NotNull(options, nameof(options));
+        cancellationToken.ThrowIfCancellationRequested();
+        return PdfWriter.MeasureUnwrappedCanvasLine(run, this, options, measurePaint, cancellationToken);
+    }
+
     /// <summary>Creates a copy of this canvas text box style.</summary>
     public PdfCanvasTextBoxStyle Clone() {
         return new PdfCanvasTextBoxStyle {
@@ -203,6 +264,10 @@ public sealed class PdfCanvasTextBoxStyle {
             FontSize = FontSize,
             LineHeight = LineHeight,
             LineSpacing = LineSpacing,
+            TextTopInset = TextTopInset,
+            TextLeftInset = TextLeftInset,
+            FitRightAlignedInk = FitRightAlignedInk,
+            TruncateWrappedLines = TruncateWrappedLines,
             Font = Font
         };
     }

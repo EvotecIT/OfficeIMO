@@ -1,0 +1,61 @@
+using System.Data;
+using System.Globalization;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting;
+
+/// <summary>The data and pages produced by one evaluated report run.</summary>
+public sealed class ReportResult {
+    private readonly IReadOnlyDictionary<string, DataTable> _tables;
+
+    internal ReportResult(ReportOutputs outputs, IReadOnlyList<ReportPage> pages,
+        IReadOnlyDictionary<string, DataTable> tables, IReadOnlyDictionary<string, ReportEvaluatedRecords> evaluatedRecords) {
+        Outputs = outputs;
+        Pages = pages;
+        _tables = tables;
+        EvaluatedRecords = evaluatedRecords;
+    }
+
+    /// <summary>Gets the output profiles requested by the plan.</summary>
+    public ReportOutputs Outputs { get; }
+
+    /// <summary>Gets the number of pages, or zero when no paginated output was requested.</summary>
+    public int PageCount => Pages.Count;
+
+    /// <summary>Gets the presentation differences accepted for this run.</summary>
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; internal init; } = Array.Empty<OfficeDiagnostic>();
+
+    internal IReadOnlyList<ReportPage> Pages { get; }
+    internal IReadOnlyList<ReportFlowSection> FlowSections { get; init; } = Array.Empty<ReportFlowSection>();
+    internal CultureInfo Culture { get; init; } = CultureInfo.InvariantCulture;
+    internal int WorkLimit { get; init; }
+
+    internal IEnumerable<DataTable> Tables => _tables.Values;
+    internal IReadOnlyDictionary<string, ReportEvaluatedRecords> EvaluatedRecords { get; }
+
+    internal DataTable GetDataset(string name) {
+        ArgumentNullException.ThrowIfNull(name);
+        if (!_tables.TryGetValue(name, out var table)) {
+            throw new ReportException("REPORT_DATASET_MISSING", name, $"The prepared result has no dataset named '{name}'.");
+        }
+        return table;
+    }
+
+    /// <summary>Publishes a prepared output only after its exporter has completed successfully.</summary>
+    internal void WriteFile(string path, ReportOutputs output, Action<Stream> write, CancellationToken cancellationToken) {
+        Require(output);
+        OfficeFileCommit.WriteAtomically(path, write, cancellationToken);
+    }
+
+    /// <summary>Writes a completed output to a caller-owned stream with the shared overwrite and cancellation contract.</summary>
+    internal static void WriteBytes(Stream destination, byte[] bytes, CancellationToken cancellationToken) =>
+        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, cancellationToken);
+
+    internal void Require(ReportOutputs output) {
+        if ((Outputs & output) == 0) {
+            throw new ReportException("REPORT_OUTPUT_NOT_PREPARED", output.ToString(),
+                $"The report was not prepared for '{output}'.");
+        }
+    }
+}

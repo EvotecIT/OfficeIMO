@@ -8,7 +8,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static OfficeChartSnapshot ApplyValueAxisScales(OfficeChartSnapshot snapshot) {
         OfficeChartLayout layout = snapshot.Layout;
         OfficeChartType kind = snapshot.ChartKind;
-        if (IsPieChart(kind) || IsDoughnutChart(kind) || IsRadarChart(kind)) return snapshot;
+        if (IsPieChart(kind) || IsDoughnutChart(kind) || IsRadarChart(kind) || kind == OfficeChartType.Funnel) return snapshot;
         bool horizontalBars = IsBarChart(kind);
         bool scatter = IsScatterChart(kind);
         // The axis holding the series values, and for scatter charts the X axis.

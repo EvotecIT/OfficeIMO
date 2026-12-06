@@ -332,6 +332,16 @@
   <Project Path="Sources/OfficeIMO.Reader.Xps/OfficeIMO.Reader.Xps.csproj" />
   <Project Path="Sources/OfficeIMO.Reader.Yaml/OfficeIMO.Reader.Yaml.csproj" />
   <Project Path="Sources/OfficeIMO.Reader.Archives/OfficeIMO.Reader.Archives.csproj" />
+  <Project Path="Sources/OfficeIMO.Reporting.Crystal/OfficeIMO.Reporting.Crystal.csproj" />
+  <Project Path="Sources/OfficeIMO.Reporting.Csv/OfficeIMO.Reporting.Csv.csproj" />
+  <Project Path="Sources/OfficeIMO.Reporting.Excel/OfficeIMO.Reporting.Excel.csproj" />
+  <Project Path="Sources/OfficeIMO.Reporting.Html/OfficeIMO.Reporting.Html.csproj" />
+  <Project Path="Sources/OfficeIMO.Reporting.Pdf/OfficeIMO.Reporting.Pdf.csproj" />
+  <Project Path="Sources/OfficeIMO.Reporting.Rdl/OfficeIMO.Reporting.Rdl.csproj" />
+  <Project Path="Sources/OfficeIMO.Reporting.Rtf/OfficeIMO.Reporting.Rtf.csproj" />
+  <Project Path="Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj" />
+  <Project Path="Sources/OfficeIMO.Reporting.Word/OfficeIMO.Reporting.Word.csproj" />
+  <Project Path="Sources/OfficeIMO.Reporting/OfficeIMO.Reporting.csproj" />
   <Project Path="Sources/OfficeIMO.Rtf.Benchmarks/OfficeIMO.Rtf.Benchmarks.csproj" />
   <Project Path="Sources/OfficeIMO.Rtf.Markdown/OfficeIMO.Rtf.Markdown.csproj" />
   <Project Path="Sources/OfficeIMO.Rtf.Pdf/OfficeIMO.Rtf.Pdf.csproj" />

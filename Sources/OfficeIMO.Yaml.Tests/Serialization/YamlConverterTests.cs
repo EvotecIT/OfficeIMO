@@ -65,4 +65,59 @@ public class YamlConverterTests {
         KubeObject service = YamlSerializer.Deserialize<KubeObject>("ApiVersion: v1\nkind: Service\nMetadata:\n  Name: web\n", strict)!;
         Assert.IsType<KubeService>(service);
     }
+
+    public sealed class Settings {
+        public int Port { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public List<string> Tags { get; set; } = new List<string>();
+        public Dictionary<string, string> Labels { get; set; } = new Dictionary<string, string>();
+        public object? Extra { get; set; }
+    }
+
+    private sealed class PrefixedInt32Converter : YamlConverter<int> {
+        public override int Read(YamlNode node, YamlSerializerOptions options) => int.Parse(((YamlScalar)node).Value.Substring(1));
+
+        public override void Write(YamlWriter writer, int value, YamlSerializerOptions options) => writer.WriteScalar("n" + value);
+    }
+
+    private sealed class PrefixedStringConverter : YamlConverter<string> {
+        public override string Read(YamlNode node, YamlSerializerOptions options) => ((YamlScalar)node).Value.Substring(2);
+
+        public override void Write(YamlWriter writer, string value, YamlSerializerOptions options) => writer.WriteScalar("s-" + value);
+    }
+
+    [Fact]
+    public void ConvertersForCommonScalarsWriteEveryValueOfTheirType() {
+        var options = new YamlSerializerOptions();
+        options.Converters.Add(new PrefixedInt32Converter());
+        options.Converters.Add(new PrefixedStringConverter());
+        var settings = new Settings { Port = 7, Name = "app", Tags = { "a" }, Labels = { ["k"] = "v" }, Extra = new Dictionary<string, object?> { ["n"] = 8 } };
+
+        string yaml = YamlSerializer.Serialize(settings, options);
+        Settings read = YamlSerializer.Deserialize<Settings>(yaml, options)!;
+
+        Assert.Equal("Port: n7\nName: s-app\nTags:\n- s-a\nLabels:\n  s-k: s-v\nExtra:\n  s-n: n8\n", yaml);
+        Assert.Equal(7, read.Port);
+        Assert.Equal("app", read.Name);
+        Assert.Equal("a", Assert.Single(read.Tags));
+        Assert.Equal("v", read.Labels["k"]);
+    }
+
+    private sealed class ScalarKindConverter : YamlConverter<YamlScalarKind> {
+        public override YamlScalarKind Read(YamlNode node, YamlSerializerOptions options) => ((YamlScalar)node).Kind;
+
+        public override void Write(YamlWriter writer, YamlScalarKind value, YamlSerializerOptions options) => writer.WriteScalar(value.ToString());
+    }
+
+    [Fact]
+    public void AConvertersNodeResolvesUnderTheInputsSchema() {
+        var options = new YamlSerializerOptions();
+        options.Converters.Add(new ScalarKindConverter());
+
+        var kinds = YamlSerializer.Deserialize<Dictionary<string, YamlScalarKind>>("%YAML 1.1\n---\nplain: yes\nquoted: 'yes'\n", options)!;
+
+        Assert.Equal(YamlScalarKind.Boolean, kinds["plain"]);
+        Assert.Equal(YamlScalarKind.String, kinds["quoted"]);
+        Assert.Equal(YamlScalarKind.String, YamlSerializer.Deserialize<Dictionary<string, YamlScalarKind>>("plain: yes\n", options)!["plain"]);
+    }
 }

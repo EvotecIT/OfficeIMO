@@ -77,7 +77,8 @@ internal static partial class PdfWriter {
             .WithTextDirection(styleTemplate.TextDirection);
     }
 
-    private static bool CanWriteRunWithSelectedFont(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions? options) {
+    private static bool CanWriteRunWithSelectedFont(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions? options,
+        bool allowLayoutControls = false) {
         string text = WithoutOptionalBreaks(run.Text ?? string.Empty);
         if (text.Length == 0 || IsLayoutControlRun(run)) {
             return true;
@@ -101,10 +102,11 @@ internal static partial class PdfWriter {
         }
 
         PdfStandardFont fontForRun = ResolveFontForRun(run, baseFont);
-        return CanWriteTextWithSelectedFont(text, fontForRun, options, run);
+        return CanWriteTextWithSelectedFont(text, fontForRun, options, run, allowLayoutControls);
     }
 
-    private static bool CanWriteTextWithSelectedFont(string text, PdfStandardFont fontForRun, PdfCreateOptions? options, PdfTextRun run) {
+    private static bool CanWriteTextWithSelectedFont(string text, PdfStandardFont fontForRun, PdfCreateOptions? options, PdfTextRun run,
+        bool allowLayoutControls = false) {
         if (options != null &&
             options.TryGetEmbeddedStandardFontProgram(fontForRun, out PdfTrueTypeFontProgram? fontProgram) &&
             fontProgram != null) {
@@ -121,7 +123,7 @@ internal static partial class PdfWriter {
                     options.HasCallerOwnedEmbeddedFontFamily(fontForRun)));
         }
 
-        return PdfWinAnsiEncoding.CanEncode(text, out _);
+        return allowLayoutControls ? PdfWinAnsiEncoding.CanEncodeLayoutText(text) : PdfWinAnsiEncoding.CanEncode(text, out _);
     }
 
     private static PdfStandardFont ResolveFontForRun(PdfTextRun run, PdfStandardFont baseFont) {

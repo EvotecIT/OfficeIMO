@@ -372,8 +372,16 @@ namespace OfficeIMO.Excel {
         public void SetRowHeight(int rowIndex, ExcelColumnWidth height) =>
             SetRowHeightValue(rowIndex, height.ToRowPoints(this), roundToHundredths: true);
 
-        internal void SetRowHeightExact(int rowIndex, double height) =>
-            SetRowHeightValue(rowIndex, height, roundToHundredths: false);
+        /// <summary>
+        /// Sets the explicit height of the specified row to an exact physical length. Unlike
+        /// <see cref="SetRowHeight(int, ExcelColumnWidth)"/>, the height is not rounded to hundredths of a point, so
+        /// consecutive rows keep their combined height and line up with drawings placed at absolute positions.
+        /// Use a non-positive height to clear the custom row height.
+        /// </summary>
+        /// <param name="rowIndex">1-based row index.</param>
+        /// <param name="height">Row height.</param>
+        public void SetExactRowHeight(int rowIndex, OfficeLength height) =>
+            SetRowHeightValue(rowIndex, height.ToPoints(), roundToHundredths: false);
 
         private void SetRowHeightValue(int rowIndex, double height, bool roundToHundredths) {
             if (rowIndex <= 0) {

@@ -1,0 +1,173 @@
+using System.Diagnostics.CodeAnalysis;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>A qualified, typed binding from the native field definition.</summary>
+internal class CrystalDatabaseField {
+    internal CrystalDatabaseField(string name, CrystalSavedFieldType type, int fixedStringWidth = 0,
+        bool requiresSavedStringBoundary = false) =>
+        (Name, Type, FixedStringWidth, RequiresSavedStringBoundary) = (name, type, fixedStringWidth, requiresSavedStringBoundary);
+
+    internal string Name { get; }
+    internal CrystalSavedFieldType Type { get; }
+    internal int FixedStringWidth { get; }
+    internal bool RequiresSavedStringBoundary { get; }
+    internal bool IsSingleCharacter => FixedStringWidth == 4;
+#if NET8_0_OR_GREATER
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)]
+#endif
+    internal Type ClrType => Type switch {
+        CrystalSavedFieldType.Int16 => typeof(short),
+        CrystalSavedFieldType.Int32 => typeof(int),
+        CrystalSavedFieldType.Number => typeof(double),
+        CrystalSavedFieldType.Currency => typeof(decimal),
+        CrystalSavedFieldType.String or CrystalSavedFieldType.Memo => typeof(string),
+        CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime => typeof(DateTime),
+        _ => throw new NotSupportedException($"Crystal database field type {(int)Type} is unsupported.")
+    };
+
+    internal static IReadOnlyList<CrystalDatabaseField> ReadDeclarations(byte[] definition, OfficeLegacyImportLimits limits,
+        CancellationToken token) {
+        var fields = new List<CrystalDatabaseField>();
+        var records = new CrystalRecordReader(definition);
+        int remainingCharacters = limits.MaxTextCharacters;
+        while (records.Remaining != 0) {
+            token.ThrowIfCancellationRequested();
+            var record = records.ReadRecord(out ushort tag, out ushort? schema);
+            if ((tag, schema) == (CrystalChartRecords.OpeningTag, 0x0700)) {
+                CrystalChartRecords.Skip(records, token);
+                continue;
+            }
+            if (tag != 0x0073) continue;
+            if (schema != 0x0700) throw new NotSupportedException("The Crystal database field schema is unsupported.");
+            var field = record.ReadRecord(0x0072, 0x0700).ReadRecord(0x0071, 0x0700);
+            string name = field.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
+            var type = (CrystalSavedFieldType)field.ReadNarrow();
+            var (width, requiresBoundary) = type == CrystalSavedFieldType.String ? ReadStringStorage(field) : (0, false);
+            fields.Add(new CrystalDatabaseField(name, type, width, requiresBoundary));
+        }
+        return fields;
+    }
+
+    private static (int Width, bool RequiresBoundary) ReadStringStorage(CrystalRecordReader field) {
+        if (field.Remaining != 11) return (0, false);
+        int characters = field.ReadUInt16();
+        if (!field.Consume([0, 0, 0, 1, 0, 0, 0])) return (0, false);
+        int bytes = field.ReadUInt16();
+        // A fixed UTF-16 slot declares a character capacity including the terminator and its byte width.
+        if (bytes == characters * sizeof(char)) return (bytes, false);
+        // The capped declaration can describe more text than the 512-byte inline saved slot. Confirm it in the batch.
+        return characters == 255 && bytes is 512 or 1002 or 10002 ? (512, true) : (0, false);
+    }
+
+    internal static IReadOnlyList<CrystalDatabaseField> ReadPushedFields(byte[] definition, OfficeLegacyImportLimits limits,
+        CancellationToken token, Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = null) {
+        var declared = ReadDeclarations(definition, limits, token);
+        var names = new string?[declared.Count];
+        var records = new CrystalRecordReader(definition);
+        int remainingCharacters = limits.MaxTextCharacters;
+        bool hasSubreport = false;
+        while (records.Remaining != 0) {
+            token.ThrowIfCancellationRequested();
+            var record = records.ReadRecord(out ushort tag, out ushort? schema);
+            switch (tag) {
+                case 0x0029 when schema == 0x0701:
+                    ReadBinding(record);
+                    break;
+                case 0x009f:
+                    if (schema != 0x0700) throw FieldBindingUnsupported();
+                    record.ReadRecord(0x009e, 0x0700);
+                    if (!record.TryReadFieldObjectReference(limits.MaxTextCharacters, ref remainingCharacters, out var field,
+                        out int highlightCount) || highlightCount > 2) {
+                        throw FieldBindingUnsupported();
+                    }
+                    Bind(field.Name, field.Pool, field.Index);
+                    break;
+                case 0x0077 when schema == 0x0700:
+                    var formula = record.ReadRecord(0x0076, 0x0700);
+                    formula.ReadRecord(0x0071, 0x0700);
+                    int count = formula.ReadUInt16();
+                    if (count > CrystalReportProgram.MaximumFormulaReferences) throw FieldBindingUnsupported();
+                    for (int i = 0; i < count; i++) ReadBinding(formula);
+                    break;
+                case 0x007f when schema == 0x0700:
+                    ReadSummaryBinding(record);
+                    break;
+                case 0x00a3 when schema == 0x0700:
+                    hasSubreport = true;
+                    break;
+                case CrystalCrossTabRecords.OpeningTag when schema == 0x0700:
+                    CrystalCrossTabRecords.ReadBody(records, token);
+                    break;
+                case CrystalChartRecords.OpeningTag when schema == 0x0700:
+                    CrystalChartRecords.Skip(records, token, ReadSummaryBinding);
+                    break;
+            }
+        }
+        if (names.Any(name => name is null)) ReadEmbeddedBindings();
+        if (hasSubreport && loadRootInvocations is not null) {
+            foreach (var invocation in loadRootInvocations()) {
+                foreach (var link in invocation.Links) {
+                    token.ThrowIfCancellationRequested();
+                    if (link.SourceKind == CrystalLinkSourceKind.Field) Bind(link.SourceReference, 0, link.SourceOrdinal);
+                }
+            }
+        }
+        if (names.Length == 0 || names.Any(name => name is null)
+            || names.Distinct(StringComparer.Ordinal).Count() != names.Length) throw FieldBindingUnsupported();
+        return declared.Select((field, index) => new CrystalDatabaseField(names[index]!, field.Type,
+            field.FixedStringWidth, field.RequiresSavedStringBoundary)).ToArray();
+
+        void ReadBinding(CrystalRecordReader record) {
+            string name = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
+            Bind(name, record.ReadNarrow(), record.ReadUInt16());
+        }
+
+        void ReadSummaryBinding(CrystalRecordReader record) {
+            var summary = record.ReadRecord(0x007e, 0x0700);
+            summary.ReadRecord(0x0071, 0x0700);
+            summary.Skip(4); // Summary operation fields are validated by CrystalReportProgram.
+            ReadBinding(summary);
+        }
+
+        void ReadEmbeddedBindings() {
+            // Embedded print runs can fill missing names but cannot replace a binding established by another record.
+            var established = names.Select(name => name is not null).ToArray();
+            var embeddedRecords = new CrystalRecordReader(definition);
+            while (embeddedRecords.Remaining != 0) {
+                token.ThrowIfCancellationRequested();
+                var record = embeddedRecords.ReadRecord(out ushort tag, out ushort? schema);
+                if ((tag, schema) == (CrystalChartRecords.OpeningTag, 0x0700)) {
+                    CrystalChartRecords.Skip(embeddedRecords, token);
+                    continue;
+                }
+                if (tag != 0x00c4 || schema != 0x0700) continue;
+
+                int candidateBudget = remainingCharacters;
+                string name;
+                int pool, index;
+                try {
+                    if (!record.TryReadEmbeddedFieldMetadata(out pool, out index)
+                        || pool != 0 || (uint)index >= (uint)declared.Count || established[index]) continue;
+                    name = record.ReadName(limits.MaxTextCharacters, ref candidateBudget);
+                } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException) {
+                    continue;
+                }
+
+                Bind(name, pool, index);
+                remainingCharacters = candidateBudget;
+            }
+        }
+
+        void Bind(string name, int pool, int index) {
+            if (pool != 0) return;
+            if ((uint)index >= (uint)declared.Count || declared[index].Name.Length == 0
+                || !name.EndsWith("." + declared[index].Name, StringComparison.Ordinal)
+                || (names[index] is { } known && known != name)) throw FieldBindingUnsupported();
+            names[index] = name;
+        }
+    }
+
+    private static ReportException FieldBindingUnsupported() => new("CRYSTAL_DATA_UNSUPPORTED", "Contents",
+        "Application binding requires one consistent qualified reference for each declared database field.");
+}
