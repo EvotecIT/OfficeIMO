@@ -6,9 +6,11 @@ internal sealed class BZip2WriteStream : Stream {
     private readonly bool _leaveOpen;
     private readonly CancellationToken _token;
     private readonly BZip2BitEncoder _output;
-    private readonly byte[] _input;
+    private readonly int _blockCapacity;
+    private byte[] _input = Array.Empty<byte>();
     private readonly int _iterations;
     private BZip2BlockEncoder? _encoder;
+    private int _encoderCapacity;
     private int _buffered;
     private uint _combinedCrc;
     private bool _finished;
@@ -45,7 +47,7 @@ internal sealed class BZip2WriteStream : Stream {
         _token = cancellationToken;
         _output = new BZip2BitEncoder(destination);
         (int digit, _iterations) = Profile(level);
-        _input = new byte[digit * 100_000];
+        _blockCapacity = digit * 100_000;
         byte[] header = { 0x42, 0x5a, 0x68, (byte)('0' + digit) };
         _destination.Write(header, 0, header.Length);
     }
@@ -84,12 +86,13 @@ internal sealed class BZip2WriteStream : Stream {
         try {
             _token.ThrowIfCancellationRequested();
             while (count != 0) {
-                int take = Math.Min(count, _input.Length - _buffered);
+                int take = Math.Min(count, _blockCapacity - _buffered);
+                EnsureInputCapacity(_buffered + take);
                 Buffer.BlockCopy(buffer, offset, _input, _buffered, take);
                 _buffered += take;
                 offset += take;
                 count -= take;
-                if (_buffered == _input.Length) WriteBlock();
+                if (_buffered == _blockCapacity) WriteBlock();
             }
         } catch {
             Abort();
@@ -108,11 +111,12 @@ internal sealed class BZip2WriteStream : Stream {
         try {
             _token.ThrowIfCancellationRequested();
             while (!buffer.IsEmpty) {
-                int take = Math.Min(buffer.Length, _input.Length - _buffered);
+                int take = Math.Min(buffer.Length, _blockCapacity - _buffered);
+                EnsureInputCapacity(_buffered + take);
                 buffer.Slice(0, take).CopyTo(_input.AsSpan(_buffered));
                 _buffered += take;
                 buffer = buffer.Slice(take);
-                if (_buffered == _input.Length) WriteBlock();
+                if (_buffered == _blockCapacity) WriteBlock();
             }
         } catch {
             Abort();
@@ -134,6 +138,7 @@ internal sealed class BZip2WriteStream : Stream {
             _output.Finish();
             _destination.Flush();
             _finished = true;
+            ReleaseWorkspace();
         } catch {
             Abort();
             throw;
@@ -141,7 +146,15 @@ internal sealed class BZip2WriteStream : Stream {
     }
 
     /// <summary>Prevents an incomplete source or destination from being finalized as a complete member.</summary>
-    internal void Abort() => _faulted = true;
+    internal void Abort() {
+        _faulted = true;
+        ReleaseWorkspace();
+    }
+
+    private void ReleaseWorkspace() {
+        _encoder = null;
+        _input = Array.Empty<byte>();
+    }
 
     protected override void Dispose(bool disposing) {
         if (disposing && !_disposed) {
@@ -157,13 +170,23 @@ internal sealed class BZip2WriteStream : Stream {
 
     private void WriteBlock() {
         _token.ThrowIfCancellationRequested();
-        int consumed = (_encoder ??= new BZip2BlockEncoder(_input.Length, _iterations))
-            .WriteBlock(_input, _buffered, _output, _token, out uint blockCrc);
+        int required = Math.Min(_blockCapacity, _buffered + _buffered / 4);
+        if (_encoder == null || _encoderCapacity < required) {
+            _encoderCapacity = required;
+            _encoder = new BZip2BlockEncoder(required, _iterations);
+        }
+        int consumed = _encoder.WriteBlock(_input, _buffered, _output, _token, out uint blockCrc);
         _output.FlushBytes();
         _token.ThrowIfCancellationRequested();
         _combinedCrc = BZip2Crc.Combine(_combinedCrc, blockCrc);
         _buffered -= consumed;
         if (_buffered != 0) Buffer.BlockCopy(_input, consumed, _input, 0, _buffered);
+    }
+
+    private void EnsureInputCapacity(int required) {
+        if (required <= _input.Length) return;
+        int capacity = Math.Min(_blockCapacity, Math.Max(4096, Math.Max(required, _input.Length * 2)));
+        Array.Resize(ref _input, capacity);
     }
 
     private void EnsureWritable() {

@@ -51,10 +51,7 @@ public sealed class Lz4ArchiveWriterTests {
     [Fact]
     public void LinkedBlocksCanMatchBytesFromAnEarlierRawBlock() {
         const int block = 256 * 1024;
-        const int tail = 60 * 1024;
-        var source = new byte[block + tail];
-        new Random(463).NextBytes(source);
-        Buffer.BlockCopy(source, block - tail, source, block, tail);
+        byte[] source = LinkedBlockInput();
         using var encoded = new MemoryStream();
         Lz4Archive.Compress(new MemoryStream(source, writable: false), encoded);
         byte[] wire = encoded.ToArray();
@@ -65,6 +62,15 @@ public sealed class Lz4ArchiveWriterTests {
         using var decoded = new MemoryStream();
         Lz4Archive.Decompress(encoded, decoded);
         Assert.Equal(source, decoded.ToArray());
+    }
+
+    internal static byte[] LinkedBlockInput() {
+        const int block = 256 * 1024;
+        const int tail = 60 * 1024;
+        var source = new byte[block + tail];
+        new Random(463).NextBytes(source);
+        Buffer.BlockCopy(source, block - tail, source, block, tail);
+        return source;
     }
 
     [Fact]

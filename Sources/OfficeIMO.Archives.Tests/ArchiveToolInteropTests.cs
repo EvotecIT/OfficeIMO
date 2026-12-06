@@ -206,6 +206,26 @@ public sealed class ArchiveToolInteropTests {
         }
     }
 
+    [ToolInteropFact]
+    public void ReferenceLz4ReadsLinkedRawHistoryAndTarWrapper() {
+        using var fixture = new ArchiveFixtures();
+        byte[] input = Lz4ArchiveWriterTests.LinkedBlockInput();
+        string linked = Path.Combine(fixture.Root, "linked.lz4");
+        string decoded = Path.Combine(fixture.Root, "linked.bin");
+        using (var output = File.Create(linked))
+            Lz4Archive.Compress(new MemoryStream(input, writable: false), output);
+        Run("lz4", "-q", "-d", linked, decoded);
+        Assert.Equal(input, File.ReadAllBytes(decoded));
+
+        string archive = Path.Combine(fixture.Root, "member.tar.lz4");
+        string tar = Path.Combine(fixture.Root, "member.tar");
+        byte[] expected = Encoding.UTF8.GetBytes("TAR with an explicit compression level.\n");
+        TarArchiveWriter.Create(archive, new[] { ArchiveWriteEntry.File("member.txt", expected) },
+            new() { Compression = ArchiveCompression.Lz4, CompressionLevel = ArchiveCompressionLevel.Fastest });
+        Run("lz4", "-q", "-d", archive, tar);
+        Assert.Equal(Encoding.UTF8.GetString(expected), Run("tar", "-xOf", tar, "member.txt"));
+    }
+
     private static string Run(string tool, params string[] arguments) {
         var start = new ProcessStartInfo(tool) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
             StandardOutputEncoding = Encoding.UTF8 };

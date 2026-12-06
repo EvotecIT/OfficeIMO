@@ -18,7 +18,8 @@ public static class BZip2Archive {
             }, settings.MaximumOutput, settings.OutputLimitName, settings.Budget, settings.CancellationToken, allowConcatenated: true));
 
     /// <summary>Creates a deterministic bzip2 stream writer. Dispose it to finish the member.</summary>
-    /// <remarks>Intermediate flushes retain a partial block so output is independent of write boundaries.</remarks>
+    /// <remarks>The default level declares a 900,000-byte block capacity. Use Fastest for a reader limited to 100,000
+    /// bytes. Intermediate flushes retain a partial block so output is independent of write boundaries.</remarks>
     public static Stream CreateWriter(Stream destination, bool leaveOpen = false) =>
         CreateWriter(destination, ArchiveCompressionLevel.Default, leaveOpen);
 
