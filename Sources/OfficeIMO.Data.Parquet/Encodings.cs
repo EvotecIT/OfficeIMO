@@ -78,23 +78,23 @@ internal static partial class Encodings {
         return value;
     }
 
-    internal static void WriteLevels(MemoryStream output, IReadOnlyList<int> values, int maximum) {
+    internal static void WriteLevels(MemoryStream output, int[] values, int count, int maximum) {
         if (maximum == 0) return;
         long start = output.Position;
         Wire.WriteUInt(output, 0, 4);
-        WriteHybrid(output, values, Width(maximum));
+        WriteHybrid(output, values, count, Width(maximum));
         long end = output.Position;
         output.Position = start;
         Wire.WriteUInt(output, (ulong)(end - start - 4), 4);
         output.Position = end;
     }
 
-    internal static void WriteHybrid(Stream output, IReadOnlyList<int> values, int width) {
+    internal static void WriteHybrid(Stream output, int[] values, int count, int width) {
         int offset = 0;
-        while (offset < values.Count) {
+        while (offset < count) {
             int value = values[offset];
             int end = offset + 1;
-            while (end < values.Count && values[end] == value) end++;
+            while (end < count && values[end] == value) end++;
             Wire.VarUInt(output, (ulong)(end - offset) << 1);
             Wire.WriteUInt(output, (ulong)value, (width + 7) / 8);
             offset = end;

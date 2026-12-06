@@ -9,6 +9,8 @@ internal sealed class ParquetWriter {
     private readonly List<Compact> _groups = new();
     private readonly List<Cell>[] _columns;
     private DecodeBudget _budget;
+    private int[]? _snappyTable;
+    private int[] _levels = Array.Empty<int>();
     private long _position;
     private long _rows;
     private int _groupRows;
@@ -92,12 +94,11 @@ internal sealed class ParquetWriter {
         while (offset < cells.Count) {
             int end = PageEnd(leaf, cells, offset);
             int count = end - offset;
-            var pageCells = cells.GetRange(offset, count);
             using var page = new MemoryStream();
-            if (leaf.Repetition > 0) Encodings.WriteLevels(page, pageCells.Select(cell => cell.Repetition).ToArray(), leaf.Repetition);
-            if (leaf.Definition > 0) Encodings.WriteLevels(page, pageCells.Select(cell => cell.Definition).ToArray(), leaf.Definition);
-            if (dictionary != null) dictionary.WriteIndices(page, pageCells, _token);
-            else WritePlainPage(page, leaf.Field, pageCells);
+            if (leaf.Repetition > 0) Encodings.WriteLevels(page, PageLevels(cells, offset, count, repetition: true), count, leaf.Repetition);
+            if (leaf.Definition > 0) Encodings.WriteLevels(page, PageLevels(cells, offset, count, repetition: false), count, leaf.Definition);
+            if (dictionary != null) dictionary.WriteIndices(page, cells, offset, count, _token);
+            else WritePlainPage(page, leaf.Field, cells, offset, count);
             uncompressed += WritePage(0, page.ToArray(), 5,
                 new Compact().Put(1, count).Put(2, dictionary == null ? 0 : 8).Put(3, 3).Put(4, 3));
             offset = end;
@@ -127,11 +128,20 @@ internal sealed class ParquetWriter {
         return end;
     }
 
-    private void WritePlainPage(Stream output, ParquetField field, List<Cell> cells) {
-        int packed = 0, bit = 0, index = 0;
-        foreach (Cell cell in cells) {
-            if ((index++ & 4095) == 0) _token.ThrowIfCancellationRequested();
-            if (cell.Value is not object value) continue;
+    private int[] PageLevels(List<Cell> cells, int offset, int count, bool repetition) {
+        if (_levels.Length < count) _levels = new int[count];
+        for (int i = 0; i < count; i++) {
+            Cell cell = cells[offset + i];
+            _levels[i] = repetition ? cell.Repetition : cell.Definition;
+        }
+        return _levels;
+    }
+
+    private void WritePlainPage(Stream output, ParquetField field, List<Cell> cells, int offset, int count) {
+        int packed = 0, bit = 0;
+        for (int index = 0; index < count; index++) {
+            if ((index & 4095) == 0) _token.ThrowIfCancellationRequested();
+            if (cells[offset + index].Value is not object value) continue;
             if (field.Physical != 0) {
                 Encodings.WritePlain(output, field, value);
                 continue;
@@ -147,7 +157,8 @@ internal sealed class ParquetWriter {
 
     private long WritePage(int kind, byte[] raw, int headerField, Compact details) {
         if (raw.Length > _options.MaxPageBytes) throw new InvalidOperationException("A Parquet page exceeds the configured write limit.");
-        byte[] stored = PageCompression.Encode(raw, _options.Compression, _token);
+        if (_options.Compression == ParquetCompression.Snappy) _snappyTable ??= new int[Snappy.TableSize];
+        byte[] stored = PageCompression.Encode(raw, _options.Compression, _token, _snappyTable);
         var page = new Compact().Put(1, kind).Put(2, raw.Length).Put(3, stored.Length).Put(headerField, details);
         int headerLength = EmitCompact(page);
         Emit(stored);

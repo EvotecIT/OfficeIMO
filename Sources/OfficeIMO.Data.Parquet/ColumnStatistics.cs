@@ -63,6 +63,8 @@ internal sealed class ColumnDictionary {
         using var entries = new MemoryStream();
         long plainBytes = 0;
         long runBytes = 0;
+        long plainTotal = 0;
+        for (int i = 0; i < values.Length; i++) plainTotal += PlainBytes(field, values[i]);
         int last = -1, run = 0;
         for (int i = 0; i < values.Length; i++) {
             if ((i & 4095) == 0) token.ThrowIfCancellationRequested();
@@ -73,8 +75,12 @@ internal sealed class ColumnDictionary {
                 indices.Add(value, index);
                 Encodings.WritePlain(entries, field, value);
                 if (entries.Length > pageLimit) return null;
+                // Entries, finished runs and index width only grow, and the open run adds at least one more header,
+                // so once this lower bound reaches the plain size the final estimate cannot win either.
+                long lowest = entries.Length + (runBytes + 1) * (1 + (Encodings.Width(indices.Count - 1) + 7) / 8) + 32;
+                if (lowest >= plainTotal) return null;
             }
-            plainBytes += value is byte[] bytes ? bytes.Length + (field.Physical == 6 ? 4L : 0L) : Encodings.FixedWidth(field);
+            plainBytes += PlainBytes(field, value);
             if (last == index) run++;
             else {
                 if (run > 0) runBytes += VarintLength((uint)run << 1);
@@ -88,21 +94,25 @@ internal sealed class ColumnDictionary {
         return estimated < plainBytes ? new ColumnDictionary(indices, entries.ToArray()) : null;
     }
 
+    private static long PlainBytes(ParquetField field, object value) =>
+        value is byte[] bytes ? bytes.Length + (field.Physical == 6 ? 4L : 0L) : Encodings.FixedWidth(field);
+
     private static int VarintLength(uint value) {
         int bytes = 1;
         while ((value >>= 7) != 0) bytes++;
         return bytes;
     }
 
-    internal void WriteIndices(Stream output, List<Cell> cells, CancellationToken token) {
-        var indices = new List<int>();
-        for (int i = 0; i < cells.Count; i++) {
+    internal void WriteIndices(Stream output, List<Cell> cells, int offset, int count, CancellationToken token) {
+        var indices = new int[count];
+        int present = 0;
+        for (int i = 0; i < count; i++) {
             if ((i & 4095) == 0) token.ThrowIfCancellationRequested();
-            if (cells[i].Value is object value) indices.Add(_indices[value]);
+            if (cells[offset + i].Value is object value) indices[present++] = _indices[value];
         }
         int width = Encodings.Width(_indices.Count - 1);
         output.WriteByte((byte)width);
-        Encodings.WriteHybrid(output, indices, width);
+        Encodings.WriteHybrid(output, indices, present, width);
     }
 
     private sealed class PhysicalComparer : IEqualityComparer<object> {
