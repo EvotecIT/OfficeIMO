@@ -120,11 +120,11 @@ public sealed partial class CrystalReportProgramTests {
         return CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default);
     }
 
-    private static byte[] GroupSectionBox(int width, int section) => [
+    private static byte[] GroupSectionBox(int width, int section, int topOffset = 380) => [
         .. Record(0x00ac, Record(0x00a9, Record(0x009e, Dword(width), Dword(300), new byte[8], Name("Heading fill"), Dword(-1),
             Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0], Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
-            Word(section), Word(width), Word(680), Word(0)), Word(0xffff)),
-        .. Record(0x00be, Word(0), Word(380)),
+            Word(section), Word(width), Word(topOffset + 300), Word(0)), Word(0xffff)),
+        .. Record(0x00be, Word(0), Word(topOffset)),
         .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
             Word(0), Name(string.Empty), [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
             Name("Fit to box")), UnsetTextReferences(14)),

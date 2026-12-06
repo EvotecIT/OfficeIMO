@@ -13,6 +13,38 @@ public sealed partial class CrystalReportProgramTests {
     [Theory]
     [InlineData(2, true)]
     [InlineData(1, false)]
+    public void CrystalFourteenOpaquePageHeaderFillUsesItsOwnSection(int endSection, bool accepted) {
+        byte[] box = GroupSectionBox(1600, endSection, topOffset: 40);
+        if (!accepted) {
+            var failure = Assert.Throws<ReportException>(() => ReadPageHeaderObject(box, laterHeader: true, producerMajor: 14));
+            Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+            Assert.Contains("In-band drawing section reference", failure.Message);
+            return;
+        }
+
+        var (definition, fields) = ReadPageHeaderObject(box, laterHeader: true, producerMajor: 14);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        for (int i = 1; i <= 7; i++) rows.Rows.Add(i, $"Line {i}");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+
+        Assert.True(result.PageCount > 1);
+        for (int i = 0; i < result.PageCount; i++) {
+            var items = result.Pages[i].Items;
+            var fill = Assert.Single(items.OfType<PlacedReportFilledBox>());
+            Assert.Same(fill, items[i == 0 ? 2 : 1]);
+            Assert.Equal(new ReportRectangle(10, i == 0 ? 52 : 32, 80, 15), fill.Rectangle);
+            Assert.Equal(0x5f3a1f, fill.FillRgb);
+            Assert.Equal(0, fill.CornerRadius);
+            Assert.Null(fill.Stroke);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(1, false)]
     public void CrystalBoxInALaterPageHeaderBindsToItsOwnAuthoredSection(int endSection, bool accepted) {
         byte[] box = PageHeaderBox(section: endSection, extendedFormat: true);
         if (!accepted) {
@@ -101,7 +133,7 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadPageHeaderObject(
         byte[] item, bool includeReportHeader = true, CrystalPrintResources? resources = null, bool laterHeader = false,
-        bool boxAuthoredLast = false) {
+        bool boxAuthoredLast = false, int? producerMajor = null) {
         byte[] formulas = [
             .. Calculated("Unused", "'End of this report!'", CrystalSavedFieldType.String, false, false, []),
             .. Calculated("Other", "'End of this report!'", CrystalSavedFieldType.String, false, false, []),
@@ -111,7 +143,8 @@ public sealed partial class CrystalReportProgramTests {
         byte[] layout = RecordScopedPageLayout(includeReportHeader: includeReportHeader, conditionalPageHeader: false,
             pageHeaderBackground: laterHeader ? null : item, secondHeaderBackground: laterHeader ? item : null,
             suppressBlank: (laterHeader, false), pageHeaderObjectsLast: boxAuthoredLast);
-        byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, codeType: CrystalSavedFieldType.Int32), .. layout];
+        byte[] version = producerMajor is int major ? Record(0x0064, Word(major), Word(0), [0, 0, 0]) : [];
+        byte[] source = [.. version, .. DeclarativeDefinition(extraFormulas: formulas, codeType: CrystalSavedFieldType.Int32), .. layout];
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 16, limits, default);

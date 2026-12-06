@@ -4,7 +4,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
-    private static readonly byte[] GroupHeaderBoxFormatTail = [
+    private static readonly byte[] OpaqueHeaderBoxFormatTail = [
         0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 11,
         .. Encoding.ASCII.GetBytes("Fit to box\0")
     ];
@@ -20,18 +20,20 @@ internal sealed partial class CrystalLayoutReader {
         Require(source.Remaining == 2, "Box coordinates or options");
         int boxOptions = source.ReadUInt16();
         bool groupHeaderBox = bandType == 0x0097 && bandIndex == 0 && boxOptions == 0xffff;
+        bool opaquePageHeaderBox = _isVersionFourteen && !_subreport && bandType == 0x0091 && boxOptions == 0xffff;
+        bool opaqueHeaderBox = groupHeaderBox || opaquePageHeaderBox;
         bool outlinedFooterBox = bandType == 0x0093 && boxOptions == 0xffff;
         bool roundedHeaderOutline = bandType == 0x008d && boxOptions == 1 && endSection == bandIndex;
         bool spanningHeaderBox = bandType == 0x008d && boxOptions == 0xffff;
         Require(designHeight > 0 && right > left && Math.Abs(right - left - width) < .001
-            && drawing.Matches([0, 0]) && (groupHeaderBox || outlinedFooterBox || spanningHeaderBox || boxOptions == 1),
+            && drawing.Matches([0, 0]) && (opaqueHeaderBox || outlinedFooterBox || spanningHeaderBox || boxOptions == 1),
             "Box coordinates or options");
 
         bool inBand = groupHeaderBox || outlinedFooterBox || roundedHeaderOutline || bandType == 0x0091;
         // The older unfilled spanning frame uses report header, page header, details and report footer.
         Require(inBand || spanningHeaderBox || (bandType == 0x008d && endSection == 3), "Box section reference");
-        Require(ReadObjectFormat(records, out bool canGrow, groupHeaderBox ? GroupHeaderBoxFormatTail : AnchoredObjectFormatTail,
-            allowZeroExtension: inBand && !groupHeaderBox, allowLegacyProperties: legacyPageHeader) == 0
+        Require(ReadObjectFormat(records, out bool canGrow, opaqueHeaderBox ? OpaqueHeaderBoxFormatTail : AnchoredObjectFormatTail,
+            allowZeroExtension: inBand && !opaqueHeaderBox, allowLegacyProperties: legacyPageHeader) == 0
             && !canGrow, "Box object options");
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
@@ -39,12 +41,13 @@ internal sealed partial class CrystalLayoutReader {
         var bounds = new ReportRectangle(left, startOffset, width, designHeight);
         if (inBand) {
             Require(Math.Abs(startOffset + designHeight - endOffset) < .001, "In-band box endpoints");
-            item = ReadBoxAppearance(border, bounds, groupHeaderBox, outlinedFooterBox || roundedHeaderOutline || legacyPageHeader,
+            item = ReadBoxAppearance(border, bounds, opaqueHeaderBox, outlinedFooterBox || roundedHeaderOutline || legacyPageHeader,
                 roundedHeaderOutline, transparentOutline: legacyPageHeader);
+            Require(!opaquePageHeaderBox || item is ReportFilledBox { CornerRadius: 0 }, "Opaque page-header box rounding");
             RegisterInBandDrawing(bandType, bandIndex, endSection, right);
         } else if (spanningHeaderBox) {
             Require(endSection > bandIndex && endSection < _authoredBandCounts[0x008d], "Spanning report-header box section reference");
-            var box = ReadBoxAppearance(border, bounds, groupHeaderBox: false, outlined: true);
+            var box = ReadBoxAppearance(border, bounds, opaqueHeaderBox: false, outlined: true);
             var outline = box.Stroke!.Value;
             _spanningBoxes.Add(new ReportHeaderSpanningBox(ReportHeaderAnchor(bandIndex), ReportHeaderAnchor(endSection),
                 left, right, startOffset, endOffset, outline.Thickness, box.FillRgb!.Value, outline.Rgb));
@@ -60,7 +63,7 @@ internal sealed partial class CrystalLayoutReader {
         return item;
     }
 
-    private ReportFilledBox ReadBoxAppearance(CrystalRecordReader border, ReportRectangle bounds, bool groupHeaderBox, bool outlined,
+    private ReportFilledBox ReadBoxAppearance(CrystalRecordReader border, ReportRectangle bounds, bool opaqueHeaderBox, bool outlined,
         bool roundedHeaderOutline = false, bool transparentOutline = false) {
         Require(border.Consume(outlined ? [1, 1, 1, 1, 0, 0, 0, 0, 0, 0] : new byte[10]), "Filled box stroke or shadow");
         int color = border.ReadInt32();
@@ -68,7 +71,7 @@ internal sealed partial class CrystalLayoutReader {
         int fill = border.ReadSignedInt32();
         int prefix = (int)((uint)fill >> 24);
         double strokeWidth = Points(border.ReadInt32());
-        Require((roundedHeaderOutline || transparentOutline ? fill == -1 : prefix == (groupHeaderBox ? 0xff : 0)) && border.ReadNarrow() == 1
+        Require((roundedHeaderOutline || transparentOutline ? fill == -1 : prefix == (opaqueHeaderBox ? 0xff : 0)) && border.ReadNarrow() == 1
             && border.ReadUInt16() == 0 && border.ReadNarrow() == 1, "Filled box fill or shape");
         double shortSide = Math.Min(bounds.Width, bounds.Height);
         Require(!outlined || (strokeWidth > 0 && strokeWidth < shortSide), "Filled box stroke width");

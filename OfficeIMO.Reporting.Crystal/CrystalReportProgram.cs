@@ -211,7 +211,8 @@ internal sealed partial class CrystalReportProgram {
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
             BindCrossTabs()) {
-                VariableCount = _declaredVariables?.Count ?? 0, IsVersionTen = isLegacyTen, IsVersionEleven = isVersionEleven
+                VariableCount = _declaredVariables?.Count ?? 0, IsVersionTen = isLegacyTen,
+                IsVersionEleven = isVersionEleven, IsVersionFourteen = isVersionFourteen
             };
     }
 

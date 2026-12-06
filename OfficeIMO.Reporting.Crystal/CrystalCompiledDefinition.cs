@@ -11,6 +11,7 @@ internal sealed record CrystalCompiledDefinition(ReportDataset Dataset, IReadOnl
     internal int VariableCount { get; init; }
     internal bool IsVersionTen { get; init; }
     internal bool IsVersionEleven { get; init; }
+    internal bool IsVersionFourteen { get; init; }
 }
 
 internal readonly record struct CrystalParameterBinding(int Identifier, bool IsCommand);
