@@ -73,6 +73,31 @@ namespace OfficeIMO.Tests {
             Assert.Equal("42", cache);
         }
 
+        [Fact]
+        public void FormulaEvaluator_StatisticalCompatibilityMatchesExcelVarianceUnderflow() {
+            const string sheetName = "Statistical Underflow";
+            const string range = "A1:B20";
+            string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus",
+                "comparison-indices-and-underflow.xlsx");
+            string output = Path.Combine(_directoryWithFiles, "VarianceUnderflow.xlsx");
+            using (var document = ExcelDocument.Load(source)) {
+                document.ClearCachedFormulaResults();
+                document.Calculate();
+                document.Save(output);
+            }
+
+            using var native = ExcelDocumentReader.Open(source);
+            using var actual = ExcelDocumentReader.Open(output);
+            var expectedValues = native.GetSheet(sheetName).ReadRange(range).Cast<object?>().ToArray();
+            var actualValues = actual.GetSheet(sheetName).ReadRange(range).Cast<object?>().ToArray();
+            for (int index = 0; index < expectedValues.Length; index++) {
+                double expected = Assert.IsType<double>(expectedValues[index]);
+                double value = Assert.IsType<double>(actualValues[index]);
+                Assert.True(Math.Abs(expected - value) <= Math.Abs(expected) * 1e-14,
+                    $"Cell at offset {index}: Excel={expected:R}, OfficeIMO={value:R}.");
+            }
+        }
+
         private static bool MatchesExcelCompatibilityStatistic(string? expected, string? actual) =>
             double.TryParse(expected, NumberStyles.Float, CultureInfo.InvariantCulture, out double left)
             && double.TryParse(actual, NumberStyles.Float, CultureInfo.InvariantCulture, out double right)

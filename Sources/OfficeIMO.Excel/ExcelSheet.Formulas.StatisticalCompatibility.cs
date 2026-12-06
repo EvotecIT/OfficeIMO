@@ -76,6 +76,9 @@ namespace OfficeIMO.Excel {
             bool sample = function is "STDEV" or "VAR";
             if (numbers.Count < (sample ? 2 : 1)) return CompatibilityStatisticError("#DIV/0!", out error);
             result = CalculateVariance(numbers, sample);
+            // Excel underflows a subnormal variance to zero before taking its square root.
+            const double smallestNormal = 2.2250738585072014E-308;
+            if (result < smallestNormal) result = 0;
             if (function is "STDEV" or "STDEVP") result = Math.Sqrt(result);
             return IsFinite(result) || CompatibilityStatisticError("#NUM!", out error);
         }
