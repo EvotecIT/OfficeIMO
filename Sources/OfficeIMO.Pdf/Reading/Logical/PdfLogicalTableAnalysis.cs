@@ -50,10 +50,11 @@ public static class PdfLogicalTableAnalysis {
         PdfLogicalTableSchemaKind schemaKind = hasHeader
             ? PdfLogicalTableSchemaKind.HeaderRow
             : PdfLogicalTableSchemaKind.Unknown;
-        IReadOnlyList<PdfInferenceEvidence> schemaEvidence = BuildSchemaEvidence(table, hasHeader);
-        double schemaConfidence = hasHeader
-            ? table.Evidence.Any(static evidence => evidence.Code == "table-tagged-header-row") ? 0.99D : 0.95D
-            : 0D;
+        PdfInferenceEvidence[] schemaEvidence = BuildSchemaEvidence(table, hasHeader);
+        double schemaConfidence = !hasHeader ? 0D
+            : table.Evidence.Any(static evidence => evidence.Code == "table-tagged-header-row") ? 0.99D
+            : schemaEvidence.Length == 1 && schemaEvidence[0].Code == TypedColumnHeaderEvidenceCode ? TypedColumnHeaderSchemaConfidence
+            : 0.95D;
 
         return new PdfLogicalTableStructure(
             columnCount,
@@ -357,10 +358,11 @@ public static class PdfLogicalTableAnalysis {
         string.Equals(subtype, "3D", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Detects a header row only when the PDF supplies explicit tagged or typographic structure.
+    /// Detects a header row from tagged or typographic structure, or, when the read inferred it, from a first row of text
+    /// over a column of numbers or dates.
     /// </summary>
     /// <param name="table">Logical table to inspect.</param>
-    /// <returns>Header column names when structural evidence establishes the first row as a header; otherwise null.</returns>
+    /// <returns>Header column names when the evidence establishes the first row as a header; otherwise null.</returns>
     public static IReadOnlyList<string>? DetectHeaderColumns(PdfLogicalTable table) =>
         DetectHeaderColumns(table, CancellationToken.None);
 
@@ -378,7 +380,8 @@ public static class PdfLogicalTableAnalysis {
         bool hasExplicitHeaderEvidence = table.Evidence.Any(static evidence =>
             string.Equals(evidence.Code, "table-header-emphasis", StringComparison.Ordinal) ||
             string.Equals(evidence.Code, "table-tagged-header-row", StringComparison.Ordinal));
-        if (!hasExplicitHeaderEvidence && !HasStyledHeaderRow(table)) {
+        // Column types are weaker than tags or styling, and a tagged table decides its own header rows.
+        if (!hasExplicitHeaderEvidence && !HasStyledHeaderRow(table) && !HasTypedColumnHeaderEvidence(table)) {
             return null;
         }
 
@@ -985,7 +988,56 @@ public static class PdfLogicalTableAnalysis {
         if (tagged is not null) return new[] { tagged };
         PdfInferenceEvidence? emphasis = table.Evidence.FirstOrDefault(static evidence =>
             string.Equals(evidence.Code, "table-header-emphasis", StringComparison.Ordinal));
-        return emphasis is not null ? new[] { emphasis } : Array.Empty<PdfInferenceEvidence>();
+        if (emphasis is not null) return new[] { emphasis };
+        if (HasStyledHeaderRow(table)) return Array.Empty<PdfInferenceEvidence>();
+        PdfInferenceEvidence? typed = table.Evidence.FirstOrDefault(static evidence =>
+            string.Equals(evidence.Code, TypedColumnHeaderEvidenceCode, StringComparison.Ordinal));
+        return typed is not null ? new[] { typed } : Array.Empty<PdfInferenceEvidence>();
+    }
+
+    private const string TypedColumnHeaderEvidenceCode = "table-header-typed-columns";
+    private const double TypedColumnHeaderSchemaConfidence = 0.75D;
+
+    private static bool HasTypedColumnHeaderEvidence(PdfLogicalTable table) =>
+        table.TaggedSegment is null &&
+        table.Evidence.Any(static evidence => string.Equals(evidence.Code, TypedColumnHeaderEvidenceCode, StringComparison.Ordinal));
+
+    /// <summary>
+    /// A first row of text over a column of numbers or dates is that column's header, as spreadsheet importers infer
+    /// it. Every first-row cell must be text that is neither a number nor a date, and at least one column must hold
+    /// the same kind of value in at least 80% of at least two body rows.
+    /// </summary>
+    internal static bool HasTypedColumnHeaderRow(IReadOnlyList<IReadOnlyList<string>> rows, int columnCount) {
+        int bodyRows = rows.Count - 1;
+        if (bodyRows < 2 || columnCount < 2) return false;
+        IReadOnlyList<string> first = rows[0];
+        if (first.Count < columnCount) return false;
+        for (int column = 0; column < columnCount; column++) {
+            string value = first[column]?.Trim() ?? string.Empty;
+            if (value.Length == 0 || !value.Any(char.IsLetter) || TypedCellKind(value) != TypedCell.None) return false;
+        }
+        int required = Math.Max(2, (int)Math.Ceiling(bodyRows * 0.8D));
+        for (int column = 0; column < columnCount; column++) {
+            int numbers = 0, dates = 0;
+            for (int row = 1; row < rows.Count; row++) {
+                IReadOnlyList<string> cells = rows[row];
+                string value = column < cells.Count ? cells[column]?.Trim() ?? string.Empty : string.Empty;
+                if (value.Length == 0) continue;
+                TypedCell kind = TypedCellKind(value);
+                if (kind == TypedCell.Number) numbers++;
+                else if (kind == TypedCell.Date) dates++;
+            }
+            if (numbers >= required || dates >= required) return true;
+        }
+        return false;
+    }
+
+    private enum TypedCell { None, Number, Date }
+
+    private static TypedCell TypedCellKind(string value) {
+        if (LooksLikeNumericValue(value) || LooksLikeCodedAmount(value) ||
+            PdfLogicalTableValueParser.TryParseCurrency(value, CultureInfo.InvariantCulture, out _, out _)) return TypedCell.Number;
+        return PdfLogicalTableValueParser.TryParseDateTime(value, CultureInfo.InvariantCulture, out _) ? TypedCell.Date : TypedCell.None;
     }
 
     private static string[] BuildUnnamedColumns(int columnCount) {
