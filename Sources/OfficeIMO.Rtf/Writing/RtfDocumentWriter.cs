@@ -2,10 +2,22 @@ namespace OfficeIMO.Rtf.Writing;
 
 internal static partial class RtfDocumentWriter {
     public static string Write(RtfDocument document, RtfSaveOptions options, RtfConversionReport? report = null,
-        bool semanticBaseline = false, int maximumCharacters = int.MaxValue, CancellationToken cancellationToken = default) {
+        bool semanticBaseline = false, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new RtfSaveOptions();
+        int maximumCharacters = options.MaximumCharacters ?? int.MaxValue;
+        try {
+            return Write(document, options, report, semanticBaseline, maximumCharacters, cancellationToken);
+        } catch (ArgumentOutOfRangeException ex) when (maximumCharacters != int.MaxValue
+            && ex.ParamName is "requiredLength" or "capacity" or "valueCount" or "repeatCount") {
+            // The bounded builder refuses to grow past the limit before CheckOutput sees the length.
+            throw new RtfWriteLimitException(maximumCharacters, ex);
+        }
+    }
+
+    private static string Write(RtfDocument document, RtfSaveOptions options, RtfConversionReport? report,
+        bool semanticBaseline, int maximumCharacters, CancellationToken cancellationToken) {
         RtfTableTraversalGuard.ValidateDocument(document);
         // The comparison string keeps the authored \uc setting in the header, but
         // does not need fallback bytes to detect semantic edits.

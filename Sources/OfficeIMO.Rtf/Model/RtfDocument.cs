@@ -415,21 +415,17 @@ public sealed partial class RtfDocument {
         return (encoding ?? CreateDefaultOutputEncoding()).GetBytes(ToRtf(options));
     }
 
+    /// <summary>Serializes the document to encoded RTF bytes, observing cancellation while the RTF is written.</summary>
+    /// <remarks>Combine with <see cref="RtfSaveOptions.MaximumCharacters"/> to bound the work spent on untrusted content.</remarks>
+    public byte[] ToBytes(RtfSaveOptions? options, Encoding? encoding, CancellationToken cancellationToken) {
+        string text = RtfDocumentWriter.Write(this, options ?? new RtfSaveOptions(), cancellationToken: cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return (encoding ?? CreateDefaultOutputEncoding()).GetBytes(text);
+    }
+
     /// <summary>Serializes the document to an encoded RTF memory stream.</summary>
     public MemoryStream ToStream(RtfSaveOptions? options = null, Encoding? encoding = null) {
         return new MemoryStream(ToBytes(options, encoding));
-    }
-
-    /// <summary>Serializes a bounded RTF output for an in-process conversion with an existing work limit.</summary>
-    internal byte[] ToBoundedBytes(RtfSaveOptions options, int maximumCharacters, CancellationToken cancellationToken) {
-        string text;
-        try {
-            text = RtfDocumentWriter.Write(this, options, maximumCharacters: maximumCharacters, cancellationToken: cancellationToken);
-        } catch (ArgumentOutOfRangeException ex) when (ex.ParamName is "requiredLength" or "capacity" or "valueCount") {
-            throw new RtfOutputLimitException(ex);
-        }
-        cancellationToken.ThrowIfCancellationRequested();
-        return CreateDefaultOutputEncoding().GetBytes(text);
     }
 
     /// <summary>Saves the document to an RTF file.</summary>

@@ -24,7 +24,7 @@ internal sealed partial class RtfWriteContext {
 
     internal void CheckOutput(StringBuilder builder) {
         CancellationToken.ThrowIfCancellationRequested();
-        if (builder.Length > MaximumCharacters) throw new RtfOutputLimitException();
+        if (builder.Length > MaximumCharacters) throw new RtfWriteLimitException(MaximumCharacters);
     }
 
     internal RtfWriteContext ForParagraph(RtfParagraph paragraph) => FormattingDocument == null ? this :
@@ -52,9 +52,4 @@ internal sealed partial class RtfWriteContext {
             formattingDocument: FormattingDocument, formattingParagraph: FormattingParagraph) {
                 Counts = Counts, CancellationToken = CancellationToken, MaximumCharacters = MaximumCharacters
             };
-}
-
-internal sealed class RtfOutputLimitException : InvalidOperationException {
-    internal RtfOutputLimitException(Exception? innerException = null)
-        : base("The serialized RTF exceeds its character limit.", innerException) { }
 }
