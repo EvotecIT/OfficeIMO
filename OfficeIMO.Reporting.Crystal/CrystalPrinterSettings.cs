@@ -110,6 +110,14 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         setup.Remaining == 93 && setup.Consume(VersionElevenDefaultPaperPrefix) && ConsumeCompactSetupMarkers(setup)
         && setup.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 1, 0, 0]);
 
+    internal static bool MatchesVersionElevenAnnualMatrixSetup(CrystalRecordReader setup) {
+        if (setup.Remaining != 93) return false;
+        var prefix = PageSetupTail.Take(52).ToArray();
+        prefix[13] = prefix[19] = 0;
+        return setup.Consume(prefix) && ConsumeCompactSetupMarkers(setup)
+            && setup.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 1, 0, 0]);
+    }
+
     internal static bool MatchesLegacyDefaultPaperSetup(CrystalRecordReader setup, bool embedded) {
         if (setup.Remaining != 80) return false;
         byte[] prefix = setup.ReadBytes(MailingLabelPrefix.Length);

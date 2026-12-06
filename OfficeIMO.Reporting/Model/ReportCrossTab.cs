@@ -1,7 +1,11 @@
 namespace OfficeIMO.Reporting.Model;
 
+internal enum ReportCrossTabGrouping { FieldValue, CalendarYear }
+
 /// <summary>Evaluates a two-axis matrix over the prepared, selected rows of a dataset.</summary>
 internal sealed record ReportCrossTab(string Dataset, string RowField, string ColumnField, string ValueField, bool Floating) {
+    internal ReportCrossTabGrouping ColumnGrouping { get; init; }
+
     internal ReportCrossTabValues Evaluate(ReportScope scope, CancellationToken token) {
         var rowTotals = new Dictionary<ReportCrossTabKey, ReportNumericSum>();
         var columnTotals = new Dictionary<ReportCrossTabKey, ReportNumericSum>();
@@ -11,7 +15,7 @@ internal sealed record ReportCrossTab(string Dataset, string RowField, string Co
             token.ThrowIfCancellationRequested();
             scope.SpendWork(4);
             var row = Key(ReportScope.Field(record, RowField), RowField, scope);
-            var column = Key(ReportScope.Field(record, ColumnField), ColumnField, scope);
+            var column = Key(ReportScope.Field(record, ColumnField), ColumnField, scope, ColumnGrouping);
             var value = ReportScope.Field(record, ValueField);
             Add(rowTotals, row, value);
             Add(columnTotals, column, value);
@@ -51,7 +55,15 @@ internal sealed record ReportCrossTab(string Dataset, string RowField, string Co
         }
     }
 
-    private static ReportCrossTabKey Key(object? value, string field, ReportScope scope) {
+    private static ReportCrossTabKey Key(object? value, string field, ReportScope scope,
+        ReportCrossTabGrouping grouping = ReportCrossTabGrouping.FieldValue) {
+        if (grouping == ReportCrossTabGrouping.CalendarYear) {
+            value = value switch {
+                DateTime date => date.Year,
+                null => null,
+                _ => throw new ReportException("REPORT_CROSS_TAB_AXIS", field, "A calendar-year cross-tab axis requires a date.")
+            };
+        }
         if (value is not (null or string or int)) {
             throw new ReportException("REPORT_CROSS_TAB_AXIS", field, "A cross-tab axis requires text or a signed integer.");
         }

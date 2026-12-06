@@ -77,5 +77,7 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private static ReportCrossTab CrossTab(CrystalCrossTabBinding binding) =>
-        new(DatasetName, binding.RowField.Name, binding.ColumnField.Name, binding.ValueField.Name, Floating: false);
+        new(DatasetName, binding.RowField.Name, binding.ColumnField.Name, binding.ValueField.Name, Floating: false) {
+            ColumnGrouping = binding.ColumnGrouping
+        };
 }

@@ -18,7 +18,8 @@ internal sealed partial class RdlWriter {
 
         int rows = layout.ShowColumnTotals ? 2 : 1;
         int columns = layout.ShowRowTotals ? 2 : 1;
-        double width = layout.LabelWidth + columns * layout.ColumnWidth;
+        double totalWidth = layout.RowTotalWidth ?? layout.ColumnWidth;
+        double width = layout.LabelWidth + layout.ColumnWidth + (layout.ShowRowTotals ? totalWidth : 0);
         double height = layout.HeaderHeight + rows * layout.RowHeight;
         if (matrix.Rectangle.Left + width > availableWidth + 0.001) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_SIZE", location,
@@ -26,14 +27,16 @@ internal sealed partial class RdlWriter {
         }
 
         var rowMembers = MatrixAxis(binding, definition.RowField, layout.RowLabel, layout.LabelWidth,
-            layout.ShowColumnTotals, layout.TotalLabel, layout.CellPadding);
+            layout.ShowColumnTotals, layout.ColumnTotalsFirst, layout.TotalLabel, layout.CellPadding, ReportCrossTabGrouping.FieldValue);
         var columnMembers = MatrixAxis(binding, definition.ColumnField, layout.ColumnLabel, layout.HeaderHeight,
-            layout.ShowRowTotals, layout.TotalLabel, layout.CellPadding);
+            layout.ShowRowTotals, layout.RowTotalsFirst, layout.TotalLabel, layout.CellPadding, definition.ColumnGrouping);
         // The intersecting row and column members scope each cell, including the static total members.
         string value = CrossTabSum(binding, definition);
         var body = new XElement(_ns + "TablixBody",
-            new XElement(_ns + "TablixColumns", Enumerable.Range(0, columns).Select(_ =>
-                new XElement(_ns + "TablixColumn", Size("Width", layout.ColumnWidth, location, positive: true)))),
+            new XElement(_ns + "TablixColumns", Enumerable.Range(0, columns).Select(index =>
+                new XElement(_ns + "TablixColumn",
+                    Size("Width", layout.ShowRowTotals && index == (layout.RowTotalsFirst ? 0 : 1) ? totalWidth : layout.ColumnWidth,
+                        location, positive: true)))),
             new XElement(_ns + "TablixRows", Enumerable.Range(0, rows).Select(_ =>
                 new XElement(_ns + "TablixRow", Size("Height", layout.RowHeight, location, positive: true),
                     new XElement(_ns + "TablixCells", Enumerable.Range(0, columns).Select(_ =>
@@ -85,23 +88,28 @@ internal sealed partial class RdlWriter {
     }
 
     private IReadOnlyList<XElement> MatrixAxis(PositionedBinding binding, string fieldName, ReportCrossTabCellStyle style,
-        double size, bool showTotal, string totalLabel, double padding) {
-        var (field, group, sort) = CrossTabAxis(binding, fieldName);
+        double size, bool showTotal, bool totalFirst, string totalLabel, double padding, ReportCrossTabGrouping grouping) {
+        var (field, group, sort) = CrossTabAxis(binding, fieldName, grouping);
         var member = new XElement(_ns + "TablixMember", group, sort, Header("=" + field, expression: true));
-        return showTotal ? new[] { member, new XElement(_ns + "TablixMember", Header(totalLabel, expression: false)) }
-            : new[] { member };
+        if (!showTotal) return [member];
+        var total = new XElement(_ns + "TablixMember", Header(totalLabel, expression: false));
+        return totalFirst ? [total, member] : [member, total];
 
         XElement Header(string value, bool expression) => new(_ns + "TablixHeader",
             Size("Size", size, fieldName, positive: true), MatrixCell(style, padding, value, expression));
     }
 
-    private (string Field, XElement Group, XElement Sort) CrossTabAxis(PositionedBinding binding, string fieldName) {
+    private (string Field, XElement Group, XElement Sort) CrossTabAxis(PositionedBinding binding, string fieldName,
+        ReportCrossTabGrouping grouping = ReportCrossTabGrouping.FieldValue) {
         if (binding.Dataset.FieldTypes?.TryGetValue(fieldName, out Type? type) != true ||
-            (type != typeof(string) && type != typeof(int))) {
+            (grouping == ReportCrossTabGrouping.CalendarYear ? type != typeof(DateTime) : type != typeof(string) && type != typeof(int))) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_FIELDS", fieldName,
-                "A cross-tab axis requires a typed string or signed integer.");
+                "The cross-tab axis field type does not match its grouping.");
         }
         string field = FieldValue(binding, fieldName);
+        if (grouping == ReportCrossTabGrouping.CalendarYear) {
+            field = $"If(IsNothing({field}), CType(Nothing, Object), CObj(CDate({field}).Year))";
+        }
         // An invariant key keeps distinct text values separate even when the renderer's collation treats them as equal.
         string key = type == typeof(string)
             ? $"If(IsNothing({field}), Nothing, {PositionedOrdinalTextKey(field)})"

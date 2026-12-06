@@ -91,6 +91,7 @@ internal sealed partial class CrystalLayoutReader {
         int pageSetupCount = 0;
         bool mailingLabelSetup = false;
         bool letterPageRectangleSetup = false;
+        bool annualMatrixDefaultPaper = false;
         bool defaultPrinterPaper = false;
         int detailColumnDeclarations = 0;
         ReportDetailColumns? detailColumns = null;
@@ -120,7 +121,6 @@ internal sealed partial class CrystalLayoutReader {
                     Require((mailingLabel || (reportKind == 0 && pageSetupMode is 0 or 4 or 6))
                         && value.ReadNarrow() == 0, "Special page setup");
                     mailingLabelSetup |= mailingLabel;
-                    letterPageRectangleSetup |= pageSetupMode == 6;
                     margins = new int[4];
                     bool allMarginsDefault = true;
                     for (int i = 0; i < margins.Length; i++) {
@@ -129,8 +129,14 @@ internal sealed partial class CrystalLayoutReader {
                         margins[i] = margin == int.MinValue ? defaultMarginTwips : margin;
                         Require(margins[i] >= 0 && (pageSetupMode != 6 || margin == int.MinValue), "Printer margins");
                     }
-                    Require(pageSetupMode != 6 || CrystalPrinterSettings.MatchesLetterPageRectangleSetup(value),
-                        "Letter page-rectangle setup options");
+                    if (pageSetupMode == 6) {
+                        bool compactAnnualMatrix = _isVersionEleven && !_subreport && value.Remaining == 93
+                            && HasAnnualMatrix;
+                        Require(compactAnnualMatrix ? CrystalPrinterSettings.MatchesVersionElevenAnnualMatrixSetup(value)
+                            : CrystalPrinterSettings.MatchesLetterPageRectangleSetup(value), "Letter page-rectangle setup options");
+                        annualMatrixDefaultPaper |= compactAnnualMatrix;
+                        letterPageRectangleSetup |= !compactAnnualMatrix;
+                    }
                     Require(!mailingLabel || CrystalPrinterSettings.MatchesMailingLabelSetup(value), "Mailing label page setup options");
                     defaultPrinterPaper = (UsesLegacyPositionedLayout || (_isVersionEleven && !_subreport))
                         && reportKind == 0 && pageSetupMode == 4 && allMarginsDefault;
@@ -215,6 +221,11 @@ internal sealed partial class CrystalLayoutReader {
                 : CrystalPrinterSettings.MatchesLegacyDefaultPaperSetup(pageSetup!, _embeddedBand == ReportBandKind.PageHeader);
             Require(matchesSetup, "Legacy default-printer page setup options");
             (paperWidth, paperHeight) = printerPaper;
+        }
+        if (annualMatrixDefaultPaper) {
+            Require(pageSetupCount == 1 && !hasPaperRectangle && printer is null && defaultPaperTwips is { Width: > 0, Height: > 0 },
+                "Annual cross-tab default paper");
+            (paperWidth, paperHeight) = defaultPaperTwips.GetValueOrDefault();
         }
         double width = Points(paperWidth);
         double height = Points(paperHeight);

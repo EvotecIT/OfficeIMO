@@ -55,6 +55,23 @@ public sealed class CrystalCrossTabBindingTests {
     }
 
     [Fact]
+    public void NativeXiCompactCrossTabBindsItsDateColumnAsACalendarYear() {
+        var binding = Assert.Single(Compile(Definition(compactAxis: true, interval: 7)).CrossTabs);
+        Assert.Equal(typeof(DateTime), binding.ColumnField.ClrType);
+        Assert.Equal(ReportCrossTabGrouping.CalendarYear, binding.ColumnGrouping);
+    }
+
+    [Theory]
+    [InlineData(5, 11, "Cross-tab axis order")]
+    [InlineData(7, 12, "Compact cross-tab axis options")]
+    [InlineData(0, 11, "Cross-tab axis field type")]
+    public void NativeCompactCrossTabDoesNotInferDateIntervals(byte interval, int version, string diagnostic) {
+        var error = Assert.Throws<ReportException>(() => Compile(Definition(compactAxis: true, interval: interval, version: version)));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains(diagnostic, error.Message);
+    }
+
+    [Fact]
     public void CrossTabRejectsAnUnmatchedMeasure() {
         var error = Assert.Throws<ReportException>(() => Compile(Definition(measureKey: ObjectKey + 1)));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
@@ -114,14 +131,16 @@ public sealed class CrystalCrossTabBindingTests {
 
     private static byte[] Definition(int rowOrderOrdinal = 0, int measureKey = ObjectKey, byte[]? childRecord = null,
         bool conflictingField = false, bool missingAxisEnd = false, int chartKey = ObjectKey,
-        int chartSource = 2, byte[]? chartBodyExtra = null) {
+        int chartSource = 2, byte[]? chartBodyExtra = null, bool compactAxis = false, byte interval = 0, int version = 11) {
         byte[] header = Record(0x00b8, Record(0x009e),
             [0, 1, 0, 1], new byte[16], Word(ObjectKey << 8), new byte[31]);
         byte[] references = [.. new byte[4], .. Enumerable.Repeat(byte.MaxValue, 8), .. new byte[15], 1, 0, 0, 0];
         byte[] axisEnd = Record(0x00e6);
         return [
+            .. (compactAxis ? Record(0x0064, Word(version), new byte[3]) : []),
             .. Record(0x016d, new byte[32]),
-            .. Declaration("Region", CrystalSavedFieldType.String), .. Declaration("Product", CrystalSavedFieldType.String),
+            .. Declaration("Region", CrystalSavedFieldType.String),
+            .. Declaration("Product", compactAxis ? CrystalSavedFieldType.DateTime : CrystalSavedFieldType.String),
             .. Declaration("Amount", CrystalSavedFieldType.Currency), .. Declaration("Country", CrystalSavedFieldType.String),
             .. Formula(RowOrder, 5, "if IsNull ({" + RowField + "})\r\nthen 2\r\nelse 2", Reference(RowField, 0, 0)),
             .. Formula(ColumnOrder, 5, "if IsNull ({" + ColumnField + "})\r\nthen 2\r\nelse 2", Reference(ColumnField, 0, 1)),
@@ -129,10 +148,10 @@ public sealed class CrystalCrossTabBindingTests {
             .. AxisName(1), .. AxisName(2), .. Selection(),
             .. Formula("Group Selection", 2, string.Empty),
             .. Record(0x008d), .. Record(0x00b9, header, references),
-            .. Axis(string.Empty), .. axisEnd,
-            .. Axis(ColumnField, fieldOrdinal: 1, orderName: ColumnOrder, orderOrdinal: 1), .. axisEnd,
-            .. Axis(string.Empty), .. axisEnd,
-            .. Axis(RowField, orderName: RowOrder, orderOrdinal: rowOrderOrdinal), .. missingAxisEnd ? [] : axisEnd,
+            .. Axis(string.Empty, compact: compactAxis), .. axisEnd,
+            .. Axis(ColumnField, fieldOrdinal: 1, orderName: ColumnOrder, orderOrdinal: 1, compact: compactAxis, interval: interval), .. axisEnd,
+            .. Axis(string.Empty, compact: compactAxis), .. axisEnd,
+            .. Axis(RowField, orderName: RowOrder, orderOrdinal: rowOrderOrdinal, compact: compactAxis), .. missingAxisEnd ? [] : axisEnd,
             .. childRecord ?? [], .. Record(0x00ba), .. Chart(chartSource, chartKey, chartBodyExtra),
             .. conflictingField ? Record(0x009f, Record(0x009e), Reference("Conflicting.Region", 0, 0), new byte[9]) : [],
             .. Record(0x008e),
@@ -160,15 +179,16 @@ public sealed class CrystalCrossTabBindingTests {
         _ => [.. Record(0x0122, Word((key << 8) | 1), [0, 0, 0, 0, 0, 1]), .. Record(0x0123)]
     };
 
-    private static byte[] Axis(string field, int fieldOrdinal = 0, string? orderName = null, int orderOrdinal = 0) {
+    private static byte[] Axis(string field, int fieldOrdinal = 0, string? orderName = null, int orderOrdinal = 0,
+        bool compact = false, byte interval = 0) {
         byte[] unset = Reference(string.Empty, 0, 0xffff);
         byte[] fieldReference = orderName is null ? unset : Reference(field, 0, fieldOrdinal);
         string label = fieldOrdinal == 0 ? "Row #1 Name" : "Column #1 Name";
         byte[] labelReference = orderName is null ? unset : Reference(label, 4, fieldOrdinal);
         byte[] orderReference = orderName is null ? unset : Reference("@" + orderName, 1, orderOrdinal);
-        return Record(0x00e5, fieldReference, new byte[3], Name("Other"), Word(0), Word(1), Name("Other"),
+        return Record(0x00e5, fieldReference, [interval, 0, 0], Name("Other"), Word(0), Word(1), Name("Other"),
             labelReference, orderReference, Word(0xffff), new byte[10], unset, Word(0), unset, unset,
-            new byte[13], unset, Word(0), unset, new byte[13]);
+            new byte[13], unset, Word(0), unset, compact ? Word(0xf530) : new byte[13]);
     }
 
     private static byte[] AxisName(int axis) =>

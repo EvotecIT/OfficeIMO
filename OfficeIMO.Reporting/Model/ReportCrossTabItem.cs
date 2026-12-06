@@ -10,7 +10,11 @@ internal sealed record ReportCrossTabCellStyle(double FontSize, ReportTextAlignm
 internal sealed record ReportCrossTabLayout(double LabelWidth, double ColumnWidth, double HeaderHeight, double RowHeight,
     ReportCrossTabCellStyle RowLabel, ReportCrossTabCellStyle ColumnLabel, ReportCrossTabCellStyle Value,
     string TotalLabel, bool RepeatRowLabels, bool ShowRowTotals = true, bool ShowColumnTotals = true,
-    bool AllowHorizontalContinuation = true, double CellPadding = 0);
+    bool AllowHorizontalContinuation = true, double CellPadding = 0) {
+    internal bool RowTotalsFirst { get; init; }
+    internal bool ColumnTotalsFirst { get; init; }
+    internal double? RowTotalWidth { get; init; }
+}
 
 internal readonly record struct ReportCrossTabColumns(int Start, int Count, bool IncludeRowLabel);
 
@@ -28,10 +32,12 @@ internal sealed class ReportCrossTabItem : ReportItem {
         _layout = layout;
         FollowingPageHeader = followingPageHeader;
         if (!(rectangle.Left >= 0) || double.IsInfinity(rectangle.Left) || !IsDimension(layout.LabelWidth) || !IsDimension(layout.ColumnWidth)
-            || !IsDimension(layout.HeaderHeight) || !IsDimension(layout.RowHeight)) {
+            || !IsDimension(layout.HeaderHeight) || !IsDimension(layout.RowHeight)
+            || (layout.RowTotalWidth is double totalWidth && !IsDimension(totalWidth))) {
             throw new ReportException("REPORT_CROSS_TAB_SIZE", name, "The cross-tab cell sizes must be positive and finite.");
         }
         double smallest = Math.Min(Math.Min(layout.LabelWidth, layout.ColumnWidth), Math.Min(layout.HeaderHeight, layout.RowHeight));
+        if (layout.RowTotalWidth is double width) smallest = Math.Min(smallest, width);
         if (!(layout.CellPadding >= 0 && 2 * layout.CellPadding < smallest)) {
             throw new ReportException("REPORT_CROSS_TAB_SIZE", name, "Cross-tab cell padding exceeds the bounds of its content.");
         }
@@ -53,7 +59,14 @@ internal sealed class ReportCrossTabItem : ReportItem {
         do {
             bool label = start == 0 || _layout.RepeatRowLabels;
             double usable = width - Rectangle.Left - (label ? _layout.LabelWidth : 0);
-            int columns = (int)Math.Min(Math.Max(0, Math.Floor((usable + 0.001) / _layout.ColumnWidth)), remaining);
+            double widthBudget = usable + 0.001;
+            int columns = 0;
+            while (columns < remaining) {
+                double columnWidth = ColumnWidthAt(start + columns, values.Columns.Count);
+                if (columnWidth > widthBudget) break;
+                widthBudget -= columnWidth;
+                columns++;
+            }
             if (columns != remaining && !_layout.AllowHorizontalContinuation) {
                 throw new ReportException("REPORT_CROSS_TAB_HORIZONTAL", Name,
                     "The authored cross-tab requires horizontal continuation outside this layout profile.");
@@ -75,7 +88,7 @@ internal sealed class ReportCrossTabItem : ReportItem {
         scope.SpendWork((long)columns.Count + 1);
         var widths = new double[columns.Count + 1];
         widths[0] = _layout.LabelWidth;
-        for (int i = 1; i < widths.Length; i++) widths[i] = _layout.ColumnWidth;
+        for (int i = 1; i < widths.Length; i++) widths[i] = ColumnWidthAt(i - 1, values.Columns.Count);
         for (int row = -1; row < RowCount(values); row++) {
             var band = MeasureRow(values, row, columns, scope, cancellationToken);
             var cells = band.Items.Select(item => (IReadOnlyList<ReportBand>)new[] {
@@ -94,23 +107,25 @@ internal sealed class ReportCrossTabItem : ReportItem {
         ReportScope scope, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         bool header = row < 0;
+        int dataRow = header ? -1 : DataIndex(row, values.Rows.Count, _layout.ShowColumnTotals && _layout.ColumnTotalsFirst);
         double height = header ? _layout.HeaderHeight : _layout.RowHeight;
         scope.SpendWork((long)columns.Count + (columns.IncludeRowLabel ? 2 : 1));
         var items = new List<PlacedReportItem>(columns.Count + (columns.IncludeRowLabel ? 1 : 0));
         double left = Rectangle.Left;
         if (columns.IncludeRowLabel) {
             var style = header ? _layout.ColumnLabel with { Appearance = default } : _layout.RowLabel;
-            Add(header ? null : row == values.Rows.Count ? _layout.TotalLabel : values.Rows[row].Value,
+            Add(header ? null : dataRow == values.Rows.Count ? _layout.TotalLabel : values.Rows[dataRow].Value,
                 style, _layout.LabelWidth);
         }
 
         int end = columns.Start + columns.Count;
         for (int column = columns.Start; column < end; column++) {
             token.ThrowIfCancellationRequested();
+            int dataColumn = DataIndex(column, values.Columns.Count, _layout.ShowRowTotals && _layout.RowTotalsFirst);
             object? value = header
-                ? (column == values.Columns.Count ? _layout.TotalLabel : values.Columns[column].Value)
-                : values.Value(row, column);
-            Add(value, header ? _layout.ColumnLabel : _layout.Value, _layout.ColumnWidth);
+                ? (dataColumn == values.Columns.Count ? _layout.TotalLabel : values.Columns[dataColumn].Value)
+                : values.Value(dataRow, dataColumn);
+            Add(value, header ? _layout.ColumnLabel : _layout.Value, ColumnWidthAt(column, values.Columns.Count));
         }
         return new ReportBand(height, items);
 
@@ -134,5 +149,13 @@ internal sealed class ReportCrossTabItem : ReportItem {
     }
 
     private int ColumnCount(ReportCrossTabValues values) => values.Columns.Count + (_layout.ShowRowTotals ? 1 : 0);
+    private double ColumnWidthAt(int position, int columnCount) =>
+        _layout.ShowRowTotals && DataIndex(position, columnCount, _layout.RowTotalsFirst) == columnCount
+            ? _layout.RowTotalWidth ?? _layout.ColumnWidth
+            : _layout.ColumnWidth;
+
+    private static int DataIndex(int position, int detailCount, bool totalsFirst) =>
+        totalsFirst ? position == 0 ? detailCount : position - 1 : position;
+
     private static bool IsDimension(double value) => value > 1 && !double.IsInfinity(value);
 }

@@ -122,7 +122,7 @@ internal sealed partial class CrystalReportProgram {
                     ReadGroupName(record, ref groupName);
                     break;
                 case CrystalCrossTabRecords.OpeningTag:
-                    ReadCrossTabAxes(record, records, token);
+                    ReadCrossTabAxes(record, records, token, isVersionEleven);
                     break;
                 case CrystalChartRecords.OpeningTag:
                     if (CrystalChartRecords.Read(record, records) is int crossTabKey) _crossTabChartKeys.Add(crossTabKey);
@@ -276,7 +276,7 @@ internal sealed partial class CrystalReportProgram {
         _group = _group! with { TopGroups = new ReportTopGroups(summary!.Field, _topGroupCount) };
     }
 
-    private void ReadGroupOptions(CrystalRecordReader record, int topGroupCount = 0) {
+    private void ReadGroupOptions(CrystalRecordReader record, int topGroupCount = 0, bool compactAxis = false) {
         Require(record.ReadUInt16() == 0xffff && record.ReadUInt16() == 0, "Alternative group order");
         for (int i = 0; i < 4; i++) Require(record.ReadUInt16() == 0, "Suppressed or custom group values");
         ReadUnset(record);
@@ -289,6 +289,10 @@ internal sealed partial class CrystalReportProgram {
         Require(record.ReadUInt16() == 0, "Custom group ordering");
         ReadUnset(record);
         record.Skip(2); // Reserved producer word.
+        if (compactAxis) {
+            Require(record.Remaining == 0, "Compact cross-tab axis options");
+            return;
+        }
         Require(record.ReadUInt16() == topGroupCount && record.ReadInt32() == 0 && record.ReadInt32() == 0
             && record.ReadNarrow() == 0 && record.Remaining == 0, "Extended group options");
     }

@@ -1,12 +1,15 @@
+using OfficeIMO.Reporting.Model;
+
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed record CrystalCrossTabBinding(int ObjectKey, CrystalDatabaseField RowField,
-    CrystalDatabaseField ColumnField, CrystalDatabaseField ValueField, int SummaryOrdinal);
+    CrystalDatabaseField ColumnField, CrystalDatabaseField ValueField, int SummaryOrdinal,
+    ReportCrossTabGrouping ColumnGrouping);
 
 internal sealed partial class CrystalReportProgram {
     private enum Axis { Row = 1, Column = 2 }
 
-    private sealed record CrossTabAxis(CrystalDatabaseField Field, string OrderFormula, int FormulaOrdinal);
+    private sealed record CrossTabAxis(CrystalDatabaseField Field, string OrderFormula, int FormulaOrdinal, ReportCrossTabGrouping Grouping);
 
     private readonly Dictionary<int, (CrossTabAxis Row, CrossTabAxis Column)> _crossTabAxes = new();
     private readonly Dictionary<int, (CrystalDatabaseField Field, int Ordinal)> _crossTabMeasures = new();
@@ -44,7 +47,7 @@ internal sealed partial class CrystalReportProgram {
         (name.StartsWith("Row #", StringComparison.Ordinal) || name.StartsWith("Column #", StringComparison.Ordinal))
         && name.EndsWith(" Order", StringComparison.Ordinal);
 
-    private void ReadCrossTabAxes(CrystalRecordReader opening, CrystalRecordReader records, CancellationToken token) {
+    private void ReadCrossTabAxes(CrystalRecordReader opening, CrystalRecordReader records, CancellationToken token, bool isVersionEleven) {
         var header = opening.ReadRecord(CrystalCrossTabRecords.HeaderTag, Schema);
         header.ReadRecord(0x009e, Schema);
         Require(header.Remaining == 53 && header.Consume([0, 1, 0, 1, 0, 0, 0, 0, 0, 0]), "Cross-tab dimensions");
@@ -67,7 +70,7 @@ internal sealed partial class CrystalReportProgram {
                 return;
             }
             if (tag == 0x00e5) {
-                var axis = ReadCrossTabAxis(record, key, out Axis direction);
+                var axis = ReadCrossTabAxis(record, key, isVersionEleven, out Axis direction);
                 if (axis is null) {
                     emptyGroups++;
                 } else if (direction == Axis.Row) {
@@ -94,17 +97,20 @@ internal sealed partial class CrystalReportProgram {
         _crossTabAxes.Add(key, (row, column));
     }
 
-    private CrossTabAxis? ReadCrossTabAxis(CrystalRecordReader record, int key, out Axis direction) {
+    private CrossTabAxis? ReadCrossTabAxis(CrystalRecordReader record, int key, bool isVersionEleven, out Axis direction) {
         var reference = ReadReference(record);
-        Require(record.Consume([0, 0, 0]), "Cross-tab axis order");
+        int interval = record.ReadNarrow();
+        Require((interval == 0 || (isVersionEleven && interval == 7)) && record.ReadUInt16() == 0, "Cross-tab axis order");
         ReadString(record); // Inactive Top N catch-all label.
         Require(record.ReadUInt16() == 0 && record.ReadUInt16() == 1, "Cross-tab Top N");
         ReadString(record);
         var label = ReadReference(record);
         var order = ReadReference(record);
-        ReadGroupOptions(record);
+        bool compact = record.Remaining == 71;
+        Require(!compact || isVersionEleven, "Compact cross-tab axis options");
+        ReadGroupOptions(record, compactAxis: compact);
         if (reference == (string.Empty, 0, 0xffff)) {
-            Require(label == reference && order == reference, "Unbound cross-tab axis");
+            Require(interval == 0 && label == reference && order == reference, "Unbound cross-tab axis");
             direction = default;
             return null;
         }
@@ -116,8 +122,11 @@ internal sealed partial class CrystalReportProgram {
         string formula = direction + " #" + formulaId.ToString(System.Globalization.CultureInfo.InvariantCulture) + " Order";
         Require(order.Pool == 1 && order.Name == "@" + formula, "Cross-tab axis order reference");
         var field = Resolve(reference);
-        Require(field.Type is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.String, "Cross-tab axis field type");
-        return new CrossTabAxis(field, formula, order.Index);
+        bool annualColumn = interval == 7 && direction == Axis.Column && field.Type == CrystalSavedFieldType.DateTime;
+        Require(annualColumn || (interval == 0 && field.Type is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.String),
+            "Cross-tab axis field type");
+        return new CrossTabAxis(field, formula, order.Index,
+            annualColumn ? ReportCrossTabGrouping.CalendarYear : ReportCrossTabGrouping.FieldValue);
     }
 
     private IReadOnlyList<CrystalCrossTabBinding> BindCrossTabs() {
@@ -134,7 +143,7 @@ internal sealed partial class CrystalReportProgram {
                 && _crossTabOrder.TryGetValue(column.OrderFormula, out var columnOrder)
                 && columnOrder == (column.Field, column.FormulaOrdinal), "Unmatched cross-tab axis binding");
             if (!_crossTabMeasures.TryGetValue(key, out var value)) throw Unsupported("Unmatched cross-tab summary");
-            results.Add(new CrystalCrossTabBinding(key, row.Field, column.Field, value.Field, value.Ordinal));
+            results.Add(new CrystalCrossTabBinding(key, row.Field, column.Field, value.Field, value.Ordinal, column.Grouping));
         }
         return results;
     }

@@ -15,7 +15,7 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_CHART_SIZE", location, "The chart exceeds the printable report body.");
         }
 
-        var (field, group, sorting) = CrossTabAxis(binding, chart.CrossTab.ColumnField);
+        var (field, group, sorting) = CrossTabAxis(binding, chart.CrossTab.ColumnField, chart.CrossTab.ColumnGrouping);
         return WriteColumnChart(chart, bounds, location, chart.CrossTab.Dataset, ChartFieldLabel(field), group, sorting,
             CrossTabSum(binding, chart.CrossTab));
     }

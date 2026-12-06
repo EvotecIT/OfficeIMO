@@ -8,6 +8,64 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed class ReportCrossTabTests {
     [Fact]
+    public void AnnualCrossTabGroupsDatesAndKeepsTheLeadingTotalsAndTheirWidth() {
+        var appearance = new ReportTextAppearance(false, 0, null, true, false);
+        var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, appearance);
+        var value = new ReportCrossTabCellStyle(7, ReportTextAlignment.Right, false, appearance, "0.00");
+        var layout = new ReportCrossTabLayout(36, 34, 15, 15, label, label, value, "Total", RepeatRowLabels: false) {
+            RowTotalsFirst = true,
+            ColumnTotalsFirst = true,
+            RowTotalWidth = 45
+        };
+        var matrix = new ReportCrossTabItem(new ReportRectangle(0, 0, 115, 45), "Sales",
+            new ReportCrossTab("Records", "Region", "Date", "Amount", Floating: false) {
+                ColumnGrouping = ReportCrossTabGrouping.CalendarYear
+            }, layout);
+        var fields = new Dictionary<string, string> { ["Region"] = "Region", ["Date"] = "Date", ["Amount"] = "Amount" };
+        var section = new ReportSection(165, 90, 5, 5, 5, 5, 45, [matrix]);
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
+            [section], CultureInfo.InvariantCulture);
+        using var rows = new DataTable();
+        rows.Columns.Add("Region", typeof(string));
+        rows.Columns.Add("Date", typeof(DateTime));
+        rows.Columns.Add("Amount", typeof(decimal));
+        rows.Rows.Add("A", new DateTime(2003, 5, 2), 7m);
+        rows.Rows.Add("B", new DateTime(2004, 1, 3), 8m);
+        rows.Rows.Add("A", new DateTime(2003, 12, 31, 23, 59, 59), 2m);
+
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx)
+            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var logical = Assert.Single(result.FlowSections).Body
+            .Select(band => Assert.IsType<ReportFlowTableRow>(band.FlowRow)).ToArray();
+        Assert.Equal(new object?[] { null, "Total", 2003, 2004 }, ScalarValues(logical[0]));
+        Assert.Equal(new object?[] { "Total", 17m, 9m, 8m }, ScalarValues(logical[1]));
+        Assert.Equal(new object?[] { "A", 9m, 9m, 0m }, ScalarValues(logical[2]));
+        var cells = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal(new[] { 36d, 45d, 34d, 34d }, cells.Take(4).Select(cell => cell.Rectangle.Width));
+        var table = Assert.Single(result.Tables);
+        Assert.Equal(typeof(DateTime), table.Columns["Date"]!.DataType);
+        Assert.Equal(new DateTime(2003, 12, 31, 23, 59, 59), table.Rows[2]["Date"]);
+    }
+
+    [Fact]
+    public void CrossTabKeepsAnAuthoredTotalColumnWithinThePageWidthTolerance() {
+        var source = CreateReport();
+        var original = Assert.IsType<ReportCrossTabItem>(Assert.Single(source.Sections[0].Items));
+        var matrix = new ReportCrossTabItem(original.Rectangle, original.Name, original.Definition,
+            original.Layout with { RowTotalsFirst = true, RowTotalWidth = 100 });
+        var section = new ReportSection(119.999, 110, 0, 0, 0, 0, 26, [matrix]);
+        var definition = new ReportDefinition(source.Profile, source.Datasets, [section], source.DefaultCulture);
+
+        var result = Run(definition, ReportOutputs.Pdf);
+
+        Assert.Equal(2, result.Pages.Count);
+        var firstTile = result.Pages[0].Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal("Total", firstTile[1].Value);
+        Assert.Equal(100, firstTile[1].Rectangle.Width);
+        Assert.Equal("19.00", firstTile[firstTile.Length - 1].Value);
+    }
+
+    [Fact]
     public void CrossTabContinuesInBothDirectionsAndKeepsOneEditableTable() {
         var result = Run(CreateReport(), ReportOutputs.Pdf | ReportOutputs.FlowHtml);
 
