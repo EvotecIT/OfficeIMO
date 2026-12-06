@@ -182,43 +182,41 @@ internal sealed class ChunkDictionary {
     private static ChunkDictionary? Build<TKey>(ColumnBuffer chunk, TKey[] keys, Dictionary<TKey, int> indices, int[] map, MemoryStream entries,
         int pageLimit, long alternative, CancellationToken token) where TKey : notnull {
         entries.SetLength(0);
-        long runBytes = 0;
         long plainTotal = chunk.Physical is 6 or 7 ? 0 : (long)chunk.Count * Encodings.FixedWidth(chunk.Leaf.Field);
         if (chunk.Physical is 6 or 7)
             for (int i = 0; i < chunk.Count; i++) plainTotal += chunk.Bytes![i].Length + (chunk.Physical == 6 ? 4L : 0L);
         long smallest = Math.Min(plainTotal, alternative);
+        // Indices are written as an RLE/bit-packed hybrid: a value in a run shorter than eight is bit-packed at the
+        // index width, and every longer run takes at least one byte.
+        long packedValues = 0, longRuns = 0;
         int last = -1, run = 0;
         for (int i = 0; i < chunk.Count; i++) {
             if ((i & 4095) == 0) token.ThrowIfCancellationRequested();
             if (!indices.TryGetValue(keys[i], out int index)) {
                 index = indices.Count;
-                if (index >= 65536) return null;
+                // Past the first 65,536 entries, a chunk where nearly every value is new won't shrink enough to pay
+                // for hashing the rest of it.
+                if (index >= 65536 && (long)index * 8 > (i + 1L) * 7) return null;
                 indices.Add(keys[i], index);
                 PlainValues.WriteOne(entries, chunk, i);
                 if (entries.Length > pageLimit) return null;
-                // Entries, finished runs and index width only grow, and the open run adds at least one more header,
-                // so once this lower bound reaches the plain size the final estimate cannot win either.
-                long lowest = entries.Length + (runBytes + 1) * (1 + (Encodings.Width(indices.Count - 1) + 7) / 8) + 32;
+                // Entries, finished runs and index width only grow, so once this lower bound reaches the smallest
+                // alternative the final size cannot win either.
+                long lowest = entries.Length + (packedValues * Encodings.Width(indices.Count - 1) + 7) / 8 + longRuns + 32;
                 if (lowest >= smallest) return null;
             }
             map[i] = index;
             if (last == index) run++;
             else {
-                if (run > 0) runBytes += VarintLength((uint)run << 1);
+                if (run >= 8) longRuns++;
+                else packedValues += run;
                 last = index;
                 run = 1;
             }
         }
-        runBytes += VarintLength((uint)run << 1);
         int width = Encodings.Width(indices.Count - 1);
-        long estimated = entries.Length + runBytes * (1 + (width + 7) / 8) + 32;
+        long estimated = entries.Length + Encodings.HybridLength(map, chunk.Count, width) + 32;
         return estimated < smallest ? new ChunkDictionary(indices.Count, entries.GetBuffer(), (int)entries.Length, map) : null;
-    }
-
-    private static int VarintLength(uint value) {
-        int bytes = 1;
-        while ((value >>= 7) != 0) bytes++;
-        return bytes;
     }
 
     internal static int SingleBits(float value) => new SingleBitsView { Single = value }.Bits;
