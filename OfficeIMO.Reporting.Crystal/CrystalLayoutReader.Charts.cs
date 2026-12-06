@@ -21,7 +21,7 @@ internal sealed partial class CrystalLayoutReader {
             "Chart object formatting");
         var border = ReadTextBorder(records, chartObject: true);
         Require(records.ReadRecord(0x0009, Schema).Remaining == 32, "Chart default font record");
-        var (key, groupSummary, presentation) = CrystalChartRecords.ReadSource(records);
+        var (key, groupSummary, presentation) = CrystalChartRecords.ReadSource(records, forLayout: true);
         var bounds = new ReportRectangle(left, top, width, height);
         if (groupSummary is not null) return ReadGroupedChart(bounds, border, groupSummary, presentation);
         Require(border == default, "Cross-tab chart object formatting");
