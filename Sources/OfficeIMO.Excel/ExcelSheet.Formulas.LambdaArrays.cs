@@ -3,6 +3,12 @@ namespace OfficeIMO.Excel {
         private static bool IsLambdaArrayFunction(string name) => name is "MAP" or "REDUCE" or "SCAN" or "BYROW" or "BYCOL" or "MAKEARRAY";
 
         private bool TryEvaluateLambdaArrayFunction(string function, string arguments, int depth, out FormulaArrayValue array) {
+            FormulaEvaluationGuardState guard = BeginLambdaArguments();
+            try { return TryEvaluateLambdaArrayFunctionCore(function, arguments, depth, out array); }
+            finally { guard.LambdaArgumentsDepth--; }
+        }
+
+        private bool TryEvaluateLambdaArrayFunctionCore(string function, string arguments, int depth, out FormulaArrayValue array) {
             array = null!;
             var tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
             int minimum = function is "REDUCE" or "SCAN" or "MAKEARRAY" ? 3 : 2;
@@ -55,11 +61,17 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateFold(bool scan, IReadOnlyList<string> tokens, FormulaLambda lambda, int depth,
             out FormulaArrayValue output) {
             output = null!;
-            if (!TryEvaluateLexicalBinding(tokens[0], depth, out FormulaLexicalValue accumulator)
-                || !TryEvaluateArrayValue(tokens[1], depth + 1, out FormulaArrayValue input, preserveScalarValue: true)) return false;
+            bool useFirstItem = string.IsNullOrWhiteSpace(tokens[0]);
+            FormulaLexicalValue accumulator = default;
+            if (!useFirstItem && !TryEvaluateLexicalBinding(tokens[0], depth, out accumulator)) return false;
+            if (!TryEvaluateArrayValue(tokens[1], depth + 1, out FormulaArrayValue input, preserveScalarValue: true)) return false;
             var values = scan ? new FormulaArgumentValue[input.Values.Length] : Array.Empty<FormulaArgumentValue>();
+            if (useFirstItem) {
+                accumulator = new FormulaLexicalValue(input.Values[0]);
+                if (scan) values[0] = input.Values[0];
+            }
             var parameters = new FormulaLexicalValue[2];
-            for (int index = 0; index < input.Values.Length; index++) {
+            for (int index = useFirstItem ? 1 : 0; index < input.Values.Length; index++) {
                 parameters[0] = accumulator;
                 parameters[1] = new FormulaLexicalValue(input.Values[index]);
                 if (!TryInvokeLambda(lambda, parameters, arrayContext: true, out accumulator)) return false;
@@ -91,8 +103,8 @@ namespace OfficeIMO.Excel {
 
         private bool TryEvaluateMakeArray(IReadOnlyList<string> tokens, FormulaLambda lambda, out FormulaArrayValue output) {
             output = null!;
-            if (!TryGetLookupIntegerArgument(tokens[0], out int rows, out FormulaArgumentValue rowError)
-                || !TryGetLookupIntegerArgument(tokens[1], out int columns, out FormulaArgumentValue columnError)) return false;
+            if (!TryGetLookupPositionArgument(tokens[0], out int rows, out FormulaArgumentValue rowError)
+                || !TryGetLookupPositionArgument(tokens[1], out int columns, out FormulaArgumentValue columnError)) return false;
             if (rowError.IsError || columnError.IsError || rows < 1 || columns < 1) {
                 output = ArrayError(rowError.ErrorCode ?? columnError.ErrorCode ?? "#VALUE!");
                 return true;

@@ -20,6 +20,8 @@ public partial class Excel {
 
         using var native = SpreadsheetDocument.Open(source, false);
         using var recalculated = SpreadsheetDocument.Open(output, false);
+        using var nativeReader = ExcelDocumentReader.Open(source);
+        using var actualReader = ExcelDocumentReader.Open(output);
         var expectedCells = native.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
             .ToDictionary(cell => cell.CellReference!.Value!);
         var actualCells = recalculated.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
@@ -30,6 +32,11 @@ public partial class Excel {
             Assert.Equal(expected.DataType?.Value ?? CellValues.Number, actual!.DataType?.Value ?? CellValues.Number);
             Assert.True(expected.CellValue?.Text == actual.CellValue?.Text && actual.CellValue != null,
                 $"{address} yielded {actual.CellValue?.Text}, expected {expected.CellValue?.Text}.");
+            if (expected.DataType?.Value == CellValues.Error) {
+                string range = address + ":" + address;
+                Assert.Equal(nativeReader.GetSheet("Lexical Values").ReadRange(range)[0, 0],
+                    actualReader.GetSheet("Lexical Values").ReadRange(range)[0, 0]);
+            }
             Assert.Equal(NormalizeLetSpillRange(expected.CellFormula?.Reference?.Value),
                 NormalizeLetSpillRange(actual.CellFormula?.Reference?.Value));
         }

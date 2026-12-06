@@ -70,8 +70,7 @@ namespace OfficeIMO.Excel {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < tokens.Count - 1; index += 2) {
                 string name = FormulaParameterName(tokens[index].Trim());
-                if (!IsFormulaDefinedNameToken(name) || scope.Bindings.ContainsKey(name)
-                    || ExcelA1.TryParseCellReferenceFast(name, out _, out _)
+                if (!IsFormulaDefinedNameToken(name) || ExcelA1.TryParseCellReferenceFast(name, out _, out _)
                     || name.Equals("R", StringComparison.OrdinalIgnoreCase)
                     || name.Equals("C", StringComparison.OrdinalIgnoreCase)
                     || !names.Add(name) || !TryEvaluateLexicalBinding(tokens[index + 1], depth, out FormulaLexicalValue value)) return false;
@@ -99,6 +98,9 @@ namespace OfficeIMO.Excel {
                 binding = new FormulaLexicalValue(FormulaArgumentValue.Error("#CALC!"), lambda: lambda);
                 return true;
             }
+            if (expression.IndexOf('(') >= 0
+                && TryGetLambdaInvocation(expression, out lambda, out string arguments))
+                return TryEvaluateLambdaCall(lambda, arguments, arrayContext: true, depth, out binding);
             if (TryResolveFormulaRangeReferenceWithError(expression, out ExcelSheet sheet,
                 out int top, out int left, out int bottom, out int right, out FormulaArgumentValue error)) {
                 binding = new FormulaLexicalValue(default, reference: (sheet, top, left, bottom, right));

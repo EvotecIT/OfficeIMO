@@ -20,6 +20,8 @@ namespace OfficeIMO.Excel {
         internal sealed class FormulaEvaluationGuardState {
             internal bool DependencyGuardBlocked { get; set; }
             internal int LambdaDepth { get; set; }
+            internal int LambdaArgumentsDepth { get; set; }
+            internal int RemainingLambdaInvocations { get; set; }
             internal HashSet<string> ActiveDefinedNames { get; } = new(StringComparer.OrdinalIgnoreCase);
         }
 

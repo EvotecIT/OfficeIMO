@@ -60,15 +60,17 @@ namespace OfficeIMO.Excel {
             if (ExcelFormulaExpressionParser.TryParseLambdaInvocation(expression, out ExcelFormulaFunctionCallSyntax? definition,
                 out arguments)) return TryCreateLambda(definition!.Arguments, _formulaLexicalScope, out lambda);
 
+            expression = expression.Trim();
+            if (expression.StartsWith("=", StringComparison.Ordinal)) expression = expression.Substring(1).TrimStart();
             string callable = expression;
             string qualifier = string.Empty;
-            int opening = expression.IndexOf('(');
-            if (opening < 0) return false;
-            int sheetEnd = expression.LastIndexOf('!', opening);
+            int sheetEnd = FindLambdaCallSheetSeparator(expression);
             if (sheetEnd > 0) {
                 qualifier = expression.Substring(0, sheetEnd + 1);
                 callable = expression.Substring(sheetEnd + 1);
             }
+            int opening = callable.IndexOf('(');
+            if (opening < 0) return false;
             if (!ExcelFormulaExpressionParser.TryParseFunctionCall(callable, out ExcelFormulaFunctionCallSyntax? call)
                 || call!.IsBuiltIn || IsLambdaDefinition(call)
                 || !TryGetLambdaValue(qualifier + call.Name, out lambda)) return false;
@@ -76,7 +78,36 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        private static int FindLambdaCallSheetSeparator(string expression) {
+            bool quoted = false;
+            for (int index = 0; index < expression.Length; index++) {
+                char character = expression[index];
+                if (character == '\'') {
+                    if (quoted && index + 1 < expression.Length && expression[index + 1] == '\'') index++;
+                    else quoted = !quoted;
+                } else if (!quoted && character == '!') {
+                    return index;
+                } else if (!quoted && character == '(') {
+                    break;
+                }
+            }
+            return -1;
+        }
+
+        private FormulaEvaluationGuardState BeginLambdaArguments() {
+            FormulaEvaluationGuardState guard = _formulaEvaluationGuardState ??= new FormulaEvaluationGuardState();
+            if (guard.LambdaArgumentsDepth++ == 0) guard.RemainingLambdaInvocations = MaxResolvedFormulaRangeCells;
+            return guard;
+        }
+
         private bool TryEvaluateLambdaCall(FormulaLambda lambda, string arguments, bool arrayContext, int depth,
+            out FormulaLexicalValue value) {
+            FormulaEvaluationGuardState guard = BeginLambdaArguments();
+            try { return TryEvaluateLambdaCallCore(lambda, arguments, arrayContext, depth, out value); }
+            finally { guard.LambdaArgumentsDepth--; }
+        }
+
+        private bool TryEvaluateLambdaCallCore(FormulaLambda lambda, string arguments, bool arrayContext, int depth,
             out FormulaLexicalValue value) {
             value = default;
             IReadOnlyList<string> tokens = string.IsNullOrWhiteSpace(arguments)
@@ -97,6 +128,7 @@ namespace OfficeIMO.Excel {
             out FormulaLexicalValue value) {
             value = default;
             FormulaEvaluationGuardState guard = _formulaEvaluationGuardState ??= new FormulaEvaluationGuardState();
+            if (guard.RemainingLambdaInvocations-- <= 0) return false;
             if (guard.LambdaDepth >= MaxFormulaDefinedNameExpansionDepth || !HasSufficientFormulaExecutionStack()) {
                 value = new FormulaLexicalValue(FormulaArgumentValue.Error("#NUM!"));
                 return true;
@@ -104,16 +136,27 @@ namespace OfficeIMO.Excel {
             ExcelSheet sheet = lambda.Sheet;
             FormulaLexicalScope? prior = sheet._formulaLexicalScope;
             int priorDepth = sheet._scalarFormulaEvaluationDepth;
+            FormulaEvaluationGuardState? priorGuard = sheet._formulaEvaluationGuardState;
             var scope = new FormulaLexicalScope(lambda.CapturedScope);
             for (int index = 0; index < lambda.Parameters.Length; index++) scope.Bindings.Add(lambda.Parameters[index], inputs[index]);
             sheet._formulaLexicalScope = scope;
             sheet._scalarFormulaEvaluationDepth = 0;
+            sheet._formulaEvaluationGuardState = guard;
             guard.LambdaDepth++;
             try {
+                if (sheet.TryGetLambdaValue(lambda.Calculation, out FormulaLambda returned)) {
+                    value = new FormulaLexicalValue(FormulaArgumentValue.Error("#CALC!"), lambda: returned);
+                    return true;
+                }
+                if (lambda.Calculation.IndexOf('(') >= 0
+                    && sheet.TryGetLambdaInvocation(lambda.Calculation, out FormulaLambda nested, out string nestedArguments))
+                    return sheet.TryEvaluateLambdaCall(nested, nestedArguments, arrayContext, 0, out value);
                 if (arrayContext) {
                     if (!sheet.TryEvaluateArrayValue(lambda.Calculation, 0, out FormulaArrayValue array,
                         preserveScalarValue: true)) return false;
-                    value = new FormulaLexicalValue(array.Values.Length == 1 ? array.Values[0] : default, array);
+                    value = array.IsScalarArgument
+                        ? new FormulaLexicalValue(array.Values[0])
+                        : new FormulaLexicalValue(array.Values.Length == 1 ? array.Values[0] : default, array);
                     return true;
                 }
                 if (!sheet.TryResolveFormulaArgument(lambda.Calculation, out FormulaArgumentValue scalar)
@@ -124,6 +167,7 @@ namespace OfficeIMO.Excel {
                 guard.LambdaDepth--;
                 sheet._formulaLexicalScope = prior;
                 sheet._scalarFormulaEvaluationDepth = priorDepth;
+                sheet._formulaEvaluationGuardState = priorGuard;
             }
         }
     }
