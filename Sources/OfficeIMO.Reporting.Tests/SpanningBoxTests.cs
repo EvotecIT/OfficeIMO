@@ -15,6 +15,18 @@ public sealed class SpanningBoxTests {
     }
 
     [Fact]
+    public void BoxEndingAtTheTopOfAFooterMovedToTheNextPageDrawsOnlyItsBottomRule() {
+        var result = CreateReport(includeEnd: true, endHeight: 14, endOffset: 0).Compile(ReportOutputs.Pdf)
+            .Prepare(new ReportRunOptions()).Run();
+
+        Assert.Collection(result.Pages,
+            page => AssertEdges(page, [new(11, 10, 0, 59), new(65, 10, 0, 59), new(11, 10, 54, 0)]),
+            page => AssertEdges(page, [new(11, 11, 0, 58), new(65, 11, 0, 58)]),
+            page => AssertEdges(page, [new(11, 11, 0, 58), new(65, 11, 0, 58)]),
+            page => AssertEdges(page, [new(11, 11, 54, 0)]));
+    }
+
+    [Fact]
     public void BoxWithoutItsAnchoredFooterFailsBeforeExport() {
         var prepared = CreateReport(includeEnd: false).Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions());
 
@@ -64,12 +76,13 @@ public sealed class SpanningBoxTests {
         Assert.Contains(dimension, error.Message);
     }
 
-    private static ReportDefinition CreateReport(bool includeEnd, double thickness = 0.75) {
+    private static ReportDefinition CreateReport(bool includeEnd, double thickness = 0.75, double endHeight = 8,
+        double endOffset = 3) {
         var bands = new ReportPageBands([Band(0, 8, 1), Band(0, 6)], [Band(0, 6)], [Band(0, 6)]);
         var body = new List<ReportItem> { Band(0, 45), Band(45, 45), Band(90, 45) };
-        if (includeEnd) body.Add(Band(135, 8, 2));
-        var section = new ReportSection(80, 80, 5, 5, 5, 5, includeEnd ? 143 : 135, body, bands,
-            SpanningBoxes: [new ReportSpanningBox(1, 2, 6, 60, 5, 3, thickness)]);
+        if (includeEnd) body.Add(Band(135, endHeight, 2));
+        var section = new ReportSection(80, 80, 5, 5, 5, 5, includeEnd ? 135 + endHeight : 135, body, bands,
+            SpanningBoxes: [new ReportSpanningBox(1, 2, 6, 60, 5, endOffset, thickness)]);
         return new ReportDefinition("Anchored drawings", [], [section], CultureInfo.InvariantCulture);
     }
 
