@@ -33,18 +33,9 @@ public sealed class DrawingDevanagariShapingTests {
     [Theory]
     [MemberData(nameof(Corpus))]
     public void ShapesPinnedFontWithReferenceGlyphsClustersAndPositions(string font, int unitsPerEm, string category, string source, string reference) {
-        using JsonDocument corpus = JsonDocument.Parse(reference);
-        var expected = corpus.RootElement.EnumerateArray().Select(glyph => (
-            glyph.GetProperty("g").GetInt32(), glyph.GetProperty("cl").GetInt32(),
-            glyph.GetProperty("ax").GetInt32(), glyph.GetProperty("ay").GetInt32(),
-            glyph.GetProperty("dx").GetInt32(), glyph.GetProperty("dy").GetInt32())).ToArray();
-
         OfficeTextShapingResult? result = Shape(source, GetFont(font), unitsPerEm);
-
         Assert.True(result != null, $"Managed shaping declined {category}: {source}");
-        Assert.Equal(expected, result!.Glyphs.Select((glyph, index) => (
-            glyph.GlyphId, result.GetLogicalClusterStart(index), glyph.AdvanceWidth.GetValueOrDefault(),
-            glyph.AdvanceHeight.GetValueOrDefault(), glyph.OffsetX, glyph.OffsetY)).ToArray());
+        IndicShapingFixture.AssertMatches(reference, result!);
         Assert.Equal(source, string.Concat(result.Glyphs.Where(glyph => glyph.UnicodeText.Length > 0)
             .OrderBy(glyph => glyph.TextIndex).Select(glyph => glyph.UnicodeText)));
         Assert.All(result.Glyphs, glyph => Assert.Equal(glyph.UnicodeText, source.Substring(glyph.TextIndex, glyph.UnicodeText.Length)));

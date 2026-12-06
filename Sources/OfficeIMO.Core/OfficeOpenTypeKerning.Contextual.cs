@@ -13,7 +13,7 @@ internal sealed partial class OfficeOpenTypeKerning {
             int markSet = (flags & 0x10) != 0 ? U16(lookup + 6 + count * 2) : 0;
             // A nested lookup acts on the glyph its context selected, as in the reference shaper;
             // only the top-level pass filters the current glyph by the lookup's own flags.
-            if (depth == 0 && _filter.IsIgnored(_tokens[index], flags, markSet, _budget.Charge)) return false;
+            if (depth == 0 && IsPositioningGlyphIgnored(index, _scripts[index], flags, markSet)) return false;
             for (int subtableIndex = 0; subtableIndex < count; subtableIndex++) {
                 _budget.Charge();
                 int subtable = Relative(lookup, U16(lookup + 6 + subtableIndex * 2), 2);
@@ -39,7 +39,7 @@ internal sealed partial class OfficeOpenTypeKerning {
                     case 4:
                     case 5:
                     case 6:
-                        if (_indicMarks == null || _attachments == null || _scripts[index] != "dev2")
+                        if (_indicMarks == null || _attachments == null || !OfficeIndicProfiles.IsActiveTag(_scripts[index]))
                             throw new InvalidDataException("Unsupported active GPOS mark attachment.");
                         matched = _indicMarks.TryApplyAt(_tokens, _attachments, index, effectiveType, subtable,
                             flags, markSet, _currentLookup);
@@ -197,10 +197,16 @@ internal sealed partial class OfficeOpenTypeKerning {
             for (int next = index + step; next >= 0 && next <= inputEnd; next += step) {
                 _budget.Charge();
                 if (_scripts[next] != script) return -1;
-                if (!_filter.IsIgnored(_tokens[next], flags, markSet, _budget.Charge)) return next;
+                if (!IsPositioningGlyphIgnored(next, script, flags, markSet)) return next;
             }
             return -1;
         }
+
+        // Join controls select forms during substitution. Positioning still
+        // considers the neighbors across the retained, zero-width control.
+        private bool IsPositioningGlyphIgnored(int index, string script, ushort flags, int markSet) =>
+            _tokens[index].Scalar is 0x200C or 0x200D && OfficeIndicProfiles.IsActiveTag(script)
+            || _filter.IsIgnored(_tokens[index], flags, markSet, _budget.Charge);
 
         private int ContextCount(ref int cursor) {
             int count = U16(cursor); cursor += 2;

@@ -8,23 +8,23 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         return _reader.ReadUInt16(offset);
     }
 
-    private void ApplyIndependentlyFilteredLookup(List<GlyphToken> glyphs, ArabicFeatureLookup feature, ScriptShapingContext context, int sourceIndex = -1) {
+    private void ApplyIndependentlyFilteredLookup(List<GlyphToken> glyphs, ArabicFeatureLookup feature, ScriptShapingContext context, int sourceIndex = -1, int sourceLimit = int.MaxValue) {
         if (!feature.RequiresGlyphFiltering && !context.HasVariationSelectors) {
-            ApplyFeatureLookup(glyphs, feature, context, sourceIndex);
+            ApplyFeatureLookup(glyphs, feature, context, sourceIndex, sourceLimit);
             return;
         }
         int lookup = Relative(_lookupList, _reader.ReadUInt16(_lookupList + 2 + feature.LookupIndex * 2), 6);
         ushort flags = _reader.ReadUInt16(lookup + 2);
         int set = ReadMarkFilteringSet(lookup, _reader.ReadUInt16(lookup + 4), flags);
         var view = new LookupView(glyphs, flags, set, context.Filter, context.CancellationToken, ref context.Operations);
-        ApplyFeatureLookup(view.Glyphs, feature, context, sourceIndex, view);
+        ApplyFeatureLookup(view.Glyphs, feature, context, sourceIndex, sourceLimit, view);
         view.CopyTo(glyphs, ref context.Operations);
     }
 
     private void ApplyFeatureLookup(List<GlyphToken> glyphs, ArabicFeatureLookup feature, ScriptShapingContext context,
-        int sourceIndex, LookupView? view = null) {
+        int sourceIndex, int sourceLimit, LookupView? view = null) {
         if (sourceIndex < 0) {
-            ApplyLookup(glyphs, feature.LookupIndex, feature.Value, context.CancellationToken, ref context.Operations, view);
+            ApplyLookup(glyphs, feature.LookupIndex, feature.Value, context.CancellationToken, ref context.Operations, view, sourceLimit);
             return;
         }
         int target = glyphs.FindIndex(glyph => glyph.TextIndex == sourceIndex);

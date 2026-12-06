@@ -3,9 +3,9 @@ namespace OfficeIMO.Drawing;
 internal sealed partial class OfficeOpenTypeSubstitution {
     private static readonly string[] ArabicFeatureStages = { "ccmp", "locl", "isol", "fina", "medi", "init", "rlig", "rclt", "calt", "liga", "clig", "mset" };
     private static readonly string[] MarkScriptFeatureStages = { "ccmp", "locl", "rlig", "calt", "liga", "clig" };
-    private static readonly string[] DevanagariFeatureStages = {
+    private static readonly string[] IndicFeatureStages = {
         "locl", "ccmp", "nukt", "akhn", "rphf", "rkrf", "pref", "blwf", "half", "pstf", "vatu", "cjct",
-        "pres", "abvs", "blws", "psts", "haln", "calt"
+        "init", "pres", "abvs", "blws", "psts", "haln", "calt"
     };
 
     /// <summary>Applies selected Arabic script features to nominal glyphs in logical source order.</summary>
@@ -84,10 +84,10 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                     stageLookups.Add(_reader.ReadUInt16(feature + 4 + index * 2));
                 }
             }
-            bool joining = stage is "isol" or "fina" or "medi" or "init";
+            bool joining = scriptTag == "arab" && stage is "isol" or "fina" or "medi" or "init";
             foreach (int lookup in stageLookups) {
                 int beforeInspections = context.Inspections;
-                bool independentlyFiltered = scriptTag == "dev2";
+                bool independentlyFiltered = OfficeIndicProfiles.IsActiveTag(scriptTag);
                 MarkFilterUse? filters = independentlyFiltered ? new MarkFilterUse() : null;
                 if (!CanApplyLookup(lookup, 0, ref context.Inspections, cancellationToken,
                     allowGlyphCountChanges: !joining, glyphFilter: context.Filter, markFilters: filters,
@@ -161,7 +161,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             "sd" => "SND ", "ug" => "UYG ", "ku" => "KUR ", "he" => "IWR ",
             "yi" => "JII ", "tr" => "TRK ", "az" => "AZE ", "lt" => "LTH ",
             "nl" => "NLD ", "de" => "DEU ", "en" => "ENG ",
-            "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => null
+            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => null
         };
     }
 
