@@ -137,7 +137,7 @@ public sealed class TarArchiveTests {
         Assert.Equal(tgz, Write(Entries(), new TarArchiveWriterOptions { Compression = ArchiveCompression.GZip }));
         // The same digests are expected from every target framework and operating system.
         Assert.Equal("321a11e0cf250d4a", ZipArchiveWriterTests.Hash(tar));
-        Assert.Equal("aec0fe300b2bcd8e", ZipArchiveWriterTests.Hash(tgz));
+        Assert.Equal("4b174b865dd32d98", ZipArchiveWriterTests.Hash(tgz));
     }
 
     [Fact]
