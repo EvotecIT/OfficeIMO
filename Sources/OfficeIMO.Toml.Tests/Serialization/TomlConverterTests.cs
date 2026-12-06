@@ -103,4 +103,31 @@ public class TomlConverterTests {
         Assert.Equal("/health", Assert.IsType<HttpProbe>(Assert.Single(read.Probes)).Path);
         Assert.Equal("/ready", TomlSerializer.Deserialize<Dictionary<string, HttpProbe>>("probe = \"/ready\"\n", options)["probe"].Path);
     }
+
+    // Splits an amount into whole units and cents, returned as an array the generated context never registered.
+    private sealed class SplitAmountConverter : TomlConverter<decimal> {
+        public override decimal Read(TomlNode node, TomlSerializerOptions options) => throw new NotSupportedException();
+
+        public override object Write(decimal value, TomlSerializerOptions options) =>
+            new[] { (int)decimal.Truncate(value), (int)(value % 1 * 100) };
+    }
+
+    private sealed class ArrayListVersionConverter : TomlConverter<Version> {
+        public override Version Read(TomlNode node, TomlSerializerOptions options) => throw new NotSupportedException();
+
+        public override object Write(Version value, TomlSerializerOptions options) => new System.Collections.ArrayList { value.Major, value.Minor };
+    }
+
+    [Fact]
+    public void ACollectionAConverterReturnsNeedsNoMetadataOfItsOwn() {
+        var generated = new TomlSerializerOptions(TestTomlContext.Default.Options);
+        generated.Converters.Add(new SplitAmountConverter());
+        string account = TomlSerializer.Serialize(new Account { Id = "a1", Balance = 12.34m }, generated);
+        Assert.Contains("Balance = [12, 34]", account, StringComparison.Ordinal);
+
+        var reflection = new TomlSerializerOptions();
+        reflection.Converters.Add(new ArrayListVersionConverter());
+        string release = TomlSerializer.Serialize(new Release { Name = "app", Version = new Version(4, 1) }, reflection);
+        Assert.Contains("Version = [4, 1]", release, StringComparison.Ordinal);
+    }
 }

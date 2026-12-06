@@ -63,8 +63,14 @@ internal sealed class TomlCustomCodec<T> : TomlCodec<T> {
     public override void Write(TomlEmitter emitter, T value, TomlWriteState state) {
         object? written = _converter.Write(value, _options);
         if (written is null) throw new InvalidOperationException("The converter for " + TomlSerializationErrors.TypeName(typeof(T)) + " returned null, which TOML cannot write.");
-        // The replacement is written as the serializer itself writes its type, so a converter never runs on its own output;
-        // the items and entries of a returned list or dictionary still use the options' converters.
+        // A returned list or dictionary is written by enumerating it, which needs no metadata for its own type (an array
+        // a generated context never registered, or a non-generic collection); its items and entries still use the
+        // options' converters. Any other replacement is written as the serializer itself writes its type, so a converter
+        // never runs on its own output.
+        if (written is IEnumerable and not string and not byte[]) {
+            _options.GetTypeInfo(typeof(object)).WriteBoxed(emitter, written, state);
+            return;
+        }
         _options.GetOwnTypeInfo(written.GetType()).WriteBoxed(emitter, written, state);
     }
 }

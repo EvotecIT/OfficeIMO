@@ -83,6 +83,19 @@ public class YamlDocumentMergeTests {
     }
 
     [Fact]
+    public void AKeyAnEarlierMergeClearedThroughAnAliasIsAppendedInsteadOfMatched() {
+        YamlDocument document = YamlDocument.Parse(
+            "base:\n  items:\n  - {id: a, other: &shared a}\n  - 7\npatch:\n  items:\n  - {id: a, other: null}\n  - {id: *shared, v: 2}\n");
+        YamlMapping root = document.Root!.AsMapping();
+
+        root["base"].AsMapping().Merge(root["patch"].AsMapping(), new YamlMergeOptions { Lists = OfficeListMerge.MergeByKey("id") });
+
+        YamlSequence items = root["base"].AsMapping()["items"].AsSequence();
+        Assert.Equal(3, items.Count);
+        Assert.Equal("7", items[1].AsScalar().Value);
+    }
+
+    [Fact]
     public void OverlayValuesThatLandOnAnAliasEditTheAnchoredNode() {
         const string baseText = "base: &limits\n  cpu: 1\nworker: *limits\n";
 
