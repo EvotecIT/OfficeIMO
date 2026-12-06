@@ -152,7 +152,7 @@ namespace OfficeIMO.Excel {
                 values[index] = source[index];
                 if (values[index].IsUnresolvedFormula) return false;
             }
-            array = new FormulaArrayValue(source.Rows, source.Columns, values);
+            array = new FormulaArrayValue(source.Rows, source.Columns, values, isScalarArgument: source.Count == 1);
             return true;
         }
 

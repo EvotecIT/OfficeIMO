@@ -70,5 +70,41 @@ namespace OfficeIMO.Tests {
                 }
             }
         }
+
+        [Fact]
+        public void FormulaEvaluator_ArraySelectionPreservesExcelIndexOperandTypes() {
+            string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", "array-index-coercion.xlsx");
+            string output = Path.Combine(_directoryWithFiles, "ArrayIndexCoercion.xlsx");
+            File.Copy(source, output);
+            using (var document = ExcelDocument.Load(output)) {
+                Assert.Equal(18, document.Calculate());
+                document.Save();
+            }
+
+            using var native = SpreadsheetDocument.Open(source, false);
+            using var actual = SpreadsheetDocument.Open(output, false);
+            var expected = native.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
+                .Where(cell => cell.CellReference!.Value!.StartsWith("E", StringComparison.Ordinal) && cell.CellFormula != null);
+            var actualCells = actual.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
+                .ToDictionary(cell => cell.CellReference!.Value!);
+            foreach (Cell cell in expected)
+                Assert.Equal(LookupOracleCache(native, cell), LookupOracleCache(actual, actualCells[cell.CellReference!.Value!]));
+        }
+
+        [Theory]
+        [InlineData("TAKE(NA(),UNKNOWN())")]
+        [InlineData("DROP(NA(),1,UNKNOWN())")]
+        [InlineData("CHOOSECOLS(NA(),UNKNOWN())")]
+        [InlineData("CHOOSEROWS(A1:A1,0,UNKNOWN())")]
+        public void FormulaEvaluator_ArraySelectionQualifiesAllRequiredOperands(string formula) {
+            using var document = ExcelDocument.Create();
+            var sheet = document.AddSheet("Selection");
+            sheet.Cell(1, 1).Value(1d);
+            sheet.Cell(1, 3).Value(42d);
+            sheet.Cell(1, 3).Formula($"IFERROR(SUM({formula}),99)");
+            Assert.Equal(0, document.Calculate());
+            Assert.True(sheet.TryGetCachedFormulaValue(1, 3, out string? cache));
+            Assert.Equal("42", cache);
+        }
     }
 }

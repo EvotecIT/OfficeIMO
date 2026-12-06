@@ -91,20 +91,22 @@ namespace OfficeIMO.Excel {
 
         // Array-valued scalar expressions require a separate qualified contract.
         private sealed class FormulaArrayValue {
-            internal FormulaArrayValue(int rows, int columns, FormulaArgumentValue[] values) {
+            internal FormulaArrayValue(int rows, int columns, FormulaArgumentValue[] values, bool isScalarArgument = false) {
                 Rows = rows;
                 Columns = columns;
                 Values = values;
+                IsScalarArgument = isScalarArgument;
             }
             internal int Rows { get; }
             internal int Columns { get; }
             internal FormulaArgumentValue[] Values { get; }
+            internal bool IsScalarArgument { get; }
 
             internal FormulaArrayValue WithUnevaluatedFormulaCache() {
                 var values = new FormulaArgumentValue[Values.Length];
                 for (int index = 0; index < values.Length; index++)
                     values[index] = Values[index].WithUnevaluatedFormulaCache();
-                return new FormulaArrayValue(Rows, Columns, values);
+                return new FormulaArrayValue(Rows, Columns, values, IsScalarArgument);
             }
         }
 
@@ -245,7 +247,7 @@ namespace OfficeIMO.Excel {
                         values[index++] = value;
                     }
                 }
-                array = new FormulaArrayValue(r2 - r1 + 1, c2 - c1 + 1, values);
+                array = new FormulaArrayValue(r2 - r1 + 1, c2 - c1 + 1, values, isScalarArgument: count == 1);
                 return true;
             }
             if (call == null || !ExcelFormulaCapabilities.IsArrayFunction(function)) {
@@ -253,7 +255,8 @@ namespace OfficeIMO.Excel {
                 if (!TryResolveFormulaArgument(expression, out FormulaArgumentValue scalar) || scalar.IsUnresolvedFormula) return false;
                 // SUMPRODUCT retains blank scalar arguments, including named expressions.
                 // Array-producing calls still apply their ordinary element conversion.
-                array = new FormulaArrayValue(1, 1, new[] { scalar.HasValue || preserveScalarValue ? scalar : new FormulaArgumentValue(0, null) });
+                array = new FormulaArrayValue(1, 1,
+                    new[] { scalar.HasValue || preserveScalarValue ? scalar : new FormulaArgumentValue(0, null) }, isScalarArgument: true);
                 return true;
             }
             if (IsArrayShapingFunction(function)) return TryEvaluateArrayShaping(function, call!.Arguments, depth, out array);
