@@ -28,10 +28,10 @@ internal static class PageCompression {
         return destination.ToArray();
     }
 
-    internal static byte[] Encode(byte[] data, ParquetCompression compression, CancellationToken token) {
+    internal static byte[] Encode(byte[] data, ParquetCompression compression, CancellationToken token, int[]? snappyTable = null) {
         token.ThrowIfCancellationRequested();
         if (compression == ParquetCompression.Uncompressed) return data;
-        if (compression == ParquetCompression.Snappy) return Snappy.Encode(data, token);
+        if (compression == ParquetCompression.Snappy) return Snappy.Encode(data, token, snappyTable);
         using var source = Wire.View(data, 0, data.Length);
         using var destination = new MemoryStream();
         if (compression == ParquetCompression.Gzip) GZipArchive.Compress(source, destination, cancellationToken: token);
@@ -73,14 +73,23 @@ internal static class Snappy {
         return result;
     }
 
-    internal static byte[] Encode(byte[] data, CancellationToken token) {
+    internal const int TableSize = 1 << 14;
+
+    /// <summary>Compresses one block; a caller encoding many pages can pass the same table to every call.</summary>
+    internal static byte[] Encode(byte[] data, CancellationToken token, int[]? table = null) {
         using var output = new MemoryStream();
         Wire.VarUInt(output, (uint)data.Length);
         if (data.Length < 4) {
             Literal(output, data, 0, data.Length);
             return output.ToArray();
         }
-        var previous = new int[1 << 14];
+        int[] previous;
+        if (table is { Length: TableSize }) {
+            Array.Clear(table, 0, table.Length);
+            previous = table;
+        } else {
+            previous = new int[TableSize];
+        }
         int anchor = 0;
         int offset = 0;
         while (offset <= data.Length - 4) {
