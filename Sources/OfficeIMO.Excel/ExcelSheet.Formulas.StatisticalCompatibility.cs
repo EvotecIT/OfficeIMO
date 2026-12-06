@@ -36,6 +36,10 @@ namespace OfficeIMO.Excel {
                 result = CalculatePercentileInclusive(numbers, position);
             } else if (function == "PERCENTRANK") {
                 if (selector < 1) return CompatibilityStatisticError("#NUM!", out error);
+                if (numbers.Count == 1 && numbers[0] == number) {
+                    result = 1;
+                    return true;
+                }
                 if (numbers.Count < 2 || !TryEvaluatePercentRankInclusive(numbers, number, null, out result))
                     return CompatibilityStatisticError("#N/A", out error);
                 result = RoundDirectionalAtDigits(result, (int)Math.Min(selector, 15), awayFromZero: false);

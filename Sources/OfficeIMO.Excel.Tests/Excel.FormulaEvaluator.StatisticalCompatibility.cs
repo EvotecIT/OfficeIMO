@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             var expected = native.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
                 .Where(cell => cell.CellReference!.Value!.StartsWith("E", StringComparison.Ordinal) && cell.CellFormula != null)
                 .ToArray();
-            Assert.Equal(50, expected.Length);
+            Assert.Equal(56, expected.Length);
 
             using (var document = ExcelDocument.Create()) {
                 var sheet = document.AddSheet("Statistics");
