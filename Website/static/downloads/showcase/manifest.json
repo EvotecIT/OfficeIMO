@@ -501,8 +501,8 @@
     {
       "id": "source-officeimo-examples-powerpoint-designbriefrecommendationspowerpoint-cs",
       "path": "/downloads/showcase/source/PowerPoint/DesignBriefRecommendationsPowerPoint.cs.txt",
-      "bytes": 6027,
-      "sha256": "920b0424bde2d5803abc30679879d0d128373ce9d9e09b6424731f11db87a0a6",
+      "bytes": 6036,
+      "sha256": "2e878fdcb35b304565cacea4ebdde058aba165daed8003ee0e8cb9461073d89f",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -2221,8 +2221,8 @@
     {
       "id": "powerpoint-results-briefing-source",
       "path": "/downloads/showcase/workflows/powerpoint-results-briefing/ResultsBriefing.cs.txt",
-      "bytes": 3479,
-      "sha256": "942da11a6e4bdbf0aad0d514020df3b94a3fd94b8c51b402bc192954d63cb2fd",
+      "bytes": 3476,
+      "sha256": "1410f9ac11c5339b043293f54c2314d56216dcd5df44346c409db29272031e70",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
