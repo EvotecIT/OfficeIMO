@@ -8,6 +8,7 @@ public static partial class HtmlRenderCapabilityCatalog {
     private const string CssRevision = "5db94ab2f11278678b3a5014a7f6a92f3c69ff64";
     private const string SvgRevision = "1ecc83537a872592a01ac1e02930555066e56ace";
     private const string MathMlRevision = "f69212ad1f21bbfb7cde24264608c23b96b0e1b7";
+    private const string UnicodeRevision = OfficeIMO.Drawing.OfficeUnicodeTextData.UnicodeVersion;
     private const string WptRevision = "d63987ce254c38880525061eb87949f3f56716a8";
     private const string Html5LibRevision = "224991ec10db04f056a89eed8b0bd8695fd2950e";
     private const string H4AdvancedHeldOutAcceptanceRevision = "b347bb8e73ee67bd7130a460de8ee5bd4d3e336ff15cdc9f2756e02a3632a8ed";
@@ -84,7 +85,7 @@ public static partial class HtmlRenderCapabilityCatalog {
         CssModule(HtmlCapabilitySpecificationIds.CssPagedMedia, "CSS paged media and fragmentation", "css-page, css-break, css-gcpm, css-page-floats"),
         CssModule(HtmlCapabilitySpecificationIds.CssConditional, "Media, conditional, and container queries", "mediaqueries, css-conditional, css-contain"),
         CssModule(HtmlCapabilitySpecificationIds.CssFonts, "CSS fonts", "css-fonts"),
-        Specification(HtmlCapabilitySpecificationIds.Unicode16, "Unicode Standard 16.0.0", "https://www.unicode.org/versions/Unicode16.0.0/", "16.0.0", "bidirectional text, line breaking, character properties, and generated Unicode data used by the selected text subset"),
+        Specification(HtmlCapabilitySpecificationIds.Unicode17, "Unicode Standard " + UnicodeRevision, "https://www.unicode.org/versions/Unicode" + UnicodeRevision + "/", UnicodeRevision, "bidirectional text, line breaking, character properties, and generated Unicode data used by the selected text subset"),
         Specification(HtmlCapabilitySpecificationIds.Svg2, "SVG 2 editor source", "https://github.com/w3c/svgwg/tree/" + SvgRevision, SvgRevision, "bounded static SVG geometry, paint, text, references, masks, and filters declared by the SVG capability rows"),
         Specification(HtmlCapabilitySpecificationIds.MathMlCore, "MathML Core editor source", "https://github.com/w3c/mathml-core/tree/" + MathMlRevision, MathMlRevision, "bounded Presentation MathML structures declared by the MathML capability rows")
     }).ToArray();

@@ -1,6 +1,6 @@
-# Sample of every 250th case from Unicode 16.0.0 BidiCharacterTest.txt (https://www.unicode.org/Public/16.0.0/ucd/).
-# Unicode data files are licensed under the Unicode License v3 (https://www.unicode.org/license.txt).
-# Regenerate by sampling the same file; comments after '#' on data lines are trimmed.
+# Sample of every 250th case from Unicode 17.0.0 BidiCharacterTest.txt (https://www.unicode.org/Public/17.0.0/ucd/).
+# © 2025 Unicode®, Inc.
+# Unicode License v3 (https://www.unicode.org/license.txt).
 05D0 05D1 0028 05D2 05D3 005B 0026 0065 0066 005D 002E 0029 0067 0068;0;0;1 1 0 1 1 0 0 0 0 0 0 0 0 0;1 0 2 4 3 5 6 7 8 9 10 11 12 13
 0028 0029 05D0;1;1;1 1 1;2 1 0
 0028 05D0 0061 0029 2680;1;1;1 1 2 1 1;4 3 2 1 0

@@ -4,7 +4,7 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Dependency-free Unicode line-break opportunities shared by OfficeIMO renderers.</summary>
 /// <remarks>
-/// Opportunities follow the Unicode Line Breaking Algorithm (UAX #14, Unicode 16.0.0 data):
+/// Opportunities follow the Unicode Line Breaking Algorithm (UAX #14, Unicode 17.0.0 data):
 /// spaces, hyphens, solidus, zero-width space and CJK boundaries, with no-break, joiner, quote,
 /// numeric-expression and East Asian punctuation constraints. Breaks never split a surrogate pair
 /// or grapheme cluster.
@@ -121,7 +121,8 @@ internal static class OfficeTextLineBreaks {
 
     // Breaks that remain without CJK boundaries: after spaces and explicit break characters.
     private static bool IsExplicitBreakAfter(int scalar) => OfficeUnicodeTextData.GetLineBreakClass(scalar) is
-        OfficeLineBreakClass.SP or OfficeLineBreakClass.BA or OfficeLineBreakClass.HY or OfficeLineBreakClass.ZW or
+        OfficeLineBreakClass.SP or OfficeLineBreakClass.BA or OfficeLineBreakClass.HY or OfficeLineBreakClass.HH or
+        OfficeLineBreakClass.ZW or
         OfficeLineBreakClass.B2 or OfficeLineBreakClass.SY or OfficeLineBreakClass.BK or OfficeLineBreakClass.CB;
 
     private static bool IsExplicitBreakBefore(int scalar) =>
