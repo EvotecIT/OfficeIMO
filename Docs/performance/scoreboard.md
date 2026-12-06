@@ -157,7 +157,9 @@ glyph paint, and runs that check during layout. The largest remaining items are
 wrapped line segments (7.2 MB) and the text show commands (3.5 MB).
 
 **miPDFlib 1.7.2** joined this lane later, in a separate session on the same
-host, so its figures sit apart from the tables above:
+host, so its figures sit apart from the tables above. That session built
+`bec41cb652`, the commit that adds this lane on top of `master` at
+`af9b544272`, in Release for `net10.0`, and timed both libraries in it:
 
 | Scale | OfficeIMO | miPDFlib | Time gap | OfficeIMO allocated | miPDFlib allocated |
 |---|---:|---:|---:|---:|---:|
@@ -168,15 +170,17 @@ host, so its figures sit apart from the tables above:
 **Where OfficeIMO is slower than miPDFlib.** Neither library writes a structure
 tree here, so both produce untagged output. Part of OfficeIMO's extra time
 pays for features that are on by default. Each one was switched off in turn on
-the High report, in a probe of the same scenario (median of 15 runs; base
-44.8 ms):
+the High report, in a probe of the same scenario built from the same commit
+(median of 15 runs; base 44.8 ms). Per-cell clipping has no public option, so
+that run switched it off with a local change to the build; the others used
+`AllowLoss`, `CompressContentStreams` and `TextShapingMode`:
 
 | Feature | Time | Share | What it buys |
 |---|---:|---:|---|
 | Loss check | 10.9 ms | 24% | The save fails, or the report lists the loss, when any text or glyph ink would be clipped or a character can't be encoded. Switching it off (`AllowLoss`) also skips the per-cell ink proof. |
 | Deflate | 2.5 ms | 6% | The file is 0.20 MB instead of 1.40 MB. |
 | Per-cell clipping | 1.0 ms | 2% | Text that overflows a fixed-width cell can't paint over its neighbour. It also adds 24 KB to the file. |
-| ActualText for ligatures | 0.7 ms | 2% | Copied and extracted text reads "fi" rather than the ligature glyph, so search and accessibility tools get the source text. It adds 6 KB. |
+| OpenType ligatures | 0.7 ms | 2% | The embedded font's "ti" ligature is applied in "Operational" and "deterministic", 600 times in the report, and each one carries an ActualText span so copied and extracted text still reads "ti". `TextShapingMode = LatinLigatures` turns it off; this report has no "fi", "fl" or "ff" for that mode to join. It adds 6 KB. |
 
 The loss check breaks down further. A second run switched off one part at a
 time (base 44.4 ms, `AllowLoss` 34.5 ms, so 9.9 ms in all):
@@ -193,8 +197,11 @@ can't take over the paint's encoded command, and paint can't take the
 inspection's either: the paint encoding is what marks glyphs for the font
 subset and records encoding warnings.
 
-With all four off, OfficeIMO would still take about twice as long as
-miPDFlib. The rest is layout. In a profile of the High report, preparing and
+These runs switched one feature off at a time and none switched all four off
+together. If the savings simply added up, the High report would take about
+29.7 ms (44.8 ms less 15.1 ms), about 1.7 times miPDFlib's 17.9 ms. That is a
+projection: the loss check and per-cell clipping both touch each cell's ink,
+so their savings may overlap. The rest is layout. In a profile of the High report, preparing and
 painting the 5,200 table cells takes about 16 ms, paragraph wrapping 6.5 ms
 and headings 1.3 ms, and none of it shapes the same text twice. The per-page
 operator counts are within 1% of miPDFlib's, so the time goes to work per
