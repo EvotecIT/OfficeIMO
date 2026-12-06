@@ -515,7 +515,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Contact mailto:user@example.com:: now\n";
         var options = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
         options.AutolinkBareMailtoDisplayAddressOnly = true;
-        options.AutolinkBareMailtoMarkdigSemicolonHandling = true;
+        options.AutolinkBareMailtoLiteralBeforeSemicolon = true;
         options.AutolinkTrimSingleTrailingPunctuationOrUnderscore = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -549,7 +549,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Contact mailto:user@example.com- now\n";
         var options = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
         options.AutolinkBareMailtoDisplayAddressOnly = true;
-        options.AutolinkBareMailtoMarkdigSemicolonHandling = true;
+        options.AutolinkBareMailtoLiteralBeforeSemicolon = true;
         options.AutolinkTrimSingleTrailingPunctuationOrUnderscore = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -899,7 +899,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Contact mailto:user@example.com; now\n";
         var options = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
         options.AutolinkBareMailtoDisplayAddressOnly = true;
-        options.AutolinkBareMailtoMarkdigSemicolonHandling = true;
+        options.AutolinkBareMailtoLiteralBeforeSemicolon = true;
         options.AutolinkTrimSingleTrailingPunctuationOrUnderscore = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
@@ -924,7 +924,7 @@ public class Markdown_Reader_Autolinks_Tests {
         const string markdown = "Contact mailto:user@example.com/path; now\n";
         var options = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
         options.AutolinkBareMailtoDisplayAddressOnly = true;
-        options.AutolinkBareMailtoMarkdigSemicolonHandling = true;
+        options.AutolinkBareMailtoLiteralBeforeSemicolon = true;
         options.AutolinkTrimSingleTrailingPunctuationOrUnderscore = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);

@@ -64,9 +64,9 @@ namespace OfficeIMO.Excel {
                 uint rotation = ReadLayoutUInt32(alignment, "textRotation") ?? 0U;
 
                 // Measure a consistent line height using representative glyphs, but never below default row height
-                // ClosedXML effectively uses a line box slightly taller than raw metrics; add a small pixel fudge.
+                // Excel draws a line box slightly taller than the raw font metrics, so add a small pixel margin.
                 float measuredPx = textMeasurer.MeasureHeightOrDefault("Xg", style, 0); // representative ascender/descender
-                double lineHeightPx = Math.Ceiling(measuredPx + 2); // add 2px to align with Excel/ClosedXML appearance
+                double lineHeightPx = Math.Ceiling(measuredPx + 2); // add 2px to match Excel's row height
                 double baseLineHeightPt = Math.Max(defaultHeight, lineHeightPx * 72.0 / 96.0);
 
                 // Determine line count considering explicit newlines and wrapping

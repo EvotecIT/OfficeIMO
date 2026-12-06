@@ -562,7 +562,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         Markdig.MarkdownExtensions.UseAlertBlocks(builder, null);
 
         var officeOptions = new MarkdownLoadOptions {
-            CalloutTitleMode = MarkdownCalloutTitleMode.MarkdigCompatible
+            CalloutTitleMode = MarkdownCalloutTitleMode.UntitledOnly
         };
 
         var office = MarkdownReader
@@ -588,7 +588,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         Markdig.MarkdownExtensions.UseAlertBlocks(builder, null);
 
         var officeOptions = new MarkdownLoadOptions {
-            CalloutTitleMode = MarkdownCalloutTitleMode.MarkdigCompatible
+            CalloutTitleMode = MarkdownCalloutTitleMode.UntitledOnly
         };
 
         var written = MarkdownReader
@@ -627,7 +627,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         officeOptions.AutolinkKeepTrailingQuotePunctuation = true;
         officeOptions.AutolinkEmails = false;
         officeOptions.AutolinkBareMailtoDisplayAddressOnly = true;
-        officeOptions.AutolinkBareMailtoMarkdigSemicolonHandling = true;
+        officeOptions.AutolinkBareMailtoLiteralBeforeSemicolon = true;
         officeOptions.AutolinkValidPreviousCharacters = "_('";
         officeOptions.AutolinkBareSchemePrefixes = new[] { "mailto:", "ftp://", "tel:" };
 
@@ -665,7 +665,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         officeOptions.AutolinkKeepTrailingQuotePunctuation = true;
         officeOptions.AutolinkEmails = false;
         officeOptions.AutolinkBareMailtoDisplayAddressOnly = true;
-        officeOptions.AutolinkBareMailtoMarkdigSemicolonHandling = true;
+        officeOptions.AutolinkBareMailtoLiteralBeforeSemicolon = true;
         officeOptions.AutolinkValidPreviousCharacters = "_('";
         officeOptions.AutolinkBareSchemePrefixes = new[] { "mailto:", "ftp://", "tel:" };
 
@@ -878,7 +878,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         officeOptions.AutolinkKeepTrailingQuotePunctuation = true;
         officeOptions.AutolinkEmails = false;
         officeOptions.AutolinkBareMailtoDisplayAddressOnly = true;
-        officeOptions.AutolinkBareMailtoMarkdigSemicolonHandling = true;
+        officeOptions.AutolinkBareMailtoLiteralBeforeSemicolon = true;
         officeOptions.AutolinkValidPreviousCharacters = "_('";
         officeOptions.AutolinkBareSchemePrefixes = new[] { "mailto:", "ftp://", "tel:" };
 

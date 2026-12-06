@@ -366,7 +366,7 @@ public class PdfMutationPlannerTests {
 
     [Fact]
     public void TryFill_ChoosesAppendOnlyForPermittedDocMdpFieldAndPreservesPrefix() {
-        byte[] source = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(permissionLevel: 2);
+        byte[] source = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(permissionLevel: 2);
         var values = new Dictionary<string, string> { ["Name"] = "Grace" };
 
         PdfOperationResult<PdfDocument> result = PdfDocument.Load(source).Forms.FillResult(values);
@@ -386,7 +386,7 @@ public class PdfMutationPlannerTests {
 
     [Fact]
     public void Plan_UsesRequestedFieldNamesWhenEvaluatingFieldMdpLocks() {
-        byte[] source = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(
+        byte[] source = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(
             permissionLevel: 2,
             lockDictionary: "<< /Type /SigFieldLock /Action /Include /Fields [(Name)] >>");
 

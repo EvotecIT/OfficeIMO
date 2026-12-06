@@ -5,7 +5,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
 
-public class PdfITextInspiredCoverageTests {
+public class PdfFormAndIncrementalUpdateCoverageTests {
     [Fact]
     public void Inspect_ReportsFormsAnnotationsPageBoxesTaggedFontsAndAppendPlan() {
         byte[] pdf = BuildCoveragePdf();

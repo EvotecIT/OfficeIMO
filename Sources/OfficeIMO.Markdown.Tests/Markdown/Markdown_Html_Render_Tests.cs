@@ -355,7 +355,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 Style = MarkdownHtmlStyle.Plain,
                 CssDelivery = MarkdownCssDelivery.None,
                 BodyClass = null,
-                HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.MarkdigDefault,
+                HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback,
 
                 Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
             });
@@ -374,7 +374,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 Style = MarkdownHtmlStyle.Plain,
                 CssDelivery = MarkdownCssDelivery.None,
                 BodyClass = null,
-                HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.MarkdigDefault,
+                HeadingIdentifierStyle = MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback,
 
                 Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment
             });

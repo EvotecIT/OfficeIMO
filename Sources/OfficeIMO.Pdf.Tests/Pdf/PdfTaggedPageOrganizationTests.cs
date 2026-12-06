@@ -144,7 +144,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
     [Theory]
     [InlineData(1)] [InlineData(2)] [InlineData(3)]
     public void CertificationStillBlocksCatalogPreservingOrganization(int permission) {
-        byte[] source = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(permission);
+        byte[] source = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(permission);
         foreach (var operation in new[] { PdfMutationOperation.OrganizePages, PdfMutationOperation.ImportPages })
             Assert.False(PdfMutationPlanner.Plan(source, operation).CanExecute);
     }
