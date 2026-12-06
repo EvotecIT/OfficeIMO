@@ -175,7 +175,7 @@ namespace OfficeIMO.Excel {
             value = default;
             if (depth >= 32 || !HasSufficientFormulaExecutionStack()) return false;
             if (TryGetLambdaValue(expression, out FormulaLambda returned)) {
-                value = new FormulaLexicalValue(FormulaArgumentValue.Error("#VALUE!"), lambda: returned);
+                value = new FormulaLexicalValue(FormulaArgumentValue.Error("#CALC!"), lambda: returned);
                 return true;
             }
             if (expression.IndexOf('(') >= 0
