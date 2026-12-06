@@ -163,14 +163,15 @@ internal static partial class ReportPaginator {
         void Place(ReportBand band, bool printAtPageBottom = false, ReportPositionedBandItem? pageScopedBand = null,
             double samePageGap = 0) {
             scope.SpendWork(1);
-            if (horizontalPage > 1 || band.PageBreak != ReportPageBreak.None || used + samePageGap + band.Height > bodyBottom + 0.001) {
+            bool breakBefore = band.PageBreak != ReportPageBreak.None && !TrySkipBreakOnBlankPage(band);
+            if (horizontalPage > 1 || breakBefore || used + samePageGap + band.Height > bodyBottom + 0.001) {
                 double remaining = bodyBottom - used;
                 bool firstPageMayHaveLessSpace = firstLogicalPage && (measureHeaderPerPage || bodyCapacity > remaining + .001);
-                bool alreadyOnEmptyPage = band.Continuation is { } parts && horizontalPage == 1 && band.PageBreak == ReportPageBreak.None
+                bool alreadyOnEmptyPage = band.Continuation is { } parts && horizontalPage == 1 && !breakBefore
                     && used <= headerBottom + .001 && band.Height > bodyCapacity + .001
                     && (!firstPageMayHaveLessSpace || parts.Cuts[0].Height + parts.TopOffset <= remaining + .001);
                 if (!alreadyOnEmptyPage) {
-                    StartPage(restartNumbering: band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering, record: band.Record,
+                    StartPage(restartNumbering: breakBefore && band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering, record: band.Record,
                         repeatedGroupHeaders: band.RepeatedGroupHeaders);
                 }
                 if (band.Continuation is { } continuation && used + band.Height > bodyBottom + .001) {
@@ -191,6 +192,21 @@ internal static partial class ReportPaginator {
                 used = Math.Max(used, bodyBottom - band.Height);
             }
             PaintBand(band);
+        }
+
+        // A break before a band on a page with nothing on it, no header, body or footer, would only emit a blank page.
+        // A page that shows any furniture keeps the break: the furniture is printed output, and the band still starts
+        // a new page after it.
+        bool TrySkipBreakOnBlankPage(ReportBand band) {
+            if (horizontalPage != 1 || used > .001 || items.Count != 0 || footer.Height > 0 || footer.Items.Count != 0) {
+                return false;
+            }
+            if (band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering) {
+                pageNumber = 1;
+                restartOnNextPage = false;
+                if (pageScopeRequired) pageScope = scope.ForPage(pageNumber, horizontal: horizontalPage);
+            }
+            return true;
         }
 
         void PlaceDetailColumns(ReportPositionedDetails details, ReportDetailColumns columns, double measuringHeight) {

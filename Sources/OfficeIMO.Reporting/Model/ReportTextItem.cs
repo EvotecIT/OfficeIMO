@@ -204,8 +204,15 @@ internal sealed partial class ReportTextItem : ReportItem {
         _conditions!.Suppress?.Evaluate(scope, token) as bool? ?? _conditions.SuppressedByDefault;
 
     private static bool? IsZero(object? value) => value switch {
+        byte number => number == 0,
+        sbyte number => number == 0,
         short number => number == 0,
+        ushort number => number == 0,
         int number => number == 0,
+        uint number => number == 0,
+        long number => number == 0,
+        ulong number => number == 0,
+        float number => number == 0,
         double number => number == 0,
         decimal number => number == 0,
         _ => null
