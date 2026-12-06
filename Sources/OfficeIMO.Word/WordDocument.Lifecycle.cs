@@ -9,6 +9,12 @@ namespace OfficeIMO.Word {
         /// <summary>Whether this document has released its package and owned resources.</summary>
         public bool IsDisposed => _disposed;
 
+        /// <summary>Releases the document without the save that <see cref="DocumentPersistenceMode.SaveOnDispose"/> would make.</summary>
+        internal void DiscardWithoutSaving() {
+            _persistenceMode = DocumentPersistenceMode.Explicit;
+            Dispose();
+        }
+
         /// <summary>
         /// Releases resources associated with this <see cref="WordDocument"/> instance.
         /// </summary>

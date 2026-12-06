@@ -23,23 +23,21 @@ namespace OfficeIMO.PowerPoint {
             && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficePresetShapeType type) ? type : null;
 
         /// <summary>
-        ///     Sets the fill color and returns the shape for chaining.
+        ///     Sets the fill color.
         /// </summary>
-        public PowerPointAutoShape Fill(OfficeColor color) {
-            FillColor = color;
-            return this;
-        }
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetFill(OfficeColor color) => FillColor = color;
 
         /// <summary>
-        ///     Sets the outline color (and optional physical width) and returns the shape for chaining.
+        ///     Sets the outline color and, when given, its physical width.
         /// </summary>
-        public PowerPointAutoShape Stroke(OfficeColor color, OfficeLength? width = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetStroke(OfficeColor color, OfficeLength? width = null) {
             if (width.HasValue) ToDrawingLineWidth(width.Value, nameof(width));
             OutlineColor = color;
             if (width.HasValue) {
                 OutlineWidth = width;
             }
-            return this;
         }
     }
 }

@@ -23,7 +23,13 @@ public sealed partial class PowerPointDocument {
 #pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(compose);
         PowerPointDocument document = Create(filePath, options);
-        compose(new PowerPointDocumentScope(document));
+        try {
+            compose(new PowerPointDocumentScope(document));
+        } catch {
+            // The caller never receives the document, so release it here without writing the partial content.
+            document.DiscardWithoutSaving();
+            throw;
+        }
         return document;
     }
 }
@@ -99,8 +105,8 @@ public sealed class PowerPointTableBuilder {
     internal PowerPointTableBuilder() {
     }
 
-    /// <summary>Sets the number of columns. Without it, the widest row decides.</summary>
-    /// <param name="count">Number of columns, at least one.</param>
+    /// <summary>Sets the minimum number of columns. The table is as wide as this or its widest row, whichever is more.</summary>
+    /// <param name="count">Minimum number of columns, at least one.</param>
     /// <returns>The same builder.</returns>
     public PowerPointTableBuilder Columns(int count) {
         if (count < 1) throw new ArgumentOutOfRangeException(nameof(count), count, "A table needs at least one column.");
@@ -163,6 +169,9 @@ public sealed class PowerPointTableBuilder {
         int rowCount = _rows.Count + (_header != null ? 1 : 0);
         if (rowCount == 0 || columns == 0) throw new InvalidOperationException("Add a header or at least one row with a cell before the table is created.");
 
+        _header?.Seal();
+        foreach (PowerPointTableRowBuilder row in _rows) row.Seal();
+
         PowerPointTable table = create(rowCount, columns);
         table.HeaderRow = _header != null;
         int rowIndex = 0;
@@ -189,8 +198,16 @@ public sealed class PowerPointTableBuilder {
 /// <summary>Collects the cells of one row for <see cref="PowerPointTableBuilder"/>.</summary>
 public sealed class PowerPointTableRowBuilder {
     internal List<(string Text, Action<PowerPointTableCellScope>? Configure)> Cells { get; } = new();
+    private bool _sealed;
 
     internal PowerPointTableRowBuilder() {
+    }
+
+    // Rows are sealed before the table is created, so a cell callback that captured a row builder can't widen a filled row.
+    internal void Seal() => _sealed = true;
+
+    private void EnsureOpen() {
+        if (_sealed) throw new InvalidOperationException("The table is already being filled at its final size. Add every cell before the table is created, not from a cell callback.");
     }
 
     /// <summary>Adds a cell with text, optionally configured through its scope once the table exists.</summary>
@@ -199,6 +216,7 @@ public sealed class PowerPointTableRowBuilder {
     /// <returns>The same row builder.</returns>
     public PowerPointTableRowBuilder Cell(string text, Action<PowerPointTableCellScope>? configure = null) {
         ArgumentNullException.ThrowIfNull(text);
+        EnsureOpen();
         Cells.Add((text, configure));
         return this;
     }
@@ -208,6 +226,7 @@ public sealed class PowerPointTableRowBuilder {
     /// <returns>The same row builder.</returns>
     public PowerPointTableRowBuilder Cell(Action<PowerPointTableCellScope> configure) {
         ArgumentNullException.ThrowIfNull(configure);
+        EnsureOpen();
         Cells.Add((string.Empty, configure));
         return this;
     }
