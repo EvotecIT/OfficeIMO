@@ -653,6 +653,10 @@ namespace OfficeIMO.Excel {
                         return true;
                     }
 
+                    if (function is "EFFECT" or "NOMINAL" or "RRI" or "PDURATION" or "FVSCHEDULE") {
+                        return TryEvaluateCompoundGrowth(function, args, out result, out error);
+                    }
+
                     if (function is "IPMT" or "PPMT" or "RATE" or "IRR" or "XIRR" or "XNPV" or "MIRR" or "CUMIPMT" or "CUMPRINC") {
                         FormulaArgumentValue paymentResult;
                         bool evaluated = function switch {
