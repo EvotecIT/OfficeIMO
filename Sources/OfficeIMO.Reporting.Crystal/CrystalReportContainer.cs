@@ -18,8 +18,11 @@ public sealed class CrystalReportContainer {
     /// <summary>Indicates that familiar Crystal root streams are present. This is a directory heuristic.</summary>
     public bool HasReportDirectory { get; }
 
-    /// <summary>Gets the recognized root definition header, if present and readable.</summary>
-    public CrystalDefinitionEnvelope? DefinitionEnvelope { get; }
+    /// <summary>Gets whether the root definition header marks the report content as encrypted.</summary>
+    /// <remarks>Reading encrypted content requires a format key supplied through <see cref="CrystalReportOptions"/>.</remarks>
+    public bool IsEncrypted => DefinitionEnvelope?.IsEncrypted == true;
+
+    internal CrystalDefinitionEnvelope? DefinitionEnvelope { get; }
 
     private bool HasRootStream(string name) =>
         Streams.Any(stream => string.Equals(stream.Path, name, StringComparison.OrdinalIgnoreCase));

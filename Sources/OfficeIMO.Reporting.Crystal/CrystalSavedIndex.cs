@@ -29,6 +29,8 @@ internal static class CrystalSavedIndex {
 
     internal static DataTable Read(Stream stream, CrystalSavedIndexCatalog catalog, byte[] formatKey,
         OfficeLegacyImportLimits limits, int bytesAlreadyDecoded, CancellationToken cancellationToken, Stream? formulaStream = null) {
+        // The catalog requires at least one batch; keep the reader safe for any other catalog source.
+        if (catalog.Batches.Count == 0) throw new InvalidDataException("The Crystal saved index has no record batches.");
         var lastBatch = catalog.Batches[catalog.Batches.Count - 1];
         if (stream.Length != (long)lastBatch.Offset + lastBatch.Length) {
             throw new InvalidDataException("The Crystal saved index has a different length from its batch directory.");

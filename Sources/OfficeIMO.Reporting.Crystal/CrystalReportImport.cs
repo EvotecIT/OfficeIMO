@@ -110,7 +110,8 @@ public static partial class CrystalReportImport {
         if (manager is null) return (null, decodedBytes, null);
 
         byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords,
-            schema: 0x0701, remainingBytes: settings.MaxResourceBytes - decodedBytes);
+            schema: 0x0701, remainingBytes: settings.MaxResourceBytes - decodedBytes,
+            location: prefix + "DataSourceManager");
         decodedBytes += metadata.Length;
         try {
             return (CrystalSavedIndexCatalog.Read(data, metadata, settings, cancellationToken), decodedBytes, null);
@@ -127,6 +128,9 @@ public static partial class CrystalReportImport {
         CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null, bool embeddedPlacement = false,
         (int Width, int Height)? defaultPaperTwips = null) {
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
+        if (useSavedData && !CrystalDefinitionPayload.HasFormatKey(formatKey)) {
+            throw CrystalDefinitionPayload.FormatKeyRequired(prefix + "SavedRecordsStream");
+        }
         if (catalog is null && useSavedData) {
             throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", prefix + "DataSourceManager", "The report has no saved records.");
         }
@@ -240,7 +244,7 @@ public static partial class CrystalReportImport {
                 }, settings, cancellationToken, out var invocations);
                 rootInvocations = invocations;
                 return invocations;
-            } catch (ReportException exception) {
+            } catch (ReportException exception) when (exception.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
                 throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", exception.Location, exception.Message, exception);
             } catch (NotSupportedException exception) {
                 throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", "Contents", exception.Message, exception);
@@ -276,7 +280,7 @@ public static partial class CrystalReportImport {
             } catch (OfficeDecompressionSizeLimitException exception) {
                 throw new OfficeInspectionResourceLimitException("crystal-subreport-definition",
                     nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
-            } catch (ReportException exception) {
+            } catch (ReportException exception) when (exception.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", child.Site.ObjectName, exception.Message, exception);
             }
         }
@@ -302,7 +306,7 @@ public static partial class CrystalReportImport {
             }
             using Stream source = compound.OpenStream(capture!);
             byte[] values = CrystalDefinitionPayload.Read(source, settings, formatKey, token, ref inspectedRecords,
-                remainingBytes: settings.MaxResourceBytes - decodedBytes);
+                remainingBytes: settings.MaxResourceBytes - decodedBytes, location: capture!);
             var emptyChildScopes = rootInvocations?.Select(item => item.Subdocument).Distinct().ToArray();
             var parameters = CrystalSavedReportParameters.Read(values, compiled.Parameters, compiled.ParameterBindings, settings, token,
                 singleCommandProfile, emptyChildScopes);

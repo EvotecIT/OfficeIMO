@@ -69,7 +69,7 @@ internal sealed class CrystalPositionedSubreports {
             }
             return new ReportPositionedSubreports(_links ?? new ReportLinkedDataPlan([], independent), placements, bands, saved,
                 section.MeasurementWidth);
-        } catch (ReportException exception) when (exception.Code != "CRYSTAL_PRINT_UNSUPPORTED") {
+        } catch (ReportException exception) when (exception.Code is not ("CRYSTAL_PRINT_UNSUPPORTED" or CrystalDefinitionPayload.FormatKeyRequiredCode)) {
             throw Unsupported(exception.Location, exception.Message, exception);
         }
     }

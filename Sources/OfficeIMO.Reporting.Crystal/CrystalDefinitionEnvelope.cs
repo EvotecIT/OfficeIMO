@@ -1,7 +1,7 @@
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Wire information obtained from the plaintext header of a Crystal definition stream.</summary>
-public sealed class CrystalDefinitionEnvelope {
+internal sealed class CrystalDefinitionEnvelope {
     private const int CommonFieldsLength = 6;
     private const int InitializationVectorLength = 16;
     internal const int MaximumPrefixLength = CrystalRecordFrame.MaximumHeaderLength + CommonFieldsLength + InitializationVectorLength;
@@ -14,13 +14,13 @@ public sealed class CrystalDefinitionEnvelope {
     }
 
     /// <summary>Gets the wire schema word of the definition header.</summary>
-    public ushort Schema { get; }
+    internal ushort Schema { get; }
 
     /// <summary>Gets the stream version word. This is separate from the Crystal product version.</summary>
-    public ushort WireVersion { get; }
+    internal ushort WireVersion { get; }
 
     /// <summary>Gets whether the header marks the definition payload as encrypted.</summary>
-    public bool IsEncrypted => InitializationVector is not null;
+    internal bool IsEncrypted => InitializationVector is not null;
 
     internal int PayloadOffset { get; }
     internal byte[]? InitializationVector { get; }

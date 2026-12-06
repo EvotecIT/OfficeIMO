@@ -6,10 +6,12 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Decodes the Contents payload for the observed definition stream profile.</summary>
 internal static class CrystalDefinitionPayload {
-    private const int BlockLength = 16;
+    internal const int BlockLength = 16;
+    internal const string FormatKeyRequiredCode = "CRYSTAL_FORMAT_KEY_REQUIRED";
 
     internal static byte[] Read(Stream source, OfficeLegacyImportLimits limits, byte[]? formatKey,
-        CancellationToken cancellationToken, ref int inspectedRecords, ushort schema = 0x0700, int? remainingBytes = null) {
+        CancellationToken cancellationToken, ref int inspectedRecords, ushort schema = 0x0700, int? remainingBytes = null,
+        string location = "Contents") {
         cancellationToken.ThrowIfCancellationRequested();
         byte[] prefix = new byte[(int)Math.Min(source.Length, CrystalDefinitionEnvelope.MaximumPrefixLength)];
         source.ReadExactly(prefix);
@@ -19,9 +21,7 @@ internal static class CrystalDefinitionPayload {
             throw new NotSupportedException("The Crystal definition stream profile is not supported.");
         }
 
-        if (envelope.IsEncrypted && formatKey?.Length != BlockLength) {
-            throw new NotSupportedException("Reading this Crystal definition requires a 16-byte format key.");
-        }
+        if (envelope.IsEncrypted && !HasFormatKey(formatKey)) throw FormatKeyRequired(location);
 
         source.Position = envelope.PayloadOffset;
         byte[] bytes = new byte[checked((int)(source.Length - source.Position))];
@@ -37,13 +37,16 @@ internal static class CrystalDefinitionPayload {
 
     internal static byte[] InflateBatch(byte[] bytes, byte[] formatKey, byte[] initializationVector,
         int logicalLength, CancellationToken cancellationToken) {
-        if (formatKey.Length != BlockLength) {
-            throw new NotSupportedException("Reading Crystal saved data requires a 16-byte format key.");
-        }
+        if (!HasFormatKey(formatKey)) throw FormatKeyRequired("SavedRecordsStream");
         Decrypt(bytes, formatKey, initializationVector, cancellationToken);
         return OfficeZlibCodec.Decompress(bytes, logicalLength, expectedOutputBytes: logicalLength,
             cancellationToken: cancellationToken);
     }
+
+    internal static bool HasFormatKey(byte[]? formatKey) => formatKey?.Length == BlockLength;
+
+    internal static ReportException FormatKeyRequired(string location) => new(FormatKeyRequiredCode, location,
+        "This Crystal report content is encrypted. Supply a 16-byte format key in CrystalReportOptions to read it.");
 
     private static void ValidateRecords(byte[] logical, int maximumRecords, CancellationToken cancellationToken, ref int records) {
         if (logical.Length == 0) throw new InvalidDataException("The Crystal definition has no records.");
