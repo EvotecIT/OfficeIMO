@@ -2,28 +2,26 @@ namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Transforms and writes individual bzip2 blocks using workspace reused throughout one member.</summary>
 internal sealed class BZip2BlockEncoder {
-    internal const int RawBlockCapacity = 80_000;
-    private const int TransformedCapacity = (RawBlockCapacity / 4) * 5;
     private const int MaximumRunLength = 255;
 
-    private readonly byte[] _runs = new byte[TransformedCapacity];
+    private readonly byte[] _runs;
     private readonly bool[] _used = new bool[256];
     private readonly ushort[] _byteMaps = new ushort[16];
     private readonly byte[] _moveToFront = new byte[256];
-    private readonly ushort[] _tokens = new ushort[TransformedCapacity + 1];
-    private readonly BZip2BwtEncoder _bwt = new(TransformedCapacity);
-    private readonly BZip2HuffmanEncoder _huffman = new();
+    private readonly ushort[] _tokens;
+    private readonly BZip2BwtEncoder _bwt;
+    private readonly BZip2HuffmanEncoder _huffman;
 
-    internal static int MaximumEncodedBits(int rawSize) {
-        // RLE1 can add one byte per four inputs. Tokenization cannot add tokens beyond the final EOB.
-        int tokens = rawSize + rawSize / 4 + 1;
-        const int fields = 48 + 32 + 1 + 24; // Marker, CRC, randomized flag and origin.
-        const int symbolMap = 16 + 16 * 16;
-        return fields + symbolMap + BZip2HuffmanEncoder.MaximumEncodedBits(tokens);
+    internal BZip2BlockEncoder(int capacity, int iterations) {
+        _runs = new byte[capacity];
+        _tokens = new ushort[capacity + 1];
+        _bwt = new BZip2BwtEncoder(capacity);
+        _huffman = new BZip2HuffmanEncoder(iterations);
     }
 
-    internal void WriteBlock(byte[] input, int count, uint crc, BZip2BitEncoder output, CancellationToken token) {
-        int length = EncodeRuns(input, count);
+    internal int WriteBlock(byte[] input, int count, BZip2BitEncoder output, CancellationToken token, out uint crc) {
+        int length = EncodeRuns(input, count, out int consumed);
+        crc = BZip2Crc.Complete(BZip2Crc.Append(BZip2Crc.Begin(), input, 0, consumed));
         int[] order = _bwt.Sort(_runs, length, token, out int origin);
         int liveBytes = PrepareSymbolMap();
         int tokenCount = EncodeTokens(order, length, liveBytes, token);
@@ -35,9 +33,10 @@ internal sealed class BZip2BlockEncoder {
         output.Write((uint)origin, 24);
         WriteSymbolMap(output);
         _huffman.Write(output, _tokens, tokenCount, liveBytes + 2, token);
+        return consumed;
     }
 
-    private int EncodeRuns(byte[] input, int count) {
+    private int EncodeRuns(byte[] input, int count, out int consumed) {
         Array.Clear(_used, 0, _used.Length);
         int length = 0;
         int offset = 0;
@@ -46,6 +45,8 @@ internal sealed class BZip2BlockEncoder {
             int run = 1;
             while (run < MaximumRunLength && offset + run < count && input[offset + run] == value) run++;
             int literals = Math.Min(run, 4);
+            int stored = run >= 4 ? 5 : literals;
+            if (length + stored > _runs.Length) break;
             for (int i = 0; i < literals; i++) _runs[length++] = value;
             _used[value] = true;
             if (run >= 4) {
@@ -55,6 +56,7 @@ internal sealed class BZip2BlockEncoder {
             }
             offset += run;
         }
+        consumed = offset;
         return length;
     }
 

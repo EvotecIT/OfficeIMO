@@ -190,6 +190,22 @@ public sealed class ArchiveToolInteropTests {
         }
     }
 
+    [ToolInteropFact]
+    public void ReferenceBlockCodecsReadEveryWriterLevel() {
+        using var fixture = new ArchiveFixtures();
+        byte[] input = ArchiveDeflateEncoderTests.Sample("text");
+        foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
+            string bzip2 = Path.Combine(fixture.Root, level + ".bz2");
+            string lz4 = Path.Combine(fixture.Root, level + ".lz4");
+            string decoded = Path.Combine(fixture.Root, level + ".bin");
+            using (var output = File.Create(bzip2)) BZip2Archive.Compress(new MemoryStream(input), output, level, default);
+            using (var output = File.Create(lz4)) Lz4Archive.Compress(new MemoryStream(input), output, level, default);
+            Assert.Equal(Encoding.UTF8.GetString(input), Run("bzip2", "-dc", bzip2));
+            Run("lz4", "-q", "-d", lz4, decoded);
+            Assert.Equal(input, File.ReadAllBytes(decoded));
+        }
+    }
+
     private static string Run(string tool, params string[] arguments) {
         var start = new ProcessStartInfo(tool) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
             StandardOutputEncoding = Encoding.UTF8 };

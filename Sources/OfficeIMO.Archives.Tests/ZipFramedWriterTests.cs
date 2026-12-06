@@ -2,17 +2,19 @@ namespace OfficeIMO.Archives.Tests;
 
 public sealed class ZipFramedWriterTests {
     [Theory]
-    [InlineData(ArchiveCompression.BZip2, 3_040_809_104L, false)]
-    [InlineData(ArchiveCompression.BZip2, 3_040_809_105L, true)]
-    [InlineData(ArchiveCompression.BZip2, 4_278_160_000L, true)]
-    [InlineData(ArchiveCompression.Zstandard, 4_278_190_079L, false)]
-    [InlineData(ArchiveCompression.Zstandard, 4_278_190_080L, true)]
+    [InlineData(ArchiveCompression.BZip2, ArchiveCompressionLevel.Fastest, 3_040_489_131L, false)]
+    [InlineData(ArchiveCompression.BZip2, ArchiveCompressionLevel.Fastest, 3_040_489_132L, true)]
+    [InlineData(ArchiveCompression.BZip2, ArchiveCompressionLevel.Default, 3_046_654_430L, false)]
+    [InlineData(ArchiveCompression.BZip2, ArchiveCompressionLevel.Default, 3_046_654_431L, true)]
+    [InlineData(ArchiveCompression.BZip2, ArchiveCompressionLevel.Default, 4_278_160_000L, true)]
+    [InlineData(ArchiveCompression.Zstandard, ArchiveCompressionLevel.Default, 4_278_190_079L, false)]
+    [InlineData(ArchiveCompression.Zstandard, ArchiveCompressionLevel.Default, 4_278_190_080L, true)]
     public void DirectMemberDeclaresZip64BeforeReadingWhenPackedSizeMayReachZip32Limit(
-        ArchiveCompression method, long sourceBytes, bool zip64) {
+        ArchiveCompression method, ArchiveCompressionLevel level, long sourceBytes, bool zip64) {
         const string name = "large.bin";
         using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
         using var source = new HeaderProbeSource(sourceBytes);
-        using (var writer = new ZipArchiveWriter(output, new() { UseDataDescriptors = true }, leaveOpen: true)) {
+        using (var writer = new ZipArchiveWriter(output, new() { UseDataDescriptors = true, CompressionLevel = level }, leaveOpen: true)) {
             var failure = Assert.Throws<IOException>(() => writer.AddFile(name, source, compression: method));
             Assert.Equal(HeaderProbeSource.ReadFailure, failure.Message);
         }
@@ -41,8 +43,8 @@ public sealed class ZipFramedWriterTests {
     [Theory]
     [InlineData(ArchiveCompression.Zstandard, 63, 0xfd2fb528u, false)]
     [InlineData(ArchiveCompression.Zstandard, 63, 0xfd2fb528u, true)]
-    [InlineData(ArchiveCompression.BZip2, 46, 0x31685a42u, false)]
-    [InlineData(ArchiveCompression.BZip2, 46, 0x31685a42u, true)]
+    [InlineData(ArchiveCompression.BZip2, 46, 0x39685a42u, false)]
+    [InlineData(ArchiveCompression.BZip2, 46, 0x39685a42u, true)]
     public void WritesFramedMemberHeadersAndExactExtentWithOptionalSignedDescriptor(
         ArchiveCompression method, int version, uint magic, bool descriptors) {
         const string name = "zażółć.txt";
@@ -148,7 +150,7 @@ public sealed class ZipFramedWriterTests {
 
     [Theory]
     [InlineData(ArchiveCompression.Zstandard, 6, 0xfd2fb528u)]
-    [InlineData(ArchiveCompression.BZip2, 4, 0x31685a42u)]
+    [InlineData(ArchiveCompression.BZip2, 4, 0x39685a42u)]
     public void FailedDirectFramedSourceLeavesOnlyTheUnfinishedMemberPrefix(ArchiveCompression method, int headerBytes, uint magic) {
         const string name = "bad.bin";
         using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();

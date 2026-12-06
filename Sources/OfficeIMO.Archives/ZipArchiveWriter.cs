@@ -252,12 +252,12 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
         }
     }
 
-    private static bool NeedsZip64Descriptor(ZipCompressionMethod method, long? knownLength) {
+    private bool NeedsZip64Descriptor(ZipCompressionMethod method, long? knownLength) {
         // The margin covers the raw fallback overhead of both Zstandard and the 64 KiB XZ chunks.
         if (knownLength >= 0xFF000000L) return true;
         // Bzip2 has no raw fallback. Its packed size can exceed that margin even for known ZIP32 input sizes.
         return method == ZipCompressionMethod.BZip2 && knownLength is > 0
-            && BZip2WriteStream.MaximumEncodedSize((uint)knownLength.Value) >= Max32;
+            && BZip2WriteStream.MaximumEncodedSize((uint)knownLength.Value, _compressionLevel) >= Max32;
     }
 
     /// <summary>Abandons a member whose content could not be read. The archive stays without a central directory,
@@ -425,7 +425,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
             if (record.Method == (ushort)ZipCompressionMethod.Deflate)
                 _encoder = new ArchiveDeflateEncoder(_encrypted ?? target, owner._compressionLevel);
             _framed = record.Method switch {
-                ZipEncryption.BZip2 => new BZip2WriteStream(target, leaveOpen: true, cancellationToken),
+                ZipEncryption.BZip2 => new BZip2WriteStream(target, leaveOpen: true, owner._compressionLevel, cancellationToken),
                 ZipEncryption.Zstandard => new ZstandardWriteStream(target, leaveOpen: true, owner._compressionLevel),
                 _ => null
             };

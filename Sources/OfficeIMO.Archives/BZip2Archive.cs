@@ -20,14 +20,22 @@ public static class BZip2Archive {
     /// <summary>Creates a deterministic bzip2 stream writer. Dispose it to finish the member.</summary>
     /// <remarks>Intermediate flushes retain a partial block so output is independent of write boundaries.</remarks>
     public static Stream CreateWriter(Stream destination, bool leaveOpen = false) =>
-        new BZip2WriteStream(destination, leaveOpen);
+        CreateWriter(destination, ArchiveCompressionLevel.Default, leaveOpen);
+
+    /// <summary>Creates a bzip2 writer with the selected block size and Huffman search effort.</summary>
+    public static Stream CreateWriter(Stream destination, ArchiveCompressionLevel level, bool leaveOpen) =>
+        new BZip2WriteStream(destination, leaveOpen, level);
 
     /// <summary>Compresses the source from its current position through EOF as one deterministic bzip2 member.
     /// Both streams remain open. Cancellation or an I/O failure can leave incomplete output.</summary>
-    public static void Compress(Stream source, Stream destination, CancellationToken cancellationToken = default) {
+    public static void Compress(Stream source, Stream destination, CancellationToken cancellationToken = default) =>
+        Compress(source, destination, ArchiveCompressionLevel.Default, cancellationToken);
+
+    /// <summary>Compresses the source through EOF at the selected level and leaves both streams open.</summary>
+    public static void Compress(Stream source, Stream destination, ArchiveCompressionLevel level, CancellationToken cancellationToken) {
         CompressedInput.CheckStreams(source, destination);
         cancellationToken.ThrowIfCancellationRequested();
-        using var writer = new BZip2WriteStream(destination, leaveOpen: true, cancellationToken);
+        using var writer = new BZip2WriteStream(destination, leaveOpen: true, level, cancellationToken);
         try {
             var buffer = new byte[65536];
             while (true) {

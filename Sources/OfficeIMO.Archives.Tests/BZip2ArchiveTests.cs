@@ -135,14 +135,18 @@ public sealed class BZip2ArchiveTests {
         Assert.False(Directory.Exists(output.Destination));
     }
 
-    [Fact]
-    public void WriterMatchesIndependentProfileRegardlessOfFlushAndChunking() {
+    [Theory]
+    [InlineData(ArchiveCompressionLevel.Fastest, '1')]
+    [InlineData(ArchiveCompressionLevel.Fast, '3')]
+    [InlineData(ArchiveCompressionLevel.Default, '9')]
+    [InlineData(ArchiveCompressionLevel.Best, '9')]
+    [InlineData(ArchiveCompressionLevel.Smallest, '9')]
+    public void WriterLevelRoundTripsRegardlessOfFlushAndChunking(ArchiveCompressionLevel level, char blockDigit) {
         byte[] plain = File.ReadAllBytes(Fixture("profile-input.bin"));
-        byte[] expected = File.ReadAllBytes(Fixture("hand-profile.bz2"));
         using var one = new MemoryStream();
         using var many = new MemoryStream();
-        using (var source = new MemoryStream(plain, writable: false)) BZip2Archive.Compress(source, one);
-        using (Stream writer = BZip2Archive.CreateWriter(many, leaveOpen: true)) {
+        using (var source = new MemoryStream(plain, writable: false)) BZip2Archive.Compress(source, one, level, default);
+        using (Stream writer = BZip2Archive.CreateWriter(many, level, leaveOpen: true)) {
             for (int position = 0; position < plain.Length;) {
                 int count = Math.Min(4093, plain.Length - position);
                 writer.Write(plain, position, count);
@@ -150,14 +154,30 @@ public sealed class BZip2ArchiveTests {
                 position += count;
             }
         }
-        Assert.Equal(expected, one.ToArray());
+        byte[] expected = one.ToArray();
+        Assert.Equal((byte)blockDigit, expected[3]);
         Assert.Equal(expected, many.ToArray());
+        using var decoded = new MemoryStream();
+        BZip2Archive.Decompress(new MemoryStream(expected), decoded);
+        Assert.Equal(plain, decoded.ToArray());
         Assert.True(many.CanWrite);
 #if NET8_0_OR_GREATER
         using var span = new MemoryStream();
-        using (Stream writer = BZip2Archive.CreateWriter(span, leaveOpen: true)) writer.Write(plain.AsSpan());
+        using (Stream writer = BZip2Archive.CreateWriter(span, level, leaveOpen: true)) writer.Write(plain.AsSpan());
         Assert.Equal(expected, span.ToArray());
 #endif
+    }
+
+    [Fact]
+    public void RleExpansionAcrossTheConfiguredBlockBoundaryPreservesEveryByte() {
+        var input = new byte[910_000];
+        for (int i = 0; i < input.Length; i++) input[i] = (byte)((i / 4) % 251);
+        using var encoded = new MemoryStream();
+        BZip2Archive.Compress(new MemoryStream(input, writable: false), encoded);
+        encoded.Position = 0;
+        using var decoded = new MemoryStream();
+        BZip2Archive.Decompress(encoded, decoded);
+        Assert.Equal(input, decoded.ToArray());
     }
 
     [Fact]

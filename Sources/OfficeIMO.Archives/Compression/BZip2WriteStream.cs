@@ -1,13 +1,13 @@
 namespace OfficeIMO.Archives.Compression;
 
-/// <summary>Writes one BZh1 member with fixed raw block boundaries and block and member checksums.</summary>
+/// <summary>Writes one bzip2 member with deterministic block boundaries and block and member checksums.</summary>
 internal sealed class BZip2WriteStream : Stream {
-    private static readonly byte[] Header = { 0x42, 0x5a, 0x68, 0x31 };
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly CancellationToken _token;
     private readonly BZip2BitEncoder _output;
-    private readonly byte[] _input = new byte[BZip2BlockEncoder.RawBlockCapacity];
+    private readonly byte[] _input;
+    private readonly int _iterations;
     private BZip2BlockEncoder? _encoder;
     private int _buffered;
     private uint _combinedCrc;
@@ -15,18 +15,27 @@ internal sealed class BZip2WriteStream : Stream {
     private bool _faulted;
     private bool _disposed;
 
+    private static (int Digit, int Iterations) Profile(ArchiveCompressionLevel level) => ArchiveCompressionLevels.Validate(level) switch {
+        ArchiveCompressionLevel.Fastest => (1, 0),
+        ArchiveCompressionLevel.Fast => (3, 2),
+        ArchiveCompressionLevel.Best => (9, 6),
+        ArchiveCompressionLevel.Smallest => (9, 8),
+        _ => (9, 4)
+    };
+
     /// <summary>Conservative packed size for a member with a known ZIP32 input extent.</summary>
-    internal static long MaximumEncodedSize(uint rawSize) {
-        const int footerBits = 48 + 32;
-        long fullBlocks = rawSize / BZip2BlockEncoder.RawBlockCapacity;
-        int tail = (int)(rawSize % BZip2BlockEncoder.RawBlockCapacity);
-        long bits = 8 * Header.Length + footerBits
-            + fullBlocks * BZip2BlockEncoder.MaximumEncodedBits(BZip2BlockEncoder.RawBlockCapacity);
-        if (tail != 0) bits += BZip2BlockEncoder.MaximumEncodedBits(tail);
+    internal static long MaximumEncodedSize(uint rawSize, ArchiveCompressionLevel level = ArchiveCompressionLevel.Default) {
+        long minimumBlock = Profile(level).Digit * 80_000L - 4;
+        long blocks = ((long)rawSize + minimumBlock - 1) / minimumBlock;
+        // RLE1 can add at most one byte per four inputs. Each block adds an EOB token.
+        long tokens = rawSize + (long)rawSize / 4 + blocks;
+        // The encoder prices a two-table balanced fallback with at most nine bits per token,
+        // one bit per selector and fewer than 2048 bits of per-block header and table fields.
+        long bits = 112L + 9 * tokens + tokens / 50 + 2049 * blocks;
         return (bits + 7) / 8;
     }
 
-    internal BZip2WriteStream(Stream destination, bool leaveOpen, CancellationToken cancellationToken = default) {
+    internal BZip2WriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         cancellationToken.ThrowIfCancellationRequested();
@@ -35,7 +44,10 @@ internal sealed class BZip2WriteStream : Stream {
         _leaveOpen = leaveOpen;
         _token = cancellationToken;
         _output = new BZip2BitEncoder(destination);
-        _destination.Write(Header, 0, Header.Length);
+        (int digit, _iterations) = Profile(level);
+        _input = new byte[digit * 100_000];
+        byte[] header = { 0x42, 0x5a, 0x68, (byte)('0' + digit) };
+        _destination.Write(header, 0, header.Length);
     }
 
     public override bool CanRead => false;
@@ -115,7 +127,7 @@ internal sealed class BZip2WriteStream : Stream {
         EnsureWritable();
         try {
             _token.ThrowIfCancellationRequested();
-            if (_buffered > 0) WriteBlock();
+            while (_buffered > 0) WriteBlock();
             _output.Write(0x177245, 24);
             _output.Write(0x385090, 24);
             _output.Write(_combinedCrc, 32);
@@ -145,12 +157,13 @@ internal sealed class BZip2WriteStream : Stream {
 
     private void WriteBlock() {
         _token.ThrowIfCancellationRequested();
-        uint blockCrc = BZip2Crc.Complete(BZip2Crc.Append(BZip2Crc.Begin(), _input, 0, _buffered));
-        (_encoder ??= new BZip2BlockEncoder()).WriteBlock(_input, _buffered, blockCrc, _output, _token);
+        int consumed = (_encoder ??= new BZip2BlockEncoder(_input.Length, _iterations))
+            .WriteBlock(_input, _buffered, _output, _token, out uint blockCrc);
         _output.FlushBytes();
         _token.ThrowIfCancellationRequested();
         _combinedCrc = BZip2Crc.Combine(_combinedCrc, blockCrc);
-        _buffered = 0;
+        _buffered -= consumed;
+        if (_buffered != 0) Buffer.BlockCopy(_input, consumed, _input, 0, _buffered);
     }
 
     private void EnsureWritable() {
