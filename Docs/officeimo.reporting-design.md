@@ -165,7 +165,9 @@ Loading is inert. Compilation checks the definition against the requested output
 
 ~~~csharp
 using System.Globalization;
+using OfficeIMO;
 using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Reporting.Rdl;
