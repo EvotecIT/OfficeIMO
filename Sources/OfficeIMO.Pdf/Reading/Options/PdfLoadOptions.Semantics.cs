@@ -93,6 +93,7 @@ public sealed partial class PdfLoadOptions {
             MaxWordsPerPage = options.MaxWordsPerPage,
             MaxLinesPerPage = options.MaxLinesPerPage,
             MaxTableCandidatesPerPage = options.MaxTableCandidatesPerPage,
+            InferTableHeaderFromColumnTypes = options.InferTableHeaderFromColumnTypes,
             MaxRegionsPerPage = options.MaxRegionsPerPage,
             MaxImageRegionsPerPage = options.MaxImageRegionsPerPage,
             MaxImageCaptionCandidatesPerPage = options.MaxImageCaptionCandidatesPerPage,
