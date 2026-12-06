@@ -94,11 +94,11 @@ namespace OfficeIMO.Visio {
 
             foreach (VisioShape member in memberList) {
                 if (!container.ContainerMemberIds.Contains(member.Id, StringComparer.OrdinalIgnoreCase)) {
-                    container.ContainerMemberIds.Add(member.Id);
+                    container.ContainerMemberIdList.Add(member.Id);
                 }
 
                 if (!member.ContainerOwnerIds.Contains(container.Id, StringComparer.OrdinalIgnoreCase)) {
-                    member.ContainerOwnerIds.Add(container.Id);
+                    member.ContainerOwnerIdList.Add(container.Id);
                 }
             }
 

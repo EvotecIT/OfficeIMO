@@ -188,7 +188,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="predicate">Protection predicate.</param>
-        public static VisioShapeSelection SelectWithProtection(this VisioPage page, Func<VisioShapeProtection, bool> predicate) {
+        public static VisioShapeSelection SelectWithProtection(this VisioPage page, Func<VisioProtection, bool> predicate) {
             return new VisioShapeSelection(page.ShapesWithProtection(predicate), page);
         }
 

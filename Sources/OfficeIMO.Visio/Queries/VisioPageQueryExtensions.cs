@@ -237,7 +237,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="predicate">Protection predicate.</param>
-        public static IReadOnlyList<VisioShape> ShapesWithProtection(this VisioPage page, Func<VisioShapeProtection, bool> predicate) {
+        public static IReadOnlyList<VisioShape> ShapesWithProtection(this VisioPage page, Func<VisioProtection, bool> predicate) {
             ArgumentNullException.ThrowIfNull(predicate);
 
             return FilterShapes(page, shape => predicate(shape.Protection));

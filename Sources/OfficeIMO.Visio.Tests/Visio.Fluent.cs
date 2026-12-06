@@ -252,16 +252,16 @@ namespace OfficeIMO.Tests {
                     shape.AddHyperlink("https://example.org/api");
                     shape.Protect(protection => protection.Position());
                 });
-                page.GetShape("db", shape => shape.SetLayer("Data"));
+                page.GetShape("db", shape => shape.AddToLayer("Data"));
                 page.AddConnector("ingress", "api", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => {
                     connector.Kind(ConnectorKind.RightAngle);
-                    connector.SetLayer("traffic");
+                    connector.AddToLayer("traffic");
                     connector.AddHyperlink("https://example.org/flow");
                     connector.Label("https");
                 });
                 page.AddConnector("api", "db", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => {
                     connector.Kind(ConnectorKind.RightAngle);
-                    connector.SetLayer("traffic");
+                    connector.AddToLayer("traffic");
                     connector.Protect(protection => protection.Endpoints());
                     connector.Label("sql");
                 });
@@ -339,7 +339,7 @@ namespace OfficeIMO.Tests {
                 page.GetShape("task", shape => {
                     shape.Fill(Color.LightYellow);
                     shape.Stroke(Color.Orange, 0.02);
-                    shape.SetLayer("Review");
+                    shape.AddToLayer("Review");
                     shape.SetShapeData("Owner", "Operations", "Owner", VisioShapeDataType.String, "Owning team");
                     shape.SetUserCell("Stage", "Review", "STR");
                     shape.AddHyperlink("https://example.org/review", "Review docs");

@@ -95,7 +95,7 @@ namespace OfficeIMO.Visio {
 
         /// <summary>Adds the connector to a page layer.</summary>
         /// <param name="layerName">Layer name.</param>
-        public VisioConnector SetLayer(string layerName) { LayerNames.Add(layerName); return this; }
+        public VisioConnector AddToLayer(string layerName) { LayerNames.Add(layerName); return this; }
 
         /// <summary>Sets the connector-level Visio routing style.</summary>
         [PowerForge.Fluent.FluentMutator]

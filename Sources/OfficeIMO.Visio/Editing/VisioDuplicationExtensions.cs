@@ -399,7 +399,7 @@ namespace OfficeIMO.Visio {
                 clone.Waypoints.Add(new VisioConnectorWaypoint(waypoint.X + offsetX, waypoint.Y + offsetY));
             }
 
-            CopyStringSet(source.LayerNames, clone.LayerNames);
+            CopyLayerNames(source.LayerNames, clone.LayerNames);
             clone.NativeLayerMembership = source.NativeLayerMembership?.Clone();
             CopyHyperlinks(source.Hyperlinks, clone.Hyperlinks, VisioHyperlinkRowNames.Inherited(source, sourceDocument));
             CopyDictionary(source.Data, clone.Data);
@@ -471,8 +471,8 @@ namespace OfficeIMO.Visio {
         private static void RemapContainerMembership(Dictionary<VisioShape, VisioShape> shapeMap) {
             Dictionary<string, string> idMap = shapeMap.ToDictionary(pair => pair.Key.Id, pair => pair.Value.Id, StringComparer.OrdinalIgnoreCase);
             foreach (VisioShape clone in shapeMap.Values) {
-                RemapIds(clone.ContainerMemberIds, idMap);
-                RemapIds(clone.ContainerOwnerIds, idMap);
+                RemapIds(clone.ContainerMemberIdList, idMap);
+                RemapIds(clone.ContainerOwnerIdList, idMap);
             }
         }
 
@@ -713,9 +713,9 @@ namespace OfficeIMO.Visio {
             CopyNames(source.PreservedEndConnectAttributeOrder, target.PreservedEndConnectAttributeOrder);
         }
 
-        private static void CopyStringSet(IEnumerable<string> source, ISet<string> target) {
+        private static void CopyLayerNames(IEnumerable<string> source, VisioLayerNameCollection target) {
             foreach (string value in source) {
-                target.Add(value);
+                target.AddLoaded(value);
             }
         }
 

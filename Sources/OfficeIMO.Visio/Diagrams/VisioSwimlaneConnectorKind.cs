@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// Semantic flow kinds used by the swimlane diagram builder.
     /// </summary>
-    public enum VisioSwimlaneConnectorKind {
+    internal enum VisioSwimlaneConnectorKind {
         /// <summary>A normal process flow.</summary>
         Flow,
 

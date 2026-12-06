@@ -117,7 +117,7 @@ namespace OfficeIMO.Visio {
             foreach (int layerIndex in shape.LayerIndexes) {
                 VisioLayer? layer = FindLayerBySourceIndex(page, layerIndex);
                 if (layer != null) {
-                    shape.LayerNames.Add(string.IsNullOrWhiteSpace(layer.NameU) ? layer.Name : layer.NameU);
+                    shape.LayerNames.AddLoaded(string.IsNullOrWhiteSpace(layer.NameU) ? layer.Name : layer.NameU);
                 }
             }
 
@@ -131,7 +131,7 @@ namespace OfficeIMO.Visio {
             foreach (int layerIndex in connector.LayerIndexes) {
                 VisioLayer? layer = FindLayerBySourceIndex(page, layerIndex);
                 if (layer != null) {
-                    connector.LayerNames.Add(string.IsNullOrWhiteSpace(layer.NameU) ? layer.Name : layer.NameU);
+                    connector.LayerNames.AddLoaded(string.IsNullOrWhiteSpace(layer.NameU) ? layer.Name : layer.NameU);
                 }
             }
             connector.NativeLayerMembership?.BindNames(connector.LayerNames);

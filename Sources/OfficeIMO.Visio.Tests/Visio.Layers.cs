@@ -50,6 +50,23 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, loadedPage.ShapesInLayer("Infrastructure").Count + loadedPage.ShapesInLayer("Annotations").Count);
         }
 
+        [Fact]
+        public void AddToLayerKeepsExistingMembership() {
+            VisioPage page = VisioDocument.Create(new MemoryStream()).AddPage("Layers");
+            VisioShape shape = page.AddRectangle("node", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Node");
+            VisioShape other = page.AddRectangle("other", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Other");
+            VisioConnector connector = page.AddConnector(shape, other, ConnectorKind.Straight);
+
+            shape.AddToLayer("Network").AddToLayer("Review").AddToLayer("network");
+            connector.AddToLayer("Network").AddToLayer("Review");
+
+            Assert.Equal(new[] { "Network", "Review" }, shape.LayerNames.OrderBy(name => name, StringComparer.Ordinal));
+            Assert.Equal(2, connector.LayerNames.Count);
+            Assert.True(shape.LayerNames.Remove("REVIEW"));
+            Assert.Equal(new[] { "Network" }, shape.LayerNames);
+            Assert.Throws<ArgumentException>(() => shape.AddToLayer(" "));
+        }
+
         private static void AssertLayerXml(string filePath) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";

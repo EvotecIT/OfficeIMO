@@ -6,7 +6,7 @@ namespace OfficeIMO.Visio {
     /// Represents a shape on a Visio page.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public partial class VisioShape {
+    public sealed partial class VisioShape {
         internal readonly struct PreservedShapeChildEntry {
             public PreservedShapeChildEntry(XElement rawElement) {
                 RawElement = new XElement(rawElement);
@@ -223,7 +223,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Page layer names this shape belongs to.
         /// </summary>
-        public ISet<string> LayerNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public VisioLayerNameCollection LayerNames { get; } = new VisioLayerNameCollection();
 
         /// <summary>
         /// Hyperlinks attached to this shape.
@@ -243,7 +243,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Visio ShapeSheet protection cells controlling interactive editing in Visio.
         /// </summary>
-        public VisioShapeProtection Protection { get; } = new VisioShapeProtection();
+        public VisioProtection Protection { get; } = new VisioProtection();
 
         /// <summary>
         /// Gets or sets the shape-level placement style Visio uses during page layout.
@@ -288,12 +288,16 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Shape identifiers this shape contains when it is used as a container.
         /// </summary>
-        public IList<string> ContainerMemberIds { get; } = new List<string>();
+        public IReadOnlyList<string> ContainerMemberIds => ContainerMemberIdList;
+
+        internal List<string> ContainerMemberIdList { get; } = new List<string>();
 
         /// <summary>
         /// Container shape identifiers this shape belongs to.
         /// </summary>
-        public IList<string> ContainerOwnerIds { get; } = new List<string>();
+        public IReadOnlyList<string> ContainerOwnerIds => ContainerOwnerIdList;
+
+        internal List<string> ContainerOwnerIdList { get; } = new List<string>();
 
         /// <summary>
         /// Gets whether this shape is marked as a Visio container.
@@ -364,7 +368,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Arbitrary data associated with the shape.
         /// </summary>
-        public Dictionary<string, string> Data { get; } = new();
+        public IDictionary<string, string> Data { get; } = new Dictionary<string, string>();
 
         /// <summary>
         /// Adds a hyperlink to this shape.
@@ -533,7 +537,7 @@ namespace OfficeIMO.Visio {
         /// Configures ShapeSheet protection cells for this shape.
         /// </summary>
         /// <param name="configure">Protection configuration delegate.</param>
-        public VisioShape Protect(Action<VisioShapeProtection> configure) {
+        public VisioShape Protect(Action<VisioProtection> configure) {
             ArgumentNullException.ThrowIfNull(configure);
 
             configure(Protection);

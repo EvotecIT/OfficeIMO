@@ -3,7 +3,7 @@ namespace OfficeIMO.Visio {
     /// ShapeSheet protection cells that control how a shape or connector can be edited in Visio.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class VisioProtection {
+    public sealed class VisioProtection {
         internal static readonly string[] CellNames = {
             "LockWidth",
             "LockHeight",
@@ -292,11 +292,5 @@ namespace OfficeIMO.Visio {
                     break;
             }
         }
-    }
-
-    /// <summary>
-    /// Shape-specific view over native Visio ShapeSheet protection cells.
-    /// </summary>
-    public sealed class VisioShapeProtection : VisioProtection {
     }
 }

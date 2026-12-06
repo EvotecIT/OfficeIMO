@@ -89,7 +89,7 @@ namespace OfficeIMO.Visio {
 
         /// <summary>Adds the shape to a page layer.</summary>
         /// <param name="layerName">Layer name.</param>
-        public VisioShape SetLayer(string layerName) { LayerNames.Add(layerName); return this; }
+        public VisioShape AddToLayer(string layerName) { LayerNames.Add(layerName); return this; }
 
         /// <summary>Sets the shape-level Visio placement style.</summary>
         [PowerForge.Fluent.FluentMutator]

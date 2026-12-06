@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// Semantic node kinds used by the org chart diagram builder.
     /// </summary>
-    public enum VisioOrgChartNodeKind {
+    internal enum VisioOrgChartNodeKind {
         /// <summary>The top executive/root node.</summary>
         Executive,
 
