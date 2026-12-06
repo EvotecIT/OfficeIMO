@@ -34,7 +34,8 @@ internal sealed partial class CrystalLayoutReader {
         Require(font == "Arial" && presentation.Remaining == 264
             && CrystalReportImport.GetSha256(presentation.ReadBytes(264)) == CrossTabColumnChartStyle,
             "Cross-tab column chart presentation");
-        return new ReportCrossTabChartItem(bounds, CrossTab(binding), title, categoryTitle, valueTitle, font);
+        Require(binding.Definition.IsSimpleSum, "Grouped cross-tab chart");
+        return new ReportCrossTabChartItem(bounds, binding.Definition, title, categoryTitle, valueTitle, font);
     }
 
     private ReportGroupedChartItem ReadGroupedChart(ReportRectangle rectangle, TextBorder border,
@@ -75,9 +76,4 @@ internal sealed partial class CrystalLayoutReader {
         Require(ReadString(presentation).Length == 0, "Additional chart titles");
         return (title, categoryTitle, valueTitle);
     }
-
-    private static ReportCrossTab CrossTab(CrystalCrossTabBinding binding) =>
-        new(DatasetName, binding.RowField.Name, binding.ColumnField.Name, binding.ValueField.Name, Floating: false) {
-            ColumnGrouping = binding.ColumnGrouping
-        };
 }

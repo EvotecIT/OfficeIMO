@@ -72,6 +72,63 @@ public sealed class CrystalCrossTabBindingTests {
     }
 
     [Fact]
+    public void NativeGroupedXiCrossTabPreservesAxisParentsAndWeightedCurrencyAverages() {
+        var compiled = Compile(GroupedDefinition(), promptStreamLength: null);
+        var matrix = Assert.Single(compiled.CrossTabs).Definition;
+        using var rows = new DataTable();
+        rows.Columns.Add(RowField, typeof(string));
+        rows.Columns.Add(ColumnField, typeof(DateTime));
+        rows.Columns.Add(AmountField, typeof(decimal));
+        rows.Columns.Add(SelectionField, typeof(string));
+        rows.Columns.Add("Orders.Market", typeof(string));
+        rows.Rows.Add("Common", new DateTime(2020, 3, 31), 2m, "A", "Allowed");
+        rows.Rows.Add("Common", new DateTime(2020, 1, 1), 8m, "A", "Allowed");
+        rows.Rows.Add("Other", new DateTime(2020, 7, 1), 20m, "A", "Allowed");
+        rows.Rows.Add("Other", new DateTime(2020, 9, 30), DBNull.Value, "A", "Allowed");
+        rows.Rows.Add("Common", new DateTime(2020, 1, 1), 38m, "B", "Allowed");
+        rows.Rows.Add("Common", new DateTime(2021, 1, 1), 12m, "B", "Allowed");
+        rows.Rows.Add("Common", new DateTime(2023, 1, 1), 999m, "B", "Excluded");
+        var empty = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 2000);
+        using var selected = compiled.Dataset.Execution!.Evaluate(rows, empty, default).Table;
+        var scope = ReportScope.Root(new Dictionary<string, DataTable> { [matrix.Dataset] = selected }, CultureInfo.InvariantCulture, 2000);
+
+        var totals = scope.CrossTab(matrix, default);
+
+        Assert.Equal(new object?[] { "A", "Common", "Other", "B", "Common" }, totals.Rows.Select(member => member.Value));
+        Assert.Equal(new object?[] { 2020, 1, 3, 2021, 1 }, totals.Columns.Select(member => member.Value));
+        Assert.Same(totals.Rows[0], totals.Rows[1].Parent);
+        Assert.Same(totals.Rows[3], totals.Rows[4].Parent);
+        Assert.Same(totals.Columns[0], totals.Columns[1].Parent);
+        Assert.Same(totals.Columns[3], totals.Columns[4].Parent);
+        Assert.Equal(80m, totals.Value(5, 5));
+        Assert.Equal(16m, totals.Value(5, 5, 1));
+        Assert.Equal(17m, totals.Value(5, 0, 1));
+        Assert.Equal(16m, totals.Value(5, 1, 1));
+        Assert.Equal(10m, totals.Value(0, 5, 1));
+        Assert.Equal(20m, totals.Value(2, 2, 1));
+        Assert.Equal(38m, totals.Value(4, 1, 1));
+        Assert.Equal(12m, totals.Value(4, 4, 1));
+        Assert.Equal(0m, totals.Value(1, 4, 1));
+    }
+
+    [Theory]
+    [InlineData(0, 0, "Unmatched cross-tab axis binding")]
+    [InlineData(2, 1, "Cross-tab measure sequence")]
+    public void NativeGroupedXiCrossTabRejectsMismatchedLabelOrMeasure(int countryLabel, int averageKeyOffset, string diagnostic) {
+        var error = Assert.Throws<ReportException>(() => Compile(GroupedDefinition(countryLabel, ObjectKey + averageKeyOffset),
+            promptStreamLength: null));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains(diagnostic, error.Message);
+    }
+
+    [Fact]
+    public void NativeGroupedXiCrossTabRejectsAnOverlongAxisNameLevel() {
+        var error = Assert.Throws<ReportException>(() => Compile(GroupedDefinition(overlongNameLevel: true), promptStreamLength: null));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("Group name metadata", error.Message);
+    }
+
+    [Fact]
     public void CrossTabRejectsAnUnmatchedMeasure() {
         var error = Assert.Throws<ReportException>(() => Compile(Definition(measureKey: ObjectKey + 1)));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
@@ -123,10 +180,10 @@ public sealed class CrystalCrossTabBindingTests {
         Assert.Contains("Expected Crystal record 011d", error.Message);
     }
 
-    private static CrystalCompiledDefinition Compile(byte[] definition) {
+    private static CrystalCompiledDefinition Compile(byte[] definition, long? promptStreamLength = 0) {
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(definition, limits, default);
-        return CrystalReportProgram.Read(definition, fields, 0, limits, default);
+        return CrystalReportProgram.Read(definition, fields, promptStreamLength, limits, default);
     }
 
     private static byte[] Definition(int rowOrderOrdinal = 0, int measureKey = ObjectKey, byte[]? childRecord = null,
@@ -161,6 +218,46 @@ public sealed class CrystalCrossTabBindingTests {
         ];
     }
 
+    private static byte[] GroupedDefinition(int countryLabel = 2, int averageKey = ObjectKey, bool overlongNameLevel = false) {
+        const string rowDetailOrder = "Row #16898 Order";
+        const string columnDetailOrder = "Column #16898 Order";
+        byte[] header = Record(0x00b8, Record(0x009e),
+            [0, 1, 0, 1], new byte[16], Word(ObjectKey << 8),
+            [1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 3, 0, 9, 0, 1, 0, 1, 0, 0, 0, 0, 2, 208, 0, 0, 0, 0, 0, 187, 0, 0]);
+        byte[] references = [.. new byte[4], .. Enumerable.Repeat(byte.MaxValue, 8),
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1];
+        byte[] end = Record(0x00e6);
+        return [
+            .. Record(0x0064, Word(11), new byte[3]),
+            .. Record(0x016d, new byte[24]),
+            .. Declaration("Region", CrystalSavedFieldType.String),
+            .. Declaration("Product", CrystalSavedFieldType.DateTime),
+            .. Declaration("Amount", CrystalSavedFieldType.Currency),
+            .. Declaration("Country", CrystalSavedFieldType.String),
+            .. Declaration("Market", CrystalSavedFieldType.String),
+            .. Order(rowDetailOrder, RowField, 0), .. Order(ColumnOrder, ColumnField, 1),
+            .. Order(RowOrder, SelectionField, 3), .. Order(columnDetailOrder, ColumnField, 1),
+            .. Summary(0, ObjectKey), .. Summary(0, averageKey, operation: 1),
+            .. AxisName(2, [1]), .. AxisName(1), .. AxisName(2),
+            .. AxisName(1, overlongNameLevel ? [0x80, 1] : [1]),
+            .. Formula("Record Selection", 1, "{Orders.Market} = \"Allowed\"", Reference("Orders.Market", 0, 4)),
+            .. Formula("Group Selection", 2, string.Empty),
+            .. Record(0x008d), .. Record(0x00b9, header, references),
+            .. Axis(string.Empty, compact: true), .. end,
+            .. Axis(ColumnField, 1, ColumnOrder, 1, compact: true, interval: 7, labelOrdinal: 1), .. end,
+            .. Axis(ColumnField, 1, columnDetailOrder, 3, compact: true, interval: 5, axisLabel: "Column #2 Name", labelOrdinal: 3), .. end,
+            .. Axis(string.Empty, compact: true), .. end,
+            .. Axis(SelectionField, 3, RowOrder, 2, compact: true, axisLabel: "Row #1 Name", labelOrdinal: countryLabel), .. end,
+            .. Axis(RowField, 0, rowDetailOrder, 0, compact: true, axisLabel: "Row #2 Name", labelOrdinal: 0), .. end,
+            .. Record(0x00ba), .. Record(0x008e),
+            .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
+                [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1])
+        ];
+
+        static byte[] Order(string name, string field, int ordinal) =>
+            Formula(name, 5, "if IsNull ({" + field + "})\r\nthen 2\r\nelse 2", Reference(field, 0, ordinal));
+    }
+
     private static byte[] Declaration(string name, CrystalSavedFieldType type) =>
         Record(0x0073, Record(0x0072, Record(0x0071, Name(name), [(byte)type])));
 
@@ -180,24 +277,24 @@ public sealed class CrystalCrossTabBindingTests {
     };
 
     private static byte[] Axis(string field, int fieldOrdinal = 0, string? orderName = null, int orderOrdinal = 0,
-        bool compact = false, byte interval = 0) {
+        bool compact = false, byte interval = 0, string? axisLabel = null, int? labelOrdinal = null) {
         byte[] unset = Reference(string.Empty, 0, 0xffff);
         byte[] fieldReference = orderName is null ? unset : Reference(field, 0, fieldOrdinal);
-        string label = fieldOrdinal == 0 ? "Row #1 Name" : "Column #1 Name";
-        byte[] labelReference = orderName is null ? unset : Reference(label, 4, fieldOrdinal);
+        string label = axisLabel ?? (fieldOrdinal == 0 ? "Row #1 Name" : "Column #1 Name");
+        byte[] labelReference = orderName is null ? unset : Reference(label, 4, labelOrdinal ?? fieldOrdinal);
         byte[] orderReference = orderName is null ? unset : Reference("@" + orderName, 1, orderOrdinal);
         return Record(0x00e5, fieldReference, [interval, 0, 0], Name("Other"), Word(0), Word(1), Name("Other"),
             labelReference, orderReference, Word(0xffff), new byte[10], unset, Word(0), unset, unset,
             new byte[13], unset, Word(0), unset, compact ? Word(0xf530) : new byte[13]);
     }
 
-    private static byte[] AxisName(int axis) =>
+    private static byte[] AxisName(int axis, byte[]? level = null) =>
         Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(12), [0, 0, 0, 1, 0, 0, 0], Word(24)),
-            Word((axis << 8) | ObjectKey), [0, 0, 0, 0, 1, 0]);
+            Word((axis << 8) | ObjectKey), [.. level ?? [0], 0, 0, 0, 1, 0]);
 
-    private static byte[] Summary(int kind, int key) =>
+    private static byte[] Summary(int kind, int key, byte operation = 0) =>
         Record(0x007f, Record(0x007e, Record(0x0071, [0, 0, 0, 1, 0, 7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
-            new byte[4], Reference(AmountField, 0, 2), Reference(string.Empty, 0, 0xffff), new byte[4]), Word(kind), Word(key));
+            [operation, 0, 0, 0], Reference(AmountField, 0, 2), Reference(string.Empty, 0, 0xffff), new byte[4]), Word(kind), Word(key));
 
     private static byte[] Selection() =>
         Formula("Record Selection", 1, "{" + SelectionField + "} = \"Canada\"", Reference(SelectionField, 0, 3));

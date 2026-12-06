@@ -20,6 +20,7 @@ internal sealed partial class CrystalLayoutReader {
         int key = header.ReadUInt16() >> 8;
         var binding = _crossTabs.SingleOrDefault(item => item.ObjectKey == key);
         if (binding is null) throw Unsupported("The cross-tab's placed object has no compiled bindings.");
+        Require(binding.Definition.IsSimpleSum, "Grouped cross-tab print geometry");
         bool annual = binding.ColumnGrouping == ReportCrossTabGrouping.CalendarYear;
         int totalsFirst = annual ? 1 : 0;
         Require(header.Consume([1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 4])
@@ -131,7 +132,7 @@ internal sealed partial class CrystalLayoutReader {
         };
         return new ReportCrossTabItem(new ReportRectangle(left, top, size.Width, size.Height),
             "Cross-tab " + key.ToString(CultureInfo.InvariantCulture),
-            CrossTab(binding), layout);
+            binding.Definition, layout);
     }
 
     private static readonly byte[] CrossTabObjectFormatTail =

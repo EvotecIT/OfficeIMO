@@ -1,29 +1,55 @@
 namespace OfficeIMO.Reporting.Model;
 
-internal enum ReportCrossTabGrouping { FieldValue, CalendarYear }
+internal enum ReportCrossTabGrouping { FieldValue, CalendarYear, CalendarQuarter }
+internal enum ReportCrossTabOperation { Sum, Average }
 
-/// <summary>Evaluates a two-axis matrix over the prepared, selected rows of a dataset.</summary>
-internal sealed record ReportCrossTab(string Dataset, string RowField, string ColumnField, string ValueField, bool Floating) {
-    internal ReportCrossTabGrouping ColumnGrouping { get; init; }
+internal sealed record ReportCrossTabAxis(string Field, ReportCrossTabGrouping Grouping = ReportCrossTabGrouping.FieldValue);
+internal sealed record ReportCrossTabMeasure(string Field, ReportCrossTabOperation Operation, bool Floating = false);
+
+/// <summary>Evaluates row and column hierarchies over the prepared, selected rows of a dataset.</summary>
+internal sealed record ReportCrossTab(string Dataset, IReadOnlyList<ReportCrossTabAxis> RowAxes,
+    IReadOnlyList<ReportCrossTabAxis> ColumnAxes, IReadOnlyList<ReportCrossTabMeasure> Measures) {
+    internal ReportCrossTab(string dataset, string rowField, string columnField, string valueField, bool Floating,
+        ReportCrossTabGrouping columnGrouping = ReportCrossTabGrouping.FieldValue)
+        : this(dataset, [new(rowField)], [new(columnField, columnGrouping)], [new(valueField, ReportCrossTabOperation.Sum, Floating)]) { }
+
+    internal string RowField => RowAxes[0].Field;
+    internal string ColumnField => ColumnAxes[0].Field;
+    internal ReportCrossTabGrouping ColumnGrouping => ColumnAxes[0].Grouping;
+    internal string ValueField => Measures[0].Field;
+    internal bool Floating => Measures[0].Floating;
+    internal bool IsSimpleSum => RowAxes.Count == 1 && ColumnAxes.Count == 1
+        && Measures.Count == 1 && Measures[0].Operation == ReportCrossTabOperation.Sum;
 
     internal ReportCrossTabValues Evaluate(ReportScope scope, CancellationToken token) {
-        var rowTotals = new Dictionary<ReportCrossTabKey, ReportNumericSum>();
-        var columnTotals = new Dictionary<ReportCrossTabKey, ReportNumericSum>();
-        var cells = new Dictionary<(ReportCrossTabKey, ReportCrossTabKey), ReportNumericSum>();
-        var total = new ReportNumericSum();
+        var cellTotals = new Dictionary<(ReportCrossTabMember Row, ReportCrossTabMember Column), ReportCrossTabAggregate[]>();
+        var rowRoot = new ReportCrossTabMember(null, null);
+        var columnRoot = new ReportCrossTabMember(null, null);
+        // Ordinals within each path identify parts of the same original row. Add the row to every
+        // intersection of its ancestors, including the grand total, so averages retain true counts.
+        var rows = new ReportCrossTabMember[RowAxes.Count + 1];
+        var columns = new ReportCrossTabMember[ColumnAxes.Count + 1];
+        var amounts = new object?[Measures.Count];
+        rows[0] = rowRoot;
+        columns[0] = columnRoot;
         foreach (var record in scope.Dataset(Dataset)) {
             token.ThrowIfCancellationRequested();
-            scope.SpendWork(4);
-            var row = Key(ReportScope.Field(record, RowField), RowField, scope);
-            var column = Key(ReportScope.Field(record, ColumnField), ColumnField, scope, ColumnGrouping);
-            var value = ReportScope.Field(record, ValueField);
-            Add(rowTotals, row, value);
-            Add(columnTotals, column, value);
-            Add(cells, (row, column), value);
-            total.Add(value, ValueField);
+            scope.SpendWork((long)rows.Length * columns.Length * Measures.Count);
+            BindPath(record, RowAxes, rows);
+            BindPath(record, ColumnAxes, columns);
+            for (int i = 0; i < Measures.Count; i++) amounts[i] = ReportScope.Field(record, Measures[i].Field);
+            foreach (var row in rows) {
+                foreach (var column in columns) {
+                    if (!cellTotals.TryGetValue((row, column), out var totals)) {
+                        totals = new ReportCrossTabAggregate[Measures.Count];
+                        cellTotals.Add((row, column), totals);
+                    }
+                    for (int i = 0; i < totals.Length; i++) totals[i].Add(amounts[i], Measures[i].Field);
+                }
+            }
         }
 
-        var valueComparer = Comparer<ReportCrossTabKey>.Create((left, right) => {
+        var comparer = Comparer<ReportCrossTabMember>.Create((left, right) => {
             token.ThrowIfCancellationRequested();
             scope.SpendWork(1);
             return (left.Value, right.Value) switch {
@@ -35,40 +61,32 @@ internal sealed record ReportCrossTab(string Dataset, string RowField, string Co
                 _ => throw new ReportException("REPORT_CROSS_TAB_AXIS", Dataset, "A cross-tab axis contains incompatible value types.")
             };
         });
-        var rows = Sort(rowTotals.Keys);
-        var columns = Sort(columnTotals.Keys);
-        return new ReportCrossTabValues(rows, columns, cells, rowTotals, columnTotals, total, Floating, ValueField);
+        return new ReportCrossTabValues(rowRoot, columnRoot, rowRoot.OrderedDescendants(comparer, token).ToArray(),
+            columnRoot.OrderedDescendants(comparer, token).ToArray(), cellTotals, Measures);
 
-        ReportCrossTabKey[] Sort(IEnumerable<ReportCrossTabKey> keys) {
-            var sorted = new SortedSet<ReportCrossTabKey>(valueComparer);
-            foreach (var key in keys) {
-                token.ThrowIfCancellationRequested();
-                sorted.Add(key);
+        void BindPath(System.Data.DataRow record, IReadOnlyList<ReportCrossTabAxis> axes, ReportCrossTabMember[] path) {
+            for (int i = 0; i < axes.Count; i++) {
+                var axis = axes[i];
+                var key = Key(ReportScope.Field(record, axis.Field), axis, scope);
+                path[i + 1] = path[i].Child(key);
             }
-            return sorted.ToArray();
-        }
-
-        void Add<TKey>(Dictionary<TKey, ReportNumericSum> sums, TKey key, object? value) where TKey : notnull {
-            sums.TryGetValue(key, out var sum);
-            sum.Add(value, ValueField);
-            sums[key] = sum;
         }
     }
 
-    private static ReportCrossTabKey Key(object? value, string field, ReportScope scope,
-        ReportCrossTabGrouping grouping = ReportCrossTabGrouping.FieldValue) {
-        if (grouping == ReportCrossTabGrouping.CalendarYear) {
+    private static object? Key(object? value, ReportCrossTabAxis axis, ReportScope scope) {
+        if (axis.Grouping != ReportCrossTabGrouping.FieldValue) {
             value = value switch {
-                DateTime date => date.Year,
+                DateTime date when axis.Grouping == ReportCrossTabGrouping.CalendarYear => date.Year,
+                DateTime date when axis.Grouping == ReportCrossTabGrouping.CalendarQuarter => 1 + (date.Month - 1) / 3,
                 null => null,
-                _ => throw new ReportException("REPORT_CROSS_TAB_AXIS", field, "A calendar-year cross-tab axis requires a date.")
+                _ => throw new ReportException("REPORT_CROSS_TAB_AXIS", axis.Field, "A calendar cross-tab axis requires a date.")
             };
         }
         if (value is not (null or string or int)) {
-            throw new ReportException("REPORT_CROSS_TAB_AXIS", field, "A cross-tab axis requires text or a signed integer.");
+            throw new ReportException("REPORT_CROSS_TAB_AXIS", axis.Field, "A cross-tab axis requires text or a signed integer.");
         }
         if (value is string text) scope.SpendWork(text.Length);
-        return new ReportCrossTabKey(value);
+        return value;
     }
 
     private static int CompareText(string left, string right, ReportScope scope) {
@@ -78,18 +96,63 @@ internal sealed record ReportCrossTab(string Dataset, string RowField, string Co
     }
 }
 
-internal readonly record struct ReportCrossTabKey(object? Value);
+/// <summary>A group identified by its value and ancestor path, with a separate root for grand totals.</summary>
+internal sealed class ReportCrossTabMember(ReportCrossTabMember? parent, object? value) {
+    private Dictionary<Key, ReportCrossTabMember>? _children;
+    internal ReportCrossTabMember? Parent { get; } = parent;
+    internal object? Value { get; } = value;
 
-internal sealed record ReportCrossTabValues(IReadOnlyList<ReportCrossTabKey> Rows, IReadOnlyList<ReportCrossTabKey> Columns,
-    IReadOnlyDictionary<(ReportCrossTabKey, ReportCrossTabKey), ReportNumericSum> Cells,
-    IReadOnlyDictionary<ReportCrossTabKey, ReportNumericSum> RowTotals,
-    IReadOnlyDictionary<ReportCrossTabKey, ReportNumericSum> ColumnTotals, ReportNumericSum Total, bool Floating, string ValueField) {
-    internal object Value(int row, int column) {
-        if (row == Rows.Count) {
-            return column == Columns.Count ? Total.Value(Floating, ValueField) : ColumnTotals[Columns[column]].Value(Floating, ValueField);
+    internal ReportCrossTabMember Child(object? value) {
+        _children ??= new();
+        var key = new Key(value);
+        if (!_children.TryGetValue(key, out var child)) {
+            child = new ReportCrossTabMember(this, value);
+            _children.Add(key, child);
         }
-        if (column == Columns.Count) return RowTotals[Rows[row]].Value(Floating, ValueField);
-        Cells.TryGetValue((Rows[row], Columns[column]), out var cell);
-        return cell.Value(Floating, ValueField);
+        return child;
+    }
+
+    internal IEnumerable<ReportCrossTabMember> OrderedDescendants(IComparer<ReportCrossTabMember> comparer, CancellationToken token) {
+        if (_children is null) yield break;
+        var sorted = new SortedSet<ReportCrossTabMember>(comparer);
+        foreach (var child in _children.Values) {
+            token.ThrowIfCancellationRequested();
+            sorted.Add(child);
+        }
+        foreach (var child in sorted) {
+            token.ThrowIfCancellationRequested();
+            yield return child;
+            foreach (var descendant in child.OrderedDescendants(comparer, token)) yield return descendant;
+        }
+    }
+
+    private readonly record struct Key(object? Value);
+}
+
+internal struct ReportCrossTabAggregate {
+    private ReportNumericSum _sum;
+    private int _count;
+
+    internal void Add(object? value, string field) {
+        _sum.Add(value, field);
+        if (value is not null) _count++;
+    }
+
+    internal object Value(ReportCrossTabMeasure measure) {
+        object total = _sum.Value(measure.Floating, measure.Field);
+        if (measure.Operation != ReportCrossTabOperation.Average || _count == 0) return total;
+        return measure.Floating ? (object)((double)total / _count) : (decimal)total / _count;
+    }
+}
+
+internal sealed record ReportCrossTabValues(ReportCrossTabMember RowRoot, ReportCrossTabMember ColumnRoot,
+    IReadOnlyList<ReportCrossTabMember> Rows, IReadOnlyList<ReportCrossTabMember> Columns,
+    IReadOnlyDictionary<(ReportCrossTabMember Row, ReportCrossTabMember Column), ReportCrossTabAggregate[]> Cells,
+    IReadOnlyList<ReportCrossTabMeasure> Measures) {
+    internal object Value(int row, int column, int measure = 0) {
+        var rowMember = row == Rows.Count ? RowRoot : Rows[row];
+        var columnMember = column == Columns.Count ? ColumnRoot : Columns[column];
+        var aggregate = Cells.TryGetValue((rowMember, columnMember), out var totals) ? totals[measure] : default;
+        return aggregate.Value(Measures[measure]);
     }
 }

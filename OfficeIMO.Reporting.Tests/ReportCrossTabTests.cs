@@ -18,9 +18,8 @@ public sealed class ReportCrossTabTests {
             RowTotalWidth = 45
         };
         var matrix = new ReportCrossTabItem(new ReportRectangle(0, 0, 115, 45), "Sales",
-            new ReportCrossTab("Records", "Region", "Date", "Amount", Floating: false) {
-                ColumnGrouping = ReportCrossTabGrouping.CalendarYear
-            }, layout);
+            new ReportCrossTab("Records", "Region", "Date", "Amount", Floating: false,
+                columnGrouping: ReportCrossTabGrouping.CalendarYear), layout);
         var fields = new Dictionary<string, string> { ["Region"] = "Region", ["Date"] = "Date", ["Amount"] = "Amount" };
         var section = new ReportSection(165, 90, 5, 5, 5, 5, 45, [matrix]);
         var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
