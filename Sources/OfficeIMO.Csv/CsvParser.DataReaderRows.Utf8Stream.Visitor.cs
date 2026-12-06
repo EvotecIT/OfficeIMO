@@ -638,39 +638,21 @@ internal static partial class CsvParser
             if (cache is null) return;
             if (_indexed) MaterializeIndexedFields();
             int count = SourceColumnCount > 0 ? Math.Min(FieldCount, SourceColumnCount) : FieldCount;
-#if NET9_0_OR_GREATER
-            var lookup = cache.GetAlternateLookup<ReadOnlySpan<char>>();
-            Span<char> characters = stackalloc char[128];
-#endif
             for (int ordinal = 0; ordinal < count; ordinal++)
             {
+                if (cache.Skips(ordinal)) continue;
 #if NET9_0_OR_GREATER
-                if (TryResolveText(ordinal, out int start, out int length, out bool escaped) && !escaped &&
-                    length > 0 && length <= characters.Length)
+                if (TryResolveText(ordinal, out int start, out int length, out bool escaped) && !escaped && length > 0)
                 {
                     ReadOnlySpan<byte> bytes = _buffer.AsSpan(start, length);
                     if (_allFieldsAscii || Ascii.IsValid(bytes))
                     {
-                        if (length == 1)
-                        {
-                            characters[0] = (char)bytes[0];
-                        }
-                        else if (length < 16 && BitConverter.IsLittleEndian && Vector128.IsHardwareAccelerated)
-                        {
-                            ref byte source = ref MemoryMarshal.GetReference(bytes);
-                            ref byte destination = ref Unsafe.As<char, byte>(ref MemoryMarshal.GetReference(characters));
-                            WidenShortAscii(ref source, ref destination, length);
-                        }
-                        else
-                        {
-                            Encoding.Latin1.GetChars(bytes, characters);
-                        }
-                        _fields[ordinal].Materialized = ReuseFieldSpan(characters.Slice(0, length), cache, lookup);
+                        _fields[ordinal].Materialized = cache.ReuseAscii(bytes, ordinal);
                         continue;
                     }
                 }
 #endif
-                _fields[ordinal].Materialized = ReuseFieldString(GetString(ordinal), cache);
+                _fields[ordinal].Materialized = cache.Reuse(GetString(ordinal), ordinal);
             }
         }
 

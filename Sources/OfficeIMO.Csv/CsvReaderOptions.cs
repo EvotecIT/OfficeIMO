@@ -279,6 +279,8 @@ public sealed class CsvReaderOptions
     /// <summary>
     /// Gets or sets whether repeated string values are reused through a per-read string cache.
     /// </summary>
+    /// <remarks>The cache has a fixed size, so its cost doesn't grow with the file. A value that repeats only after
+    /// thousands of other distinct values may come back as a new instance.</remarks>
     public bool InternStrings { get => Parsing.InternStrings; set => Parsing.InternStrings = value; }
 
     /// <summary>

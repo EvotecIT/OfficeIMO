@@ -121,4 +121,26 @@ public sealed class CsvDataReaderInterningTests
         Assert.False(reader.Read());
     }
 
+    [Fact]
+    public void ReaderKeepsSharingRepeatedValuesBesideColumnsOfUniqueValues()
+    {
+        var csv = new StringBuilder("Id,Status,Notes\n");
+        for (int row = 0; row < 5000; row++) csv.Append(row).Append(',').Append(row % 3 == 0 ? "open" : "closed").Append(",note ").Append(row).Append('\n');
+        using var reader = CsvDocument.OpenReader(new MemoryStream(Encoding.UTF8.GetBytes(csv.ToString())),
+            new CsvReaderOptions { DetectDelimiter = false, InternStrings = true });
+        string? open = null, closed = null;
+        int rows = 0;
+        while (reader.Read())
+        {
+            Assert.Equal(rows.ToString(System.Globalization.CultureInfo.InvariantCulture), reader.GetString(0));
+            Assert.Equal("note " + rows, reader.GetString(2));
+            string status = reader.GetString(1);
+            if (rows % 3 == 0) Assert.Same(open ??= status, status);
+            else Assert.Same(closed ??= status, status);
+            rows++;
+        }
+        Assert.Equal(5000, rows);
+        Assert.Equal("open", open);
+        Assert.Equal("closed", closed);
+    }
 }
