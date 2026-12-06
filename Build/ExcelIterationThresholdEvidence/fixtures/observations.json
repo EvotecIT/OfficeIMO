@@ -1,0 +1,2297 @@
+﻿{
+    "replayScriptSha256":  "ff0ce15217bc726e5b18094c961b03c0b9707166e25622e9c9662e267f1f8657",
+    "referenceEvidence":  "d6f27963eea98cb90cbd93cafe7b751284b71a87",
+    "excel":  {
+                  "applicationVersion":  "16.0",
+                  "applicationBuild":  "20625",
+                  "calculationVersion":  191029,
+                  "exeFileVersion":  "16.0.20625.20142",
+                  "exeProductVersion":  "16.0.20625.20142",
+                  "exeSha256":  "424a6a44e4f991ffc4053f61b1a6c7eded47bbc7f3ecb7f3ef0c9b238d118e52",
+                  "windowsVersion":  "10.0.26300.0",
+                  "uiLanguageLcid":  1033,
+                  "capturedAtUtc":  "2026-12-06T22:23:59.3655711Z"
+              },
+    "cases":  [
+                  {
+                      "name":  "manual-a1-limit4",
+                      "operation":  "manual-calculate",
+                      "a1Formula":  "=(A1+C1)/2",
+                      "b1Formula":  null,
+                      "source":  {
+                                     "file":  "manual-a1-limit4-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  true,
+                                                        "maxIterations":  2,
+                                                        "maxChange":  4,
+                                                        "A1":  0,
+                                                        "B1":  null,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  true,
+                                                       "maxIterations":  2,
+                                                       "maxChange":  4,
+                                                       "A1":  0,
+                                                       "B1":  null,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "2e47f2009eec5826f693900d0c15f8d15dd09e6e64d86b3bd08b3a0d2a6bfcb6",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterate":  "1",
+                                                                    "iterateCount":  "2",
+                                                                    "iterateDelta":  "4",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "(A1+C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4135,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  true,
+                                         "maxIterations":  2,
+                                         "maxChange":  4,
+                                         "A1":  0,
+                                         "B1":  null,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4135,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  true,
+                                        "maxIterations":  2,
+                                        "maxChange":  4,
+                                        "A1":  0,
+                                        "B1":  null,
+                                        "C1":  8
+                                    },
+                      "expected":  {
+                                       "file":  "manual-a1-limit4-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  2,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  true,
+                                                          "maxIterations":  2,
+                                                          "maxChange":  4,
+                                                          "A1":  6,
+                                                          "B1":  null,
+                                                          "C1":  8
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  2,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  true,
+                                                         "maxIterations":  2,
+                                                         "maxChange":  4,
+                                                         "A1":  6,
+                                                         "B1":  null,
+                                                         "C1":  8
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "dc304ecbc5cab7ec08e740ee352f3eb2ae8bd13b31d5717dcad2b1d4fb5e9cbd",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterate":  "1",
+                                                                      "iterateCount":  "2",
+                                                                      "iterateDelta":  "4",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "(A1+C1)/2",
+                                                                                "rawValue":  "6",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  6
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  },
+                  {
+                      "name":  "auto-a1-limit4",
+                      "operation":  "automatic-edit-then-manual",
+                      "a1Formula":  "=(A1+C1)/2",
+                      "b1Formula":  null,
+                      "source":  {
+                                     "file":  "auto-a1-limit4-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  true,
+                                                        "maxIterations":  2,
+                                                        "maxChange":  4,
+                                                        "A1":  0,
+                                                        "B1":  null,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  true,
+                                                       "maxIterations":  2,
+                                                       "maxChange":  4,
+                                                       "A1":  0,
+                                                       "B1":  null,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "ce080af6104c0c0b84032376a58435c52a4a48277875c6d5eb2a482104a69326",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterate":  "1",
+                                                                    "iterateCount":  "2",
+                                                                    "iterateDelta":  "4",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "(A1+C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4105,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  true,
+                                         "maxIterations":  2,
+                                         "maxChange":  4,
+                                         "A1":  0,
+                                         "B1":  null,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4105,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  true,
+                                        "maxIterations":  2,
+                                        "maxChange":  4,
+                                        "A1":  6,
+                                        "B1":  null,
+                                        "C1":  8
+                                    },
+                      "expected":  {
+                                       "file":  "auto-a1-limit4-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  2,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  true,
+                                                          "maxIterations":  2,
+                                                          "maxChange":  4,
+                                                          "A1":  6,
+                                                          "B1":  null,
+                                                          "C1":  8
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  2,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  true,
+                                                         "maxIterations":  2,
+                                                         "maxChange":  4,
+                                                         "A1":  6,
+                                                         "B1":  null,
+                                                         "C1":  8
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "aff5bcf0dabfb8eca9d091f0c6c31a47293cf31aab2734cd086c9152ea6dcce7",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterate":  "1",
+                                                                      "iterateCount":  "2",
+                                                                      "iterateDelta":  "4",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "(A1+C1)/2",
+                                                                                "rawValue":  "6",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  6
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  },
+                  {
+                      "name":  "manual-a1-limit4p25",
+                      "operation":  "manual-calculate",
+                      "a1Formula":  "=(A1+C1)/2",
+                      "b1Formula":  null,
+                      "source":  {
+                                     "file":  "manual-a1-limit4p25-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  true,
+                                                        "maxIterations":  2,
+                                                        "maxChange":  4.25,
+                                                        "A1":  0,
+                                                        "B1":  null,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  true,
+                                                       "maxIterations":  2,
+                                                       "maxChange":  4.25,
+                                                       "A1":  0,
+                                                       "B1":  null,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "dfdaf2c0ee6057acde164e14183699ed7827ee072d8d4f1038f3670557385a89",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterate":  "1",
+                                                                    "iterateCount":  "2",
+                                                                    "iterateDelta":  "4.25",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "(A1+C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4135,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  true,
+                                         "maxIterations":  2,
+                                         "maxChange":  4.25,
+                                         "A1":  0,
+                                         "B1":  null,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4135,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  true,
+                                        "maxIterations":  2,
+                                        "maxChange":  4.25,
+                                        "A1":  0,
+                                        "B1":  null,
+                                        "C1":  8
+                                    },
+                      "expected":  {
+                                       "file":  "manual-a1-limit4p25-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  2,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  true,
+                                                          "maxIterations":  2,
+                                                          "maxChange":  4.25,
+                                                          "A1":  4,
+                                                          "B1":  null,
+                                                          "C1":  8
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  2,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  true,
+                                                         "maxIterations":  2,
+                                                         "maxChange":  4.25,
+                                                         "A1":  4,
+                                                         "B1":  null,
+                                                         "C1":  8
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "74c94b54eec0e1774dab9d46370251df77fde0a7adb40b88f0ec6afb194a9b4a",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterate":  "1",
+                                                                      "iterateCount":  "2",
+                                                                      "iterateDelta":  "4.25",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "(A1+C1)/2",
+                                                                                "rawValue":  "4",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  4
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  },
+                  {
+                      "name":  "auto-a1-limit4p25",
+                      "operation":  "automatic-edit-then-manual",
+                      "a1Formula":  "=(A1+C1)/2",
+                      "b1Formula":  null,
+                      "source":  {
+                                     "file":  "auto-a1-limit4p25-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  true,
+                                                        "maxIterations":  2,
+                                                        "maxChange":  4.25,
+                                                        "A1":  0,
+                                                        "B1":  null,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  true,
+                                                       "maxIterations":  2,
+                                                       "maxChange":  4.25,
+                                                       "A1":  0,
+                                                       "B1":  null,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "4971a1fb75193e4db530f4ef50c631458e7e2e99af2268b019f976a6318a3018",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterate":  "1",
+                                                                    "iterateCount":  "2",
+                                                                    "iterateDelta":  "4.25",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "(A1+C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4105,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  true,
+                                         "maxIterations":  2,
+                                         "maxChange":  4.25,
+                                         "A1":  0,
+                                         "B1":  null,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4105,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  true,
+                                        "maxIterations":  2,
+                                        "maxChange":  4.25,
+                                        "A1":  4,
+                                        "B1":  null,
+                                        "C1":  8
+                                    },
+                      "expected":  {
+                                       "file":  "auto-a1-limit4p25-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  2,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  true,
+                                                          "maxIterations":  2,
+                                                          "maxChange":  4.25,
+                                                          "A1":  4,
+                                                          "B1":  null,
+                                                          "C1":  8
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  2,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  true,
+                                                         "maxIterations":  2,
+                                                         "maxChange":  4.25,
+                                                         "A1":  4,
+                                                         "B1":  null,
+                                                         "C1":  8
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "0c8e75eeec51103ab7e0c9af6f96be01d1c75df57c0fe0acfd3733fe213c18f3",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterate":  "1",
+                                                                      "iterateCount":  "2",
+                                                                      "iterateDelta":  "4.25",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "(A1+C1)/2",
+                                                                                "rawValue":  "4",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  4
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  },
+                  {
+                      "name":  "manual-b1-limit8",
+                      "operation":  "manual-calculate",
+                      "a1Formula":  "=(A1+C1)/2",
+                      "b1Formula":  "=A1*2",
+                      "source":  {
+                                     "file":  "manual-b1-limit8-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  true,
+                                                        "maxIterations":  2,
+                                                        "maxChange":  8,
+                                                        "A1":  0,
+                                                        "B1":  0,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  true,
+                                                       "maxIterations":  2,
+                                                       "maxChange":  8,
+                                                       "A1":  0,
+                                                       "B1":  0,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "d894a73c00e593ccbe7fe4f0350208adb5314db0f2dddfdf0be213ca5d506554",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterate":  "1",
+                                                                    "iterateCount":  "2",
+                                                                    "iterateDelta":  "8",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "B1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       },
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "(A1+C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "B1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "A1*2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4135,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  true,
+                                         "maxIterations":  2,
+                                         "maxChange":  8,
+                                         "A1":  0,
+                                         "B1":  0,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4135,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  true,
+                                        "maxIterations":  2,
+                                        "maxChange":  8,
+                                        "A1":  0,
+                                        "B1":  0,
+                                        "C1":  8
+                                    },
+                      "expected":  {
+                                       "file":  "manual-b1-limit8-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  2,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  true,
+                                                          "maxIterations":  2,
+                                                          "maxChange":  8,
+                                                          "A1":  6,
+                                                          "B1":  12,
+                                                          "C1":  8
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  2,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  true,
+                                                         "maxIterations":  2,
+                                                         "maxChange":  8,
+                                                         "A1":  6,
+                                                         "B1":  12,
+                                                         "C1":  8
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "8423917662ca7483c1c374b11d2dd350af09a1cc2e4888bc4e2d0f0d429ad3ea",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterate":  "1",
+                                                                      "iterateCount":  "2",
+                                                                      "iterateDelta":  "8",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         },
+                                                                         {
+                                                                             "r":  "B1",
+                                                                             "i":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "(A1+C1)/2",
+                                                                                "rawValue":  "6",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  6
+                                                                            },
+                                                                     "B1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "A1*2",
+                                                                                "rawValue":  "12",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  12
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  },
+                  {
+                      "name":  "auto-b1-limit8",
+                      "operation":  "automatic-edit-then-manual",
+                      "a1Formula":  "=(A1+C1)/2",
+                      "b1Formula":  "=A1*2",
+                      "source":  {
+                                     "file":  "auto-b1-limit8-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  true,
+                                                        "maxIterations":  2,
+                                                        "maxChange":  8,
+                                                        "A1":  0,
+                                                        "B1":  0,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  true,
+                                                       "maxIterations":  2,
+                                                       "maxChange":  8,
+                                                       "A1":  0,
+                                                       "B1":  0,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "16380dc78b46238095d031aff33461bafb81558e5bc374bf5fd13253e93a7c63",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterate":  "1",
+                                                                    "iterateCount":  "2",
+                                                                    "iterateDelta":  "8",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "B1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       },
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "(A1+C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "B1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "A1*2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4105,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  true,
+                                         "maxIterations":  2,
+                                         "maxChange":  8,
+                                         "A1":  0,
+                                         "B1":  0,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4105,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  true,
+                                        "maxIterations":  2,
+                                        "maxChange":  8,
+                                        "A1":  6,
+                                        "B1":  12,
+                                        "C1":  8
+                                    },
+                      "expected":  {
+                                       "file":  "auto-b1-limit8-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  2,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  true,
+                                                          "maxIterations":  2,
+                                                          "maxChange":  8,
+                                                          "A1":  6,
+                                                          "B1":  12,
+                                                          "C1":  8
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  2,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  true,
+                                                         "maxIterations":  2,
+                                                         "maxChange":  8,
+                                                         "A1":  6,
+                                                         "B1":  12,
+                                                         "C1":  8
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "75d106da54b06249255d9123c70cf49226a846085051bbf4a077b51d5cd922b4",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterate":  "1",
+                                                                      "iterateCount":  "2",
+                                                                      "iterateDelta":  "8",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         },
+                                                                         {
+                                                                             "r":  "B1",
+                                                                             "i":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "(A1+C1)/2",
+                                                                                "rawValue":  "6",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  6
+                                                                            },
+                                                                     "B1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "A1*2",
+                                                                                "rawValue":  "12",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  12
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  },
+                  {
+                      "name":  "manual-b1-limit8p25",
+                      "operation":  "manual-calculate",
+                      "a1Formula":  "=(A1+C1)/2",
+                      "b1Formula":  "=A1*2",
+                      "source":  {
+                                     "file":  "manual-b1-limit8p25-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  true,
+                                                        "maxIterations":  2,
+                                                        "maxChange":  8.25,
+                                                        "A1":  0,
+                                                        "B1":  0,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  true,
+                                                       "maxIterations":  2,
+                                                       "maxChange":  8.25,
+                                                       "A1":  0,
+                                                       "B1":  0,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "0a38692db6e3858853b1ea4b1abb7217bbe37e151a44513389c167e89746e28b",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterate":  "1",
+                                                                    "iterateCount":  "2",
+                                                                    "iterateDelta":  "8.25",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "B1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       },
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "(A1+C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "B1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "A1*2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4135,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  true,
+                                         "maxIterations":  2,
+                                         "maxChange":  8.25,
+                                         "A1":  0,
+                                         "B1":  0,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4135,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  true,
+                                        "maxIterations":  2,
+                                        "maxChange":  8.25,
+                                        "A1":  0,
+                                        "B1":  0,
+                                        "C1":  8
+                                    },
+                      "expected":  {
+                                       "file":  "manual-b1-limit8p25-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  2,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  true,
+                                                          "maxIterations":  2,
+                                                          "maxChange":  8.25,
+                                                          "A1":  4,
+                                                          "B1":  8,
+                                                          "C1":  8
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  2,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  true,
+                                                         "maxIterations":  2,
+                                                         "maxChange":  8.25,
+                                                         "A1":  4,
+                                                         "B1":  8,
+                                                         "C1":  8
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "28fb5e1ba628fb830f89c568f06b9a4f5040e70645c18536454074e80cb60421",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterate":  "1",
+                                                                      "iterateCount":  "2",
+                                                                      "iterateDelta":  "8.25",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         },
+                                                                         {
+                                                                             "r":  "B1",
+                                                                             "i":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "(A1+C1)/2",
+                                                                                "rawValue":  "4",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  4
+                                                                            },
+                                                                     "B1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "A1*2",
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  },
+                  {
+                      "name":  "auto-b1-limit8p25",
+                      "operation":  "automatic-edit-then-manual",
+                      "a1Formula":  "=(A1+C1)/2",
+                      "b1Formula":  "=A1*2",
+                      "source":  {
+                                     "file":  "auto-b1-limit8p25-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  true,
+                                                        "maxIterations":  2,
+                                                        "maxChange":  8.25,
+                                                        "A1":  0,
+                                                        "B1":  0,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  true,
+                                                       "maxIterations":  2,
+                                                       "maxChange":  8.25,
+                                                       "A1":  0,
+                                                       "B1":  0,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "e6459a07833b1adb0bcd4b93f849dd0bbe2b77e754e899c510aa95942827abae",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterate":  "1",
+                                                                    "iterateCount":  "2",
+                                                                    "iterateDelta":  "8.25",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "B1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       },
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "(A1+C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "B1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "A1*2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4105,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  true,
+                                         "maxIterations":  2,
+                                         "maxChange":  8.25,
+                                         "A1":  0,
+                                         "B1":  0,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4105,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  true,
+                                        "maxIterations":  2,
+                                        "maxChange":  8.25,
+                                        "A1":  4,
+                                        "B1":  8,
+                                        "C1":  8
+                                    },
+                      "expected":  {
+                                       "file":  "auto-b1-limit8p25-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  2,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  true,
+                                                          "maxIterations":  2,
+                                                          "maxChange":  8.25,
+                                                          "A1":  4,
+                                                          "B1":  8,
+                                                          "C1":  8
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  2,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  true,
+                                                         "maxIterations":  2,
+                                                         "maxChange":  8.25,
+                                                         "A1":  4,
+                                                         "B1":  8,
+                                                         "C1":  8
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "bc694175ed2c8548d0d4f4ea644248142d651583af80a0da40e8d7c5797a2b44",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterate":  "1",
+                                                                      "iterateCount":  "2",
+                                                                      "iterateDelta":  "8.25",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         },
+                                                                         {
+                                                                             "r":  "B1",
+                                                                             "i":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "(A1+C1)/2",
+                                                                                "rawValue":  "4",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  4
+                                                                            },
+                                                                     "B1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "A1*2",
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  },
+                  {
+                      "name":  "manual-b1-defaults",
+                      "operation":  "manual-calculate",
+                      "a1Formula":  "=(A1+C1)/2",
+                      "b1Formula":  "=A1*2",
+                      "source":  {
+                                     "file":  "manual-b1-defaults-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  true,
+                                                        "maxIterations":  100,
+                                                        "maxChange":  0.001,
+                                                        "A1":  0,
+                                                        "B1":  0,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  true,
+                                                       "maxIterations":  100,
+                                                       "maxChange":  0.001,
+                                                       "A1":  0,
+                                                       "B1":  0,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "a81e6215e06e250f7abb463960055730d5022ac56d3513b649fa8257c34ac501",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterate":  "1",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "B1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       },
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "(A1+C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "B1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "A1*2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4135,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  true,
+                                         "maxIterations":  100,
+                                         "maxChange":  0.001,
+                                         "A1":  0,
+                                         "B1":  0,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4135,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  true,
+                                        "maxIterations":  100,
+                                        "maxChange":  0.001,
+                                        "A1":  0,
+                                        "B1":  0,
+                                        "C1":  16
+                                    },
+                      "expected":  {
+                                       "file":  "manual-b1-defaults-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  2,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  true,
+                                                          "maxIterations":  100,
+                                                          "maxChange":  0.001,
+                                                          "A1":  15.99951171875,
+                                                          "B1":  31.9990234375,
+                                                          "C1":  16
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  2,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  true,
+                                                         "maxIterations":  100,
+                                                         "maxChange":  0.001,
+                                                         "A1":  15.99951171875,
+                                                         "B1":  31.9990234375,
+                                                         "C1":  16
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "f10f915e26de5ad0162cf6a6bf7748cbe84a7d204e8a7e39afcd08611791f2a1",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterate":  "1",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         },
+                                                                         {
+                                                                             "r":  "B1",
+                                                                             "i":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "(A1+C1)/2",
+                                                                                "rawValue":  "15.99951171875",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  15.99951171875
+                                                                            },
+                                                                     "B1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "A1*2",
+                                                                                "rawValue":  "31.9990234375",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  31.9990234375
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "16",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  16
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  },
+                  {
+                      "name":  "auto-b1-defaults",
+                      "operation":  "automatic-edit-then-manual",
+                      "a1Formula":  "=(A1+C1)/2",
+                      "b1Formula":  "=A1*2",
+                      "source":  {
+                                     "file":  "auto-b1-defaults-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  true,
+                                                        "maxIterations":  100,
+                                                        "maxChange":  0.001,
+                                                        "A1":  0,
+                                                        "B1":  0,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  true,
+                                                       "maxIterations":  100,
+                                                       "maxChange":  0.001,
+                                                       "A1":  0,
+                                                       "B1":  0,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "c985dd10cd8d1122fe7003dcaf84b7b6c618ce10bb190029af4f8eb5ae46aa20",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterate":  "1",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "B1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       },
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "(A1+C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "B1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "A1*2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4105,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  true,
+                                         "maxIterations":  100,
+                                         "maxChange":  0.001,
+                                         "A1":  0,
+                                         "B1":  0,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4105,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  true,
+                                        "maxIterations":  100,
+                                        "maxChange":  0.001,
+                                        "A1":  15.99951171875,
+                                        "B1":  31.9990234375,
+                                        "C1":  16
+                                    },
+                      "expected":  {
+                                       "file":  "auto-b1-defaults-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  2,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  true,
+                                                          "maxIterations":  100,
+                                                          "maxChange":  0.001,
+                                                          "A1":  15.99951171875,
+                                                          "B1":  31.9990234375,
+                                                          "C1":  16
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  2,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  true,
+                                                         "maxIterations":  100,
+                                                         "maxChange":  0.001,
+                                                         "A1":  15.99951171875,
+                                                         "B1":  31.9990234375,
+                                                         "C1":  16
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "7a8f0d27ef9817f7916a5d5314bc1aaa09764ee69d8ccbe994b15532623a9aed",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterate":  "1",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         },
+                                                                         {
+                                                                             "r":  "B1",
+                                                                             "i":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "(A1+C1)/2",
+                                                                                "rawValue":  "15.99951171875",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  15.99951171875
+                                                                            },
+                                                                     "B1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "A1*2",
+                                                                                "rawValue":  "31.9990234375",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  31.9990234375
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "16",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  16
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  },
+                  {
+                      "name":  "manual-sum-limit4p25",
+                      "operation":  "manual-calculate",
+                      "a1Formula":  "=SUM(A1,C1)/2",
+                      "b1Formula":  null,
+                      "source":  {
+                                     "file":  "manual-sum-limit4p25-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  true,
+                                                        "maxIterations":  2,
+                                                        "maxChange":  4.25,
+                                                        "A1":  0,
+                                                        "B1":  null,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  true,
+                                                       "maxIterations":  2,
+                                                       "maxChange":  4.25,
+                                                       "A1":  0,
+                                                       "B1":  null,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "e2974b5f69b4778dc15341ae7dfb919ac3a90d6279b6ccf37611b7aaf1ee6396",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterate":  "1",
+                                                                    "iterateCount":  "2",
+                                                                    "iterateDelta":  "4.25",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "SUM(A1,C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4135,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  true,
+                                         "maxIterations":  2,
+                                         "maxChange":  4.25,
+                                         "A1":  0,
+                                         "B1":  null,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4135,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  true,
+                                        "maxIterations":  2,
+                                        "maxChange":  4.25,
+                                        "A1":  0,
+                                        "B1":  null,
+                                        "C1":  8
+                                    },
+                      "expected":  {
+                                       "file":  "manual-sum-limit4p25-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  2,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  true,
+                                                          "maxIterations":  2,
+                                                          "maxChange":  4.25,
+                                                          "A1":  4,
+                                                          "B1":  null,
+                                                          "C1":  8
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  2,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  true,
+                                                         "maxIterations":  2,
+                                                         "maxChange":  4.25,
+                                                         "A1":  4,
+                                                         "B1":  null,
+                                                         "C1":  8
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "095e2f00d70822a14fcc20abd8fa1fc98c46142902e55e9f5d63ed9830c4bf93",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterate":  "1",
+                                                                      "iterateCount":  "2",
+                                                                      "iterateDelta":  "4.25",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "SUM(A1,C1)/2",
+                                                                                "rawValue":  "4",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  4
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  },
+                  {
+                      "name":  "manual-iteration-disabled",
+                      "operation":  "manual-calculate",
+                      "a1Formula":  "=(A1+C1)/2",
+                      "b1Formula":  "=A1*2",
+                      "source":  {
+                                     "file":  "manual-iteration-disabled-source.xlsx",
+                                     "beforeSave":  {
+                                                        "calculationMode":  -4135,
+                                                        "calculationState":  2,
+                                                        "calculateBeforeSave":  false,
+                                                        "iteration":  false,
+                                                        "maxIterations":  2,
+                                                        "maxChange":  8.25,
+                                                        "A1":  0,
+                                                        "B1":  0,
+                                                        "C1":  0
+                                                    },
+                                     "afterSave":  {
+                                                       "calculationMode":  -4135,
+                                                       "calculationState":  2,
+                                                       "calculateBeforeSave":  false,
+                                                       "iteration":  false,
+                                                       "maxIterations":  2,
+                                                       "maxChange":  8.25,
+                                                       "A1":  0,
+                                                       "B1":  0,
+                                                       "C1":  0
+                                                   },
+                                     "cellsChangedDuringSave":  [
+
+                                                                ],
+                                     "cacheMatchesAfterSave":  {
+                                                                   "A1":  true,
+                                                                   "B1":  true,
+                                                                   "C1":  true
+                                                               },
+                                     "package":  {
+                                                     "sha256":  "bc43ccfb48f01fc522292f41680c8104253a634b2cc4e06be1fa17606fa3acaa",
+                                                     "fileVersion":  {
+                                                                         "appName":  "xl",
+                                                                         "lastEdited":  "7",
+                                                                         "lowestEdited":  "7",
+                                                                         "rupBuild":  "30625"
+                                                                     },
+                                                     "calcPr":  {
+                                                                    "calcId":  "191029",
+                                                                    "calcMode":  "manual",
+                                                                    "iterateCount":  "2",
+                                                                    "iterateDelta":  "8.25",
+                                                                    "calcCompleted":  "0",
+                                                                    "calcOnSave":  "0"
+                                                                },
+                                                     "calcChainPresent":  true,
+                                                     "calcChain":  [
+                                                                       {
+                                                                           "r":  "B1",
+                                                                           "i":  "1",
+                                                                           "l":  "1"
+                                                                       },
+                                                                       {
+                                                                           "r":  "A1",
+                                                                           "i":  "1"
+                                                                       }
+                                                                   ],
+                                                     "cells":  {
+                                                                   "A1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "(A1+C1)/2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "B1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  "A1*2",
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          },
+                                                                   "C1":  {
+                                                                              "typeAttribute":  null,
+                                                                              "formula":  null,
+                                                                              "rawValue":  "0",
+                                                                              "cacheKind":  "number",
+                                                                              "typedValue":  0
+                                                                          }
+                                                               }
+                                                 }
+                                 },
+                      "beforeEdit":  {
+                                         "calculationMode":  -4135,
+                                         "calculationState":  2,
+                                         "calculateBeforeSave":  false,
+                                         "iteration":  false,
+                                         "maxIterations":  2,
+                                         "maxChange":  8.25,
+                                         "A1":  0,
+                                         "B1":  0,
+                                         "C1":  0
+                                     },
+                      "afterEdit":  {
+                                        "calculationMode":  -4135,
+                                        "calculationState":  2,
+                                        "calculateBeforeSave":  false,
+                                        "iteration":  false,
+                                        "maxIterations":  2,
+                                        "maxChange":  8.25,
+                                        "A1":  0,
+                                        "B1":  0,
+                                        "C1":  8
+                                    },
+                      "expected":  {
+                                       "file":  "manual-iteration-disabled-expected.xlsx",
+                                       "beforeSave":  {
+                                                          "calculationMode":  -4135,
+                                                          "calculationState":  0,
+                                                          "calculateBeforeSave":  false,
+                                                          "iteration":  false,
+                                                          "maxIterations":  2,
+                                                          "maxChange":  8.25,
+                                                          "A1":  0,
+                                                          "B1":  0,
+                                                          "C1":  8
+                                                      },
+                                       "afterSave":  {
+                                                         "calculationMode":  -4135,
+                                                         "calculationState":  0,
+                                                         "calculateBeforeSave":  false,
+                                                         "iteration":  false,
+                                                         "maxIterations":  2,
+                                                         "maxChange":  8.25,
+                                                         "A1":  0,
+                                                         "B1":  0,
+                                                         "C1":  8
+                                                     },
+                                       "cellsChangedDuringSave":  [
+
+                                                                  ],
+                                       "cacheMatchesAfterSave":  {
+                                                                     "A1":  true,
+                                                                     "B1":  true,
+                                                                     "C1":  true
+                                                                 },
+                                       "package":  {
+                                                       "sha256":  "a4e0b4d5fb3ae8182bedf0d455d38b64bd238c9d9a32e532f17d4d5b15121963",
+                                                       "fileVersion":  {
+                                                                           "appName":  "xl",
+                                                                           "lastEdited":  "7",
+                                                                           "lowestEdited":  "7",
+                                                                           "rupBuild":  "30625"
+                                                                       },
+                                                       "calcPr":  {
+                                                                      "calcId":  "191029",
+                                                                      "calcMode":  "manual",
+                                                                      "iterateCount":  "2",
+                                                                      "iterateDelta":  "8.25",
+                                                                      "calcCompleted":  "0",
+                                                                      "calcOnSave":  "0"
+                                                                  },
+                                                       "calcChainPresent":  true,
+                                                       "calcChain":  [
+                                                                         {
+                                                                             "r":  "A1",
+                                                                             "i":  "1",
+                                                                             "l":  "1"
+                                                                         },
+                                                                         {
+                                                                             "r":  "B1",
+                                                                             "i":  "1"
+                                                                         }
+                                                                     ],
+                                                       "cells":  {
+                                                                     "A1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "(A1+C1)/2",
+                                                                                "rawValue":  "0",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  0
+                                                                            },
+                                                                     "B1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  "A1*2",
+                                                                                "rawValue":  "0",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  0
+                                                                            },
+                                                                     "C1":  {
+                                                                                "typeAttribute":  null,
+                                                                                "formula":  null,
+                                                                                "rawValue":  "8",
+                                                                                "cacheKind":  "number",
+                                                                                "typedValue":  8
+                                                                            }
+                                                                 }
+                                                   }
+                                   }
+                  }
+              ]
+}
