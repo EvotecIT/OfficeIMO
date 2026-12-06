@@ -19,7 +19,7 @@ public sealed class ReportRtfTests {
         records.Rows.Add("South", 7.5m);
         records.Rows.Add("North", 27.5m);
         var result = RdlReport.Load(source).Compile(outputs).Prepare(new ReportRunOptions {
-            Data = { ["Sales"] = records }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = records }
         }).Run();
 
         using var artifact = new MemoryStream();
@@ -102,7 +102,7 @@ public sealed class ReportRtfTests {
         };
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 190, 10), fields, "Rows");
         var definition = new ReportDefinition("Rows", new[] { dataset }, new[] { Section(new[] { band }) }, CultureInfo.InvariantCulture);
-        var result = definition.Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions { Data = { ["Rows"] = records } }).Run();
+        var result = definition.Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Rows"] = records } }).Run();
         using var artifact = new MemoryStream();
         var conversion = result.SaveAsRtf(artifact);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_DETAIL_TABLE");

@@ -29,7 +29,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Blank", day, DBNull.Value, DBNull.Value);
         rows.Rows.Add("Zero", day, day, 0d);
         rows.Rows.Add("Two B", day, day.AddDays(2), 3d);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         var result = definition.Compile(ReportOutputs.DataXml | ReportOutputs.Pdf).Prepare(options).Run();
         using var output = new MemoryStream();
         result.SaveAsDataXml(output);
@@ -113,7 +113,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("A", new DateTime(2025, 3, 1), 5, 3d);
         rows.Rows.Add("A", lateMarch.Date.AddHours(8), 32, DBNull.Value);
         rows.Rows.Add("A", DBNull.Value, 99, 11d);
-        var options = new ReportRunOptions { Data = { [program.Dataset.Name] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } };
         var result = definition.Compile(ReportOutputs.DataXml | ReportOutputs.Pdf).Prepare(options).Run();
         var table = Assert.Single(result.Tables);
         Assert.Equal(new[] { 99, 5, 10, 30, 31, 32 }, table.Rows.Cast<DataRow>().Select(row => (int)row[MonthIdentifierField]));
@@ -171,7 +171,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("A", new DateTime(2026, 3, 12));
         rows.Rows.Add("A", new DateTime(2026, 3, 14));
         rows.Rows.Add("A", DBNull.Value);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("fr-FR") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("fr-FR") };
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(new[] { "mars 2026", "décembre 2026" },
             Assert.Single(output.Pages).Items.OfType<PlacedReportText>().Where(item => !string.IsNullOrEmpty(item.Value))

@@ -25,7 +25,7 @@ public sealed partial class CrystalReportProgramTests {
         var options = new ReportRunOptions {
             Culture = CultureInfo.GetCultureInfo("en-US"),
             PrintDate = new DateTimeOffset(2026, 12, 3, 10, 0, 0, TimeSpan.Zero),
-            Data = { ["Records"] = rows }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }
         };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();

@@ -78,7 +78,7 @@ public sealed partial class CrystalReportProgramTests {
             });
 
         ReportResult Run(string culture) {
-            var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo(culture) };
+            var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo(culture) };
             options.Parameters.Set("LanguageCode", 11d);
             return plan.Prepare(options).Run();
         }

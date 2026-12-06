@@ -22,7 +22,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)4, "Sea", "Europe", secondDay);
         rows.Rows.Add((short)5, DBNull.Value, "Europe", DBNull.Value);
         rows.Rows.Add((short)6, "air", "Europe", firstDay);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         Assert.Equal(new short[] { 1, 2, 3, 4, 5, 6 }, Ids(plan.Prepare(options)));
 

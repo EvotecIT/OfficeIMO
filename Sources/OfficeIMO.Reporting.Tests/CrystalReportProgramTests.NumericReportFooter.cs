@@ -38,7 +38,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Filter", typeof(string));
         rows.Rows.Add(5, "Last selected", 9.5d, 70d, "Use");
         rows.Rows.Add(90, "Input last", 100d, 110d, "Use");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         var plan = definition.Compile(ReportOutputs.Pdf);
         foreach (var (language, foreign, local, visible) in new (double, double?, double?, bool)[] {
             (9, 9.5, 0, true), (11, 9.5, 0, false), (9, 0, 0, false), (9, null, null, false)
@@ -77,7 +77,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(5, "Last selected", 9.5d, 70d, "Use");
         rows.Rows.Add(1, "Excluded", 120d, 130d, "Skip");
         rows.Rows.Add(90, "Input last", 100d, 110d, "Use");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         foreach (var (foreign, local, expected) in new (double?, double?, string)[] {

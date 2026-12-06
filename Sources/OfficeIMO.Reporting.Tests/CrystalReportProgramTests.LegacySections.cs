@@ -16,7 +16,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(1, "First label");
         rows.Rows.Add(2, "Second label");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
         Assert.Equal(new[] { ("Labels", 10d), ("First label", 30d), ("Second label", 55d) },
@@ -58,7 +58,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "One line");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         Assert.Equal((width, height), (page.Width, page.Height));

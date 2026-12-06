@@ -33,7 +33,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(99, "Omitted", "Skip");
         rows.Rows.Add(30, "First selected", "Use");
         rows.Rows.Add(20, "Middle selected", "Use");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, MaxPages = 1 };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, MaxPages = 1 };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf);
         var prepared = plan.Prepare(options);

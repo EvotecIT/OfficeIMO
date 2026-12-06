@@ -31,7 +31,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "First shipment");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.FixedHtml
             | ReportOutputs.Docx | ReportOutputs.Rtf | ReportOutputs.LayoutXlsx).Prepare(options).Run();

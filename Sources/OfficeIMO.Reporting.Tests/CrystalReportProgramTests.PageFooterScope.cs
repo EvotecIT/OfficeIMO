@@ -19,7 +19,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short i = 1; i <= 5; i++) rows.Rows.Add(i, $"Shipment {i}");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         if (hidden) {
@@ -51,7 +51,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(2, "A2", "Yes");
         rows.Rows.Add(3, "B1", "Yes");
         rows.Rows.Add(4, "B2", "Yes");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml);
         var prepared = plan.Prepare(options);
@@ -72,7 +72,7 @@ public sealed partial class CrystalReportProgramTests {
 
         using var filtered = rows.Clone();
         filtered.ImportRow(rows.Rows[0]);
-        options.Data["Records"] = filtered;
+        options.SetData("Records", filtered);
         var noRows = plan.Prepare(options).Run();
         Assert.Equal(new[] { ("End of this report!", 10d), (string.Empty, footerTop) }, Text(Assert.Single(noRows.Pages)));
 
@@ -114,7 +114,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(1000d, "Ignore", 0d, 100d);
         rows.Rows.Add(8d, "Use", 0d, 100d);
         rows.Rows.Add(2d, "Use", 0d, 100d);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         object?[] expected = titleFirstPage ? [null, 1d, 5d, 13d, 15d, 15d] : [5d, 15d, 15d];

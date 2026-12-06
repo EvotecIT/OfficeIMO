@@ -18,7 +18,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("North", 70.50m);
         rows.Rows.Add("North", 22.25m);
         var result = report.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = rows }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }
         }).Run();
 
         var records = result.EvaluatedRecords["Records"];

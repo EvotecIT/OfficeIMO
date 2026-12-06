@@ -40,7 +40,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new short[] { 42, 31 }, Values(pushed.Definition.Compile(ReportOutputs.DataXml), rows));
 
         static short[] Values(ReportPlan plan, DataTable data) =>
-            plan.Prepare(new ReportRunOptions { Data = { ["Records"] = data } }).Run().Tables.Single().Rows.Cast<DataRow>()
+            plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = data } }).Run().Tables.Single().Rows.Cast<DataRow>()
                 .Select(row => Assert.IsType<short>(row["Items.Code"])).ToArray();
     }
 
@@ -105,7 +105,7 @@ public sealed partial class CrystalReportProgramTests {
         int requests = 0;
         var options = new ReportRunOptions {
             Culture = CultureInfo.InvariantCulture,
-            Data = { ["Records"] = parent },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
             SubreportResolver = (request, _) => {
                 Assert.False(useSavedData);
                 Assert.Equal("Subdocument 1", request.ChildId);
@@ -165,7 +165,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true);
         var (definition, saved) = CrystalReportImport.LoadReport(source, new byte[16], true, 240);
         using var parent = Assert.IsType<DataTable>(saved);
-        var options = new ReportRunOptions { Data = { ["Records"] = parent } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent } };
         var result = definition.Compile(ReportOutputs.DataXml).Prepare(options).Run();
         Assert.Equal(2, Assert.Single(result.Tables).Rows.Count);
         var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
@@ -194,7 +194,7 @@ public sealed partial class CrystalReportProgramTests {
             rows.Columns.Add("Items.Code", typeof(short));
             rows.Rows.Add((short)20);
         }
-        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         Assert.Equal(rows.Rows.Count, Assert.Single(result.Tables).Rows.Count);
         var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_LIMIT", issue.Code);
@@ -208,7 +208,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Rows.Add((short)20);
-        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         Assert.Equal((short)20, Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>())["Items.Code"]);
         var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
@@ -227,7 +227,7 @@ public sealed partial class CrystalReportProgramTests {
         for (short i = 1; i <= 20; i++) child.Rows.Add(i);
         int requests = 0;
         var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 4,
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 4,
             SubreportResolver = (_, _) => { requests++; return child; }
         });
         child.Clear();
@@ -267,7 +267,7 @@ public sealed partial class CrystalReportProgramTests {
         child.Rows.Add((short)7);
         child.Rows.Add((short)8);
         var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = parent }, MaxPages = 2, SubreportResolver = (_, _) => child
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent }, MaxPages = 2, SubreportResolver = (_, _) => child
         });
         var issue = Assert.Throws<ReportException>(() => prepared.Run());
         Assert.Equal("REPORT_SUBREPORT_OVERFLOW", issue.Code);
@@ -284,7 +284,7 @@ public sealed partial class CrystalReportProgramTests {
         using var child = parent.Clone();
         for (short i = 1; i <= 10; i++) child.Rows.Add(i);
         var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 3,
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 3,
             SubreportResolver = (_, _) => child
         });
         Assert.Collection(prepared.Run().Pages,
@@ -305,7 +305,7 @@ public sealed partial class CrystalReportProgramTests {
         using var child = parent.Clone();
         child.Rows.Add((short)7);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 3,
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 3,
             SubreportResolver = (_, _) => child
         }).Run();
         Assert.Equal(3, result.PageCount);
@@ -325,7 +325,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Rows.Add((short)7);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.InvariantCulture };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.InvariantCulture };
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
         var placed = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(suppress ? new[] { "7.00" } : new[] { "Independent details", "7.00" }, placed.Select(item => item.Value));
@@ -349,7 +349,7 @@ public sealed partial class CrystalReportProgramTests {
         parent.Rows.Add((short)101);
         var plan = definition.Compile(ReportOutputs.Pdf);
         var issue = Assert.Throws<ReportException>(() => plan.Prepare(new ReportRunOptions {
-            Data = { ["Records"] = parent },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
             SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
         }));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
@@ -373,7 +373,7 @@ public sealed partial class CrystalReportProgramTests {
         var options = new ReportRunOptions {
             Culture = CultureInfo.InvariantCulture,
             MaxRows = 6,
-            Data = { ["Records"] = parent },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
             SubreportResolver = (request, _) => {
                 Assert.Equal(ReportBandKind.PageHeader, request.Site.Band);
                 Assert.Null(request.PageNumber);
@@ -428,7 +428,7 @@ public sealed partial class CrystalReportProgramTests {
         parent.Rows.Add((short)103);
 
         var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = parent },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
             SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
         }));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
@@ -445,7 +445,7 @@ public sealed partial class CrystalReportProgramTests {
         parent.Rows.Add((short)104);
 
         var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = parent },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
             SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
         }));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);

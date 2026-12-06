@@ -25,7 +25,7 @@ public sealed class ReportDocxTests {
         records.Rows.Add("South", 7.5m);
         records.Rows.Add("North", 27.5m);
         var result = RdlReport.Load(source).Compile(outputs).Prepare(new ReportRunOptions {
-            Data = { ["Sales"] = records }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = records }
         }).Run();
 
         using var output = new MemoryStream();
@@ -126,7 +126,7 @@ public sealed class ReportDocxTests {
         var nested = Table("Outer", 12, Table("Middle", 0, inner));
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 50, new ReportItem[] { band, rule, nested });
         var definition = new ReportDefinition("Rows", new[] { dataset }, new[] { section }, CultureInfo.InvariantCulture);
-        var result = definition.Compile(ReportOutputs.Docx).Prepare(new ReportRunOptions { Data = { ["Rows"] = records } }).Run();
+        var result = definition.Compile(ReportOutputs.Docx).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Rows"] = records } }).Run();
         using var output = new MemoryStream();
         result.SaveAsDocx(output, OfficeConversionLossPolicy.Allow);
         using var zip = new ZipArchive(output, ZipArchiveMode.Read);

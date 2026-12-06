@@ -16,8 +16,12 @@ public static partial class ReportPdfExtensions {
     }
 
     /// <summary>Writes the specified one-based prepared page as a PNG to a caller-owned stream.</summary>
-    public static void SavePageAsPng(this ReportResult report, int pageNumber, Stream destination, double dpi = 96d,
-        CancellationToken cancellationToken = default) {
+    public static OfficeConversionReport SavePageAsPng(this ReportResult report, int pageNumber, Stream destination, double dpi = 96d,
+        CancellationToken cancellationToken = default) =>
+        WritePagePng(report, pageNumber, destination, dpi, null, cancellationToken);
+
+    private static OfficeConversionReport WritePagePng(ReportResult report, int pageNumber, Stream destination, double dpi, string? path,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(destination);
         report.Require(ReportOutputs.Png);
@@ -27,15 +31,21 @@ public static partial class ReportPdfExtensions {
         string location = "Page " + pageNumber.ToString(CultureInfo.InvariantCulture);
         var image = RenderPages(report, new[] { report.Pages[pageNumber - 1] }, dpi, location, cancellationToken).Single();
         cancellationToken.ThrowIfCancellationRequested();
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         image.Save(destination);
+        return new OfficeConversionReport("Prepared report", "PNG", path, 1, timer.Elapsed);
     }
 
     /// <summary>Writes the specified one-based prepared page as a PNG and replaces the destination after a successful export.</summary>
-    public static void SavePageAsPng(this ReportResult report, int pageNumber, string path, double dpi = 96d,
+    public static OfficeConversionReport SavePageAsPng(this ReportResult report, int pageNumber, string path, double dpi = 96d,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
-        report.WriteFile(path, ReportOutputs.Png,
-            stream => report.SavePageAsPng(pageNumber, stream, dpi, cancellationToken), cancellationToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string destination = Path.GetFullPath(path);
+        OfficeConversionReport? conversion = null;
+        report.WriteFile(destination, ReportOutputs.Png,
+            stream => conversion = WritePagePng(report, pageNumber, stream, dpi, destination, cancellationToken), cancellationToken);
+        return conversion!;
     }
 
     private static IReadOnlyList<OfficeImageExportResult> RenderPages(ReportResult report, IReadOnlyList<ReportPage> pages,

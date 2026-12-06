@@ -30,7 +30,7 @@ public sealed class CsvReportTests {
         };
         var definition = new ReportDefinition("CSV details", reports, [], CultureInfo.GetCultureInfo("pl-PL"));
         var plan = definition.Compile(ReportOutputs.Csv);
-        var inputs = new ReportRunOptions { Data = { ["Orders"] = orders, ["Other"] = other } };
+        var inputs = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Orders"] = orders, ["Other"] = other } };
         var prepared = plan.Prepare(inputs);
         orders.Rows[0]["Value"] = 1m;
         var result = prepared.Run();

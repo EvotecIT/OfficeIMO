@@ -45,7 +45,7 @@ Running an estate unchanged needs more than a reader and a basic band renderer. 
 | Shared definition and execution model, exchange format, typed values, data binding, grouping and sorting primitives, expression host, pagination, page model and estate inventory | `OfficeIMO.Reporting` | Shared first-party engine over Core. Fonts, text measurement, images, chart primitives and JSON Schema validation use existing Core owners. Format-specific evaluation rules stay with their owning format packages. |
 | Native `.rpt` reader, exchange-format import, Crystal and Basic formula languages and evaluation timing | `OfficeIMO.Reporting.Crystal` | Owns Crystal producer profiles, binary codecs, saved-record decoding, report provenance and behavior. Decrypts only with a caller-supplied format key. |
 | RDL/RDLC read and write, RDL expression language | `OfficeIMO.Reporting.Rdl` | Qualify named 2008, 2010 and 2016 profiles individually. Preserve tablix and aggregate scope semantics. Write supported RDL with a conversion report. |
-| PDF rendering and PDF comparison | `OfficeIMO.Reporting.Pdf` | Thin adapter over `OfficeIMO.Pdf`. Shares the page model and gives it an outline and optional tags. The PDF comparison adapter extracts visible page facts for the shared comparison result. |
+| PDF rendering, page images and PDF comparison | `OfficeIMO.Reporting.Pdf` | Thin adapter over the public `OfficeIMO.Pdf` API. PNG page images are rasterized from the same PDF pages. Shares the page model and gives it an outline and optional tags. The PDF comparison adapter extracts visible page facts for the shared comparison result. |
 | Spreadsheet, CSV, document and HTML output | `OfficeIMO.Reporting.Excel`, `.Csv`, `.Word`, `.Rtf`, `.Html` | Thin adapters over `OfficeIMO.Excel`, `OfficeIMO.Csv`, `OfficeIMO.Word`, `OfficeIMO.Rtf` and the HTML writer. Each output package pulls in only its own engine: HTML doesn't depend on the PDF engine and DOCX doesn't depend on RTF. |
 | Database execution of stored commands and table links | Optional `OfficeIMO.Reporting.DbaClientX` bridge | Separate dependency decision; core packages never load a database driver |
 | Access report rendering | `OfficeIMO.Access` adapter | Access decodes its report objects and expressions; the shared engine paginates and renders (Access roadmap A08) |
@@ -131,12 +131,12 @@ A supported Crystal companion column chart plots the complete cross-tab column t
 | Output | Source layer | Contract |
 | --- | --- | --- |
 | PDF | Page model | Same pages as fixed-page preview; outline from the group tree; embedded fonts; optional tagged structure |
-| Image (PNG) | Page model | One image per page from the same drawing calls as PDF |
-| Fixed-page HTML | Page model | Positioned pages for preview in browsers and Studio |
+| Image (PNG) | Page model | One image per page, rasterized from the PDF pages by `OfficeIMO.Reporting.Pdf` |
+| Fixed-page HTML | Page model | Pages at their printed size: positioned HTML text, inline SVG for rules, boxes and shadows, and embedded pictures. Browsers draw the text with their own fonts, so line breaks can differ slightly from PDF. No dependency on the PDF engine |
 | Flow HTML | Evaluated result | Responsive reading view; declares which positioning is dropped |
 | Tabular XLSX and CSV | Evaluated result | One row per detail record with typed cells, group and summary columns per profile |
 | Layout XLSX | Page model and result | Cells aligned to item positions with typed values |
-| Editable DOCX and RTF | Page model and result | Paragraphs and tables reconstructed from bands, with a loss report for positioning flow layout can't keep |
+| Editable DOCX (`OfficeIMO.Reporting.Word`) and RTF (`OfficeIMO.Reporting.Rtf`) | Page model and result | Paragraphs and tables reconstructed from bands, with a loss report for positioning flow layout can't keep |
 | Data (JSON, XML) | Evaluated result | Records, group tree and summaries for downstream processing and comparison |
 
 Path outputs are staged and committed after the run and its export succeed. Cancellation or an export failure preserves the existing destination under the qualified file commit contract. An I/O failure can leave partial bytes in a caller-owned output stream. Several prepared outputs can be written from one run without querying data or reevaluating print-time state. Strict mode blocks any unsupported behavior that could affect the requested output. An explicit preview policy can render visible placeholders with object-level omissions and corresponding export status.

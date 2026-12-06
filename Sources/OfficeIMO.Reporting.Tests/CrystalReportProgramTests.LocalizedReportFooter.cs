@@ -21,7 +21,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Rate", typeof(double));
         rows.Rows.Add(5, "Last selected", 9, "EUR", "Unused", 0d);
         rows.Rows.Add(90, "Input last", 11, "DKK", "Other row", 9999d);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         foreach (var (locale, currency, note, rate, expected) in new (int?, string?, string?, double?, string)[] {

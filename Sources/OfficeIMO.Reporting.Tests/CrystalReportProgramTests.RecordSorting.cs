@@ -39,7 +39,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(5, "C-Gate", morning, "Use", 1d);
         rows.Rows.Add(6, "A", DBNull.Value, "Use", 0d);
         rows.Rows.Add(7, "Z", DBNull.Value, "Exclude", double.NaN);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var prepared = plan.Prepare(options);
         var result = prepared.Run();
@@ -83,7 +83,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(500d, "Ignore", 10d, 0d);
         rows.Rows.Add(3d, "Use", 2d, 0d);
         rows.Rows.Add(5d, "Use", 2d, 0d);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var printed = report.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages.SelectMany(page => page.Items).OfType<PlacedReportText>();
         Assert.Equal(new object[] { 1d, 4d, 12d }, printed.Select(item => item.ScalarValue));
@@ -100,7 +100,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("East", 1);
         rows.Rows.Add("West", 5);
         rows.Rows.Add("East", 2);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         var result = definition.Compile(ReportOutputs.DataJson).Prepare(options).Run();
         Assert.Equal(new[] { ("East", 2), ("East", 1), ("West", 5), ("West", 3) },
             Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => ((string)row[GroupField], (int)row["Accounts.Code"])));
@@ -115,7 +115,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in program.Dataset.FieldTypes!) rows.Columns.Add(field.Key, field.Value);
         foreach (string? value in new[] { "b", "B", ":", "1", "a", "A", "_", " ", "", null }) rows.Rows.Add((short)0, "", value);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.DataJson).Prepare(options).Run();
         Assert.Equal(new[] { null, "", " ", ":", "_", "1", "A", "B", "a", "b" },

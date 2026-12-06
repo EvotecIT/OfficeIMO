@@ -49,7 +49,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("REPORT_CHART_PRESENTATION_APPROXIMATION", blocked.Code);
         Assert.Empty(report.Compile(ReportOutputs.TabularXlsx).Diagnostics);
         var plan = report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
-        var output = plan.Prepare(new ReportRunOptions { Data = { [dataset.Name] = rows } }).Run();
+        var output = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = rows } }).Run();
         var image = Assert.Single(Assert.Single(output.Pages).Items.OfType<PlacedReportImage>());
         Assert.Equal(new ReportRectangle(16, 8, 250, 135), image.Rectangle);
         Assert.True(OfficePngReader.TryDecode(image.Bytes, out var png));
@@ -78,7 +78,7 @@ public sealed partial class CrystalReportProgramTests {
 
         rows.Clear();
         rows.Rows.Add("Later", 8d, DBNull.Value, "Live");
-        var zero = plan.Prepare(new ReportRunOptions { Data = { [dataset.Name] = rows } }).Run();
+        var zero = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = rows } }).Run();
         var zeroImage = Assert.Single(Assert.Single(zero.Pages).Items.OfType<PlacedReportImage>());
         Assert.True(OfficePngReader.TryDecode(zeroImage.Bytes, out png));
         var firstColor = OfficeChartStyle.Default.Palette[0];

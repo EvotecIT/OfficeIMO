@@ -36,7 +36,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(0, "Second");
         rows.Rows.Add(99, "Second interior");
         rows.Rows.Add(DBNull.Value, "Third");
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US"), Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US"), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
         string[] titles = appendStatus
@@ -126,7 +126,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(3, "Skip", new DateTime(2026, 11, 27, 21, 21, 0));
         var culture = new CultureInfo("en-US", useUserOverride: false);
         culture.DateTimeFormat.ShortDatePattern = "yyyy-MM-dd";
-        var options = new ReportRunOptions { Culture = culture, Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Culture = culture, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
 

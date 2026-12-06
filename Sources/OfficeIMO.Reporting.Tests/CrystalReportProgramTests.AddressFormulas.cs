@@ -33,7 +33,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(6, DBNull.Value, "Oslo", DBNull.Value, "0150");
         rows.Rows.Add(7, DBNull.Value, "Oslo", "NO", DBNull.Value);
         rows.Rows.Add(8, "Apartment", "Oslo", DBNull.Value, "0150");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(options);
 
@@ -67,7 +67,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(1, "East");
         rows.Rows.Add(2, DBNull.Value);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
         Assert.Equal(new object?[] { "East suite", "No suite" }, PrintedValues(definition.Compile(ReportOutputs.Pdf).Prepare(options)));

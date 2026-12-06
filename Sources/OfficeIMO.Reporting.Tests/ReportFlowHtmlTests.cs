@@ -24,7 +24,7 @@ public sealed class ReportFlowHtmlTests {
         records.Rows.Add("South", 7.5m, "unplaced");
         records.Rows.Add("North", 27.5m, "unplaced");
         var result = RdlReport.Load(source).Compile(outputs).Prepare(new ReportRunOptions {
-            Data = { ["Sales"] = records }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = records }
         }).Run();
 
         using var stream = new MemoryStream();
@@ -80,7 +80,7 @@ public sealed class ReportFlowHtmlTests {
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 40, new ReportItem[] { group, total }, pageBands);
         var output = ReportOutputs.FlowHtml | (paginate ? ReportOutputs.Pdf : 0);
         var result = new ReportDefinition("Groups", new[] { dataset }, new[] { section }, CultureInfo.InvariantCulture)
-            .Compile(output).Prepare(new ReportRunOptions { MaxPages = paginate ? 2 : 1, Data = { ["Sales"] = rows } }).Run();
+            .Compile(output).Prepare(new ReportRunOptions { MaxPages = paginate ? 2 : 1, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = rows } }).Run();
 
         using var stream = new MemoryStream();
         var conversion = result.SaveAsFlowHtml(stream);
@@ -112,7 +112,7 @@ public sealed class ReportFlowHtmlTests {
             [suppressed, Band(new Expression("Region", scope => scope.GroupKey))], ReportPageBreak.BeforeBand);
         var section = new ReportSection(200, 80, 5, 5, 5, 5, group.Rectangle.Height, [group]);
         var output = new ReportDefinition("Groups", [dataset], [section], CultureInfo.InvariantCulture)
-            .Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = { ["Sales"] = rows } }).Run();
+            .Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = rows } }).Run();
 
         Assert.Collection(output.Pages,
             page => Assert.Equal("North", Assert.IsType<PlacedReportText>(Assert.Single(page.Items)).Value),
@@ -175,7 +175,7 @@ public sealed class ReportFlowHtmlTests {
         var definition = new ReportDefinition("Pictures", new[] { dataset },
             new[] { new ReportSection(200, 80, 5, 5, 5, 5, 10, new[] { band }) }, CultureInfo.InvariantCulture);
         var plan = definition.Compile(ReportOutputs.FlowHtml);
-        var options = new ReportRunOptions { MaxWork = 150, Data = { ["Pictures"] = rows } };
+        var options = new ReportRunOptions { MaxWork = 150, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Pictures"] = rows } };
         using var valid = new MemoryStream();
         plan.Prepare(options).Run().SaveAsFlowHtml(valid);
         valid.Position = 0;
@@ -197,7 +197,7 @@ public sealed class ReportFlowHtmlTests {
         records.Columns.Add("Amount", typeof(decimal));
         records.Rows.Add("North", 10m);
         var plan = RdlReport.Load(source).Compile(ReportOutputs.FlowHtml);
-        var options = new ReportRunOptions { MaxWork = 12000, Data = { ["Sales"] = records } };
+        var options = new ReportRunOptions { MaxWork = 12000, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = records } };
         using var valid = new MemoryStream();
         plan.Prepare(options).Run().SaveAsFlowHtml(valid);
         valid.Position = 0;
@@ -222,7 +222,7 @@ public sealed class ReportFlowHtmlTests {
         var definition = new ReportDefinition("Details", new[] { dataset },
             new[] { new ReportSection(200, 80, 5, 5, 5, 5, 10, new[] { band }) }, CultureInfo.InvariantCulture);
         var plan = definition.Compile(ReportOutputs.FlowHtml);
-        var options = new ReportRunOptions { MaxWork = 12000, Data = { ["Rows"] = records } };
+        var options = new ReportRunOptions { MaxWork = 12000, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Rows"] = records } };
         using var valid = new MemoryStream();
         plan.Prepare(options).Run().SaveAsFlowHtml(valid);
         valid.Position = 0;

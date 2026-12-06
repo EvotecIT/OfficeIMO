@@ -15,7 +15,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         foreach (string key in new[] { "Beta", "Alpha", "Alpha", "Alpha", "Alpha" }) rows.Rows.Add(key);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
 
         var output = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
         const string alpha = "Totals for Alpha:\t";
@@ -57,7 +57,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         for (int i = 0; i < 3; i++) rows.Rows.Add("Alpha");
-        var output = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var output = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         Assert.Collection(output.Pages,
             page => Assert.Equal(4, page.Items.OfType<PlacedReportText>().Count()),
             page => Assert.Equal("Totals for Alpha:\t", Assert.Single(page.Items.OfType<PlacedReportText>()).Value));
@@ -69,7 +69,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         rows.Rows.Add("Alpha");
-        var prepared = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } });
+        var prepared = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } });
         var issue = Assert.Throws<ReportException>(() => prepared.Run());
         Assert.Equal("REPORT_BAND_OVERFLOW", issue.Code);
     }

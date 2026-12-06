@@ -14,7 +14,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(1, "Item");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
 
@@ -64,7 +64,7 @@ public sealed partial class CrystalReportProgramTests {
         int requests = 0;
         var options = new ReportRunOptions {
             Culture = CultureInfo.InvariantCulture,
-            Data = { ["Records"] = parent },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
             SubreportResolver = (request, _) => {
                 Assert.Empty(request.Parameters);
                 requests++;

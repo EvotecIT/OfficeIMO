@@ -24,7 +24,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Filtered", 100.00m, "Skip");
 
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.DataXml)
-            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         var page = Assert.Single(result.Pages);
         Assert.Equal(new[] { "Regional register", "A", "B" }, page.Items.OfType<PlacedReportText>().Select(text => text.Value));
         bool hasFooter = groupFooterAreaVisible == true;
@@ -55,7 +55,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Hidden detail");
-        options.Data.Add("Records", rows);
+        options.SetData("Records", rows);
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(options).Run();
         var title = Assert.IsType<PlacedReportText>(Assert.Single(Assert.Single(result.Pages).Items));
         Assert.Equal("Title only", title.Value);

@@ -10,22 +10,14 @@ namespace OfficeIMO.Reporting.Pdf;
 public static partial class ReportPdfExtensions {
     private const double MinimumFixedFieldWidthRatio = .90;
 
-    /// <summary>Writes prepared pages to a caller-owned stream, leaving it open.</summary>
-    public static void SaveAsPdf(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) =>
-        _ = report.SaveAsPdf(destination, OfficeConversionLossPolicy.Block, cancellationToken);
-
-    /// <summary>Writes prepared pages to a file and replaces an existing destination only after a successful export.</summary>
-    public static void SaveAsPdf(this ReportResult report, string path, CancellationToken cancellationToken = default) =>
-        _ = report.SaveAsPdf(path, OfficeConversionLossPolicy.Block, cancellationToken);
-
     /// <summary>Writes prepared pages and returns PDF layout diagnostics. Allow permits fitting qualified fixed titles within their authored boxes.</summary>
     public static OfficeConversionReport SaveAsPdf(this ReportResult report, Stream destination,
-        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) =>
+        OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) =>
         WritePdf(report, destination, null, lossPolicy, cancellationToken);
 
     /// <summary>Writes prepared pages with the specified loss policy and replaces the destination after a successful export.</summary>
     public static OfficeConversionReport SaveAsPdf(this ReportResult report, string path,
-        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) {
+        OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string destination = Path.GetFullPath(path);

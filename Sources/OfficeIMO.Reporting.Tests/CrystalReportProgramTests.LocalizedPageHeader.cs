@@ -28,7 +28,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)3, "Record C", growFirstCaption ? "Unused caption" : caption);
         rows.Rows.Add((short)4, "Record D", DBNull.Value);
         rows.Rows.Add((short)5, "Record E", DBNull.Value);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
         string[][] bodyOrder = growFirstCaption ? [["Record A"], ["Record B", "Record C"], ["Record D", "Record E"]]
@@ -90,7 +90,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(5, "C1", 0d, "Yes");
         rows.Rows.Add(6, "C2", 100d, "Yes");
         rows.Rows.Add(7, "C3", 0d, "Yes");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
         var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml);
@@ -109,7 +109,7 @@ public sealed partial class CrystalReportProgramTests {
 
         using var filtered = rows.Clone();
         filtered.ImportRow(rows.Rows[0]);
-        options.Data["Records"] = filtered;
+        options.SetData("Records", filtered);
         var empty = plan.Prepare(options).Run();
         Assert.Equal(new[] { (string.Empty, 10d), (string.Empty, 30d) }, Text(Assert.Single(empty.Pages)));
 

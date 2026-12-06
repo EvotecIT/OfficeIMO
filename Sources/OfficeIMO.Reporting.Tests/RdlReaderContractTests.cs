@@ -66,7 +66,7 @@ public sealed class RdlReaderContractTests {
         foreach (object value in values) data.Rows.Add(value);
         return Load(definition).Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
             Culture = CultureInfo.InvariantCulture,
-            Data = { ["Data"] = data },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Data"] = data },
         }).Run();
     }
 

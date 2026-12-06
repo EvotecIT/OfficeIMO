@@ -38,7 +38,7 @@ public sealed class ReportCrossTabTests {
         rows.Rows.Add("A", new DateTime(2003, 12, 31, 23, 59, 59), 2m);
 
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx)
-            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         var logical = Assert.Single(result.FlowSections).Body
             .Select(band => Assert.IsType<ReportFlowTableRow>(band.FlowRow)).ToArray();
         Assert.Equal(new object?[] { null, "Total", 2003, 2004 }, ScalarValues(logical[0]));
@@ -83,7 +83,7 @@ public sealed class ReportCrossTabTests {
         rows.Rows.Add("A", new DateTime(2024, 2, 29), 4d);
 
         var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.LayoutXlsx)
-            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } });
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } });
         var result = prepared.Run();
         var pages = result.Pages.Select(page => page.Items.OfType<PlacedReportText>()
             .Where(item => item.IsFieldHeading && item.ScalarValue is DateTime).ToArray()).ToArray();
@@ -213,7 +213,7 @@ public sealed class ReportCrossTabTests {
         rows.Rows.Add("A", "A1", new DateTime(2020, 4, 4), 0m);
 
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.LayoutXlsx, OfficeConversionLossPolicy.Allow)
-            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
 
         Assert.Equal(4, result.Pages.Count);
         var firstTile = result.Pages[0].Items.OfType<PlacedReportText>().ToArray();
@@ -324,7 +324,7 @@ public sealed class ReportCrossTabTests {
 
         using var rows = CreateRows();
         var options = new ReportRunOptions();
-        options.Data.Add("Records", rows);
+        options.SetData("Records", rows);
         var prepared = plan.Prepare(options);
         var result = prepared.Run();
         Assert.Equal(failure.Code, Assert.Single(result.Diagnostics).Code);
@@ -421,7 +421,7 @@ public sealed class ReportCrossTabTests {
     private static ReportResult Run(ReportDefinition definition, ReportOutputs outputs, int maxPages = 20) {
         using var rows = CreateRows();
         var options = new ReportRunOptions { MaxPages = maxPages };
-        options.Data.Add("Records", rows);
+        options.SetData("Records", rows);
         return definition.Compile(outputs).Prepare(options).Run();
     }
 

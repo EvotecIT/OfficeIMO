@@ -22,7 +22,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(label);
         rows.Rows.Add("Next record");
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx)
-            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { (18d, (double)height), (18d + height, (double)height) },
             items.Select(item => (item.Rectangle.Top, item.Rectangle.Height)));
@@ -65,7 +65,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Short row");
         rows.Rows.Add(last);
 
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx | ReportOutputs.LayoutXlsx).Prepare(options).Run();
         Assert.Equal(2, result.PageCount);
         var firstPage = result.Pages[0].Items.OfType<PlacedReportText>().ToArray();
@@ -130,7 +130,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add("M");
-        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         var item = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>());
         Assert.Equal(9, item.Rectangle.Width);
         Assert.Equal(12.5, item.Rectangle.Height);

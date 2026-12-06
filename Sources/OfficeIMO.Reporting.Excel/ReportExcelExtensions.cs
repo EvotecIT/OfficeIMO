@@ -1,4 +1,5 @@
 using System.Data;
+using System.Diagnostics;
 using OfficeIMO.Excel;
 
 namespace OfficeIMO.Reporting.Excel;
@@ -6,14 +7,24 @@ namespace OfficeIMO.Reporting.Excel;
 /// <summary>Exports prepared report data and pages to Excel workbooks.</summary>
 public static partial class ReportExcelExtensions {
     /// <summary>Writes the prepared workbook to a file and replaces an existing destination only after a successful export.</summary>
-    public static void SaveAsTabularXlsx(this ReportResult report, string path, CancellationToken cancellationToken = default) {
+    public static OfficeConversionReport SaveAsTabularXlsx(this ReportResult report, string path, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
-        report.WriteFile(path, ReportOutputs.TabularXlsx, stream => report.SaveAsTabularXlsx(stream, cancellationToken), cancellationToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string destination = Path.GetFullPath(path);
+        var timer = Stopwatch.StartNew();
+        report.WriteFile(destination, ReportOutputs.TabularXlsx, stream => WriteTabularXlsx(report, stream, cancellationToken), cancellationToken);
+        return new OfficeConversionReport("Prepared report", "Tabular XLSX", destination, report.Tables.Count(), timer.Elapsed);
     }
 
     /// <summary>Writes one worksheet per prepared dataset to a caller-owned stream.</summary>
-    public static void SaveAsTabularXlsx(this ReportResult report, Stream destination,
+    public static OfficeConversionReport SaveAsTabularXlsx(this ReportResult report, Stream destination,
         CancellationToken cancellationToken = default) {
+        var timer = Stopwatch.StartNew();
+        WriteTabularXlsx(report, destination, cancellationToken);
+        return new OfficeConversionReport("Prepared report", "Tabular XLSX", null, report.Tables.Count(), timer.Elapsed);
+    }
+
+    private static void WriteTabularXlsx(ReportResult report, Stream destination, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(destination);
         report.Require(ReportOutputs.TabularXlsx);

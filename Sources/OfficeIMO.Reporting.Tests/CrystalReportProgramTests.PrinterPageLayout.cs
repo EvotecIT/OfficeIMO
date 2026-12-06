@@ -32,7 +32,7 @@ public sealed partial class CrystalReportProgramTests {
         var definition = ReadPrinterPageLayout(orientation, paperSize, formName, width, height,
             paperExtension: new byte[extensionLength]);
         using var rows = PrinterRows();
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         Assert.Equal(width / 20d, page.Width);
         Assert.Equal(height / 20d, page.Height);
@@ -54,7 +54,7 @@ public sealed partial class CrystalReportProgramTests {
         var definition = CrystalLayoutReader.Read(source, fields, program, null!, 240, limits, default);
         using var rows = PrinterRows();
         var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
-        var result = plan.Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var result = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         var page = Assert.Single(result.Pages);
         Assert.Equal(11899 / 20d, page.Width);
         Assert.Equal(16841 / 20d, page.Height);
@@ -88,7 +88,7 @@ public sealed partial class CrystalReportProgramTests {
         extension[79] = 1;
         var definition = ReadPrinterPageLayout(2, 9, formName, 16840, 11907, setupExtension: extension);
         using var rows = PrinterRows();
-        var run = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var run = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         var page = Assert.Single(run.Pages);
         Assert.Equal(842, page.Width);
         Assert.Equal(595.35, page.Height);
@@ -165,7 +165,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(code, blocked.Code);
         Assert.Contains(reason, blocked.Message);
         using var rows = PrinterRows();
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         var output = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
         Assert.Equal("First row", Assert.Single(Assert.Single(output.Tables).Rows.Cast<DataRow>())["Items.Label"]);
     }
@@ -180,7 +180,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Null(saved);
         using var rows = PrinterRows();
         rows.Rows.Add("Second row");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
         var table = Assert.Single(result.Tables);
         Assert.Equal(typeof(string), table.Columns["Items.Label"]!.DataType);

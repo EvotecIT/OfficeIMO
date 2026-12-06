@@ -40,7 +40,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(30, "C", "Use");
         rows.Rows.Add(50, "E", "Use");
         rows.Rows.Add(40, "D", "Use");
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US"), Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US"), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var prepared = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf).Prepare(options);
         var result = prepared.Run();

@@ -15,7 +15,7 @@ public sealed partial class CrystalReportProgramTests {
         records.Rows.Add(30);
         records.Rows.Add(2);
         var run = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = records }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = records }
         }).Run();
         Assert.Equal(new[] { 2, 30 }, Assert.Single(run.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
         Assert.Empty(definition.Parameters);
@@ -30,7 +30,7 @@ public sealed partial class CrystalReportProgramTests {
         records.Rows.Add(30);
         records.Rows.Add(2);
         var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = records }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = records }
         }).Run();
         Assert.Equal(new[] { 2, 30 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
         Assert.Empty(definition.Parameters);
@@ -63,7 +63,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(30, "Later");
         rows.Rows.Add(2, "Earlier");
         var result = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = rows }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }
         }).Run();
         Assert.Equal(new[] { 2, 30 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
         Assert.Equal(new[] { "Earlier", "Later" }, Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(text => text.Value));

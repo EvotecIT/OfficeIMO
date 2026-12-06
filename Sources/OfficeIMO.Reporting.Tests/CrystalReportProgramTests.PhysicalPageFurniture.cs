@@ -21,7 +21,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)3, "Record C", "Third caption");
         rows.Rows.Add((short)4, "Record D", "Fourth caption");
         rows.Rows.Add((short)5, "Record E", "Fifth caption");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Contains(result.Pages[0].Items.OfType<PlacedReportText>(), text => text.Value == longCaption && text.Rectangle.Height > 20);

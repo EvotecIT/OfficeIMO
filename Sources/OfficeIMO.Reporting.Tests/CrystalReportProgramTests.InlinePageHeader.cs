@@ -30,7 +30,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(3, "Use", "", DBNull.Value);
         rows.Rows.Add(4, "Use", "Interior", new DateTime(2027, 5, 1));
         rows.Rows.Add(5, "Use", "Third", new DateTime(2027, 10, 31));
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("de-DE"), Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("de-DE"), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var run = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Collection(run.Pages,

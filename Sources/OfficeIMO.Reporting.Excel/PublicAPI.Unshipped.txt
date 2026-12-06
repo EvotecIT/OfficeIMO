@@ -1,0 +1,6 @@
+#nullable enable
+OfficeIMO.Reporting.Excel.ReportExcelExtensions
+static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsLayoutXlsx(this OfficeIMO.Reporting.ReportResult! report, string! path, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsLayoutXlsx(this OfficeIMO.Reporting.ReportResult! report, System.IO.Stream! destination, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsTabularXlsx(this OfficeIMO.Reporting.ReportResult! report, string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Excel.ReportExcelExtensions.SaveAsTabularXlsx(this OfficeIMO.Reporting.ReportResult! report, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!

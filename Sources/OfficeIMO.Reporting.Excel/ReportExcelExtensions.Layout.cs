@@ -7,15 +7,10 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Excel;
 
 public static partial class ReportExcelExtensions {
-    /// <summary>Writes one worksheet per prepared page and replaces an existing destination only after a successful export.</summary>
-    public static void SaveAsLayoutXlsx(this ReportResult report, string path, CancellationToken cancellationToken = default) {
-        _ = report.SaveAsLayoutXlsx(path, OfficeConversionLossPolicy.Block, cancellationToken);
-    }
-
     /// <summary>Writes editable worksheets for the prepared pages and returns layout diagnostics.</summary>
     /// <remarks>The destination is replaced only after a successful conversion.</remarks>
     public static OfficeConversionReport SaveAsLayoutXlsx(this ReportResult report, string path,
-        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) {
+        OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string destination = Path.GetFullPath(path);
@@ -25,14 +20,8 @@ public static partial class ReportExcelExtensions {
         return conversion!;
     }
 
-    /// <summary>Writes positioned text, rectangular fills, rules and images from prepared pages to a caller-owned Excel stream.</summary>
-    /// <remarks>Each page has its own worksheet. Textbox edges are rounded to the worksheet grid.</remarks>
+    /// <summary>Writes editable worksheets, one per prepared page, to a caller-owned stream and returns layout diagnostics.</summary>
     /// <exception cref="ReportException">The prepared output or a representable worksheet layout is unavailable.</exception>
-    public static void SaveAsLayoutXlsx(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) {
-        _ = report.SaveAsLayoutXlsx(destination, OfficeConversionLossPolicy.Block, cancellationToken);
-    }
-
-    /// <summary>Writes editable worksheets to a caller-owned stream and returns layout diagnostics.</summary>
     /// <remarks>
     /// Allow permits measured adjustments to textbox dimensions and font sizes to give overlapping values distinct cells.
     /// The conversion report identifies adjusted boxes and any font substitution.
@@ -43,7 +32,7 @@ public static partial class ReportExcelExtensions {
     /// overlaps that cannot be separated stop the export. An I/O failure during workbook emission can leave partial stream output.
     /// </remarks>
     public static OfficeConversionReport SaveAsLayoutXlsx(this ReportResult report, Stream destination,
-        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) =>
+        OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) =>
         WriteLayoutXlsx(report, destination, null, lossPolicy, cancellationToken);
 
     private static OfficeConversionReport WriteLayoutXlsx(ReportResult report, Stream destination, string? path,

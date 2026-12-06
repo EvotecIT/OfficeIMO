@@ -8,7 +8,7 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed class ReportEstateTests {
     [Fact]
-    public async Task MixedEstateKeepsSourceAndDefinitionIdentitiesAndRedactsConnectionDetails() {
+    public void MixedEstateKeepsSourceAndDefinitionIdentitiesAndRedactsConnectionDetails() {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         try {
             string nested = Directory.CreateDirectory(Path.Combine(directory, "Archived & current")).FullName;
@@ -40,9 +40,9 @@ public sealed class ReportEstateTests {
 
             var formats = new ReportEstateOptions {
                 Recurse = true, MaxDegreeOfParallelism = 2,
-                Formats = { CrystalReportImport.EstateFormat, RdlReport.EstateFormat, RdlReport.ExchangeEstateFormat }
+                Formats = [CrystalReportImport.EstateFormat, RdlReport.EstateFormat, RdlReport.ExchangeEstateFormat]
             };
-            var result = await ReportEstate.ScanAsync(directory, formats);
+            var result = ReportEstate.Scan(directory, formats);
             Assert.Equal(new[] { "Archived & current/byte-copy.rdlc", "Archived & current/regional.report.json", "malformed.rdl",
                 "regional.rdlc", "with-chart.rdl", "with-parameters.rdl" }, result.Entries.Select(item => item.RelativePath));
             using var sha256 = SHA256.Create();
@@ -101,26 +101,26 @@ public sealed class ReportEstateTests {
     }
 
     [Fact]
-    public async Task EstateLimitsAndCancellationKeepTheResultAndPreviousOutputConsistent() {
+    public void EstateLimitsAndCancellationKeepTheResultAndPreviousOutputConsistent() {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         try {
             File.WriteAllText(Path.Combine(directory, "too-large.rdl"), new string('X', 1025));
             File.WriteAllText(Path.Combine(directory, "invalid.rdl"), "<Report>");
-            var formats = new ReportEstateOptions { MaxFileBytes = 1024, Formats = { RdlReport.EstateFormat } };
-            var result = await ReportEstate.ScanAsync(directory, formats);
+            var formats = new ReportEstateOptions { MaxFileBytes = 1024, Formats = [RdlReport.EstateFormat] };
+            var result = ReportEstate.Scan(directory, formats);
             var oversized = result.Entries.Single(item => item.RelativePath == "too-large.rdl");
             Assert.Equal("REPORT_ESTATE_FILE_LIMIT", oversized.Finding?.Code);
             Assert.Null(oversized.SourceSha256);
             Assert.Equal("RDL_INVALID_XML", result.Entries.Single(item => item.RelativePath == "invalid.rdl").Finding?.Code);
 
             formats.MaxEntries = 1;
-            var truncated = await Assert.ThrowsAsync<ReportException>(() => ReportEstate.ScanAsync(directory, formats));
+            var truncated = Assert.Throws<ReportException>(() => ReportEstate.Scan(directory, formats));
             Assert.Equal("REPORT_ESTATE_ENTRY_LIMIT", truncated.Code);
 
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-                ReportEstate.ScanAsync(directory, formats, cancellation.Token));
+            Assert.ThrowsAny<OperationCanceledException>(() =>
+                ReportEstate.Scan(directory, formats, cancellation.Token));
             string destination = Path.Combine(directory, "estate.json");
             File.WriteAllText(destination, "Existing inventory");
             string[] contents = Directory.GetFiles(directory).OrderBy(path => path, StringComparer.Ordinal).ToArray();

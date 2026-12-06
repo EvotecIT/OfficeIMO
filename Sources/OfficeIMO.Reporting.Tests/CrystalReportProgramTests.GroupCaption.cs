@@ -20,7 +20,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(fitted);
         rows.Rows.Add(overflow);
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml)
-            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
 
         using var pdf = new MemoryStream();
         result.SaveAsPdf(pdf);
@@ -64,7 +64,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Alpha");
         rows.Rows.Add("Alpha");
         var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx)
-            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         var captions = Assert.Single(output.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { "Totals for Alpha:\t", "Totals for Zulu:\t" }, captions.Select(caption => caption.Value));
         Assert.All(captions, caption => {
@@ -119,7 +119,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Alpha");
         for (int i = 0; i < secondGroupRows; i++) rows.Rows.Add("Beta");
         var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx)
-            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         string[][] expected = (keepTogether, secondGroupRows) switch {
             (false, _) => [["Totals for Alpha:\t", "Regional register", "Totals for Beta:\t", "Regional register"], ["Regional register"]],
             (true, 2) => [["Totals for Alpha:\t", "Regional register"], ["Totals for Beta:\t", "Regional register", "Regional register"]],
@@ -144,7 +144,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         for (int i = 0; i < 4; i++) rows.Rows.Add("Alpha");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(options);
         var issue = Assert.Throws<ReportException>(() => prepared.Run());
         Assert.Equal("REPORT_GROUP_FIRST_PAGE_UNQUALIFIED", issue.Code);
@@ -168,7 +168,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add(GroupField, typeof(string));
         rows.Rows.Add("Alpha");
         rows.Rows.Add("Beta");
-        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } });
+        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } });
         var issue = Assert.Throws<ReportException>(() => prepared.Run());
         Assert.Equal("REPORT_BAND_OVERFLOW", issue.Code);
     }

@@ -35,7 +35,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(44d, "Missing foreign amount", DBNull.Value);
         rows.Rows.Add(DBNull.Value, "Missing fallback", 0d);
         rows.Rows.Add(DBNull.Value, "Unused fallback", 12d);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 9);
 
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();

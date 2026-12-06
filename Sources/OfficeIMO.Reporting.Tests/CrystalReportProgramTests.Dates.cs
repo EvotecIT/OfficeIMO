@@ -45,7 +45,7 @@ public sealed partial class CrystalReportProgramTests {
         var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [native.Dataset], [
             new ReportSection(300, 450, 15, 15, 15, 15, 20, [detail], new ReportPageBands([], [], []), UseStandardFontMetrics: true)
         ], CultureInfo.GetCultureInfo("en-US"), parameters: native.Parameters);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         Assert.Equal(new object?[] { 2d, 12.875d, -12d, "-12", 2d, 7.5d, 7d, "7", 0d, null, null, null, null, .5d, 0d, "0" },
@@ -85,7 +85,7 @@ public sealed partial class CrystalReportProgramTests {
         table.Rows.Add((short)7, "Item", date);
         var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
         culture.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
-        var options = new ReportRunOptions { Culture = culture, Data = { ["Records"] = table } };
+        var options = new ReportRunOptions { Culture = culture, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = table } };
         options.Parameters.Set("LanguageCode", 11d);
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         var text = Assert.Single(page.Items.OfType<PlacedReportText>());
@@ -134,7 +134,7 @@ public sealed partial class CrystalReportProgramTests {
             PrintDate = new DateTimeOffset(2026, 12, 3, 23, 30, 0, TimeSpan.Zero),
             TimeZone = TimeZoneInfo.CreateCustomTimeZone("Test +02", TimeSpan.FromHours(2), "Test +02", "Test +02")
         };
-        run.Data.Add("Records", rows);
+        run.SetData("Records", rows);
         run.Parameters.Set("LanguageCode", 11d);
         var sentinel = new DateTime(9999, 12, 31);
         run.Parameters.Set("Cutoff", sentinel);

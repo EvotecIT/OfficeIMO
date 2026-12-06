@@ -21,7 +21,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(10, "", "Use");
         rows.Rows.Add(30, "A", "Use");
         rows.Rows.Add(5, "Z", "Use");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options);
         string[] labels = ["Start|End:20", "A|:10", "Start|Z:5", "|End:Last"];

@@ -20,7 +20,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("A", 399.9999m);
         rows.Rows.Add("C", 1000.0001m);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US")
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US")
         }).Run();
 
         var subtotals = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
@@ -95,7 +95,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.End", typeof(DateTime));
         var timestamp = new DateTime(2026, 8, 15, 11, 30, 0);
         rows.Rows.Add((short)1, "Detail", timestamp, timestamp);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 9d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         Assert.Equal(new[] { "Detail" }, ReadTexts());
@@ -150,7 +150,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(4, "no due date", DBNull.Value, cutoff.AddDays(4));
         rows.Rows.Add(5, DBNull.Value, cutoff, cutoff.AddDays(5));
         var options = new ReportRunOptions();
-        options.Data.Add("Records", rows);
+        options.SetData("Records", rows);
         options.Parameters.Set("LanguageCode", 11d);
         options.Parameters.Set("Cutoff", cutoff.AddHours(17));
 

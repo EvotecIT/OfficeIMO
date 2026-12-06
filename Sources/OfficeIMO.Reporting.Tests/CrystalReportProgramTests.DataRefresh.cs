@@ -29,7 +29,7 @@ public sealed partial class CrystalReportProgramTests {
         var options = new ReportRunOptions {
             Culture = CultureInfo.GetCultureInfo("fr-FR"),
             PrintDate = new DateTimeOffset(2027, 1, 4, 12, 0, 0, TimeSpan.Zero),
-            Data = { ["Records"] = rows }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }
         };
         options.Parameters.Set("LanguageCode", 11d);
         var combined = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx);

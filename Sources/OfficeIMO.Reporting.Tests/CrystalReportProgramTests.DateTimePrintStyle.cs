@@ -29,7 +29,7 @@ public sealed partial class CrystalReportProgramTests {
         var timestamp = new DateTime(2026, 3, 6, 17, 18, 19);
         rows.Rows.Add((short)7, "With date", timestamp);
         rows.Rows.Add((short)8, "Missing date", DBNull.Value);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = new CultureInfo(cultureName, useUserOverride: false) };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = new CultureInfo(cultureName, useUserOverride: false) };
         options.Parameters.Set("LanguageCode", 11d);
         var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx).Prepare(options).Run();
         Assert.Collection(Assert.Single(output.Pages).Items.OfType<PlacedReportText>(),

@@ -132,3 +132,4 @@ static OfficeIMO.Reporting.ReportEstateFinding.operator !=(OfficeIMO.Reporting.R
 static OfficeIMO.Reporting.ReportEstateFinding.operator ==(OfficeIMO.Reporting.ReportEstateFinding? left, OfficeIMO.Reporting.ReportEstateFinding? right) -> bool
 static OfficeIMO.Reporting.ReportEstateParameter.operator !=(OfficeIMO.Reporting.ReportEstateParameter? left, OfficeIMO.Reporting.ReportEstateParameter? right) -> bool
 static OfficeIMO.Reporting.ReportEstateParameter.operator ==(OfficeIMO.Reporting.ReportEstateParameter? left, OfficeIMO.Reporting.ReportEstateParameter? right) -> bool
+OfficeIMO.Reporting.ReportRunOptions.Data.set -> void

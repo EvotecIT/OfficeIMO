@@ -16,7 +16,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add("Dispatch");
         var result = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf)
-            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         Assert.Equal("Dispatch", Assert.Single(result.Tables).Rows[0]["Items.Label"]);
         Assert.Equal("Dispatch", Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>()).Value);
     }

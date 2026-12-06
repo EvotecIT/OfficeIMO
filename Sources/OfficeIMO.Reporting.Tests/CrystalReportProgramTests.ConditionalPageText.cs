@@ -18,7 +18,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Address", typeof(string));
         rows.Columns.Add("Items.Contact", typeof(string));
         rows.Rows.Add(1, "Detail", 0, "Billing", DBNull.Value);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         foreach (var (code, contact, expected) in new (int?, string?, string)[] {

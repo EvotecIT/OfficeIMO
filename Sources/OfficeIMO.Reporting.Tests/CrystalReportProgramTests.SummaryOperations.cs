@@ -27,7 +27,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("B", 1000d, 100, "Skip");
 
         var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml);
-        var result = plan.Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var result = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         Assert.Equal(new[] { 3, 1 }, Assert.Single(result.Pages).Items.OfType<PlacedReportText>()
             .Select(text => Assert.IsType<int>(text.ScalarValue)));
         var data = ReadDataset(result);
@@ -41,7 +41,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(13d, (double)CalculatedAverage(groups[1]));
 
         using var empty = rows.Clone();
-        var noRows = plan.Prepare(new ReportRunOptions { Data = { ["Records"] = empty } }).Run();
+        var noRows = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = empty } }).Run();
         var emptyData = ReadDataset(noRows);
         Assert.Empty(emptyData.Descendants("Group"));
         AssertSummaries(emptyData, average: null, minimum: null, maximum: null, deviation: null, count: 0, distinct: 0);
@@ -149,7 +149,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("C", 5d, 9, "Live");
         rows.Rows.Add("D", 12d, 1, "Live");
         rows.Rows.Add("E", 12d, DBNull.Value, "Live");
-        var result = report.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var result = report.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         using var data = new MemoryStream();
         result.SaveAsDataXml(data);
         data.Position = 0;
@@ -184,7 +184,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add(SummaryIdentifier, typeof(int));
         rows.Columns.Add(SummaryStatus, typeof(string));
         for (int i = 0; i < amounts.Length; i++) rows.Rows.Add("A", amounts[i], i, "Live");
-        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         using var stream = new MemoryStream();
         result.SaveAsDataXml(stream);
         stream.Position = 0;
@@ -216,7 +216,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add(SummaryStatus, typeof(string));
         rows.Rows.Add("A", 2d, 7, "Live");
         var result = definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow)
-            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         var text = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>());
         Assert.Equal("MS Shell Dlg", text.Appearance.FontFamily);
         Assert.Equal(1, Assert.IsType<int>(text.ScalarValue));

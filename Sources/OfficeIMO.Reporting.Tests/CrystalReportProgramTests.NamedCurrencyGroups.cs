@@ -27,7 +27,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("G", 4.9999m);
 
         var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml)
-            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         Assert.Equal(new[] { "Totals for Preferred:\t", "Totals for General:\t", "Totals for Budget:\t", "Totals for Other:\t" },
             output.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>().Select(text => text.Value));
         using var data = new MemoryStream();

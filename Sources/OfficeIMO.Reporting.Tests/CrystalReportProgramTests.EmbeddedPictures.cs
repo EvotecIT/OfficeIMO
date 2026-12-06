@@ -25,7 +25,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add(1, "First row");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var image = Assert.Single(Assert.Single(output.Pages).Items.OfType<PlacedReportImage>());

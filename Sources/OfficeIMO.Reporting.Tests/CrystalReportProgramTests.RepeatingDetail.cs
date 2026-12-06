@@ -25,7 +25,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(99d, "Excluded", "Skip");
         rows.Rows.Add(5d, "Third", "Use");
         rows.Rows.Add(20d, "Second", "Use");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var prepared = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options);
         string[] firstPage = suppressSecondSection ? ["Second", "First", "10.00"] : ["Second", "20.00", "First"];
@@ -74,7 +74,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(70d, "Visible B", "Use");
         rows.Rows.Add(60d, "Visible C", "Use");
         rows.Rows.Add(50d, "Second", "Use");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Collection(native.Pages,
@@ -116,7 +116,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(10d, "First", "Use", "West");
         rows.Rows.Add(5d, "Third", "Use", "North");
         rows.Rows.Add(20d, "Second", "Use", "South");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         bool suppressSecondSection = conditionalSecondSection && !neverSuppress;
@@ -177,7 +177,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(30d, "Third", "Use", DBNull.Value);
         rows.Rows.Add(20d, "Fourth", "Use", "Show");
         rows.Rows.Add(10d, "Fifth", "Use", "Show");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Collection(native.Pages,
@@ -233,7 +233,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(70d, "Separate", "Use", "Stop");
         rows.Rows.Add(60d, "Separate", "Use", "Pass");
         rows.Rows.Add(50d, "Separate", "Use", DBNull.Value);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(new[] { "90.00", "60.00" }, native.Pages.SelectMany(page => page.Items.OfType<PlacedReportText>())
@@ -275,7 +275,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Filter", typeof(string));
         rows.Rows.Add(10d, "Second", "Use");
         rows.Rows.Add(20d, "First", "Use");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var output = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
 

@@ -22,7 +22,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(30d, "First displayed record", "Use", -5d);
         rows.Rows.Add(10d, "Null operand", "Use", DBNull.Value);
         rows.Rows.Add(5d, "Last source record", "Use", 0d);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx | ReportOutputs.DataJson)
             .Prepare(options);
@@ -57,7 +57,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Filter", typeof(string));
         rows.Columns.Add("Items.Adjustment", typeof(double));
         rows.Rows.Add(100d, "Excluded", "Skip", 50d);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
 

@@ -21,7 +21,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("B", 40, 1000, "Skip");
 
         var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = rows },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows },
             Culture = CultureInfo.GetCultureInfo("en-US")
         }).Run();
         Assert.Equal(new[] { "66.7%", "High claims", "33.3%", "Standard claims" },
@@ -68,7 +68,7 @@ public sealed partial class CrystalReportProgramTests {
         var report = ReadScopedSummaryReport(eagerDivision: true);
         using var rows = ScopeSummaryRows();
         rows.Rows.Add("A", 10, 100, "Live");
-        var prepared = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } });
+        var prepared = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } });
         var failure = Assert.Throws<ReportException>(() => prepared.Run());
         Assert.Equal("CRYSTAL_FORMULA_DIVIDE_BY_ZERO", failure.Code);
         Assert.Equal("Note", failure.Location);

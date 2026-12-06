@@ -429,8 +429,8 @@ public sealed class ScopedReportTests {
         var rows = new DataTable();
         rows.Columns.Add("Value", typeof(int));
         rows.Rows.Add(42);
-        options.Data.Add(prefix + "West", rows);
-        options.Data.Add(prefix + "East", rows);
+        options.SetData(prefix + "West", rows);
+        options.SetData(prefix + "East", rows);
         var result = RdlReport.Load(source).Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
 
         byte[] existing = { 12, 34, 56, 78 };
@@ -471,7 +471,7 @@ public sealed class ScopedReportTests {
         data.Rows.Add("North", 27.5m);
         return new ReportRunOptions {
             Culture = CultureInfo.GetCultureInfo("en-US"),
-            Data = { ["Sales"] = data },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = data },
         };
     }
 }

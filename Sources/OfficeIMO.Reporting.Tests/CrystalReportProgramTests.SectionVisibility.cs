@@ -15,7 +15,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         for (short i = 1; i <= 7; i++) rows.Rows.Add(i, $"Row {i}");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
         var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options).Run();
@@ -55,7 +55,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add((short)8, "Tall detail");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
@@ -125,7 +125,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(7, "C2", 100d, "Yes");
         rows.Rows.Add(8, "C3", 100d, "Yes");
         var options = new ReportRunOptions();
-        options.Data.Add("Records", rows);
+        options.SetData("Records", rows);
         options.Parameters.Set("LanguageCode", 11d);
 
         var combined = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
@@ -143,7 +143,7 @@ public sealed partial class CrystalReportProgramTests {
 
         using var filtered = rows.Clone();
         filtered.ImportRow(rows.Rows[0]);
-        options.Data["Records"] = filtered;
+        options.SetData("Records", filtered);
         var empty = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
         Assert.All(Assert.Single(empty.Pages).Items.OfType<PlacedReportText>(), item => Assert.Equal(string.Empty, item.Value));
         Assert.Empty(Assert.Single(empty.FlowSections).Header.Items);

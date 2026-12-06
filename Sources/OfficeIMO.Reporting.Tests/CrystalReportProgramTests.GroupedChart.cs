@@ -125,7 +125,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("REPORT_CHART_PRESENTATION_APPROXIMATION", blocked.Code);
         Assert.Empty(report.Compile(ReportOutputs.TabularXlsx).Diagnostics);
         var output = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml, OfficeConversionLossPolicy.Allow)
-            .Prepare(new ReportRunOptions { Data = { [program.Dataset.Name] = rows } }).Run();
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } }).Run();
         Assert.Equal(2, output.PageCount);
         var image = Assert.Single(output.Pages.SelectMany(page => page.Items).OfType<PlacedReportImage>());
         Assert.Equal(new ReportRectangle(12, 12, 270, 130), image.Rectangle);
@@ -174,7 +174,7 @@ public sealed partial class CrystalReportProgramTests {
         var oversized = new ReportDefinition(report.Profile, report.Datasets,
             [section with { PageBands = new ReportPageBands([lead, header], [], []) }], report.DefaultCulture);
         var overflow = Assert.Throws<ReportException>(() => oversized.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow)
-            .Prepare(new ReportRunOptions { Data = { [program.Dataset.Name] = rows } }).Run());
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } }).Run());
         Assert.Equal("REPORT_BAND_OVERFLOW", overflow.Code);
         using var prior = new MemoryStream();
         prior.WriteByte(42);

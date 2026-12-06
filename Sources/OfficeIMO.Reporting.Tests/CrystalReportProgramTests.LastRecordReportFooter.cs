@@ -25,7 +25,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(5d, "Last selected", "Use", memo);
         rows.Rows.Add(1d, "Excluded", "Skip", "Excluded memo");
         rows.Rows.Add(90d, "First selected", "Use", "Input-last memo");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         var texts = Text(plan.Prepare(options).Run());
@@ -83,7 +83,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(5d, "Last selected", "Use", "Selected memo");
         rows.Rows.Add(1d, "Excluded", "Skip", "Excluded memo");
         rows.Rows.Add(90d, "First selected", "Use", "Input-last memo");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         Assert.Collection(plan.Prepare(options).Run().Pages,

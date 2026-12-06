@@ -28,7 +28,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(38);
         rows.Rows.Add(0);
         rows.Rows.Add(DBNull.Value);
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("de-DE"), Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("de-DE"), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx | ReportOutputs.LayoutXlsx).Prepare(options).Run();
         var placed = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { magnitude, "38", "0", "" }, placed.Select(text => text.Value));

@@ -53,7 +53,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Lines.LineNum", typeof(int));
         rows.Rows.Add(42, "First row", 18);
         rows.Rows.Add(43, "Second row", 25);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9);
 
         var data = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
@@ -100,7 +100,7 @@ public sealed partial class CrystalReportProgramTests {
         parent.Rows.Add(delivery ? [occurringCount, 21, 3, 0] : [occurringCount, 21, 3]);
         parent.Rows.Add(delivery ? [0, 22, 3, 0] : [0, 22, 3]);
         parent.Rows.Add(delivery ? [0, 23, 9, 2] : [2, 23, 9]);
-        var options = new ReportRunOptions { Data = { ["Records"] = parent } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent } };
         options.Parameters.Set("LanguageCode", 9);
         using var child = new DataTable();
         child.Columns.Add("Quantity", typeof(int));
@@ -149,7 +149,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Label", typeof(string));
         rows.Rows.Add(42, "First row");
         rows.Rows.Add(77, "Second row");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9);
 
         var result = child.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();

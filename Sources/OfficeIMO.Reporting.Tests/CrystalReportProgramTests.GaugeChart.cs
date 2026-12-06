@@ -52,7 +52,7 @@ public sealed partial class CrystalReportProgramTests {
         var blocked = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf));
         Assert.Equal("REPORT_CHART_PRESENTATION_APPROXIMATION", blocked.Code);
         var plan = report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
-        var result = plan.Prepare(new ReportRunOptions { Data = { [dataset.Name] = rows } }).Run();
+        var result = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = rows } }).Run();
         var image = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportImage>());
         Assert.Equal(new ReportRectangle(16, 8, 250, 155), image.Rectangle);
         Assert.True(OfficePngReader.TryDecode(image.Bytes, out var png));

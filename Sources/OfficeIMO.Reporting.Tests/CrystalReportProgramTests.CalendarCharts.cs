@@ -39,7 +39,7 @@ public sealed partial class CrystalReportProgramTests {
         }
         var plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml, OfficeConversionLossPolicy.Allow);
         Assert.Equal(2, plan.Diagnostics.Count(issue => issue.Code == "REPORT_CHART_PRESENTATION_APPROXIMATION"));
-        var output = plan.Prepare(new ReportRunOptions { Data = { [program.Dataset.Name] = rows } }).Run();
+        var output = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } }).Run();
         var images = Assert.Single(output.Pages).Items.OfType<PlacedReportImage>().ToArray();
         Assert.Equal(new[] { new ReportRectangle(12, 12, 130, 105), new ReportRectangle(146, 12, 130, 105) },
             images.Select(image => image.Rectangle));

@@ -26,7 +26,7 @@ public sealed partial class CrystalReportProgramTests {
         using var firstChild = DetailChildRows("First child");
         using var secondChild = DetailChildRows("Second child A", "Second child B");
         var requests = new List<(int? Index, double Language)>();
-        var options = new ReportRunOptions { Data = { ["Records"] = parent } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent } };
         options.Parameters.Set("LanguageCode", 9d);
         options.SubreportResolver = (request, _) => {
             double language = (double)request.Parameters["LanguageCode"];

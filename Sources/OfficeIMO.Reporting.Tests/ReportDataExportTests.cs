@@ -32,7 +32,7 @@ public sealed class ReportDataExportTests {
         var definition = new ReportDefinition("Data Export", [Dataset("Sales", orders, ordering), Dataset("Empty", empty)],
             [], CultureInfo.GetCultureInfo("pl-PL"));
         var prepared = definition.Compile(ReportOutputs.DataJson | ReportOutputs.DataXml).Prepare(new ReportRunOptions {
-            Data = { ["Sales"] = orders, ["Empty"] = empty }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = orders, ["Empty"] = empty }
         });
         orders.Rows[1]["Amount"] = 1m;
 
@@ -57,7 +57,7 @@ public sealed class ReportDataExportTests {
         input.Columns.Add("Text", typeof(string));
         input.Rows.Add("contains\0nul");
         var definition = new ReportDefinition("Text", [Dataset("Text", input)], [], CultureInfo.InvariantCulture);
-        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = { ["Text"] = input } }).Run();
+        var result = definition.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Text"] = input } }).Run();
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-report-data-" + Guid.NewGuid().ToString("N"))).FullName;
         try {
             string path = Path.Combine(directory, "report.xml");

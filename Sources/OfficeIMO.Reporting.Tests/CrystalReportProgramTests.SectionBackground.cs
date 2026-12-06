@@ -25,7 +25,7 @@ public sealed partial class CrystalReportProgramTests {
         foreach (int day in new[] { 5, 1, 4, 7, 3, 2, 6 }) {
             rows.Rows.Add((short)day, day == 2 ? "Exclude" : "Use", 0d, new DateTime(2026, 12, day));
         }
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         int evenRgb = oddColor is null ? 0x112233 : versionEleven ? 0xc0c0c0 : 0x204060;
@@ -79,7 +79,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(7, "Matches", new DateTime(2026, 12, 4), new DateTime(2026, 12, 8));
         rows.Rows.Add(0, "Different", new DateTime(2026, 12, 5), new DateTime(2026, 12, 9));
         rows.Rows.Add(DBNull.Value, "Missing", new DateTime(2026, 12, 6), new DateTime(2026, 12, 10));
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var items = Assert.Single(result.Pages).Items;

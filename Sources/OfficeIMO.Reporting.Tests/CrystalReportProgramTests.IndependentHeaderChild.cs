@@ -18,7 +18,7 @@ public sealed partial class CrystalReportProgramTests {
         using var child = HeaderChildRows(31, 42);
         int requests = 0;
         var options = new ReportRunOptions {
-            Culture = CultureInfo.InvariantCulture, Data = { ["Records"] = parent },
+            Culture = CultureInfo.InvariantCulture, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
             SubreportResolver = (request, _) => {
                 Assert.False(useSavedData);
                 Assert.Equal(ReportBandKind.ReportHeader, request.Site.Band);
@@ -69,7 +69,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: true, out _, positioned: true, underlaidHeaderLeft: 3900);
         var (report, saved) = CrystalReportImport.LoadReport(source, new byte[16], true, 240);
         using var parent = saved!;
-        var options = new ReportRunOptions { Data = { ["Records"] = parent } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent } };
         var failure = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf).Prepare(options));
         Assert.Equal("REPORT_SUBREPORT_OVERFLOW", failure.Code);
         Assert.Equal(2, report.Compile(ReportOutputs.DataXml).Prepare(options).Run().Tables.Single().Rows.Count);
@@ -90,7 +90,7 @@ public sealed partial class CrystalReportProgramTests {
             footerFurniture: true, firstPageChildCondition: condition, underlaidHeaderLeft: 3200);
         var (report, saved) = CrystalReportImport.LoadReport(source, new byte[16], true, 240);
         using var parent = saved!;
-        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture, Data = { ["Records"] = parent } };
+        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent } };
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Where(item => item.Rectangle.Left == 170).ToArray();
         Assert.Equal(suppressTitle ? new[] { "7.00", "-12.00" } : new[] { "Independent details", "7.00", "-12.00" },

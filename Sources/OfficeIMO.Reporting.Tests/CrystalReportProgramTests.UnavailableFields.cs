@@ -21,7 +21,7 @@ public sealed partial class CrystalReportProgramTests {
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add((short)7, "Available");
         var options = new ReportRunOptions();
-        options.Data.Add("Records", rows);
+        options.SetData("Records", rows);
         options.Parameters.Set("LanguageCode", 11d);
 
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
@@ -98,7 +98,7 @@ public sealed partial class CrystalReportProgramTests {
         } else {
             rows.Rows.Add((short)7, "Present");
         }
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11);
         var data = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
         Assert.Equal("Present", Assert.Single(data.Tables).Rows[0]["Items.Label"]);
@@ -138,7 +138,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(42.25d, "Present");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11);
         var data = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
         Assert.Equal(42.25d, Assert.Single(data.Tables).Rows[0]["Items.Code"]);

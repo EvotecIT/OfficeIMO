@@ -52,7 +52,7 @@ public sealed class RunningSumTests {
 
     private static (int Pages, string Text) Render(ReportPlan plan, DataTable data) {
         var options = new ReportRunOptions();
-        options.Data.Add("Orders", data);
+        options.SetData("Orders", data);
         var result = plan.Prepare(options).Run();
         using var output = new MemoryStream();
         result.SaveAsPdf(output);

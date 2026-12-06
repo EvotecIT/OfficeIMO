@@ -21,7 +21,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short i = 1; i <= detailCount; i++) rows.Rows.Add(i, $"Shipment {i}");
-        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture, Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture, Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
         var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
@@ -91,7 +91,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "First page");
         rows.Rows.Add((short)2, "Second page");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var output = definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow).Prepare(options).Run();
         Assert.Collection(output.Pages, page => Check(page, 1, "First page"), page => Check(page, 2, "Second page"));

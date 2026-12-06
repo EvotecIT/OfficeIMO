@@ -94,7 +94,7 @@ public sealed partial class CrystalReportProgramTests {
         parent.Columns.Add("Totals.Card", typeof(double));
         parent.Rows.Add(18.5d, 0d);
         parent.Rows.Add(0d, 32.25d);
-        var options = new ReportRunOptions { Data = { ["Records"] = parent } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent } };
         options.Parameters.Set("Language", 9);
         if (additionalRootCommand) options.Parameters.Set("Resource", "Runtime source");
         using var childRows = new DataTable();
@@ -137,7 +137,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(42.25d, "Parent row");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9);
         var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
         var record = Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>());
@@ -169,7 +169,7 @@ public sealed partial class CrystalReportProgramTests {
         child.Columns.Add("Label", typeof(string));
         child.Rows.Add((short)7, "Native child row");
         string? linkedSite = null;
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, SubreportResolver = (request, _) => {
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, SubreportResolver = (request, _) => {
             linkedSite = request.Site.ObjectName;
             Assert.Equal(9d, request.Parameters["LanguageCode"]);
             return child;
@@ -224,7 +224,7 @@ public sealed partial class CrystalReportProgramTests {
         parent.Columns.Add("Items.Code", typeof(double));
         parent.Columns.Add("Items.Label", typeof(string));
         parent.Rows.Add(42.25d, "Parent row");
-        var options = new ReportRunOptions { Data = { ["Records"] = parent } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent } };
         options.Parameters.Set("LanguageCode", 9);
 
         var data = limited.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
@@ -345,7 +345,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Code", typeof(short));
         rows.Columns.Add("Label", typeof(string));
         rows.Rows.Add((short)-7, "Register entry");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9);
         var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
 

@@ -27,7 +27,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add(numeric ? "Items.Foreign" : "Items.LineKind", numeric ? typeof(double) : typeof(string));
         rows.Rows.Add(42d, "Base", numeric ? (object)1234.5d : "A");
         rows.Rows.Add(10d, "Second", numeric ? (object)0d : "N");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo(culture) };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo(culture) };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx)
             .Prepare(options).Run();
@@ -99,7 +99,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(0d, "Hidden raw zero", 500d);
         rows.Rows.Add(DBNull.Value, "Display despite missing raw value", 1234.5d);
         rows.Rows.Add(10d, "Ordinary amount", 0d);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
@@ -136,7 +136,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Columns.Add("Items.Foreign", typeof(double));
         rows.Rows.Add(DBNull.Value, "Missing amount", 1234.5d);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx).Prepare(options).Run();
 

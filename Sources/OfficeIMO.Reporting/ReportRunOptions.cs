@@ -8,8 +8,16 @@ namespace OfficeIMO.Reporting;
 public sealed class ReportRunOptions {
     private readonly Dictionary<string, DataTable> _data = new(StringComparer.Ordinal);
 
-    /// <summary>Gets the application tables by report dataset name. Preparation snapshots the data.</summary>
-    public IReadOnlyDictionary<string, DataTable> Data => _data;
+    /// <summary>Gets or sets the application tables by report dataset name. Setting the property copies the entries; preparation snapshots the data.</summary>
+    public IReadOnlyDictionary<string, DataTable> Data {
+        get => _data;
+        set {
+            ArgumentNullException.ThrowIfNull(value);
+            var entries = value.ToArray();
+            _data.Clear();
+            foreach (var entry in entries) SetData(entry.Key, entry.Value);
+        }
+    }
 
     /// <summary>Binds an application table to the report dataset with the specified name, replacing any earlier table.</summary>
     /// <param name="datasetName">The dataset name declared by the report definition.</param>

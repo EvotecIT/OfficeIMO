@@ -24,7 +24,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.DueDate", typeof(DateTime));
         rows.Columns.Add("Items.DisplayDate", typeof(DateTime));
         rows.Rows.Add((short)7, "Marker", new DateTime(2026, 12, 4), new DateTime(2026, 12, 8));
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 9);
         options.Parameters.Set("ObjectId@", shown);
 
@@ -88,7 +88,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(7, "Matches", new DateTime(2026, 12, 4), new DateTime(2026, 12, 8));
         rows.Rows.Add(0, "Different", new DateTime(2026, 12, 5), new DateTime(2026, 12, 9));
         rows.Rows.Add(DBNull.Value, "Missing", new DateTime(2026, 12, 6), new DateTime(2026, 12, 10));
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 9);
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
         Assert.Equal(visible.Split(','), result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>().Select(text => text.Value));
@@ -143,7 +143,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Marker");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9);
         options.Parameters.Set("ObjectId@", objectId);
 

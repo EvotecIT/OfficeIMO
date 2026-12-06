@@ -23,7 +23,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(0.004d, "Nonzero", "Use");
         rows.Rows.Add(DBNull.Value, "Missing", "Use");
         rows.Rows.Add(500d, "Excluded", "Skip");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         options.Parameters.Set("ObjectId@", 13d);
         var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx);
@@ -84,7 +84,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(0d, "zero");
         rows.Rows.Add(1d, "nonzero");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
         Assert.Equal(0d, Assert.Single(page.Items.OfType<PlacedReportText>()).ScalarValue);

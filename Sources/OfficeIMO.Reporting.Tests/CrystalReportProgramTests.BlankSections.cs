@@ -25,7 +25,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Caption", typeof(string));
         rows.Rows.Add((short)1, DBNull.Value, "First selected");
         rows.Rows.Add((short)2, "Detail", "First printed");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var text = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
@@ -56,7 +56,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(7d, "", "show", "use");
         rows.Rows.Add(0d, "Last row", "show", "use");
         rows.Rows.Add(DBNull.Value, "", "show", "use");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Where(item => item.Value.Length != 0).ToArray();
@@ -120,7 +120,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)3, string.Empty);
         rows.Rows.Add((short)4, "Last visible", "Visible row note");
         rows.Rows.Add((short)5, DBNull.Value, "Final selected row note");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options).Run();
 
@@ -150,7 +150,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)1, "First row", DBNull.Value);
         rows.Rows.Add((short)2, "Second row", "Unused caption");
         rows.Rows.Add((short)3, "Third row", "Next page caption");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
 
@@ -169,7 +169,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, DBNull.Value);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = report.Compile(ReportOutputs.Pdf);
 

@@ -43,7 +43,7 @@ public sealed class LinkedDetailTests {
         rows.Rows.Add(10, 3, 1);
         rows.Rows.Add(11, 9, 0);
         rows.Rows.Add(12, 9, 2);
-        var options = new ReportRunOptions { Data = { ["Entries"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Entries"] = rows } };
         options.Parameters.Set("Basis", "Due");
         using var childRows = new DataTable();
         childRows.Columns.Add("Serial", typeof(string));

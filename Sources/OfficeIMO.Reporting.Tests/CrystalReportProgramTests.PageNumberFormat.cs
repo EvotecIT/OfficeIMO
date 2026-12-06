@@ -18,7 +18,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         for (int i = 1; i <= 1000; i++) rows.Rows.Add(i, $"Line {i}");
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("fr-FR"), Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("fr-FR"), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(1000, result.Pages.Count);

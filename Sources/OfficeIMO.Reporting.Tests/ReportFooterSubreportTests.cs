@@ -15,7 +15,7 @@ public sealed class ReportFooterSubreportTests {
         using var child = ChildRows();
         int calls = 0;
         var options = new ReportRunOptions {
-            Data = { ["Parent"] = parent },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Parent"] = parent },
             SubreportResolver = (request, _) => {
                 calls++;
                 Assert.Equal(30, request.Parameters["Document"]);
@@ -65,7 +65,7 @@ public sealed class ReportFooterSubreportTests {
     [InlineData(false)]
     public void SuppressedFooterChildNeedsNoResolverAndDoesNotGrowTheParentBand(bool suppressChild) {
         using var parent = ParentRows();
-        var options = new ReportRunOptions { Data = { ["Parent"] = parent } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Parent"] = parent } };
         var result = Definition(suppressChild: suppressChild, suppressParent: !suppressChild)
             .Compile(ReportOutputs.Pdf).Prepare(options).Run();
 
@@ -77,7 +77,7 @@ public sealed class ReportFooterSubreportTests {
         using var parent = ParentRows();
         using var child = ChildRows();
         var options = new ReportRunOptions {
-            Data = { ["Parent"] = parent },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Parent"] = parent },
             SubreportResolver = (_, _) => child
         };
 
@@ -91,7 +91,7 @@ public sealed class ReportFooterSubreportTests {
     public void ChildWithPageDependentAppearanceFailsBeforeCallingTheResolver() {
         using var parent = ParentRows();
         var options = new ReportRunOptions {
-            Data = { ["Parent"] = parent },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Parent"] = parent },
             SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
         };
 
@@ -109,7 +109,7 @@ public sealed class ReportFooterSubreportTests {
         child.Columns.Add("Label", typeof(int));
         child.Rows.Add(42);
         var options = new ReportRunOptions {
-            Data = { ["Parent"] = parent },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Parent"] = parent },
             SubreportResolver = (_, _) => child
         };
 

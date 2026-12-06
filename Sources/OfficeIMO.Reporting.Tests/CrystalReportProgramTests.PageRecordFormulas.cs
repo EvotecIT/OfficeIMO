@@ -23,7 +23,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(3, "C", (object?)last ?? DBNull.Value);
         rows.Rows.Add(2, "B", 99);
         rows.Rows.Add(1, "A", first);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("de-DE") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("de-DE") };
         options.Parameters.Set("LanguageCode", 11d);
         var pages = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages;
         Assert.Collection(pages,
@@ -89,7 +89,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(40, "A", 9, "München|%7C", 1234.125d);
         rows.Rows.Add(20, "C", 9, DBNull.Value, 8d);
         rows.Rows.Add(30, "B", 11, string.Empty, -1234.625d);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         var result = plan.Prepare(options).Run();

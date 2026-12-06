@@ -112,7 +112,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "Shipment 1");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         return plan.Prepare(options).Run();
     }
@@ -134,7 +134,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "Shipment 1");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = plan.Prepare(options).Run();
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == issue.Code);
@@ -200,7 +200,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)17, "Serial 17");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         options.Parameters.Set("ChildLocale", "DK");
         var plan = definition.Compile(ReportOutputs.Pdf);
@@ -241,7 +241,7 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalReportHeaderPrintDateUsesTheRunShortDateFormat(string cultureName, string expected, int width) {
         var (definition, fields) = ReadReportHeaderItem(ShortPrintDateField(width: width));
         using var rows = HeaderRows(fields);
-        var options = new ReportRunOptions { Culture = new CultureInfo(cultureName, useUserOverride: false), Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Culture = new CultureInfo(cultureName, useUserOverride: false), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         options.Parameters.Set("FromDate", new DateTime(2026, 12, 4));
         var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml);
@@ -279,7 +279,7 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalReportHeaderLiteralVisibilityUsesTheParameterCondition() {
         var (definition, fields) = ReadReportHeaderItem(ConditionallyHiddenLiteral());
         using var rows = HeaderRows(fields);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml);
         options.Parameters.Set("FromDate", new DateTime(1753, 1, 1));
@@ -313,7 +313,7 @@ public sealed partial class CrystalReportProgramTests {
         ];
         var (definition, fields) = ReadReportHeaderItem(heading, formula);
         using var rows = HeaderRows(fields);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         options.Parameters.Set("FromDate", new DateTime(2026, 12, 4));
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();

@@ -19,7 +19,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(42.25d, "Keep");
         rows.Rows.Add(900d, "Omit");
         var options = new ReportRunOptions {
-            Data = { ["Records"] = rows },
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows },
             SubreportResolver = (_, _) => throw new InvalidOperationException("Parent data ran the child report.")
         };
         options.Parameters.Set("LanguageCode", 9);

@@ -35,7 +35,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Due");
         rows.Rows.Add((short)8, "Document");
-        var options = new ReportRunOptions { Data = { [program.Dataset.Name] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } };
         options.Parameters.Set("LanguageCode", 11);
         options.Parameters.Set("Posting basis", "Due");
         options.Parameters.Set("Account", "BP1");
@@ -85,7 +85,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)10, "a\uFF1Fb");
         rows.Rows.Add((short)11, "a\uFF03b");
         rows.Rows.Add((short)12, "a\uFF3Bb");
-        var options = new ReportRunOptions { Data = { [program.Dataset.Name] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.DataJson);
         foreach (var (pattern, expected) in new (string Pattern, short[] Rows)[] {

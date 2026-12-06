@@ -85,7 +85,7 @@ public sealed class PageVerticalLineTests {
         rows.Columns.Add("Value", typeof(int));
         for (int i = 0; i < count; i++) rows.Rows.Add(i);
         var options = new ReportRunOptions();
-        options.Data.Add("Records", rows);
+        options.SetData("Records", rows);
         return definition.Compile(output).Prepare(options).Run();
     }
 

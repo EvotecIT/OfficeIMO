@@ -32,7 +32,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(negative);
         rows.Rows.Add(positive);
         rows.Rows.Add(DBNull.Value);
-        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         var visible = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         var expected = hiddenByDefault ? new object?[] { negative, positive } : [negative, positive, null];
         Assert.Equal(expected, visible.Select(text => text.ScalarValue));
@@ -70,7 +70,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(0.001d);
         rows.Rows.Add(-12.5d);
         rows.Rows.Add(DBNull.Value);
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US"), Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US"), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
         var texts = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { "", "0.00", "-12.50", "" }, texts.Select(text => text.Value));

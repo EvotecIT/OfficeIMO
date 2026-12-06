@@ -36,7 +36,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         foreach (string key in new[] { "Zulu", "Alpha", "Alpha", "Middle", "Alpha" }) rows.Rows.Add(key);
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         var plan = definition.Compile(ReportOutputs.Pdf);
         var output = plan.Prepare(options).Run();
         string[] numbers = footerNumbers.Split(',');
@@ -55,7 +55,7 @@ public sealed partial class CrystalReportProgramTests {
         foreach (int index in new[] { 0, 2 }) Assert.Empty(output.Pages[index].Items.OfType<PlacedReportFilledBox>());
 
         using var emptyRows = rows.Clone();
-        options.Data["Records"] = emptyRows;
+        options.SetData("Records", emptyRows);
         var empty = Assert.Single(plan.Prepare(options).Run().Pages);
         Assert.Equal(new[] { "Regional register", pageHeading, "1" }, Text(empty));
 

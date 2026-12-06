@@ -37,7 +37,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Excluded", tiedTotal + 1m, "Skip");
 
         var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = rows }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }
         }).Run();
 
         Assert.Equal(new[] { "Winner", "33.33%", "Alpha", "Alpha", "33.33%" },
@@ -125,7 +125,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("South", 1000m, "Skip");
         rows.Rows.Add("South", 70m, "Live");
         rows.Rows.Add("North", -15.25m, "Live");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
 
         var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(options).Run();
 
@@ -226,7 +226,7 @@ public sealed partial class CrystalReportProgramTests {
         PreparedReport Prepare(DataTable input, int day = 4) {
             var options = new ReportRunOptions { PrintDate = new DateTimeOffset(2026, 12, day, 0, 0, 0, TimeSpan.Zero) };
             options.Parameters.Set("LanguageCode", 11d);
-            options.Data.Add("Records", input);
+            options.SetData("Records", input);
             return plan.Prepare(options);
         }
 
@@ -268,7 +268,7 @@ public sealed partial class CrystalReportProgramTests {
         if (ranked) rows.Rows.Add(140d, "Z", 70d, 0m);
         var options = new ReportRunOptions { PrintDate = new DateTimeOffset(2026, 12, 4, 0, 0, 0, TimeSpan.Zero) };
         options.Parameters.Set("LanguageCode", 11d);
-        options.Data.Add(dataset.Name, rows);
+        options.SetData(dataset.Name, rows);
         var report = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(options).Run();
         var scalars = Assert.Single(report.Pages).Items.OfType<PlacedReportText>().Select(text => text.ScalarValue);
         Assert.Equal(ranked ? new object[] { 71d, 71d, 71d } : new object[] { 1d, 1d, 0d }, scalars);

@@ -27,7 +27,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(2, "Blank label", 2, DBNull.Value);
         rows.Rows.Add(DBNull.Value, "Null pair", DBNull.Value, "STD");
         rows.Rows.Add(0, "Null right", DBNull.Value, "STD");
-        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9d);
 
         var prepared = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Pdf).Prepare(options);

@@ -23,7 +23,7 @@ public sealed partial class CrystalReportProgramTests {
         var (definition, data) = CrystalReportImport.LoadReport(native, new byte[16], useSavedData: true, 200);
         using var saved = Assert.IsType<DataTable>(data);
         var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions {
-            Data = { ["Records"] = saved }
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = saved }
         }).Run();
         var rows = Assert.Single(result.Tables);
         Assert.Equal(new[] { "Orders.Amount", "Orders.OrderDate", "Orders.Id" },

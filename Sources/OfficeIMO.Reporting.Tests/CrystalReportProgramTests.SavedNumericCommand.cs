@@ -10,7 +10,7 @@ public sealed partial class CrystalReportProgramTests {
         using var native = SavedNumericCommandReport(6);
         var (definition, data) = CrystalReportImport.LoadReport(native, new byte[16], useSavedData: true, 360);
         using var saved = Assert.IsType<DataTable>(data);
-        var options = new ReportRunOptions { Data = { ["Records"] = saved } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = saved } };
         var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataJson);
         var prepared = plan.Prepare(options);
         Assert.Equal(2, Assert.Single(prepared.Run().Tables).Rows.Count);
@@ -25,7 +25,7 @@ public sealed partial class CrystalReportProgramTests {
         native.Position = 0;
         var (pushed, _) = CrystalReportImport.LoadReport(native, new byte[16], useSavedData: false, 360);
         using var fresh = HeaderChildRows(19);
-        options.Data["Records"] = fresh;
+        options.SetData("Records", fresh);
         Assert.Equal(7d, Assert.Single(PrintedValues(pushed.Compile(ReportOutputs.Pdf).Prepare(options))));
     }
 

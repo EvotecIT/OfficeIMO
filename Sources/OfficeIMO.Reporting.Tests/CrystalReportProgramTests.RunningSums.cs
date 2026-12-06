@@ -46,7 +46,7 @@ public sealed partial class CrystalReportProgramTests {
         PreparedReport Prepare(DataTable input) {
             var options = new ReportRunOptions();
             options.Parameters.Set("LanguageCode", 11d);
-            options.Data.Add("Records", input);
+            options.SetData("Records", input);
             return plan.Prepare(options);
         }
 
