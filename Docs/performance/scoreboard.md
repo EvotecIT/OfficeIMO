@@ -1,0 +1,199 @@
+# Comparison scoreboard
+
+This page compares OfficeIMO 4.0 (no Open XML SDK) with other .NET document
+libraries in the repository's opt-in comparison benchmarks. For each lane it
+gives OfficeIMO's figure next to the fastest and the least-allocating other
+library. Where OfficeIMO is slower, it says why.
+
+## Method
+
+- **Build:** `master` at `e806eecee0`, Release, `net10.0`. XLBench used
+  OfficeIMO.Core and OfficeIMO.Excel packed from that commit.
+- **Host:** Apple M4 (10 cores), macOS 27.2.1, .NET SDK 10.0.404, runtime
+  10.0.15 Arm64 RyuJIT, workstation concurrent GC, BenchmarkDotNet 0.15.8.
+- **Job:** 3 to 10 warm-up and 5 to 15 measured iterations with the memory
+  diagnoser. Each lane started only when the 5-minute load average was below 4,
+  and every lane's libraries ran in one BenchmarkDotNet session.
+- **Validity:** every lane checks its output or the values it read before
+  timing (row totals, recalculated results, page counts, the complete text and
+  table content, image bytes, conformance).
+- **Gap:** OfficeIMO divided by the other library. Below 1.00, OfficeIMO is
+  faster or allocates less. Differences of 10% or less are noise.
+- **Threading:** BenchmarkDotNet reports wall time. The threading diagnoser
+  shows that only the Excel lanes use more than one core; every PDF and Word
+  figure is single-threaded except the parallel OnePDF lane, which is labelled.
+
+## Excel
+
+**Libraries:** ClosedXML 0.105.1, EPPlus 8.7.3 (non-commercial mode),
+Open XML SDK 3.5.1, NPOI 2.8.1, MiniExcel 2.0.0, Sylvan.Data.Excel 0.5.8,
+XLibur 0.901.0. XLBench's own checks pass for every library.
+
+| XLBench scenario | OfficeIMO | Fastest other | Least-allocating other | Time gap | Alloc gap |
+|---|---|---|---|---:|---:|
+| Write.CreateAndSave (50,000 x 3) | 10.5 ms / 9.57 MB | Sylvan 23.6 ms | Sylvan 13.3 MB | 0.44 | 0.72 |
+| Read.OpenAndReadAll (50,000 x 15) | 105.7 ms / 38.4 MB | Sylvan 188.0 ms | Sylvan 27.3 MB | 0.56 | 1.41 |
+| Read.OpenAmendPropertiesAndSave | 0.286 ms / 0.419 MB | Open XML SDK 0.149 ms | Open XML SDK 0.341 MB | 1.92 | 1.23 |
+| Read.OpenRecalculateAndSave | 528.0 ms / 225.5 MB | XLibur 842.4 ms | XLibur 308.2 MB | 0.63 | 0.73 |
+| Edit.EditAndRecalculate | 3.82 ms / 2.21 MB | XLibur 4.41 ms | XLibur 2.44 MB | 0.87 | 0.91 |
+| Insert.InsertColumnsAndRecalculate | 4.51 ms / 2.14 MB | XLibur 4.83 ms | XLibur 2.42 MB | 0.93 | 0.89 |
+| Calc.ChangePricesAndRecalculate | 10.9 ms / 4.54 MB | XLibur 32.4 ms | XLibur 10.8 MB | 0.34 | 0.42 |
+| Report.CreateStockReport | 3.73 ms / 2.75 MB | XLibur 4.14 ms | XLibur 3.00 MB | 0.90 | 0.92 |
+| Template.FillTemplateAndSave | 11.2 ms / 4.90 MB | XLibur 10.8 ms | XLibur 6.90 MB | 1.03 | 0.71 |
+| Sheets.OpenAndReadAllSheets | 46.1 ms / 9.35 MB | Sylvan 64.2 ms | Sylvan 21.6 MB | 0.72 | 0.43 |
+| Mixed.WriteFormulaColumnAndSave | 91.0 ms / 31.5 MB | XLibur 175.2 ms | XLibur 94.0 MB | 0.52 | 0.33 |
+| Mixed.WriteFormulaInlineAndSave | 21.0 ms / 14.4 MB | XLibur 155.4 ms | XLibur 94.0 MB | 0.14 | 0.15 |
+| Mixed.WriteInsertRowAndSave | 78.3 ms / 29.8 MB | XLibur 109.9 ms | XLibur 64.8 MB | 0.71 | 0.46 |
+| Mixed.WriteReadBackAndSave | 84.2 ms / 30.4 MB | XLibur 103.4 ms | XLibur 62.5 MB | 0.81 | 0.49 |
+| Mixed.WriteStyledAndSave | 97.2 ms / 28.4 MB | XLibur 132.9 ms | XLibur 78.8 MB | 0.73 | 0.36 |
+
+The streaming writer and reader (`OfficeIMO.Excel.Benchmarks`, 50,000 rows of
+name, id, date and amount) against ExcelReader.NET 7.5.0, Sylvan,
+ExcelDataReader 3.9.0 and SpreadCheetah 1.28.0:
+
+| XLSX lane | OfficeIMO | Fastest other | Least-allocating other | Time gap | Alloc gap |
+|---|---|---|---|---:|---:|
+| Write | 4.12 ms / 10.1 MB | ExcelReader.NET 7.84 ms | ExcelReader.NET 9.01 MB | 0.53 | 1.12 |
+| Read, plain names | 4.65 ms / 2.27 MB | ExcelReader.NET 6.33 ms | ExcelReader.NET 2.22 MB | 0.73 | 1.03 |
+| Read, escaped names | 7.01 ms / 4.64 MB | ExcelReader.NET 10.5 ms | ExcelReader.NET 4.58 MB | 0.67 | 1.01 |
+| Parse to objects | 5.50 ms / 4.56 MB | ExcelReader.NET 7.88 ms | ExcelReader.NET 4.51 MB | 0.70 | 1.01 |
+
+On XLSB and XLS, OfficeIMO is within 2% of ExcelReader.NET on two reads and
+faster on the rest, with allocation within 1% to 3%.
+
+**Where OfficeIMO is slower or allocates more:**
+
+- **OpenAmendPropertiesAndSave (0.14 ms slower).** The SDK rewrites
+  `docProps/core.xml` in place. OfficeIMO copies the input, normalises content
+  types at load, and rebuilds the package with deferred content types on save.
+- **OpenAndReadAll allocation.** About 20 MB of the 38.4 MB is the benchmark's
+  own `ToString` of every number and date, which every library pays. Of
+  OfficeIMO's remaining 18.6 MB, the input copy (5.5 MB) and the boxed `object`
+  values (4.5 MB) come from the editable-document API. The streaming reader
+  above avoids both.
+- **CreateAndSave is faster because it uses more cores.** OfficeIMO's Deflate
+  encoder compresses regions in parallel. It spends 38.5 ms of CPU against
+  Sylvan's 28.6 ms, so on one core the write lead is not established.
+
+## PDF reading
+
+**Libraries:** PdfPig 0.1.15, iText 9.7.0, OnePDF 1.23.0, PDFium through
+Docnet.Core 2.6.0, PdfOxide 0.3.78, Tabula 1.0.1. Every read lane uses the same
+15 inputs: 1-, 20- and 100-page reports from five generators, pinned by hash.
+Before timing, every case checks the page count and the complete text and
+table content.
+
+Text extraction (`PdfReadBenchmarks`). `OnePdf` reads one page at a time;
+`OnePdfParallel`, its default, reads up to four pages at once.
+
+| Input | OfficeIMO | Fastest single-thread other | OnePdfParallel | Least-allocating other | Time gap | Alloc gap |
+|---|---|---|---|---|---:|---:|
+| QuestPDF report, 100 pages | 22.6 ms / 18.4 MB | OnePdf 22.7 ms | 8.35 ms | OnePdf 15.1 MB | 1.00 | 1.22 |
+| MigraDoc report, 100 pages | 15.6 ms / 12.7 MB | OnePdf 17.3 ms | 5.84 ms | OnePdf 9.49 MB | 0.90 | 1.34 |
+| OfficeIMO report, 100 pages | 13.8 ms / 12.0 MB | OnePdf 18.0 ms | 6.44 ms | OnePdf 10.8 MB | 0.77 | 1.11 |
+| iText report, 100 pages | 11.1 ms / 8.85 MB | OnePdf 15.1 ms | 5.84 ms | OnePdf 9.73 MB | 0.74 | 0.91 |
+| PeachPDF report, 100 pages | 56.4 ms / 39.2 MB | PdfPig 41.5 ms | 40.9 ms | OnePdf 56.9 MB | 1.36 | 0.69 |
+| 20-page inputs | 2.19 to 9.52 ms | | | | 0.84 to 1.25 | 0.63 to 1.24 |
+| 1-page inputs | 0.18 to 0.47 ms | OnePdf 0.17 to 0.37 ms | | | 1.09 to 1.28 | 0.67 to 0.94 |
+
+The report generators are QuestPDF 2026.5.0, PDFsharp-MigraDoc 6.2.4, iText,
+PeachPDF and OfficeIMO.
+
+Across all 15 inputs, PdfPig takes 0.73x to 1.87x OfficeIMO's time and
+allocates 2.2x to 5.6x as much; iText takes 1.3x to 4.4x the time.
+
+Whole-file extraction (`OfficeIMO.Pdf.Benchmarks.TextExtraction`, one warm
+single-threaded worker per engine, two rounds in reversed order):
+
+| Engine | Generated inputs, total ms (45 files) | Independent corpus, total ms (44 files) | Corpus files read |
+|---|---:|---:|---|
+| OfficeIMO `ExtractText` | 531 | 255 | 96 of 102 |
+| PdfPig | 562 | 397 | 94 of 102 |
+| PDFium | 876 | 472 | 94 of 102 |
+| PdfOxide | 1,691 | 405 | 100 of 102 |
+
+OfficeIMO's failures are password-encrypted files, which raise
+`PdfPasswordRequiredException`. PdfOxide returns empty text for them. Median
+text similarity against PDFium is 1.00 for every engine.
+
+Table extraction (`PdfTableExtractionBenchmarks`) against Tabula on inputs with
+fully drawn grids: OfficeIMO takes 0.61x to 0.92x the time and 0.30x to 0.43x
+the allocation in all six cases.
+
+**Where OfficeIMO is slower:**
+
+- **Parallel page reading.** OnePdfParallel is 1.3x to 2.8x faster in wall
+  time on inputs of 20 pages or more. OfficeIMO reads pages on one thread.
+- **One-page inputs (0.03 to 0.10 ms).** This is per-document fixed cost.
+- **PeachPDF reports.** PeachPDF writes many very short text runs.
+  OfficeIMO creates one `PdfTextSpan` per run (43% of its 37 MB), and the time
+  goes to the collections those objects trigger.
+
+## PDF generation
+
+`PdfGenerationBenchmarks`: every page has a heading, narrative text and a
+four-column table (Easy 1 page, Medium 20, High 100). The measured operation
+includes layout, font embedding, compression and serialisation, and every
+output is checked for page count and content.
+
+| Scale | OfficeIMO | Fastest other | Others | Time gap |
+|---|---|---|---|---:|
+| Easy | 0.326 ms | MigraDoc 0.484 ms | OnePDF.Layout 1.02, QuestPDF 1.57, iText 2.43 ms | 0.68 |
+| Medium | 8.95 ms | OnePDF.Layout 9.42 ms | MigraDoc 14.1, QuestPDF 20.9, iText 50.4 ms | 0.95 |
+| High | 53.7 ms | OnePDF.Layout 52.3 ms | MigraDoc 84.0, QuestPDF 110.1, iText 253.4 ms | 1.03 |
+
+Allocation per operation (a separate run with the memory diagnoser; QuestPDF's
+figure leaves out what Skia allocates natively):
+
+| Scale | OfficeIMO | MigraDoc | OnePDF.Layout | QuestPDF (managed) | iText |
+|---|---:|---:|---:|---:|---:|
+| Easy | 0.60 MB | 1.09 MB | 1.96 MB | 0.30 MB | 4.80 MB |
+| Medium | 12.3 MB | 19.8 MB | 11.5 MB | 6.8 MB | 96.4 MB |
+| High | 64.4 MB | 105.4 MB | 52.3 MB | 33.4 MB | 487.6 MB |
+
+**Where OfficeIMO allocates more:** OnePDF.Layout allocates 12 MB less at
+High. OfficeIMO checks by default that the saved document loses no text or
+glyph paint, and runs that check during layout. The largest remaining items are
+wrapped line segments (7.2 MB) and the text show commands (3.5 MB).
+
+## Word
+
+**Libraries:** NPOI 2.8.1, Open XML SDK 3.5.1 (`Minimal` writes only the
+required parts; `Equivalent` writes the same parts as OfficeIMO),
+OneDocument.Documents 1.0.0. Every lane re-checks its output.
+
+| Lane | OfficeIMO | Fastest other | Least-allocating other | Time gap | Alloc gap |
+|---|---|---|---|---:|---:|
+| Create paragraphs, 100 | 0.183 ms / 0.214 MB | SDK Minimal 0.077 ms | SDK Minimal 0.153 MB | 2.39 | 1.40 |
+| Create paragraphs, 1,000 | 0.605 ms / 0.625 MB | SDK Minimal 0.677 ms | SDK Minimal 1.04 MB | 0.89 | 0.60 |
+| Create paragraphs, 10,000 | 5.28 ms / 4.45 MB | SDK Minimal 10.1 ms | SDK Minimal 11.1 MB | 0.52 | 0.40 |
+| Create report, 100 rows | 0.849 ms / 0.349 MB | SDK Minimal 0.415 ms | SDK Minimal 0.510 MB | 2.05 | 0.68 |
+| Create report, 1,000 rows | 17.3 ms / 0.957 MB | SDK Minimal 4.19 ms | SDK Minimal 3.91 MB | 4.14 | 0.24 |
+| Create with images, 10 | 1.19 ms / 2.62 MB | SDK 1.47 ms | SDK 1.20 MB | 0.81 | 2.19 |
+| Create with images, 100 | 10.8 ms / 22.6 MB | OneDocument 15.9 ms | SDK 13.5 MB | 0.67 | 1.68 |
+| Read paragraphs, 1,000 | 0.312 ms / 0.324 MB | OneDocument 0.329 ms | OneDocument 0.680 MB | 0.95 | 0.48 |
+| Read paragraphs, 10,000 | 3.06 ms / 2.96 MB | OneDocument 2.86 ms | OneDocument 4.75 MB | 1.07 | 0.62 |
+| Read tables, 1,000 rows | 1.80 ms / 1.78 MB | OneDocument 3.32 ms | SDK 4.93 MB | 0.54 | 0.36 |
+| Replace and save, 1,000 | 0.527 ms / 0.592 MB | SDK 1.68 ms | SDK 1.06 MB | 0.31 | 0.56 |
+| Fill template, 1,000 | 1.65 ms / 3.17 MB | SDK 1.85 ms | SDK 1.37 MB | 0.89 | 2.32 |
+
+OfficeIMO's package reader reads 1,000 paragraphs in 0.177 ms, faster than any
+other library's reader in this suite.
+
+**Where OfficeIMO is slower or allocates more:**
+
+- **Create report, 1,000 rows (4.1x).** Filling a table cell by cell finds
+  each row by walking the table's children, so the fill is O(rows²).
+- **Create paragraphs, 100 (2.4x).** This is the fixed cost of a complete
+  document. OfficeIMO writes the same parts as the SDK `Equivalent` lane and
+  takes 0.183 ms against its 0.322 ms.
+- **Images and template fill (1.6x to 2.3x the SDK's allocation).** The
+  template lane calls the document-level `Replace` once per field, while the
+  SDK lane fills every field in one pass.
+
+## Not run
+
+- Telerik and IronXL (licences), and DocX, whose licence forbids publishing
+  benchmark results.
+- The PDF corpus suites that download public files. The independent corpus in
+  `Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus` was used instead.
