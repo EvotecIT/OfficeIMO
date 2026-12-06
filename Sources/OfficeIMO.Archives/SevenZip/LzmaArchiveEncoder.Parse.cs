@@ -3,7 +3,9 @@ namespace OfficeIMO.Archives.SevenZip;
 internal sealed partial class LzmaArchiveEncoder {
     // Kind -1 is a literal, 0 through 3 reuse a distance, and 4 introduces a distance.
     private readonly record struct Token(int Length, int Kind, int Distance);
-    private readonly record struct ParseNode(int Cost, ModelState State, Token Step);
+    // The cheapest known way to reach a position: its cost and the last step. The model state there is derived from
+    // the step's start when the parse reaches the position, rather than on every offer.
+    private readonly record struct ParseNode(int Cost, Token Step);
     private readonly int[] _pricesForNewLength = new int[4 * (MaximumMatch + 1)];
     private readonly int[] _pricesForRepeatLength = new int[4 * (MaximumMatch + 1)];
 
@@ -32,56 +34,73 @@ internal sealed partial class LzmaArchiveEncoder {
     /// Each position retains its cheapest path and that path's four repeat distances.</summary>
     private int WriteOptimal(LzmaRangeEncoder coder, int start, int count) {
         ParseNode[] paths = _paths!;
+        ModelState[] states = _states!;
         Token[] steps = _steps!;
-        for (int context = 0; context < 4; context++) {
-            for (int length = 2; length <= MaximumMatch; length++) {
-                int slot = LengthPriceSlot(context, length);
-                _pricesForNewLength[slot] = _newLength.Price(context, length);
-                _pricesForRepeatLength[slot] = _repeatLength.Price(context, length);
-            }
-        }
-        paths[0] = new ParseNode(0, _model, default);
-        for (int i = 1; i <= count; i++) paths[i] = new ParseNode(int.MaxValue, default, default);
+        _newLength.Fill(_pricesForNewLength);
+        _repeatLength.Fill(_pricesForRepeatLength);
+        PriceDistances();
+        paths[0] = new ParseNode(0, default);
+        states[0] = _model;
+        for (int i = 1; i <= count; i++) paths[i] = new ParseNode(int.MaxValue, default);
         for (int index = 0; index < count; index++) {
             int position = start + index;
             int maximum = Math.Min(MaximumMatch, count - index);
             ParseNode node = paths[index];
-            ModelState model = node.State;
+            if (index > 0) states[index] = states[index - node.Step.Length].After(node.Step);
+            ModelState model = states[index];
             int context = (position - 1) & 3;
             int stateIndex = model.State * PositionContexts + context;
             int baseIndex = model.State * 4;
             int matchPrice = node.Cost + BitCost(_matches, stateIndex, 1);
-            Offer(paths, index, node.Cost + BitCost(_matches, stateIndex, 0) + PriceLiteral(position, model),
-                model, new Token(1, -1, 0));
+            Offer(paths, index, node.Cost + BitCost(_matches, stateIndex, 0) + PriceLiteral(position, model), new Token(1, -1, 0));
 
             Match match = _finder.Search(position, maximum);
-            if (match.Length >= 2) {
-                int normal = matchPrice + BitCost(_repeats, baseIndex, 0);
-                int distancePrice = 0;
-                for (int length = 2; length <= match.Length; length++) {
-                    if (length <= 5) distancePrice = PriceDistance(length, (uint)match.Distance);
-                    int price = normal + _pricesForNewLength[LengthPriceSlot(context, length)] + distancePrice;
-                    Offer(paths, index, price, model, new Token(length, 4, match.Distance));
-                }
+            if (match.Length >= _nice) {
+                // A long match is almost always worth taking whole, and the positions it covers needn't be priced.
+                int price = matchPrice + BitCost(_repeats, baseIndex, 0)
+                    + _pricesForNewLength[LengthPriceSlot(context, match.Length)] + PriceDistance(match.Length, (uint)match.Distance);
+                paths[index + match.Length] = new ParseNode(price, new Token(match.Length, 4, match.Distance));
+                count = index + match.Length;
+                break;
             }
 
             int repeat = matchPrice + BitCost(_repeats, baseIndex, 1);
+            int longestRepeat = 0;
             for (int kind = 0; kind < 4; kind++) {
                 int distance = model.Distance(kind);
                 if (kind > 0 && (distance == model.First || kind > 1 && distance == model.Second
                     || kind > 2 && distance == model.Third)) continue;
-                int length = _finder.RepeatLength(position, distance, maximum);
+                int length = _finder.RepeatLength(position, distance, maximum, kind == 0);
                 if (length == 0) continue;
+                longestRepeat = Math.Max(longestRepeat, length);
                 int price = repeat + BitCost(_repeats, baseIndex + 1, kind == 0 ? 0 : 1);
                 if (kind == 0) {
-                    Offer(paths, index, price + BitCost(_shortRepeats, stateIndex, 0), model, new Token(1, 0, 0));
+                    Offer(paths, index, price + BitCost(_shortRepeats, stateIndex, 0), new Token(1, 0, 0));
                     price += BitCost(_shortRepeats, stateIndex, 1);
                 } else {
                     price += BitCost(_repeats, baseIndex + 2, kind == 1 ? 0 : 1);
                     if (kind > 1) price += BitCost(_repeats, baseIndex + 3, kind - 2);
                 }
                 for (int size = 2; size <= length; size++)
-                    Offer(paths, index, price + _pricesForRepeatLength[LengthPriceSlot(context, size)], model, new Token(size, kind, 0));
+                    Offer(paths, index, price + _pricesForRepeatLength[LengthPriceSlot(context, size)], new Token(size, kind, 0));
+            }
+
+            // A new distance costs more than a repeated one, so it is only worth offering for longer lengths.
+            if (match.Length > longestRepeat && match.Length >= 2) {
+                int normal = matchPrice + BitCost(_repeats, baseIndex, 0);
+                int length = Math.Max(_shortestMatch, longestRepeat + 1);
+                ReadOnlySpan<int> pairLengths = _finder.PairLengths;
+                ReadOnlySpan<int> pairDistances = _finder.PairDistances;
+                for (int pair = 0, pairs = _finder.PairCount; pair < pairs; pair++) {
+                    uint distance = (uint)pairDistances[pair];
+                    int longest = pairLengths[pair];
+                    int distancePrice = PriceDistance(5, distance);
+                    for (; length <= longest; length++) {
+                        int price = normal + _pricesForNewLength[LengthPriceSlot(context, length)]
+                            + (length < 5 ? PriceDistance(length, distance) : distancePrice);
+                        Offer(paths, index, price, new Token(length, 4, (int)distance));
+                    }
+                }
             }
         }
 
@@ -103,39 +122,64 @@ internal sealed partial class LzmaArchiveEncoder {
 
     private static int LengthPriceSlot(int context, int length) => context * (MaximumMatch + 1) + length;
 
-    private static void Offer(ParseNode[] paths, int start, int price, ModelState model, Token step) {
+    private static void Offer(ParseNode[] paths, int start, int price, Token step) {
         int end = start + step.Length;
-        if (price < paths[end].Cost) paths[end] = new ParseNode(price, model.After(step), step);
+        if (price < paths[end].Cost) paths[end] = new ParseNode(price, step);
     }
 
     private int PriceLiteral(int position, ModelState model) {
         byte[] bytes = _finder.Bytes;
         int offset = ((position == 1 ? 0 : bytes[position - 1]) >> 5) * LiteralModelSize;
-        bool matched = model.State >= 7;
-        int neighbour = matched ? bytes[position - model.First - 1] : 0;
-        int value = bytes[position];
-        int node = 1;
+        int value = bytes[position] | 0x100;
         int cost = 0;
-        for (int shift = 7; shift >= 0; shift--) {
-            int bit = (value >> shift) & 1;
-            int expected = (neighbour >> shift) & 1;
-            int branch = matched ? (expected + 1) * 256 : 0;
-            cost += BitCost(_literals, offset + branch + node, bit);
-            node = 2 * node + bit;
-            matched &= expected == bit;
+        int shift = 7;
+        if (model.State >= 7) {
+            int neighbour = bytes[position - model.First - 1];
+            for (; shift >= 0; shift--) {
+                int bit = (value >> shift) & 1;
+                int expected = (neighbour >> shift) & 1;
+                cost += BitCost(_literals, offset + (expected + 1) * 256 + (value >> (shift + 1)), bit);
+                if (expected != bit) {
+                    shift--;
+                    break;
+                }
+            }
         }
+        for (; shift >= 0; shift--)
+            cost += BitCost(_literals, offset + (value >> (shift + 1)), (value >> shift) & 1);
         return cost;
     }
 
+    private const int FullDistances = 128;
+    private const int DistanceSlots = 64;
+    private readonly int[] _distanceSlotPrices = new int[4 * DistanceSlots];
+    private readonly int[] _fullDistancePrices = new int[4 * FullDistances];
+    private readonly int[] _alignmentPrices = new int[16];
+
+    /// <summary>Snapshots the distance prices for one parse window, so each offer is a table lookup.</summary>
+    private void PriceDistances() {
+        Span<int> tree = stackalloc int[2 * DistanceSlots];
+        for (int state = 0; state < 4; state++) {
+            Walk(_distanceSlots, state * 64, 6, tree);
+            for (int slot = 0; slot < DistanceSlots; slot++) _distanceSlotPrices[state * DistanceSlots + slot] = tree[DistanceSlots + slot];
+            for (int distance = 0; distance < FullDistances; distance++) {
+                int slot = DistanceSlot((uint)distance, out int bits);
+                int cost = _distanceSlotPrices[state * DistanceSlots + slot];
+                if (slot >= 4) {
+                    int basis = (2 + slot % 2) << bits;
+                    cost += TreeCost(_smallDistances, basis - slot, bits, distance - basis, reversed: true);
+                }
+                _fullDistancePrices[state * FullDistances + distance] = cost;
+            }
+        }
+        for (int suffix = 0; suffix < 16; suffix++) _alignmentPrices[suffix] = TreeCost(_alignment, 0, 4, suffix, reversed: true);
+    }
+
     private int PriceDistance(int length, uint distance) {
+        int state = Math.Min(3, length - 2);
+        if (distance < FullDistances) return _fullDistancePrices[state * FullDistances + (int)distance];
         int slot = DistanceSlot(distance, out int bits);
-        int cost = TreeCost(_distanceSlots, Math.Min(3, length - 2) * 64, 6, slot);
-        if (slot < 4) return cost;
-        int basis = (2 + slot % 2) << bits;
-        int suffix = (int)distance - basis;
-        return slot < 14
-            ? cost + TreeCost(_smallDistances, basis - slot, bits, suffix, reversed: true)
-            : cost + (bits - 4) * 16 + TreeCost(_alignment, 0, 4, suffix & 15, reversed: true);
+        return _distanceSlotPrices[state * DistanceSlots + slot] + (bits - 4) * 16 + _alignmentPrices[distance & 15];
     }
 
     private static readonly byte[] Prices = BuildPrices();
@@ -154,8 +198,19 @@ internal sealed partial class LzmaArchiveEncoder {
         return table;
     }
 
+    // For a one bit the price is that of 2048 - weight, which is (weight ^ 2047) + 1.
     private static int BitCost(ushort[] model, int index, int bit) =>
-        Prices[bit == 0 ? model[index] : 2048 - model[index]];
+        Prices[(model[index] ^ (-bit & 2047)) + bit];
+
+    /// <summary>Prices every leaf of a bit tree: leaf <c>v</c> ends at <c>tree[(1 &lt;&lt; width) + v]</c>.</summary>
+    private static void Walk(ushort[] model, int offset, int width, Span<int> tree) {
+        tree[1] = 0;
+        for (int node = 1; node < 1 << width; node++) {
+            int price = tree[node];
+            tree[2 * node] = price + BitCost(model, offset + node, 0);
+            tree[2 * node + 1] = price + BitCost(model, offset + node, 1);
+        }
+    }
 
     private static int TreeCost(ushort[] model, int offset, int width, int value, bool reversed = false) {
         int node = 1;
@@ -190,13 +245,23 @@ internal sealed partial class LzmaArchiveEncoder {
             }
         }
 
-        internal int Price(int context, int length) {
-            if (length < 10)
-                return BitCost(_choice, 0, 0) + TreeCost(_position, context * 8, 3, length - 2);
-            int price = BitCost(_choice, 0, 1);
-            return length < 18
-                ? price + BitCost(_choice, 1, 0) + TreeCost(_position, (PositionContexts + context) * 8, 3, length - 10)
-                : price + BitCost(_choice, 1, 1) + TreeCost(_long, 0, 8, length - 18);
+        /// <summary>Prices every length for every position context, walking each tree once.</summary>
+        internal void Fill(int[] prices) {
+            Span<int> longTree = stackalloc int[512];
+            Span<int> tree = stackalloc int[16];
+            Walk(_long, 0, 8, longTree);
+            int low = BitCost(_choice, 0, 0);
+            int high = BitCost(_choice, 0, 1);
+            int middle = high + BitCost(_choice, 1, 0);
+            int far = high + BitCost(_choice, 1, 1);
+            for (int context = 0; context < 4; context++) {
+                int offset = context * (MaximumMatch + 1);
+                for (int length = 18; length <= MaximumMatch; length++) prices[offset + length] = far + longTree[256 + length - 18];
+                Walk(_position, context * 8, 3, tree);
+                for (int i = 0; i < 8; i++) prices[offset + 2 + i] = low + tree[8 + i];
+                Walk(_position, (PositionContexts + context) * 8, 3, tree);
+                for (int i = 0; i < 8; i++) prices[offset + 10 + i] = middle + tree[8 + i];
+            }
         }
     }
 }

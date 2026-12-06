@@ -6,6 +6,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
     private const int PositionContexts = 16;
     private const int LiteralModelSize = 768;
     private const int RawChunkBytes = 1 << 16;
+    private const int IncompressibleCheckBytes = 4096;
     private const int MaximumMatch = 273;
 
     private readonly ushort[] _matches = new ushort[12 * PositionContexts];
@@ -20,8 +21,12 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
     private readonly MemoryStream _encoded = new(RawChunkBytes);
     private readonly MatchFinder _finder;
     private readonly ParseNode[]? _paths;
+    private readonly ModelState[]? _states;
     private readonly Token[]? _steps;
     private readonly int _horizon;
+    // The optimal parse takes a match at least this long without weighing the positions it covers.
+    private readonly int _nice;
+    private readonly int _shortestMatch;
     private readonly bool _lzma1;
     private LzmaRangeEncoder? _streamCoder;
     private ModelState _model;
@@ -30,12 +35,14 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
     private bool _needsModelReset = true;
 
     internal LzmaArchiveEncoder(ArchiveCompressionLevel level, bool lzma1 = false) {
-        (int dictionary, int chunk, int depth, int horizon) = ArchiveCompressionLevels.Validate(level) switch {
-            ArchiveCompressionLevel.Fastest => (1 << 16, 1 << 16, 4, 0),
-            ArchiveCompressionLevel.Fast => (1 << 20, 1 << 16, 12, 0),
-            ArchiveCompressionLevel.Best => (1 << 25, 1 << 16, 48, 1024),
-            ArchiveCompressionLevel.Smallest => (1 << 26, 1 << 16, 96, 2048),
-            _ => (1 << 23, 1 << 16, 32, 768)
+        // Nice is the match length taken whole without pricing alternatives; the shortest new match leaves out
+        // two-byte matches except at the smallest level, where the longer window can still use them.
+        (int dictionary, int chunk, int depth, int horizon, _nice, _shortestMatch) = ArchiveCompressionLevels.Validate(level) switch {
+            ArchiveCompressionLevel.Fastest => (1 << 16, 1 << 16, 4, 0, MaximumMatch, 3),
+            ArchiveCompressionLevel.Fast => (1 << 20, 1 << 16, 12, 0, MaximumMatch, 3),
+            ArchiveCompressionLevel.Best => (1 << 25, 1 << 16, 48, 1024, 128, 3),
+            ArchiveCompressionLevel.Smallest => (1 << 26, 1 << 16, 96, 2048, MaximumMatch, 2),
+            _ => (1 << 23, 1 << 16, 32, 768, 64, 3)
         };
         DictionaryBytes = dictionary;
         ChunkBytes = chunk;
@@ -44,6 +51,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
         _finder = new MatchFinder(dictionary, depth, horizon != 0, chunk);
         if (horizon != 0) {
             _paths = new ParseNode[horizon + 1];
+            _states = new ModelState[horizon + 1];
             _steps = new Token[horizon];
         }
     }
@@ -73,11 +81,11 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
         _encoded.SetLength(0);
         if (_needsModelReset) ResetModels();
         var coder = new LzmaRangeEncoder(_encoded);
-        Encode(coder, start, count, token);
+        bool encoded = Encode(coder, start, count, token, storable: true);
         coder.Finish();
         int headerBytes = _needsProperties ? 6 : 5;
         int rawSize = count + 3 * ((count + RawChunkBytes - 1) / RawChunkBytes);
-        if (_encoded.Length > RawChunkBytes || _encoded.Length + headerBytes >= rawSize) {
+        if (!encoded || _encoded.Length > RawChunkBytes || _encoded.Length + headerBytes >= rawSize) {
             for (int offset = 0; offset < count;) {
                 int size = Math.Min(RawChunkBytes, count - offset);
                 destination.WriteByte(_initial ? (byte)1 : (byte)2);
@@ -112,16 +120,37 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
         _finder.Reset();
     }
 
-    private void Encode(LzmaRangeEncoder coder, int start, int count, CancellationToken token) {
+    /// <summary>Encodes a segment. When <paramref name="storable"/> is set, the caller stores the segment raw if
+    /// coding doesn't make it smaller, so coding may stop early; the rest is then only indexed for later matches.
+    /// Returns false when it stopped.</summary>
+    private bool Encode(LzmaRangeEncoder coder, int start, int count, CancellationToken token, bool storable = false) {
         int end = start + count;
         int period = count >= 512 ? FindPeriod(start, count) : 0;
         if (period != 0) {
             WritePeriodic(coder, start, end, period, token);
-            return;
+            return true;
         }
+        // Once an eighth of the segment has gone in without the output getting any smaller, the rest is coded
+        // greedily: matches are still taken, but positions are no longer priced one by one. If the output still
+        // isn't smaller a little later, the segment will be stored, and coding stops.
+        bool optimal = _horizon != 0;
+        int check = optimal || storable ? start + count / 8 : int.MaxValue;
         for (int position = start; position < end;) {
             token.ThrowIfCancellationRequested();
-            if (_horizon != 0) {
+            if (position >= check) {
+                check = position + IncompressibleCheckBytes;
+                if (coder.Written >= position - start) {
+                    if (!optimal) {
+                        if (storable) {
+                            _finder.IndexUntil(end);
+                            return false;
+                        }
+                        check = int.MaxValue;
+                    }
+                    optimal = false;
+                }
+            }
+            if (optimal) {
                 position += WriteOptimal(coder, position, Math.Min(_horizon, end - position));
             } else {
                 Token choice = ChooseGreedy(position, end);
@@ -131,6 +160,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
             }
         }
         token.ThrowIfCancellationRequested();
+        return true;
     }
 
     private int FindPeriod(int start, int count) {
@@ -180,7 +210,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
         int score = 0;
         int maximum = Math.Min(MaximumMatch, end - position);
         for (int rep = 0; rep < 4; rep++) {
-            int length = _finder.RepeatLength(position, _model.Distance(rep), maximum);
+            int length = _finder.RepeatLength(position, _model.Distance(rep), maximum, rep == 0);
             if (length < (rep == 0 ? 1 : 2) || length * 4 <= score) continue;
             best = new Token(length, rep, 0);
             score = length * 4;
@@ -220,18 +250,8 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
 
     private void WriteLiteral(LzmaRangeEncoder coder, byte[] input, int at, int state, int distance) {
         int start = ((at == 1 ? 0 : input[at - 1]) >> 5) * LiteralModelSize;
-        int node = 1;
-        int value = input[at];
         bool matched = state >= 7;
-        int neighbour = matched ? input[at - distance - 1] : 0;
-        for (int shift = 7; shift >= 0; shift--) {
-            int bit = (value >> shift) & 1;
-            int expected = (neighbour >> shift) & 1;
-            int model = matched ? (expected + 1) * 256 : 0;
-            coder.Bit(_literals, start + model + node, bit);
-            node = 2 * node + bit;
-            matched &= expected == bit;
-        }
+        coder.Literal(_literals, start, input[at], matched ? input[at - distance - 1] : 0, matched);
     }
 
     private void WriteDistance(LzmaRangeEncoder coder, int length, uint distance) {

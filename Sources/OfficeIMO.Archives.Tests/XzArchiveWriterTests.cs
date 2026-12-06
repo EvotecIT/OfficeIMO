@@ -91,6 +91,23 @@ public sealed class XzArchiveWriterTests {
         Assert.Equal(plain, decoded.ToArray());
     }
 
+    [Theory]
+    [InlineData(ArchiveCompressionLevel.Fastest)]
+    [InlineData(ArchiveCompressionLevel.Default)]
+    [InlineData(ArchiveCompressionLevel.Smallest)]
+    public void StoredIncompressibleChunkStillServesMatchesToTheNext(ArchiveCompressionLevel level) {
+        byte[] noise = new byte[ChunkSize];
+        new Random(907).NextBytes(noise);
+        byte[] plain = noise.Concat(noise).ToArray();
+        using var encoded = new MemoryStream();
+        XzArchive.Compress(new MemoryStream(plain, writable: false), encoded, level, default);
+        Assert.InRange(encoded.Length, ChunkSize, ChunkSize + 1024);
+        encoded.Position = 0;
+        using var decoded = new MemoryStream();
+        XzArchive.Decompress(encoded, decoded);
+        Assert.Equal(plain, decoded.ToArray());
+    }
+
     [Fact]
     public void DictionaryRebaseKeepsMatchesWithinTheWindow() {
         const int mib = 1024 * 1024;
