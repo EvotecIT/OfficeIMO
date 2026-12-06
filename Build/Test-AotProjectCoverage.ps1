@@ -138,6 +138,23 @@ $nonNativeValidated = @(
             evidence = 'Notebook document, import and export contracts are qualified by managed .NET 8 and 10 tests and .NET Framework 4.7.2 cross-compilation. Full-assembly NativeAOT qualification remains open.'
         }
     }
+    foreach ($name in @(
+        'OfficeIMO.Reporting'
+        'OfficeIMO.Reporting.Crystal'
+        'OfficeIMO.Reporting.Csv'
+        'OfficeIMO.Reporting.Excel'
+        'OfficeIMO.Reporting.Html'
+        'OfficeIMO.Reporting.Pdf'
+        'OfficeIMO.Reporting.Rdl'
+        'OfficeIMO.Reporting.Rtf'
+        'OfficeIMO.Reporting.Word'
+    )) {
+        [ordered]@{
+            name = $name
+            classification = 'managed-cross-platform'
+            evidence = 'Report loading, execution and export are qualified by managed .NET 10 tests and .NET Framework 4.7.2 on Windows. The reporting packages are not published yet, and no NativeAOT host roots them, so NativeAOT qualification remains open.'
+        }
+    }
     [ordered]@{
         name = 'OfficeIMO.JavaScript.Assets'
         classification = 'managed-cross-platform'
