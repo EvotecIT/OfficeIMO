@@ -628,6 +628,11 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateSumProduct(args, out result);
                     }
 
+                    if (function is "STDEV" or "STDEVP" or "VAR" or "VARP" or "PERCENTILE" or "QUARTILE"
+                        or "PERCENTRANK" or "RANK" or "FORECAST") {
+                        return TryEvaluateCompatibilityStatistic(function, args, out result, out error);
+                    }
+
                     if (function == "STDEV.S" || function == "STDEV.P" || function == "VAR.S" || function == "VAR.P"
                         || function == "MODE.SNGL" || function == "MODE" || function == "GEOMEAN" || function == "HARMEAN"
                         || function == "AVEDEV" || function == "DEVSQ"

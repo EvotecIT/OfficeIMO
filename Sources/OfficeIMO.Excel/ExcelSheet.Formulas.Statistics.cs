@@ -337,7 +337,8 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<double> knownY,
             out double slope,
             out double intercept,
-            out double correlation) {
+            out double correlation,
+            bool requireCorrelation = true) {
             slope = 0;
             intercept = 0;
             correlation = 0;
@@ -355,16 +356,16 @@ namespace OfficeIMO.Excel {
                 double yDelta = knownY[index] - averageY;
                 sumXy += xDelta * yDelta;
                 sumXx += xDelta * xDelta;
-                sumYy += yDelta * yDelta;
+                if (requireCorrelation) sumYy += yDelta * yDelta;
             }
 
-            if (Math.Abs(sumXx) < double.Epsilon || Math.Abs(sumYy) < double.Epsilon) {
+            if (sumXx == 0 || (requireCorrelation && sumYy == 0)) {
                 return false;
             }
 
             slope = sumXy / sumXx;
             intercept = averageY - slope * averageX;
-            correlation = sumXy / Math.Sqrt(sumXx * sumYy);
+            if (requireCorrelation) correlation = sumXy / Math.Sqrt(sumXx * sumYy);
             return IsFinite(slope) && IsFinite(intercept) && IsFinite(correlation);
         }
 
