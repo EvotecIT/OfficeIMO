@@ -34,39 +34,84 @@ internal static partial class Encodings {
         int size = length ?? Wire.Count(Wire.ReadUInt(stream, 4), int.MaxValue);
         long end = stream.Position + size;
         if (size < 0 || end > stream.Length) throw Wire.Invalid("Invalid RLE section length.");
-        using var section = new HeaderWindow(stream, size, default);
-        var values = Hybrid(section, width, count, maximum);
-        if (stream.Position != end) throw Wire.Invalid("Trailing bytes in an RLE section.");
+        byte[] section = Wire.Bytes(stream, size);
+        var values = Hybrid(section, width, count, maximum, out int used);
+        if (used != size) throw Wire.Invalid("Trailing bytes in an RLE section.");
         return values;
     }
 
-    internal static int[] Hybrid(Stream stream, int width, int count, int maximum) {
+    /// <summary>Decodes hybrid runs that fill the rest of a value stream, such as dictionary indices.</summary>
+    internal static int[] HybridToEnd(Stream stream, int width, int count, int maximum) {
+        byte[] rest = Wire.Bytes(stream, checked((int)(stream.Length - stream.Position)));
+        var values = Hybrid(rest, width, count, maximum, out int used);
+        if (used != rest.Length) throw Wire.Invalid("Trailing bytes in a value stream.");
+        return values;
+    }
+
+    private static int[] Hybrid(byte[] data, int width, int count, int maximum, out int used) {
         if (width < 0 || width > 32) throw Wire.Invalid("Invalid RLE bit width.");
         var result = new int[count];
+        int valueBytes = (width + 7) / 8;
+        int position = 0;
         int offset = 0;
         while (offset < count) {
-            ulong header = Wire.VarUInt(stream);
+            ulong header = VarUInt(data, ref position);
             int length = Wire.Count(header >> 1, int.MaxValue);
             if (length == 0) throw Wire.Invalid("Empty RLE run.");
             if ((header & 1) == 0) {
                 if (length > count - offset) throw Wire.Invalid("RLE run exceeds its value count.");
-                int value = Wire.Count(Wire.ReadUInt(stream, (width + 7) / 8), maximum);
+                if (data.Length - position < valueBytes) throw Wire.Invalid("Unexpected end of input.");
+                ulong raw = 0;
+                for (int i = 0; i < valueBytes; i++) raw |= (ulong)data[position++] << (8 * i);
+                int value = Wire.Count(raw, maximum);
                 int end = offset + length;
                 while (offset < end) result[offset++] = value;
             } else {
                 long packedCount = (long)length * 8;
                 if (packedCount > count - offset + 7L) throw Wire.Invalid("Excess padding in a bit-packed run.");
-                byte[] bytes = Wire.Bytes(stream, checked(length * width));
+                int byteCount = checked(length * width);
+                if (byteCount > data.Length - position) throw Wire.Invalid("A byte range exceeds the available input.");
                 int end = Math.Min(count, offset + (int)packedCount);
-                long bit = 0;
-                while (offset < end) result[offset++] = Wire.Count(Unpack(bytes, ref bit, width), maximum);
+                long bit = (long)position * 8;
+                while (offset < end) result[offset++] = Wire.Count(Unpack(data, ref bit, width), maximum);
+                position += byteCount;
             }
         }
+        used = position;
         return result;
+    }
+
+    private static ulong VarUInt(byte[] data, ref int position) {
+        ulong result = 0;
+        for (int shift = 0; shift < 64; shift += 7) {
+            if (position >= data.Length) throw Wire.Invalid("Unexpected end of input.");
+            int value = data[position++];
+            if (shift == 63 && value > 1) throw Wire.Invalid("An integer overflows 64 bits.");
+            result |= (ulong)(value & 127) << shift;
+            if (value < 128) return result;
+        }
+        throw Wire.Invalid("Invalid variable-length integer.");
+    }
+
+    private static void UnpackRun(byte[] bytes, long bit, int width, ulong[] output, int count) {
+        if (width == 0) {
+            Array.Clear(output, 0, count);
+            return;
+        }
+        for (int i = 0; i < count; i++) output[i] = Unpack(bytes, ref bit, width);
     }
 
     // Least-significant bits first, shared by hybrid runs and delta miniblocks.
     private static ulong Unpack(byte[] bytes, ref long bit, int width) {
+        long first = bit >> 3;
+        // One unaligned little-endian word holds the value whenever it spans at most eight bytes inside the buffer.
+        if (width <= 56 && first + 8 <= bytes.Length) {
+            ulong word = (ulong)bytes[first] | ((ulong)bytes[first + 1] << 8) | ((ulong)bytes[first + 2] << 16) | ((ulong)bytes[first + 3] << 24)
+                | ((ulong)bytes[first + 4] << 32) | ((ulong)bytes[first + 5] << 40) | ((ulong)bytes[first + 6] << 48) | ((ulong)bytes[first + 7] << 56);
+            ulong result = (word >> (int)(bit & 7)) & ((1UL << width) - 1);
+            bit += width;
+            return result;
+        }
         ulong value = 0;
         for (int shift = 0; shift < width;) {
             int inByte = (int)(bit & 7);

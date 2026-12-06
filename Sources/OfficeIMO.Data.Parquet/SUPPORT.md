@@ -2,7 +2,7 @@
 
 | Feature | Read | Write |
 | --- | --- | --- |
-| File and row groups | Footer, key/value metadata, schema, column projection, row-group selection | Footer, configurable row-group row count, column chunk min/max and null count |
+| File and row groups | Footer, key/value metadata, schema, column projection, row-group selection, rows or whole typed columns per row group | Footer, configurable row-group row count, column chunk min/max and null count |
 | Pages | Data page v1 and v2, dictionary pages, page CRC when present | Data page v1 and optional dictionary pages |
 | Plain | PLAIN | PLAIN |
 | Levels and dictionary | RLE/bit-packed hybrid, legacy BIT_PACKED levels, RLE_DICTIONARY, PLAIN_DICTIONARY | RLE levels and RLE_DICTIONARY indices |
@@ -29,6 +29,10 @@ carrier use exact `BigInteger` counts. Decimals with precision up to 28 use
 `decimal`. Larger declarations use `ParquetDecimal` with a
 `BigInteger` coefficient and scale. UUID uses `Guid`. Deprecated INT96 is
 read as a UTC `DateTime` at .NET tick precision.
+
+The writer stores dates, times, timestamps and decimals as PLAIN even when
+delta encoding would be smaller, because some widely used readers reject those
+types when they are delta-encoded. Keep it that way unless those readers change.
 
 The reader buffers one selected row group and applies default limits to the
 footer bytes and metadata items, row-group count, rows per group, compressed/uncompressed page size,

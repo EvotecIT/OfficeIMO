@@ -29,6 +29,31 @@ Use Core's `RowsAs<T>(mapper => ...)` for typed row mapping. The reader
 also exposes schema, file metadata and row counts. A seekable input stream is
 required and is owned by the reader unless `LeaveOpen` is set.
 
+## Read whole columns
+
+```csharp
+using var columns = ParquetDocument.OpenColumns("sales.parquet", new ParquetReadOptions
+{
+    Columns = new[] { "customer", "amount" }
+});
+
+double total = 0;
+for (int group = 0; group < columns.RowGroupCount; group++)
+{
+    ParquetColumn<double> amounts = columns.ReadColumn<double>(group, "amount");
+    for (int row = 0; row < amounts.Count; row++)
+    {
+        if (!amounts.IsNull(row)) total += amounts.Values[row];
+    }
+}
+```
+
+`ReadColumn<T>` decodes one column of one row group into an array with one
+entry per row, plus a validity array for optional columns. `T` is the type
+`GetFieldType` reports. Numbers, Booleans and text are copied from the decoded
+pages without boxing. Repeated and nested columns are read with
+`ParquetDocument.Open`.
+
 ## Write a file
 
 ```csharp

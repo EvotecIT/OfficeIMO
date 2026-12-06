@@ -33,6 +33,15 @@ public class ParquetBenchmarks {
         return sum;
     }
 
+    [Benchmark]
+    public long ReadColumn() {
+        using var columns = ParquetDocument.OpenColumns(new MemoryStream(_file, false), new ParquetReadOptions { Columns = new[] { "id" } });
+        long sum = 0;
+        for (int group = 0; group < columns.RowGroupCount; group++)
+            foreach (int id in columns.ReadColumn<int>(group, 0).Values) sum += id;
+        return sum;
+    }
+
     private byte[] CreateFile() {
         using var stream = new MemoryStream();
         ParquetDocument.Write(stream, Enumerable.Range(0, Rows), Schema, i => new object?[] { i, i % 13 == 0 ? null : "category " + (i % 7) });
