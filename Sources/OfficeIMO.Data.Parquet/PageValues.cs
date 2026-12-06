@@ -126,6 +126,8 @@ internal sealed class DecodeBudget {
         _cumulative = cumulative;
     }
     internal DecodeBudget Copy() => new(_remaining);
+    internal long Remaining => _remaining;
+    internal void Reset(long bytes) => _remaining = bytes;
     internal void Charge(long bytes) {
         if (bytes < 0 || bytes > _remaining) throw Wire.Invalid("The decompressed byte limit is exceeded.");
         _cumulative?.Charge(bytes);

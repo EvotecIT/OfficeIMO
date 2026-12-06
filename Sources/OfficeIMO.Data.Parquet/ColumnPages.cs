@@ -13,11 +13,15 @@ internal readonly struct Cell {
 }
 
 internal sealed class ColumnRows {
-    private readonly List<Cell> _cells = new();
+    private readonly List<Cell> _cells;
     private readonly int[] _starts;
     private int _row;
 
-    internal ColumnRows(int rowCount) => _starts = new int[rowCount + 1];
+    // A flat column holds exactly one cell per row, so sizing for the row count avoids regrowing the list.
+    internal ColumnRows(int rowCount) {
+        _starts = new int[rowCount + 1];
+        _cells = new List<Cell>(rowCount);
+    }
 
     internal void Add(Cell cell) {
         if (cell.Repetition == 0) {
