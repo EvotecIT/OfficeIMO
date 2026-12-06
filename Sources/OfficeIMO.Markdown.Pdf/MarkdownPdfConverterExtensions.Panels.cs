@@ -158,9 +158,9 @@ public static partial class MarkdownPdfConverterExtensions {
             case SemanticFencedBlock semantic:
                 return !IsChartSemanticFence(semantic) && !IsMathSemanticFence(semantic);
             case UnorderedListBlock unordered:
-                return CanRenderListItemsInsidePanel(unordered.Items);
+                return CanRenderListItemsInsidePanel(unordered.Items.AsReadOnlyList());
             case OrderedListBlock ordered:
-                return CanRenderListItemsInsidePanel(ordered.Items);
+                return CanRenderListItemsInsidePanel(ordered.Items.AsReadOnlyList());
             case QuoteBlock quote:
                 return quote.ChildBlocks.Count == 0 || CanRenderBlocksInsidePanel(quote.ChildBlocks);
             case DetailsBlock details:
@@ -178,7 +178,7 @@ public static partial class MarkdownPdfConverterExtensions {
                 }
             }
 
-            if (items[i].NestedBlocks.Count > 0 && !CanRenderBlocksInsidePanel(items[i].NestedBlocks)) {
+            if (items[i].NestedBlocks.Count > 0 && !CanRenderBlocksInsidePanel(items[i].NestedBlocks.AsReadOnlyList())) {
                 return false;
             }
         }

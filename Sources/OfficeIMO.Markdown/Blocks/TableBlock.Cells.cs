@@ -45,7 +45,7 @@ public sealed partial class TableBlock {
             return AssignTableCellLocations(cells, isHeader: true, rowIndex: -1);
         }
 
-        var headers = PrepareRowCells(Headers, columnCount);
+        var headers = PrepareRowCells(Headers.AsReadOnlyList(), columnCount);
         return AssignTableCellLocations(BuildSimpleRowCells(headers), isHeader: true, rowIndex: -1);
     }
 
@@ -95,7 +95,7 @@ public sealed partial class TableBlock {
             return PrepareParsedRowCells(ParsedHeaders, columnCount);
         }
 
-        var headers = PrepareRowCells(Headers, columnCount);
+        var headers = PrepareRowCells(Headers.AsReadOnlyList(), columnCount);
         return ParseInlineCells(headers);
     }
 

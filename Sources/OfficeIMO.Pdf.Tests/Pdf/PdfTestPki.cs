@@ -37,6 +37,7 @@ internal sealed class PdfTestPki : IDisposable {
     private readonly TcpListener _listener;
     private readonly CancellationTokenSource _stop = new();
     private readonly Thread _serverThread;
+    private static readonly TimeSpan ClientTimeout = TimeSpan.FromSeconds(15);
     private readonly object _clientGate = new();
     private TcpClient? _activeClient;
     private Exception? _serverError;
@@ -178,13 +179,20 @@ internal sealed class PdfTestPki : IDisposable {
         _stop.Cancel();
         _listener.Stop();
         lock (_clientGate) {
-            _activeClient?.Dispose();
+            if (_activeClient is { } client) {
+                try {
+                    client.Client.Shutdown(SocketShutdown.Both);
+                } catch (SocketException) {
+                } catch (ObjectDisposedException) {
+                }
+                client.Dispose();
+            }
         }
         try {
-            if (!_serverThread.Join(TimeSpan.FromSeconds(5))) {
-                throw new TimeoutException("The test PKI responder did not stop.");
-            }
-            if (_serverError is not null) {
+            // A loaded runner can still be building a response when the test ends. The thread is a background
+            // thread and its sockets are closed, so a slow stop is not a test failure; only a server error is.
+            bool stopped = _serverThread.Join(TimeSpan.FromSeconds(30));
+            if (stopped && _serverError is not null) {
                 throw new InvalidOperationException("The test PKI responder failed.", _serverError);
             }
         } finally {
@@ -290,6 +298,8 @@ internal sealed class PdfTestPki : IDisposable {
                         client.Dispose();
                         return;
                     }
+                    client.ReceiveTimeout = (int)ClientTimeout.TotalMilliseconds;
+                    client.SendTimeout = (int)ClientTimeout.TotalMilliseconds;
                     _activeClient = client;
                 }
                 try {

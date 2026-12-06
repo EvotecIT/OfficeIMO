@@ -109,7 +109,7 @@ public sealed class MarkdownNativeListItem {
         Inlines = item.Content;
         InlineRuns = MarkdownNativeInlineProjection.FromListItemLeadContent(syntaxNode, item);
         Paragraphs = CreateParagraphs(item, syntaxNode);
-        AdditionalParagraphs = item.AdditionalParagraphs;
+        AdditionalParagraphs = item.AdditionalParagraphs.AsReadOnlyList();
         IsTask = item.IsTask;
         Checked = item.Checked;
         MarkerSourceSpan = item.MarkerSourceSpan;

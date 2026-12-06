@@ -136,24 +136,24 @@ public sealed class MarkdownSaveOptions {
     /// <summary>
     /// Optional markdown block render extensions. Later registrations win when block types overlap.
     /// </summary>
-    public List<MarkdownBlockMarkdownRenderExtension> BlockRenderExtensions { get; } = new();
+    public IList<MarkdownBlockMarkdownRenderExtension> BlockRenderExtensions { get; } = new List<MarkdownBlockMarkdownRenderExtension>();
 
     /// <summary>
     /// Optional markdown inline render extensions. Later registrations win when inline types overlap.
     /// </summary>
-    public List<MarkdownInlineMarkdownRenderExtension> InlineRenderExtensions { get; } = new();
+    public IList<MarkdownInlineMarkdownRenderExtension> InlineRenderExtensions { get; } = new List<MarkdownInlineMarkdownRenderExtension>();
 
     /// <summary>
     /// Optional markdown block render extensions that match parsed blocks by final syntax kind.
     /// Later registrations win when syntax kinds overlap. These extensions run before type-based block extensions.
     /// </summary>
-    public List<MarkdownSyntaxBlockMarkdownRenderExtension> SyntaxBlockRenderExtensions { get; } = new();
+    public IList<MarkdownSyntaxBlockMarkdownRenderExtension> SyntaxBlockRenderExtensions { get; } = new List<MarkdownSyntaxBlockMarkdownRenderExtension>();
 
     /// <summary>
     /// Optional markdown inline render extensions that match parsed inlines by final syntax kind.
     /// Later registrations win when syntax kinds overlap. These extensions run before type-based inline extensions.
     /// </summary>
-    public List<MarkdownSyntaxInlineMarkdownRenderExtension> SyntaxInlineRenderExtensions { get; } = new();
+    public IList<MarkdownSyntaxInlineMarkdownRenderExtension> SyntaxInlineRenderExtensions { get; } = new List<MarkdownSyntaxInlineMarkdownRenderExtension>();
 
     /// <summary>
     /// Creates a shallow clone of the writer options while copying mutable collections.
