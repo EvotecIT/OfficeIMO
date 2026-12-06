@@ -2,9 +2,11 @@ using System.Data;
 using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
+using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
 using PdfDocument = OfficeIMO.Pdf.PdfDocument;
 
 namespace OfficeIMO.Reporting.Tests;
@@ -47,6 +49,91 @@ public sealed class ReportCrossTabTests {
         var table = Assert.Single(result.Tables);
         Assert.Equal(typeof(DateTime), table.Columns["Date"]!.DataType);
         Assert.Equal(new DateTime(2003, 12, 31, 23, 59, 59), table.Rows[2]["Date"]);
+    }
+
+    [Fact]
+    public void MonthlyCrossTabKeepsTypedMonthHeadersAcrossPageTilesAndEditableRdl() {
+        var appearance = new ReportTextAppearance(false, 0, null, true, false) { FontFamily = "Arial" };
+        var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, appearance);
+        var monthLabel = label with { NumberFormat = ReportCrossTab.CalendarMonthDateFormat };
+        var value = new ReportCrossTabCellStyle(7, ReportTextAlignment.Right, false, appearance, "F2");
+        var layout = new ReportCrossTabLayout(32, 34, 15, 15, label, monthLabel, value, "Total", RepeatRowLabels: true) {
+            RowTotalsFirst = true,
+            ColumnTotalsFirst = true
+        };
+        var blank = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 6), []);
+        var following = new ReportCrossTabPageHeader([blank], 2);
+        var matrix = new ReportCrossTabItem(new ReportRectangle(0, 0, 100, 45), "Sales",
+            new ReportCrossTab("Records", "Region", "Date", "Amount", Floating: true,
+                columnGrouping: ReportCrossTabGrouping.CalendarMonth), layout, following);
+        var title = new ReportTextItem(new ReportRectangle(0, 0, 100, 12), [new CrystalStaticExpression("Monthly sales")], 8,
+            appearance: new ReportTextAppearance { FontFamily = "Arial" });
+        var titleBand = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 12), [title]);
+        var fields = new Dictionary<string, string> { ["Region"] = "Region", ["Date"] = "Date", ["Amount"] = "Amount" };
+        var types = new Dictionary<string, Type> { ["Region"] = typeof(string), ["Date"] = typeof(DateTime), ["Amount"] = typeof(double) };
+        var section = new ReportSection(110, 85, 5, 5, 5, 5, 45, [matrix],
+            new ReportPageBands([titleBand], [], []), UseStandardFontMetrics: true);
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [new ReportDataset("Records", fields, types)],
+            [section], CultureInfo.InvariantCulture);
+        using var rows = new DataTable();
+        foreach (var field in types) rows.Columns.Add(field.Key, field.Value);
+        rows.Rows.Add("A", new DateTime(2025, 1, 2), 7d);
+        rows.Rows.Add("A", new DateTime(2024, 1, 31), .75d);
+        rows.Rows.Add("A", new DateTime(2024, 1, 2), 1.25d);
+        rows.Rows.Add("A", new DateTime(2024, 2, 29), 4d);
+
+        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.LayoutXlsx)
+            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } });
+        var result = prepared.Run();
+        var pages = result.Pages.Select(page => page.Items.OfType<PlacedReportText>()
+            .Where(item => item.IsFieldHeading && item.ScalarValue is DateTime).ToArray()).ToArray();
+        Assert.Collection(pages,
+            page => Assert.Equal("1/2024", Assert.Single(page).Value),
+            page => Assert.Equal(new[] { "2/2024", "1/2025" }, page.Select(item => item.Value)));
+        Assert.Equal(new[] { new DateTime(2024, 1, 1), new DateTime(2024, 2, 1), new DateTime(2025, 1, 1) },
+            pages.SelectMany(page => page).Select(item => Assert.IsType<DateTime>(item.ScalarValue)));
+        Assert.Equal(17, Assert.Single(pages[0]).Rectangle.Top);
+        Assert.Equal(17, pages[1][0].Rectangle.Top);
+        Assert.Contains(result.Pages[0].Items.OfType<PlacedReportText>(), cell => cell.Value == "Monthly sales" && cell.Rectangle.Top == 5);
+        Assert.DoesNotContain(result.Pages[1].Items.OfType<PlacedReportText>(), cell => cell.Value == "Monthly sales");
+        Assert.Contains(result.Pages[1].Items.OfType<PlacedReportText>(), cell => cell.Value == "A");
+        var logical = Assert.Single(result.FlowSections).Body.Select(band => band.FlowRow!).ToArray();
+        Assert.Equal(new object?[] { "A", 13d, 2d, 4d, 7d }, ScalarValues(logical[2]));
+
+        using var workbook = new MemoryStream();
+        result.SaveAsLayoutXlsx(workbook);
+        workbook.Position = 0;
+        using var archive = new ZipArchive(workbook, ZipArchiveMode.Read);
+        using var worksheet = archive.GetEntry("xl/worksheets/sheet2.xml")!.Open();
+        var sheetXml = XDocument.Load(worksheet);
+        XNamespace excel = sheetXml.Root!.Name.Namespace;
+        double february = new DateTime(2024, 2, 1).ToOADate();
+        Assert.Single(sheetXml.Descendants(excel + "c"), cell => (string?)cell.Attribute("t") is null or "n"
+            && (string?)cell.Element(excel + "v") == february.ToString(CultureInfo.InvariantCulture));
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION");
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_DATE_FORMAT"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_SUMMARY_PRECISION"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+        var xml = XDocument.Load(rdl);
+        XNamespace ns = xml.Root!.Name.Namespace;
+        var body = Assert.Single(xml.Descendants(ns + "Body"));
+        Assert.Equal("65pt", body.Element(ns + "Height")!.Value);
+        var bodyItems = body.Element(ns + "ReportItems")!.Elements().ToArray();
+        Assert.Equal(new[] { ns + "Textbox", ns + "Tablix" }, bodyItems.Select(item => item.Name));
+        Assert.Equal("Monthly sales", Assert.Single(bodyItems[0].Descendants(ns + "Value")).Value);
+        Assert.Equal("12pt", bodyItems[1].Element(ns + "Top")!.Value);
+        var columns = Assert.Single(xml.Descendants(ns + "TablixColumnHierarchy"));
+        string key = Assert.Single(columns.Descendants(ns + "GroupExpression")).Value;
+        Assert.Contains("CObj(New System.DateTime(CDate(", key);
+        Assert.Contains(".Year, CDate(", key);
+        Assert.EndsWith(".Month, 1)))", key);
+        Assert.Equal(key, Assert.Single(columns.Descendants(ns + "SortExpression")).Element(ns + "Value")!.Value);
+        Assert.Equal(key, Assert.Single(columns.Descendants(ns + "TextRun"),
+            run => run.Element(ns + "Style")?.Element(ns + "Format")?.Value == ReportCrossTab.CalendarMonthDateFormat).Element(ns + "Value")!.Value);
     }
 
     [Fact]

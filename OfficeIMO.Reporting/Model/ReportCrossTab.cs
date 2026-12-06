@@ -1,6 +1,6 @@
 namespace OfficeIMO.Reporting.Model;
 
-internal enum ReportCrossTabGrouping { FieldValue, CalendarYear, CalendarQuarter }
+internal enum ReportCrossTabGrouping { FieldValue, CalendarYear, CalendarQuarter, CalendarMonth }
 internal enum ReportCrossTabOperation { Sum, Average }
 
 internal sealed record ReportCrossTabAxis(string Field, ReportCrossTabGrouping Grouping = ReportCrossTabGrouping.FieldValue);
@@ -9,6 +9,8 @@ internal sealed record ReportCrossTabMeasure(string Field, ReportCrossTabOperati
 /// <summary>Evaluates row and column hierarchies over the prepared, selected rows of a dataset.</summary>
 internal sealed record ReportCrossTab(string Dataset, IReadOnlyList<ReportCrossTabAxis> RowAxes,
     IReadOnlyList<ReportCrossTabAxis> ColumnAxes, IReadOnlyList<ReportCrossTabMeasure> Measures) {
+    internal const string CalendarMonthDateFormat = "M'/'yyyy";
+
     internal ReportCrossTab(string dataset, string rowField, string columnField, string valueField, bool Floating,
         ReportCrossTabGrouping columnGrouping = ReportCrossTabGrouping.FieldValue)
         : this(dataset, [new(rowField)], [new(columnField, columnGrouping)], [new(valueField, ReportCrossTabOperation.Sum, Floating)]) { }
@@ -57,6 +59,7 @@ internal sealed record ReportCrossTab(string Dataset, IReadOnlyList<ReportCrossT
                 (null, _) => -1,
                 (_, null) => 1,
                 (int a, int b) => a.CompareTo(b),
+                (DateTime a, DateTime b) => a.CompareTo(b),
                 (string a, string b) => CompareText(a, b, scope),
                 _ => throw new ReportException("REPORT_CROSS_TAB_AXIS", Dataset, "A cross-tab axis contains incompatible value types.")
             };
@@ -78,11 +81,11 @@ internal sealed record ReportCrossTab(string Dataset, IReadOnlyList<ReportCrossT
             value = value switch {
                 DateTime date when axis.Grouping == ReportCrossTabGrouping.CalendarYear => date.Year,
                 DateTime date when axis.Grouping == ReportCrossTabGrouping.CalendarQuarter => 1 + (date.Month - 1) / 3,
+                DateTime date when axis.Grouping == ReportCrossTabGrouping.CalendarMonth => new DateTime(date.Year, date.Month, 1),
                 null => null,
                 _ => throw new ReportException("REPORT_CROSS_TAB_AXIS", axis.Field, "A calendar cross-tab axis requires a date.")
             };
-        }
-        if (value is not (null or string or int)) {
+        } else if (value is not (null or string or int)) {
             throw new ReportException("REPORT_CROSS_TAB_AXIS", axis.Field, "A cross-tab axis requires text or a signed integer.");
         }
         if (value is string text) scope.SpendWork(text.Length);

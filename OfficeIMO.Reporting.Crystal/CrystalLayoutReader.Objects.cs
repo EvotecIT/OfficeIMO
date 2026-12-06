@@ -1,3 +1,4 @@
+using System.Xml;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -81,9 +82,9 @@ internal sealed partial class CrystalLayoutReader {
                 reportDates = bandType is 0x008d or 0x0091 && runCount is 4 or 6;
                 Require(reportDates || (runCount <= 4 && (runCount != 4 || (bandType == 0x0093 && !canGrow))),
                     "Styled text paragraph runs");
-                bool allowImpactTitle = bandType == 0x008d && runCount == 1 && heading == 0 && !canGrow && _embeddedBand is null
+                bool fixedReportTitle = bandType == 0x008d && runCount == 1 && heading == 0 && !canGrow && _embeddedBand is null
                     && visibility is { Suppressed: false, Condition: null };
-                var firstLiteral = ReadLiteralRun(records, firstRun, out font, allowImpactTitle: allowImpactTitle,
+                var firstLiteral = ReadLiteralRun(records, firstRun, out font, fixedReportTitle: fixedReportTitle,
                     repositorySnapshot: repositorySnapshot);
                 expressions.Add(firstLiteral);
                 _usesImpactTitle |= font.Name == "Impact" && firstLiteral.Source.Length != 0;
@@ -282,14 +283,26 @@ internal sealed partial class CrystalLayoutReader {
         ReadLiteralRun(records, records.ReadRecord(0x00c2, Schema), out font);
 
     private CrystalStaticExpression ReadLiteralRun(CrystalRecordReader records, CrystalRecordReader text, out PrintFont font,
-        bool allowTab = false, bool allowImpactTitle = false, bool repositorySnapshot = false) {
-        string literal = repositorySnapshot ? ReadRepositoryLiteral(text)
+        bool allowTab = false, bool fixedReportTitle = false, bool repositorySnapshot = false) {
+        string literal = repositorySnapshot || (fixedReportTitle && _isVersionFourteen)
+            ? ReadSingleLineLiteral(text, repositorySnapshot)
             : text.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowTab: allowTab);
         var expression = new CrystalStaticExpression(literal);
         Require(text.ReadInt32() == 0 && text.Remaining == 0, "Text character spacing");
-        font = ReadFont(records, allowImpactTitle: allowImpactTitle);
+        font = ReadFont(records, allowImpactTitle: fixedReportTitle);
         Require(records.ReadRecord(0x00c3, Schema).Remaining == 0, "Literal text boundary");
         return expression;
+    }
+
+    private string ReadSingleLineLiteral(CrystalRecordReader text, bool repositorySnapshot) {
+        string literal = text.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowFormulaWhitespace: true);
+        Require((!repositorySnapshot || !string.IsNullOrWhiteSpace(literal)) && literal.IndexOfAny(['\r', '\n', '\t']) < 0,
+            repositorySnapshot ? "Repository text snapshot literal" : "Single-line report title");
+        try {
+            return XmlConvert.VerifyXmlChars(literal);
+        } catch (XmlException ex) {
+            throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Layout", "A static text object contains invalid text characters.", ex);
+        }
     }
 
     private (string Name, int Pool, int Index) ReadEmbeddedFieldReference(CrystalRecordReader records) =>

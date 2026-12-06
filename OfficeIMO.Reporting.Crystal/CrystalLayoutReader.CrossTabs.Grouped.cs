@@ -11,7 +11,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(ReadObjectFormat(records, out bool grows, expectedTail: CrossTabObjectFormatTail, sizingOption: 0) == 0 && grows
             && ReadTextBorder(records) == default, "Grouped cross-tab frame");
         // The last four styles are inactive on both of the qualified Crystal XI matrices.
-        ReadCrossTabGrid(records, annual: true);
+        ReadCrossTabGrid(records, calendarColumns: true);
 
         var labels = new Dictionary<int, (ReportCrossTabCellStyle Style, ReportRectangle Bounds)>();
         var literals = new Dictionary<ReportRectangle, (string Text, ReportCrossTabCellStyle Style)>();

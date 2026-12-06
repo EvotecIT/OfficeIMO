@@ -93,6 +93,7 @@ public static partial class ReportExcelExtensions {
 
     private static string GetDateFormat(string? reportFormat, CultureInfo culture, string location) {
         if (reportFormat == "MM'/'dd'/'yyyy") return "mm\"/\"dd\"/\"yyyy";
+        if (reportFormat == ReportCrossTab.CalendarMonthDateFormat) return "m\"/\"yyyy";
         if (reportFormat is null or "d") {
             DateTimeFormatInfo format = culture.DateTimeFormat;
             string date = format.ShortDatePattern.Replace("/", format.DateSeparator);

@@ -25,19 +25,22 @@ internal sealed partial class CrystalLayoutReader {
             return ReadGroupedCrossTabItem(records, binding, size, x, y, labelWidth, headingHeight);
         }
         bool annual = binding.ColumnGrouping == ReportCrossTabGrouping.CalendarYear;
+        bool monthly = binding.ColumnGrouping == ReportCrossTabGrouping.CalendarMonth;
+        bool calendar = annual || monthly;
+        byte[] objectFormat = monthly ? FitToBoxObjectFormatTail : CrossTabObjectFormatTail;
         int totalsFirst = annual ? 1 : 0;
         Require(header.Consume([1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 4])
             && header.ReadUInt16() == totalsFirst && header.ReadUInt16() == totalsFirst
             && header.Consume([0, 0, 0, 0, 2, 208]) && header.ReadInt32() == 0
-            && (annual ? header.Matches([0, 180, 0, 0]) : header.Remaining == 4), "Cross-tab print controls");
+            && (calendar ? header.Matches([0, 180, 0, 0]) : header.Remaining == 4), "Cross-tab print controls");
         Require(binding.RowField.Type == CrystalSavedFieldType.String
-            && binding.ColumnField.Type == (annual ? CrystalSavedFieldType.DateTime : CrystalSavedFieldType.String)
-            && binding.ValueField.Type == CrystalSavedFieldType.Currency, "Cross-tab print field types");
+            && binding.ColumnField.Type == (annual ? CrystalSavedFieldType.DateTime : monthly ? CrystalSavedFieldType.Date : CrystalSavedFieldType.String)
+            && binding.ValueField.Type == (monthly ? CrystalSavedFieldType.Number : CrystalSavedFieldType.Currency), "Cross-tab print field types");
         var (left, top) = ReadObjectPosition(records);
         Require(left == Points(x) && top == Points(y), "Cross-tab origin");
-        Require(ReadObjectFormat(records, out bool grows, expectedTail: CrossTabObjectFormatTail) == 0 && grows
+        Require(ReadObjectFormat(records, out bool grows, expectedTail: objectFormat) == 0 && grows
             && ReadTextBorder(records) == default, "Cross-tab frame");
-        ReadCrossTabGrid(records, annual);
+        ReadCrossTabGrid(records, calendar);
 
         ReportCrossTabCellStyle? rowLabel = null, columnLabel = null, value = null, totalLabel = null;
         ReportRectangle rowLabelBounds = default, columnLabelBounds = default;
@@ -49,7 +52,7 @@ internal sealed partial class CrystalLayoutReader {
             Require(schema == Schema, "Cross-tab print record schema");
             switch (tag) {
                 case 0x00a1:
-                    var (field, style, position) = ReadCrossTabField(records, record, CrystalSavedFieldType.String);
+                    var (field, style, position) = ReadCrossTabField(records, record, CrystalSavedFieldType.String, objectFormat);
                     if (field == ("Row #1 Name", 4, 0)) {
                         Require(rowLabel is null, "Duplicate cross-tab row label");
                         rowLabelBounds = position;
@@ -61,7 +64,7 @@ internal sealed partial class CrystalLayoutReader {
                     }
                     break;
                 case 0x00a7:
-                    var (total, labelStyle, totalPosition) = ReadCrossTabTotalLabel(records, record);
+                    var (total, labelStyle, totalPosition) = ReadCrossTabTotalLabel(records, record, objectFormat);
                     Require(text is null || (text == total && labelStyle == totalLabel), "Different cross-tab total labels");
                     text = total;
                     totalLabel = labelStyle;
@@ -79,7 +82,8 @@ internal sealed partial class CrystalLayoutReader {
                     cellPositions.Add((row, column), (columnX, rowY, width));
                     Require(records.ReadRecord(0x00db, Schema).Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0]),
                         "Cross-tab summary cell options");
-                    var (summary, number, fieldPosition) = ReadCrossTabField(records, records.ReadRecord(0x00a1, Schema), binding.ValueField.Type);
+                    var (summary, number, fieldPosition) = ReadCrossTabField(records, records.ReadRecord(0x00a1, Schema),
+                        binding.ValueField.Type, objectFormat);
                     Require(summary == ("Sum of " + binding.ValueField.Name, 2, binding.SummaryOrdinal),
                         "Cross-tab summary cell field");
                     Require(fieldPosition == CrossTabContent(columnX, rowY, width, height), "Cross-tab summary cell padding");
@@ -127,7 +131,8 @@ internal sealed partial class CrystalLayoutReader {
             CrossTabContent(detailX, annual ? totalY : detailY, cellWidth, cellHeight) with { Height = 0 }
         ]), "Cross-tab total label bounds");
         var layout = new ReportCrossTabLayout(Points(labelWidth), Points(cellWidth), Points(headingHeight), Points(cellHeight),
-            rowLabel, columnLabel, value, text, RepeatRowLabels: false, AllowHorizontalContinuation: false,
+            rowLabel, monthly ? columnLabel with { NumberFormat = ReportCrossTab.CalendarMonthDateFormat } : columnLabel,
+            value, text, RepeatRowLabels: false, AllowHorizontalContinuation: false,
             CellPadding: Points(CrossTabCellPaddingTwips)) {
             RowTotalsFirst = annual,
             ColumnTotalsFirst = annual,
@@ -145,24 +150,24 @@ internal sealed partial class CrystalLayoutReader {
         new(Points(x + CrossTabCellPaddingTwips), Points(y + CrossTabCellPaddingTwips),
             Points(width - 2 * CrossTabCellPaddingTwips), Points(height - 2 * CrossTabCellPaddingTwips));
 
-    private void ReadCrossTabGrid(CrystalRecordReader records, bool annual) {
+    private void ReadCrossTabGrid(CrystalRecordReader records, bool calendarColumns) {
         Require(records.ReadRecord(0x0143, Schema).Matches([0, 20]), "Cross-tab grid count");
         for (int i = 0; i < 20; i++) {
-            Require(records.ReadRecord(0x0145, Schema).Matches([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, annual && i >= 16 ? (byte)0 : (byte)1]),
+            Require(records.ReadRecord(0x0145, Schema).Matches([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, calendarColumns && i >= 16 ? (byte)0 : (byte)1]),
                 "Cross-tab grid line style");
         }
         Require(records.ReadRecord(0x0144, Schema).Remaining == 0, "Cross-tab grid boundary");
     }
 
     private ((string Name, int Pool, int Index) Field, ReportCrossTabCellStyle Style, ReportRectangle TextBounds) ReadCrossTabField(
-        CrystalRecordReader records, CrystalRecordReader wrapper, CrystalSavedFieldType type) {
+        CrystalRecordReader records, CrystalRecordReader wrapper, CrystalSavedFieldType type, byte[]? objectFormat = null) {
         var field = wrapper.ReadRecord(0x009f, Schema);
         var (width, height) = ReadObjectSize(field.ReadRecord(0x009e, Schema));
         bool matches = field.TryReadFieldObjectReference(_limits.MaxTextCharacters,
             ref _remainingCharacters, out var reference, out int highlights);
         Require(matches && wrapper.Remaining == 0 && highlights == 0 && field.Remaining == 0, "Cross-tab cell references");
         var (left, top) = ReadObjectPosition(records);
-        var alignment = ReadObjectFormat(records, out bool grows, expectedTail: CrossTabObjectFormatTail);
+        var alignment = ReadObjectFormat(records, out bool grows, expectedTail: objectFormat ?? CrossTabObjectFormatTail);
         Require(!grows && alignment == 0 && ReadTextBorder(records) == default, "Cross-tab cell frame");
         var font = ReadFont(records);
         Require(!font.Underline, "Cross-tab cell underlining");
@@ -180,13 +185,13 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private (string Text, ReportCrossTabCellStyle Style, ReportRectangle TextBounds) ReadCrossTabTotalLabel(
-        CrystalRecordReader records, CrystalRecordReader wrapper) {
+        CrystalRecordReader records, CrystalRecordReader wrapper, byte[]? objectFormat = null) {
         var label = wrapper.ReadRecord(0x00a5, Schema);
         var (width, height) = ReadObjectSize(label.ReadRecord(0x009e, Schema));
         Require(wrapper.Remaining == 0 && label.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]),
             "Cross-tab total label options");
         var (left, top) = ReadObjectPosition(records);
-        Require(ReadObjectFormat(records, out bool grows, expectedTail: CrossTabObjectFormatTail) == 0 && !grows
+        Require(ReadObjectFormat(records, out bool grows, expectedTail: objectFormat ?? CrossTabObjectFormatTail) == 0 && !grows
             && ReadTextBorder(records) == default, "Cross-tab total label frame");
         var paragraph = records.ReadRecord(0x00c0, Schema);
         Require(paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0
@@ -210,9 +215,10 @@ internal sealed partial class CrystalLayoutReader {
         bool letterPageRectangleSetup) {
         var headers = Bands(0x008d);
         bool annual = HasCalendarMatrix;
+        bool monthly = _crossTabs.Count == 1 && _crossTabs[0].ColumnGrouping == ReportCrossTabGrouping.CalendarMonth;
         Require(_crossTabs.Count == 1 && headers.Count == 1 && headers[0].Items.Count is 1 or 2
             && !headers[0].SuppressesIfBlank && !headers[0].HasSectionSuppression && !_hasGroupBands
-            && (annual ? Bands(0x0095).All(IsFixedEmptyBand) : Bands(0x0095).Count == 0)
+            && (monthly ? Bands(0x0095).All(IsPlainEmptyBand) : annual ? Bands(0x0095).All(IsFixedEmptyBand) : Bands(0x0095).Count == 0)
             && !_requiresPageHeaderRecord && !_requiresPageFooterRecord && !_requiresReportFooterRecord
             && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0, "Cross-tab report sections");
         var items = headers[0].Items;
@@ -220,7 +226,7 @@ internal sealed partial class CrystalLayoutReader {
         if (matrix is null) {
             throw Unsupported("The authored cross-tab was not placed in the printable report header.");
         }
-        if (items.Count == 2) {
+        if (items.Count == 2 && !monthly) {
             var chart = items.OfType<ReportCrossTabChartItem>().SingleOrDefault();
             Require(chart is not null && chart.CrossTab == matrix.Definition
                 && chart.Rectangle.Top + chart.Rectangle.Height <= matrix.Rectangle.Top + .001, "Cross-tab companion chart placement");
@@ -231,8 +237,28 @@ internal sealed partial class CrystalLayoutReader {
         Require(matrixBottom <= bodyHeight + 0.001, "Cross-tab report header height");
         var pageHeaders = Bands(0x0091);
         var reportFooters = Bands(0x008f);
+        IReadOnlyList<ReportItem> firstPageHeader = [];
         OfficeDiagnostic? paginationDiagnostic = null;
-        if (letterPageRectangleSetup || annual) {
+        if (monthly) {
+            Require(!letterPageRectangleSetup && IsPlainBand(headers[0]) && pageHeaders.All(IsFixedEmptyBand)
+                && reportFooters.All(IsFixedEmptyBand), "Monthly cross-tab page furniture");
+            if (items.Count == 2) {
+                var title = items.OfType<ReportTextItem>().SingleOrDefault();
+                Require(title is { Grows: false, UsesPageScope: false, HasTextConditions: false, Runs.Count: 1 }
+                    && title.Runs[0].Definition is ReportExpressionDefinition.Literal
+                    && title.Rectangle.Top >= 0 && title.Rectangle.Top + title.Rectangle.Height <= matrix.Rectangle.Top + .001,
+                    "Monthly cross-tab title placement");
+                firstPageHeader = [new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, matrix.Rectangle.Top), [title!])];
+            }
+            double leadingHeight = firstPageHeader.Count == 0 ? 0 : matrix.Rectangle.Top;
+            var following = new ReportCrossTabPageHeader(pageHeaders, Math.Max(0, bodyHeight - matrixBottom));
+            items = [new ReportCrossTabItem(matrix.Rectangle with { Top = matrix.Rectangle.Top - leadingHeight }, matrix.Name,
+                matrix.Definition, matrix.Layout with { AllowHorizontalContinuation = true }, following)];
+            bodyHeight = matrixBottom - leadingHeight;
+            paginationDiagnostic = new OfficeDiagnostic("CRYSTAL_CROSS_TAB_PAGINATION_APPROXIMATION", OfficeDiagnosticSeverity.Warning,
+                "The shared paginator places fixed blank page-header space after the monthly matrix and omits blank detail and report footer spacing.",
+                "Crystal cross-tab", lossKind: OfficeConversionLossKind.Approximation);
+        } else if (letterPageRectangleSetup || annual) {
             Require(items.Count == (annual ? 1 : 2) && pageHeaders.Count == 1 && reportFooters.Count == 1
                 && IsFixedPlainBand(pageHeaders[0]) && IsFixedEmptyBand(reportFooters[0]) && IsPrintDateHeader(pageHeaders[0]),
                 "Cross-tab page furniture");
@@ -255,18 +281,24 @@ internal sealed partial class CrystalLayoutReader {
         } else {
             Require(pageHeaders.Count == 0 && reportFooters.Count == 0, "Cross-tab report sections");
         }
-        var pageBands = new ReportPageBands([], [], Bands(0x0093), _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
+        var pageBands = new ReportPageBands(firstPageHeader, [], Bands(0x0093), _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
             Points(margins[3]), bodyHeight, items, pageBands, UseStandardFontMetrics: true) {
             RightMarginOverlap = rightMarginOverlap,
             PaginationDiagnostic = paginationDiagnostic
         };
         return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [_dataset], [section],
-            CultureInfo.GetCultureInfo("en-US"), parameters: _parameters);
+            CultureInfo.GetCultureInfo("en-US"), parameters: _parameters) {
+            PageFontDiagnostic = DescribePageFontSubstitution()
+        };
 
-        static bool IsFixedPlainBand(ReportPositionedBandItem band) => band.CanReserveHeight
-            && !band.HasSectionSuppression && band.Background is null && band.BackgroundRgb is null
+        static bool IsPlainBand(ReportPositionedBandItem band) => !band.HasSectionSuppression && !band.SuppressesIfBlank
+            && band.Background is null && band.BackgroundRgb is null && !band.UnderlaysFollowing
             && band.PageBreakBefore == ReportPageBreak.None && !band.RestartPageNumberAfter && !band.PrintAtPageBottom;
+
+        static bool IsPlainEmptyBand(ReportPositionedBandItem band) => band.Items.Count == 0 && IsPlainBand(band);
+
+        static bool IsFixedPlainBand(ReportPositionedBandItem band) => band.CanReserveHeight && IsPlainBand(band);
 
         static bool IsFixedEmptyBand(ReportPositionedBandItem band) => band.Items.Count == 0 && IsFixedPlainBand(band);
 

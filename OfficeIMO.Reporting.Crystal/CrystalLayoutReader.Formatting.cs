@@ -5,6 +5,10 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
     private const string GroupPercentageFormat = @"#,##0.00\%";
+    private static readonly byte[] FitToBoxObjectFormatTail = [
+        0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 11, .. System.Text.Encoding.ASCII.GetBytes("Fit to box\0")
+    ];
     private readonly record struct ObjectVisibility(bool Suppressed, CrystalPrintCondition? Condition, CrystalPrintCondition? DisplayString,
         string? ToolTip, string? Hyperlink, bool FixedFooterParagraph);
 

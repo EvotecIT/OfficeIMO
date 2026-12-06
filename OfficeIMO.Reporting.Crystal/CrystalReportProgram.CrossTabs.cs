@@ -72,7 +72,8 @@ internal sealed partial class CrystalReportProgram {
         (name.StartsWith("Row #", StringComparison.Ordinal) || name.StartsWith("Column #", StringComparison.Ordinal))
         && name.EndsWith(" Order", StringComparison.Ordinal);
 
-    private void ReadCrossTabAxes(CrystalRecordReader opening, CrystalRecordReader records, CancellationToken token, bool isVersionEleven) {
+    private void ReadCrossTabAxes(CrystalRecordReader opening, CrystalRecordReader records, CancellationToken token,
+        bool isVersionEleven, bool isVersionFourteen) {
         var header = opening.ReadRecord(CrystalCrossTabRecords.HeaderTag, Schema);
         header.ReadRecord(0x009e, Schema);
         Require(header.Remaining == 53 && header.Consume([0, 1, 0, 1, 0, 0, 0, 0, 0, 0]), "Cross-tab dimensions");
@@ -99,7 +100,7 @@ internal sealed partial class CrystalReportProgram {
                 return;
             }
             if (tag == 0x00e5) {
-                var axis = ReadCrossTabAxis(record, key, isVersionEleven, grouped, out Axis direction);
+                var axis = ReadCrossTabAxis(record, key, isVersionEleven, isVersionFourteen, grouped, out Axis direction);
                 if (axis is null) {
                     emptyGroups++;
                 } else {
@@ -130,10 +131,11 @@ internal sealed partial class CrystalReportProgram {
         _crossTabAxes.Add(key, (rows, columns));
     }
 
-    private CrossTabAxis? ReadCrossTabAxis(CrystalRecordReader record, int key, bool isVersionEleven, bool grouped, out Axis direction) {
+    private CrossTabAxis? ReadCrossTabAxis(CrystalRecordReader record, int key, bool isVersionEleven, bool isVersionFourteen,
+        bool grouped, out Axis direction) {
         var reference = ReadReference(record);
         int interval = record.ReadNarrow();
-        Require((interval == 0 || (isVersionEleven && interval == 7) || (grouped && interval == 5))
+        Require((interval == 0 || (isVersionFourteen && interval == 4) || (isVersionEleven && interval == 7) || (grouped && interval == 5))
             && record.ReadUInt16() == 0, "Cross-tab axis order");
         ReadString(record); // Inactive Top N catch-all label.
         Require(record.ReadUInt16() == 0 && record.ReadUInt16() == 1, "Cross-tab Top N");
@@ -163,6 +165,7 @@ internal sealed partial class CrystalReportProgram {
         Require(order.Pool == 1 && order.Name == "@" + formula, "Cross-tab axis order reference");
         var field = Resolve(reference);
         var grouping = (interval, direction, level, field.Type) switch {
+            (4, Axis.Column, 0, CrystalSavedFieldType.Date) => ReportCrossTabGrouping.CalendarMonth,
             (7, Axis.Column, 0, CrystalSavedFieldType.DateTime) => ReportCrossTabGrouping.CalendarYear,
             (5, Axis.Column, 1, CrystalSavedFieldType.DateTime) => ReportCrossTabGrouping.CalendarQuarter,
             (0, _, _, CrystalSavedFieldType.Int32 or CrystalSavedFieldType.String) => ReportCrossTabGrouping.FieldValue,

@@ -1,14 +1,8 @@
-using System.Text;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
-    private static readonly byte[] OpaqueHeaderBoxFormatTail = [
-        0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 11,
-        .. Encoding.ASCII.GetBytes("Fit to box\0")
-    ];
-
     private ReportItem? ReadBox(CrystalRecordReader records, CrystalRecordReader source, ushort bandType, int bandIndex) {
         var drawing = source.ReadRecord(0x00a9, Schema);
         var (width, designHeight) = ReadDrawingSize(drawing.ReadRecord(0x009e, Schema),
@@ -32,7 +26,7 @@ internal sealed partial class CrystalLayoutReader {
         bool inBand = groupHeaderBox || outlinedFooterBox || roundedHeaderOutline || bandType == 0x0091;
         // The older unfilled spanning frame uses report header, page header, details and report footer.
         Require(inBand || spanningHeaderBox || (bandType == 0x008d && endSection == 3), "Box section reference");
-        Require(ReadObjectFormat(records, out bool canGrow, opaqueHeaderBox ? OpaqueHeaderBoxFormatTail : AnchoredObjectFormatTail,
+        Require(ReadObjectFormat(records, out bool canGrow, opaqueHeaderBox ? FitToBoxObjectFormatTail : AnchoredObjectFormatTail,
             allowZeroExtension: inBand && !opaqueHeaderBox, allowLegacyProperties: legacyPageHeader) == 0
             && !canGrow, "Box object options");
         var wrapper = records.ReadRecord(0x00ed, Schema);

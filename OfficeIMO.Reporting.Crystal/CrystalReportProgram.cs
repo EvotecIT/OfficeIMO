@@ -126,7 +126,7 @@ internal sealed partial class CrystalReportProgram {
                     ReadGroupName(record, ref groupName, isVersionFourteen);
                     break;
                 case CrystalCrossTabRecords.OpeningTag:
-                    ReadCrossTabAxes(record, records, token, isVersionEleven);
+                    ReadCrossTabAxes(record, records, token, isVersionEleven, isVersionFourteen);
                     break;
                 case CrystalChartRecords.OpeningTag:
                     ReadProgramChart(record, records, isVersionFourteen);

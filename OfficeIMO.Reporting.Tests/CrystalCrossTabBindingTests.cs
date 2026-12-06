@@ -62,7 +62,41 @@ public sealed class CrystalCrossTabBindingTests {
         Assert.Equal(ReportCrossTabGrouping.CalendarYear, binding.ColumnGrouping);
     }
 
+    [Fact]
+    public void NativeMonthlyCrossTabKeepsDistinctYearsAndTheBlankDateBucket() {
+        var compiled = Compile(Definition(monthlyAxis: true, interval: 4, version: 14));
+        var matrix = Assert.Single(compiled.CrossTabs).Definition;
+        Assert.Equal(ReportCrossTabGrouping.CalendarMonth, matrix.ColumnGrouping);
+        using var rows = new DataTable();
+        rows.Columns.Add(RowField, typeof(string));
+        rows.Columns.Add(ColumnField, typeof(DateTime));
+        rows.Columns.Add(AmountField, typeof(double));
+        rows.Columns.Add(SelectionField, typeof(string));
+        rows.Rows.Add("West", new DateTime(2025, 1, 2), 7d, "Canada");
+        rows.Rows.Add("West", new DateTime(2024, 1, 31), .75d, "Canada");
+        rows.Rows.Add("West", new DateTime(2024, 1, 1), 1.25d, "Canada");
+        rows.Rows.Add("East", new DateTime(2024, 2, 29), 13d, "Canada");
+        rows.Rows.Add("East", DBNull.Value, 3d, "Canada");
+        rows.Rows.Add("West", new DateTime(2023, 1, 1), 99d, "USA");
+        var root = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 2000);
+        var evaluated = compiled.Dataset.Execution!.Evaluate(rows, root, default);
+        using var selected = evaluated.Table;
+        var scope = ReportScope.Root(new Dictionary<string, DataTable> { [matrix.Dataset] = selected }, CultureInfo.InvariantCulture, 2000);
+        var totals = scope.CrossTab(matrix, default);
+
+        Assert.Equal(new object?[] { null, new DateTime(2024, 1, 1), new DateTime(2024, 2, 1), new DateTime(2025, 1, 1) },
+            totals.Columns.Select(member => member.Value));
+        Assert.Equal(new object?[] { "East", "West" }, totals.Rows.Select(member => member.Value));
+        Assert.Equal(3d, totals.Value(0, 0));
+        Assert.Equal(2d, totals.Value(1, 1));
+        Assert.Equal(13d, totals.Value(0, 2));
+        Assert.Equal(7d, totals.Value(1, 3));
+        Assert.Equal(25d, totals.Value(2, 4));
+        Assert.Equal(25d, Assert.Single(evaluated.Summaries).Value);
+    }
+
     [Theory]
+    [InlineData(4, 11, "Cross-tab axis order")]
     [InlineData(5, 11, "Cross-tab axis order")]
     [InlineData(7, 12, "Compact cross-tab axis options")]
     [InlineData(0, 11, "Cross-tab axis field type")]
@@ -192,20 +226,22 @@ public sealed class CrystalCrossTabBindingTests {
     private static byte[] Definition(int rowOrderOrdinal = 0, int measureKey = ObjectKey, byte[]? childRecord = null,
         bool conflictingField = false, bool missingAxisEnd = false, int chartKey = ObjectKey,
         int chartSource = 2, byte[]? chartBodyExtra = null, bool compactAxis = false, byte interval = 0, int version = 11,
-        int chartSourceOptions = 1) {
+        int chartSourceOptions = 1, bool monthlyAxis = false) {
+        var columnType = compactAxis ? CrystalSavedFieldType.DateTime : monthlyAxis ? CrystalSavedFieldType.Date : CrystalSavedFieldType.String;
+        var amountType = monthlyAxis ? CrystalSavedFieldType.Number : CrystalSavedFieldType.Currency;
         byte[] header = Record(0x00b8, Record(0x009e),
             [0, 1, 0, 1], new byte[16], Word(ObjectKey << 8), new byte[31]);
         byte[] references = [.. new byte[4], .. Enumerable.Repeat(byte.MaxValue, 8), .. new byte[15], 1, 0, 0, 0];
         byte[] axisEnd = Record(0x00e6);
         return [
-            .. (compactAxis ? Record(0x0064, Word(version), new byte[3]) : []),
+            .. (compactAxis || monthlyAxis ? Record(0x0064, Word(version), new byte[3]) : []),
             .. Record(0x016d, new byte[32]),
             .. Declaration("Region", CrystalSavedFieldType.String),
-            .. Declaration("Product", compactAxis ? CrystalSavedFieldType.DateTime : CrystalSavedFieldType.String),
-            .. Declaration("Amount", CrystalSavedFieldType.Currency), .. Declaration("Country", CrystalSavedFieldType.String),
+            .. Declaration("Product", columnType),
+            .. Declaration("Amount", amountType), .. Declaration("Country", CrystalSavedFieldType.String),
             .. Formula(RowOrder, 5, "if IsNull ({" + RowField + "})\r\nthen 2\r\nelse 2", Reference(RowField, 0, 0)),
             .. Formula(ColumnOrder, 5, "if IsNull ({" + ColumnField + "})\r\nthen 2\r\nelse 2", Reference(ColumnField, 0, 1)),
-            .. Summary(0, measureKey), .. Summary(1, 0),
+            .. Summary(0, measureKey, amountType: amountType), .. Summary(1, 0, amountType: amountType),
             .. AxisName(1), .. AxisName(2), .. Selection(),
             .. Formula("Group Selection", 2, string.Empty),
             .. Record(0x008d), .. Record(0x00b9, header, references),
@@ -213,7 +249,7 @@ public sealed class CrystalCrossTabBindingTests {
             .. Axis(ColumnField, fieldOrdinal: 1, orderName: ColumnOrder, orderOrdinal: 1, compact: compactAxis, interval: interval), .. axisEnd,
             .. Axis(string.Empty, compact: compactAxis), .. axisEnd,
             .. Axis(RowField, orderName: RowOrder, orderOrdinal: rowOrderOrdinal, compact: compactAxis), .. missingAxisEnd ? [] : axisEnd,
-            .. childRecord ?? [], .. Record(0x00ba), .. Chart(chartSource, chartSourceOptions, chartKey, chartBodyExtra),
+            .. childRecord ?? [], .. Record(0x00ba), .. (monthlyAxis ? [] : Chart(chartSource, chartSourceOptions, chartKey, chartBodyExtra)),
             .. conflictingField ? Record(0x009f, Record(0x009e), Reference("Conflicting.Region", 0, 0), new byte[9]) : [],
             .. Record(0x008e),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
@@ -297,8 +333,8 @@ public sealed class CrystalCrossTabBindingTests {
         Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(12), [0, 0, 0, 1, 0, 0, 0], Word(24)),
             Word((axis << 8) | ObjectKey), [.. level ?? [0], 0, 0, 0, 1, 0]);
 
-    private static byte[] Summary(int kind, int key, byte operation = 0) =>
-        Record(0x007f, Record(0x007e, Record(0x0071, [0, 0, 0, 1, 0, 7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+    private static byte[] Summary(int kind, int key, byte operation = 0, CrystalSavedFieldType amountType = CrystalSavedFieldType.Currency) =>
+        Record(0x007f, Record(0x007e, Record(0x0071, [0, 0, 0, 1, 0, (byte)amountType, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
             [operation, 0, 0, 0], Reference(AmountField, 0, 2), Reference(string.Empty, 0, 0xffff), new byte[4]), Word(kind), Word(key));
 
     private static byte[] Selection() =>

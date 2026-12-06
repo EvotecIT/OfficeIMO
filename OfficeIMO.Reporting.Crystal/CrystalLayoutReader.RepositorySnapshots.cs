@@ -1,4 +1,3 @@
-using System.Xml;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -33,17 +32,6 @@ internal sealed partial class CrystalLayoutReader {
         return value.StartsWith(prefix, StringComparison.Ordinal) && schemaStart > prefix.Length
             && value.Length == identifierStart + 38 + suffix.Length && value.EndsWith(suffix, StringComparison.Ordinal)
             && Guid.TryParseExact(value.Substring(identifierStart, 38), "B", out _);
-    }
-
-    private string ReadRepositoryLiteral(CrystalRecordReader text) {
-        string literal = text.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowFormulaWhitespace: true);
-        Require(!string.IsNullOrWhiteSpace(literal) && literal.IndexOfAny(['\r', '\n', '\t']) < 0, "Repository text snapshot literal");
-        try {
-            XmlConvert.VerifyXmlChars(literal);
-        } catch (XmlException ex) {
-            throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Layout", "The repository snapshot contains invalid text characters.", ex);
-        }
-        return literal;
     }
 
     private (string Target, string? Hint) ReadRepositoryHyperlink(string target, CrystalRecordReader format) {

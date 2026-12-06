@@ -9,10 +9,6 @@ internal sealed partial class CrystalLayoutReader {
 
     private const string FirstExtendedChartStyle = "1905589665cc522add62969dd0bc24ede3cbb36e0a382ce1ea1cc9c5951eb154";
     private const string SecondExtendedChartStyle = "810d6fdece03ba016be002833e739f8bfb263a4048b347920db06119384135ef";
-    private static readonly byte[] ExtendedChartFormatTail = [
-        0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 11, .. System.Text.Encoding.ASCII.GetBytes("Fit to box"), 0];
-
     private ReportChartItem ReadChart(CrystalRecordReader records, CrystalRecordReader opening) {
         int offset = opening.Position;
         var chart = CrystalChartRecords.ReadObject(opening);
@@ -34,7 +30,7 @@ internal sealed partial class CrystalLayoutReader {
         bool isExtendedShape = groupedShape is 12 or 14;
         Require(ReadObjectFormatProperties(format, out bool grows, out _, supportsVisibility: false,
             expectedTail: group?.IsCalendarMonth == true || isExtendedShape || detailGrid is not null
-                ? ExtendedChartFormatTail : CrossTabObjectFormatTail) == 0
+                ? FitToBoxObjectFormatTail : CrossTabObjectFormatTail) == 0
             && !grows, "Chart object formatting");
         var bounds = new ReportRectangle(left, top, width, height);
         if (detailGrid is not null) {

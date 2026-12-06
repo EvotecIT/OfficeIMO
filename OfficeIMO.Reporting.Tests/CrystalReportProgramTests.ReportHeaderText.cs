@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Html;
@@ -117,10 +118,11 @@ public sealed partial class CrystalReportProgramTests {
         return plan.Prepare(options).Run();
     }
 
-    [Fact]
-    public void NativeImpactTitleKeepsItsEditableFontAndRequiresAnExplicitPdfApproximation() {
-        const string caption = "Quarterly shipments";
-        var definition = ReadImpactTitle(caption, reportHeader: true);
+    [Theory]
+    [InlineData("Quarterly shipments", false)]
+    [InlineData("Quarterly shipments — Rail × Road", true)]
+    public void NativeImpactTitleKeepsItsEditableFontAndRequiresAnExplicitPdfApproximation(string caption, bool versionFourteen) {
+        var definition = ReadImpactTitle(caption, reportHeader: true, versionFourteen);
         _ = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.FlowHtml);
         var strict = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_FONT_SUBSTITUTION", strict.Code);
@@ -172,17 +174,19 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Empty(definition.Compile(ReportOutputs.Pdf).Diagnostics);
     }
 
-    private static ReportDefinition ReadImpactTitle(string caption, bool reportHeader) {
+    private static ReportDefinition ReadImpactTitle(string caption, bool reportHeader, bool versionFourteen = false) {
+        byte[] captionBytes = Encoding.UTF8.GetBytes(caption);
         byte[] title = [
             .. Record(0x00a5, NativeTextGeometry(6200, 600), new byte[8], Word(1), Dword(0), Word(0)),
             .. NativeTextProperties(true, Reference(string.Empty, 0, 0xffff), left: 80, top: 20),
             .. Record(0x00c0, new byte[12], [2], Word(0), Word(1), [0], Dword(65536)),
-            .. Record(0x00c2, Name(caption), Dword(0)),
+            .. Record(0x00c2, Dword(captionBytes.Length + 1), captionBytes, [0], Dword(0)),
             .. Record(0x0101, Record(0x0100, Dword(unchecked((int)0xff804000))), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Impact"), [0x20, 2, 1, 0, 18], Word(1), Word(0), Word(0), Word(700), Dword(360)),
             .. Record(0x0102), .. Record(0x00c3), .. Record(0x00c1), .. Record(0x00a6)
         ];
-        byte[] contents = [.. DeclarativeDefinition(), .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
+        byte[] contents = [.. (versionFourteen ? Record(0x0064, Word(14), new byte[3]) : []),
+            .. DeclarativeDefinition(), .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
             detailHeight: reportHeader ? 500 : 700, detailObject: reportHeader ? null : title, pageHeight: 3000,
             reportHeaderBands: reportHeader ? [(700, title, false)] : null)];
         using var source = BlankSectionReport(contents);

@@ -46,7 +46,7 @@ internal sealed partial class RdlWriter {
                         new XElement(_ns + "TablixCell", MatrixCell(layout.Value, layout.CellPadding, value, expression: true))))))));
         var corner = new XElement(_ns + "TablixCorner", new XElement(_ns + "TablixCornerRows",
             new XElement(_ns + "TablixCornerRow", new XElement(_ns + "TablixCornerCell",
-                MatrixCell(layout.ColumnLabel with { Appearance = default }, layout.CellPadding, string.Empty, expression: false)))));
+                MatrixCell(layout.ColumnLabel with { Appearance = default, NumberFormat = null }, layout.CellPadding, string.Empty, expression: false)))));
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION", OfficeDiagnosticSeverity.Information,
             "The RDL matrix uses the destination renderer's page breaks, header repetition and text sort rules. The matrix can consume trailing body whitespace as it expands.",
             location, lossKind: OfficeConversionLossKind.Approximation));
@@ -59,9 +59,19 @@ internal sealed partial class RdlWriter {
             Math.Max(bodyHeight, matrix.Rectangle.Top + height));
     }
 
-    private (XElement Element, double Height) WriteCrossTabPageHeader(ReportCrossTabPageHeader header,
+    private (XElement? Element, double Height) WriteCrossTabPageHeader(ReportCrossTabPageHeader header,
         PositionedBinding binding, double width, double top, double bodyCapacity) {
         const string location = "Crystal cross-tab page header";
+        if (header.Items.All(item => item is ReportPositionedBandItem { Items.Count: 0, CanReserveHeight: true,
+                HasSectionSuppression: false, Background: null, BackgroundRgb: null, UnderlaysFollowing: false,
+                PageBreakBefore: ReportPageBreak.None, RestartPageNumberAfter: false, PrintAtPageBottom: false })) {
+            double blankHeight = header.Gap + header.Items.Sum(BandHeight);
+            if (!(header.Gap >= 0 && blankHeight <= bodyCapacity + .001)) {
+                throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGE_HEADER_SIZE", location,
+                    "The blank page header and its offset exceed the usable RDL page body height.");
+            }
+            return (null, blankHeight);
+        }
         if (header.Items.Count != 1 || header.Items[0] is not ReportPositionedBandItem { Items.Count: 1 } band ||
             band.Items[0] is not ReportTextItem { Alignment: ReportTextAlignment.Left, UsesPageScope: false,
                 Runs.Count: 1, HasTextConditions: false, Grows: false } date ||
@@ -99,14 +109,15 @@ internal sealed partial class RdlWriter {
         return totalFirst ? [total, member] : [member, total];
 
         XElement Header(string value, bool expression) => new(_ns + "TablixHeader",
-            Size("Size", size, fieldName, positive: true), MatrixCell(style, padding, value, expression));
+            Size("Size", size, fieldName, positive: true),
+            MatrixCell(expression ? style : style with { NumberFormat = null }, padding, value, expression));
     }
 
     private (string Field, XElement Group, XElement Sort) CrossTabAxis(PositionedBinding binding, string fieldName,
         ReportCrossTabGrouping grouping = ReportCrossTabGrouping.FieldValue) {
         if (binding.Dataset.FieldTypes?.TryGetValue(fieldName, out Type? type) != true || !(grouping switch {
             ReportCrossTabGrouping.FieldValue => type == typeof(string) || type == typeof(int),
-            ReportCrossTabGrouping.CalendarYear or ReportCrossTabGrouping.CalendarQuarter => type == typeof(DateTime),
+            ReportCrossTabGrouping.CalendarYear or ReportCrossTabGrouping.CalendarQuarter or ReportCrossTabGrouping.CalendarMonth => type == typeof(DateTime),
             _ => false
         })) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_FIELDS", fieldName,
@@ -117,6 +128,8 @@ internal sealed partial class RdlWriter {
             ReportCrossTabGrouping.CalendarYear => $"If(IsNothing({field}), CType(Nothing, Object), CObj(CDate({field}).Year))",
             ReportCrossTabGrouping.CalendarQuarter =>
                 $"If(IsNothing({field}), CType(Nothing, Object), CObj(1 + ((CDate({field}).Month - 1) \\ 3)))",
+            ReportCrossTabGrouping.CalendarMonth =>
+                $"If(IsNothing({field}), CType(Nothing, Object), CObj(New System.DateTime(CDate({field}).Year, CDate({field}).Month, 1)))",
             _ => field
         };
         // An invariant key keeps distinct text values separate even when the renderer's collation treats them as equal.
@@ -131,6 +144,7 @@ internal sealed partial class RdlWriter {
 
     private string CrossTabSum(PositionedBinding binding, ReportCrossTab definition) {
         _positionedCalculatesNumbers = true;
+        _positionedFloatingSummaries |= definition.Floating;
         string coerce = definition.Floating ? "CDbl" : "CDec";
         string sum = $"Sum({coerce}({FieldValue(binding, definition.ValueField)}))";
         return $"=If(IsNothing({sum}), {coerce}(0), {sum})";
@@ -146,7 +160,9 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_STYLE", name,
                 "The cross-tab cell appearance has no qualified RDL translation.");
         }
-        _positionedFormatsNumbers |= style.NumberFormat is not null;
+        bool formatsMonth = style.NumberFormat == ReportCrossTab.CalendarMonthDateFormat;
+        _positionedFormatsDates |= formatsMonth;
+        _positionedFormatsNumbers |= style.NumberFormat is not null && !formatsMonth;
         var run = new XElement(_ns + "TextRun",
             new XElement(_ns + "Value", expression ? null : new XAttribute("EvaluationMode", "Constant"), value),
             WritePositionedFont(style.FontSize, style.Bold, style.Appearance, false, style.NumberFormat, name,
