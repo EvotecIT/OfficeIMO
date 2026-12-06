@@ -254,7 +254,7 @@ faster OfficeIMO figure and the best other library from either suite.
 | Lane | OfficeIMO | Fastest other | Least-allocating other | Time gap | Alloc gap |
 |---|---|---|---|---:|---:|
 | Read generated, 50,000 x 10 | 3.80 ms / 20.8 MB | CsvHelper 34 4.21 ms | Sep 20.8 MB | 0.90 | 1.00 |
-| Read generated, shared strings | 7.12 ms / 11.8 MB | CsvHelper 34 pooled 5.38 ms | Sep per-column pool 12.3 MB | 1.32 | 0.96 |
+| Read generated, shared strings | 4.75 ms / 11.9 MB | CsvHelper 34 pooled 5.14 ms | Sep per-column pool 12.3 MB | 0.92 | 0.97 |
 | Parse generated to objects | 7.76 ms / 16.8 MB | CsvHelper 34 10.6 ms | ExcelReader.NET 16.8 MB | 0.73 | 1.00 |
 | Parse typed rows, 25,000 | 7.66 ms / 9.81 MB | Sep 11.1 ms | RecordParser 9.80 MB | 0.69 | 1.00 |
 | Parse typed rows, 100,000 | 45.3 ms / 39.3 MB | Sep 53.5 ms | Sep 39.3 MB | 0.85 | 1.00 |
@@ -274,11 +274,6 @@ CsvHelper 34 and 2 KB for ExcelReader.NET.
 
 **Where OfficeIMO is slower or allocates more:**
 
-- **Shared strings (1.32x).** `InternStrings` now uses a fixed table, looks
-  ASCII fields up from their bytes and stops sharing columns whose values don't
-  repeat. What remains is the lookup on every repeating field: the plain read
-  takes 4.5 ms in the same run, so sharing adds about 2.6 ms over 500,000
-  fields. OfficeIMO still allocates the least.
 - **Typed writes (1.14x, 7% more allocation).** Each `bool` property was boxed
   for formatting, 1.2 MB over 50,000 rows. The rest of the allocation is the
   benchmark's output `MemoryStream` growing to 8 MB for OfficeIMO's 5.8 MB of
