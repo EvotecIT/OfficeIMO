@@ -400,6 +400,13 @@ namespace OfficeIMO.Excel {
                 result = FormulaArgumentValue.Boolean(literal.Equals("TRUE", StringComparison.OrdinalIgnoreCase));
                 return true;
             }
+            if (TryGetSpillAnchorOperand(literal, out string spillAnchor)) {
+                if (!TryResolveSpillReference(spillAnchor, out _, out DynamicArrayPlan plan, out result))
+                    return result.IsError;
+                if (plan.Array!.Values.Length != 1) return false;
+                result = plan.Array.Values[0].AsReferencedValue();
+                return true;
+            }
             ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? functionCall);
             if (functionCall != null) {
                     string function = functionCall.UpperName;

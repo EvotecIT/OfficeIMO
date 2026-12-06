@@ -17,20 +17,27 @@ internal static class ExcelFormulaStorage {
 
     /// <summary>Prefixes qualified future-function calls while preserving literals, references, and authored prefixes.</summary>
     internal static string PrepareForXlsx(string formula, bool qualifyArrayFunctions = false) {
-        if (!MayContainFunction(formula, QualifiedFutureFunctions)
+        bool containsSpillMarker = formula.IndexOf('#') >= 0;
+        if (!containsSpillMarker && !MayContainFunction(formula, QualifiedFutureFunctions)
             && (!qualifyArrayFunctions || !MayContainFunction(formula, QualifiedArrayFunctions))) return formula;
         ExcelFormulaSyntaxTree syntax = ExcelFormulaSyntaxTree.Parse(formula);
         var result = new StringBuilder(formula.Length + 6);
         bool changed = false;
         int offset = 0;
         foreach (ExcelFormulaSyntaxNode node in syntax.Nodes) {
-            if (node is ExcelFormulaFunctionSyntax function
-                && (offset == 0 || formula[offset - 1] != '!')
-                && StoragePrefix(function.Name, qualifyArrayFunctions) is string prefix) {
-                result.Append(prefix);
+            if (containsSpillMarker && node is ExcelFormulaReferenceSyntax reference
+                && reference.Reference.Kind == ExcelReferenceKind.Cell && node.Text.EndsWith("#", StringComparison.Ordinal)) {
+                result.Append("_xlfn.ANCHORARRAY(").Append(node.Text, 0, node.Text.Length - 1).Append(')');
                 changed = true;
+            } else {
+                if (node is ExcelFormulaFunctionSyntax function
+                    && (offset == 0 || formula[offset - 1] != '!')
+                    && StoragePrefix(function.Name, qualifyArrayFunctions) is string prefix) {
+                    result.Append(prefix);
+                    changed = true;
+                }
+                result.Append(node.Text);
             }
-            result.Append(node.Text);
             offset += node.Text.Length;
         }
         return changed ? result.ToString() : formula;

@@ -181,7 +181,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool IsSupportedArrayExpression(string expression) {
-            if (IsSupportedArrayCall(expression) || expression.TrimStart().StartsWith("{", StringComparison.Ordinal)
+            if (TryGetSpillAnchorOperand(expression, out _) || IsSupportedArrayCall(expression) || expression.TrimStart().StartsWith("{", StringComparison.Ordinal)
                 || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)) return true;
             if (TryParseQualifiedFormulaRange(expression, out _, out _, out _, out _, out _)
                 || TryParseQualifiedFormulaCellReference(expression, out _, out _, out _)) return true;
@@ -199,6 +199,16 @@ namespace OfficeIMO.Excel {
             bool preserveScalarValue = false) {
             array = null!;
             if (!HasSufficientFormulaExecutionStack() || depth >= 32 || expression.Length > MaxSupportedFormulaLength) return false;
+            if (TryGetSpillAnchorOperand(expression, out string anchor)) {
+                if (TryResolveSpillReference(anchor, out _, out DynamicArrayPlan spill, out FormulaArgumentValue spillError)) {
+                    var values = spill.Array!;
+                    array = new FormulaArrayValue(values.Rows, values.Columns, (FormulaArgumentValue[])values.Values.Clone());
+                    return true;
+                }
+                if (!spillError.IsError) return false;
+                array = new FormulaArrayValue(1, 1, new[] { spillError });
+                return true;
+            }
             if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal)) {
                 int budget = MaxResolvedFormulaRangeCells;
                 return TryResolveFormulaArrayConstant(expression, ref budget, out array);
