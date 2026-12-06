@@ -16,7 +16,12 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             }
         }
         int operations = context.Operations, inspections = context.Inspections;
-        List<ArabicFeatureLookup>? lookups = ReadScriptLookups(script, OfficeIndicProfiles.IsActiveTag(script) ? IndicFeatureStages : MarkScriptFeatureStages, context);
+        string[] stages = script switch {
+            "khmr" => KhmerFeatureStages,
+            "mym2" => MyanmarFeatureStages,
+            _ => OfficeIndicProfiles.IsActiveTag(script) ? IndicFeatureStages : MarkScriptFeatureStages
+        };
+        List<ArabicFeatureLookup>? lookups = ReadScriptLookups(script, stages, context);
         if (lookups != null) {
             var plan = new CachedProfilePlan(lookups, context.Operations - operations, context.Inspections - inspections);
             lock (_profilePlans) {

@@ -39,10 +39,13 @@ public sealed partial class OfficeManagedTextShapingProvider {
             }
             if (profileRequest && !OfficeArabicTextShaper.CanShapeAllJoiningCharacters(request.Text)) return null;
             int[] scalars = OfficeUnicodeBidi.ToScalars(request.Text, out int[] starts);
-            bool indic = false, southeastAsian = false;
+            bool indic = false, southeastAsian = false, mainlandSyllables = false;
             foreach (int scalar in scalars) {
                 if (OfficeIndicProfiles.IsIndic(scalar)) indic = true;
-                else if (OfficeSoutheastAsianProfiles.ScriptTag(scalar) != null) southeastAsian = true;
+                else if (OfficeSoutheastAsianProfiles.ScriptTag(scalar) is string script) {
+                    southeastAsian = true;
+                    mainlandSyllables |= OfficeSoutheastAsianProfiles.IsMainlandSyllableTag(script);
+                }
                 else if (OfficeTextElements.IsShapingRequiredScriptScalar(scalar)) return null;
             }
             bool combinedPositioning = indic || southeastAsian;
@@ -87,7 +90,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
                 visual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out logicalClusters);
             }
             OfficeTextShapingResult result = CompleteTypography(request, reader, tokens, attachments, positions, logicalClusters, visual,
-                (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, indic);
+                (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, indic || mainlandSyllables);
             if (cacheProfile && result.Glyphs.Count <= 256) cached.RememberProfileRun(profileKey, result);
             return result;
         } catch (Exception exception) when (exception is InvalidDataException or OverflowException or
@@ -141,6 +144,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
                 if (!substitution.TryApplyIndicDefaults(segment, script, context)) return false;
             } else if (OfficeSoutheastAsianProfiles.IsActiveTag(script)) {
                 if (!substitution.TryApplyThaiLaoDefaults(segment, script, context)) return false;
+            } else if (OfficeSoutheastAsianProfiles.IsMainlandSyllableTag(script)) {
+                if (!substitution.TryApplyMainlandSyllableDefaults(segment, script, context)) return false;
             } else if (!substitution.TryApplyMarkScriptDefaults(segment, request.FeatureSettings, script,
                 request.Language, request.CancellationToken, request.Text, context)) return false;
             output.AddRange(segment);

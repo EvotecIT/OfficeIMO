@@ -3,6 +3,12 @@ namespace OfficeIMO.Drawing;
 internal sealed partial class OfficeOpenTypeSubstitution {
     private static readonly string[] ArabicFeatureStages = { "ccmp", "locl", "isol", "fina", "medi", "init", "rlig", "rclt", "calt", "liga", "clig", "mset" };
     private static readonly string[] MarkScriptFeatureStages = { "ccmp", "locl", "rlig", "calt", "liga", "clig" };
+    private static readonly string[] KhmerFeatureStages = {
+        "ccmp", "locl", "pref", "blwf", "abvf", "pstf", "pres", "blws", "abvs", "psts", "clig", "liga"
+    };
+    private static readonly string[] MyanmarFeatureStages = {
+        "locl", "ccmp", "rphf", "pref", "blwf", "pstf", "pres", "abvs", "blws", "psts", "clig", "liga"
+    };
     private static readonly string[] IndicFeatureStages = {
         "locl", "ccmp", "nukt", "akhn", "rphf", "rkrf", "pref", "blwf", "half", "pstf", "vatu", "cjct",
         "init", "pres", "abvs", "blws", "psts", "haln", "calt"

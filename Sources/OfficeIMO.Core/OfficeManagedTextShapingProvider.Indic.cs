@@ -65,7 +65,9 @@ public sealed partial class OfficeManagedTextShapingProvider {
             request.CancellationToken.ThrowIfCancellationRequested();
             int cluster = clusters[index];
             all.Add(cluster);
-            if (OfficeIndicProfiles.IsIndic(tokens[index].Scalar)) spans[cluster] = 0;
+            int scalar = tokens[index].Scalar;
+            if (OfficeIndicProfiles.IsIndic(scalar) || OfficeSoutheastAsianProfiles.ScriptTag(scalar) is string script
+                && OfficeSoutheastAsianProfiles.IsMainlandSyllableTag(script)) spans[cluster] = 0;
         }
         int end = request.Text.Length;
         foreach (int cluster in all.Reverse()) {

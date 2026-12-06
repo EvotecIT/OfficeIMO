@@ -154,15 +154,17 @@ INDIC_SCRIPTS = {
 }
 
 
+MAINLAND_SCRIPTS = ("Khmer", "Myanmar")
+
 def generate_indic(root):
     files = [find_ucd(root, name) for name in (
         "Scripts.txt", "ScriptExtensions.txt", "IndicSyllabicCategory.txt", "IndicPositionalCategory.txt")]
     primary = read_property(files[0], "Unknown")
     syllabic = read_property(files[2], "Other")
     positional = read_property(files[3], "Not_Applicable")
-    script_indices = {name: index for index, name in enumerate(INDIC_SCRIPTS, 1)}
-    extension_masks = {INDIC_SCRIPTS[name]: 1 << (index - 1) for name, index in script_indices.items()}
-    masks = [(1 << (script_indices[script] - 1)) if script in script_indices else 0 for script in primary]
+    script_indices = {name: index for index, name in enumerate((*INDIC_SCRIPTS, *MAINLAND_SCRIPTS), 1)}
+    extension_masks = {tag: 1 << (script_indices[name] - 1) for name, tag in INDIC_SCRIPTS.items()}
+    masks = [(1 << (script_indices[script] - 1)) if script in INDIC_SCRIPTS else 0 for script in primary]
     for line in files[1].read_text(encoding="utf-8").splitlines():
         match = SCRIPT_EXTENSIONS_LINE.match(line)
         if not match:
@@ -178,7 +180,7 @@ def generate_indic(root):
     # Join controls, NBSP, and the dotted circle keep their Common or Inherited
     # script while supplying character classes to the syllable grammar.
     controls = {0xA0, 0x200C, 0x200D, 0x25CC}
-    admitted = [index for index in range(len(masks)) if masks[index] or index in controls]
+    admitted = [index for index in range(len(masks)) if masks[index] or primary[index] in MAINLAND_SCRIPTS or index in controls]
     categories = ["Other"] + sorted({syllabic[index] for index in admitted} - {"Other"})
     positions = ["Not_Applicable"] + sorted({positional[index] for index in admitted} - {"Not_Applicable"})
     assert len(categories) <= 64 and len(positions) <= 32
@@ -199,7 +201,7 @@ def generate_indic(root):
                 "// SHA256 " + hashlib.sha256(path.read_bytes()).hexdigest()]
     out += ["// Unicode data files are licensed under Unicode License v3 (https://www.unicode.org/license.txt).",
             "// </auto-generated>", "", "namespace OfficeIMO.Drawing;", ""]
-    out += enum("OfficeIndicScript", ["None", *INDIC_SCRIPTS])
+    out += enum("OfficeIndicScript", ["None", *script_indices])
     out += enum("OfficeIndicSyllabicCategory", categories)
     out += enum("OfficeIndicPositionalCategory", positions)
     out += ["internal static partial class OfficeUnicodeTextData {"]
