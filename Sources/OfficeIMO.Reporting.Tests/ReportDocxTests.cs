@@ -55,7 +55,7 @@ public sealed class ReportDocxTests {
         var style = new ReportTextAppearance(Italic: true, TextRgb: 0xFF0000, BackgroundRgb: 0xFFFFCC, Frame: true, Shadow: false) {
             FontFamily = "Arial"
         };
-        var text = new ReportTextItem(new ReportRectangle(0, 0, 120, 22), new[] { new Literal(" Zażółć\t{42}\r\nLast ") },
+        var text = new ReportTextItem(new ReportRectangle(0, 0, 120, 22), new[] { new Literal(" Zażółć\t{42}\r\nLast\u2028line ") },
             9, bold: true, decoration: new ReportTextDecoration(true, ReportLineStyle.None, ReportLineStyle.None), appearance: style);
         var image = new ReportImageItem(new ReportRectangle(0, 25, 32, 16), TestPng);
         var page = new ReportTextItem(new ReportRectangle(0, 0, 60, 10), new[] { new Literal("Page 1 of 1", dependsOnPage: true) }, 8);
@@ -79,12 +79,13 @@ public sealed class ReportDocxTests {
             var body = ReadPart(zip, "word/document.xml").Root!.Element(W + "body")!;
             var run = Assert.Single(body.Descendants(W + "r"), item => item.Element(W + "tab") is not null);
             Assert.Equal(new[] { "rPr", "t", "tab", "t", "br", "t" }, run.Elements().Select(item => item.Name.LocalName));
-            Assert.Equal(new[] { " Zażółć", "{42}", "Last " }, run.Elements(W + "t").Select(item => item.Value));
+            Assert.Equal(new[] { " Zażółć", "{42}", "Last\u2028line " }, run.Elements(W + "t").Select(item => item.Value));
             Assert.All(run.Elements(W + "t"), item => Assert.Equal("preserve", (string?)item.Attribute(XNamespace.Xml + "space")));
             var styleElement = run.Element(W + "rPr")!;
             Assert.NotNull(styleElement.Element(W + "b"));
             Assert.NotNull(styleElement.Element(W + "i"));
             Assert.Equal("18", (string?)styleElement.Element(W + "sz")!.Attribute(W + "val"));
+            Assert.Equal("18", (string?)styleElement.Element(W + "szCs")!.Attribute(W + "val"));
             Assert.Equal("FF0000", (string?)styleElement.Element(W + "color")!.Attribute(W + "val"));
             Assert.Equal("FFFFCC", (string?)styleElement.Element(W + "shd")!.Attribute(W + "fill"));
             Assert.Equal("single", (string?)styleElement.Element(W + "u")!.Attribute(W + "val"));
