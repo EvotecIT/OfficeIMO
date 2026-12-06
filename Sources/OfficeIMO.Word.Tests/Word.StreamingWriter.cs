@@ -36,8 +36,18 @@ public partial class Word {
             run.RunProperties?.RunStyle?.Val?.Value == "EmphasisFixture");
         Assert.Single(body.Descendants<W.TabChar>());
         Assert.Single(body.Descendants<W.Break>());
-        var table = Assert.Single(body.Elements<W.Table>());
-        Assert.Equal(new[] { "Species", "Count", "Maple", "8" }, table.Descendants<W.TableCell>().Select(cell => cell.InnerText));
+        var tables = body.Elements<W.Table>().ToArray();
+        Assert.Equal(2, tables.Length);
+        Assert.Equal(new[] { "Species", "Count", "Maple", "8" }, tables[0].Descendants<W.TableCell>().Select(cell => cell.InnerText));
+        Assert.Equal("Birch12", tables[1].InnerText);
+        var separator = Assert.IsType<W.Paragraph>(tables[0].NextSibling());
+        Assert.Empty(separator.InnerText);
+        Assert.Same(tables[1], separator.NextSibling());
+        var complex = Assert.Single(body.Descendants<W.Run>(), run => run.InnerText == "\u05e2\u05d1\u05e8\u05d9\u05ea");
+        Assert.Contains(complex.RunProperties!.ChildElements, item => item.LocalName == "bCs");
+        var emphasis = Assert.Single(main.StyleDefinitionsPart!.Styles!.Elements<W.Style>(),
+            style => style.StyleId?.Value == "EmphasisFixture");
+        Assert.Contains(emphasis.StyleRunProperties!.ChildElements, item => item.LocalName == "iCs");
         Assert.Equal(2, body.Descendants<W.Drawing>().Count());
         using Stream image = Assert.Single(main.ImageParts).GetStream();
         using var payload = new MemoryStream();
@@ -124,7 +134,13 @@ public partial class Word {
                     Assert.Equal(2, (int)opened.Sections.Count);
                     Assert.Equal("Inventory – 林", ((string)opened.Paragraphs.Item(1).Range.Text).TrimEnd('\r'));
                     Assert.Contains("counted", (string)opened.Content.Text);
+                    Assert.Equal(2, (int)opened.Tables.Count);
                     Assert.Equal("Maple", ((string)opened.Tables.Item(1).Cell(2, 1).Range.Text).TrimEnd('\r', '\a'));
+                    Assert.Equal("Birch", ((string)opened.Tables.Item(2).Cell(1, 1).Range.Text).TrimEnd('\r', '\a'));
+                    dynamic emphasis = opened.Content.Duplicate;
+                    Assert.True((bool)emphasis.Find.Execute("\u05e2\u05d1\u05e8\u05d9\u05ea"));
+                    Assert.Equal(-1, (int)emphasis.Font.BoldBi);
+                    Assert.Equal(-1, (int)emphasis.Font.ItalicBi);
                     Assert.Equal(2, (int)opened.InlineShapes.Count);
                     Assert.Equal("4.", (string)opened.Paragraphs.Item(3).Range.ListFormat.ListString);
                     Assert.Equal("Inventory header", ((string)opened.Sections.Item(1).Headers.Item(1).Range.Text).TrimEnd('\r'));
@@ -163,6 +179,11 @@ public partial class Word {
         });
         writer.WriteParagraph("Check the count", new WordWriterParagraphOptions { ListId = list });
         writer.WriteTable(new IReadOnlyList<string>[] { new[] { "Species", "Count" }, new[] { "Maple", "8" } });
+        writer.WriteTable(new IReadOnlyList<string>[] { new[] { "Birch", "12" } });
+        writer.WriteFormattedParagraph(new[] {
+            new WordWriterRun("\u05e2\u05d1\u05e8\u05d9\u05ea",
+                new WordWriterRunOptions { StyleId = "EmphasisFixture", Bold = true })
+        });
         writer.WriteImage("badge", OfficeLength.Points(20), OfficeLength.Points(20), "Inventory badge");
         writer.WriteSectionBreak(new WordWriterSectionOptions { Header = "Inventory header", Footer = "Inventory footer" });
         writer.WriteParagraph("Review by station");

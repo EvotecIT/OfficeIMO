@@ -4,6 +4,7 @@ namespace OfficeIMO.Word;
 
 public sealed partial class WordDocumentWriter {
     private static readonly char[] InlineSeparators = ['\r', '\n', '\t'];
+    private bool _previousBlockWasTable;
 
     /// <summary>Writes one paragraph of text to the open document body.</summary>
     public void WriteParagraph(string text, WordWriterParagraphOptions? options = null, CancellationToken cancellationToken = default) {
@@ -11,6 +12,7 @@ public sealed partial class WordDocumentWriter {
         EnterWrite(cancellationToken);
         try {
             WriteParagraphCore(_body!, text, options);
+            _previousBlockWasTable = false;
         } catch {
             _failed = true;
             throw;
@@ -43,6 +45,8 @@ public sealed partial class WordDocumentWriter {
             if (!enumerator.MoveNext()) throw new ArgumentException("A table must have at least one row.", nameof(rows));
             int columns = enumerator.Current?.Count ?? 0;
             if (columns is < 1 or > 63) throw new ArgumentException("A table must have between 1 and 63 columns.", nameof(rows));
+            // Word treats adjacent tables with the same style as one table.
+            if (_previousBlockWasTable) WriteParagraphCore(xml, string.Empty, null);
             Start(xml, "tbl");
             Start(xml, "tblPr");
             Start(xml, "tblW");
@@ -69,7 +73,7 @@ public sealed partial class WordDocumentWriter {
                 xml.WriteEndElement();
             } while (enumerator.MoveNext());
             xml.WriteEndElement();
-        });
+        }, isTable: true);
     }
 
     /// <summary>Closes this section and continues streaming the next section.</summary>
@@ -85,10 +89,11 @@ public sealed partial class WordDocumentWriter {
         });
     }
 
-    private void WriteContent(CancellationToken token, Action<XmlWriter> operation) {
+    private void WriteContent(CancellationToken token, Action<XmlWriter> operation, bool isTable = false) {
         EnterWrite(token);
         try {
             operation(_body!);
+            _previousBlockWasTable = isTable;
         } catch {
             _failed = true;
             throw;
@@ -168,8 +173,14 @@ public sealed partial class WordDocumentWriter {
             Attribute(xml, "hAnsi", family);
             xml.WriteEndElement();
         }
-        if (format.Bold is bool bold) Val(xml, "b", bold ? "1" : "0");
-        if (format.Italic is bool italic) Val(xml, "i", italic ? "1" : "0");
+        if (format.Bold is bool bold) {
+            Val(xml, "b", bold ? "1" : "0");
+            Val(xml, "bCs", bold ? "1" : "0");
+        }
+        if (format.Italic is bool italic) {
+            Val(xml, "i", italic ? "1" : "0");
+            Val(xml, "iCs", italic ? "1" : "0");
+        }
         if (format.Color is OfficeColor color) Val(xml, "color", color.ToRgbHex().TrimStart('#'));
         if (format.FontSize is OfficeLength size) {
             long halfPoints = (long)Math.Round(size.ToPoints() * 2);
