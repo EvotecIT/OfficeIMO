@@ -25,6 +25,15 @@ public sealed class DrawingKhmerMyanmarShapingTests {
     }
 
     [Theory]
+    [InlineData("Khmer", "km", "\u1780\u200C\u17D2\u179A")]
+    [InlineData("Myanmar", "my", "\u1000\u103A\u200C\u1037")]
+    public void DeclinesNonJoinerSequencesInsteadOfReorderingAcrossTheBoundary(string script, string language, string source) {
+        string font = "NotoSans" + script + "-Regular.ttf";
+        (byte[] data, int units) = GetFont(font);
+        Assert.Null(Shape(source, font, language, data, units));
+    }
+
+    [Theory]
     [MemberData(nameof(Corpus))]
     public void ShapesPinnedFontWithReferenceGlyphsClustersAndPositions(string font, string language, string source, string reference) {
         (byte[] data, int units) = GetFont(font);

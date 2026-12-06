@@ -12,6 +12,12 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     private const int MyanmarMedialRa = 0x103C;
 
     internal bool TryApplyMainlandSyllableDefaults(List<GlyphToken> glyphs, string script, ScriptShapingContext context) {
+        // A non-joiner can change ownership inside the mapped grapheme. Decline
+        // before any reordering while the profile has no source boundary there.
+        foreach (GlyphToken glyph in glyphs) {
+            context.Charge();
+            if (glyph.Scalar == 0x200C) return false;
+        }
         List<ArabicFeatureLookup>? lookups = context.Lookups(script);
         if (lookups == null) return false;
         int originalCount = glyphs.Count;
