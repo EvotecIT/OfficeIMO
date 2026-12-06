@@ -1,3 +1,9 @@
+using System.Buffers.Binary;
+#if NET8_0_OR_GREATER
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+#endif
+
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Incremental zero-seed XXH32 from the xxHash digest specification.</summary>
@@ -43,10 +49,32 @@ internal sealed class XxHash32 {
             count -= take;
         }
 
-        while (count >= StripeLength) {
-            Stripe(bytes, offset);
-            offset += StripeLength;
-            count -= StripeLength;
+        if (count >= StripeLength) {
+            // Lanes stay in registers across the run of whole stripes.
+            uint lane1 = _lane1, lane2 = _lane2, lane3 = _lane3, lane4 = _lane4;
+            int stripes = count / StripeLength;
+#if NET8_0_OR_GREATER
+            ref byte data = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(bytes), offset);
+            for (int index = 0; index < stripes; index++) {
+                ref byte stripe = ref Unsafe.Add(ref data, index * StripeLength);
+                lane1 = Round(lane1, Little(Unsafe.ReadUnaligned<uint>(ref stripe)));
+                lane2 = Round(lane2, Little(Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref stripe, 4))));
+                lane3 = Round(lane3, Little(Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref stripe, 8))));
+                lane4 = Round(lane4, Little(Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref stripe, 12))));
+            }
+#else
+            ReadOnlySpan<byte> span = bytes.AsSpan(offset, count);
+            for (int index = 0; index < stripes; index++) {
+                ReadOnlySpan<byte> stripe = span.Slice(index * StripeLength, StripeLength);
+                lane1 = Round(lane1, BinaryPrimitives.ReadUInt32LittleEndian(stripe));
+                lane2 = Round(lane2, BinaryPrimitives.ReadUInt32LittleEndian(stripe.Slice(4)));
+                lane3 = Round(lane3, BinaryPrimitives.ReadUInt32LittleEndian(stripe.Slice(8)));
+                lane4 = Round(lane4, BinaryPrimitives.ReadUInt32LittleEndian(stripe.Slice(12)));
+            }
+#endif
+            _lane1 = lane1; _lane2 = lane2; _lane3 = lane3; _lane4 = lane4;
+            offset += stripes * StripeLength;
+            count -= stripes * StripeLength;
         }
 
         Buffer.BlockCopy(bytes, offset, _tail, 0, count);
@@ -82,5 +110,10 @@ internal sealed class XxHash32 {
     }
 
     private static uint Round(uint sum, uint lane) => unchecked(Rotate(sum + lane * Prime2, 13) * Prime1);
+#if NET8_0_OR_GREATER
+    private static uint Little(uint value) => BitConverter.IsLittleEndian ? value : BinaryPrimitives.ReverseEndianness(value);
+    private static uint Rotate(uint value, int count) => System.Numerics.BitOperations.RotateLeft(value, count);
+#else
     private static uint Rotate(uint value, int count) => (value << count) | (value >> (32 - count));
+#endif
 }

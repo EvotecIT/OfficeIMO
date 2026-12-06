@@ -7,10 +7,9 @@ internal sealed class Lz4FrameWriteStream : Stream {
     private readonly CancellationToken _token;
     private readonly Lz4BlockEncoder _encoder;
     private readonly XxHash32 _contentHash = new();
-    private readonly XxHash32 _blockHash = new();
-    private readonly byte[] _input;
     private readonly byte[] _encoded;
     private readonly byte[] _field = new byte[4];
+    private readonly int _blockSize;
     private int _buffered;
     private bool _finished;
     private bool _faulted;
@@ -27,11 +26,11 @@ internal sealed class Lz4FrameWriteStream : Stream {
             ArchiveCompressionLevel.Smallest => (4 * 1024 * 1024, 7, true),
             _ => (256 * 1024, 5, true)
         };
-        _input = new byte[maximum];
         _encoded = new byte[maximum + maximum / 255 + 16];
         _encoder = new Lz4BlockEncoder(maximum, linked, level);
+        _blockSize = maximum;
         // Version one, both checksums, and no declared content size.
-        byte[] descriptor = { linked ? (byte)0x54 : (byte)0x74, (byte)(code << 4) };
+        byte[] descriptor = { linked ? (byte)0x44 : (byte)0x64, (byte)(code << 4) };
         WriteField(Lz4FrameDecoder.Magic);
         _destination.Write(descriptor, 0, descriptor.Length);
         _destination.WriteByte((byte)(XxHash32.Compute(descriptor, 0, descriptor.Length) >> 8));
@@ -60,12 +59,31 @@ internal sealed class Lz4FrameWriteStream : Stream {
         try {
             while (count > 0) {
                 _token.ThrowIfCancellationRequested();
-                int take = Math.Min(count, _input.Length - _buffered);
-                Buffer.BlockCopy(buffer, offset, _input, _buffered, take);
+                ArraySegment<byte> input = _encoder.Input;
+                int take = Math.Min(count, _blockSize - _buffered);
+                Buffer.BlockCopy(buffer, offset, input.Array!, input.Offset + _buffered, take);
                 _buffered += take;
                 offset += take;
                 count -= take;
-                if (_buffered == _input.Length) WriteBlock();
+                if (_buffered == _blockSize) WriteBlock();
+            }
+        } catch {
+            Abort();
+            throw;
+        }
+    }
+
+    /// <summary>Reads <paramref name="source"/> through EOF straight into the block buffer, without a copy in between.</summary>
+    internal void WriteFrom(Stream source) {
+        EnsureWritable();
+        try {
+            while (true) {
+                _token.ThrowIfCancellationRequested();
+                ArraySegment<byte> input = _encoder.Input;
+                int count = source.Read(input.Array!, input.Offset + _buffered, _blockSize - _buffered);
+                if (count == 0) return;
+                _buffered += count;
+                if (_buffered == _blockSize) WriteBlock();
             }
         } catch {
             Abort();
@@ -106,16 +124,16 @@ internal sealed class Lz4FrameWriteStream : Stream {
     }
 
     private void WriteBlock() {
-        int encoded = _encoder.Encode(_input, _buffered, _encoded, _token);
+        ArraySegment<byte> input = _encoder.Input;
+        int encoded = _encoder.Encode(_buffered, _encoded, _token);
         bool compressed = encoded < _buffered;
-        byte[] data = compressed ? _encoded : _input;
+        byte[] data = compressed ? _encoded : input.Array!;
+        int start = compressed ? 0 : input.Offset;
         int count = compressed ? encoded : _buffered;
-        _contentHash.Append(_input, 0, _buffered);
-        _blockHash.Reset();
-        _blockHash.Append(data, 0, count);
+        _contentHash.Append(input.Array!, input.Offset, _buffered);
         WriteField((uint)count | (compressed ? 0U : 0x80000000U));
-        _destination.Write(data, 0, count);
-        WriteField(_blockHash.Finish());
+        _destination.Write(data, start, count);
+        _encoder.Complete(_buffered);
         _buffered = 0;
     }
 

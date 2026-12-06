@@ -25,7 +25,7 @@ public sealed class Lz4ArchiveWriterTests {
         Assert.Equal(frame, second.ToArray());
         using var hash = SHA256.Create();
         if (level == ArchiveCompressionLevel.Fastest)
-            Assert.Equal("672E3F92A55017C4BBEC1A11C1815D5AAE489C064FBA6BA6DCACCDA93A14F83F",
+            Assert.Equal("AC1D2665C2F6F8858732EEDE327EA01F975B82FFE6DF0ACD68E4D41E3C0B9F4D",
                 BitConverter.ToString(hash.ComputeHash(frame)).Replace("-", ""));
         using var decoded = new MemoryStream();
         Lz4Archive.Decompress(new MemoryStream(frame), decoded);
@@ -57,7 +57,7 @@ public sealed class Lz4ArchiveWriterTests {
         byte[] wire = encoded.ToArray();
         Assert.Equal(0, wire[4] & 0x20);
         Assert.Equal((uint)block | 0x80000000u, BinaryPrimitives.ReadUInt32LittleEndian(wire.AsSpan(7)));
-        Assert.InRange(BinaryPrimitives.ReadUInt32LittleEndian(wire.AsSpan(15 + block)), 1u, 1024u);
+        Assert.InRange(BinaryPrimitives.ReadUInt32LittleEndian(wire.AsSpan(11 + block)), 1u, 1024u);
         encoded.Position = 0;
         using var decoded = new MemoryStream();
         Lz4Archive.Decompress(encoded, decoded);
@@ -79,7 +79,7 @@ public sealed class Lz4ArchiveWriterTests {
 
         Lz4Archive.Compress(new MemoryStream(), compressed, ArchiveCompressionLevel.Fastest, default);
 
-        Assert.Equal(new byte[] { 0x04, 0x22, 0x4D, 0x18, 0x74, 0x40, 0xBD, 0, 0, 0, 0, 0x05, 0x5D, 0xCC, 0x02 },
+        Assert.Equal(new byte[] { 0x04, 0x22, 0x4D, 0x18, 0x64, 0x40, 0xA7, 0, 0, 0, 0, 0x05, 0x5D, 0xCC, 0x02 },
             compressed.ToArray());
         compressed.Position = 0;
         Assert.Equal(0, Lz4Archive.Decompress(compressed, Stream.Null).Length);
