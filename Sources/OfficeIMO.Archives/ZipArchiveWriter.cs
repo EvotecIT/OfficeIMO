@@ -49,6 +49,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly ZipArchiveWriterOptions _options;
+    private readonly ArchiveCompressionLevel _compressionLevel;
     private readonly ArchivePaths _paths;
     private readonly string? _aesPassword;
     private readonly List<CentralRecord> _records = new();
@@ -64,6 +65,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
         _destination = destination; _leaveOpen = leaveOpen;
         _options = options ?? new ZipArchiveWriterOptions();
         _aesPassword = _options.Password;
+        _compressionLevel = _options.CompressionLevel;
         ValidateCompression(Method(_options.Compression, nameof(options)), nameof(options));
         _paths = _options.CreatePaths();
         _sink = new CountingStream(destination);
@@ -421,7 +423,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
             _cancellationToken = cancellationToken;
             if (record.Aes) _encrypted = new ZipEncryption.WinZipAesOutput(target, owner._aesPassword!);
             if (record.Method == (ushort)ZipCompressionMethod.Deflate)
-                _encoder = new ArchiveDeflateEncoder(_encrypted ?? target);
+                _encoder = new ArchiveDeflateEncoder(_encrypted ?? target, owner._compressionLevel);
             _framed = record.Method switch {
                 ZipEncryption.BZip2 => new BZip2WriteStream(target, leaveOpen: true, cancellationToken),
                 ZipEncryption.Zstandard => new ZstandardWriteStream(target, leaveOpen: true),
