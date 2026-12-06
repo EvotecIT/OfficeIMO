@@ -167,6 +167,35 @@ internal static partial class OfficeArchiveSafety {
         return ScanZipCentralDirectory(source, archiveLength, entryLimit, cancellationToken, records, maximumMetadataBytes);
     }
 
+    internal static bool IsAscii(byte[] bytes) {
+        foreach (byte value in bytes) {
+            if (value >= 0x80) return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Whether the package's central directory names an entry that <paramref name="match"/> accepts, read from the
+    /// raw name bytes; null when the scan does not accept the directory, so the caller decides with its own reader.
+    /// </summary>
+    internal static bool? HasEntryName(byte[] bytes, int entryLimit, Func<byte[], bool> match) {
+        ArgumentNullException.ThrowIfNull(bytes);
+        ArgumentNullException.ThrowIfNull(match);
+        var records = new List<ZipCentralDirectoryRecord>();
+        using var source = new MemoryStream(bytes, writable: false);
+        ZipCentralDirectoryScanResult scan;
+        try {
+            scan = ScanZipCentralDirectoryForExtraction(source, bytes.Length, entryLimit, records);
+        } catch (Exception exception) when (exception is InvalidDataException or IOException or OverflowException) {
+            return null;
+        }
+        if (!scan.IsValid || scan.LimitExceeded) return null;
+        foreach (ZipCentralDirectoryRecord record in records) {
+            if (match(record.NameBytes)) return true;
+        }
+        return false;
+    }
+
     private static ZipCentralDirectoryScanResult ScanZipCentralDirectory(
         Stream source, long archiveLength, int entryLimit,
         CancellationToken cancellationToken, ICollection<ZipCentralDirectoryRecord>? records, long maximumMetadataBytes = long.MaxValue) {
@@ -300,6 +329,13 @@ internal static partial class OfficeArchiveSafety {
                 return ZipCentralDirectoryScanResult.Invalid("The ZIP central directory must precede its end record.");
             if (centralDirectorySize > (ulong)maximumMetadataBytes)
                 throw new OfficeInspectionResourceLimitException("archives", "MaxMetadataBytes", maximumMetadataBytes);
+            // A list of records grows once to the declared count, which a file header of at least 46 bytes bounds by the
+            // directory's size. Past a few thousand entries the list grows as records are read, so a declared count
+            // reserves memory only up to that point.
+            if (records is List<ZipCentralDirectoryRecord> list) {
+                int reserve = (int)Math.Min(Math.Min(declaredEntries, centralDirectorySize / 46), 4096UL);
+                if (reserve > list.Capacity - list.Count) list.Capacity = list.Count + reserve;
+            }
             long actualEntries = 0;
             bool foundDigitalSignature = false;
             bool hasEncryptedEntries = false;
@@ -402,10 +438,8 @@ internal static partial class OfficeArchiveSafety {
     // Numeric fields wholly inside the fixed header are not comments. .NET 10 also considers positions too close to the end for a complete record,
     // so such bytes would make readers disagree or fail on some targets. Rejecting them keeps every target consistent.
     private static bool HasLaterEndOfCentralDirectorySignature(byte[] tail, int endOfCentralDirectory, int length) {
-        for (int offset = endOfCentralDirectory + 19; offset <= length - 4; offset++) {
-            if (ReadZipUInt32(tail, offset) == EndOfCentralDirectorySignature) return true;
-        }
-        return false;
+        int start = endOfCentralDirectory + 19;
+        return start <= length - 4 && IndexOfEndOfCentralDirectorySignature(tail, start, length - start) >= 0;
     }
 
     /// <summary>
@@ -430,10 +464,14 @@ internal static partial class OfficeArchiveSafety {
         int candidate = -1;
         int signatures = 0;
         int lastSignature = -1;
-        for (int offset = archiveEnd - 22;
-             offset >= minimumOffset; offset--) {
-            if (ReadZipUInt32(bytes, offset)
-                != EndOfCentralDirectorySignature) continue;
+        // Every signature from the last possible record position back to the start of the tail, latest first. The
+        // signature cannot overlap itself, so a vectorized search finds the same offsets a byte-by-byte walk would.
+        int searchEnd = archiveEnd - 22 + 4;
+        while (true) {
+            int found = LastIndexOfEndOfCentralDirectorySignature(bytes, minimumOffset, searchEnd - minimumOffset);
+            if (found < 0) break;
+            int offset = minimumOffset + found;
+            searchEnd = offset + 3;
             signatures++;
             if (lastSignature < 0) lastSignature = offset;
             ushort commentLength = ReadZipUInt16(bytes, offset + 20);
@@ -451,6 +489,33 @@ internal static partial class OfficeArchiveSafety {
         }
         return candidate;
     }
+
+#if NET8_0_OR_GREATER
+    private static ReadOnlySpan<byte> EndOfCentralDirectorySignatureBytes => new byte[] { 0x50, 0x4B, 0x05, 0x06 };
+
+    private static int IndexOfEndOfCentralDirectorySignature(byte[] bytes, int start, int length) =>
+        bytes.AsSpan(start, length).IndexOf(EndOfCentralDirectorySignatureBytes);
+
+    private static int LastIndexOfEndOfCentralDirectorySignature(byte[] bytes, int start, int length) =>
+        bytes.AsSpan(start, length).LastIndexOf(EndOfCentralDirectorySignatureBytes);
+#else
+    private static int IndexOfEndOfCentralDirectorySignature(byte[] bytes, int start, int length) {
+        for (int i = 0; i <= length - 4; i++) {
+            if (IsEndOfCentralDirectorySignature(bytes, start + i)) return i;
+        }
+        return -1;
+    }
+
+    private static int LastIndexOfEndOfCentralDirectorySignature(byte[] bytes, int start, int length) {
+        for (int i = length - 4; i >= 0; i--) {
+            if (IsEndOfCentralDirectorySignature(bytes, start + i)) return i;
+        }
+        return -1;
+    }
+
+    private static bool IsEndOfCentralDirectorySignature(byte[] bytes, int offset) =>
+        bytes[offset] == 0x50 && bytes[offset + 1] == 0x4B && bytes[offset + 2] == 0x05 && bytes[offset + 3] == 0x06;
+#endif
 
     private static bool HasZip64Locator(Stream source, long archiveOffset,
         long endOfCentralDirectory) {

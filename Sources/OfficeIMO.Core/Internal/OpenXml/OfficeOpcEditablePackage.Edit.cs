@@ -39,8 +39,9 @@ internal sealed partial class OfficeOpcEditablePackage {
 
                 if (part.Tree != null && (part.HasXmlEdits || !part.FromSource && part.Content == null)) {
                     // A previously edited XML part no longer matches its source ZIP entry.
+                    // The rollback copy is usually a small part, so its writer flushes through a small buffer.
                     using var output = new MemoryStream();
-                    _package!.WritePart(part, output, new OfficeXmlUtf8Writer());
+                    _package!.WritePart(part, output, new OfficeXmlUtf8Writer(4 * 1024));
                     original.Content = output.ToArray();
                     original.ContentLength = original.Content.Length;
                     original.FromSource = false;

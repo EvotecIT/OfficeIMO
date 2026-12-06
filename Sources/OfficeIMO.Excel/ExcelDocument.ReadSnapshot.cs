@@ -138,7 +138,12 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Moves a snapshot off an unchanged document, unless it stays useful as the edited document's baseline.</summary>
         private void ReleaseReadSnapshotOnEdit() {
-            if (!ReferenceEquals(_readSnapshot?.Identity, EditedPackageBaseline)) ReleaseReadSnapshot();
+            // With no snapshot open, only whether a baseline exists matters; asking for the baseline itself would apply a
+            // deferred content-types correction that the edit may never need.
+            bool release = _readSnapshot is { } snapshot
+                ? !ReferenceEquals(snapshot.Identity, EditedPackageBaseline)
+                : _readSnapshotAllowed && _packageBaselineBytesValue != null;
+            if (release) ReleaseReadSnapshot();
         }
 
         private ExcelPackageReadSnapshot? AcquireSnapshot(object? identity) {

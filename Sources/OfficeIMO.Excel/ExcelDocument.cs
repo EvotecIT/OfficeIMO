@@ -524,7 +524,8 @@ namespace OfficeIMO.Excel {
 
         internal bool IsPackageDirtyWithoutPendingSaveCandidate
             => _packageDirty
-                && _unchangedPackageBytes == null
+                // The field, not the property: a deferred content-types correction does not change whether it is set.
+                && _unchangedPackageBytesValue == null
                 && _directDataSetSaveCandidate == null
                 && !_preserveDirectDataSetSaveCandidateForNextDirtyMark
                 && _directDataSetSaveCandidatePreservationDepth == 0;
