@@ -14,6 +14,7 @@ internal sealed record ReportCrossTabLayout(double LabelWidth, double ColumnWidt
     internal bool RowTotalsFirst { get; init; }
     internal bool ColumnTotalsFirst { get; init; }
     internal double? RowTotalWidth { get; init; }
+    internal ReportCrossTabHierarchyLayout? Hierarchy { get; init; }
 }
 
 internal readonly record struct ReportCrossTabColumns(int Start, int Count, bool IncludeRowLabel);
@@ -21,7 +22,7 @@ internal readonly record struct ReportCrossTabColumns(int Start, int Count, bool
 internal sealed record ReportCrossTabPageHeader(IReadOnlyList<ReportItem> Items, double Gap);
 
 /// <summary>Produces a logical table and placed page fragments from the same evaluated cross-tab.</summary>
-internal sealed class ReportCrossTabItem : ReportItem {
+internal sealed partial class ReportCrossTabItem : ReportItem {
     private readonly ReportCrossTab _definition;
     private readonly ReportCrossTabLayout _layout;
 
@@ -40,6 +41,10 @@ internal sealed class ReportCrossTabItem : ReportItem {
         if (layout.RowTotalWidth is double width) smallest = Math.Min(smallest, width);
         if (!(layout.CellPadding >= 0 && 2 * layout.CellPadding < smallest)) {
             throw new ReportException("REPORT_CROSS_TAB_SIZE", name, "Cross-tab cell padding exceeds the bounds of its content.");
+        }
+        if (layout.Hierarchy is { } hierarchy) ValidateHierarchy(hierarchy);
+        else if (!definition.IsSimpleSum) {
+            throw new ReportException("REPORT_CROSS_TAB_HIERARCHY", name, "Grouped matrix values require a grouped layout.");
         }
     }
 
@@ -84,6 +89,17 @@ internal sealed class ReportCrossTabItem : ReportItem {
         double availableBandHeight, CancellationToken cancellationToken) {
         // The flow view keeps a single logical table. The paginator owns page-size fragments.
         var values = Evaluate(scope, cancellationToken);
+        if (_layout.Hierarchy is { } hierarchy) {
+            foreach (var band in MeasureHierarchyForFlow(values, hierarchy, scope, cancellationToken)) yield return band;
+        } else {
+            foreach (var band in MeasureTableForFlow(values, scope, cancellationToken)) yield return band;
+        }
+        if (FollowingPageHeader is { } after) {
+            yield return ReportPaginator.MeasurePageBands(after.Items, scope, availableWidth, availableBandHeight, cancellationToken);
+        }
+    }
+
+    private IEnumerable<ReportBand> MeasureTableForFlow(ReportCrossTabValues values, ReportScope scope, CancellationToken cancellationToken) {
         var columns = new ReportCrossTabColumns(0, ColumnCount(values), IncludeRowLabel: true);
         scope.SpendWork((long)columns.Count + 1);
         var widths = new double[columns.Count + 1];
@@ -97,9 +113,6 @@ internal sealed class ReportCrossTabItem : ReportItem {
             yield return new ReportBand(band.Height, Array.Empty<PlacedReportItem>()) {
                 FlowRow = new ReportFlowTableRow(Name, widths, cells)
             };
-        }
-        if (FollowingPageHeader is { } after) {
-            yield return ReportPaginator.MeasurePageBands(after.Items, scope, availableWidth, availableBandHeight, cancellationToken);
         }
     }
 
@@ -130,22 +143,26 @@ internal sealed class ReportCrossTabItem : ReportItem {
         return new ReportBand(height, items);
 
         void Add(object? value, ReportCrossTabCellStyle style, double width) {
-            string text = value is IFormattable formattable && style.NumberFormat is not null
-                ? formattable.ToString(style.NumberFormat, style.NumberCulture ?? scope.Culture)
-                : Convert.ToString(value, scope.Culture) ?? string.Empty;
-            scope.SpendWork(text.Length);
             var rectangle = new ReportRectangle(left, 0, width, height);
-            items.Add(new PlacedReportText(rectangle, text, style.FontSize, style.Alignment, style.Bold,
-                IsFieldHeading: header) {
-                Appearance = style.Appearance,
-                ScalarValue = value,
-                ScalarFormat = style.NumberFormat,
-                NumberCulture = style.NumberCulture,
-                ContentPadding = _layout.CellPadding,
-                ClipOverflow = style.NumberFormat is null
-            });
+            items.Add(CellText(value, style, rectangle, scope, header, _layout.CellPadding));
             left += width;
         }
+    }
+
+    private static PlacedReportText CellText(object? value, ReportCrossTabCellStyle style,
+        ReportRectangle bounds, ReportScope scope, bool header, double padding) {
+        string text = value is IFormattable formattable && style.NumberFormat is not null
+            ? formattable.ToString(style.NumberFormat, style.NumberCulture ?? scope.Culture)
+            : Convert.ToString(value, scope.Culture) ?? string.Empty;
+        scope.SpendWork(text.Length);
+        return new PlacedReportText(bounds, text, style.FontSize, style.Alignment, style.Bold, IsFieldHeading: header) {
+            Appearance = style.Appearance,
+            ScalarValue = value,
+            ScalarFormat = style.NumberFormat,
+            NumberCulture = style.NumberCulture,
+            ContentPadding = padding,
+            ClipOverflow = style.NumberFormat is null
+        };
     }
 
     private int ColumnCount(ReportCrossTabValues values) => values.Columns.Count + (_layout.ShowRowTotals ? 1 : 0);

@@ -316,8 +316,14 @@ internal static partial class ReportPaginator {
                         throw new ReportException("REPORT_CROSS_TAB_LAYOUT", "Page", "Horizontal page furniture overlaps the cross-tab.");
                     }
                     used = top;
-                    AddRow(-1);
-                    for (int row = start; row < start + count; row++) AddRow(row);
+                    if (matrix.Layout.Hierarchy is { } hierarchy) {
+                        var band = matrix.MeasureHierarchyPage(values, hierarchy, columns, start, count, scope, cancellationToken);
+                        Append(items, band, section, used, scope);
+                        used += band.Height;
+                    } else {
+                        AddRow(-1);
+                        for (int row = start; row < start + count; row++) AddRow(row);
+                    }
                     if (following is not null) {
                         var visible = tile == 1 ? followingBand : HorizontalFurniture(followingBand);
                         Append(items, visible, section, used + gapAfterRows, scope, repeat: true);

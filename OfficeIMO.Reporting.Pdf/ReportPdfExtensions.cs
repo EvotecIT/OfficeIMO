@@ -129,8 +129,10 @@ public static partial class ReportPdfExtensions {
                                 TextLeftInset = textLeftInset,
                                 FitRightAlignedInk = useSubstituteMetrics && item.Appearance.Italic,
                                 TruncateWrappedLines = item.TruncateWrappedLines,
-                                LineHeight = page.UseStandardFontMetrics
-                                    ? OfficeLength.Points(Math.Min(bounds.Height, 1.2 * item.FontSize)) : null,
+                                LineHeight = item.LineHeight is double lineHeight
+                                    ? OfficeLength.Points(Math.Min(bounds.Height, lineHeight))
+                                    : page.UseStandardFontMetrics
+                                        ? OfficeLength.Points(Math.Min(bounds.Height, 1.2 * item.FontSize)) : null,
                             };
                             var run = TextRun(text, item.Bold, item, useNamedFont ? authoredFamily : null);
                             if (useSubstituteMetrics) {

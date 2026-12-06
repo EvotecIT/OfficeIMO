@@ -9,6 +9,10 @@ internal sealed partial class RdlWriter {
         const string location = "Crystal cross-tab";
         var definition = matrix.Definition;
         var layout = matrix.Layout;
+        if (layout.Hierarchy is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_HIERARCHY", location,
+                "The grouped cross-tab headers and stacked measures do not yet have a qualified RDL translation.");
+        }
         if (definition.Dataset != binding.Dataset.Name ||
             binding.Dataset.FieldTypes?.TryGetValue(definition.ValueField, out Type? valueType) != true ||
             (definition.Floating ? valueType != typeof(double) : valueType != typeof(decimal) && valueType != typeof(int))) {

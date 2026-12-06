@@ -7,6 +7,9 @@ internal static class CrystalCrossTabRecords {
     internal const ushort HeaderTag = 0x00b8;
     private const ushort Schema = 0x0700;
 
+    internal static bool MatchesGroupedHeader(CrystalRecordReader header) =>
+        header.Matches([1, 0, 0, 0, 0, 0, 0, 0, 3, 0, 3, 0, 9, 0, 1, 0, 1, 0, 0, 0, 0, 2, 208, 0, 0, 0, 0, 0, 187, 0, 0]);
+
     internal static void ReadBody(CrystalRecordReader records, CancellationToken token,
         Action<ushort, ushort?, CrystalRecordReader>? readChild = null) {
         while (records.Remaining != 0) {

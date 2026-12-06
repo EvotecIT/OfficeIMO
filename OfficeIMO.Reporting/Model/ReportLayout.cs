@@ -59,6 +59,7 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal bool UsesInlineTabs { get; init; }
     internal bool ClipOverflow { get; init; }
     internal bool TruncateWrappedLines { get; init; }
+    internal double? LineHeight { get; init; }
     internal bool FitSingleLineWidth { get; init; }
     internal bool HasFixedTextOverflow => ClipOverflow || TruncateWrappedLines;
     internal bool DependsOnPage { get; init; }
@@ -81,6 +82,7 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal string? WrappedText { get; init; }
     internal bool ScalarDisplaySuppressed { get; init; }
     internal string? ScalarFormat { get; init; }
+    internal int? NumericDisplayPrecision { get; init; }
     internal bool AppendTwelveHourClock { get; init; }
     internal CultureInfo? NumberCulture { get; init; }
     internal double ContentPadding { get; init; }

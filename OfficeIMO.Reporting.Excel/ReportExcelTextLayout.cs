@@ -15,6 +15,7 @@ internal sealed partial class ReportExcelTextLayout {
     private readonly List<OfficeDiagnostic> _diagnostics;
     private readonly Dictionary<OfficeFontStyle, OfficeTrueTypeFont?> _verdanaFaces;
     private readonly CancellationToken _token;
+    private bool _reportedNumericDisplayPrecision;
 
     internal ReportExcelTextLayout(ReportPage page, string name, OfficeTextMeasurer measurer,
         OfficeConversionLossPolicy policy, List<OfficeDiagnostic> diagnostics,
@@ -28,7 +29,23 @@ internal sealed partial class ReportExcelTextLayout {
         _token = token;
     }
 
-    internal PlacedReportText PrepareCellText(PlacedReportText text, string location) {
+    internal PlacedReportText PrepareCellText(PlacedReportText text, CultureInfo culture, string location) {
+        if (_policy == OfficeConversionLossPolicy.Allow && text.NumericDisplayPrecision is int precision
+            && text.ScalarValue is decimal exact) {
+            decimal displayed = decimal.Round(exact, precision, MidpointRounding.AwayFromZero);
+            // Excel chooses its negative format section before rounding. Keep the report's positive zero display.
+            bool roundsToVisibleZero = exact < 0 && displayed == 0
+                && string.Equals(0m.ToString(text.ScalarFormat, text.NumberCulture ?? culture), text.Value, StringComparison.Ordinal);
+            if ((roundsToVisibleZero || !ReportExcelExtensions.CanWriteExcelNumber(exact))
+                && ReportExcelExtensions.CanWriteExcelNumber(displayed)) {
+                text = text with { ScalarValue = roundsToVisibleZero ? 0m : displayed };
+                if (!_reportedNumericDisplayPrecision) {
+                    Approximation("REPORT_XLSX_DECIMAL_PRECISION", _name,
+                        "A worksheet amount uses the report's displayed precision so it remains editable as a numeric cell.");
+                    _reportedNumericDisplayPrecision = true;
+                }
+            }
+        }
         if (text.HasDisplayOverride && !Equals(text.ScalarValue ?? string.Empty, text.Value)) {
             const string message = "The worksheet cell uses the report's display text in place of its original typed value.";
             if (_policy == OfficeConversionLossPolicy.Block) {

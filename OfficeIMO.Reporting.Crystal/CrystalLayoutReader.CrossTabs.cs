@@ -20,7 +20,10 @@ internal sealed partial class CrystalLayoutReader {
         int key = header.ReadUInt16() >> 8;
         var binding = _crossTabs.SingleOrDefault(item => item.ObjectKey == key);
         if (binding is null) throw Unsupported("The cross-tab's placed object has no compiled bindings.");
-        Require(binding.Definition.IsSimpleSum, "Grouped cross-tab print geometry");
+        if (!binding.Definition.IsSimpleSum) {
+            Require(CrystalCrossTabRecords.MatchesGroupedHeader(header), "Grouped cross-tab print controls");
+            return ReadGroupedCrossTabItem(records, binding, size, x, y, labelWidth, headingHeight);
+        }
         bool annual = binding.ColumnGrouping == ReportCrossTabGrouping.CalendarYear;
         int totalsFirst = annual ? 1 : 0;
         Require(header.Consume([1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 4])
@@ -200,13 +203,13 @@ internal sealed partial class CrystalLayoutReader {
         return (literal.Source, style, new ReportRectangle(left, top, width, height));
     }
 
-    private bool HasAnnualMatrix => _crossTabs.Count == 1
+    private bool HasCalendarMatrix => _crossTabs.Count == 1
         && _crossTabs[0].ColumnGrouping == ReportCrossTabGrouping.CalendarYear;
 
     private ReportDefinition MakeCrossTabLayout(double width, double height, int[] margins, double rightMarginOverlap,
         bool letterPageRectangleSetup) {
         var headers = Bands(0x008d);
-        bool annual = HasAnnualMatrix;
+        bool annual = HasCalendarMatrix;
         Require(_crossTabs.Count == 1 && headers.Count == 1 && headers[0].Items.Count is 1 or 2
             && !headers[0].SuppressesIfBlank && !headers[0].HasSectionSuppression && !_hasGroupBands
             && (annual ? Bands(0x0095).All(IsFixedEmptyBand) : Bands(0x0095).Count == 0)
@@ -240,7 +243,10 @@ internal sealed partial class CrystalLayoutReader {
             bodyHeight = matrixBottom;
             paginationDiagnostic = new OfficeDiagnostic("CRYSTAL_CROSS_TAB_PAGINATION_APPROXIMATION",
                 OfficeDiagnosticSeverity.Warning,
-                annual
+                matrix.Layout.Hierarchy is not null
+                    ? "The grouped matrix uses the shared paginator. Headings are repeated within sliced spans, the print date follows the primary grid, " +
+                      "and blank detail and report footer spacing are omitted."
+                    : annual
                     ? "The annual matrix uses the shared paginator for intact columns, continuation and page furniture. " +
                       "The print date follows the primary grid, and blank detail and report footer spacing are omitted."
                     : "The Letter preview keeps each cross-tab column intact, places the print date after the primary grid, " +

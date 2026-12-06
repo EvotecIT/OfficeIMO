@@ -100,6 +100,12 @@ public sealed class ReportDefinition {
         const ReportOutputs renderedPages = ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml;
         if ((outputs & renderedPages) != 0 && PageFontDiagnostic is { } font) yield return font;
         if ((outputs & FlowOutputs) != 0 && _sections.Any(section => section.HasDetailColumns)) yield return ReportFlowSection.ColumnLayoutLoss;
+        if ((outputs & FlowOutputs) != 0 && _sections.SelectMany(section => section.Items).OfType<ReportCrossTabItem>()
+            .Any(matrix => matrix.Layout.Hierarchy is not null)) {
+            yield return new OfficeDiagnostic("REPORT_CROSS_TAB_FLOW_HIERARCHY", OfficeDiagnosticSeverity.Information,
+                "The flowing table repeats parent labels and retains both measures. Merged headings and physical continuation are omitted.",
+                "Cross-tab", lossKind: OfficeConversionLossKind.Approximation);
+        }
     }
 
     private static IEnumerable<ReportColumnChartItem> SectionCharts(ReportSection section) =>

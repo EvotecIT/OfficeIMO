@@ -9,21 +9,21 @@ internal sealed partial class CrystalLayoutReader {
         string? ToolTip, string? Hyperlink, bool FixedFooterParagraph);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, byte[]? expectedTail = null,
-        int conditionCount = 14, bool allowZeroExtension = false, bool allowLegacyProperties = false) =>
+        int conditionCount = 14, bool allowZeroExtension = false, bool allowLegacyProperties = false, int sizingOption = 1) =>
         ReadObjectFormat(records, out canGrow, out _, false, expectedTail, conditionCount, allowZeroExtension,
-            allowLegacyProperties: allowLegacyProperties);
+            allowLegacyProperties: allowLegacyProperties, sizingOption: sizingOption);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, out ObjectVisibility visibility,
         bool supportsVisibility, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false,
         bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false,
-        bool supportsToolTip = false, bool repositorySnapshot = false) {
+        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1) {
         var wrapper = records.ReadRecord(0x00fd, Schema);
         var format = wrapper.ReadRecord(0x00fc, Schema);
         int visible = format.ReadUInt16();
         Require(visible == 1 || (supportsVisibility && visible == 0), "Suppressed object");
         int alignment = format.ReadNarrow();
         Require(alignment is >= 0 and <= 3 && format.ReadNarrow() == 6, "Object alignment");
-        Require(format.ReadUInt16() == 1 && format.ReadUInt16() == 0, "Object sizing options");
+        Require(format.ReadUInt16() == sizingOption && format.ReadUInt16() == 0, "Object sizing options");
         int grow = format.ReadUInt16();
         Require(grow is 0 or 1, "Growing object");
         canGrow = grow == 1;

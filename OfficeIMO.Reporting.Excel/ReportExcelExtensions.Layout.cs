@@ -173,7 +173,7 @@ public static partial class ReportExcelExtensions {
         if (text.Appearance.Shadow) {
             throw LayoutError(location, "A shadowed textbox has no equivalent merged cell style.");
         }
-        text = textLayout.PrepareCellText(text, location);
+        text = textLayout.PrepareCellText(text, culture, location);
         var fit = textLayout.FitCell(text, location, ref remainingWork);
         if (cells.Top != cells.Bottom || cells.Left != cells.Right) {
             sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Right).Merge();

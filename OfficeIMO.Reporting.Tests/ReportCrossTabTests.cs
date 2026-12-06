@@ -1,5 +1,8 @@
 using System.Data;
 using System.Globalization;
+using System.IO.Compression;
+using System.Xml.Linq;
+using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
 using PdfDocument = OfficeIMO.Pdf.PdfDocument;
@@ -84,6 +87,84 @@ public sealed class ReportCrossTabTests {
 
         var flowOnly = Assert.Single(Run(CreateReport(), ReportOutputs.FlowHtml).FlowSections);
         Assert.Equal(logicalRows.SelectMany(ScalarValues), flowOnly.Body.SelectMany(band => ScalarValues(band.FlowRow!)));
+    }
+
+    [Fact]
+    public void GroupedCrossTabKeepsMergedHeadingsAndSeparateMeasuresAcrossPageTiles() {
+        var appearance = new ReportTextAppearance(false, 0, null, true, false);
+        var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, appearance);
+        var amount = new ReportCrossTabCellStyle(7, ReportTextAlignment.Right, false, appearance, "$#,##0.00;($#,##0.00)");
+        var hierarchy = new ReportCrossTabHierarchyLayout(25, 25, 10,
+            [new("Sum", label, amount), new("Avg", label, amount) { NumericDisplayPrecision = 2 }]);
+        var layout = new ReportCrossTabLayout(74, 40, 20, 24, label, label, amount, "Total", RepeatRowLabels: true) {
+            RowTotalsFirst = true,
+            ColumnTotalsFirst = true,
+            RowTotalWidth = 45,
+            Hierarchy = hierarchy
+        };
+        var source = new ReportCrossTab("Records", [new("Region"), new("Customer")],
+            [new("Date", ReportCrossTabGrouping.CalendarYear), new("Date", ReportCrossTabGrouping.CalendarQuarter)],
+            [new("Amount", ReportCrossTabOperation.Sum), new("Amount", ReportCrossTabOperation.Average)]);
+        var matrix = new ReportCrossTabItem(new ReportRectangle(0, 0, 199, 68), "Grouped sales", source, layout);
+        var section = new ReportSection(172, 78, 5, 5, 5, 5, 68, [matrix]);
+        var fields = new Dictionary<string, string> {
+            ["Region"] = "Region", ["Customer"] = "Customer", ["Date"] = "Date", ["Amount"] = "Amount"
+        };
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
+            [section], CultureInfo.InvariantCulture);
+        using var rows = new DataTable();
+        rows.Columns.Add("Region", typeof(string));
+        rows.Columns.Add("Customer", typeof(string));
+        rows.Columns.Add("Date", typeof(DateTime));
+        rows.Columns.Add("Amount", typeof(decimal));
+        rows.Rows.Add("A", "A1", new DateTime(2020, 1, 1), 20m);
+        rows.Rows.Add("A", "A1", new DateTime(2020, 3, 10), 30m);
+        rows.Rows.Add("A", "A2", new DateTime(2020, 4, 1), 8m);
+        rows.Rows.Add("A", "A1", new DateTime(2020, 4, 1), -0.01m);
+        rows.Rows.Add("A", "A1", new DateTime(2020, 4, 2), 0m);
+        rows.Rows.Add("A", "A1", new DateTime(2020, 4, 3), 0m);
+        rows.Rows.Add("A", "A1", new DateTime(2020, 4, 4), 0m);
+
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.LayoutXlsx, OfficeConversionLossPolicy.Allow)
+            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+
+        Assert.Equal(4, result.Pages.Count);
+        var firstTile = result.Pages[0].Items.OfType<PlacedReportText>().ToArray();
+        var horizontal = result.Pages[1].Items.OfType<PlacedReportText>().ToArray();
+        var vertical = result.Pages[2].Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal(new ReportRectangle(5, 49, 25, 24), Assert.Single(firstTile, cell => cell.Value == "A").Rectangle);
+        Assert.Equal(new ReportRectangle(5, 25, 25, 48), Assert.Single(vertical, cell => cell.Value == "A").Rectangle);
+        Assert.Equal(new ReportRectangle(124, 5, 40, 10), Assert.Single(firstTile, cell => cell.Value == "2020").Rectangle);
+        Assert.Equal(new ReportRectangle(79, 5, 80, 10), Assert.Single(horizontal, cell => cell.Value == "2020").Rectangle);
+        Assert.Contains(horizontal, cell => cell.Value == "1/2020");
+        Assert.Contains(horizontal, cell => cell.Value == "2/2020");
+        var firstTotal = firstTile.Where(cell => cell.ScalarValue is decimal && cell.Rectangle.Left == 79 && cell.Rectangle.Top < 49).ToArray();
+        Assert.Equal(new object?[] { 57.99m, 57.99m / 7m }, firstTotal.Select(cell => cell.ScalarValue));
+        Assert.Equal(firstTotal[0].Rectangle.Top + firstTotal[0].Rectangle.Height, firstTotal[1].Rectangle.Top);
+        var nearZero = Assert.Single(result.Pages[3].Items.OfType<PlacedReportText>(), cell => Equals(cell.ScalarValue, -0.0025m));
+        Assert.Equal("$0.00", nearZero.Value);
+
+        var logical = Assert.Single(result.FlowSections).Body.Select(band => Assert.IsType<ReportFlowTableRow>(band.FlowRow)).ToArray();
+        Assert.Equal("2020 Total", Assert.IsType<PlacedReportText>(Assert.Single(Assert.Single(logical[0].Cells[4]).Items)).Value);
+        Assert.Equal(new object?[] { 57.99m, 57.99m / 7m }, logical[1].Cells[3].Select(band =>
+            Assert.IsType<PlacedReportText>(Assert.Single(band.Items)).ScalarValue));
+        Assert.Equal("REPORT_CROSS_TAB_FLOW_HIERARCHY",
+            Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.FlowHtml)).Code);
+
+        using var workbook = new MemoryStream();
+        Assert.Contains("type or precision", Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(workbook)).Message);
+        var conversion = result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow, default);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_DECIMAL_PRECISION");
+        workbook.Position = 0;
+        using var package = new ZipArchive(workbook, ZipArchiveMode.Read);
+        using var worksheet = package.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        var xml = XDocument.Load(worksheet);
+        XNamespace ns = xml.Root!.Name.Namespace;
+        var numbers = xml.Descendants(ns + "c").Where(cell => (string?)cell.Attribute("t") is null or "n").ToArray();
+        var sumAddress = numbers.First(cell => (string?)cell.Element(ns + "v") == "57.99").Attribute("r")!.Value;
+        var averageAddress = numbers.First(cell => (string?)cell.Element(ns + "v") == "8.28").Attribute("r")!.Value;
+        Assert.NotEqual(sumAddress, averageAddress);
+        Assert.Equal(sumAddress.TakeWhile(char.IsLetter), averageAddress.TakeWhile(char.IsLetter));
     }
 
     [Fact]

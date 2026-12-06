@@ -91,7 +91,7 @@ internal sealed partial class CrystalLayoutReader {
         int pageSetupCount = 0;
         bool mailingLabelSetup = false;
         bool letterPageRectangleSetup = false;
-        bool annualMatrixDefaultPaper = false;
+        bool matrixDefaultPaper = false;
         bool defaultPrinterPaper = false;
         int detailColumnDeclarations = 0;
         ReportDetailColumns? detailColumns = null;
@@ -130,12 +130,12 @@ internal sealed partial class CrystalLayoutReader {
                         Require(margins[i] >= 0 && (pageSetupMode != 6 || margin == int.MinValue), "Printer margins");
                     }
                     if (pageSetupMode == 6) {
-                        bool compactAnnualMatrix = _isVersionEleven && !_subreport && value.Remaining == 93
-                            && HasAnnualMatrix;
-                        Require(compactAnnualMatrix ? CrystalPrinterSettings.MatchesVersionElevenAnnualMatrixSetup(value)
+                        bool compactMatrix = _isVersionEleven && !_subreport && value.Remaining == 93
+                            && HasCalendarMatrix;
+                        Require(compactMatrix ? CrystalPrinterSettings.MatchesVersionElevenMatrixSetup(value, !_crossTabs[0].Definition.IsSimpleSum)
                             : CrystalPrinterSettings.MatchesLetterPageRectangleSetup(value), "Letter page-rectangle setup options");
-                        annualMatrixDefaultPaper |= compactAnnualMatrix;
-                        letterPageRectangleSetup |= !compactAnnualMatrix;
+                        matrixDefaultPaper |= compactMatrix;
+                        letterPageRectangleSetup |= !compactMatrix;
                     }
                     Require(!mailingLabel || CrystalPrinterSettings.MatchesMailingLabelSetup(value), "Mailing label page setup options");
                     defaultPrinterPaper = (UsesLegacyPositionedLayout || (_isVersionEleven && !_subreport))
@@ -222,9 +222,9 @@ internal sealed partial class CrystalLayoutReader {
             Require(matchesSetup, "Legacy default-printer page setup options");
             (paperWidth, paperHeight) = printerPaper;
         }
-        if (annualMatrixDefaultPaper) {
+        if (matrixDefaultPaper) {
             Require(pageSetupCount == 1 && !hasPaperRectangle && printer is null && defaultPaperTwips is { Width: > 0, Height: > 0 },
-                "Annual cross-tab default paper");
+                "Cross-tab default paper");
             (paperWidth, paperHeight) = defaultPaperTwips.GetValueOrDefault();
         }
         double width = Points(paperWidth);
