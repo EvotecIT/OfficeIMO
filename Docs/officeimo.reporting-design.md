@@ -194,7 +194,7 @@ A subreport without saved child data takes its rows from `ReportRunOptions.Subre
 
 ~~~csharp
 options.SubreportResolver = (request, token) =>
-    LoadOrderLines((int)(double)request.Parameters["OrderId"], request.Columns, token);
+    LoadOrderLines(Convert.ToInt32(request.Parameters["OrderId"], CultureInfo.InvariantCulture), request.Columns, token);
 ~~~
 
 Every `SaveAs...` method returns an `OfficeConversionReport` with the diagnostics of that export. Exporters that can trade fidelity for completion take an `OfficeConversionLossPolicy`; the default is `Block`. Path overloads stage the output and replace the destination only after the export succeeds. Stream overloads leave the caller's stream open.

@@ -74,16 +74,32 @@ public sealed class ReportDefinition {
             throw new ReportException("REPORT_DATA_EMPTY", "Report", "Data export requires a dataset.");
         }
 
-        var diagnostics = presentation ? DescribePresentationLoss(outputs).Concat(
-            PositionedSubreports?.Invocations().Select(child => child.Definition).Distinct().SelectMany(child => child.DescribePresentationLoss(outputs))
-                ?? Enumerable.Empty<OfficeDiagnostic>()).ToArray() : Array.Empty<OfficeDiagnostic>();
+        var diagnostics = presentation ? DescribeAcceptedLosses(outputs) : Array.Empty<ReportAcceptedLoss>();
         if (lossPolicy == OfficeConversionLossPolicy.Block && diagnostics.Length != 0) {
-            var diagnostic = diagnostics[0];
+            var diagnostic = diagnostics[0].Diagnostic;
             throw new ReportException(diagnostic.Code, diagnostic.Location ?? "Report", diagnostic.Message);
         }
         return new ReportPlan(outputs, _datasets, _sections, _defaultCulture, Parameters,
             presentation ? PositionedSubreports : null, Array.AsReadOnly(diagnostics));
     }
+
+    /// <summary>Describes the presentation losses for the requested outputs and records which outputs each one affects.</summary>
+    private ReportAcceptedLoss[] DescribeAcceptedLosses(ReportOutputs outputs) {
+        var children = PositionedSubreports?.Invocations().Select(child => child.Definition).Distinct().ToArray()
+            ?? Array.Empty<ReportDefinition>();
+        IEnumerable<OfficeDiagnostic> Describe(ReportOutputs selected) =>
+            DescribePresentationLoss(selected).Concat(children.SelectMany(child => child.DescribePresentationLoss(selected)));
+
+        var perOutput = Enum.GetValues(typeof(ReportOutputs)).Cast<ReportOutputs>()
+            .Where(output => output != 0 && (output & (output - 1)) == 0 && (outputs & output) != 0)
+            .Select(output => (Output: output, Diagnostics: Describe(output).ToArray())).ToArray();
+        return Describe(outputs).Select(diagnostic => new ReportAcceptedLoss(diagnostic, perOutput
+            .Where(entry => entry.Diagnostics.Any(other => SameLoss(other, diagnostic)))
+            .Aggregate((ReportOutputs)0, (mask, entry) => mask | entry.Output))).ToArray();
+    }
+
+    private static bool SameLoss(OfficeDiagnostic left, OfficeDiagnostic right) =>
+        left.Code == right.Code && left.Location == right.Location && left.Message == right.Message;
 
     private IEnumerable<OfficeDiagnostic> DescribePresentationLoss(ReportOutputs outputs) {
         foreach (var section in _sections) {

@@ -119,10 +119,17 @@ internal static partial class PdfWriter {
         return (size, leading, baseFont, textWidth, wrap.Lines, wrap.LineHeights, contentHeight, topInset);
     }
 
-    // From the line top to the bottom of its descent, never more than the line's advance.
+    // From the line top to the lower of its descent and its painted standard glyphs, never more than the line's advance.
     private static double MeasureCanvasLineOccupiedHeight(List<RichSeg> line, double lineHeight, PdfCreateOptions options) {
         if (line is not RichLine composed) return lineHeight;
         GetRichLineInkMetrics(line, options, out _, out double descent);
+        foreach (var segment in line) {
+            if (segment.NamedFont is not null || segment.InlineElement is not null || segment.Text.Length == 0) continue;
+            var paint = GetStandardFontPaintBounds(WithoutOptionalBreaks(segment.Text), segment.Font,
+                EffectiveRichFontSize(segment.FontSize, segment.Baseline));
+            double rise = TextRiseForBaseline(segment.FontSize, segment.Baseline) + segment.LineAlignmentRise;
+            descent = Math.Max(descent, paint.Bottom - rise);
+        }
         double occupied = composed.BaselineOffset + descent;
         return occupied > 0D ? Math.Min(lineHeight, occupied) : lineHeight;
     }

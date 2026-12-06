@@ -18,13 +18,13 @@ public sealed class PreparedReport {
     private readonly int _maxWork;
     private readonly RecordEvaluation? _linkedEvaluation;
     private readonly ReportPreparedSubreports? _childBands;
-    private readonly IReadOnlyList<OfficeDiagnostic> _diagnostics;
+    private readonly IReadOnlyList<ReportAcceptedLoss> _acceptedLosses;
 
     internal PreparedReport(ReportOutputs outputs, IReadOnlyList<ReportSection> sections,
         IReadOnlyList<ReportDataset> datasets,
         IReadOnlyDictionary<string, DataTable> tables, IReadOnlyDictionary<string, object> parameters,
         CultureInfo culture, DateTime? printDate, DateTimeOffset? dataRefreshedAt, ReportRunOptions options,
-        ReportPositionedSubreports? subreports, (long Rows, long Cells) footprint, IReadOnlyList<OfficeDiagnostic> diagnostics,
+        ReportPositionedSubreports? subreports, (long Rows, long Cells) footprint, IReadOnlyList<ReportAcceptedLoss> acceptedLosses,
         CancellationToken token) {
         _outputs = outputs;
         _sections = sections;
@@ -36,7 +36,7 @@ public sealed class PreparedReport {
         _dataRefreshedAt = dataRefreshedAt;
         _maxPages = options.MaxPages;
         _maxWork = options.MaxWork;
-        _diagnostics = diagnostics;
+        _acceptedLosses = acceptedLosses;
         if (subreports is null) return;
 
         var evaluated = Evaluate(token);
@@ -69,7 +69,8 @@ public sealed class PreparedReport {
             return new ReportResult(_outputs, pages, evaluated.Tables, evaluated.Records) {
                 Culture = _culture,
                 WorkLimit = _maxWork,
-                Diagnostics = _diagnostics,
+                Diagnostics = Array.AsReadOnly(_acceptedLosses.Select(loss => loss.Diagnostic).ToArray()),
+                AcceptedLosses = _acceptedLosses,
                 FlowSections = flow?.ToArray() ?? Array.Empty<ReportFlowSection>()
             };
         } catch {
