@@ -18,7 +18,11 @@ public sealed partial class ProjectTask : ProjectNamedEntity {
     /// <summary>Outline-code selections referencing hierarchical lookup values.</summary>
     public ProjectCollection<ProjectCustomFieldValue> OutlineCodes { get; }
     private ProjectCalendar? _calendar;
+    /// <summary>Assigns the shared calendar reference; the referenced calendar itself is not edited.</summary>
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetCalendar(ProjectCalendar? calendar) { Calendar = calendar; }
     /// <summary>Explicit calendar reference; null means no explicit calendar on this object.</summary>
+    [PowerForge.Fluent.NoFluent]
     public ProjectCalendar? Calendar { get => _calendar; set => SetCalendarReference(ref _calendar, value, ref SourceCalendarUid); }
     internal int? SourceCalendarUid;
     /// <summary>Immediate child tasks in outline order.</summary>

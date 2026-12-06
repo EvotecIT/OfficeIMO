@@ -65,7 +65,11 @@ public sealed partial class ProjectDocument : IDisposable {
     public Guid? Guid { get => _guid; set => SetMetadata(ref _guid, value); }
     /// <summary>Document settings and project calendar reference.</summary>
     public ProjectSettings Settings { get; }
+    /// <summary>Assigns the shared calendar reference; the referenced calendar itself is not edited.</summary>
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetCalendar(ProjectCalendar? calendar) { Calendar = calendar; }
     /// <summary>Convenience access to the project's explicit calendar.</summary>
+    [PowerForge.Fluent.NoFluent]
     public ProjectCalendar? Calendar { get => Settings.Calendar; set => Settings.Calendar = value; }
     /// <summary>Top-level tasks in outline order. Use AllTasks for a flat traversal.</summary>
     public ProjectTaskCollection Tasks { get; }

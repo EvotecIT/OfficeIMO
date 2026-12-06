@@ -8,7 +8,11 @@ public sealed partial class ProjectCalendar : ProjectNamedEntity {
         WorkWeeks = new ProjectCollection<ProjectWorkWeek>(document, () => new ProjectWorkWeek(document), true, owner: this);
     }
     private ProjectCalendar? _baseCalendar;
+    /// <summary>Assigns the shared base calendar reference; the referenced calendar itself is not edited.</summary>
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetBaseCalendar(ProjectCalendar? calendar) { BaseCalendar = calendar; }
     /// <summary>The inherited calendar, or null for a base calendar.</summary>
+    [PowerForge.Fluent.NoFluent]
     public ProjectCalendar? BaseCalendar {
         get => _baseCalendar;
         set {
@@ -21,6 +25,7 @@ public sealed partial class ProjectCalendar : ProjectNamedEntity {
     }
     private bool? _isBaseCalendar;
     /// <summary>Source base-calendar flag; null preserves absence.</summary>
+    [PowerForge.Fluent.Fluent("AsBaseCalendar")]
     public bool? IsBaseCalendar { get => _isBaseCalendar; set => Set(ref _isBaseCalendar, value, true); }
     internal int? SourceBaseCalendarUid;
     internal bool HasUnqualifiedNativeRecurrence { get; set; }

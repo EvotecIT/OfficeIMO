@@ -80,6 +80,7 @@ public class ModelContracts {
 
         var allowXml = new ProjectSaveOptions { AllowLoss = true };
         Assert.Equal(normal.ToXml(allowXml), fluent.ToXml(allowXml));
+        Assert.Same(fluentCalendar, fluent.Tasks.Single(t => t.Name == "Build").Calendar);
     }
 
     [Fact]
