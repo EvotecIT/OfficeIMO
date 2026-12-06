@@ -133,7 +133,8 @@ internal sealed class ParquetWriter {
         long dataOffset = _position;
         int offset = 0, value = 0;
         while (offset < chunk.Slots) {
-            int end = PageEnd(chunk, offset, value, out int present, out long estimate);
+            bool indexed = dictionary != null && value < dictionary.Covered;
+            int end = PageEnd(chunk, offset, value, indexed ? dictionary!.Covered : int.MaxValue, out int present, out long estimate);
             int count = end - offset;
             MemoryStream page = _page;
             page.SetLength(0);
@@ -141,9 +142,10 @@ internal sealed class ParquetWriter {
             if (page.Capacity < estimate) page.Capacity = (int)Math.Min(estimate, int.MaxValue);
             if (leaf.Repetition > 0) Encodings.WriteLevels(page, PageLevels(chunk.Repetitions!, offset, count), count, leaf.Repetition);
             if (leaf.Definition > 0) Encodings.WriteLevels(page, PageLevels(chunk.Definitions!, offset, count), count, leaf.Definition);
-            int pageEncoding = encoding;
-            if (dictionary != null) {
-                WriteIndices(page, dictionary, chunk, value, present);
+            // Values past the dictionary's coverage are written PLAIN.
+            int pageEncoding = indexed ? 8 : dictionary != null ? 0 : encoding;
+            if (indexed) {
+                WriteIndices(page, dictionary!, chunk, value, present);
             } else if (!wholeDelta) {
                 PlainValues.Write(page, chunk, value, present, _active);
             } else if (offset == 0 && end == chunk.Slots) {
@@ -175,7 +177,8 @@ internal sealed class ParquetWriter {
     }
 
     // Each slot is estimated at its levels plus eight bytes for a fixed value or the length-prefixed bytes.
-    private int PageEnd(ColumnBuffer chunk, int offset, int value, out int present, out long estimate) {
+    // A page ends before the present value at valueLimit, where a chunk's dictionary indices give way to PLAIN.
+    private int PageEnd(ColumnBuffer chunk, int offset, int value, int valueLimit, out int present, out long estimate) {
         int end = offset;
         present = 0;
         estimate = 16;
@@ -183,6 +186,7 @@ internal sealed class ParquetWriter {
         bool bytes = chunk.Physical is 3 or 6 or 7;
         while (end < chunk.Slots) {
             bool has = chunk.IsPresent(end);
+            if (has && value + present >= valueLimit) break;
             long size = levelBytes + (!has ? 0 : bytes ? 4L + chunk.Bytes![value + present].Length : 8);
             if (end > offset && estimate + size > _options.MaxPageBytes) break;
             estimate += size;

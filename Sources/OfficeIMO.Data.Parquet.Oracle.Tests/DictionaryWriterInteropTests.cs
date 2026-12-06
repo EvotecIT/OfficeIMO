@@ -38,4 +38,35 @@ public sealed class DictionaryWriterInteropTests {
         }
         Assert.Equal(values, read);
     }
+
+    // Ten repeated entries, then distinct ones until the dictionary outgrows its page: the repeated part keeps its
+    // indices and the rest of the chunk is written PLAIN, and both readers see every value.
+    [Fact]
+    public async Task KeepsTheDictionaryForTheValuesBeforeItFillsItsPage() {
+        const int rows = 6000;
+        string?[] values = Enumerable.Range(0, rows)
+            .Select(i => i % 13 == 0 ? null : i < 3000 ? "repeated value " + (i % 10) : "distinct value " + i + new string('x', 40)).ToArray();
+        var schema = new[] { ParquetField.Primitive("value", ParquetType.String) };
+        byte[] Write(bool dictionary) {
+            using var stream = new MemoryStream();
+            ParquetDocument.Write(stream, Enumerable.Range(0, rows), schema, i => new object?[] { values[i] },
+                new ParquetWriteOptions { UseDictionary = dictionary, MaxPageBytes = 16 * 1024, Compression = ParquetCompression.Uncompressed });
+            return stream.ToArray();
+        }
+        byte[] encoded = Write(dictionary: true);
+        Assert.True(encoded.Length < Write(dictionary: false).Length);
+
+        using (var ours = ParquetDocument.Open(new MemoryStream(encoded, false))) {
+            int row = 0;
+            while (ours.Read()) Assert.Equal(values[row++], ours.IsDBNull(0) ? null : ours.GetString(0));
+            Assert.Equal(rows, row);
+        }
+        using var reader = await global::Parquet.ParquetReader.CreateAsync(new MemoryStream(encoded, false));
+        var read = new List<object?>();
+        for (int g = 0; g < reader.RowGroupCount; g++) {
+            using var group = reader.OpenRowGroupReader(g);
+            foreach (object? value in (await group.ReadColumnAsync(reader.Schema.DataFields[0])).Data) read.Add(value);
+        }
+        Assert.Equal(values, read);
+    }
 }

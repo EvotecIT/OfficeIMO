@@ -132,16 +132,20 @@ internal static class PlainValues {
 internal sealed class ChunkDictionary {
     private readonly int[] _map;
 
-    private ChunkDictionary(int count, byte[] page, int pageLength, int[] map) {
+    private ChunkDictionary(int count, byte[] page, int pageLength, int[] map, int covered) {
         Count = count;
         Page = page;
         PageLength = pageLength;
         _map = map;
+        Covered = covered;
     }
 
     internal byte[] Page { get; }
     internal int PageLength { get; }
     internal int Count { get; }
+
+    /// <summary>The number of present values, from the start of the chunk, written as dictionary indices; the rest are PLAIN.</summary>
+    internal int Covered { get; }
 
     internal void Indices(ColumnBuffer chunk, int start, int count, int[] destination, CancellationToken token) {
         token.ThrowIfCancellationRequested();
@@ -198,8 +202,12 @@ internal sealed class ChunkDictionary {
                 // for hashing the rest of it.
                 if (index >= 65536 && (long)index * 8 > (i + 1L) * 7) return null;
                 indices.Add(keys[i], index);
+                long before = entries.Length;
                 PlainValues.WriteOne(entries, chunk, i);
-                if (entries.Length > pageLimit) return null;
+                if (entries.Length > pageLimit) {
+                    entries.SetLength(before);
+                    return Prefix(chunk, map, entries, index, i, alternative);
+                }
                 // Entries, finished runs and index width only grow, so once this lower bound reaches the smallest
                 // alternative the final size cannot win either.
                 long lowest = entries.Length + (packedValues * Encodings.Width(indices.Count - 1) + 7) / 8 + longRuns + 32;
@@ -216,7 +224,20 @@ internal sealed class ChunkDictionary {
         }
         int width = Encodings.Width(indices.Count - 1);
         long estimated = entries.Length + Encodings.HybridLength(map, chunk.Count, width) + 32;
-        return estimated < smallest ? new ChunkDictionary(indices.Count, entries.GetBuffer(), (int)entries.Length, map) : null;
+        return estimated < smallest ? new ChunkDictionary(indices.Count, entries.GetBuffer(), (int)entries.Length, map, chunk.Count) : null;
+    }
+
+    // The dictionary filled its page before the chunk ended. The values before that point keep it when it makes them
+    // smaller than PLAIN, and the rest of the chunk is written PLAIN. A delta-encoded alternative covers the whole
+    // chunk, so it is never split.
+    private static ChunkDictionary? Prefix(ColumnBuffer chunk, int[] map, MemoryStream entries, int count, int covered, long alternative) {
+        if (count == 0 || alternative != long.MaxValue) return null;
+        long plain = 0;
+        if (chunk.Physical is 6 or 7)
+            for (int i = 0; i < covered; i++) plain += chunk.Bytes![i].Length + (chunk.Physical == 6 ? 4L : 0L);
+        else plain = (long)covered * Encodings.FixedWidth(chunk.Leaf.Field);
+        long estimated = entries.Length + Encodings.HybridLength(map, covered, Encodings.Width(count - 1)) + 32;
+        return estimated < plain ? new ChunkDictionary(count, entries.GetBuffer(), (int)entries.Length, map, covered) : null;
     }
 
     internal static int SingleBits(float value) => new SingleBitsView { Single = value }.Bits;
