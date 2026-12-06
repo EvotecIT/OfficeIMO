@@ -3,8 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfCreateOptions {
-    private const int MaximumCleanDiagnosedTexts = 8192;
-    private HashSet<CleanDiagnosedText>? _cleanDiagnosedTexts;
+    private CleanDiagnosedTextSet? _cleanDiagnosedTexts;
 
     /// <summary>
     /// Layout measures the same words many times while wrapping, sizing columns and painting. Text whose embedded-font
@@ -13,16 +12,50 @@ public sealed partial class PdfCreateOptions {
     /// remembered and is analysed, reported and rejected every time. Width measurement and text encoding run different
     /// shaping checks, so each remembers its own results.
     /// </summary>
+    /// <remarks>
+    /// Only a document's own options snapshot and the copies made from it fill this set. A caller's options instance
+    /// reused for many documents never does, because <see cref="Clone"/> starts each snapshot without one.
+    /// </remarks>
     internal bool IsCleanDiagnosedText(string text, object fontProgram, OfficeTextFeatureSettings? features,
         OfficeTextDirection direction, bool preservesPaintedGlyphs, bool measuring) =>
-        _cleanDiagnosedTexts != null &&
-        _cleanDiagnosedTexts.Contains(new CleanDiagnosedText(text, fontProgram, features, direction, preservesPaintedGlyphs, measuring));
+        Volatile.Read(ref _cleanDiagnosedTexts)?.Contains(new CleanDiagnosedText(text, fontProgram, features, direction, preservesPaintedGlyphs, measuring)) == true;
 
     internal void RecordCleanDiagnosedText(string text, object fontProgram, OfficeTextFeatureSettings? features,
         OfficeTextDirection direction, bool preservesPaintedGlyphs, bool measuring) {
-        HashSet<CleanDiagnosedText> texts = _cleanDiagnosedTexts ??= new HashSet<CleanDiagnosedText>();
-        if (texts.Count >= MaximumCleanDiagnosedTexts) texts.Clear();
-        texts.Add(new CleanDiagnosedText(text, fontProgram, features, direction, preservesPaintedGlyphs, measuring));
+        if (text.Length > CleanDiagnosedTextSet.MaximumTextLength) return;
+        LazyInitializer.EnsureInitialized(ref _cleanDiagnosedTexts)!
+            .Add(new CleanDiagnosedText(text, fontProgram, features, direction, preservesPaintedGlyphs, measuring));
+    }
+
+    internal int CleanDiagnosedTextCount => Volatile.Read(ref _cleanDiagnosedTexts)?.Count ?? 0;
+
+    /// <summary>Bounded by entries and characters, and locked because frame copies of the options share it.</summary>
+    private sealed class CleanDiagnosedTextSet {
+        internal const int MaximumTextLength = 1024;
+        private const int MaximumTexts = 8192;
+        private const int MaximumCharacters = 262144;
+        private readonly HashSet<CleanDiagnosedText> _texts = new();
+        private int _characters;
+
+        internal int Count {
+            get {
+                lock (_texts) return _texts.Count;
+            }
+        }
+
+        internal bool Contains(CleanDiagnosedText text) {
+            lock (_texts) return _texts.Contains(text);
+        }
+
+        internal void Add(CleanDiagnosedText text) {
+            lock (_texts) {
+                if (_texts.Count >= MaximumTexts || _characters + text.Length > MaximumCharacters) {
+                    _texts.Clear();
+                    _characters = 0;
+                }
+                if (_texts.Add(text)) _characters += text.Length;
+            }
+        }
     }
 
     private readonly struct CleanDiagnosedText : IEquatable<CleanDiagnosedText> {
@@ -42,6 +75,8 @@ public sealed partial class PdfCreateOptions {
             _preservesPaintedGlyphs = preservesPaintedGlyphs;
             _measuring = measuring;
         }
+
+        internal int Length => _text.Length;
 
         public bool Equals(CleanDiagnosedText other) =>
             ReferenceEquals(_fontProgram, other._fontProgram) && _direction == other._direction &&
