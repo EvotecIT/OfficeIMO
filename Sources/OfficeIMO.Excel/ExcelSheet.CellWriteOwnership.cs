@@ -463,6 +463,7 @@ namespace OfficeIMO.Excel {
                     if (row == plan.Owner.Top && column == plan.Owner.Left) continue;
                     if (plan.Array != null && row <= plan.Bottom && column <= plan.Right) continue;
                     long key = DynamicCellKey(row, column);
+                    if (index.DynamicCells.ContainsKey(key)) continue;
                     if (!index.Cells.TryGetValue(key, out ExcelFormulaCell cell) || !IsOwnedDynamicSpillCachedCell(cell, key)) continue;
                     ExcelFormulaCellRecord record = cell.Record!;
                     record.SetValue(null, null);
