@@ -88,7 +88,7 @@ public sealed class PdfExtractionWorkflowTests {
             using var cts = new CancellationTokenSource();
             if (cancel) cts.Cancel();
             var result = await OfficeWorkflow.ExtractPages(source, 1, 2).To(output)
-                .OnConflict(OfficePublicationPolicy.Replace).WithLimits(1000000, 10)
+                .OnConflict(OfficePublicationPolicy.Replace).Limits(1000000, 10)
                 .RunAsync(cancellationToken: cts.Token);
             Assert.Equal(cancel ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, result.Status);
             Assert.Equal("keep", File.ReadAllText(output));

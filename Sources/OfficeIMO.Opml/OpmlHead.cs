@@ -3,6 +3,7 @@ using System.Xml.Linq;
 namespace OfficeIMO.Opml;
 
 /// <summary>Typed access to standard OPML head values while retaining unknown elements.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OpmlHead {
     private readonly OpmlDocument _document;
     private readonly XElement _element;

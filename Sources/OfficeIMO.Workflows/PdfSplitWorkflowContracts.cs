@@ -1,6 +1,7 @@
 namespace OfficeIMO.Workflows;
 
 /// <summary>Splits a PDF into consecutive parts and publishes validated outputs.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfSplitWorkflowRequest {
     /// <summary>Caller-provided identifier.</summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");

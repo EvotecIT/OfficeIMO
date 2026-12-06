@@ -29,6 +29,7 @@ public enum OutlookFollowUpIcon {
 }
 
 /// <summary>Typed Outlook follow-up state for a non-task message or contact.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OutlookFollowUp {
     /// <summary>Flag state. <see langword="null"/> retains an absent or unknown source value.</summary>
     public OutlookFollowUpStatus? Status { get; set; }
@@ -54,7 +55,8 @@ public sealed class OutlookFollowUp {
     public int? ToDoItemFlags { get; set; }
 
     /// <summary>Sets a follow-up flag while retaining caller-selected text and scheduling.</summary>
-    public void SetFlagged(string? request = null, DateTimeOffset? start = null,
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetFlagged(string? request = null, DateTimeOffset? start = null,
         DateTimeOffset? due = null, OutlookFollowUpIcon? icon = null) {
         if (start.HasValue && due.HasValue && due.Value < start.Value) {
             throw new ArgumentException("A follow-up due date cannot precede its start date.", nameof(due));

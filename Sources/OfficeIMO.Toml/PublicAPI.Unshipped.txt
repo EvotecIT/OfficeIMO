@@ -98,3 +98,5 @@ static OfficeIMO.Toml.TomlValueFluent.TrailingComment(this OfficeIMO.Toml.TomlVa
 *REMOVED*static OfficeIMO.Toml.TomlArrayMerge.Replace.get -> OfficeIMO.Toml.TomlArrayMerge!
 *REMOVED*static OfficeIMO.Toml.TomlPosition.operator !=(OfficeIMO.Toml.TomlPosition left, OfficeIMO.Toml.TomlPosition right) -> bool
 *REMOVED*static OfficeIMO.Toml.TomlPosition.operator ==(OfficeIMO.Toml.TomlPosition left, OfficeIMO.Toml.TomlPosition right) -> bool
+*REMOVED*OfficeIMO.Toml.TomlValue.SetValue(object! value) -> OfficeIMO.Toml.TomlValue!
+static OfficeIMO.Toml.TomlValueFluent.Value(this OfficeIMO.Toml.TomlValue! tomlValue, object! value) -> OfficeIMO.Toml.TomlValue!

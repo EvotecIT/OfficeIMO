@@ -3,6 +3,7 @@ using OfficeIMO.Reader;
 namespace OfficeIMO.Workflows;
 
 /// <summary>Recognizes a standalone image and publishes reviewed text as UTF-8.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ImageOcrWorkflowRequest {
     /// <summary>Source filesystem path or provider location.</summary>
     public string InputPath { get; set; } = string.Empty;

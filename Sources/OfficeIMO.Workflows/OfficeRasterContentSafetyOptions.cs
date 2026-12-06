@@ -4,6 +4,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Workflows;
 
 /// <summary>Bounds OCR-backed concealment inspection and optional raster-region redaction.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeRasterContentSafetyOptions {
     internal const long MaximumEncodedRasterBytes = 128L * 1024L * 1024L;
 

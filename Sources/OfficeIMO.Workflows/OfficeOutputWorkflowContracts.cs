@@ -19,6 +19,7 @@ public interface IOfficeOutputWorkflowRunner {
 }
 
 /// <summary>Request to export selected PDF pages into one newly published folder.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageImageExportRequest {
     /// <summary>Caller-provided request identifier.</summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
@@ -151,6 +152,7 @@ public sealed class PdfPageImageExportResult {
 }
 
 /// <summary>Safety and expansion options for heterogeneous PDF assembly.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfAssemblyOptions {
     /// <summary>File suffixes recognized as document bundles by PDF assembly.</summary>
     public static IReadOnlyList<string> ArchiveSuffixes { get; } = Array.AsReadOnly(new[] {
@@ -217,6 +219,7 @@ public sealed class PdfAssemblyOptions {
 }
 
 /// <summary>Request to assemble PDFs, images, Office documents, folders, and supported archive bundles into one PDF.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfAssemblyRequest {
     /// <summary>Caller-provided request identifier.</summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");

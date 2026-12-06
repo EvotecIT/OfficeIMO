@@ -137,7 +137,7 @@ namespace OfficeIMO.PowerPoint {
                     OfficeConversionLossKind.Approximation);
                 return;
             }
-            target.SetStrokeDashArray(pattern);
+            target.StrokeDashArray(pattern);
         }
 
         private static void ApplyStrokeLineCapAndJoin(OfficeShape target,

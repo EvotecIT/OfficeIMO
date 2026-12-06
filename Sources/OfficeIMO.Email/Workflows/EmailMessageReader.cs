@@ -4,6 +4,7 @@ using OfficeIMO.Email.Store;
 namespace OfficeIMO.Email;
 
 /// <summary>Metadata query options for the message-centric local-file workflow.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailMessageQuery {
     /// <summary>Exact case-insensitive folder path, or a unique folder name.</summary>
     public string? Folder { get; set; }

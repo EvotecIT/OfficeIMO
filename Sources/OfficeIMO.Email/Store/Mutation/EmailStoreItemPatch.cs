@@ -5,6 +5,7 @@ namespace OfficeIMO.Email.Store;
 /// <summary>
 /// Composable typed item changes for one or many PST items. The patch is reusable and does not retain an item.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStoreItemPatch {
     private bool _hasReadState;
     private bool _readState;
@@ -31,7 +32,8 @@ public sealed class EmailStoreItemPatch {
     public bool IsEmpty => ChangeCount == 0 && Properties.IsEmpty && Attachments.IsEmpty;
 
     /// <summary>Marks the message read or unread.</summary>
-    public EmailStoreItemPatch SetReadState(bool isRead) {
+    [PowerForge.Fluent.FluentMutator]
+    internal EmailStoreItemPatch SetReadState(bool isRead) {
         _hasReadState = true;
         _readState = isRead;
         ChangeCount++;
@@ -39,7 +41,8 @@ public sealed class EmailStoreItemPatch {
     }
 
     /// <summary>Sets or clears message importance.</summary>
-    public EmailStoreItemPatch SetImportance(EmailMessageImportance? importance) {
+    [PowerForge.Fluent.FluentMutator]
+    internal EmailStoreItemPatch SetImportance(EmailMessageImportance? importance) {
         _hasImportance = true;
         _importance = importance;
         ChangeCount++;
@@ -47,7 +50,8 @@ public sealed class EmailStoreItemPatch {
     }
 
     /// <summary>Sets or clears the raw MAPI sensitivity value.</summary>
-    public EmailStoreItemPatch SetSensitivity(int? sensitivity) {
+    [PowerForge.Fluent.FluentMutator]
+    internal EmailStoreItemPatch SetSensitivity(int? sensitivity) {
         if (sensitivity.HasValue && (sensitivity.Value < 0 || sensitivity.Value > 3))
             throw new ArgumentOutOfRangeException(nameof(sensitivity), "MAPI sensitivity must be from 0 through 3.");
         _hasSensitivity = true;
@@ -57,7 +61,8 @@ public sealed class EmailStoreItemPatch {
     }
 
     /// <summary>Replaces item category names using Outlook's case-insensitive normalization.</summary>
-    public EmailStoreItemPatch SetCategories(IEnumerable<string> categories) {
+    [PowerForge.Fluent.FluentMutator]
+    internal EmailStoreItemPatch SetCategories(IEnumerable<string> categories) {
         ArgumentNullException.ThrowIfNull(categories);
         _categories = categories.ToArray();
         var validation = new OutlookCategoryCollection();
@@ -68,7 +73,8 @@ public sealed class EmailStoreItemPatch {
     }
 
     /// <summary>Sets a follow-up flag.</summary>
-    public EmailStoreItemPatch SetFollowUp(string? request = null, DateTimeOffset? start = null,
+    [PowerForge.Fluent.FluentMutator]
+    internal EmailStoreItemPatch SetFollowUp(string? request = null, DateTimeOffset? start = null,
         DateTimeOffset? due = null, OutlookFollowUpIcon? icon = null) {
         if (start.HasValue && due.HasValue && due.Value < start.Value)
             throw new ArgumentException("A follow-up due date cannot precede its start date.", nameof(due));
@@ -97,7 +103,8 @@ public sealed class EmailStoreItemPatch {
     }
 
     /// <summary>Replaces common message, appointment, or task reminder fields.</summary>
-    public EmailStoreItemPatch SetReminder(OutlookReminder reminder) {
+    [PowerForge.Fluent.FluentMutator]
+    internal EmailStoreItemPatch SetReminder(OutlookReminder reminder) {
         ArgumentNullException.ThrowIfNull(reminder);
         _reminder = Clone(reminder);
         ChangeCount++;

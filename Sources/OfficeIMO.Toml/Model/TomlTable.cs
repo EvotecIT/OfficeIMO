@@ -70,7 +70,7 @@ public sealed class TomlTable : TomlNode, IReadOnlyCollection<KeyValuePair<strin
     /// inline <see cref="TomlTable"/> for sequences and dictionaries. New strings follow the quoting of their siblings.
     /// </summary>
     /// <param name="key">The key. Any string is allowed; keys that are not bare are written quoted.</param>
-    /// <param name="value">A string, number, boolean or date-time (see <see cref="TomlValue.SetValue"/>), a sequence for
+    /// <param name="value">A string, number, boolean or date-time (see <c>TomlValue.Value(value)</c>), a sequence for
     /// an array, or a dictionary with string keys for an inline table.</param>
     /// <exception cref="ArgumentNullException"><paramref name="key"/> or <paramref name="value"/> is null.</exception>
     /// <exception cref="ArgumentException">The key exists, or <paramref name="value"/> is not representable in TOML.</exception>
@@ -83,7 +83,7 @@ public sealed class TomlTable : TomlNode, IReadOnlyCollection<KeyValuePair<strin
 
     /// <summary>
     /// Sets a key's value and returns the node now stored there. An existing value is updated in place with
-    /// <see cref="TomlValue.SetValue"/>, keeping its spelling when equal and its style when possible; a missing key is
+    /// <c>TomlValue.Value(value)</c>, keeping its spelling when equal and its style when possible; a missing key is
     /// added as with <see cref="Add"/>; an existing table or array is replaced.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="key"/> or <paramref name="value"/> is null.</exception>

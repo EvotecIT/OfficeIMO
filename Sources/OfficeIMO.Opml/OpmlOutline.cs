@@ -3,6 +3,7 @@ using System.Xml.Linq;
 namespace OfficeIMO.Opml;
 
 /// <summary>An OPML outline element backed by its lossless XML node.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OpmlOutline {
     private readonly OpmlDocument _document;
     internal XElement Element { get; }

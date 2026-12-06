@@ -148,7 +148,7 @@ public sealed class PdfDrawingGlowTests {
             OfficePathCommand.MoveTo(5D, 10D), OfficePathCommand.LineTo(25D, 10D));
         shape.StrokeColor = OfficeColor.Blue;
         shape.StrokeWidth = 2D;
-        shape.SetStrokeDashArray(new[] { 2D, 8D }, 1D);
+        shape.StrokeDashArray(new[] { 2D, 8D }, 1D);
         shape.Transform = OfficeTransform.Translate(10D, 5D);
         shape.ClipPath = OfficeClipPath.Rectangle(20D, 20D);
         shape.Glow = new OfficeGlow(OfficeColor.FromRgb(255, 0, 255), 0.5D, 6D);

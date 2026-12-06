@@ -12,6 +12,7 @@ public enum OpmlVersion {
 }
 
 /// <summary>Controls parsing resource limits.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OpmlLoadOptions {
     /// <summary>Maximum encoded input size. Defaults to 16 MiB.</summary>
     public long MaxInputBytes { get; set; } = 16L * 1024L * 1024L;
@@ -37,6 +38,7 @@ public sealed class OpmlLoadOptions {
 }
 
 /// <summary>Controls OPML serialization.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OpmlSaveOptions {
     /// <summary>When true, pretty-prints XML after a document has changed.</summary>
     public bool Indent { get; set; } = true;
@@ -45,6 +47,7 @@ public sealed class OpmlSaveOptions {
 }
 
 /// <summary>Controls bounded OPML validation diagnostics.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OpmlValidationOptions {
     /// <summary>Maximum detailed diagnostics retained for each diagnostic code before one summary is emitted. Defaults to 100.</summary>
     public int MaxDetailedDiagnosticsPerCode { get; set; } = 100;
@@ -57,6 +60,7 @@ public sealed class OpmlValidationOptions {
 }
 
 /// <summary>Controls bounded OPML shared-model conversion diagnostics.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OpmlConversionOptions {
     /// <summary>Maximum shared-model structure depth produced or accepted by conversion. Defaults to 128 and cannot exceed 256.</summary>
     public int MaxStructureDepth { get; set; } = 128;

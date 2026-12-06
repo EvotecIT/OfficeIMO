@@ -102,7 +102,7 @@ public partial class PdfPageImageRendererTests {
         shape.StrokeLineCap = OfficeStrokeLineCap.Butt;
         shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
         shape.StrokeMiterLimit = 10D;
-        if (dashed) shape.SetStrokeDashArray(new[] { 9D, 5D }, 2D);
+        if (dashed) shape.StrokeDashArray(new[] { 9D, 5D }, 2D);
         var expected = new OfficeDrawing(240D, 200D).AddShape(shape,
             points.Min(point => point.X), points.Min(point => point.Y));
         string scenario = dashed ? "stroke-dashed" : "stroke-solid";

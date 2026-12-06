@@ -3,6 +3,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows;
 
 /// <summary>A document of any format the conversion catalog can turn into PDF, with its sheet layout and delivery options.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficePrintRequest {
     /// <summary>Sheet layout. <see cref="PdfPrintPlanRequest.InputPath"/> names the document; <see cref="PdfPrintPlanRequest.PdfPassword"/> applies only to PDF input.</summary>
     public required PdfPrintPlanRequest Layout { get; set; }

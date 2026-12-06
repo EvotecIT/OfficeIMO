@@ -28,6 +28,7 @@ public enum PdfPrintDuplex {
 }
 
 /// <summary>Delivery options applied to a composed print job.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPrintDeliveryOptions {
     /// <summary>Installed queue name, or an <c>ipp://</c> or <c>ipps://</c> printer URI.</summary>
     public required string PrinterName { get; set; }
