@@ -51,7 +51,7 @@ public sealed partial class CsvRowWriter
     private bool TryWriteProjectedObject(object item)
     {
         if (_bufferedPropertyProjector == null) return false;
-        _rowBuffer.Clear();
+        _rowBuffer?.Clear();
         _propertyCharacterCount = 0;
         if (_propertyUtf8Writer != null) StartProjectedUtf8Row();
         _propertyTextValues.AsSpan().Clear();
@@ -81,7 +81,7 @@ public sealed partial class CsvRowWriter
         }
         else
         {
-            CsvWriter.WriteBufferedRecordLine(_writer, _rowBuffer, _options.NewLine);
+            CsvWriter.WriteBufferedRecordLine(_writer, RowBuffer, _options.NewLine);
         }
         return true;
     }
@@ -93,7 +93,7 @@ public sealed partial class CsvRowWriter
         {
             var range = _propertyFormattedRanges![index];
             if (range.Length > 0)
-                _propertyTextValues[index] = _rowBuffer.ToString(range.Start, range.Length);
+                _propertyTextValues[index] = RowBuffer.ToString(range.Start, range.Length);
         }
         string newLine = _options.NewLine;
         if (_propertyFallbackPrefixLength > 0)
@@ -103,7 +103,7 @@ public sealed partial class CsvRowWriter
             else if (_propertyCharacters != null)
                 _writer.Write(_propertyCharacters.AsSpan(0, _propertyFallbackPrefixLength));
             else
-                _writer.Write(_rowBuffer.ToString(0, _propertyFallbackPrefixLength));
+                _writer.Write(RowBuffer.ToString(0, _propertyFallbackPrefixLength));
         }
         if (_propertyFallbackColumn > 0) _writer.Write(_delimiter);
         var remaining = new ArraySegment<string?>(_propertyTextValues, _propertyFallbackColumn,
@@ -121,17 +121,17 @@ public sealed partial class CsvRowWriter
             _propertyFormattedRanges![ordinal] = default;
             return;
         }
-        long worstCaseLength = (long)_rowBuffer.Length + (text?.Length ?? 0) * 2L + 3;
-        if (worstCaseLength > _rowBuffer.Capacity)
+        long worstCaseLength = (long)RowBuffer.Length + (text?.Length ?? 0) * 2L + 3;
+        if (worstCaseLength > RowBuffer.Capacity)
         {
             _propertyFallbackColumn = ordinal;
-            _propertyFallbackPrefixLength = _rowBuffer.Length;
+            _propertyFallbackPrefixLength = RowBuffer.Length;
             _propertyTextValues![ordinal] = text;
             _propertyFormattedRanges![ordinal] = default;
             return;
         }
-        if (ordinal > 0) _rowBuffer.Append(_delimiter);
-        if (text != null) CsvWriter.WriteEscapedDefault(_rowBuffer, text, _delimiter);
+        if (ordinal > 0) RowBuffer.Append(_delimiter);
+        if (text != null) CsvWriter.WriteEscapedDefault(RowBuffer, text, _delimiter);
     }
 
     /// <summary>Formats an invariant built-in scalar through the existing constrained formatter.</summary>
@@ -140,14 +140,14 @@ public sealed partial class CsvRowWriter
     {
         if (writer._propertyFallbackColumn < 0)
         {
-            if (ordinal > 0) writer._rowBuffer.Append(writer._delimiter);
-            CsvWriter.AppendKnownValueDefault(writer._rowBuffer, value, writer._delimiter, CultureInfo.InvariantCulture);
+            if (ordinal > 0) writer.RowBuffer.Append(writer._delimiter);
+            CsvWriter.AppendKnownValueDefault(writer.RowBuffer, value, writer._delimiter, CultureInfo.InvariantCulture);
             return;
         }
         writer._propertyTextValues![ordinal] = null;
-        int start = writer._rowBuffer.Length;
-        CsvWriter.AppendKnownValueDefault(writer._rowBuffer, value, writer._delimiter, CultureInfo.InvariantCulture);
-        writer._propertyFormattedRanges![ordinal] = (start, writer._rowBuffer.Length - start);
+        int start = writer.RowBuffer.Length;
+        CsvWriter.AppendKnownValueDefault(writer.RowBuffer, value, writer._delimiter, CultureInfo.InvariantCulture);
+        writer._propertyFormattedRanges![ordinal] = (start, writer.RowBuffer.Length - start);
     }
 
     /// <summary>
