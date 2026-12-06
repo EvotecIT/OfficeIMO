@@ -13,11 +13,14 @@ namespace OfficeIMO.Excel {
 
             bool membershipChanged = false;
             string? removedName = originalTabs[removedIndex].Attribute("name");
+            // Native XLSB removal remaps these reference tokens when writing the binary workbook.
+            bool rewriteDirectReferences = SourceFormat != ExcelFileFormat.Xlsb;
             string Rewrite(ExcelFormulaReferenceCandidate candidate) {
                 string? originalQualifier = candidate.Reference.Qualifier;
                 if (string.IsNullOrEmpty(originalQualifier)) return candidate.Text;
-                if (string.Equals(ExcelReference.NormalizeQualifierForComparison(originalQualifier), removedName,
-                    StringComparison.OrdinalIgnoreCase)) {
+                if (rewriteDirectReferences
+                    && string.Equals(ExcelReference.NormalizeQualifierForComparison(originalQualifier), removedName,
+                        StringComparison.OrdinalIgnoreCase)) {
                     membershipChanged = true;
                     return "#REF!";
                 }
@@ -55,7 +58,11 @@ namespace OfficeIMO.Excel {
 
             OfficeXmlNode definedNames = workbook.Root.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames");
             foreach (OfficeXmlNode name in definedNames.Children(OfficeXmlNamespaces.SpreadsheetML, "definedName")) {
-                if (name.UInt32Attribute("localSheetId") == (uint)removedIndex) continue;
+                uint? localSheetId = name.UInt32Attribute("localSheetId");
+                if (localSheetId == (uint)removedIndex) continue;
+                // The chart-data cleanup still needs the old marker to release its sheet and row cache.
+                if (localSheetId == null && name.BooleanAttribute("hidden") == true
+                    && string.Equals(name.Attribute("name"), ChartDataOwnerDefinedName, StringComparison.OrdinalIgnoreCase)) continue;
                 string text = name.InnerText;
                 string rewritten = RewriteFormula(text);
                 if (text != rewritten) name.SetInnerText(rewritten);
