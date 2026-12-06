@@ -13,11 +13,12 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
     [Fact]
     public void ShapesTheSameTextUsingItsSuppliedParagraphLevels() {
         var provider = OfficeHarfBuzzTextShapingProvider.Instance;
-        byte[] font = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('!', '5');
+        byte[] font = File.ReadAllBytes(FontPath("OpenSans-Bold.ttf"));
+        OfficeFontFace face = Assert.Single(new OfficeFontFaceCollection().Add("Open Sans", font).Faces);
 
         string VisualOrder(byte[]? levels) {
             OfficeTextShapingResult? result = provider.ShapeText(new OfficeTextShapingRequest(
-                "!5", "Contextual figures", font, false, 1000, OfficeTextDirection.LeftToRight, null,
+                "!5", "Open Sans", font, false, face.Program.UnitsPerEm, OfficeTextDirection.LeftToRight, null,
                 default, fontCollectionIndex: null, variationCoordinates: null, cloneFontData: false,
                 paragraphBidiLevels: levels));
             Assert.NotNull(result);
