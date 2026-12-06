@@ -40,6 +40,29 @@ public sealed class ScopedReportTests {
         Assert.Equal("Regional sales North 37.5 South 7.5 Grand total 45.0", text);
     }
 
+    [Theory]
+    [InlineData(typeof(long))]
+    [InlineData(typeof(decimal))]
+    public void RdlSumRendersExactScopedTotalsWithNullRows(Type amountType) {
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture()));
+        var report = RdlReport.Load(source);
+        using var rows = new DataTable();
+        rows.Columns.Add("Region", typeof(string));
+        rows.Columns.Add("Amount", amountType);
+        rows.Rows.Add("Wide", Convert.ChangeType(9007199254740993L, amountType, CultureInfo.InvariantCulture));
+        rows.Rows.Add("Wide", DBNull.Value);
+        rows.Rows.Add("Wide", Convert.ChangeType(-9007199254740992L, amountType, CultureInfo.InvariantCulture));
+
+        var options = new ReportRunOptions { Data = { ["Sales"] = rows } };
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        using var rendered = new MemoryStream();
+        result.SaveAsPdf(rendered);
+        rendered.Position = 0;
+        using var pdf = PdfDocument.Load(rendered);
+        string text = Regex.Replace(pdf.ExtractText(), @"\s+", " ").Trim();
+        Assert.Equal("Regional sales Wide 1 Grand total 1", text);
+    }
+
     [Fact]
     public void DefinitionExchangePreservesNestedScopesAndInputColumnMapping() {
         string fixture = GetFixture().Replace("<DataField>Amount</DataField>", "<DataField>SalesAmount</DataField>");
