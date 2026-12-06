@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
                                 AlternativeText = "Quarterly revenue increased from 3.2 to 4.9"
                             } })
                         .Title("2025 revenue")
-                        .SetLegend(OfficeChartLegendPosition.Bottom);
+                        .Legend(OfficeChartLegendPosition.Bottom);
 
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());

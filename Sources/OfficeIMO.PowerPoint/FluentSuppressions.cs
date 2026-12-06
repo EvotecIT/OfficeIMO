@@ -2,6 +2,27 @@
 // to a URL or to a slide, or a sound from a file or a stream), which the public API baseline already reviewed.
 [assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
     Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointAutoShapeFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointConnectionShapeFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointGroupShapeFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointMediaFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointSmartArtFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointTableFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointTextBoxFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
     Scope = "type", Target = "~T:OfficeIMO.PowerPoint.PowerPointChartFluent")]
 [assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
     Justification = "Generated fluent methods mirror the existing Set... overloads.",

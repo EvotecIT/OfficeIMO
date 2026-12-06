@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint {
     ///     Represents a cell within a PowerPoint table.
     /// </summary>
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-    public partial class PowerPointTableCell {
+    public sealed partial class PowerPointTableCell {
         private const int D = OfficeXmlNamespaces.DrawingML;
         private const int EmusPerPoint = 12700;
 

@@ -6,7 +6,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Status of one presentation compatibility lane.</summary>
-    public enum PowerPointCompatibilityStatus {
+    internal enum PowerPointCompatibilityStatus {
         /// <summary>The lane was intentionally not run.</summary>
         NotRun,
         /// <summary>The lane is unavailable in the current environment.</summary>
@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>One named compatibility result.</summary>
-    public sealed class PowerPointCompatibilityLaneResult {
+    internal sealed class PowerPointCompatibilityLaneResult {
         internal PowerPointCompatibilityLaneResult(string lane, PowerPointCompatibilityStatus status,
             string message, IEnumerable<string>? artifactPaths = null) {
             Lane = lane;
@@ -38,8 +38,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Options for local and external presentation compatibility validation.</summary>
-    [PowerForge.Fluent.Fluent]
-    public sealed class PowerPointCompatibilityOptions {
+    internal sealed class PowerPointCompatibilityOptions {
         /// <summary>Explicitly enables a headless LibreOffice PDF import/conversion check.</summary>
         public bool EnableLibreOffice { get; set; }
         /// <summary>Directory where compatibility artifacts are written.</summary>
@@ -49,7 +48,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Structured compatibility evidence across local and externally recorded lanes.</summary>
-    public sealed class PowerPointCompatibilityReport {
+    internal sealed class PowerPointCompatibilityReport {
         private readonly List<PowerPointCompatibilityLaneResult> _lanes;
 
         internal PowerPointCompatibilityReport(IEnumerable<PowerPointCompatibilityLaneResult> lanes) {

@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a grouped set of shapes.
     /// </summary>
-    public class PowerPointGroupShape : PowerPointShape {
+    public sealed class PowerPointGroupShape : PowerPointShape {
         internal PowerPointGroupShape(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
         }
 

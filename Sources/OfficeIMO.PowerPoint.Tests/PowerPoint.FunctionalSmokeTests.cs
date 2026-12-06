@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
                         });
                     PowerPointChart chart = dashboard.AddLineChartCm(data, 1.4, 1.3, 14.5, 7.0);
                     chart.Title("Momentum Over Time");
-                    chart.SetLegend(OfficeChartLegendPosition.Bottom);
+                    chart.Legend(OfficeChartLegendPosition.Bottom);
                     chart.ChartAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("EFE8DA"));
                     chart.PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("FFFFFF"));
                     chart.SetSeriesLineColor("Revenue", OfficeColor.Parse("156082"), width: OfficeLength.Points(2.5));

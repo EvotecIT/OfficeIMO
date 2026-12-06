@@ -649,7 +649,7 @@ slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPo
     .Title("Quarterly performance")
     .CategoryAxisTitle("Quarter")
     .ValueAxisTitle("Value")
-    .SetLegend(OfficeChartLegendPosition.Bottom)
+    .Legend(OfficeChartLegendPosition.Bottom)
     .ChartAreaStyle(fillColor: "FFFFFF", lineColor: "D9E2F3")
     .PlotAreaStyle(fillColor: "F8FAFC", lineColor: "D9E2F3");
 
@@ -764,7 +764,7 @@ var mix = new OfficeChartData(
 
 slide.AddChart(OfficeChartType.Doughnut, mix, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = OfficeIMO.OfficeLength.Centimeters(15.2), Top = OfficeIMO.OfficeLength.Centimeters(3.0), Width = OfficeIMO.OfficeLength.Centimeters(8.0), Height = OfficeIMO.OfficeLength.Centimeters(8.0) })
     .Title("Revenue mix")
-    .SetLegend(OfficeChartLegendPosition.Right);
+    .Legend(OfficeChartLegendPosition.Right);
 ```
 
 ### Individual chart point styles
@@ -823,7 +823,7 @@ var segmentChart = new OfficeChartData(
 
 dashboard.AddChart(OfficeChartType.Line, segmentChart, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = OfficeIMO.OfficeLength.Centimeters(12.2), Top = OfficeIMO.OfficeLength.Centimeters(3.0), Width = OfficeIMO.OfficeLength.Centimeters(12.0), Height = OfficeIMO.OfficeLength.Centimeters(6.5) })
     .Title("Segment trend")
-    .SetLegend(OfficeChartLegendPosition.Bottom);
+    .Legend(OfficeChartLegendPosition.Bottom);
 
 record SegmentRow(string Segment, int Q1, int Q2, int Q3, int Q4);
 ```
@@ -933,7 +933,7 @@ proof.SaveJson("deck.visual-proof.json");
 
 The bounded semantic layouts cover process, hierarchy, cycle, list, matrix, pyramid, and relationship diagrams. `AddCustomGeometry(...)` accepts shared `OfficeShape` path or polygon geometry and writes editable DrawingML `custGeom` content.
 
-The visual proof report records structural and extraction evidence, accessibility results, shared-snapshot diagnostics, PNG/SVG hashes, caller-supplied conversion artifacts, and perceptual-comparison results. PowerPoint Desktop reference rendering lives in the opt-in development verification sources under `Build/Verification/PowerPoint`. The PowerPoint tests and ChartForgeX delivery example reuse that source; shipped generation and export use managed OfficeIMO APIs without Office automation. External rendering evidence can be attached with `PowerPointCompatibilityReport.RecordExternal(...)`.
+The visual proof report records structural and extraction evidence, accessibility results, shared-snapshot diagnostics, PNG/SVG hashes, caller-supplied conversion artifacts, and perceptual-comparison results. PowerPoint Desktop reference rendering lives in the opt-in development verification sources under `Build/Verification/PowerPoint`. The PowerPoint tests and ChartForgeX delivery example reuse that source; shipped generation and export use managed OfficeIMO APIs without Office automation. Attach externally rendered evidence to the same report with `RecordArtifact(...)` and `RecordPerceptualComparison(...)`.
 
 `SetGridSpacing` and guide creation use explicit `OfficeLength` values.
 `AddGuide` returns its `PowerPointGuideInfo`; `AddColumnGuides` and `AddRowGuides`

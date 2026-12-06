@@ -248,7 +248,7 @@ static void GenerateConverterPowerPointSample(string outputPath) {
             IncludeDataSummaryInAlternativeText = true
         } });
     chart.Title("Completed conversions");
-    chart.SetLegend(OfficeChartLegendPosition.Bottom);
+    chart.Legend(OfficeChartLegendPosition.Bottom);
 
     presentation.Save();
 }

@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTable table = slide.AddTable(3, 3, OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(875), OfficeLength.Points(390));
             table.ColumnWidths(OfficeLength.Points(200), OfficeLength.Points(180), OfficeLength.Points(180));
-            for (int r = 0; r < table.RowCount; r++) table.SetRowHeight(r, OfficeLength.Points(30));
+            for (int r = 0; r < table.RowCount; r++) table.RowHeight(r, OfficeLength.Points(30));
             Assert.Equal(560, (table.Width).ToPoints(), 1);
             Assert.Equal(90, (table.Height).ToPoints(), 1);
             table.AddRow();

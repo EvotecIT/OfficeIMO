@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a table on a slide.
     /// </summary>
-    public partial class PowerPointTable : PowerPointShape {
+    public sealed partial class PowerPointTable : PowerPointShape {
         private const int D = OfficeXmlNamespaces.DrawingML;
         private const int EmusPerPoint = 12700;
 

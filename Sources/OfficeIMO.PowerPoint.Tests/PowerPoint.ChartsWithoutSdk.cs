@@ -29,7 +29,7 @@ public class PowerPointChartsWithoutSdkTests {
     private static void Edit(PowerPointChart chart) {
         chart.Title("Revenue\nby quarter")
             .TitleTextStyle(fontSize: OfficeLength.Points(18), bold: true, color: OfficeColor.Accent2)
-            .SetLegend(OfficeChartLegendPosition.Bottom, overlay: true)
+            .Legend(OfficeChartLegendPosition.Bottom, overlay: true)
             .LegendTextStyle(italic: true, fontFamily: "Arial")
             .ValueAxisTitle("Amount")
             .ValueAxisNumberFormat("0.0", sourceLinked: true)

@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests;
 internal static class PowerPointSchemaOracle {
     internal static List<OfficeOpenXmlValidationError> ValidateWithSchema(this PowerPointDocument presentation,
         OfficeOpenXmlFileFormatVersion fileFormatVersion = OfficeOpenXmlFileFormatVersion.Microsoft365) {
-        List<OfficeOpenXmlValidationError> findings = presentation.ValidateDocument(fileFormatVersion);
+        List<OfficeOpenXmlValidationError> findings = presentation.ValidateDocument(fileFormatVersion).ToList();
         findings.AddRange(ValidateSchema(presentation, fileFormatVersion));
         return findings;
     }

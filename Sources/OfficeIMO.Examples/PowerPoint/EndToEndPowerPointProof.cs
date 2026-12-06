@@ -156,7 +156,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     htmlResultReport.Diagnostics.Count);
             visualProof.SaveJson(visualProofPath);
 
-            List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+            IReadOnlyList<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
             if (errors.Count > 0) {
                 throw new InvalidOperationException("End-to-end proof deck has " + errors.Count +
                     " Open XML validation error(s): " +

@@ -14,7 +14,7 @@ public class PowerPointChartImportedTextFormattingTests {
     public void ImportedChartStylePreservesScriptFontsAndSchemaOrder(bool legend, bool replaceFont) {
         using var source = PowerPointDocument.Create();
         PowerPointChart chart = source.AddSlide().AddChart().Title("Imported title")
-            .SetLegend(OfficeChartLegendPosition.Right)
+            .Legend(OfficeChartLegendPosition.Right)
             .TitleTextStyle(fontFamily: "Aptos")
             .LegendTextStyle(fontFamily: "Aptos");
         PowerPointPackageFixture.EditChartSpace(chart, space => {

@@ -8,7 +8,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Represents a formatted text run within a paragraph.
     /// </summary>
-    public partial class PowerPointTextRun : IPackageElementLifetime {
+    public sealed partial class PowerPointTextRun : IPackageElementLifetime {
         // Children of a:r and of a:fld, in sequence order.
         private static readonly OfficeXmlChildOrder RunOrder = new(
             new[] { OfficeXmlNamespaces.DrawingML, OfficeXmlNamespaces.DrawingML }, new[] { "rPr", "t" });
