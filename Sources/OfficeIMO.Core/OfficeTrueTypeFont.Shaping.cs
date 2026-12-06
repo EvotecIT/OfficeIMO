@@ -161,8 +161,11 @@ public sealed partial class OfficeTrueTypeFont {
             // Measurement and painting can share validation for the same immutable
             // result on this font. Cache entries live only while their results are retained.
             cancellationToken.ThrowIfCancellationRequested();
-            var cache = LazyInitializer.EnsureInitialized(ref _shortShapedRuns,
-                static () => new ConditionalWeakTable<OfficeTextShapingResult, PreparedStaticRun>());
+            var cache = Volatile.Read(ref _shortShapedRuns);
+            if (cache == null) {
+                var created = new ConditionalWeakTable<OfficeTextShapingResult, PreparedStaticRun>();
+                cache = Interlocked.CompareExchange(ref _shortShapedRuns, created, null) ?? created;
+            }
             if (!cache.TryGetValue(result, out PreparedStaticRun? prepared)) {
                 prepared = cache.GetValue(result, key => new PreparedStaticRun(text,
                     BuildShapedTextRun(text, key, variationWorkBudget, cancellationToken)));
