@@ -45,8 +45,9 @@ internal static partial class PdfWriter {
                 segmentWidth = Math.Max(segmentWidth, measure(preparedSegments[segmentIndex]));
             }
         } else {
-            foreach (string segment in GetAutoFitPreferredWidthSegments(text, splitCamelCase: true)) {
-                segmentWidth = Math.Max(segmentWidth, measure(segment));
+            List<string> segments = GetAutoFitPreferredWidthSegments(text, splitCamelCase: true);
+            for (int segmentIndex = 0; segmentIndex < segments.Count; segmentIndex++) {
+                segmentWidth = Math.Max(segmentWidth, measure(segments[segmentIndex]));
             }
         }
 
@@ -103,19 +104,30 @@ internal static partial class PdfWriter {
         return Math.Max(segmentWidth, fullWidth);
     }
 
-    private static IEnumerable<string> GetAutoFitPreferredWidthSegments(string text, bool splitCamelCase) {
+    private static List<string> GetAutoFitPreferredWidthSegments(string text, bool splitCamelCase) {
+        var segments = new List<string>();
         string normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
         foreach (string token in normalized.Split(AutoFitPreferredTokenSplitChars, StringSplitOptions.RemoveEmptyEntries)) {
-            foreach (string part in SplitAutoFitTechnicalToken(token, splitCamelCase)) {
-                yield return part;
-            }
+            AddAutoFitTechnicalTokenParts(token, splitCamelCase, segments);
         }
+        return segments;
     }
 
     private static string[] GetAutoFitMinimumWidthTokens(string text, bool splitCamelCase) =>
         GetAutoFitPreferredWidthSegments(text, splitCamelCase).ToArray();
 
-    private static IEnumerable<string> SplitAutoFitTechnicalToken(string token, bool splitCamelCase) {
+    /// <summary>
+    /// Camel-case splitting breaks before an upper-case letter that follows a lower-case one. Every token
+    /// is a piece of the text, so text without such a pair splits the same way with or without it.
+    /// </summary>
+    private static bool HasAutoFitCamelCaseBoundary(string text) {
+        for (int i = 1; i < text.Length; i++) {
+            if (char.IsUpper(text[i]) && char.IsLower(text[i - 1])) return true;
+        }
+        return false;
+    }
+
+    private static void AddAutoFitTechnicalTokenParts(string token, bool splitCamelCase, List<string> parts) {
         foreach (string commaPart in SplitAutoFitNonEmpty(token, AutoFitTechnicalTokenSplitChars)) {
             string trimmed = commaPart.Trim();
             if (trimmed.Length == 0) {
@@ -123,9 +135,7 @@ internal static partial class PdfWriter {
             }
 
             foreach (string valuePart in SplitAutoFitNonEmpty(trimmed, AutoFitKeyValuePartSplitChars)) {
-                foreach (string part in SplitAutoFitPreferredValuePart(valuePart, splitCamelCase)) {
-                    yield return part;
-                }
+                AddAutoFitPreferredValueParts(valuePart, splitCamelCase, parts);
             }
         }
     }
@@ -136,61 +146,51 @@ internal static partial class PdfWriter {
             : value.IndexOfAny(separators) < 0 ? new[] { value }
             : value.Split(separators, StringSplitOptions.RemoveEmptyEntries);
 
-    private static IEnumerable<string> SplitAutoFitPreferredValuePart(string value, bool splitCamelCase) {
+    private static void AddAutoFitPreferredValueParts(string value, bool splitCamelCase, List<string> parts) {
         string trimmed = value.Trim();
         if (trimmed.Length == 0) {
-            yield break;
+            return;
         }
 
         if (IsGuidLikeAutoFitText(trimmed)) {
             foreach (string part in trimmed.Split(AutoFitGuidSplitChars, StringSplitOptions.RemoveEmptyEntries)) {
                 if (part.Length > 0) {
-                    yield return part;
+                    parts.Add(part);
                 }
             }
 
-            yield break;
+            return;
         }
 
         if (IsUppercaseDelimitedCodeAutoFitText(trimmed)) {
-            foreach (string part in trimmed.Split(AutoFitDelimitedCodeSplitChars, StringSplitOptions.RemoveEmptyEntries)) {
-                yield return part;
-            }
-
-            yield break;
+            parts.AddRange(trimmed.Split(AutoFitDelimitedCodeSplitChars, StringSplitOptions.RemoveEmptyEntries));
+            return;
         }
 
         if (IsDottedQualifiedAutoFitText(trimmed)) {
-            foreach (string part in trimmed.Split(AutoFitDottedQualifiedSplitChars, StringSplitOptions.RemoveEmptyEntries)) {
-                yield return part;
-            }
-
-            yield break;
+            parts.AddRange(trimmed.Split(AutoFitDottedQualifiedSplitChars, StringSplitOptions.RemoveEmptyEntries));
+            return;
         }
 
         if (splitCamelCase) {
-            foreach (string part in SplitAutoFitCamelCaseSegments(trimmed)) {
-                if (part.Length > 0) {
-                    yield return part;
-                }
-            }
-
-            yield break;
+            AddAutoFitCamelCaseSegments(trimmed, parts);
+            return;
         }
 
-        yield return trimmed;
+        parts.Add(trimmed);
     }
 
-    private static IEnumerable<string> SplitAutoFitCamelCaseSegments(string value) {
+    private static void AddAutoFitCamelCaseSegments(string value, List<string> parts) {
         int start = 0;
         for (int i = 1; i < value.Length; i++) {
             if (char.IsUpper(value[i]) && char.IsLower(value[i - 1])) {
-                yield return value.Substring(start, i - start);
+                parts.Add(value.Substring(start, i - start));
                 start = i;
             }
         }
 
-        yield return value.Substring(start);
+        // Every piece is non-empty: each break follows at least one character.
+        parts.Add(start == 0 ? value : value.Substring(start));
     }
 
     private static bool IsGuidLikeAutoFitText(string text) {
