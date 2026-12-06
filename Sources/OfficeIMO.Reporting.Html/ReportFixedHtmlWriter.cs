@@ -89,14 +89,9 @@ internal sealed class ReportFixedHtmlWriter {
     /// </summary>
     private static double? FixedTitleScale(PlacedReportText title, string location) {
         string text = title.WrappedText ?? title.Value;
-        var face = title.Bold ? OfficeStandardFontFace.HelveticaBold : OfficeStandardFontFace.Helvetica;
-        double width1000 = 0;
-        foreach (char character in text) {
-            if (!OfficeStandardFontMetrics.TryGetWidth1000(face, character, out int advance)) {
-                throw new ReportException("REPORT_FIXED_HTML_TITLE_METRICS", location,
-                    "The fixed right-aligned title contains a character without standard font metrics, so its fit cannot be verified.");
-            }
-            width1000 += advance;
+        if (!ReportStandardTextMetrics.TryMeasureWidth1000(text, title.Bold, out double width1000)) {
+            throw new ReportException("REPORT_FIXED_HTML_TITLE_METRICS", location,
+                "The fixed right-aligned title contains a character without standard font metrics, so its fit cannot be verified.");
         }
         double measured = width1000 * title.FontSize / 1000;
         double available = title.Rectangle.Width - 2 * title.ContentPadding;

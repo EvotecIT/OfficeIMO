@@ -115,8 +115,6 @@
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Tests" />
     <!-- Positioned XLSX layout measures text with the shared font metrics and layout engine. -->
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Excel" />
-    <!-- Fixed HTML fits single-line titles with the standard font metrics that position them in PDF. -->
-    <InternalsVisibleTo Include="OfficeIMO.Reporting.Html" />
     <!-- RDL packages share the bounded output, file commit and image conversion plumbing. -->
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Rdl" />
     <InternalsVisibleTo Include="OfficeIMO.DocBook" />
