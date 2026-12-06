@@ -8,13 +8,15 @@ namespace OfficeIMO.Excel {
             result = default;
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
             if (tokens.Count != 3) return false;
+            if (!TryFinancialScalar(tokens[1], out double finance, out FormulaArgumentValue financeError)
+                || !TryFinancialScalar(tokens[2], out double reinvest, out FormulaArgumentValue reinvestError)) return false;
+            result = financeError.IsError ? financeError : reinvestError;
+            if (result.IsError) return true;
+
             int budget = MaxResolvedFormulaRangeCells;
             if (!TryResolveFinancialSeries(tokens[0], ref budget, out var source)
-                || !TryFinancialScalar(tokens[1], out double finance, out FormulaArgumentValue financeError)
-                || !TryFinancialScalar(tokens[2], out double reinvest, out FormulaArgumentValue reinvestError)
                 || source.Any(value => value.IsUnresolvedFormula)) return false;
-            FormulaArgumentValue sourceError = source.FirstOrDefault(value => value.IsError);
-            result = sourceError.IsError ? sourceError : financeError.IsError ? financeError : reinvestError;
+            result = source.FirstOrDefault(value => value.IsError);
             if (result.IsError) return true;
 
             var payments = new List<double>(source.Count);
@@ -66,6 +68,12 @@ namespace OfficeIMO.Excel {
                 result = FormulaArgumentValue.Error("#NUM!");
                 return true;
             }
+            // Excel's interest result is zero when the compounded unit rounds to one.
+            if (function == "CUMIPMT" && 1 + rate == 1) {
+                result = FormulaArgumentValue.FromNumber(0);
+                return true;
+            }
+
             double first = Math.Ceiling(start), last = Math.Floor(end);
             if (last < first) {
                 result = FormulaArgumentValue.FromNumber(0);

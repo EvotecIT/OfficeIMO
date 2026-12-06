@@ -7,10 +7,12 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Excel {
-    [Fact]
-    public void FormulaEvaluator_CumulativeCashFlowsMatchExcelCaches() {
-        string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", "common-functions.xlsx");
-        string output = Path.Combine(_directoryWithFiles, "CumulativeCashFlows.xlsx");
+    [Theory]
+    [InlineData("common-functions.xlsx", 86)]
+    [InlineData("financial-precision-and-errors.xlsx", 22)]
+    public void FormulaEvaluator_CumulativeCashFlowsMatchExcelCaches(string fixture, int count) {
+        string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", fixture);
+        string output = Path.Combine(_directoryWithFiles, fixture);
 
         using (var document = ExcelDocument.Load(source)) {
             document.ClearCachedFormulaResults();
@@ -20,9 +22,9 @@ public partial class Excel {
 
         using var native = SpreadsheetDocument.Open(source, false);
         using var recalculated = SpreadsheetDocument.Open(output, false);
-        var expectedCells = ReadCashFlowCells(native);
-        var actualCells = ReadCashFlowCells(recalculated).ToDictionary(cell => cell.CellReference!.Value!);
-        Assert.Equal(86, expectedCells.Length);
+        var expectedCells = ReadCashFlowCells(native, count);
+        var actualCells = ReadCashFlowCells(recalculated, count).ToDictionary(cell => cell.CellReference!.Value!);
+        Assert.Equal(count, expectedCells.Length);
         foreach (Cell expected in expectedCells) {
             string address = expected.CellReference!.Value!;
             Cell actual = actualCells[address];
@@ -42,11 +44,11 @@ public partial class Excel {
         }
     }
 
-    private static Cell[] ReadCashFlowCells(SpreadsheetDocument workbook) {
+    private static Cell[] ReadCashFlowCells(SpreadsheetDocument workbook, int count) {
         return workbook.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
             .Where(cell => cell.CellFormula != null && cell.CellReference!.Value!.StartsWith("B", StringComparison.Ordinal)
                 && cell.CellReference.Value.Length > 1 && char.IsDigit(cell.CellReference.Value[1])
-                && uint.Parse(cell.CellReference.Value.Substring(1), CultureInfo.InvariantCulture) <= 86)
+                && uint.Parse(cell.CellReference.Value.Substring(1), CultureInfo.InvariantCulture) <= count)
             .ToArray();
     }
 }
