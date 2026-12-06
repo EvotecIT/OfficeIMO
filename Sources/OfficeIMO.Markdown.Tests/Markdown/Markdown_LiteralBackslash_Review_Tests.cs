@@ -13,7 +13,7 @@ public sealed class Markdown_LiteralBackslash_Review_Tests {
         var table = new TableBlock();
         table.Headers.Add("Value");
         table.Rows.Add(new[] { value });
-        using var document = MarkdownDocument.Create().P(value);
+        using var document = MarkdownDocument.Create().Paragraph(value);
         document.Add(table);
         string markdown = document.ToMarkdown(
             new MarkdownSaveOptions { TextEscapingMode = MarkdownTextEscapingMode.LiteralBackslash });
@@ -34,7 +34,7 @@ public sealed class Markdown_LiteralBackslash_Review_Tests {
     [Fact]
     public void LiteralTextPreservesLongAmpersandRunsAndNonEntitySuffixes() {
         string value = new string('&', 100_000) + " " + "&" + new string('x', 33) + ";";
-        string markdown = MarkdownDocument.Create().P(value).ToMarkdown(
+        string markdown = MarkdownDocument.Create().Paragraph(value).ToMarkdown(
             new MarkdownSaveOptions { TextEscapingMode = MarkdownTextEscapingMode.LiteralBackslash });
         Assert.Equal(value, markdown.Trim());
     }

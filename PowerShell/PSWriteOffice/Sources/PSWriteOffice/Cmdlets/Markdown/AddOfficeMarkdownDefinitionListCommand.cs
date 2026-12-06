@@ -42,7 +42,7 @@ public sealed class AddOfficeMarkdownDefinitionListCommand : PSCmdlet
             throw new PSArgumentException("Provide at least one term/definition pair.", nameof(Definition));
         }
 
-        doc.Dl(builder =>
+        doc.DefinitionList(builder =>
         {
             foreach (var pair in pairs)
             {

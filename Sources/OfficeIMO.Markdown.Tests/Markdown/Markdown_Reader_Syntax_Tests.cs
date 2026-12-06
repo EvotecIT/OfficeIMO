@@ -1481,7 +1481,7 @@ Lead {{core}} tail
     public void FluentDocument_Assigns_ObjectModel_Parents_Without_SyntaxTree() {
         var document = MarkdownDocument.Create()
             .H1("Title")
-            .Ul(list => {
+            .BulletList(list => {
                 list.Item("first");
                 list.Item("second");
             });

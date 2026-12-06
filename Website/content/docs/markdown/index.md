@@ -26,7 +26,7 @@ dotnet add package OfficeIMO.Markdown
 
 ## Create a Markdown file
 
-Chain the builder methods and save. Each shortcut (`H1`, `P`, `Ul`, `Table`, `Code`) appends a block and returns the document.
+Chain the builder methods and save. Each chaining method (`H1`, `Paragraph`, `BulletList`, `Table`, `Code`) appends a block and returns the document.
 
 ### C#
 
@@ -35,11 +35,11 @@ using OfficeIMO.Markdown;
 
 MarkdownDocument document = MarkdownDocument.Create()
     .H1("Project README")
-    .P("A short description of the project.")
+    .Paragraph("A short description of the project.")
     .H2("Installation")
     .Code("sh", "dotnet add package MyProject")
     .H2("Usage")
-    .Ul(list => list
+    .BulletList(list => list
         .Item("Import the namespace")
         .Item("Create a client"));
 
@@ -99,7 +99,7 @@ using OfficeIMO.Markdown;
 
 MarkdownDocument document = MarkdownDocument.Create()
     .H1("Hello")
-    .P("World");
+    .Paragraph("World");
 
 string fragment = document.ToHtml(new MarkdownHtmlExportOptions {
     Kind = MarkdownHtmlKind.Fragment

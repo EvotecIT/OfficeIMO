@@ -7,8 +7,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         public void Toc_ScrollSpy_Adds_Nav_And_Script() {
             var md = MarkdownDocument.Create()
                 .H1("Doc")
-                .H2("Install").P("...")
-                .H2("Usage").P("...")
+                .H2("Install").Paragraph("...")
+                .H2("Usage").Paragraph("...")
                 .TocHere(o => { o.MinLevel = 2; o.MaxLevel = 2; o.Layout = MarkdownTocLayout.Panel; o.ScrollSpy = true; o.IncludeTitle = true; o.Title = "Contents"; });
 
             var html = md.ToHtml(new MarkdownHtmlExportOptions { Title = "Doc", Style = MarkdownHtmlStyle.Clean, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document });

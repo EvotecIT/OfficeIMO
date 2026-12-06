@@ -4,7 +4,7 @@ This guide covers the `OfficeIMO.Markdown` API beyond the [package README](../So
 
 ## Building documents
 
-The chaining methods are shortcuts for the model methods, which return the block they append: `H1`–`H6` call `AddHeading(text, level)`, `P` calls `AddParagraph`, `Ul`, `Ol` and `Dl` call `AddList`, `AddOrderedList` and `AddDefinitionList`, `Image` calls `AddImage`, and `Table` and `TableAuto` call `AddTable`. `Add` returns the same concrete block you append. `AddRange` returns a read-only snapshot of its inputs in source order; input enumeration and null validation finish before the document changes.
+The chaining methods are shortcuts for the model methods, which return the block they append: `H1`–`H6` call `AddHeading(text, level)`, `Paragraph` calls `AddParagraph`, `BulletList`, `NumberedList` and `DefinitionList` call `AddList`, `AddOrderedList` and `AddDefinitionList`, `Image` calls `AddImage`, and `Table` and `TableAuto` call `AddTable`. `Add` returns the same concrete block you append. `AddRange` returns a read-only snapshot of its inputs in source order; input enumeration and null validation finish before the document changes.
 
 ```csharp
 using OfficeIMO.Markdown;
@@ -145,7 +145,7 @@ var document = MarkdownDocument.Create()
         options.MaxLevel = 3;
     })
     .H2("Pre-flight")
-    .Ul(list => list
+    .BulletList(list => list
         .ItemTask("Packages published", done: true)
         .ItemTask("Change approved")
         .ItemTask("Rollback plan attached"))
@@ -219,7 +219,7 @@ $$
 ```csharp
 var document = MarkdownDocument.Create()
     .H1("Status")
-    .P(p => p.Text("Generated ").Bold("today").Text(" for the portal."))
+    .Paragraph(p => p.Text("Generated ").Bold("today").Text(" for the portal."))
     .TableAuto(table => table
         .Headers("Service", "Status", "Latency")
         .Row("API", "Green", "42")

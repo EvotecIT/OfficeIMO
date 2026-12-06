@@ -43,9 +43,9 @@ using OfficeIMO.Markdown;
 var doc = MarkdownDocument.Create()
     .FrontMatter(new { title = "Release Notes", tags = new[] { "docs", "release" } })
     .H1("Release Notes")
-    .P("Version 3.0 introduces several improvements.")
+    .Paragraph("Version 3.0 introduces several improvements.")
     .H2("New Features")
-    .Ul(ul => ul
+    .BulletList(ul => ul
         .Item("Fluent document builder")
         .Item("Typed AST and traversal helpers")
         .Item("HTML fragment and full-page rendering"))

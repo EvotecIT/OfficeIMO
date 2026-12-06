@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Options controlling TOC generation.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownTocOptions {
     /// <summary>Default minimum heading level.</summary>
     public const int DefaultMinLevel = 1;

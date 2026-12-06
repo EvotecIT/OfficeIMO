@@ -1211,11 +1211,11 @@ span`
 
         [Fact]
         public void Markdown_Output_Chooses_Title_Delimiter_To_Avoid_Escaping() {
-            var doc = MarkdownDocument.Create().P(p => p.Link("x", "https://example.com", "a\"b"));
+            var doc = MarkdownDocument.Create().Paragraph(p => p.Link("x", "https://example.com", "a\"b"));
             var md = doc.ToMarkdown().Replace("\r", "");
             Assert.Contains("[x](https://example.com 'a\"b')", md);
 
-            var doc2 = MarkdownDocument.Create().P(p => p.Link("x", "https://example.com", "a\"b'c"));
+            var doc2 = MarkdownDocument.Create().Paragraph(p => p.Link("x", "https://example.com", "a\"b'c"));
             var md2 = doc2.ToMarkdown().Replace("\r", "");
             Assert.Contains("[x](https://example.com (a\"b'c))", md2);
         }

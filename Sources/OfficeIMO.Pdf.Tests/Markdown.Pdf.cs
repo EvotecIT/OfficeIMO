@@ -814,8 +814,8 @@ tags: [pdf, yaml]
         document.Add(toc);
         document.H1("PDF Playbook");
         document.Callout("warning", "Deployment note", "Keep backup enabled.");
-        document.Details("More detail", body => body.P("Hidden content."), open: true);
-        document.Dl(list => list.Item("Term", "Definition value"));
+        document.Details("More detail", body => body.Paragraph("Hidden content."), open: true);
+        document.DefinitionList(list => list.Item("Term", "Definition value"));
         document.Add(new SemanticFencedBlock("diagram", "mermaid", "graph TD\nA-->B", "Flow caption"));
         document.Add(new FootnoteDefinitionBlock("audit", "Footnote audit trail."));
 
@@ -851,11 +851,11 @@ tags: [pdf, yaml]
                 options.MaxLevel = 2;
             }, placeAtTop: true)
             .H1("PDF Playbook")
-            .P("Introductory copy.")
+            .Paragraph("Introductory copy.")
             .H2("Install")
-            .P("Installation notes.")
+            .Paragraph("Installation notes.")
             .H2("Validate")
-            .P("Validation notes.");
+            .Paragraph("Validation notes.");
 
         var options = new MarkdownPdfExportOptions {
             Style = MarkdownPdfStyle.TechnicalDocument(),

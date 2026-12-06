@@ -15,6 +15,7 @@ public enum MarkdownCalloutTitleMode {
 /// while <see cref="BlockParserExtensions"/> and <see cref="InlineParserExtensions"/> control opt-in
 /// syntax such as OfficeIMO callouts, TOC placeholders, footnotes, or custom inline tokens.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownLoadOptions {
     /// <summary>
     /// Retains the syntax tree, source spans and <see cref="MarkdownDocument.ParseInfo"/>. Default: true.

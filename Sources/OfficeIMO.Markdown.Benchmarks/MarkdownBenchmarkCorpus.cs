@@ -65,7 +65,7 @@ OfficeIMO.Markdown can build, parse, inspect, and render Markdown for chat, docs
 ```csharp
 var doc = MarkdownDocument.Create();
 doc.H1("Status");
-doc.P("Everything is working.");
+doc.Paragraph("Everything is working.");
 ```
 
 Additional notes:

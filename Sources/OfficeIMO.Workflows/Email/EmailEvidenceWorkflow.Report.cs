@@ -16,7 +16,7 @@ public static partial class EmailEvidenceWorkflow {
         EmailEvidenceOptions options, CancellationToken token,
         Func<IEnumerable<EmailEvidenceDiagnostic>>? finalDiagnostics = null) {
         var html = new StringBuilder("<main><h1>Email evidence</h1><p>Readable projection; signatures and protected content have not been verified or decrypted.</p>");
-        var markdown = MarkdownDocument.Create().H1("Email evidence").P("Readable projection; signatures and protected content have not been verified or decrypted.");
+        var markdown = MarkdownDocument.Create().H1("Email evidence").Paragraph("Readable projection; signatures and protected content have not been verified or decrypted.");
         AppendLiteral("Source fingerprint", fingerprintKind + ": " + fingerprint);
         AppendLiteral("Graph coverage", graphComplete ? "Complete within the selected graph scope" : "Incomplete: graph bounds or read failures omitted evidence");
         var messages = new List<EmailEvidenceMessage>();

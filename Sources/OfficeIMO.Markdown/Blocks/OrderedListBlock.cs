@@ -19,6 +19,7 @@ public enum MarkdownOrderedListMarkerStyle {
 /// <summary>
 /// Ordered (numbered) list.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OrderedListBlock : MarkdownBlock, IMarkdownListBlock, ISyntaxMarkdownBlock, IHtmlAppendableMarkdownBlock {
     /// <summary>Items within the ordered list.</summary>
     public IList<ListItem> Items { get; } = new List<ListItem>(4);

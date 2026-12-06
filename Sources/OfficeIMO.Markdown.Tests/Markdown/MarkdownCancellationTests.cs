@@ -103,7 +103,7 @@ public sealed class MarkdownCancellationTests {
 
     [Fact]
     public void CancelledWriterStopsAfterTheFirstCallbackAndRestoresItsContext() {
-        var document = MarkdownDocument.Create().P("One").P("Two");
+        var document = MarkdownDocument.Create().Paragraph("One").Paragraph("Two");
         using var cancelled = new CancellationTokenSource();
         int calls = 0;
         var options = new MarkdownSaveOptions();
@@ -120,7 +120,7 @@ public sealed class MarkdownCancellationTests {
 
     [Fact]
     public void CancellationInsideAnInlineRendererStopsTheRemainingInlines() {
-        var document = MarkdownDocument.Create().P(paragraph => paragraph.Bold("One").Bold("Two"));
+        var document = MarkdownDocument.Create().Paragraph(paragraph => paragraph.Bold("One").Bold("Two"));
         using var cancelled = new CancellationTokenSource();
         int calls = 0;
         var options = new MarkdownSaveOptions();
@@ -142,7 +142,7 @@ public sealed class MarkdownCancellationTests {
             var options = new MarkdownSaveOptions();
             options.BlockRenderExtensions.Add(MarkdownBlockMarkdownRenderExtension.CreateContextual(
                 "cancel-save", typeof(ParagraphBlock), (_, _) => { cancelled.Cancel(); return "Cancelled"; }));
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => MarkdownDocument.Create().P("New content").SaveAsync(path, options, cancellationToken: cancelled.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => MarkdownDocument.Create().Paragraph("New content").SaveAsync(path, options, cancellationToken: cancelled.Token));
             Assert.Equal("Existing content", File.ReadAllText(path));
         } finally { File.Delete(path); }
     }

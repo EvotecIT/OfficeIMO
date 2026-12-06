@@ -15,7 +15,7 @@ namespace OfficeIMO.Examples.Markdown {
                 .H1("Report Title")
                 // Collapsible TOC at top (HTML only); avoid duplicate heading by setting IncludeTitle=false
                 .Toc(opts => { opts.MinLevel = 1; opts.MaxLevel = 3; opts.Ordered = false; opts.IncludeTitle = false; opts.Collapsible = true; opts.Collapsed = false; }, placeAtTop: true)
-                .H2("Intro").P(p => p
+                .H2("Intro").Paragraph(p => p
                     .Text("This paragraph demonstrates ")
                     .Bold("bold")
                     .Text(", ")
@@ -25,10 +25,10 @@ namespace OfficeIMO.Examples.Markdown {
                     .Text(" text. Here's a ")
                     .Link("link", "https://evotec.xyz", "Evotec")
                     .Text("."))
-                .H2("Section A").P("Lorem ipsum dolor sit amet.")
-                .H3("Section A.1").P("Subsection with anchor icon.")
-                .H2("Section B").P("Another section.")
-                .H3("Section B.1").P("Try the theme toggle in the top-right.")
+                .H2("Section A").Paragraph("Lorem ipsum dolor sit amet.")
+                .H3("Section A.1").Paragraph("Subsection with anchor icon.")
+                .H2("Section B").Paragraph("Another section.")
+                .H3("Section B.1").Paragraph("Try the theme toggle in the top-right.")
                 .H3("Links in Tables")
                 .Table(t => t
                     .Headers("Name","URL")

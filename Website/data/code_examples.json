@@ -24,7 +24,7 @@
       "id": "markdown",
       "label": "Build Markdown (C#)",
       "language": "csharp",
-      "code": "using var doc = MarkdownDocument.Create()\n    .H1(\"Release Notes\")\n    .P(\"Version 2.0 brings major improvements.\")\n    .H2(\"New Features\")\n    .Ul(new[] {\n        \"Parallel Excel operations\",\n        \"PowerPoint chart support\",\n        \"AOT-ready CSV module\"\n    })\n    .H2(\"Performance\")\n    .Table(t => t.FromSequence(benchmarks,\n        (\"Scenario\", b => b.Name),\n        (\"Before\", b => b.Before),\n        (\"After\", b => b.After)\n    ));\n\nvar html = doc.ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment });\ndoc.Save(\"release-notes.md\");"
+      "code": "using var doc = MarkdownDocument.Create()\n    .H1(\"Release Notes\")\n    .Paragraph(\"Version 2.0 brings major improvements.\")\n    .H2(\"New Features\")\n    .BulletList(new[] {\n        \"Parallel Excel operations\",\n        \"PowerPoint chart support\",\n        \"AOT-ready CSV module\"\n    })\n    .H2(\"Performance\")\n    .Table(t => t.FromSequence(benchmarks,\n        (\"Scenario\", b => b.Name),\n        (\"Before\", b => b.Before),\n        (\"After\", b => b.After)\n    ));\n\nvar html = doc.ToHtml(new MarkdownHtmlExportOptions { Kind = MarkdownHtmlKind.Fragment });\ndoc.Save(\"release-notes.md\");"
     },
     {
       "id": "powershell",

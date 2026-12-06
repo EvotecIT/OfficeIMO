@@ -1,6 +1,7 @@
 namespace OfficeIMO.Markdown;
 
 /// <summary>Represents a CSS/JS asset with a stable id for deduplication.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownHtmlAsset {
     /// <summary>Stable identifier used for deduplication, e.g. "prism-core" or "prism-lang:csharp".</summary>
     public string Id { get; }

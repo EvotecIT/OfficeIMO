@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Fenced code block with optional caption. Fence length adapts to backticks inside the content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CodeBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, ISyntaxMarkdownBlock, IHtmlAppendableMarkdownBlock {
     /// <summary>Parsed primary fence language token (for example <c>csharp</c> or <c>bash</c>).</summary>
     public string Language { get; }

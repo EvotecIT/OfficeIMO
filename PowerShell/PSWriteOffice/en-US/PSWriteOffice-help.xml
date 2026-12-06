@@ -74829,7 +74829,7 @@ nesting accepted (the engine default is 256).</maml:para>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
         <dev:code>$doc = $data | ConvertTo-OfficeMarkdown -AsDocument
-              $doc.P('Totals above'); $doc.ToMarkdown()</dev:code>
+              $doc.Paragraph('Totals above'); $doc.ToMarkdown()</dev:code>
         <dev:remarks>
           <maml:para>Builds a table and appends more content using the MarkdownDocument API.</maml:para>
         </dev:remarks>

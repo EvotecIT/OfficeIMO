@@ -19,7 +19,7 @@ public class RtfMarkdownConverterTests {
         await rtf.SaveAsMarkdownAsync(savedMarkdown);
         Assert.Contains("RTF to Markdown", Encoding.UTF8.GetString(savedMarkdown.ToArray()), StringComparison.Ordinal);
 
-        MarkdownDocument markdown = MarkdownDocument.Create().P("Markdown to RTF");
+        MarkdownDocument markdown = MarkdownDocument.Create().Paragraph("Markdown to RTF");
         byte[] rtfBytes = markdown.ToRtf().ToBytes();
         Assert.StartsWith("{\\rtf", Encoding.UTF8.GetString(rtfBytes), StringComparison.Ordinal);
         using MemoryStream rtfStream = markdown.ToRtf().ToStream();

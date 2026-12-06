@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Image block with optional title and caption.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, ISyntaxMarkdownBlock {
     /// <summary>Image source path or URL.</summary>
     public string Path { get; }

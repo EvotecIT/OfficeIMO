@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Builder_Creates_Details_Block() {
             var doc = MarkdownDocument.Create()
-                .Details("More info", body => body.P("Hidden text"));
+                .Details("More info", body => body.Paragraph("Hidden text"));
 
             var details = Assert.IsType<DetailsBlock>(doc.Blocks[0]);
             Assert.False(details.Open);

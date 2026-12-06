@@ -10,9 +10,9 @@ public static class MarkdownContributingScaffold {
         var name = string.IsNullOrWhiteSpace(projectName) ? "this project" : projectName;
         var md = MarkdownDocument.Create()
             .H1("Contributing")
-            .P($"Thanks for considering contributing to {name}!")
+            .Paragraph($"Thanks for considering contributing to {name}!")
             .H2("How to contribute")
-            .Ol(ol => ol
+            .NumberedList(ol => ol
                 .Item("Fork the repository")
                 .Item("Create a feature branch")
                 .Item("Make your changes with tests")
@@ -20,7 +20,7 @@ public static class MarkdownContributingScaffold {
             .H2("Development setup")
             .Code("bash", "dotnet build\ndotnet test")
             .H2("Code of Conduct")
-            .P("By participating, you are expected to uphold our Code of Conduct.");
+            .Paragraph("By participating, you are expected to uphold our Code of Conduct.");
         return md;
     }
 }

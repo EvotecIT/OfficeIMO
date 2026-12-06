@@ -7,8 +7,8 @@ internal static class MigrationGuide {
     internal static void Create(string folder) {
         var document = MarkdownDocument.Create()
             .H1("Configuration migration guide")
-            .P("Move an illustrative report job from separate output settings to a named delivery block.")
-            .P("Before you start, back up the configuration and use a temporary output folder for the first run.")
+            .Paragraph("Move an illustrative report job from separate output settings to a named delivery block.")
+            .Paragraph("Before you start, back up the configuration and use a temporary output folder for the first run.")
             .H2("Map the settings")
             .Table(table => table.Headers("Version 1", "Version 2", "Meaning")
                 .Row("outputPath", "delivery.folder", "Destination for generated files")
@@ -19,7 +19,7 @@ internal static class MigrationGuide {
             .H2("After")
             .Code("json", "{\n  \"delivery\": {\n    \"folder\": \"./reports\",\n    \"prefix\": \"weekly-\",\n    \"conflict\": \"fail\"\n  }\n}")
             .H2("Verify the migration")
-            .Ul(list => list.Item("Run once with a small known input.")
+            .BulletList(list => list.Item("Run once with a small known input.")
                 .Item("Compare filenames, row counts and totals with the previous job.")
                 .Item("Repeat the run to confirm the chosen conflict behavior.")
                 .Item("Keep the original configuration until the scheduled run succeeds."));

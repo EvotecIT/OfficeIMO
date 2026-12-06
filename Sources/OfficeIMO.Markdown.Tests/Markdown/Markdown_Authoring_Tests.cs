@@ -34,4 +34,83 @@ public class Markdown_Authoring_Tests {
         Assert.Throws<ArgumentOutOfRangeException>(() => document.AddHeading("Title", level));
         Assert.Empty(document.Blocks);
     }
+
+    [Fact]
+    public void CompositionMethods_WriteTheSameMarkdownAsTheAddMethods() {
+        string[] features = { "Fast", "Typed" };
+
+        MarkdownDocument composed = MarkdownDocument.Create()
+            .H2("Status")
+            .Paragraph("Ready")
+            .Paragraph(p => p.Text("Built ").Bold("today"))
+            .BulletList(features)
+            .BulletList(list => list.Item("One").ItemTask("Two", done: true))
+            .NumberedList(features, start: 3)
+            .NumberedList(list => list.Item("First"))
+            .DefinitionList(list => list.Item("Term", "Definition"))
+            .HorizontalRule()
+            .Quote(q => q.Paragraph("Quoted").Paragraph(p => p.Italic("aside")));
+
+        MarkdownDocument added = MarkdownDocument.Create();
+        added.AddHeading("Status", 2);
+        added.AddParagraph("Ready");
+        added.AddParagraph(p => p.Text("Built ").Bold("today"));
+        added.AddList(features);
+        added.AddList(list => list.Item("One").ItemTask("Two", done: true));
+        added.AddOrderedList(features, start: 3);
+        added.AddOrderedList(list => list.Item("First"));
+        added.AddDefinitionList(list => list.Item("Term", "Definition"));
+        added.Add(new HorizontalRuleBlock());
+        QuoteBlock quote = added.Add(new QuoteBlock());
+        quote.ChildBlocks.Add(new ParagraphBlock(new InlineSequence().Text("Quoted")));
+        quote.ChildBlocks.Add(new ParagraphBlock(new InlineSequence().Italic("aside")));
+
+        Assert.Equal(added.ToMarkdown(), composed.ToMarkdown());
+    }
+
+    [Fact]
+    public void GeneratedVerbs_ChangeTheAttachedBlockLikeItsProperties() {
+        MarkdownDocument byVerb = MarkdownDocument.Create();
+        byVerb.AddOrderedList(new[] { "One", "Two" }).Start(4).MarkerDelimiter(')');
+        byVerb.AddImage("chart.png", altText: "Chart").Caption("Figure").LinkUrl("https://example.com");
+
+        MarkdownDocument byProperty = MarkdownDocument.Create();
+        OrderedListBlock list = byProperty.AddOrderedList(new[] { "One", "Two" });
+        list.Start = 4;
+        list.MarkerDelimiter = ')';
+        ImageBlock image = byProperty.AddImage("chart.png", altText: "Chart");
+        image.Caption = "Figure";
+        image.LinkUrl = "https://example.com";
+
+        string markdown = byVerb.ToMarkdown();
+        Assert.Equal(byProperty.ToMarkdown(), markdown);
+        Assert.Contains("4) One", markdown);
+        Assert.Contains("[![Chart](chart.png)](https://example.com)", markdown);
+    }
+
+    [Fact]
+    public void GeneratedOptionVerbs_ConfigureTheRenderedOutputLikeTheirProperties() {
+        MarkdownDocument document = MarkdownDocument.Create()
+            .H1("Title")
+            .Paragraph(p => p.Link("Site", "https://example.com"));
+
+        MarkdownHtmlExportOptions byVerb = new MarkdownHtmlExportOptions()
+            .Kind(MarkdownHtmlKind.Document)
+            .Title("Status report")
+            .BodyClass("report")
+            .ExternalLinksTargetBlank();
+
+        MarkdownHtmlExportOptions byProperty = new MarkdownHtmlExportOptions {
+            Kind = MarkdownHtmlKind.Document,
+            Title = "Status report",
+            BodyClass = "report",
+            ExternalLinksTargetBlank = true
+        };
+
+        string html = document.ToHtml(byVerb);
+        Assert.Equal(document.ToHtml(byProperty), html);
+        Assert.Contains("<title>Status report</title>", html);
+        Assert.Contains("class=\"report\"", html);
+        Assert.Contains("target=\"_blank\"", html);
+    }
 }

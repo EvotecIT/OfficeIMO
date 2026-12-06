@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Shared semantic color palette used by Markdown exporters.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownVisualPalette {
     /// <summary>Primary accent color for headings, links, rules, and active UI affordances.</summary>
     public OfficeColor Accent { get; set; } = OfficeColor.Parse("#2563EB");

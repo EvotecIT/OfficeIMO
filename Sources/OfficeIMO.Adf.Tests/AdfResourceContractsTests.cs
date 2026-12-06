@@ -13,7 +13,7 @@ public sealed class AdfResourceContractsTests {
         quote.ChildBlocks.Add(quote);
         Assert.Throws<InvalidOperationException>(() => AdfConverter.FromMarkdown(document));
 
-        var normal = MarkdownDocument.Create().P("text");
+        var normal = MarkdownDocument.Create().Paragraph("text");
         Assert.Throws<InvalidDataException>(() => AdfConverter.FromMarkdown(normal, new AdfConversionOptions { MaxNodes = 1 }));
         Assert.Throws<InvalidDataException>(() => AdfConverter.FromMarkdown(normal, new AdfConversionOptions { MaxDepth = 1 }));
     }

@@ -61,8 +61,8 @@ using OfficeIMO.Markdown;
 
 var markdown = MarkdownDocument.Create()
     .H2("Release Notes")
-    .P("Version 1.4.0 ships with the following changes:")
-    .Ul(ul => ul
+    .Paragraph("Version 1.4.0 ships with the following changes:")
+    .BulletList(ul => ul
         .Item("Parallel AutoFit in OfficeIMO.Excel")
         .Item("Cross-platform PDF conversion")
         .Item("Improved table border handling"))
