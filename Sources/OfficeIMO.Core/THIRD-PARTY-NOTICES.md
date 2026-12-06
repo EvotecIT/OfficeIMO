@@ -9,7 +9,7 @@ from and the license that applies to it. The license texts are in the package's
 
 The generated tables in `OfficeUnicodeTextData.Generated.cs`,
 `OfficeUnicodeTextData.Combining.Generated.cs`,
-`OfficeUnicodeTextData.Devanagari.Generated.cs` and
+`OfficeUnicodeTextData.Indic.Generated.cs` and
 `TextAnalysis/UnicodeSegmentationData.Generated.cs`, and the script and mirroring data in
 `OfficeBidiMirroring.cs` and `OfficeOpenTypeSubstitution.LatinScript.cs`, are derived from
 the [Unicode Character Database](https://www.unicode.org/Public/17.0.0/ucd/).
@@ -21,7 +21,7 @@ Copyright © 1991-2026 Unicode, Inc. Distributed under the Unicode License V3, r
 ## Thai and Lao line-break dictionaries
 
 `Typography/LineBreaking/thai.trie.gz` uses the
-[PyThaiNLP Thai word list](https://github.com/PyThaiNLP/pythainlp/blob/8edda70fa17b87559bfed80f487d4087fdc7e69f/pythainlp/corpus/words_th.txt),
+[PyThaiNLP word list](https://github.com/PyThaiNLP/pythainlp/blob/8edda70fa17b87559bfed80f487d4087fdc7e69f/pythainlp/corpus/words_th.txt),
 dedicated to the public domain under CC0 1.0. The legal text is retained in
 `Licenses/sa-thai-LICENSE.txt`.
 
