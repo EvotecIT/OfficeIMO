@@ -347,6 +347,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     : 0U;
                 var master = new LegacyPptMaster(masterId, persistId, isMainMaster, parentMasterId);
                 ParseMasterSlideAtom(masterRecord, master, slideAtom, options);
+                master.CompositeLayoutType = ReadCompositeLayoutType(masterRecord);
                 master.HeaderFooter = ReadHeaderFooterSettings(masterRecord, instance: 0,
                     $"master 0x{masterId:X8}", allowHeader: false, options);
                 master.RoundTripTheme = ReadRoundTripTheme(masterRecord,
@@ -622,6 +623,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             } else if (!isPictureFrame && style.HasUnprojectedVisualStyle) {
                 AddDiagnostic("ppt-shape-style-partial", LegacyPptDiagnosticSeverity.Warning,
                     "The shape uses visual styling that is only partially projected; exact source properties remain preserved.",
+                    shapeContainer.Offset);
+            }
+
+            if (kind == LegacyPptShapeKind.Picture && options.ReportUnsupportedContent
+                && HasSmartArtPictureFallback(style.Properties)) {
+                AddDiagnostic("ppt-smartart-picture-fallback", LegacyPptDiagnosticSeverity.Warning,
+                    "The binary SmartArt diagram was imported as its original fallback picture. The diagram is no longer editable.",
                     shapeContainer.Offset);
             }
 
