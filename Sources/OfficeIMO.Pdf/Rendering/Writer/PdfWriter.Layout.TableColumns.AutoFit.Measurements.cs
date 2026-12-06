@@ -232,6 +232,8 @@ internal static partial class PdfWriter {
                 AutoFitTextProfile textProfile = textProfiles[rowIndex * cols + cell.Column];
                 bool splitMinimumCamelCase = useLargeDenseCamelCaseCap || useLargeDenseDelimitedCodeCap;
                 string[] tokens = GetAutoFitMinimumWidthTokens(cell.Text, splitCamelCase: splitMinimumCamelCase);
+                // The preferred width splits camel case; without a camel-case break the minimum tokens are the same split.
+                string[]? preferredSegments = splitMinimumCamelCase || !HasAutoFitCamelCaseBoundary(cell.Text) ? tokens : null;
                 double orientedTextWidth = cell.TextRotation != 0
                     ? MeasureOrientedTableTextWidth(cell, rowStandardFont, rowSize, GetTableLeading(style, rowSize), options) : 0D;
                 double measuredTextWidth = cell.TextRotation != 0 ? orientedTextWidth : style.AutoFitWidthUsesContentMinimum
@@ -243,7 +245,7 @@ internal static partial class PdfWriter {
                         cell.Text,
                         textProfile,
                         value => measurer.MeasureWidth(value, measurementStyle) * 72D / measurementStyle.Dpi,
-                        splitMinimumCamelCase ? tokens : null);
+                        preferredSegments);
                 double measuredPoints = System.Math.Max(
                     measuredTextWidth,
                     MeasureTableCellObjectWidth(cell));
