@@ -186,6 +186,13 @@ OfficeConversionReport pdf = result.SaveAsPdf("Invoice.pdf", cancellationToken: 
 OfficeConversionReport xlsx = result.SaveAsTabularXlsx("Invoice.xlsx", cancellationToken: cancellationToken);
 ~~~
 
+A subreport without saved child data takes its rows from `ReportRunOptions.SubreportResolver`. Preparation calls it once per invocation with a `ReportSubreportRequest` that carries the child identity, the invoking object, the typed link values in `Parameters`, the expected `Columns` and, for detail invocations, the parent row index. Preparation snapshots the returned table; returning `null` fails with `REPORT_SUBREPORT_DATA_MISSING`.
+
+~~~csharp
+options.SubreportResolver = (request, token) =>
+    LoadOrderLines((int)(double)request.Parameters["OrderId"], request.Columns, token);
+~~~
+
 Every `SaveAs...` method returns an `OfficeConversionReport` with the diagnostics of that export. Exporters that can trade fidelity for completion take an `OfficeConversionLossPolicy`; the default is `Block`. Path overloads stage the output and replace the destination only after the export succeeds. Stream overloads leave the caller's stream open.
 
 Estate inventory and conversion use the same definitions:

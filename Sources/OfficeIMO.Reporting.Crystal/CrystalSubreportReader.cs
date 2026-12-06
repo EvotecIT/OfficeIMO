@@ -39,6 +39,7 @@ internal sealed partial class CrystalSubreportReader {
     private readonly bool _allowUnlinked;
     private int _remainingCharacters;
     private int _remainingItems;
+    private IReadOnlyList<CrystalDatabaseField> _rootFieldDeclarations = Array.Empty<CrystalDatabaseField>();
 
     private CrystalSubreportReader(OfficeLegacyImportLimits limits, bool compileData = false, bool allowUnlinked = false) {
         _limits = limits;
@@ -112,6 +113,8 @@ internal sealed partial class CrystalSubreportReader {
 
     private IReadOnlyList<CrystalSubreportInvocation> Read(byte[] definition, Func<int, byte[]> readChild, CancellationToken token,
         int? requestedSubdocument = null) {
+        // Root prompts may name a database field as their lookup, as the regular compile accepts.
+        if (_compileData) _rootFieldDeclarations = CrystalDatabaseField.ReadDeclarations(definition, _limits, token);
         var invocations = new List<CrystalSubreportInvocation>();
         var records = new CrystalRecordReader(definition);
         int sectionOrdinal = -1;
@@ -379,8 +382,10 @@ internal sealed partial class CrystalSubreportReader {
     private (int Identifier, ReportParameter Parameter, string? RetainedAlias) ReadBoundParameter(CrystalRecordReader record,
         ReportBandKind? childBand = null) {
         ClaimItem();
-        return CrystalParameterReader.ReadDeclaration(record, Array.Empty<CrystalDatabaseField>(), _limits,
-            ref _remainingCharacters, ref _remainingItems, out _, allowLinkedProfile: true, childBand: childBand, isChild: childBand.HasValue);
+        return CrystalParameterReader.ReadDeclaration(record,
+            childBand.HasValue ? Array.Empty<CrystalDatabaseField>() : _rootFieldDeclarations, _limits,
+            ref _remainingCharacters, ref _remainingItems, out _, allowLinkedProfile: true, childBand: childBand, isChild: childBand.HasValue,
+            lookupByDeclaration: true);
     }
 
     private static CrystalSavedFieldType NativeType(ReportParameter parameter) =>

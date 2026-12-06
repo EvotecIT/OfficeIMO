@@ -344,14 +344,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             footerFurniture: true, firstPageChildCondition: "PageNumber = 1");
         var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
-        using var parent = new DataTable();
-        parent.Columns.Add("Items.Code", typeof(short));
-        parent.Rows.Add((short)101);
-        var plan = definition.Compile(ReportOutputs.Pdf);
-        var issue = Assert.Throws<ReportException>(() => plan.Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
-            SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
-        }));
+        var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
         Assert.Contains("Page-number section suppression", issue.Message);
     }
@@ -444,12 +437,14 @@ public sealed partial class CrystalReportProgramTests {
         parent.Columns.Add("Items.Code", typeof(short));
         parent.Rows.Add((short)104);
 
-        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
-            SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
-        }));
+        // The child's print blocker belongs to the parent's presentation compile, not to a later run.
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
         Assert.Contains("Inline vertical rules with authored page headers", error.Message);
+        var rows = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions {
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent }
+        }).Run();
+        Assert.Equal((short)104, Assert.Single(rows.Tables.Single().Rows.Cast<DataRow>())["Items.Code"]);
     }
 
     private static byte[] InlineChildVerticalRule() => [

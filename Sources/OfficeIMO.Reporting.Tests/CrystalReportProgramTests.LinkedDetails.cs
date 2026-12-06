@@ -106,7 +106,7 @@ public sealed partial class CrystalReportProgramTests {
         child.Columns.Add("Quantity", typeof(int));
         child.Rows.Add(42);
         var requests = new List<(int? Row, double Line, string Language)>();
-        DataTable Resolve(ReportSubreportDataRequest request, CancellationToken token) {
+        DataTable Resolve(ReportSubreportRequest request, CancellationToken token) {
             requests.Add((request.DetailRowIndex, (double)request.Parameters["Line"], (string)request.Parameters["Language"]));
             return child;
         }
