@@ -91,6 +91,26 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(LookupOracleCache(native, cell), LookupOracleCache(actual, actualCells[cell.CellReference!.Value!]));
         }
 
+        [Fact]
+        public void FormulaEvaluator_ArraySelectionDistinguishesScalarAndArrayComparisons() {
+            const string sheetName = "Comparison Indices";
+            string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus",
+                "comparison-indices-and-underflow.xlsx");
+            string output = Path.Combine(_directoryWithFiles, "ComparisonIndices.xlsx");
+            using (var document = ExcelDocument.Load(source)) {
+                document.ClearCachedFormulaResults();
+                document.Calculate();
+                document.Save(output);
+            }
+
+            using var expected = ExcelDocumentReader.Open(source);
+            using var actual = ExcelDocumentReader.Open(output);
+            foreach (string range in new[] { "E1:E3", "E5:E7", "G1:I1", "G5:I5", "E9:G9", "E13:G13" }) {
+                Assert.Equal(expected.GetSheet(sheetName).ReadRange(range).Cast<object?>().ToArray(),
+                    actual.GetSheet(sheetName).ReadRange(range).Cast<object?>().ToArray());
+            }
+        }
+
         [Theory]
         [InlineData("TAKE(NA(),UNKNOWN())")]
         [InlineData("DROP(NA(),1,UNKNOWN())")]
