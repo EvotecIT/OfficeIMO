@@ -61,7 +61,7 @@ internal sealed partial class OfficeOpenTypeKerning {
             "ar" => "ARA ", "fa" => "FAR ", "ur" => "URD ", "ps" => "PAS ",
             "sd" => "SND ", "ug" => "UYG ", "ku" => "KUR ", "he" or "iw" => "IWR ",
             "en" => "ENG ", "fr" => "FRA ", "de" => "DEU ", "tr" => "TRK ",
-            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => null
+            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => OfficeSoutheastAsianProfiles.LanguageTag(primary)
         };
         // Preserve the original default-language route for callers without a language hint.
         if (tag != null) {
@@ -148,9 +148,9 @@ internal sealed partial class OfficeOpenTypeKerning {
                 if (_start >= 0) {
                     // Kerning, distances and cursive attachment share one GPOS stage, so
                     // their lookups run in LookupList order.
-                    bool indic = OfficeIndicProfiles.IsActiveTag(script) && _indicMarks != null;
-                    string[] features = indic ? IndicPositioningFeatures : PositioningFeatures;
-                    if (indic) ValidateIndicFeatures(script, features);
+                    bool managed = OfficeSoutheastAsianProfiles.UsesManagedPositioning(script) && _indicMarks != null;
+                    string[] features = managed ? IndicPositioningFeatures : PositioningFeatures;
+                    if (managed) ValidateManagedFeatures(script, features);
                     foreach (string feature in features) {
                         bool enabled = feature switch {
                             "kern" => _kerning,
@@ -202,8 +202,8 @@ internal sealed partial class OfficeOpenTypeKerning {
                 OfficeOpenTypeSubstitution.GlyphToken token = _tokens[index];
                 if (OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar))
                     throw new InvalidDataException("GPOS adjustment of a non-painting control is unsupported.");
-                bool indic = OfficeIndicProfiles.IsActiveTag(_scripts[index]);
-                if (!indic && (OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar) ||
+                bool managed = OfficeSoutheastAsianProfiles.UsesManagedPositioning(_scripts[index]);
+                if (!managed && (OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar) ||
                     _filter.GetGlyphClass(token.GlyphId, token.Scalar,
                         token.LigatureComponentTextIndexes?.Count > 1, _budget.Charge) == 3)) {
                     if (advanceX != 0 || advanceY != 0 || _attachments == null)
@@ -214,7 +214,7 @@ internal sealed partial class OfficeOpenTypeKerning {
             _positions[index] = _positions[index].Add(x, advanceX, y, advanceY);
         }
 
-        private void ValidateIndicFeatures(string script, string[] supported) {
+        private void ValidateManagedFeatures(string script, string[] supported) {
             int scriptTable = _owner.FindScript(_scriptList, script, _budget);
             if (scriptTable < 0) scriptTable = _owner.FindScript(_scriptList, "DFLT", _budget);
             if (scriptTable < 0) return;
@@ -233,19 +233,21 @@ internal sealed partial class OfficeOpenTypeKerning {
                 bool authored = _indicMarkSettings!.TryGetValue(tag, out int value);
                 if (feature == required && ((authored && value == 0) || Array.IndexOf(supported, tag) < 0) ||
                     authored && value > 0 && Array.IndexOf(supported, tag) < 0)
-                    throw new InvalidDataException("A selected Indic GPOS feature cannot preserve its positioning contract.");
+                    throw new InvalidDataException("A selected managed GPOS feature cannot preserve its positioning contract.");
             }
         }
 
-        private static string[] ResolveScripts(IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens, bool modernIndic) {
+        private static string[] ResolveScripts(IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens, bool managedPositioning) {
             var result = new string[tokens.Count];
             string previous = "DFLT";
             for (int index = 0; index < tokens.Count; index++) {
                 if ((uint)tokens[index].GlyphId > ushort.MaxValue)
                     throw new InvalidDataException("OpenType glyph is out of range.");
                 int scalar = tokens[index].Scalar;
-                string script = modernIndic && OfficeIndicProfiles.IsIndic(scalar)
-                    ? OfficeIndicProfiles.ScriptTag(scalar) ?? "DFLT" : ScriptTagForScalar(scalar);
+                string script = managedPositioning
+                    ? OfficeSoutheastAsianProfiles.ScriptTag(scalar) ?? (OfficeIndicProfiles.IsIndic(scalar)
+                        ? OfficeIndicProfiles.ScriptTag(scalar) ?? "DFLT" : ScriptTagForScalar(scalar))
+                    : ScriptTagForScalar(scalar);
                 if (script != "DFLT") previous = script;
                 result[index] = OfficeOpenTypeGlyphFilter.IsUnicodeMark(tokens[index].Scalar) ? previous : script;
             }

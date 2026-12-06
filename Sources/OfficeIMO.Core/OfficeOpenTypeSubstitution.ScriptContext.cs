@@ -1,14 +1,14 @@
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeOpenTypeSubstitution {
-    private readonly record struct CachedIndicPlan(List<ArabicFeatureLookup> Lookups, int Operations, int Inspections);
-    private readonly Dictionary<(string Script, string? Language, OfficeTextFeatureSettings Settings), CachedIndicPlan> _indicPlans = new();
-    private const int MaximumCachedIndicPlans = 4;
+    private readonly record struct CachedProfilePlan(List<ArabicFeatureLookup> Lookups, int Operations, int Inspections);
+    private readonly Dictionary<(string Script, string? Language, OfficeTextFeatureSettings Settings), CachedProfilePlan> _profilePlans = new();
+    private const int MaximumCachedProfilePlans = 4;
 
-    private List<ArabicFeatureLookup>? ReadIndicLookups(string script, ScriptShapingContext context) {
+    private List<ArabicFeatureLookup>? ReadProfileLookups(string script, ScriptShapingContext context) {
         var key = (script, ShapingLanguageTag(context.Language), context.Settings);
-        lock (_indicPlans) {
-            if (_indicPlans.TryGetValue(key, out CachedIndicPlan cached)) {
+        lock (_profilePlans) {
+            if (_profilePlans.TryGetValue(key, out CachedProfilePlan cached)) {
                 if (cached.Inspections > MaximumPreflightInspections - context.Inspections) return null;
                 context.Inspections += cached.Inspections;
                 ChargeOperations(ref context.Operations, cached.Operations);
@@ -16,11 +16,11 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             }
         }
         int operations = context.Operations, inspections = context.Inspections;
-        List<ArabicFeatureLookup>? lookups = ReadScriptLookups(script, IndicFeatureStages, context);
+        List<ArabicFeatureLookup>? lookups = ReadScriptLookups(script, OfficeIndicProfiles.IsActiveTag(script) ? IndicFeatureStages : MarkScriptFeatureStages, context);
         if (lookups != null) {
-            var plan = new CachedIndicPlan(lookups, context.Operations - operations, context.Inspections - inspections);
-            lock (_indicPlans) {
-                if (_indicPlans.Count < MaximumCachedIndicPlans) _indicPlans[key] = plan;
+            var plan = new CachedProfilePlan(lookups, context.Operations - operations, context.Inspections - inspections);
+            lock (_profilePlans) {
+                if (_profilePlans.Count < MaximumCachedProfilePlans) _profilePlans[key] = plan;
             }
         }
         return lookups;
@@ -71,7 +71,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
 
         internal List<ArabicFeatureLookup>? Lookups(string script) {
             if (!_lookups.TryGetValue(script, out List<ArabicFeatureLookup>? lookups)) {
-                lookups = OfficeIndicProfiles.IsActiveTag(script) ? _owner.ReadIndicLookups(script, this) : _owner.ReadScriptLookups(
+                lookups = OfficeSoutheastAsianProfiles.UsesManagedPositioning(script) ? _owner.ReadProfileLookups(script, this) : _owner.ReadScriptLookups(
                     script, script == "arab" ? ArabicFeatureStages : MarkScriptFeatureStages, this);
                 _lookups.Add(script, lookups);
             }

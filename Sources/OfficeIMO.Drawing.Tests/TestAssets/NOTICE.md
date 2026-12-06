@@ -117,3 +117,12 @@ used to check the word and grapheme cluster segmenter in full.
 - License: Unicode License v3 (https://www.unicode.org/license.txt)
 
 © 2024 Unicode®, Inc.
+
+
+## Thai and Lao shaping fixtures
+
+`ThaiLao/NotoSansThai-Regular.ttf` and `ThaiLao/NotoSansLao-Regular.ttf`
+are the hinted static Regular [Noto Fonts builds at bfc31afe](https://github.com/notofonts/notofonts.github.io/tree/bfc31afe577504bc57290a92d067747a4331e3a3/fonts).
+The Noto Project Authors retain copyright. The fonts are distributed under the
+SIL Open Font License 1.1 in `OFL-1.1.txt`. The two JSON fixtures name each
+font's digest and record the independent glyph IDs, clusters and positions.

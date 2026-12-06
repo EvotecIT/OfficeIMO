@@ -169,7 +169,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         var replacements = new GlyphToken[replacementCount];
         for (int replacementIndex = 0; replacementIndex < replacementCount; replacementIndex++) {
             int glyphId = _reader.ReadUInt16(sequence + 2 + replacementIndex * 2);
-            if (glyphId <= 0 || glyphId >= _reader.GlyphCount) return 0;
+            ValidateSelectedReplacement(glyphId);
             replacements[replacementIndex] = replacementIndex == 0
                 ? source.WithGlyph(glyphId)
                 : new GlyphToken(glyphId, string.Empty, source.TextIndex, source.Scalar, isUnicodeContinuation: true, clusterStart: source.ClusterStart,
@@ -297,7 +297,10 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             for (int i = 0; i < backtrackCount && matches; i++) matches = CoverageIndex(backtrack[i], glyphs[index - i - 1].GlyphId, ref operations) >= 0;
             for (int i = 0; i < lookaheadCount && matches; i++) matches = CoverageIndex(lookahead[i], glyphs[index + i + 1].GlyphId, ref operations) >= 0;
             int replacement = _reader.ReadUInt16(cursor + coverageIndex * 2);
-            if (matches && replacement > 0 && replacement < _reader.GlyphCount) glyphs[index] = glyphs[index].WithGlyph(replacement);
+            if (matches) {
+                ValidateSelectedReplacement(replacement);
+                glyphs[index] = glyphs[index].WithGlyph(replacement);
+            }
         }
     }
 

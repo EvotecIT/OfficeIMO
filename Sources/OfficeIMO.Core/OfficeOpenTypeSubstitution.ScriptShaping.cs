@@ -87,7 +87,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             bool joining = scriptTag == "arab" && stage is "isol" or "fina" or "medi" or "init";
             foreach (int lookup in stageLookups) {
                 int beforeInspections = context.Inspections;
-                bool independentlyFiltered = OfficeIndicProfiles.IsActiveTag(scriptTag);
+                bool independentlyFiltered = OfficeSoutheastAsianProfiles.UsesManagedPositioning(scriptTag);
                 MarkFilterUse? filters = independentlyFiltered ? new MarkFilterUse() : null;
                 if (!CanApplyLookup(lookup, 0, ref context.Inspections, cancellationToken,
                     allowGlyphCountChanges: !joining, glyphFilter: context.Filter, markFilters: filters,
@@ -161,7 +161,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             "sd" => "SND ", "ug" => "UYG ", "ku" => "KUR ", "he" => "IWR ",
             "yi" => "JII ", "tr" => "TRK ", "az" => "AZE ", "lt" => "LTH ",
             "nl" => "NLD ", "de" => "DEU ", "en" => "ENG ",
-            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => null
+            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => OfficeSoutheastAsianProfiles.LanguageTag(primary)
         };
     }
 
