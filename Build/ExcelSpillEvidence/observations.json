@@ -1,0 +1,591 @@
+﻿{
+    "producer":  {
+                     "application":  "Microsoft Excel desktop COM",
+                     "version":  "16.0",
+                     "build":  "20625",
+                     "executableVersion":  "16.0.20625.20142",
+                     "officePlatform":  "x64",
+                     "operatingSystem":  "10.0.26300.0",
+                     "culture":  "pl-PL"
+                 },
+    "capturedUtc":  "2026-12-06T22:25:01.2943448Z",
+    "calculation":  "Manual entry and CalculateFullRebuild before each native save",
+    "workbooks":  [
+                      {
+                          "filename":  "01-dependency-blank.xlsx",
+                          "saveMethod":  "SaveAs (xlOpenXMLWorkbook)",
+                          "worksheetOrder":  [
+                                                 "Dependents",
+                                                 "Source"
+                                             ],
+                          "dependents":  [
+                                             {
+                                                 "address":  "A1",
+                                                 "formula2":  "=SUM(Source!A1#)",
+                                                 "value2":  27,
+                                                 "hasSpill":  false,
+                                                 "spillParent":  null,
+                                                 "spillingToRange":  null
+                                             }
+                                         ],
+                          "source":  [
+                                         {
+                                             "address":  "A1",
+                                             "formula2":  "=SEQUENCE(2,1,SUM(B1#)+10)",
+                                             "value2":  13,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$A$1",
+                                             "spillingToRange":  "$A$1:$A$2"
+                                         },
+                                         {
+                                             "address":  "A2",
+                                             "formula2":  null,
+                                             "value2":  14,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$A$1",
+                                             "spillingToRange":  "$A$1:$A$2"
+                                         },
+                                         {
+                                             "address":  "B1",
+                                             "formula2":  "=SEQUENCE(2,1,D1+1)",
+                                             "value2":  1,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$B$1",
+                                             "spillingToRange":  "$B$1:$B$2"
+                                         },
+                                         {
+                                             "address":  "B2",
+                                             "formula2":  null,
+                                             "value2":  2,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$B$1",
+                                             "spillingToRange":  "$B$1:$B$2"
+                                         },
+                                         {
+                                             "address":  "C1",
+                                             "formula2":  null,
+                                             "value2":  null,
+                                             "hasSpill":  false,
+                                             "spillParent":  null,
+                                             "spillingToRange":  null
+                                         },
+                                         {
+                                             "address":  "D1",
+                                             "formula2":  null,
+                                             "value2":  null,
+                                             "hasSpill":  false,
+                                             "spillParent":  null,
+                                             "spillingToRange":  null
+                                         }
+                                     ],
+                          "savedXml":  {
+                                           "sha256":  "d1a773de16275aaef3257ac6d5ade67e4960390f3146f3000f5f2daa7d73f6c7",
+                                           "sheets":  [
+                                                          {
+                                                              "name":  "Dependents",
+                                                              "part":  "xl/worksheets/sheet1.xml",
+                                                              "cells":  [
+                                                                            {
+                                                                                "address":  "A1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  "SUM(_xlfn.ANCHORARRAY(Source!A1))",
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "27"
+                                                                            }
+                                                                        ]
+                                                          },
+                                                          {
+                                                              "name":  "Source",
+                                                              "part":  "xl/worksheets/sheet2.xml",
+                                                              "cells":  [
+                                                                            {
+                                                                                "address":  "A1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  "1",
+                                                                                "formula":  "_xlfn.SEQUENCE(2,1,SUM(_xlfn.ANCHORARRAY(B1))+10)",
+                                                                                "formulaType":  "array",
+                                                                                "formulaRef":  "A1:A2",
+                                                                                "cachedValue":  "13"
+                                                                            },
+                                                                            {
+                                                                                "address":  "B1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  "1",
+                                                                                "formula":  "_xlfn.SEQUENCE(2,1,D1+1)",
+                                                                                "formulaType":  "array",
+                                                                                "formulaRef":  "B1:B2",
+                                                                                "cachedValue":  "1"
+                                                                            },
+                                                                            {
+                                                                                "address":  "A2",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  null,
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "14"
+                                                                            },
+                                                                            {
+                                                                                "address":  "B2",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  null,
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "2"
+                                                                            }
+                                                                        ]
+                                                          }
+                                                      ],
+                                           "metadataXml":  "\u003cmetadata xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:xda=\"http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray\"\u003e\u003cmetadataTypes count=\"1\"\u003e\u003cmetadataType name=\"XLDAPR\" minSupportedVersion=\"120000\" copy=\"1\" pasteAll=\"1\" pasteValues=\"1\" merge=\"1\" splitFirst=\"1\" rowColShift=\"1\" clearFormats=\"1\" clearComments=\"1\" assign=\"1\" coerce=\"1\" cellMeta=\"1\" /\u003e\u003c/metadataTypes\u003e\u003cfutureMetadata name=\"XLDAPR\" count=\"1\"\u003e\u003cbk\u003e\u003cextLst\u003e\u003cext uri=\"{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}\"\u003e\u003cxda:dynamicArrayProperties fDynamic=\"1\" fCollapsed=\"0\" /\u003e\u003c/ext\u003e\u003c/extLst\u003e\u003c/bk\u003e\u003c/futureMetadata\u003e\u003ccellMetadata count=\"1\"\u003e\u003cbk\u003e\u003crc t=\"1\" v=\"0\" /\u003e\u003c/bk\u003e\u003c/cellMetadata\u003e\u003c/metadata\u003e"
+                                       }
+                      },
+                      {
+                          "filename":  "02-dependency-spill-child.xlsx",
+                          "saveMethod":  "SaveCopyAs",
+                          "worksheetOrder":  [
+                                                 "Dependents",
+                                                 "Source"
+                                             ],
+                          "dependents":  [
+                                             {
+                                                 "address":  "A1",
+                                                 "formula2":  "=SUM(Source!A1#)",
+                                                 "value2":  111,
+                                                 "hasSpill":  false,
+                                                 "spillParent":  null,
+                                                 "spillingToRange":  null
+                                             }
+                                         ],
+                          "source":  [
+                                         {
+                                             "address":  "A1",
+                                             "formula2":  "=SEQUENCE(2,1,SUM(B1#)+10)",
+                                             "value2":  55,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$A$1",
+                                             "spillingToRange":  "$A$1:$A$2"
+                                         },
+                                         {
+                                             "address":  "A2",
+                                             "formula2":  null,
+                                             "value2":  56,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$A$1",
+                                             "spillingToRange":  "$A$1:$A$2"
+                                         },
+                                         {
+                                             "address":  "B1",
+                                             "formula2":  "=SEQUENCE(2,1,D1+1)",
+                                             "value2":  22,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$B$1",
+                                             "spillingToRange":  "$B$1:$B$2"
+                                         },
+                                         {
+                                             "address":  "B2",
+                                             "formula2":  null,
+                                             "value2":  23,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$B$1",
+                                             "spillingToRange":  "$B$1:$B$2"
+                                         },
+                                         {
+                                             "address":  "C1",
+                                             "formula2":  "=SEQUENCE(1,2,20)",
+                                             "value2":  20,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$C$1",
+                                             "spillingToRange":  "$C$1:$D$1"
+                                         },
+                                         {
+                                             "address":  "D1",
+                                             "formula2":  null,
+                                             "value2":  21,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$C$1",
+                                             "spillingToRange":  "$C$1:$D$1"
+                                         }
+                                     ],
+                          "savedXml":  {
+                                           "sha256":  "9edd8779872fb786f52216d89d90bd968cdf5e3f09c335b851010c4ea36ad466",
+                                           "sheets":  [
+                                                          {
+                                                              "name":  "Dependents",
+                                                              "part":  "xl/worksheets/sheet1.xml",
+                                                              "cells":  [
+                                                                            {
+                                                                                "address":  "A1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  "SUM(_xlfn.ANCHORARRAY(Source!A1))",
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "111"
+                                                                            }
+                                                                        ]
+                                                          },
+                                                          {
+                                                              "name":  "Source",
+                                                              "part":  "xl/worksheets/sheet2.xml",
+                                                              "cells":  [
+                                                                            {
+                                                                                "address":  "A1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  "1",
+                                                                                "formula":  "_xlfn.SEQUENCE(2,1,SUM(_xlfn.ANCHORARRAY(B1))+10)",
+                                                                                "formulaType":  "array",
+                                                                                "formulaRef":  "A1:A2",
+                                                                                "cachedValue":  "55"
+                                                                            },
+                                                                            {
+                                                                                "address":  "B1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  "1",
+                                                                                "formula":  "_xlfn.SEQUENCE(2,1,D1+1)",
+                                                                                "formulaType":  "array",
+                                                                                "formulaRef":  "B1:B2",
+                                                                                "cachedValue":  "22"
+                                                                            },
+                                                                            {
+                                                                                "address":  "C1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  "1",
+                                                                                "formula":  "_xlfn.SEQUENCE(1,2,20)",
+                                                                                "formulaType":  "array",
+                                                                                "formulaRef":  "C1:D1",
+                                                                                "cachedValue":  "20"
+                                                                            },
+                                                                            {
+                                                                                "address":  "D1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  null,
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "21"
+                                                                            },
+                                                                            {
+                                                                                "address":  "A2",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  null,
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "56"
+                                                                            },
+                                                                            {
+                                                                                "address":  "B2",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  null,
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "23"
+                                                                            }
+                                                                        ]
+                                                          }
+                                                      ],
+                                           "metadataXml":  "\u003cmetadata xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:xda=\"http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray\"\u003e\u003cmetadataTypes count=\"1\"\u003e\u003cmetadataType name=\"XLDAPR\" minSupportedVersion=\"120000\" copy=\"1\" pasteAll=\"1\" pasteValues=\"1\" merge=\"1\" splitFirst=\"1\" rowColShift=\"1\" clearFormats=\"1\" clearComments=\"1\" assign=\"1\" coerce=\"1\" cellMeta=\"1\" /\u003e\u003c/metadataTypes\u003e\u003cfutureMetadata name=\"XLDAPR\" count=\"1\"\u003e\u003cbk\u003e\u003cextLst\u003e\u003cext uri=\"{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}\"\u003e\u003cxda:dynamicArrayProperties fDynamic=\"1\" fCollapsed=\"0\" /\u003e\u003c/ext\u003e\u003c/extLst\u003e\u003c/bk\u003e\u003c/futureMetadata\u003e\u003ccellMetadata count=\"1\"\u003e\u003cbk\u003e\u003crc t=\"1\" v=\"0\" /\u003e\u003c/bk\u003e\u003c/cellMetadata\u003e\u003c/metadata\u003e"
+                                       }
+                      },
+                      {
+                          "filename":  "03-reshape-before.xlsx",
+                          "saveMethod":  "SaveAs (xlOpenXMLWorkbook)",
+                          "worksheetOrder":  [
+                                                 "Dependents",
+                                                 "Source"
+                                             ],
+                          "dependents":  [
+                                             {
+                                                 "address":  "A1",
+                                                 "formula2":  "=SUM(Source!C1#)",
+                                                 "value2":  6,
+                                                 "hasSpill":  false,
+                                                 "spillParent":  null,
+                                                 "spillingToRange":  null
+                                             }
+                                         ],
+                          "source":  [
+                                         {
+                                             "address":  "A1",
+                                             "formula2":  "=SEQUENCE(G1)",
+                                             "value2":  1,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$A$1",
+                                             "spillingToRange":  "$A$1:$A$3"
+                                         },
+                                         {
+                                             "address":  "A2",
+                                             "formula2":  null,
+                                             "value2":  2,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$A$1",
+                                             "spillingToRange":  "$A$1:$A$3"
+                                         },
+                                         {
+                                             "address":  "A3",
+                                             "formula2":  null,
+                                             "value2":  3,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$A$1",
+                                             "spillingToRange":  "$A$1:$A$3"
+                                         },
+                                         {
+                                             "address":  "C1",
+                                             "formula2":  "=TOROW(A1:A3,1)",
+                                             "value2":  1,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$C$1",
+                                             "spillingToRange":  "$C$1:$E$1"
+                                         },
+                                         {
+                                             "address":  "D1",
+                                             "formula2":  null,
+                                             "value2":  2,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$C$1",
+                                             "spillingToRange":  "$C$1:$E$1"
+                                         },
+                                         {
+                                             "address":  "E1",
+                                             "formula2":  null,
+                                             "value2":  3,
+                                             "hasSpill":  true,
+                                             "spillParent":  "$C$1",
+                                             "spillingToRange":  "$C$1:$E$1"
+                                         },
+                                         {
+                                             "address":  "G1",
+                                             "formula2":  null,
+                                             "value2":  3,
+                                             "hasSpill":  false,
+                                             "spillParent":  null,
+                                             "spillingToRange":  null
+                                         }
+                                     ],
+                          "savedXml":  {
+                                           "sha256":  "0004a0d4776612c5ad833f4c5a77d8d9c14dffa1d2573f80648a1bafb5c40242",
+                                           "sheets":  [
+                                                          {
+                                                              "name":  "Dependents",
+                                                              "part":  "xl/worksheets/sheet1.xml",
+                                                              "cells":  [
+                                                                            {
+                                                                                "address":  "A1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  "SUM(_xlfn.ANCHORARRAY(Source!C1))",
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "6"
+                                                                            }
+                                                                        ]
+                                                          },
+                                                          {
+                                                              "name":  "Source",
+                                                              "part":  "xl/worksheets/sheet2.xml",
+                                                              "cells":  [
+                                                                            {
+                                                                                "address":  "A1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  "1",
+                                                                                "formula":  "_xlfn.SEQUENCE(G1)",
+                                                                                "formulaType":  "array",
+                                                                                "formulaRef":  "A1:A3",
+                                                                                "cachedValue":  "1"
+                                                                            },
+                                                                            {
+                                                                                "address":  "C1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  "1",
+                                                                                "formula":  "_xlfn.TOROW(A1:A3,1)",
+                                                                                "formulaType":  "array",
+                                                                                "formulaRef":  "C1:E1",
+                                                                                "cachedValue":  "1"
+                                                                            },
+                                                                            {
+                                                                                "address":  "D1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  null,
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "2"
+                                                                            },
+                                                                            {
+                                                                                "address":  "E1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  null,
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "3"
+                                                                            },
+                                                                            {
+                                                                                "address":  "G1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  null,
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "3"
+                                                                            },
+                                                                            {
+                                                                                "address":  "A2",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  null,
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "2"
+                                                                            },
+                                                                            {
+                                                                                "address":  "A3",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  null,
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "3"
+                                                                            }
+                                                                        ]
+                                                          }
+                                                      ],
+                                           "metadataXml":  "\u003cmetadata xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:xda=\"http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray\"\u003e\u003cmetadataTypes count=\"1\"\u003e\u003cmetadataType name=\"XLDAPR\" minSupportedVersion=\"120000\" copy=\"1\" pasteAll=\"1\" pasteValues=\"1\" merge=\"1\" splitFirst=\"1\" rowColShift=\"1\" clearFormats=\"1\" clearComments=\"1\" assign=\"1\" coerce=\"1\" cellMeta=\"1\" /\u003e\u003c/metadataTypes\u003e\u003cfutureMetadata name=\"XLDAPR\" count=\"1\"\u003e\u003cbk\u003e\u003cextLst\u003e\u003cext uri=\"{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}\"\u003e\u003cxda:dynamicArrayProperties fDynamic=\"1\" fCollapsed=\"0\" /\u003e\u003c/ext\u003e\u003c/extLst\u003e\u003c/bk\u003e\u003c/futureMetadata\u003e\u003ccellMetadata count=\"1\"\u003e\u003cbk\u003e\u003crc t=\"1\" v=\"0\" /\u003e\u003c/bk\u003e\u003c/cellMetadata\u003e\u003c/metadata\u003e"
+                                       }
+                      },
+                      {
+                          "filename":  "04-reshape-after.xlsx",
+                          "saveMethod":  "SaveCopyAs",
+                          "worksheetOrder":  [
+                                                 "Dependents",
+                                                 "Source"
+                                             ],
+                          "dependents":  [
+                                             {
+                                                 "address":  "A1",
+                                                 "formula2":  "=SUM(Source!C1#)",
+                                                 "value2":  1,
+                                                 "hasSpill":  false,
+                                                 "spillParent":  null,
+                                                 "spillingToRange":  null
+                                             }
+                                         ],
+                          "source":  [
+                                         {
+                                             "address":  "A1",
+                                             "formula2":  "=SEQUENCE(G1)",
+                                             "value2":  1,
+                                             "hasSpill":  false,
+                                             "spillParent":  null,
+                                             "spillingToRange":  null
+                                         },
+                                         {
+                                             "address":  "A2",
+                                             "formula2":  null,
+                                             "value2":  null,
+                                             "hasSpill":  false,
+                                             "spillParent":  null,
+                                             "spillingToRange":  null
+                                         },
+                                         {
+                                             "address":  "A3",
+                                             "formula2":  null,
+                                             "value2":  null,
+                                             "hasSpill":  false,
+                                             "spillParent":  null,
+                                             "spillingToRange":  null
+                                         },
+                                         {
+                                             "address":  "C1",
+                                             "formula2":  "=TOROW(A1:A3,1)",
+                                             "value2":  1,
+                                             "hasSpill":  false,
+                                             "spillParent":  null,
+                                             "spillingToRange":  null
+                                         },
+                                         {
+                                             "address":  "D1",
+                                             "formula2":  null,
+                                             "value2":  null,
+                                             "hasSpill":  false,
+                                             "spillParent":  null,
+                                             "spillingToRange":  null
+                                         },
+                                         {
+                                             "address":  "E1",
+                                             "formula2":  null,
+                                             "value2":  null,
+                                             "hasSpill":  false,
+                                             "spillParent":  null,
+                                             "spillingToRange":  null
+                                         },
+                                         {
+                                             "address":  "G1",
+                                             "formula2":  null,
+                                             "value2":  1,
+                                             "hasSpill":  false,
+                                             "spillParent":  null,
+                                             "spillingToRange":  null
+                                         }
+                                     ],
+                          "savedXml":  {
+                                           "sha256":  "645b1925c13121183a99ca835cf211bbc867ced0b7bb4b555217a2592d355dbb",
+                                           "sheets":  [
+                                                          {
+                                                              "name":  "Dependents",
+                                                              "part":  "xl/worksheets/sheet1.xml",
+                                                              "cells":  [
+                                                                            {
+                                                                                "address":  "A1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  "SUM(_xlfn.ANCHORARRAY(Source!C1))",
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "1"
+                                                                            }
+                                                                        ]
+                                                          },
+                                                          {
+                                                              "name":  "Source",
+                                                              "part":  "xl/worksheets/sheet2.xml",
+                                                              "cells":  [
+                                                                            {
+                                                                                "address":  "A1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  "1",
+                                                                                "formula":  "_xlfn.SEQUENCE(G1)",
+                                                                                "formulaType":  "array",
+                                                                                "formulaRef":  "A1",
+                                                                                "cachedValue":  "1"
+                                                                            },
+                                                                            {
+                                                                                "address":  "C1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  "1",
+                                                                                "formula":  "_xlfn.TOROW(A1:A3,1)",
+                                                                                "formulaType":  "array",
+                                                                                "formulaRef":  "C1",
+                                                                                "cachedValue":  "1"
+                                                                            },
+                                                                            {
+                                                                                "address":  "G1",
+                                                                                "cellType":  null,
+                                                                                "cellMetadataIndex":  null,
+                                                                                "formula":  null,
+                                                                                "formulaType":  null,
+                                                                                "formulaRef":  null,
+                                                                                "cachedValue":  "1"
+                                                                            }
+                                                                        ]
+                                                          }
+                                                      ],
+                                           "metadataXml":  "\u003cmetadata xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:xda=\"http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray\"\u003e\u003cmetadataTypes count=\"1\"\u003e\u003cmetadataType name=\"XLDAPR\" minSupportedVersion=\"120000\" copy=\"1\" pasteAll=\"1\" pasteValues=\"1\" merge=\"1\" splitFirst=\"1\" rowColShift=\"1\" clearFormats=\"1\" clearComments=\"1\" assign=\"1\" coerce=\"1\" cellMeta=\"1\" /\u003e\u003c/metadataTypes\u003e\u003cfutureMetadata name=\"XLDAPR\" count=\"1\"\u003e\u003cbk\u003e\u003cextLst\u003e\u003cext uri=\"{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}\"\u003e\u003cxda:dynamicArrayProperties fDynamic=\"1\" fCollapsed=\"0\" /\u003e\u003c/ext\u003e\u003c/extLst\u003e\u003c/bk\u003e\u003c/futureMetadata\u003e\u003ccellMetadata count=\"1\"\u003e\u003cbk\u003e\u003crc t=\"1\" v=\"0\" /\u003e\u003c/bk\u003e\u003c/cellMetadata\u003e\u003c/metadata\u003e"
+                                       }
+                      }
+                  ]
+}
