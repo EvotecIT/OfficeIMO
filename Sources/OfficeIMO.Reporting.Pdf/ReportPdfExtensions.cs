@@ -11,6 +11,7 @@ public static partial class ReportPdfExtensions {
     private const double MinimumFixedFieldWidthRatio = .90;
 
     /// <summary>Writes prepared pages and returns PDF layout diagnostics. Allow permits fitting qualified fixed titles within their authored boxes.</summary>
+    /// <remarks>The returned report also lists the presentation differences accepted when the report was compiled.</remarks>
     public static OfficeConversionReport SaveAsPdf(this ReportResult report, Stream destination,
         OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) =>
         WritePdf(report, destination, null, lossPolicy, cancellationToken);
@@ -39,7 +40,10 @@ public static partial class ReportPdfExtensions {
         var titleFitDiagnostics = lossPolicy == OfficeConversionLossPolicy.Allow ? new List<OfficeDiagnostic>() : null;
         using var pdf = CreateDocument(report.Pages, UsesStandardFonts(report), cancellationToken, titleFitDiagnostics, report.WorkLimit);
         pdf.Save(destination, cancellationToken: cancellationToken);
-        return new OfficeConversionReport("Prepared report", "PDF", path, report.PageCount, timer.Elapsed, titleFitDiagnostics);
+        // Differences accepted when the report was compiled also apply to this output.
+        var diagnostics = report.Diagnostics.Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None)
+            .Concat(titleFitDiagnostics ?? Enumerable.Empty<OfficeDiagnostic>()).ToArray();
+        return new OfficeConversionReport("Prepared report", "PDF", path, report.PageCount, timer.Elapsed, diagnostics);
     }
 
     private static bool UsesStandardFonts(ReportResult report) => report.Pages.Any(page => page.UseStandardFontMetrics);
