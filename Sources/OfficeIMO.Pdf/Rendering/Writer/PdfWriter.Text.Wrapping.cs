@@ -863,7 +863,8 @@ internal static partial class PdfWriter {
                 if (rowComposition != null) {
                     // An authored Unicode opportunity makes only its first source unit
                     // indivisible. The existing long-token planner owns the later units.
-                    IReadOnlyList<int> opportunities = OfficeTextLineBreaks.GetBreakPositions(token);
+                    IReadOnlyList<int> opportunities = OfficeTextLineBreaks.GetBreakPositions(token,
+                        allowCjkBreaks: true, cancellationToken);
                     if (opportunities.Count > 0)
                         minimumWordWidth = MeasureRichText(token.Substring(0, opportunities[0]), fontForRun,
                             currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings,
@@ -981,7 +982,7 @@ internal static partial class PdfWriter {
                 // instead of breaking to fit the interval it happens to be in. Text with break opportunities
                 // still breaks at them across the intervals.
                 bool keepWordWhole = (rowComposition != null || lineLayout != null) && token.Length > 0 &&
-                    OfficeTextLineBreaks.GetBreakPositions(token).Count == 0;
+                    OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: true, cancellationToken).Count == 0;
                 if (keepWordWhole && !completeWordFits && !oversizedWordContinuation && lastLine.Count == 0 &&
                     tokenW > currentMaxWidth + RichTextWidthTolerance && tokenW <= maxWidthPts + RichTextWidthTolerance) {
                     PrepareLineFrame(RunLineHeight(wordFontSize), tokenW);
@@ -1267,8 +1268,9 @@ internal static partial class PdfWriter {
             Func<string, double> measure, bool allowFinalOverflow = false, bool appendHyphen = false,
             double? firstChunkWidth = null) {
             double available = firstChunkWidth ?? Math.Max(0D, CurrentMaxWidth() - lineWidth);
+            Func<string, double>? firstChunkBoundary = lines[lines.Count - 1].Count > 0 ? MeasureLongTokenBoundary : null;
             var chunks = TryBuildTokenChunks(token, breakpoints, measure, available, maxWidthPts,
-                allowFinalOverflow, part => measure(part) + MeasureLongTokenBoundary(part), appendHyphen, allowSingleChunk: true,
+                allowFinalOverflow, firstChunkBoundary, appendHyphen, allowSingleChunk: true,
                 cancellationToken: cancellationToken);
             if (chunks == null && lines[lines.Count - 1].Count > 0) {
                 chunks = TryBuildTokenChunks(token, breakpoints, measure, maxWidthPts, maxWidthPts,
@@ -1373,7 +1375,8 @@ internal static partial class PdfWriter {
             PdfStandardFont font,
             double runFontSize,
             PdfTextBaseline baseline) {
-            int[] breakpoints = GetValidLongTokenDelimiterBreakpoints(token);
+            int[]? boundaries = GetEmergencyWrapBoundaries(token)?.ToArray();
+            int[] breakpoints = GetValidLongTokenDelimiterBreakpoints(token, boundaries);
             if (breakpoints.Length == 0) {
                 return false;
             }
@@ -1479,7 +1482,8 @@ internal static partial class PdfWriter {
                     }
                 }
 
-                if (nextDelimiterIndex <= position + 1) {
+                if (nextDelimiterIndex <= position + 1 ||
+                    nextDelimiterIndex + 1 < token.Length && Array.BinarySearch(breakpoints, nextDelimiterIndex + 1) < 0) {
                     return false;
                 }
 
@@ -1506,7 +1510,8 @@ internal static partial class PdfWriter {
                     segmentEnd = token.Length;
                 }
 
-                if (segmentEnd < token.Length && segmentEnd > position + 1 && IsLongTokenDelimiterBreakChar(token[segmentEnd - 1])) {
+                if (segmentEnd < token.Length && segmentEnd > position + 1 && IsLongTokenDelimiterBreakChar(token[segmentEnd - 1]) &&
+                    IsValidTokenBreakIndex(token, segmentEnd - 1, boundaries)) {
                     string textWithoutTrailingDelimiter = token.Substring(position, segmentEnd - position - 1);
                     if (textWithoutTrailingDelimiter.Length > 0) {
                         double widthWithoutTrailingDelimiter = MeasurePlannedChunk(textWithoutTrailingDelimiter);
@@ -1521,7 +1526,7 @@ internal static partial class PdfWriter {
                 int take = 0;
                 double chunkWidth = 0D;
                 while (position + take < segmentEnd) {
-                    int scalarLength = GetScalarUtf16Length(token, position + take);
+                    int scalarLength = GetDelimitedGraphemeLength(position + take);
                     double candidateWidth = MeasurePlannedChunk(token.Substring(position, take + scalarLength));
                     if ((take > 0 || position == 0 && lineWidth > 0D && !startOnFreshLine) && candidateWidth > maxWidthForChunk) {
                         break;
@@ -1548,7 +1553,7 @@ internal static partial class PdfWriter {
                 string extendedText = selectedText;
                 double extendedWidth = selectedWidth;
                 while (extendedBreak < token.Length && IsIdentifierContinuationChar(token[extendedBreak])) {
-                    int scalarLength = GetScalarUtf16Length(token, extendedBreak);
+                    int scalarLength = GetDelimitedGraphemeLength(extendedBreak);
                     string candidateText = token.Substring(position, extendedBreak + scalarLength - position);
                     double candidateWidth = MeasurePlannedChunk(candidateText);
                     if (candidateWidth > maxWidthForChunk) {
@@ -1592,6 +1597,9 @@ internal static partial class PdfWriter {
                 return (delimiter == '_' || delimiter == '/' || delimiter == '\\') &&
                     IsIdentifierContinuationChar(token[breakIndex]);
             }
+
+            int GetDelimitedGraphemeLength(int start) => boundaries == null
+                ? 1 : boundaries[Array.BinarySearch(boundaries, start) + 1] - start;
 
             static bool IsIdentifierContinuationChar(char value) => char.IsLetterOrDigit(value);
         }
@@ -1658,8 +1666,9 @@ internal static partial class PdfWriter {
                     continue;
                 }
                 int measuredEnd = consumed;
+                Func<string, double>? boundary = lines[lines.Count - 1].Count > 0 ? MeasureLongTokenBoundary : null;
                 if (!TrySelectTokenChunk(token, opportunities, MeasurePart, Math.Max(0D, CurrentMaxWidth() - lineWidth),
-                    part => MeasurePart(part) + MeasureLongTokenBoundary(part), appendHyphen: false, allowFinalOverflow: false,
+                    boundary, appendHyphen: false, allowFinalOverflow: false,
                     ref measuredEnd, ref nextBreakpoint, ref continuationWork, cancellationToken, out chunk))
                     throw new System.IO.InvalidDataException("A Unicode token could not continue within its resolved text interval or work budget.");
             }

@@ -37,12 +37,12 @@ public sealed class PdfThaiLaoShapingTests {
         Assert.False(report.HasLoss);
     }
 
-    [Fact]
-    public void EmergencyPdfWrappingKeepsAnOversizedThaiGraphemeTogether() {
-        const string firstGrapheme = "น้ำ";
-        const string source = firstGrapheme + "แมวกินปลา";
+    [Theory]
+    [InlineData("น้ำแมวกินปลา", "น้ำ", 76)]
+    [InlineData("น-\uFE0Fน", "น-\uFE0F", 80)]
+    public void EmergencyAndDelimitedPdfWrappingPreserveThaiGraphemes(string source, string firstLine, int pageWidth) {
         var options = new PdfCreateOptions();
-        options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(76), global::OfficeIMO.OfficeLength.Points(600));
+        options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(600));
         options.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(30);
         options.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(30);
         string assets = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "ThaiLao");
@@ -54,7 +54,7 @@ public sealed class PdfThaiLaoShapingTests {
             StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()).ToArray();
 
         Assert.True(lines.Length > 1);
-        Assert.Equal(firstGrapheme, lines[0]);
+        Assert.Equal(firstLine, lines[0]);
         Assert.Equal(source, string.Concat(lines));
     }
 }

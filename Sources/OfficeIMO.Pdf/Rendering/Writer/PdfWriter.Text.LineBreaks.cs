@@ -39,7 +39,7 @@ internal static partial class PdfWriter {
         double firstMaxWidth,
         double subsequentMaxWidth,
         bool allowFinalOverflow = false,
-        Func<string, double>? measureFirstChunk = null,
+        Func<string, double>? firstChunkBoundary = null,
         bool appendHyphen = false,
         bool allowSingleChunk = false,
         System.Threading.CancellationToken cancellationToken = default) {
@@ -55,7 +55,7 @@ internal static partial class PdfWriter {
         while (position < token.Length) {
             double currentMaxWidth = Math.Max(0D, chunks.Count == 0 ? firstMaxWidth : subsequentMaxWidth);
             if (!TrySelectTokenChunk(token, breakpoints, measure, currentMaxWidth,
-                chunks.Count == 0 ? measureFirstChunk : null, appendHyphen, allowFinalOverflow && chunks.Count > 0,
+                chunks.Count == 0 ? firstChunkBoundary : null, appendHyphen, allowFinalOverflow && chunks.Count > 0,
                 ref position, ref nextBreakpoint, ref remainingMeasurementWork, cancellationToken, out PdfTextTokenChunk chunk))
                 return null;
             chunks.Add(chunk);
@@ -65,7 +65,7 @@ internal static partial class PdfWriter {
     }
 
     private static bool TrySelectTokenChunk(string token, int[] breakpoints,
-        Func<string, double> measure, double maxWidth, Func<string, double>? measureFirstChunk,
+        Func<string, double> measure, double maxWidth, Func<string, double>? boundaryAdvance,
         bool appendHyphen, bool allowFinalOverflow, ref int position, ref int nextBreakpoint,
         ref long remainingMeasurementWork, System.Threading.CancellationToken cancellationToken,
         out PdfTextTokenChunk chunk) {
@@ -75,13 +75,13 @@ internal static partial class PdfWriter {
             cancellationToken.ThrowIfCancellationRequested();
             int candidate = index == breakpoints.Length ? token.Length : breakpoints[index];
             bool hyphen = appendHyphen && candidate < token.Length;
-            long cost = (candidate - position + (hyphen ? 1L : 0L)) * (measureFirstChunk != null ? 2L : 1L);
-            if (cost > remainingMeasurementWork) return false;
+            long cost = (candidate - position + (hyphen ? 1L : 0L)) * (boundaryAdvance != null ? 2L : 1L);
+            if (cost > remainingMeasurementWork) break;
             remainingMeasurementWork -= cost;
             string text = token.Substring(position, candidate - position);
             if (hyphen) text += "-";
             double width = measure(text);
-            if ((measureFirstChunk?.Invoke(text) ?? width) <= maxWidth ||
+            if (width + (boundaryAdvance?.Invoke(text) ?? 0D) <= maxWidth ||
                 allowFinalOverflow && candidate == token.Length && selected < 0) {
                 selected = index;
                 chunk = new PdfTextTokenChunk(text, width);
@@ -112,8 +112,9 @@ internal static partial class PdfWriter {
             return Array.Empty<int>();
         }
 
+        int[]? boundaries = GetEmergencyWrapBoundaries(token)?.ToArray();
         return points
-            .Where(point => IsValidTokenBreakIndex(token, point))
+            .Where(point => IsValidTokenBreakIndex(token, point, boundaries))
             .Distinct()
             .OrderBy(point => point)
             .ToArray();
