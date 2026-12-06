@@ -72,3 +72,14 @@ public sealed partial class ExcelSheetScope {
         return this;
     }
 }
+
+// Value(bool) is written by hand on ExcelCellFluent, so the cell scope forwards it here, also without an argumentless form.
+public sealed partial class ExcelCellScope {
+    /// <summary>Sets the cell value to a boolean.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The same scope.</returns>
+    public ExcelCellScope Value(bool value) {
+        Model.Value(value);
+        return this;
+    }
+}

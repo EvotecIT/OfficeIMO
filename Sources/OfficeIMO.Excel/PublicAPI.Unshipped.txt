@@ -755,7 +755,7 @@ static OfficeIMO.Excel.ExcelCellFluent.Underline(this OfficeIMO.Excel.ExcelCell 
 static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, System.DateTime value) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, System.DateTimeOffset value) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, System.TimeSpan value) -> OfficeIMO.Excel.ExcelCell
-static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, bool value = true) -> OfficeIMO.Excel.ExcelCell
+static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, bool value) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, byte value) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, decimal value) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, double value) -> OfficeIMO.Excel.ExcelCell
@@ -1601,7 +1601,7 @@ OfficeIMO.Excel.ExcelCellScope.Underline(bool underline = true) -> OfficeIMO.Exc
 OfficeIMO.Excel.ExcelCellScope.Value(System.DateTime value) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.Value(System.DateTimeOffset value) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.Value(System.TimeSpan value) -> OfficeIMO.Excel.ExcelCellScope!
-OfficeIMO.Excel.ExcelCellScope.Value(bool value = true) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(bool value) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.Value(byte value) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.Value(decimal value) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.Value(double value) -> OfficeIMO.Excel.ExcelCellScope!
