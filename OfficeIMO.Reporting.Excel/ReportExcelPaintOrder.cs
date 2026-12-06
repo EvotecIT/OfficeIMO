@@ -133,12 +133,15 @@ internal static class ReportExcelPaintOrder {
     }
 
     private static bool CanReserveRuleClearance(PlacedReportText text) =>
-        text.ScalarValue is null or string && CanAdjustPlainCell(text);
+        (text.ScalarValue is null or string || IsEditableNumber(text)) && CanAdjustPlainCell(text);
 
     private static bool CanClearNumericRule(PlacedReportText text) =>
-        text.Alignment == ReportTextAlignment.Right && text.Value.Length != 0 && !text.HasDisplayOverride &&
+        text.Alignment == ReportTextAlignment.Right && IsEditableNumber(text) && CanAdjustPlainCell(text);
+
+    private static bool IsEditableNumber(PlacedReportText text) =>
+        text.Value.Length != 0 && !text.HasDisplayOverride &&
         text.ScalarValue is int or short or long or byte or float or double or decimal
-        && ReportExcelExtensions.CanWriteExcelNumber(text.ScalarValue) && CanAdjustPlainCell(text);
+        && ReportExcelExtensions.CanWriteExcelNumber(text.ScalarValue);
 
     private static bool CanAdjustPlainCell(PlacedReportText text) =>
         !ReportExcelTextLayout.HasPaintedBoundary(text) && !text.Decoration.Underline && text.ContentPadding == 0

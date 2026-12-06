@@ -93,7 +93,7 @@ internal sealed partial class ReportExcelTextLayout {
             }
         }
         if (ruleClearance.HasValue) {
-            throw ReportExcelExtensions.LayoutError(location, "The worksheet cannot fit the caption above the report rule.");
+            throw ReportExcelExtensions.LayoutError(location, "The worksheet cannot fit the cell value above the report rule.");
         }
         if (fit.Height > bounds.Height + FitTolerance) {
             throw ReportExcelExtensions.LayoutError(location, "The worksheet textbox is too short to show its content.");

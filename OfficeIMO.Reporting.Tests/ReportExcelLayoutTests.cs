@@ -160,6 +160,38 @@ public sealed class ReportExcelLayoutTests {
     }
 
     [Fact]
+    public void LayoutRuleAtTheLowerEdgePreservesAnEditableLeftAlignedNumber() {
+        var rule = new ReportHorizontalRule(new(4, 22, 100, 0), 1.5);
+        var caption = Text(4, 10, 52, 12, "Transit days:", family: "Arial");
+        var number = new ReportTextItem(new(60, 10, 40, 12), [new Literal(7.5m)], 11,
+            alignment: ReportTextAlignment.Left, numberFormat: "F2",
+            appearance: new ReportTextAppearance { FontFamily = "Arial" });
+        var result = Prepare(Section(rule, caption, number) with { UseStandardFontMetrics = true });
+        byte[] before = [1, 2, 3];
+        using var output = new MemoryStream();
+        output.Write(before, 0, before.Length);
+        Assert.Equal("REPORT_XLSX_LAYOUT", Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output)).Code);
+        Assert.Equal(before, output.ToArray());
+
+        output.SetLength(0);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Contains(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_TEXT_SIZE"
+            && issue.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.DoesNotContain(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_RULE_POSITION");
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        var cell = Cell(Read(workbook, "xl/worksheets/sheet1.xml"), "D2");
+        var styles = Read(workbook, "xl/styles.xml");
+        AssertNumber(cell, 7.5m, styles, "0.00");
+        var style = styles.Element(Xlsx + "cellXfs")!.Elements(Xlsx + "xf").ElementAt((int)cell.Attribute("s")!);
+        Assert.Equal("left", (string?)style.Element(Xlsx + "alignment")?.Attribute("horizontal"));
+        Assert.InRange(FontSize(cell, styles), 1d, 10.5d);
+        var anchor = Assert.Single(Read(workbook, "xl/drawings/drawing1.xml").Elements(Drawing + "absoluteAnchor"));
+        AssertAnchor(anchor, 10, 28, 100, 0);
+        Assert.Equal(19050L, (long?)Assert.Single(anchor.Descendants(DrawingMain + "ln")).Attribute("w"));
+    }
+
+    [Fact]
     public void LayoutRuleClearanceSurvivesTrimmingTheCaptionCell() {
         var underneath = Text(4, 21.5, 52, 12, "Next", family: "Arial");
         var rule = new ReportHorizontalRule(new ReportRectangle(4, 22, 60, 0), 1.5);
