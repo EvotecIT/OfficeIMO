@@ -1,0 +1,677 @@
+{
+  "workbook": "ExcelLambdaOracle.xlsx",
+  "sha256": "d7a8973fcecd401078f7ef852c0f69715544e4cb84d5d33889f7c9b7502c8ce9",
+  "capturedUtc": "2026-12-06T19:22:34.2037505Z",
+  "excel": {
+    "version": "16.0",
+    "build": 20625.0,
+    "executableVersion": "16.0.20625.20142",
+    "operatingSystem": "Windows (64-bit) NT 10.00",
+    "uiLanguageLcid": 1033,
+    "decimalSeparator": ".",
+    "listSeparator": ";"
+  },
+  "procedure": "Defined-name-only seed, native Range.Formula2 assignment, Application.CalculateFullRebuild, original Workbook.SaveAs (51), read-only ZIP cache extraction",
+  "definedNamesXml": "<definedNames xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><definedName name=\"addSeed\">_xlfn.LAMBDA(_xlpm.item,_xlpm.item+seedValue)</definedName><definedName name=\"fn\" localSheetId=\"1\">_xlfn.LAMBDA(_xlpm.item,_xlpm.item+100)</definedName><definedName name=\"seedValue\">40</definedName></definedNames>",
+  "mapInputCellsXml": [
+    "<c r=\"G2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>10</f><v>10</v></c>",
+    "<c r=\"H2\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>1/0</f><v>#DIV/0!</v></c>",
+    "<c r=\"I2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>30</f><v>30</v></c>",
+    "<c r=\"G3\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>NA()</f><v>#N/A</v></c>",
+    "<c r=\"H3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>50</f><v>50</v></c>",
+    "<c r=\"I3\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>VALUE(\"bad\")</f><v>#VALUE!</v></c>",
+    "<c r=\"K2\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>1</f><v>1</v></c>",
+    "<c r=\"L2\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>#REF!</f><v>#REF!</v></c>",
+    "<c r=\"K3\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>2</f><v>2</v></c>",
+    "<c r=\"L3\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>SQRT(-1)</f><v>#NUM!</v></c>",
+    "<c r=\"K4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>3</f><v>3</v></c>",
+    "<c r=\"L4\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>4</f><v>4</v></c>"
+  ],
+  "cases": [
+    {
+      "anchor": "B2",
+      "case": "LET immediate call and spill consumption",
+      "assignedFormula2": "=LET(items,LAMBDA(size,SEQUENCE(size))(3),SUM(items))",
+      "readbackFormula2": "=LET(items,LAMBDA(size,SEQUENCE(size))(3),SUM(items))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B2",
+          "text": "6",
+          "value2": 6.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B2\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B2\">_xlfn.LET(_xlpm.items,_xlfn.LAMBDA(_xlpm.size,_xlfn.SEQUENCE(_xlpm.size))(3),SUM(_xlpm.items))</f><v>6</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B3",
+      "case": "LET returned closure",
+      "assignedFormula2": "=LET(makeAdder,LAMBDA(offsetValue,LAMBDA(item,item+offsetValue)),addFive,makeAdder(5),addFive(2))",
+      "readbackFormula2": "=LET(makeAdder,LAMBDA(offsetValue,LAMBDA(item,item+offsetValue)),addFive,makeAdder(5),addFive(2))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B3",
+          "text": "7",
+          "value2": 7.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B3\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B3\">_xlfn.LET(_xlpm.makeAdder,_xlfn.LAMBDA(_xlpm.offsetValue,_xlfn.LAMBDA(_xlpm.item,_xlpm.item+_xlpm.offsetValue)),_xlpm.addFive,_xlpm.makeAdder(5),_xlpm.addFive(2))</f><v>7</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B4",
+      "case": "Qualified local name with caller LET shadow",
+      "assignedFormula2": "=LET(fn,LAMBDA(item,item+1),'Rates (FY26)'!fn(2))",
+      "readbackFormula2": "=LET(fn,LAMBDA(item,item+1),'Rates (FY26)'!fn(2))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B4",
+          "text": "102",
+          "value2": 102.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B4\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B4\">_xlfn.LET(_xlpm.fn,_xlfn.LAMBDA(_xlpm.item,_xlpm.item+1),'Rates (FY26)'!fn(2))</f><v>102</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B5",
+      "case": "Qualified local name direct",
+      "assignedFormula2": "='Rates (FY26)'!fn(2)",
+      "readbackFormula2": "='Rates (FY26)'!fn(2)",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B5",
+          "text": "102",
+          "value2": 102.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B5\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B5\">'Rates (FY26)'!fn(2)</f><v>102</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B6",
+      "case": "Caller LET function control",
+      "assignedFormula2": "=LET(fn,LAMBDA(item,item+1),fn(2))",
+      "readbackFormula2": "=LET(fn,LAMBDA(item,item+1),fn(2))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B6",
+          "text": "3",
+          "value2": 3.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B6\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B6\">_xlfn.LET(_xlpm.fn,_xlfn.LAMBDA(_xlpm.item,_xlpm.item+1),_xlpm.fn(2))</f><v>3</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B7",
+      "case": "Named LAMBDA free workbook constant with caller LET shadow",
+      "assignedFormula2": "=LET(seedValue,1000,addSeed(2))",
+      "readbackFormula2": "=LET(seedValue,1000,addSeed(2))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B7",
+          "text": "42",
+          "value2": 42.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B7\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B7\">_xlfn.LET(_xlpm.seedValue,1000,addSeed(2))</f><v>42</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B8",
+      "case": "Named LAMBDA direct",
+      "assignedFormula2": "=addSeed(2)",
+      "readbackFormula2": "=addSeed(2)",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B8",
+          "text": "42",
+          "value2": 42.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B8\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B8\">addSeed(2)</f><v>42</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B9",
+      "case": "Caller LET constant control",
+      "assignedFormula2": "=LET(seedValue,1000,seedValue+2)",
+      "readbackFormula2": "=LET(seedValue,1000,seedValue+2)",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B9",
+          "text": "1002",
+          "value2": 1002.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B9\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f>_xlfn.LET(_xlpm.seedValue,1000,_xlpm.seedValue+2)</f><v>1002</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B10",
+      "case": "REDUCE omitted initial value",
+      "assignedFormula2": "=REDUCE(,{2,3,4},LAMBDA(acc,item,acc*item))",
+      "readbackFormula2": "=REDUCE(,{2,3,4},LAMBDA(acc,item,acc*item))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B10",
+          "text": "24",
+          "value2": 24.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B10\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B10\">_xlfn.REDUCE(,{2,3,4},_xlfn.LAMBDA(_xlpm.acc,_xlpm.item,_xlpm.acc*_xlpm.item))</f><v>24</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B11",
+      "case": "SCAN omitted initial value",
+      "assignedFormula2": "=SCAN(,{2,3,4},LAMBDA(acc,item,acc*item))",
+      "readbackFormula2": "=SCAN(,{2,3,4},LAMBDA(acc,item,acc*item))",
+      "spill": "B11:D11",
+      "cells": [
+        {
+          "address": "B11",
+          "text": "2",
+          "value2": 2.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B11\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B11:D11\">_xlfn.SCAN(,{2,3,4},_xlfn.LAMBDA(_xlpm.acc,_xlpm.item,_xlpm.acc*_xlpm.item))</f><v>2</v></c>"
+        },
+        {
+          "address": "C11",
+          "text": "6",
+          "value2": 6.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"C11\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>6</v></c>"
+        },
+        {
+          "address": "D11",
+          "text": "24",
+          "value2": 24.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"D11\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>24</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B12",
+      "case": "MAKEARRAY integer dimensions control",
+      "assignedFormula2": "=MAKEARRAY(2,2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(2,2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": "B12:C13",
+      "cells": [
+        {
+          "address": "B12",
+          "text": "11",
+          "value2": 11.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B12\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B12:C13\">_xlfn.MAKEARRAY(2,2,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>11</v></c>"
+        },
+        {
+          "address": "C12",
+          "text": "12",
+          "value2": 12.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"C12\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>12</v></c>"
+        },
+        {
+          "address": "B13",
+          "text": "21",
+          "value2": 21.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B13\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>21</v></c>"
+        },
+        {
+          "address": "C13",
+          "text": "22",
+          "value2": 22.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"C13\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>22</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B14",
+      "case": "MAKEARRAY zero rows",
+      "assignedFormula2": "=MAKEARRAY(0,2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(0,2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B14",
+          "text": "#VALUE!",
+          "value2": -2146826273,
+          "errorType": 3.0,
+          "savedCellXml": "<c r=\"B14\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B14\">_xlfn.MAKEARRAY(0,2,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B15",
+      "case": "MAKEARRAY negative columns",
+      "assignedFormula2": "=MAKEARRAY(2,-1,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(2,-1,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B15",
+          "text": "#VALUE!",
+          "value2": -2146826273,
+          "errorType": 3.0,
+          "savedCellXml": "<c r=\"B15\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B15\">_xlfn.MAKEARRAY(2,-1,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B16",
+      "case": "MAKEARRAY nonnumeric text rows",
+      "assignedFormula2": "=MAKEARRAY(\"bad\",2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(\"bad\",2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B16",
+          "text": "#VALUE!",
+          "value2": -2146826273,
+          "errorType": 3.0,
+          "savedCellXml": "<c r=\"B16\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B16\">_xlfn.MAKEARRAY(\"bad\",2,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B17",
+      "case": "MAKEARRAY nonnumeric text columns",
+      "assignedFormula2": "=MAKEARRAY(2,\"bad\",LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(2,\"bad\",LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B17",
+          "text": "#VALUE!",
+          "value2": -2146826273,
+          "errorType": 3.0,
+          "savedCellXml": "<c r=\"B17\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B17\">_xlfn.MAKEARRAY(2,\"bad\",_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B18",
+      "case": "MAKEARRAY numeric text rows",
+      "assignedFormula2": "=MAKEARRAY(\"2\",1,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(\"2\",1,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": "B18:B19",
+      "cells": [
+        {
+          "address": "B18",
+          "text": "11",
+          "value2": 11.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B18\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B18:B19\">_xlfn.MAKEARRAY(\"2\",1,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>11</v></c>"
+        },
+        {
+          "address": "B19",
+          "text": "21",
+          "value2": 21.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B19\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>21</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B20",
+      "case": "MAKEARRAY numeric text columns",
+      "assignedFormula2": "=MAKEARRAY(1,\"2\",LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(1,\"2\",LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": "B20:C20",
+      "cells": [
+        {
+          "address": "B20",
+          "text": "11",
+          "value2": 11.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B20\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B20:C20\">_xlfn.MAKEARRAY(1,\"2\",_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>11</v></c>"
+        },
+        {
+          "address": "C20",
+          "text": "12",
+          "value2": 12.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"C20\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>12</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B21",
+      "case": "MAKEARRAY TRUE rows",
+      "assignedFormula2": "=MAKEARRAY(TRUE,2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(TRUE,2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": "B21:C21",
+      "cells": [
+        {
+          "address": "B21",
+          "text": "11",
+          "value2": 11.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B21\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B21:C21\">_xlfn.MAKEARRAY(TRUE,2,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>11</v></c>"
+        },
+        {
+          "address": "C21",
+          "text": "12",
+          "value2": 12.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"C21\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>12</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B22",
+      "case": "MAKEARRAY TRUE columns",
+      "assignedFormula2": "=MAKEARRAY(2,TRUE,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(2,TRUE,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": "B22:B23",
+      "cells": [
+        {
+          "address": "B22",
+          "text": "11",
+          "value2": 11.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B22\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B22:B23\">_xlfn.MAKEARRAY(2,TRUE,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>11</v></c>"
+        },
+        {
+          "address": "B23",
+          "text": "21",
+          "value2": 21.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B23\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>21</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B24",
+      "case": "MAKEARRAY FALSE rows",
+      "assignedFormula2": "=MAKEARRAY(FALSE,2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(FALSE,2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B24",
+          "text": "#VALUE!",
+          "value2": -2146826273,
+          "errorType": 3.0,
+          "savedCellXml": "<c r=\"B24\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B24\">_xlfn.MAKEARRAY(FALSE,2,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B25",
+      "case": "MAKEARRAY FALSE columns",
+      "assignedFormula2": "=MAKEARRAY(2,FALSE,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(2,FALSE,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B25",
+          "text": "#VALUE!",
+          "value2": -2146826273,
+          "errorType": 3.0,
+          "savedCellXml": "<c r=\"B25\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B25\">_xlfn.MAKEARRAY(2,FALSE,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B26",
+      "case": "MAKEARRAY fractional rows",
+      "assignedFormula2": "=MAKEARRAY(2.9,1,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(2.9,1,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B26",
+          "text": "#VALUE!",
+          "value2": -2146826273,
+          "errorType": 3.0,
+          "savedCellXml": "<c r=\"B26\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B26\">_xlfn.MAKEARRAY(2.9,1,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B29",
+      "case": "MAKEARRAY fractional columns",
+      "assignedFormula2": "=MAKEARRAY(1,2.9,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(1,2.9,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B29",
+          "text": "#VALUE!",
+          "value2": -2146826273,
+          "errorType": 3.0,
+          "savedCellXml": "<c r=\"B29\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B29\">_xlfn.MAKEARRAY(1,2.9,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B30",
+      "case": "MAKEARRAY subunit fractional rows",
+      "assignedFormula2": "=MAKEARRAY(0.5,2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(0.5,2,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B30",
+          "text": "#VALUE!",
+          "value2": -2146826273,
+          "errorType": 3.0,
+          "savedCellXml": "<c r=\"B30\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B30\">_xlfn.MAKEARRAY(0.5,2,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B31",
+      "case": "MAKEARRAY subunit fractional columns",
+      "assignedFormula2": "=MAKEARRAY(2,0.5,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "readbackFormula2": "=MAKEARRAY(2,0.5,LAMBDA(rowIndex,colIndex,10*rowIndex+colIndex))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B31",
+          "text": "#VALUE!",
+          "value2": -2146826273,
+          "errorType": 3.0,
+          "savedCellXml": "<c r=\"B31\" t=\"e\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B31\">_xlfn.MAKEARRAY(2,0.5,_xlfn.LAMBDA(_xlpm.rowIndex,_xlpm.colIndex,10*_xlpm.rowIndex+_xlpm.colIndex))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B32",
+      "case": "MAP 2x3 and 3x2 with paired errors, left operand first",
+      "assignedFormula2": "=MAP(G2:I3,K2:L4,LAMBDA(lhs,rhs,lhs+rhs))",
+      "readbackFormula2": "=MAP(G2:I3,K2:L4,LAMBDA(lhs,rhs,lhs+rhs))",
+      "spill": "B32:D34",
+      "cells": [
+        {
+          "address": "B32",
+          "text": "11",
+          "value2": 11.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B32\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B32:D34\">_xlfn.MAP(G2:I3,K2:L4,_xlfn.LAMBDA(_xlpm.lhs,_xlpm.rhs,_xlpm.lhs+_xlpm.rhs))</f><v>11</v></c>"
+        },
+        {
+          "address": "C32",
+          "text": "#DIV/0!",
+          "value2": -2146826281,
+          "errorType": 2.0,
+          "savedCellXml": "<c r=\"C32\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#DIV/0!</v></c>"
+        },
+        {
+          "address": "D32",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"D32\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        },
+        {
+          "address": "B33",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"B33\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        },
+        {
+          "address": "C33",
+          "text": "#NUM!",
+          "value2": -2146826252,
+          "errorType": 6.0,
+          "savedCellXml": "<c r=\"C33\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#NUM!</v></c>"
+        },
+        {
+          "address": "D33",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"D33\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        },
+        {
+          "address": "B34",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"B34\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        },
+        {
+          "address": "C34",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"C34\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        },
+        {
+          "address": "D34",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"D34\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B36",
+      "case": "MAP same inputs, right operand first",
+      "assignedFormula2": "=MAP(G2:I3,K2:L4,LAMBDA(lhs,rhs,rhs+lhs))",
+      "readbackFormula2": "=MAP(G2:I3,K2:L4,LAMBDA(lhs,rhs,rhs+lhs))",
+      "spill": "B36:D38",
+      "cells": [
+        {
+          "address": "B36",
+          "text": "11",
+          "value2": 11.0,
+          "errorType": null,
+          "savedCellXml": "<c r=\"B36\" cm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B36:D38\">_xlfn.MAP(G2:I3,K2:L4,_xlfn.LAMBDA(_xlpm.lhs,_xlpm.rhs,_xlpm.rhs+_xlpm.lhs))</f><v>11</v></c>"
+        },
+        {
+          "address": "C36",
+          "text": "#REF!",
+          "value2": -2146826265,
+          "errorType": 4.0,
+          "savedCellXml": "<c r=\"C36\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#REF!</v></c>"
+        },
+        {
+          "address": "D36",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"D36\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        },
+        {
+          "address": "B37",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"B37\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        },
+        {
+          "address": "C37",
+          "text": "#NUM!",
+          "value2": -2146826252,
+          "errorType": 6.0,
+          "savedCellXml": "<c r=\"C37\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#NUM!</v></c>"
+        },
+        {
+          "address": "D37",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"D37\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        },
+        {
+          "address": "B38",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"B38\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        },
+        {
+          "address": "C38",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"C38\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        },
+        {
+          "address": "D38",
+          "text": "#N/A",
+          "value2": -2146826246,
+          "errorType": 7.0,
+          "savedCellXml": "<c r=\"D38\" t=\"e\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><v>#N/A</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B40",
+      "case": "BYROW non-scalar return",
+      "assignedFormula2": "=BYROW({1,2;3,4},LAMBDA(items,items))",
+      "readbackFormula2": "=BYROW({1,2;3,4},LAMBDA(items,items))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B40",
+          "text": "#CALC!",
+          "value2": -2146826238,
+          "errorType": 14.0,
+          "savedCellXml": "<c r=\"B40\" t=\"e\" cm=\"1\" vm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B40\">_xlfn.BYROW({1,2;3,4},_xlfn.LAMBDA(_xlpm.items,_xlpm.items))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    },
+    {
+      "anchor": "B41",
+      "case": "BYCOL non-scalar return",
+      "assignedFormula2": "=BYCOL({1,2;3,4},LAMBDA(items,items))",
+      "readbackFormula2": "=BYCOL({1,2;3,4},LAMBDA(items,items))",
+      "spill": null,
+      "cells": [
+        {
+          "address": "B41",
+          "text": "#CALC!",
+          "value2": -2146826238,
+          "errorType": 14.0,
+          "savedCellXml": "<c r=\"B41\" t=\"e\" cm=\"1\" vm=\"1\" xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><f t=\"array\" ref=\"B41\">_xlfn.BYCOL({1,2;3,4},_xlfn.LAMBDA(_xlpm.items,_xlpm.items))</f><v>#VALUE!</v></c>"
+        }
+      ]
+    }
+  ],
+  "metadataParts": {
+    "xl/metadata.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<metadata xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:xlrd=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" xmlns:xda=\"http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray\"><metadataTypes count=\"2\"><metadataType name=\"XLDAPR\" minSupportedVersion=\"120000\" copy=\"1\" pasteAll=\"1\" pasteValues=\"1\" merge=\"1\" splitFirst=\"1\" rowColShift=\"1\" clearFormats=\"1\" clearComments=\"1\" assign=\"1\" coerce=\"1\" cellMeta=\"1\"/><metadataType name=\"XLRICHVALUE\" minSupportedVersion=\"120000\" copy=\"1\" pasteAll=\"1\" pasteValues=\"1\" merge=\"1\" splitFirst=\"1\" rowColShift=\"1\" clearFormats=\"1\" clearComments=\"1\" assign=\"1\" coerce=\"1\"/></metadataTypes><futureMetadata name=\"XLDAPR\" count=\"1\"><bk><extLst><ext uri=\"{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}\"><xda:dynamicArrayProperties fDynamic=\"1\" fCollapsed=\"0\"/></ext></extLst></bk></futureMetadata><futureMetadata name=\"XLRICHVALUE\" count=\"1\"><bk><extLst><ext uri=\"{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}\"><xlrd:rvb i=\"0\"/></ext></extLst></bk></futureMetadata><cellMetadata count=\"1\"><bk><rc t=\"1\" v=\"0\"/></bk></cellMetadata><valueMetadata count=\"1\"><bk><rc t=\"2\" v=\"0\"/></bk></valueMetadata></metadata>",
+    "xl/richData/rdrichvalue.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<rvData xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" count=\"1\"><rv s=\"0\"><v>13</v><v>1</v></rv></rvData>",
+    "xl/richData/rdrichvaluestructure.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<rvStructures xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" count=\"1\"><s t=\"_error\"><k n=\"errorType\" t=\"i\"/><k n=\"subType\" t=\"i\"/></s></rvStructures>",
+    "xl/richData/rdRichValueTypes.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<rvTypesInfo xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata2\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" mc:Ignorable=\"x\" xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><global><keyFlags><key name=\"_Self\"><flag name=\"ExcludeFromFile\" value=\"1\"/><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_DisplayString\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Flags\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Format\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_SubLabel\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Attribution\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Icon\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_Display\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_CanonicalPropertyNames\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key><key name=\"_ClassificationId\"><flag name=\"ExcludeFromCalcComparison\" value=\"1\"/></key></keyFlags></global></rvTypesInfo>"
+  }
+}
