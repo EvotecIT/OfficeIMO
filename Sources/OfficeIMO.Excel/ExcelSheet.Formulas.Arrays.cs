@@ -215,14 +215,6 @@ namespace OfficeIMO.Excel {
             if (ExcelFormulaExpressionParser.TryParseComparison(expression, out ExcelFormulaBinaryExpressionSyntax? comparison)) {
                 if (!TryEvaluateArrayValue(comparison!.Left, depth + 1, out FormulaArrayValue left)
                     || !TryEvaluateArrayValue(comparison.Right, depth + 1, out FormulaArrayValue right)) return false;
-                if (left.IsScalarArgument && right.IsScalarArgument) {
-                    bool added = false;
-                    double lastLeft = 0, lastRight = 0;
-                    if (!ScalarFormulaParser.ApplyOperator(left.Values[0], comparison.Operator, right.Values[0],
-                        out FormulaArgumentValue result, ref added, ref lastLeft, ref lastRight)) return false;
-                    array = new FormulaArrayValue(1, 1, new[] { result }, isScalarArgument: true);
-                    return true;
-                }
                 bool leftScalar = left.Values.Length == 1, rightScalar = right.Values.Length == 1;
                 if (!leftScalar && !rightScalar && (left.Rows != right.Rows || left.Columns != right.Columns)) return false;
                 FormulaArrayValue shape = leftScalar ? right : left;
@@ -237,7 +229,8 @@ namespace OfficeIMO.Excel {
                         compared[i] = new FormulaArgumentValue(matches ? 1 : 0, null, isBoolean: true);
                     else return false;
                 }
-                array = new FormulaArrayValue(shape.Rows, shape.Columns, compared);
+                array = new FormulaArrayValue(shape.Rows, shape.Columns, compared,
+                    isScalarArgument: left.IsScalarArgument && right.IsScalarArgument);
                 return true;
             }
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);

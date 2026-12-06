@@ -167,7 +167,8 @@ namespace OfficeIMO.Excel {
                 while (cursor < formula.Length && char.IsWhiteSpace(formula[cursor])) cursor++;
                 if (cursor < formula.Length && formula[cursor] == '(') {
                     string token = formula.Substring(start, index - start);
-                    if (lexicalBindings.Any(binding => binding.Shadows(token, start, token.Length))) continue;
+                    if ((start == 0 || formula[start - 1] != '!')
+                        && lexicalBindings.Any(binding => binding.Shadows(token, start, token.Length))) continue;
                     string name = NormalizeFunctionName(token);
                     if (string.Equals(name, NormalizeFunctionName(requested), comparison)) return true;
                 }

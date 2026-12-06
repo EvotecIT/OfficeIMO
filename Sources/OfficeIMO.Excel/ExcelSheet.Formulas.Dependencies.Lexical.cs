@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel {
             internal int ScopeEnd { get; }
 
             internal bool Shadows(string alias, int index, int length) {
-                if (!string.Equals(Name, alias, StringComparison.OrdinalIgnoreCase)) {
+                if (!string.Equals(FormulaParameterName(Name), FormulaParameterName(alias), StringComparison.OrdinalIgnoreCase)) {
                     return false;
                 }
 
