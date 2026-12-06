@@ -10,103 +10,105 @@ namespace OfficeIMO.Archives {
         /// Unsupported sources and corrupt groups receive structured outcomes.
         /// Cancellation and resource exhaustion are terminal. This operation does not establish authenticity.</summary>
         public ArchiveVerificationResult Verify(IReadOnlyList<int>? ordinals = null, CancellationToken cancellationToken = default) {
-            lock (_gate) {
-                ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
-                int count = ordinals?.Count ?? Entries.Count;
-                if (count > Entries.Count) throw new ArgumentException("The request exceeds the inventory count.", nameof(ordinals));
-                var selected = new ArchiveInspectionEntry[count];
-                var seen = new HashSet<int>();
-                var groups = new Dictionary<(string? Cabinet, int Folder), List<ArchiveInspectionEntry>>();
-                var outcomes = new Dictionary<int, ArchiveMemberVerification>();
-                for (int index = 0; index < count; index++) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    int ordinal = ordinals == null ? index : ordinals[index];
-                    if (ordinal < 0 || ordinal >= Entries.Count) throw new ArgumentOutOfRangeException(nameof(ordinals));
-                    if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
-                    var entry = selected[index] = Entries[ordinal];
-                    // Verify stored 7z pack integrity before requiring a password.
-                    if (entry.Diagnostic is { } issue && issue.Code != SevenZipAes.PasswordRequired) {
-                        var status = issue.Code switch {
-                            Rar5StructuralDiagnostic => ArchiveVerificationStatus.Invalid,
-                            ZipArchiveContent.PasswordRequired or Rar5EncryptionRecord.PasswordRequired => ArchiveVerificationStatus.PasswordRequired,
-                            _ => ArchiveVerificationStatus.Unsupported
-                        };
-                        if (issue.Code == RarLegacy.RarLegacyArchive.StructuralDiagnostic) status = ArchiveVerificationStatus.Invalid;
-                        outcomes.Add(ordinal, new ArchiveMemberVerification(entry, status, issue.Code, issue.Message));
-                        continue;
+            try {
+                lock (_gate) {
+                    ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
+                    int count = ordinals?.Count ?? Entries.Count;
+                    if (count > Entries.Count) throw new ArgumentException("The request exceeds the inventory count.", nameof(ordinals));
+                    var selected = new ArchiveEntry[count];
+                    var seen = new HashSet<int>();
+                    var groups = new Dictionary<(string? Cabinet, int Folder), List<ArchiveEntry>>();
+                    var outcomes = new Dictionary<int, ArchiveMemberVerification>();
+                    for (int index = 0; index < count; index++) {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        int ordinal = ordinals == null ? index : ordinals[index];
+                        if (ordinal < 0 || ordinal >= Entries.Count) throw new ArgumentOutOfRangeException(nameof(ordinals));
+                        if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
+                        var entry = selected[index] = Entries[ordinal];
+                        // Verify stored 7z pack integrity before requiring a password.
+                        if (entry.Diagnostic is { } issue && issue.Code != SevenZipAes.PasswordRequired) {
+                            var status = issue.Code switch {
+                                Rar5StructuralDiagnostic => ArchiveVerificationStatus.Invalid,
+                                ZipArchiveContent.PasswordRequired or Rar5EncryptionRecord.PasswordRequired => ArchiveVerificationStatus.PasswordRequired,
+                                _ => ArchiveVerificationStatus.Unsupported
+                            };
+                            if (issue.Code == RarLegacy.RarLegacyArchive.StructuralDiagnostic) status = ArchiveVerificationStatus.Invalid;
+                            outcomes.Add(ordinal, new ArchiveMemberVerification(entry, status, issue.Code, issue.Message));
+                            continue;
+                        }
+                        if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
+                        int groupOrdinal = _rar5?.ReadGroup(ordinal) ?? _rarLegacy?.ReadGroup(ordinal)
+                            ?? (Kind == ArchiveFormatKind.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
+                        var key = (entry.CabinetName, groupOrdinal);
+                        if (!groups.TryGetValue(key, out var group)) groups.Add(key, group = new List<ArchiveEntry>());
+                        group.Add(entry);
                     }
-                    if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
-                    int groupOrdinal = _rar5?.ReadGroup(ordinal) ?? _rarLegacy?.ReadGroup(ordinal)
-                        ?? (Format == ArchiveFormat.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
-                    var key = (entry.CabinetName, groupOrdinal);
-                    if (!groups.TryGetValue(key, out var group)) groups.Add(key, group = new List<ArchiveInspectionEntry>());
-                    group.Add(entry);
-                }
-                foreach (var group in groups.Values) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    long selectedBytes = 0;
-                    foreach (var entry in group) selectedBytes = checked(selectedBytes + entry.Length);
-                    try {
-                        if (_rar5 != null) {
-                            CopyRar5Selection(group.Select(entry => entry.Ordinal).ToArray(), Stream.Null, cancellationToken,
-                                ordinal => MarkVerified(Entries[ordinal]));
-                        } else if (_rarLegacy?.HasSolidGroups == true) {
-                            var selection = _rarLegacy.PlanSelection(group.Select(entry => entry.Ordinal).ToArray(), cancellationToken);
-                            CopyRarLegacySelection(selection, (ordinal, copy) => {
-                                copy(Stream.Null);
-                                MarkVerified(Entries[ordinal]);
-                            }, cancellationToken);
-                        } else {
-                            CopyMemberToPrivateSink(group[0], selectedBytes, Stream.Null, cancellationToken);
-                            foreach (var entry in group) MarkVerified(entry);
-                        }
-                    } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
-                        foreach (var entry in group) {
-                            if (!outcomes.ContainsKey(entry.Ordinal))
-                                outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid,
-                                    "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as ArchiveCorruptionException)?.Offset));
-                        }
-                    } catch (NotSupportedException error) when (error is BZip2RandomizedBlockException or XzUnsupportedProfileException
-                        or RarLegacy.Rar29Decoder.UnsupportedProfileException) {
-                        string code = error switch {
-                            XzUnsupportedProfileException => XzUnsupportedProfileException.DiagnosticCode,
-                            RarLegacy.Rar29Decoder.UnsupportedProfileException => RarLegacy.RarLegacyArchive.CompressionDiagnostic,
-                            _ => BZip2RandomizedBlockException.DiagnosticCode
-                        };
-                        foreach (var entry in group) {
-                            if (!outcomes.ContainsKey(entry.Ordinal))
-                                outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, code, error.Message));
-                        }
-                    } catch (ArchivePasswordException error) {
-                        bool sevenZip = Format == ArchiveFormat.SevenZip;
-                        var status = sevenZip
-                            ? (error.PasswordSupplied ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported)
-                            : (error.PasswordSupplied ? ArchiveVerificationStatus.PasswordRejected : ArchiveVerificationStatus.PasswordRequired);
-                        string code = Format switch {
-                            ArchiveFormat.SevenZip => error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired,
-                            ArchiveFormat.Rar5 => error.PasswordSupplied ? Rar5EncryptionRecord.PasswordRejected : Rar5EncryptionRecord.PasswordRequired,
-                            _ => error.PasswordSupplied ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired
-                        };
-                        foreach (var entry in group) {
-                            if (outcomes.ContainsKey(entry.Ordinal)) continue;
-                            string message = sevenZip && !error.PasswordSupplied ? entry.Diagnostic?.Message ?? error.Message : error.Message;
-                            outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, code, message));
+                    foreach (var group in groups.Values) {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        long selectedBytes = 0;
+                        foreach (var entry in group) selectedBytes = checked(selectedBytes + entry.Length);
+                        try {
+                            if (_rar5 != null) {
+                                CopyRar5Selection(group.Select(entry => entry.Ordinal).ToArray(), Stream.Null, cancellationToken,
+                                    ordinal => MarkVerified(Entries[ordinal]));
+                            } else if (_rarLegacy?.HasSolidGroups == true) {
+                                var selection = _rarLegacy.PlanSelection(group.Select(entry => entry.Ordinal).ToArray(), cancellationToken);
+                                CopyRarLegacySelection(selection, (ordinal, copy) => {
+                                    copy(Stream.Null);
+                                    MarkVerified(Entries[ordinal]);
+                                }, cancellationToken);
+                            } else {
+                                CopyMemberToPrivateSink(group[0], selectedBytes, Stream.Null, cancellationToken);
+                                foreach (var entry in group) MarkVerified(entry);
+                            }
+                        } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
+                            foreach (var entry in group) {
+                                if (!outcomes.ContainsKey(entry.Ordinal))
+                                    outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid,
+                                        "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as ArchiveCorruptionException)?.Offset));
+                            }
+                        } catch (NotSupportedException error) when (error is BZip2RandomizedBlockException or XzUnsupportedProfileException
+                            or RarLegacy.Rar29Decoder.UnsupportedProfileException) {
+                            string code = error switch {
+                                XzUnsupportedProfileException => XzUnsupportedProfileException.DiagnosticCode,
+                                RarLegacy.Rar29Decoder.UnsupportedProfileException => RarLegacy.RarLegacyArchive.CompressionDiagnostic,
+                                _ => BZip2RandomizedBlockException.DiagnosticCode
+                            };
+                            foreach (var entry in group) {
+                                if (!outcomes.ContainsKey(entry.Ordinal))
+                                    outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, code, error.Message));
+                            }
+                        } catch (ArchivePasswordException error) {
+                            bool sevenZip = Kind == ArchiveFormatKind.SevenZip;
+                            var status = sevenZip
+                                ? (error.PasswordSupplied ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported)
+                                : (error.PasswordSupplied ? ArchiveVerificationStatus.PasswordRejected : ArchiveVerificationStatus.PasswordRequired);
+                            string code = Kind switch {
+                                ArchiveFormatKind.SevenZip => error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired,
+                                ArchiveFormatKind.Rar5 => error.PasswordSupplied ? Rar5EncryptionRecord.PasswordRejected : Rar5EncryptionRecord.PasswordRequired,
+                                _ => error.PasswordSupplied ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired
+                            };
+                            foreach (var entry in group) {
+                                if (outcomes.ContainsKey(entry.Ordinal)) continue;
+                                string message = sevenZip && !error.PasswordSupplied ? entry.Diagnostic?.Message ?? error.Message : error.Message;
+                                outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, status, code, message));
+                            }
                         }
                     }
-                }
-                var result = new ArchiveMemberVerification[count];
-                for (int index = 0; index < count; index++) result[index] = outcomes[selected[index].Ordinal];
-                cancellationToken.ThrowIfCancellationRequested();
-                return new ArchiveVerificationResult(Array.AsReadOnly(result), ResourceUsage);
+                    var result = new ArchiveMemberVerification[count];
+                    for (int index = 0; index < count; index++) result[index] = outcomes[selected[index].Ordinal];
+                    cancellationToken.ThrowIfCancellationRequested();
+                    return new ArchiveVerificationResult(Array.AsReadOnly(result), ResourceUsage);
 
-                void MarkVerified(ArchiveInspectionEntry entry) =>
-                    outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));
-            }
+                    void MarkVerified(ArchiveEntry entry) =>
+                        outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));
+                }
+            } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
         }
-        private ArchiveIntegrityChecks VerifiedChecks(ArchiveInspectionEntry entry) {
+        private ArchiveIntegrityChecks VerifiedChecks(ArchiveEntry entry) {
             const ArchiveIntegrityChecks structure = ArchiveIntegrityChecks.Structure;
             const ArchiveIntegrityChecks checksum = ArchiveIntegrityChecks.Checksum;
-            if (Format == ArchiveFormat.Zip) {
+            if (Kind == ArchiveFormatKind.Zip) {
                 ZipMemberScheme scheme = ZipEncryption.Describe(_zipRecords![entry.Ordinal], allowReadOnlyMethods: true);
                 return structure | (scheme.ChecksCrc ? checksum : ArchiveIntegrityChecks.None)
                     | (scheme.Cipher == ZipCipher.WinZipAes ? ArchiveIntegrityChecks.Authentication : ArchiveIntegrityChecks.None);

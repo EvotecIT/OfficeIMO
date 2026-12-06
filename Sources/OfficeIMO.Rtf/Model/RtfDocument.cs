@@ -374,7 +374,8 @@ public sealed partial class RtfDocument {
     }
 
     /// <summary>Sets the root revision save identifier represented by <c>\rsidroot</c>.</summary>
-    public RtfDocument SetRevisionRootSaveId(int? id) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocument SetRevisionRootSaveId(int? id) {
         if (id.HasValue && id.Value < 0) throw new ArgumentOutOfRangeException(nameof(id), "Revision root save id cannot be negative.");
         RevisionRootSaveId = id;
         return this;

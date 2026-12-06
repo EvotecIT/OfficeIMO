@@ -49,7 +49,7 @@ public sealed class RtfPdfInheritedFontTests {
         RtfStyle style = inherited.AddStyle(1, "Empty mono");
         style.FontId = courier;
         style.FontSize = 24;
-        inherited.AddParagraph().SetStyle(1);
+        inherited.AddParagraph().Style(1);
         inherited.AddParagraph("B");
         byte[] source = inherited.ToBytes();
         PdfCore.PdfDocument actualDocument = inherited.ToPdf(PortableOptions());
@@ -127,7 +127,7 @@ public sealed class RtfPdfInheritedFontTests {
             case "run-note":
                 RtfNote note = owner == "note" ? document.AddNote(RtfNoteKind.Footnote) : new RtfNote(RtfNoteKind.Footnote);
                 RtfParagraph body = document.AddParagraph("BODY");
-                if (owner == "run-note") body.AddText("1").SetNote(note);
+                if (owner == "run-note") body.AddText("1").Note(note);
                 else body.AddNoteReference(note, "1");
                 paragraph = note.AddParagraph();
                 break;
@@ -138,19 +138,19 @@ public sealed class RtfPdfInheritedFontTests {
                 paragraph = document.AddParagraph();
                 break;
         }
-        RtfRun run = paragraph.AddText(Marker).SetFontSize(12);
+        RtfRun run = paragraph.AddText(Marker).FontSize(12);
         if (directFont) {
             run.FontId = courier;
         } else if (owner == "character") {
             document.AddStyle(3, "Mono character", RtfStyleKind.Character).FontId = courier;
-            run.SetStyle(3);
+            run.Style(3);
         } else {
             document.AddStyle(1, "Mono paragraph").FontId = courier;
             if (owner == "based-on") {
                 document.AddStyle(2, "Inherited mono").BasedOnStyleId = 1;
-                paragraph.SetStyle(2);
+                paragraph.Style(2);
             } else {
-                paragraph.SetStyle(1);
+                paragraph.Style(1);
             }
         }
         return document;
@@ -161,7 +161,7 @@ public sealed class RtfPdfInheritedFontTests {
         RtfStyle style = document.AddStyle(1, "Control mono");
         style.FontSize = 12;
         if (!directFont) style.FontId = courier;
-        RtfParagraph paragraph = document.AddParagraph().SetStyle(1);
+        RtfParagraph paragraph = document.AddParagraph().Style(1);
         paragraph.AddTabStop(720, RtfTabAlignment.Left, RtfTabLeader.Dots);
         RtfRun tab = paragraph.AddText("\t");
         if (directFont) tab.FontId = courier;
@@ -170,7 +170,7 @@ public sealed class RtfPdfInheritedFontTests {
 
     private static RtfDocument CreateFontDocument(out int courier) {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultFont(document.AddFont("Helvetica"));
+        document.Settings.DefaultFont(document.AddFont("Helvetica"));
         courier = document.AddFont("Courier");
         return document;
     }

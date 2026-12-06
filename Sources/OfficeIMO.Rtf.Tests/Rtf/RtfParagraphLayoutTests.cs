@@ -58,21 +58,21 @@ public class RtfParagraphLayoutTests {
     public void Write_And_Read_Paragraph_Layout_Controls_Without_Leaking() {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Layout")
-            .SetPagination(pageBreakBefore: true, keepWithNext: true, keepLinesTogether: true, widowControl: false, suppressLineNumbers: true, autoHyphenation: false)
-            .SetContextualSpacing()
-            .SetAdjustRightIndent()
-            .SetSnapToLineGrid(false)
-            .SetOutlineLevel(2)
-            .SetParagraphSpacing(beforeTwips: 120, afterTwips: 240, beforeAuto: true, afterAuto: false)
-            .SetLineSpacing(360, multiple: false);
+            .Pagination(pageBreakBefore: true, keepWithNext: true, keepLinesTogether: true, widowControl: false, suppressLineNumbers: true, autoHyphenation: false)
+            .ContextualSpacing()
+            .AdjustRightIndent()
+            .SnapToLineGrid(false)
+            .OutlineLevel(2)
+            .ParagraphSpacing(beforeTwips: 120, afterTwips: 240, beforeAuto: true, afterAuto: false)
+            .LineSpacing(360, multiple: false);
         document.AddParagraph("Hyphenate")
-            .SetPagination(autoHyphenation: true);
+            .Pagination(autoHyphenation: true);
         document.AddParagraph("No contextual")
-            .SetContextualSpacing(false);
+            .ContextualSpacing(false);
         document.AddParagraph("No adjust")
-            .SetAdjustRightIndent(false);
+            .AdjustRightIndent(false);
         document.AddParagraph("Snap")
-            .SetSnapToLineGrid();
+            .SnapToLineGrid();
         document.AddParagraph("Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -232,13 +232,13 @@ public class RtfParagraphLayoutTests {
     public void Rtf_To_Word_Bridge_Applies_Paragraph_Layout_Controls() {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Layout")
-            .SetPagination(pageBreakBefore: true, keepWithNext: true, keepLinesTogether: true, widowControl: true, suppressLineNumbers: true, autoHyphenation: false)
-            .SetContextualSpacing()
-            .SetAdjustRightIndent()
-            .SetSnapToLineGrid(false)
-            .SetOutlineLevel(3)
-            .SetParagraphSpacing(beforeTwips: 180, afterTwips: 300, beforeAuto: false, afterAuto: true)
-            .SetLineSpacing(480, multiple: true);
+            .Pagination(pageBreakBefore: true, keepWithNext: true, keepLinesTogether: true, widowControl: true, suppressLineNumbers: true, autoHyphenation: false)
+            .ContextualSpacing()
+            .AdjustRightIndent()
+            .SnapToLineGrid(false)
+            .OutlineLevel(3)
+            .ParagraphSpacing(beforeTwips: 180, afterTwips: 300, beforeAuto: false, afterAuto: true)
+            .LineSpacing(480, multiple: true);
 
         using WordDocument word = document.ToWord();
 
@@ -333,7 +333,7 @@ public class RtfParagraphLayoutTests {
     [Fact]
     public void Write_And_Read_Paragraph_Direction_Without_Leaking() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("RTL").SetDirection(RtfTextDirection.RightToLeft);
+        document.AddParagraph("RTL").Direction(RtfTextDirection.RightToLeft);
         document.AddParagraph("Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -364,7 +364,7 @@ public class RtfParagraphLayoutTests {
     [Fact]
     public void Rtf_To_Word_Bridge_Carries_Paragraph_Direction() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("RTL").SetDirection(RtfTextDirection.RightToLeft);
+        document.AddParagraph("RTL").Direction(RtfTextDirection.RightToLeft);
 
         using WordDocument word = document.ToWord();
 
@@ -408,17 +408,17 @@ public class RtfParagraphLayoutTests {
     [Fact]
     public void Write_And_Read_Paragraph_Frame_Positioning_Without_Leaking() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Framed").SetFrame(frame => {
-            frame.SetSize(widthTwips: 3600, heightTwips: 0)
-                .SetAnchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
-                .SetPosition(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalTwips: -180, RtfParagraphFrameVerticalPosition.Absolute, verticalTwips: 720)
-                .SetWrapping(noWrap: true, allDirectionsTwips: 120, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: true)
-                .SetDropCap(2, RtfDropCapKind.InText);
+        document.AddParagraph("Framed").Frame(frame => {
+            frame.Size(widthTwips: 3600, heightTwips: 0)
+                .Anchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
+                .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalTwips: -180, RtfParagraphFrameVerticalPosition.Absolute, verticalTwips: 720)
+                .Wrapping(noWrap: true, allDirectionsTwips: 120, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: true)
+                .DropCap(2, RtfDropCapKind.InText);
             frame.AnchorLocked = true;
         });
-        document.AddParagraph("Inside").SetFrame(frame => {
-            frame.SetAnchors(RtfParagraphFrameHorizontalAnchor.Column, RtfParagraphFrameVerticalAnchor.Margin)
-                .SetPosition(RtfParagraphFrameHorizontalPosition.Inside, null, RtfParagraphFrameVerticalPosition.Outside, null);
+        document.AddParagraph("Inside").Frame(frame => {
+            frame.Anchors(RtfParagraphFrameHorizontalAnchor.Column, RtfParagraphFrameVerticalAnchor.Margin)
+                .Position(RtfParagraphFrameHorizontalPosition.Inside, null, RtfParagraphFrameVerticalPosition.Outside, null);
         });
         document.AddParagraph("Plain");
 

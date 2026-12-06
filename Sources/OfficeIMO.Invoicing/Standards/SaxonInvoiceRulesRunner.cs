@@ -1,3 +1,6 @@
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
+using OfficeIMO.Processes.Internal;
 using System.Diagnostics;
 using System.Reflection;
 using System.Text;
@@ -32,22 +35,22 @@ public sealed class SaxonInvoiceRulesRunner {
         IReadOnlyDictionary<string, byte[]>? supportingFiles = null, string? sourcePath = null, Action? ruleProcessStarted = null) {
         cancellationToken.ThrowIfCancellationRequested();
         SaxonInvoiceRuntime runtime = SaxonInvoiceRuntime.Load(_jar);
-        string directory = Directory.CreateTempSubdirectory("OfficeIMO.InvoiceRules-").FullName;
+        string directory = OfficeTemporaryDirectory.Create("OfficeIMO.InvoiceRules-");
         try {
             string runtimeJar = await runtime.WriteAsync(directory, cancellationToken).ConfigureAwait(false);
             string input = Path.Combine(directory, "invoice.xml"), stylesheet = Path.Combine(directory, "rules.xsl"), report = Path.Combine(directory, "report.xml");
-            await File.WriteAllBytesAsync(input, xml, cancellationToken).ConfigureAwait(false);
+            await OfficeRuntimeCompatibility.WriteAllBytesAsync(input, xml, cancellationToken).ConfigureAwait(false);
             if (supportingFiles != null) {
-                foreach ((string relativePath, byte[] bytes) in supportingFiles) {
-                    string target = SafeRulePath(directory, relativePath);
+                foreach (KeyValuePair<string, byte[]> file in supportingFiles) {
+                    string target = SafeRulePath(directory, file.Key);
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    await File.WriteAllBytesAsync(target, bytes, cancellationToken).ConfigureAwait(false);
+                    await OfficeRuntimeCompatibility.WriteAllBytesAsync(target, file.Value, cancellationToken).ConfigureAwait(false);
                 }
                 stylesheet = SafeRulePath(directory, sourcePath ?? throw new InvalidDataException("A supporting rule bundle requires a source path."));
             }
             if (compile) {
                 string schema = Path.Combine(directory, "rules.sch");
-                await File.WriteAllBytesAsync(schema, source, cancellationToken).ConfigureAwait(false);
+                await OfficeRuntimeCompatibility.WriteAllBytesAsync(schema, source, cancellationToken).ConfigureAwait(false);
                 foreach (string name in new[] { "iso_svrl_for_xslt2.xsl", "iso_schematron_skeleton_for_saxon.xsl" }) {
                     using Stream resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("OfficeIMO.Invoicing.Validation.Compiler." + name)
                         ?? throw new InvalidDataException("Schematron compiler resource is missing.");
@@ -55,7 +58,7 @@ public sealed class SaxonInvoiceRulesRunner {
                     await resource.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
                 }
                 await TransformAsync(schema, Path.Combine(directory, "iso_svrl_for_xslt2.xsl"), stylesheet, directory, runtimeJar, true, cancellationToken).ConfigureAwait(false);
-            } else if (supportingFiles == null) await File.WriteAllBytesAsync(stylesheet, source, cancellationToken).ConfigureAwait(false);
+            } else if (supportingFiles == null) await OfficeRuntimeCompatibility.WriteAllBytesAsync(stylesheet, source, cancellationToken).ConfigureAwait(false);
             await TransformAsync(input, stylesheet, report, directory, runtimeJar, false, cancellationToken, ruleProcessStarted).ConfigureAwait(false);
             using Stream result = File.OpenRead(report);
             return ReadSvrl(result, overrides);
@@ -73,31 +76,30 @@ public sealed class SaxonInvoiceRulesRunner {
     }
 
     private async Task TransformAsync(string input, string stylesheet, string output, string workingDirectory, string runtimeJar, bool compiler, CancellationToken cancellationToken, Action? ruleProcessStarted = null) {
-        var start = new ProcessStartInfo(_java) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = workingDirectory };
-        foreach (string argument in new[] { "-Xmx256m", "-Djavax.xml.accessExternalDTD=", "-Djavax.xml.accessExternalSchema=", "-Djavax.xml.accessExternalStylesheet=file",
-            "-jar", runtimeJar, "-s:" + input, "-xsl:" + stylesheet, "-dtd:off", "-xi:off", "-ext:off" }) start.ArgumentList.Add(argument);
-        if (compiler) start.ArgumentList.Add("allow-foreign=true");
+        var start = new ProcessStartInfo(_java, SaxonArguments(input, stylesheet, runtimeJar, compiler)) {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = workingDirectory
+        };
         // Omitting -o sends Saxon's principal result to stdout. Own every disk write so
         // neither compiled stylesheets nor reports can grow beyond the byte limit.
-        await using var result = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 8192, useAsync: true);
+        using var result = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 8192, useAsync: true);
         using var process = new Process { StartInfo = start };
         if (!process.Start()) throw new InvalidOperationException("Saxon process could not start.");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken); timeout.CancelAfter(_timeout);
         Task standardOutput = CopyResultAsync(process.StandardOutput.BaseStream, result, timeout.Token);
         Task<string> standardError = DrainAsync(process.StandardError, timeout.Token);
         Task completion = Task.WhenAll(CancelOnFailureAsync(standardOutput, timeout), CancelOnFailureAsync(standardError, timeout),
-            CancelOnFailureAsync(process.WaitForExitAsync(timeout.Token), timeout));
+            CancelOnFailureAsync(OfficeRuntimeCompatibility.WaitForExitAsync(process, timeout.Token), timeout));
         try {
             ruleProcessStarted?.Invoke();
             await completion.ConfigureAwait(false);
         } catch (Exception error) {
             timeout.Cancel();
             if (!process.HasExited) {
-                try { process.Kill(entireProcessTree: true); }
+                try { OfficeRuntimeCompatibility.KillProcessTree(process); }
                 catch (InvalidOperationException) when (process.HasExited) { }
             }
-            await process.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
-            try { await completion.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false); }
+            await OfficeRuntimeCompatibility.WaitAsync(OfficeRuntimeCompatibility.WaitForExitAsync(process, CancellationToken.None), TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+            try { await OfficeRuntimeCompatibility.WaitAsync(completion, TimeSpan.FromSeconds(10)).ConfigureAwait(false); }
             catch (Exception) { /* Observe cancelled or failed pipe tasks before disposing their streams. */ }
             cancellationToken.ThrowIfCancellationRequested();
             if (error is OperationCanceledException) throw new TimeoutException("Saxon exceeded the configured " + _timeout.TotalSeconds + " second timeout.");
@@ -106,6 +108,12 @@ public sealed class SaxonInvoiceRulesRunner {
         if (process.ExitCode != 0) throw new InvalidOperationException("Saxon exited with code " + process.ExitCode + ": " + await standardError.ConfigureAwait(false));
         if (result.Length == 0) throw new InvalidDataException("Saxon produced no output.");
     }
+    internal static string SaxonArguments(string input, string stylesheet, string runtimeJar, bool compiler) {
+        var arguments = new List<string> { "-Xmx256m", "-Djavax.xml.accessExternalDTD=", "-Djavax.xml.accessExternalSchema=", "-Djavax.xml.accessExternalStylesheet=file",
+            "-jar", runtimeJar, "-s:" + input, "-xsl:" + stylesheet, "-dtd:off", "-xi:off", "-ext:off" };
+        if (compiler) arguments.Add("allow-foreign=true");
+        return OfficeProcessArguments.Join(arguments);
+    }
     private static async Task CancelOnFailureAsync(Task operation, CancellationTokenSource cancellation) {
         try { await operation.ConfigureAwait(false); }
         catch { cancellation.Cancel(); throw; }
@@ -113,15 +121,15 @@ public sealed class SaxonInvoiceRulesRunner {
     private static async Task CopyResultAsync(Stream input, Stream output, CancellationToken cancellationToken) {
         const int maximumBytes = 16 * 1024 * 1024;
         byte[] buffer = new byte[8192]; int total = 0, count;
-        while ((count = await input.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false)) != 0) {
+        while ((count = await OfficeRuntimeCompatibility.WaitAsync(input.ReadAsync(buffer, 0, buffer.Length, cancellationToken), cancellationToken).ConfigureAwait(false)) != 0) {
             if (count > maximumBytes - total) throw new InvalidDataException("Schematron output exceeds 16 MiB.");
-            await output.WriteAsync(buffer.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
+            await output.WriteAsync(buffer, 0, count, cancellationToken).ConfigureAwait(false);
             total += count;
         }
     }
     private static async Task<string> DrainAsync(StreamReader reader, CancellationToken cancellationToken) {
         var result = new StringBuilder(); char[] buffer = new char[4096]; int count;
-        while ((count = await reader.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false)) != 0) {
+        while ((count = await OfficeRuntimeCompatibility.ReadAsync(reader, buffer, cancellationToken).ConfigureAwait(false)) != 0) {
             int remaining = 65536 - result.Length;
             if (remaining > 0) result.Append(buffer, 0, Math.Min(remaining, count));
         }

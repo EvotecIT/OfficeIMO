@@ -129,15 +129,11 @@ public sealed class ConvertFromOfficeCsvCommand : PSCmdlet {
     [Parameter]
     public CultureInfo? Culture { get; set; }
 
-    /// <summary>How parse errors are handled.</summary>
+    /// <summary>How malformed records are handled. With <c>SkipRow</c>, each skipped record is written as a non-terminating error; capture them with <c>-ErrorVariable</c>.</summary>
     [Parameter]
     public CsvParseErrorAction ParseErrorAction { get; set; } = CsvParseErrorAction.Throw;
 
-    /// <summary>Collect parse errors and write them as non-terminating errors after the rows.</summary>
-    [Parameter]
-    public SwitchParameter CollectParseErrors { get; set; }
-
-    /// <summary>Maximum number of collected parse errors before parsing fails.</summary>
+    /// <summary>Maximum number of records skipped with <c>-ParseErrorAction SkipRow</c> before parsing fails.</summary>
     [Parameter, ValidateRange(0, int.MaxValue)]
     public int MaxParseErrors { get; set; } = 100;
 

@@ -151,7 +151,7 @@ public sealed class ReaderAllPresetTests {
     public void PresetConfigurationRemainsInstanceScoped() {
         OfficeDocumentReader configured = new OfficeDocumentReaderBuilder()
             .AddAllOfficeIMOHandlers(new ReaderAllOptions {
-                Csv = new Csv.CsvReadOptions { ChunkRows = 1 }
+                Csv = new Csv.ReaderCsvOptions { ChunkRows = 1 }
             })
             .Build();
         OfficeDocumentReader unconfigured = new OfficeDocumentReaderBuilder().Build();

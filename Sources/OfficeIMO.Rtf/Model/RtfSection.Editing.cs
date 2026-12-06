@@ -1,6 +1,7 @@
 namespace OfficeIMO.Rtf;
 
 /// <content>Provides internal section synchronization for document-level block editing.</content>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfSection {
     internal void Attach(RtfDocument document) {
         if (_document != null && !ReferenceEquals(_document, document))

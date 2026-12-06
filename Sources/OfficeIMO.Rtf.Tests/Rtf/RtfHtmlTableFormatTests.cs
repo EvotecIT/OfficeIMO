@@ -31,11 +31,11 @@ public class RtfHtmlTableFormatTests {
         RtfDocument document = RtfDocument.Create();
         RtfTable table = document.AddTable(2, 1);
         table.Rows[0]
-            .SetDirection(RtfTableRowDirection.RightToLeft)
+            .Direction(RtfTableRowDirection.RightToLeft)
             .Cells[0]
             .AddParagraph("RTL");
         table.Rows[1]
-            .SetDirection(RtfTableRowDirection.LeftToRight)
+            .Direction(RtfTableRowDirection.LeftToRight)
             .Cells[0]
             .AddParagraph("LTR");
 
@@ -75,10 +75,10 @@ public class RtfHtmlTableFormatTests {
         RtfDocument document = RtfDocument.Create();
         RtfTable table = document.AddTable(1, 2);
         table.Rows[0].Cells[0]
-            .SetTextFlow(RtfTableCellTextFlow.TopToBottomRightToLeftVertical)
+            .TextFlow(RtfTableCellTextFlow.TopToBottomRightToLeftVertical)
             .AddParagraph("Vertical");
         table.Rows[0].Cells[1]
-            .SetTextFlow(RtfTableCellTextFlow.LeftToRightTopToBottom)
+            .TextFlow(RtfTableCellTextFlow.LeftToRightTopToBottom)
             .AddParagraph("Normal");
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
@@ -118,9 +118,9 @@ public class RtfHtmlTableFormatTests {
         RtfDocument document = RtfDocument.Create();
         RtfTable table = document.AddTable(1, 1);
         table.Rows[0].Cells[0]
-            .SetHideCellMark()
-            .SetNoWrap()
-            .SetFitText()
+            .HideCellMark()
+            .NoWrap()
+            .FitText()
             .AddParagraph("Flags");
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
@@ -177,9 +177,9 @@ public class RtfHtmlTableFormatTests {
         int cellBackground = document.AddColor(0xFF, 0xF2, 0xCC);
         int cellForeground = document.AddColor(0x44, 0x72, 0xC4);
         RtfTable table = document.AddTable(1, 1);
-        table.Rows[0].SetShading(rowBackground, rowForeground, patternValue: 7, patternPercent: 6250, pattern: RtfShadingPattern.DiagonalCross);
+        table.Rows[0].Shading(rowBackground, rowForeground, patternValue: 7, patternPercent: 6250, pattern: RtfShadingPattern.DiagonalCross);
         table.Rows[0].Cells[0]
-            .SetShading(cellBackground, cellForeground, patternPercent: 3750, pattern: RtfShadingPattern.DarkForwardDiagonal)
+            .Shading(cellBackground, cellForeground, patternPercent: 3750, pattern: RtfShadingPattern.DarkForwardDiagonal)
             .AddParagraph("Cell");
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());

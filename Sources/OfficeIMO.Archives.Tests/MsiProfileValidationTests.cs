@@ -10,7 +10,7 @@ public sealed class MsiProfileValidationTests {
         using var fixture = new ArchiveFixtures();
         object?[][] rows = { new object?[] { key, null, definition } };
         byte[] package = ArchiveFixtures.Msi(directoryRows: rows, firstDirectory: key);
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
             ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination));
         Assert.Contains("TARGETDIR", error.Message);
         AssertNoOutput(fixture);

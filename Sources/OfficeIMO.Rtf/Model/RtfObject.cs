@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Dependency-free representation of an RTF embedded or linked object.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfObject : IRtfInline, IRtfBlock {
     private byte[]? _data;
     private RtfPayloadSource? _deferredPayload;

@@ -106,7 +106,7 @@ public sealed class RarLegacySolidTests {
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
 
-        var failure = Assert.Throws<InvalidDataException>(() => inspection.CopyTo(1, destination));
+        var failure = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(1, destination));
 
         Assert.Contains("checksum", failure.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
@@ -129,7 +129,7 @@ public sealed class RarLegacySolidTests {
         AssertContent(Assert.Single(batch.Members), "C-RESET.BIN", 29, SolidContinuationHash);
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
-        var failure = Assert.Throws<InvalidDataException>(() => inspection.CopyTo(1, destination));
+        var failure = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(1, destination));
         Assert.Contains("checksum", failure.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
     }
@@ -147,9 +147,9 @@ public sealed class RarLegacySolidTests {
     public void ReadsASelectedContinuationAcrossQualifiedSolidStateBoundaries(string fixture) {
         var (name, length, hash) = ContinuationEvidence[fixture];
         using var source = File.OpenRead(Fixture(fixture));
-        var options = new ArchiveReadOptions { IncludeFile = path => path == name };
+        var options = new ArchiveMemberReadOptions { IncludeFile = path => path == name };
 
-        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadRarLegacy(source, options));
+        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRarLegacy(source, options));
 
         Assert.Equal(name, member.RelativePath);
         Assert.Equal(length, member.Data.Length);

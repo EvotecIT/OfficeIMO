@@ -13,18 +13,18 @@ public static partial class ComicReader {
         return new ArchiveInspectionOptions {
             MaxInputBytes = maximumInput, MaxExpandedBytes = maximumExpanded, MaxTemporaryBytes = maximumExpanded,
             MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveReadOptions.DefaultMaxEntryBytes, MaxPathDepth = ComicPathDepth,
-            ZipPassword = sourcePassword, SevenZipPassword = sourcePassword, Rar5Password = sourcePassword
+            Password = sourcePassword
         };
     }
 
-    internal static ((ArchiveInspectionEntry Entry, string Path)[] Pages, (ArchiveInspectionEntry Entry, string Path)[] Metadata)
+    internal static ((ArchiveEntry Entry, string Path)[] Pages, (ArchiveEntry Entry, string Path)[] Metadata)
         SelectComicMembers(ArchiveInspection inspection, string format, List<OfficeDiagnostic> diagnostics, CancellationToken token,
             bool reportHiddenMembers = false) {
         IReadOnlyList<string?> paths = inspection.GetPortablePaths(token);
         var omitted = new List<string>();
-        var pages = new List<(ArchiveInspectionEntry Entry, string Path)>();
-        var metadata = new List<(ArchiveInspectionEntry Entry, string Path)>();
-        foreach (ArchiveInspectionEntry entry in inspection.Entries) {
+        var pages = new List<(ArchiveEntry Entry, string Path)>();
+        var metadata = new List<(ArchiveEntry Entry, string Path)>();
+        foreach (ArchiveEntry entry in inspection.Entries) {
             token.ThrowIfCancellationRequested();
             if (entry.IsDirectory) continue;
             string path = paths[entry.Ordinal]!;
@@ -38,6 +38,6 @@ public static partial class ComicReader {
         return (pages.OrderBy(item => item.Path, ComicPageOrder.Instance).ToArray(), metadata.ToArray());
     }
 
-    internal static ArchiveEntryData ReadComicMember(ArchiveReadMember member, string path, CancellationToken token) =>
+    internal static ArchiveMemberData ReadComicMember(ArchiveReadMember member, string path, CancellationToken token) =>
         new(path, OfficeArchiveSafety.ReadEntryBytes(member.Content, member.Entry.Length, ArchiveReadOptions.DefaultMaxEntryBytes, token));
 }

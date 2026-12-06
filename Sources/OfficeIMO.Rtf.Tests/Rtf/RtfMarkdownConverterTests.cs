@@ -39,16 +39,16 @@ public class RtfMarkdownConverterTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Hello ");
-        paragraph.AddText("bold").SetBold();
+        paragraph.AddText("bold").Bold();
         paragraph.AddText(" and ");
-        paragraph.AddText("italic").SetItalic();
+        paragraph.AddText("italic").Italic();
         paragraph.AddText(" with ");
-        paragraph.AddText("strike").SetStrikethrough();
+        paragraph.AddText("strike").Strikethrough();
         paragraph.AddText(" plus ");
-        paragraph.AddText("link").SetHyperlink(new Uri("https://evotec.xyz"));
+        paragraph.AddText("link").Hyperlink(new Uri("https://evotec.xyz"));
 
-        document.AddParagraph("One").SetList(kind: RtfListKind.Bullet);
-        document.AddParagraph("Two").SetList(kind: RtfListKind.Bullet);
+        document.AddParagraph("One").List(kind: RtfListKind.Bullet);
+        document.AddParagraph("Two").List(kind: RtfListKind.Bullet);
 
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].Cells[0].AddParagraph("Name");
@@ -144,9 +144,9 @@ public class RtfMarkdownConverterTests {
     public void RtfDocumentToMarkdownPreservesCombinedFormattingAndLinks() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("link").SetBold().SetHyperlink(new Uri("https://evotec.xyz"));
+        paragraph.AddText("link").Bold().Hyperlink(new Uri("https://evotec.xyz"));
         paragraph.AddText(" ");
-        paragraph.AddText("underlined").SetBold().SetUnderline(RtfUnderlineStyle.Single);
+        paragraph.AddText("underlined").Bold().Underline(RtfUnderlineStyle.Single);
 
         string markdown = document.ToMarkdown().ToMarkdown();
         RtfDocument roundTrip = MarkdownDocument.Parse(markdown).ToRtf();
@@ -160,7 +160,7 @@ public class RtfMarkdownConverterTests {
     [Fact]
     public void RtfDocumentToMarkdownPreservesUnderlineWithVerticalPosition() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph().AddText("raised").SetUnderline(RtfUnderlineStyle.Single).VerticalPosition = RtfVerticalPosition.Superscript;
+        document.AddParagraph().AddText("raised").Underline(RtfUnderlineStyle.Single).VerticalPosition = RtfVerticalPosition.Superscript;
 
         string markdown = document.ToMarkdown().ToMarkdown();
         RtfDocument roundTrip = MarkdownDocument.Parse(markdown).ToRtf();
@@ -393,10 +393,10 @@ public class RtfMarkdownConverterTests {
         RtfDocument document = RtfDocument.Create();
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].RepeatHeader = true;
-        table.Rows[0].Cells[0].AddParagraph("Name").SetAlignment(RtfTextAlignment.Center);
-        table.Rows[0].Cells[1].AddParagraph("Count").SetAlignment(RtfTextAlignment.Right);
-        table.Rows[1].Cells[0].AddParagraph("Alpha").SetAlignment(RtfTextAlignment.Center);
-        table.Rows[1].Cells[1].AddParagraph("42").SetAlignment(RtfTextAlignment.Right);
+        table.Rows[0].Cells[0].AddParagraph("Name").Alignment(RtfTextAlignment.Center);
+        table.Rows[0].Cells[1].AddParagraph("Count").Alignment(RtfTextAlignment.Right);
+        table.Rows[1].Cells[0].AddParagraph("Alpha").Alignment(RtfTextAlignment.Center);
+        table.Rows[1].Cells[1].AddParagraph("42").Alignment(RtfTextAlignment.Right);
 
         string markdown = document.ToMarkdown().ToMarkdown();
         RtfDocument roundTrip = MarkdownDocument.Parse(markdown).ToRtf();
@@ -410,8 +410,8 @@ public class RtfMarkdownConverterTests {
     [Fact]
     public void RtfDocumentToMarkdownPreservesTaskListItems() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("[x] Done").SetList(kind: RtfListKind.Bullet);
-        document.AddParagraph("[ ] Todo").SetList(kind: RtfListKind.Bullet);
+        document.AddParagraph("[x] Done").List(kind: RtfListKind.Bullet);
+        document.AddParagraph("[ ] Todo").List(kind: RtfListKind.Bullet);
 
         string markdown = document.ToMarkdown().ToMarkdown();
         MarkdownDocument parsed = MarkdownDocument.Parse(markdown);
@@ -430,7 +430,7 @@ public class RtfMarkdownConverterTests {
     [Fact]
     public void RtfDocumentToMarkdownKeepsTaskMarkerPrefixesLiteralWithoutWhitespace() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("[x]ylophone").SetList(kind: RtfListKind.Bullet);
+        document.AddParagraph("[x]ylophone").List(kind: RtfListKind.Bullet);
 
         string markdown = document.ToMarkdown().ToMarkdown();
         MarkdownDocument parsed = MarkdownDocument.Parse(markdown);
@@ -494,7 +494,7 @@ public class RtfMarkdownConverterTests {
         table.Rows[0].Cells[0].AddParagraph("Under");
         table.Rows[0].Cells[1].AddParagraph("Super");
         table.Rows[0].Cells[2].AddParagraph("Sub");
-        table.Rows[1].Cells[0].AddParagraph().AddText("under").SetUnderline(RtfUnderlineStyle.Single);
+        table.Rows[1].Cells[0].AddParagraph().AddText("under").Underline(RtfUnderlineStyle.Single);
         table.Rows[1].Cells[1].AddParagraph().AddText("up").VerticalPosition = RtfVerticalPosition.Superscript;
         table.Rows[1].Cells[2].AddParagraph().AddText("down").VerticalPosition = RtfVerticalPosition.Subscript;
 
@@ -684,7 +684,7 @@ public class RtfMarkdownConverterTests {
         RtfListLevelOverride levelOverride = listOverride.AddLevelOverride();
         levelOverride.OverrideStartAt = false;
         levelOverride.StartAt = 9;
-        document.AddParagraph("Three").SetList(listId: 7, level: 0, kind: RtfListKind.Decimal).ListDefinitionId = 100;
+        document.AddParagraph("Three").List(listId: 7, level: 0, kind: RtfListKind.Decimal).ListDefinitionId = 100;
 
         string markdown = document.ToMarkdown().ToMarkdown();
 
@@ -695,8 +695,8 @@ public class RtfMarkdownConverterTests {
     [Fact]
     public void RtfDocumentToMarkdownDoesNotAbsorbOrdinaryIndentedParagraphAfterList() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Item").SetList(kind: RtfListKind.Bullet);
-        document.AddParagraph("Indented standalone").SetIndentation(leftTwips: 720);
+        document.AddParagraph("Item").List(kind: RtfListKind.Bullet);
+        document.AddParagraph("Indented standalone").Indentation(leftTwips: 720);
 
         string markdown = document.ToMarkdown().ToMarkdown();
         MarkdownDocument parsed = MarkdownDocument.Parse(markdown);
@@ -767,11 +767,11 @@ public class RtfMarkdownConverterTests {
         RtfDocument document = RtfDocument.Create();
         var note = new RtfNote(RtfNoteKind.Footnote);
         RtfParagraph first = note.AddParagraph("Rich ");
-        first.AddText("bold").SetBold();
+        first.AddText("bold").Bold();
         first.AddText(" and ");
-        first.AddText("link").SetHyperlink(new Uri("https://example.test/note"));
+        first.AddText("link").Hyperlink(new Uri("https://example.test/note"));
         RtfParagraph second = note.AddParagraph("Second ");
-        second.AddText("paragraph").SetItalic();
+        second.AddText("paragraph").Italic();
         document.AddParagraph("Body").AddNoteReference(note, "1");
         var options = new RtfMarkdownExportOptions();
 
@@ -854,7 +854,7 @@ public class RtfMarkdownConverterTests {
     [Fact]
     public void RtfDocumentToMarkdownReportsIncludedHiddenTextAsVisibilityFlattening() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph().AddText("Hidden").SetHidden();
+        document.AddParagraph().AddText("Hidden").Hidden();
 
         RtfConversionResult<string> result = document.ConvertToMarkdownTextWithEvidence(new RtfMarkdownExportOptions {
             IncludeHiddenText = true
@@ -886,9 +886,9 @@ public class RtfMarkdownConverterTests {
     [Fact]
     public void RtfDocumentToMarkdownKeepsMixedKindNestedListTogether() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Parent").SetList(listId: 7, level: 0, kind: RtfListKind.Decimal);
-        document.AddParagraph("Child").SetList(listId: 7, level: 1, kind: RtfListKind.Bullet);
-        document.AddParagraph("Next").SetList(listId: 7, level: 0, kind: RtfListKind.Decimal);
+        document.AddParagraph("Parent").List(listId: 7, level: 0, kind: RtfListKind.Decimal);
+        document.AddParagraph("Child").List(listId: 7, level: 1, kind: RtfListKind.Bullet);
+        document.AddParagraph("Next").List(listId: 7, level: 0, kind: RtfListKind.Decimal);
 
         string markdown = document.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
         RtfDocument roundTrip = MarkdownDocument.Parse(markdown).ToRtf();
@@ -914,10 +914,10 @@ public class RtfMarkdownConverterTests {
         secondChildDefinition.AddLevel(RtfListKind.Decimal).StartAt = 1;
         document.AddListOverride(30, 300);
 
-        document.AddParagraph("Parent A").SetList(listId: 10, level: 0, kind: RtfListKind.Decimal).ListDefinitionId = 100;
-        document.AddParagraph("Five").SetList(listId: 20, level: 1, kind: RtfListKind.Decimal).ListDefinitionId = 200;
-        document.AddParagraph("Parent B").SetList(listId: 10, level: 0, kind: RtfListKind.Decimal).ListDefinitionId = 100;
-        document.AddParagraph("One").SetList(listId: 30, level: 1, kind: RtfListKind.Decimal).ListDefinitionId = 300;
+        document.AddParagraph("Parent A").List(listId: 10, level: 0, kind: RtfListKind.Decimal).ListDefinitionId = 100;
+        document.AddParagraph("Five").List(listId: 20, level: 1, kind: RtfListKind.Decimal).ListDefinitionId = 200;
+        document.AddParagraph("Parent B").List(listId: 10, level: 0, kind: RtfListKind.Decimal).ListDefinitionId = 100;
+        document.AddParagraph("One").List(listId: 30, level: 1, kind: RtfListKind.Decimal).ListDefinitionId = 300;
 
         string markdown = document.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
 
@@ -935,7 +935,7 @@ public class RtfMarkdownConverterTests {
             definition.AddLevel(RtfListKind.Decimal).StartAt = index;
             document.AddListOverride(index, definitionId);
             document.AddParagraph("Item " + index)
-                .SetList(listId: index, level: 0, kind: RtfListKind.Decimal)
+                .List(listId: index, level: 0, kind: RtfListKind.Decimal)
                 .ListDefinitionId = definitionId;
         }
 
@@ -951,9 +951,9 @@ public class RtfMarkdownConverterTests {
         RtfListDefinition definition = document.AddListDefinition(100);
         definition.AddLevel(RtfListKind.Decimal).StartAt = 5;
         document.AddListOverride(3, 100);
-        document.AddParagraph("Five").SetList(listId: 3, level: 0, kind: RtfListKind.Decimal).ListDefinitionId = 100;
-        document.AddParagraph("Six").SetList(listId: 3, level: 0, kind: RtfListKind.Decimal).ListDefinitionId = 100;
-        document.AddParagraph("Restart").SetList(listId: 4, level: 0, kind: RtfListKind.Decimal);
+        document.AddParagraph("Five").List(listId: 3, level: 0, kind: RtfListKind.Decimal).ListDefinitionId = 100;
+        document.AddParagraph("Six").List(listId: 3, level: 0, kind: RtfListKind.Decimal).ListDefinitionId = 100;
+        document.AddParagraph("Restart").List(listId: 4, level: 0, kind: RtfListKind.Decimal);
 
         RtfTable table = document.AddTable(2, 1);
         table.Rows[0].Cells[0].AddParagraph("Data one");
@@ -972,7 +972,7 @@ public class RtfMarkdownConverterTests {
     [Fact]
     public void RtfDocumentToMarkdownEncodesSpacedHyperlinkDestinations() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph().AddText("file").SetHyperlink(new Uri("docs/My File.docx", UriKind.Relative));
+        document.AddParagraph().AddText("file").Hyperlink(new Uri("docs/My File.docx", UriKind.Relative));
 
         string markdown = document.ToMarkdown().ToMarkdown();
         RtfDocument roundTrip = MarkdownDocument.Parse(markdown).ToRtf();

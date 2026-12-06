@@ -95,8 +95,8 @@ public sealed class CabArchiveWriterTests {
     [Fact]
     public void RejectsUnsafeAndUnrepresentableNamesBeforeOpeningMembers() {
         var unopened = ArchiveWriteEntry.File("content.txt", () => throw new InvalidOperationException("Unexpected source read."));
-        Assert.Throws<InvalidDataException>(() => Write(new[] { unopened, ArchiveWriteEntry.File("CONTENT.TXT", Array.Empty<byte>()) }));
-        Assert.Throws<InvalidDataException>(() => Write(new[] { unopened, ArchiveWriteEntry.File("../elsewhere", Array.Empty<byte>()) }));
+        Assert.Throws<ArchiveCorruptionException>(() => Write(new[] { unopened, ArchiveWriteEntry.File("CONTENT.TXT", Array.Empty<byte>()) }));
+        Assert.Throws<ArchiveCorruptionException>(() => Write(new[] { unopened, ArchiveWriteEntry.File("../elsewhere", Array.Empty<byte>()) }));
         Assert.Throws<InvalidDataException>(() => Write(new[] {
             unopened, ArchiveWriteEntry.File("a/" + new string('é', 127), Array.Empty<byte>())
         }));

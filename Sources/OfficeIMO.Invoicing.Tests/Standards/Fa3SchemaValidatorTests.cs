@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Invoicing.Validation.Tests;
@@ -16,7 +17,7 @@ public class Fa3SchemaValidatorTests {
         Assert.Equal(26, records.Select(record => record.GetProperty("file").GetString()).Distinct().Count());
         foreach (var record in records) {
             byte[] xml = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "FA3", record.GetProperty("file").GetString()!));
-            Assert.Equal(record.GetProperty("sha256").GetString(), Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(xml)));
+            Assert.Equal(record.GetProperty("sha256").GetString(), OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(xml)));
         }
     }
 
@@ -29,7 +30,7 @@ public class Fa3SchemaValidatorTests {
         Assert.Equal(InvoiceValidationStatus.Passed, result.Status);
         Assert.Equal(Fa3SchemaBundle.SchemaSha256, result.SchemaSha256);
         Assert.Equal(Example(number).Length, result.InputByteCount);
-        Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Example(number))), result.InputSha256);
+        Assert.Equal(OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(Example(number))), result.InputSha256);
     }
 
     [Fact]

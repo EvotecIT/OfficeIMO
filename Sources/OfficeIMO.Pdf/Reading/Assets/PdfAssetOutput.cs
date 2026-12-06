@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Pdf;
 
@@ -86,7 +87,7 @@ internal sealed class PdfAssetOutput {
             cancellationToken.ThrowIfCancellationRequested();
             validatePath?.Invoke(staging);
             validatePath?.Invoke(destination);
-            Directory.Move(staging, destination);
+            OfficeFileCommit.MoveDirectory(staging, destination);
             return paths;
         } finally {
             if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);

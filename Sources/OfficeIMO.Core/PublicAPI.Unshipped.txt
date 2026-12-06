@@ -1580,3 +1580,25 @@ static OfficeIMO.OfficeListMerge.Replace.get -> OfficeIMO.OfficeListMerge!
 OfficeIMO.OfficeUnmappedMemberHandling
 OfficeIMO.OfficeUnmappedMemberHandling.Disallow = 1 -> OfficeIMO.OfficeUnmappedMemberHandling
 OfficeIMO.OfficeUnmappedMemberHandling.Skip = 0 -> OfficeIMO.OfficeUnmappedMemberHandling
+OfficeIMO.Data.OfficeTable
+OfficeIMO.Data.OfficeTable.IncludeHeader.get -> bool
+OfficeIMO.Data.OfficeTable.Name.get -> string!
+OfficeIMO.Data.OfficeTable.OfficeTable(string! name, System.Data.Common.DbDataReader! rows, bool includeHeader = true) -> void
+OfficeIMO.Data.OfficeTable.Rows.get -> System.Data.Common.DbDataReader!
+OfficeIMO.Data.OfficeTableFormat
+OfficeIMO.Data.OfficeTableFormat.OfficeTableFormat() -> void
+OfficeIMO.Data.OfficeTableReadRequest
+OfficeIMO.Data.OfficeTableReadRequest.HasHeaderRow.get -> bool
+OfficeIMO.Data.OfficeTableReadRequest.HasHeaderRow.set -> void
+OfficeIMO.Data.OfficeTableReadRequest.InferTypes.get -> bool
+OfficeIMO.Data.OfficeTableReadRequest.InferTypes.set -> void
+OfficeIMO.Data.OfficeTableReadRequest.OfficeTableReadRequest() -> void
+OfficeIMO.Data.OfficeTableReadRequest.Range.get -> string?
+OfficeIMO.Data.OfficeTableReadRequest.Range.set -> void
+OfficeIMO.Data.OfficeTableReadRequest.Table.get -> string?
+OfficeIMO.Data.OfficeTableReadRequest.Table.set -> void
+abstract OfficeIMO.Data.OfficeTableFormat.Formats.get -> System.Collections.Generic.IReadOnlyList<string!>!
+abstract OfficeIMO.Data.OfficeTableFormat.OpenReader(System.IO.Stream! input, string! format, OfficeIMO.Data.OfficeTableReadRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Data.Common.DbDataReader!
+abstract OfficeIMO.Data.OfficeTableFormat.ReadTableNames(System.IO.Stream! input, string! format, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<string!>!
+abstract OfficeIMO.Data.OfficeTableFormat.Write(System.IO.Stream! output, string! format, System.Collections.Generic.IEnumerable<OfficeIMO.Data.OfficeTable!>! tables, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+virtual OfficeIMO.Data.OfficeTableFormat.Convert(System.IO.Stream! input, string! source, System.IO.Stream! output, string! target, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>?

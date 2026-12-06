@@ -19,7 +19,7 @@ public sealed class ArchiveToolInteropTests {
             ArchiveWriteEntry.File("docs/" + new string('n', 160) + ".txt", Encoding.UTF8.GetBytes("pax path"))).ToArray();
         ZipArchiveWriter.Create(zip, entries);
         TarArchiveWriter.Create(tar, entries);
-        TarArchiveWriter.Create(tgz, entries, new TarArchiveWriterOptions { GZip = true });
+        TarArchiveWriter.Create(tgz, entries, new TarArchiveWriterOptions { Compression = ArchiveCompression.GZip });
         using (var output = File.Create(gz)) GZipArchive.Compress(new MemoryStream(ZipArchiveWriterTests.Text), output);
 
         Run("unzip", "-t", zip);
@@ -46,7 +46,7 @@ public sealed class ArchiveToolInteropTests {
         using (var output = File.Create(compressed)) ZstandardArchive.Compress(input, output);
         TarArchiveWriter.Create(tar, new[] {
             ArchiveWriteEntry.File(name, Encoding.UTF8.GetBytes("Zstandard and pax.\n"))
-        }, new TarArchiveWriterOptions { Compression = TarCompression.Zstandard });
+        }, new TarArchiveWriterOptions { Compression = ArchiveCompression.Zstandard });
 
         Run("zstd", "-q", "-d", "-o", decoded, compressed);
         Assert.Equal(expected, File.ReadAllBytes(decoded));
@@ -69,7 +69,7 @@ public sealed class ArchiveToolInteropTests {
         };
 
         string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
-        foreach (SevenZipCompressionMethod method in Enum.GetValues<SevenZipCompressionMethod>()) {
+        foreach (ArchiveCompression method in new[] { ArchiveCompression.Stored, ArchiveCompression.Lzma2 }) {
             foreach (bool solid in new[] { false, true }) {
                 string profile = solid ? method + "-solid" : method.ToString();
                 string archive = Path.Combine(fixture.Root, profile + ".7z");

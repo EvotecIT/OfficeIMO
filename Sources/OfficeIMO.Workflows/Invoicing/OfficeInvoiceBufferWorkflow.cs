@@ -3,9 +3,7 @@ using System.Security.Cryptography;
 using System.Xml;
 using OfficeIMO.Invoicing;
 using OfficeIMO.Invoicing.Pdf;
-#if NET8_0_OR_GREATER
 using OfficeIMO.Invoicing.Validation;
-#endif
 
 namespace OfficeIMO.Workflows;
 
@@ -14,53 +12,39 @@ public static partial class OfficeInvoiceBufferWorkflow {
     /// <summary>Runs a captured invoice request without a standards provider.</summary>
     public static Task<OfficeInvoiceWorkflowResult> RunAsync(OfficeInvoiceWorkflowRequest request,
         CancellationToken cancellationToken = default) => RunCoreAsync(request,
-#if NET8_0_OR_GREATER
             null,
-#endif
             cancellationToken);
 
-#if NET8_0_OR_GREATER
     /// <summary>Runs a captured invoice request with an explicit standards provider.</summary>
     public static Task<OfficeInvoiceWorkflowResult> RunAsync(OfficeInvoiceWorkflowRequest request,
         InvoiceValidator? validator, CancellationToken cancellationToken = default) =>
         RunCoreAsync(request, validator, cancellationToken);
-#endif
 
     /// <summary>Runs captured input through shared owners. A requested standards stage fails closed when its validator is unavailable. Cancellation returns no artifact.</summary>
     private static Task<OfficeInvoiceWorkflowResult> RunCoreAsync(OfficeInvoiceWorkflowRequest request,
 
-#if NET8_0_OR_GREATER
         InvoiceValidator? validator,
-#endif
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
         return Task.Run(() => ProcessAsync(request,
-#if NET8_0_OR_GREATER
             validator,
-#endif
             cancellationToken), cancellationToken);
     }
 
     private static async Task<OfficeInvoiceWorkflowResult> ProcessAsync(OfficeInvoiceWorkflowRequest request,
 
-#if NET8_0_OR_GREATER
         InvoiceValidator? validator,
-#endif
         CancellationToken token) {
         if (request.Operation == OfficeInvoiceWorkflowOperation.EditSource)
             return await ProcessSourceEditAsync(request,
-#if NET8_0_OR_GREATER
             validator,
-#endif
             token).ConfigureAwait(false);
         string hash = OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(request.Xml));
         var diagnostics = new OperationDiagnostics();
         InvoiceReadResult? source = null;
         InvoiceModelValidationResult? model = null;
-#if NET8_0_OR_GREATER
         InvoiceValidationReport? standards = null;
-#endif
         try {
             token.ThrowIfCancellationRequested();
             source = InvoiceParser.Read(request.Xml);
@@ -82,7 +66,6 @@ public static partial class OfficeInvoiceBufferWorkflow {
             }
             token.ThrowIfCancellationRequested();
             if (request.ValidationRelease.HasValue) {
-#if NET8_0_OR_GREATER
                 if (validator == null) {
                     diagnostics.Add(new InvoiceDiagnostic("INV-WORKFLOW-VALIDATOR", "Standards validation was requested, but no configured validator was supplied.", "Standards"));
                     return Result(false);
@@ -99,10 +82,6 @@ public static partial class OfficeInvoiceBufferWorkflow {
                     return Result(false);
                 }
 
-#else
-                diagnostics.Add(new InvoiceDiagnostic("INV-WORKFLOW-VALIDATOR", "Standards validation requires .NET 8 or later. No output artifact is returned.", "Standards"));
-                return Result(false);
-#endif
             } else {
                 diagnostics.Add(new InvoiceDiagnostic("INV-WORKFLOW-STANDARDS-NOT-RUN", "Only model and mapping checks ran. Standards schema and business rules were not requested.", "Standards", InvoiceDiagnosticSeverity.Information));
             }
@@ -125,9 +104,7 @@ public static partial class OfficeInvoiceBufferWorkflow {
 
         OfficeInvoiceWorkflowResult Result(bool succeeded, byte[]? output = null, byte[]? outputXml = null) =>
             new(request, hash, succeeded, source, model, diagnostics.ToList(),
-#if NET8_0_OR_GREATER
                 standards,
-#endif
                  output, outputXml);
     }
 

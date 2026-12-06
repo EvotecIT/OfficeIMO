@@ -10,7 +10,8 @@ namespace OfficeIMO.Archives.Benchmarks;
 internal static class ZipComparisonWorkflows {
     internal static ArchiveTraversalResult TraverseOffice(byte[] input) {
         using var stream = new MemoryStream(input, writable: false);
-        return ArchiveReader.TraverseZip(stream);
+        using ArchiveInspection inspection = ArchiveInspector.Open(stream);
+        return inspection.Traverse();
     }
 
     internal static IReadOnlyList<ZipProjectionDescriptor> TraversePlatform(byte[] input) {
@@ -84,14 +85,15 @@ internal static class ZipComparisonWorkflows {
     };
 #endif
 
-    internal static ZipComparisonObservation Observe(IReadOnlyList<ArchiveEntryDescriptor> entries) => Observe(
+    internal static ZipComparisonObservation Observe(IReadOnlyList<ArchiveEntry> entries) => Observe(
         entries.Select(entry => new ZipProjectionDescriptor(
-            entry.FullName,
-            entry.Name,
+            entry.Path,
+            entry.Path.Substring(entry.Path.LastIndexOf('/') + 1),
             entry.IsDirectory,
-            entry.Depth,
-            entry.UncompressedLength,
-            entry.LastWriteUtc)));
+            ComputeDepth(entry.Path),
+            entry.Length,
+            // ZIP stores DOS wall time without a zone; ZipArchive reads it in the local zone.
+            entry.LastWriteTime.HasValue ? new DateTimeOffset(entry.LastWriteTime.Value.DateTime).UtcDateTime : DateTime.MinValue)));
 
     internal static ZipComparisonObservation Observe(IReadOnlyList<ZipProjectionDescriptor> entries) => Observe(
         entries.AsEnumerable());

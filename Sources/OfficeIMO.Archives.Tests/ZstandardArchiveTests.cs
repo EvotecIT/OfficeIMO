@@ -162,7 +162,7 @@ public sealed class ZstandardArchiveTests {
             }
             ArchiveCorruptionException corruption = Assert.IsType<ArchiveCorruptionException>(error);
             Assert.Equal("Zstandard", corruption.Format);
-            Assert.InRange(corruption.Offset, 0, length);
+            Assert.InRange(corruption.Offset ?? -1, 0, length);
         }
     }
 
@@ -199,7 +199,7 @@ public sealed class ZstandardArchiveTests {
             }
             Assert.True(error is ArchiveCorruptionException or OfficeInspectionResourceLimitException,
                 $"Flipping a bit at byte {position} raised {error.GetType().Name}: {error.Message}");
-            if (error is ArchiveCorruptionException corruption) Assert.InRange(corruption.Offset, 0, damaged.Length);
+            if (error is ArchiveCorruptionException corruption) Assert.InRange(corruption.Offset ?? -1, 0, damaged.Length);
         }
     }
 

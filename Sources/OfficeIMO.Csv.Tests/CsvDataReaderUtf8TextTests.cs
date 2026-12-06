@@ -184,7 +184,7 @@ public sealed class CsvDataReaderUtf8TextTests {
         using var cancellation = new CancellationTokenSource();
         using var canceledStream = new MemoryStream(Encoding.UTF8.GetBytes("first,1\nnext,2\n"));
         using var canceled = CsvDocument.OpenReader(canceledStream,
-            options: new CsvReaderOptions { HasHeaderRow = false, CancellationToken = cancellation.Token });
+            options: new CsvReaderOptions { HasHeaderRow = false }, cancellationToken: cancellation.Token);
         cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => canceled.Read());
         Assert.True(canceledStream.CanRead);

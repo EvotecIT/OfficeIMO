@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// File reference from the RTF <c>{\*\filetbl ...}</c> destination.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfFileReference {
     /// <summary>
     /// Initializes a file-table reference.

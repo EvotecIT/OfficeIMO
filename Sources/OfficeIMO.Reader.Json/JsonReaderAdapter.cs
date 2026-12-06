@@ -7,7 +7,7 @@ internal static class JsonReaderAdapter {
     /// <summary>
     /// Reads JSON content from a path with AST-aware chunking.
     /// </summary>
-    public static IEnumerable<ReaderChunk> Read(string path, ReaderOptions? readerOptions = null, JsonReadOptions? jsonOptions = null, CancellationToken cancellationToken = default) {
+    public static IEnumerable<ReaderChunk> Read(string path, ReaderOptions? readerOptions = null, ReaderJsonOptions? jsonOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         if (path.Length == 0) throw new ArgumentException("Path cannot be empty.", nameof(path));
 
@@ -25,7 +25,7 @@ internal static class JsonReaderAdapter {
     /// <summary>
     /// Reads JSON content from a stream with AST-aware chunking.
     /// </summary>
-    public static IEnumerable<ReaderChunk> Read(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, JsonReadOptions? jsonOptions = null, CancellationToken cancellationToken = default) {
+    public static IEnumerable<ReaderChunk> Read(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderJsonOptions? jsonOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
@@ -35,7 +35,7 @@ internal static class JsonReaderAdapter {
         return Read(stream, BuildSourceMetadataFromLogicalStream(stream, sourcePath, effectiveReaderOptions, cancellationToken), effectiveReaderOptions, options, cancellationToken);
     }
 
-    private static IEnumerable<ReaderChunk> Read(Stream stream, SourceMetadata source, ReaderOptions effectiveReaderOptions, JsonReadOptions? jsonOptions, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> Read(Stream stream, SourceMetadata source, ReaderOptions effectiveReaderOptions, ReaderJsonOptions? jsonOptions, CancellationToken cancellationToken) {
         var options = Normalize(jsonOptions);
         var sourcePath = source.Path;
 
@@ -85,7 +85,7 @@ internal static class JsonReaderAdapter {
     private static IEnumerable<ReaderChunk> BuildStructuredChunks(
         SourceMetadata source,
         IReadOnlyList<StructuredRow> rows,
-        JsonReadOptions options,
+        ReaderJsonOptions options,
         bool computeHashes,
         CancellationToken cancellationToken) {
         if (rows.Count == 0) {
@@ -169,7 +169,7 @@ internal static class JsonReaderAdapter {
     /// Checks depth, value count and scalar length in one forward pass, before the document is built.
     /// Syntax errors surface as <see cref="JsonException"/> and become the usual parse warning.
     /// </summary>
-    private static void EnforceLimits(ReadOnlyMemory<byte> json, JsonReadOptions options, CancellationToken cancellationToken) {
+    private static void EnforceLimits(ReadOnlyMemory<byte> json, ReaderJsonOptions options, CancellationToken cancellationToken) {
         var reader = new Utf8JsonReader(json.Span, new JsonReaderOptions {
             AllowTrailingCommas = true,
             CommentHandling = JsonCommentHandling.Skip,
@@ -184,7 +184,7 @@ internal static class JsonReaderAdapter {
             switch (reader.TokenType) {
                 case JsonTokenType.StartObject:
                 case JsonTokenType.StartArray:
-                    if (++depth > options.MaxDepth) throw new ReaderResourceLimitException(nameof(JsonReadOptions.MaxDepth), options.MaxDepth);
+                    if (++depth > options.MaxDepth) throw new ReaderResourceLimitException(nameof(ReaderJsonOptions.MaxDepth), options.MaxDepth);
                     CountNode(ref nodes, options.MaxNodes);
                     break;
                 case JsonTokenType.EndObject:
@@ -209,14 +209,14 @@ internal static class JsonReaderAdapter {
     }
 
     private static void CountNode(ref int nodes, int maxNodes) {
-        if (++nodes > maxNodes) throw new ReaderResourceLimitException(nameof(JsonReadOptions.MaxNodes), maxNodes);
+        if (++nodes > maxNodes) throw new ReaderResourceLimitException(nameof(ReaderJsonOptions.MaxNodes), maxNodes);
     }
 
     private static void CheckScalarLength(ref Utf8JsonReader reader, int maxScalarLength) {
         // UTF-8 and escape sequences never decode to more UTF-16 units than source bytes, so short tokens need no decoding.
         if (reader.ValueSpan.Length <= maxScalarLength) return;
         int length = reader.TokenType == JsonTokenType.Number ? reader.ValueSpan.Length : reader.GetString()!.Length;
-        if (length > maxScalarLength) throw new ReaderResourceLimitException(nameof(JsonReadOptions.MaxScalarLength), maxScalarLength);
+        if (length > maxScalarLength) throw new ReaderResourceLimitException(nameof(ReaderJsonOptions.MaxScalarLength), maxScalarLength);
     }
 
     private static void TraverseJson(
@@ -316,10 +316,10 @@ internal static class JsonReaderAdapter {
         return value.Replace("\\", "\\\\").Replace("|", "\\|");
     }
 
-    private static JsonReadOptions Normalize(JsonReadOptions? options) {
-        var source = options ?? new JsonReadOptions();
+    private static ReaderJsonOptions Normalize(ReaderJsonOptions? options) {
+        var source = options ?? new ReaderJsonOptions();
 
-        var normalized = new JsonReadOptions {
+        var normalized = new ReaderJsonOptions {
             ChunkRows = source.ChunkRows,
             MaxDepth = source.MaxDepth,
             MaxNodes = source.MaxNodes,

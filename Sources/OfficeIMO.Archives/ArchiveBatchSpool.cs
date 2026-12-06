@@ -5,12 +5,12 @@ internal sealed class ArchiveBatchSpool : IDisposable {
     private readonly Stream _file;
     private readonly Dictionary<int, MemberStream> _streams;
 
-    internal ArchiveBatchSpool(IReadOnlyList<ArchiveInspectionEntry> entries, CancellationToken token) {
+    internal ArchiveBatchSpool(IReadOnlyList<ArchiveEntry> entries, CancellationToken token) {
         _streams = new Dictionary<int, MemberStream>(entries.Count);
         _file = ArchiveTemporaryFile.Create();
         try {
             long start = 0;
-            foreach (ArchiveInspectionEntry entry in entries) {
+            foreach (ArchiveEntry entry in entries) {
                 token.ThrowIfCancellationRequested();
                 _streams.Add(entry.Ordinal, new MemberStream(_file, start, entry.Length));
                 start = checked(start + entry.Length);
@@ -20,10 +20,10 @@ internal sealed class ArchiveBatchSpool : IDisposable {
 
     internal Stream Destination(int ordinal) => _streams[ordinal];
 
-    internal List<ArchiveReadMember> Complete(IReadOnlyList<ArchiveInspectionEntry> entries, CancellationToken token) {
+    internal List<ArchiveReadMember> Complete(IReadOnlyList<ArchiveEntry> entries, CancellationToken token) {
         _file.Flush();
         var members = new List<ArchiveReadMember>(entries.Count);
-        foreach (ArchiveInspectionEntry entry in entries) {
+        foreach (ArchiveEntry entry in entries) {
             token.ThrowIfCancellationRequested();
             MemberStream stream = _streams[entry.Ordinal];
             stream.Complete();
@@ -48,7 +48,7 @@ internal sealed class ArchiveBatchSpool : IDisposable {
 
         internal void Complete() {
             if (_position != _length)
-                throw new InvalidDataException("Staged archive member length differs from its declared size.");
+                throw new ArchiveCorruptionException("Staged archive member length differs from its declared size.");
             _written = true; _position = 0;
         }
 
@@ -77,7 +77,7 @@ internal sealed class ArchiveBatchSpool : IDisposable {
             if (_written) throw new NotSupportedException();
             CheckBuffer(buffer, offset, count);
             if (count > _length - _position)
-                throw new InvalidDataException("Staged archive member exceeds its declared size.");
+                throw new ArchiveCorruptionException("Staged archive member exceeds its declared size.");
             _file.Position = _start + _position;
             _file.Write(buffer, offset, count);
             _position += count;

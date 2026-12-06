@@ -35,7 +35,7 @@ internal sealed class Rar5HuffmanTable {
             _firstIndices[width] = index;
             index += _counts[width];
             if (code + _counts[width] > (1 << width))
-                throw new InvalidDataException("A RAR5 Huffman alphabet is oversubscribed.");
+                throw new ArchiveCorruptionException("A RAR5 Huffman alphabet is oversubscribed.");
         }
 
         Array.Copy(_firstIndices, _nextIndices, _firstIndices.Length);
@@ -74,6 +74,6 @@ internal sealed class Rar5HuffmanTable {
                 return _symbols[_firstIndices[width] + offset];
             }
         }
-        throw new InvalidDataException("A RAR5 Huffman code is unassigned or crosses the compressed block's announced bits.");
+        throw new ArchiveCorruptionException("A RAR5 Huffman code is unassigned or crosses the compressed block's announced bits.");
     }
 }

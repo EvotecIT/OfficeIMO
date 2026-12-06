@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Security.Cryptography;
 using System.Text;
 using System.Xml;
@@ -25,7 +26,7 @@ internal static class KsefProtocolSchemas {
     private static XmlSchemaSet Load(string name, string hash) {
         using Stream input = typeof(KsefProtocolSchemas).Assembly.GetManifestResourceStream("OfficeIMO.Invoicing.KSeF.Schemas." + name) ?? throw new InvalidDataException("Pinned protocol schema is missing.");
         using var output = new MemoryStream(); input.CopyTo(output); byte[] bytes = output.ToArray();
-        if (bytes.Length > 65_536 || Convert.ToHexString(SHA256.HashData(bytes)) != hash) throw new InvalidDataException("Pinned protocol schema failed its integrity check.");
+        if (bytes.Length > 65_536 || OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes)) != hash) throw new InvalidDataException("Pinned protocol schema failed its integrity check.");
         using var buffer = new MemoryStream(bytes, false);
         using XmlReader reader = XmlReader.Create(buffer, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 65_536 });
         var schemas = new XmlSchemaSet { XmlResolver = null }; schemas.Add(null, reader); schemas.Compile(); return schemas;

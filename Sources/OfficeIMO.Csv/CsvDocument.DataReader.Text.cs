@@ -8,11 +8,18 @@ public sealed partial class CsvDocument
     /// <param name="reader">Text source, left open after opening and disposal.</param>
     /// <param name="options">Parsing and projection settings. Text is charged as UTF-8 against MaxInputBytes.</param>
     /// <returns>A CSV reader positioned before its first row.</returns>
+    /// <param name="progress">Receives progress every <see cref="CsvReaderOptions.ProgressReportInterval"/> records.</param>
+    /// <param name="cancellationToken">Cancels opening and every later read.</param>
     /// <remarks>The text is buffered during opening; use the Stream overload for byte-based input.</remarks>
-    public static CsvDataReader OpenReader(TextReader reader, CsvReaderOptions? options = null)
+    public static CsvDataReader OpenReader(TextReader reader, CsvReaderOptions? options = null, IProgress<CsvProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(reader);
-        options = options?.Clone() ?? new CsvReaderOptions();
+        options = CsvReaderOptions.ForRead(options, progress, cancellationToken);
+        return OpenTextReaderCore(reader, options).WithParseErrors(options.ParseErrors);
+    }
+
+    private static CsvDataReader OpenTextReaderCore(TextReader reader, CsvReaderOptions options)
+    {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxInputBytes, nameof(options));
         options.CancellationToken.ThrowIfCancellationRequested();
         if (reader is StringReader)
@@ -79,7 +86,7 @@ public sealed partial class CsvDocument
 
         CsvDocument document = LoadInternal(
             () => new StringReader(text), options, utf8, text);
-        return document.CreateDataReader(options);
+        return document.CreateDataReaderCore(options, options.CancellationToken);
     }
 
 }

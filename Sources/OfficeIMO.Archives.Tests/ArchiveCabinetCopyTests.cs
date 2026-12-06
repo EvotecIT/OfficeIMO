@@ -26,10 +26,11 @@ namespace OfficeIMO.Archives.Tests {
         }
 
         [Theory]
-        [InlineData(ArchiveFormat.Zip)]
-        [InlineData(ArchiveFormat.Cab)]
-        [InlineData(ArchiveFormat.Msi)]
-        public void SpoolLimitIsDetachedAndRejectsBeforeReadChargesOrDestinationWrites(ArchiveFormat format) {
+        [InlineData(nameof(ArchiveFormat.Zip))]
+        [InlineData(nameof(ArchiveFormat.Cab))]
+        [InlineData(nameof(ArchiveFormat.Msi))]
+        public void SpoolLimitIsDetachedAndRejectsBeforeReadChargesOrDestinationWrites(string formatName) {
+            ArchiveFormat format = ArchiveTestFormats.Named(formatName);
             byte[] input = format == ArchiveFormat.Zip ? ArchiveZipInspectionTests.Zip(("member", "complete"))
                 : format == ArchiveFormat.Cab ? ArchiveFixtures.StoredCab("member", Encoding.UTF8.GetBytes("complete"))
                 : ArchiveFixtures.Msi();

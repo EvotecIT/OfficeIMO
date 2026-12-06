@@ -77,8 +77,8 @@ public partial class WordRtfConverterTests {
         RtfRun bodyRun = paragraph.AddText("Body text");
         var note = new RtfNote(RtfNoteKind.Footnote);
         RtfParagraph noteParagraph = note.AddParagraph("Footnote ");
-        noteParagraph.AddText("bold").SetBold();
-        bodyRun.SetNote(note);
+        noteParagraph.AddText("bold").Bold();
+        bodyRun.Note(note);
 
         using WordDocument word = rtfDocument.ToWord();
 
@@ -97,8 +97,8 @@ public partial class WordRtfConverterTests {
         RtfRun bodyRun = paragraph.AddText("Body text");
         var note = new RtfNote(RtfNoteKind.Endnote);
         RtfParagraph noteParagraph = note.AddParagraph("Endnote ");
-        noteParagraph.AddText("bold").SetBold();
-        bodyRun.SetNote(note);
+        noteParagraph.AddText("bold").Bold();
+        bodyRun.Note(note);
 
         using WordDocument word = rtfDocument.ToWord();
 

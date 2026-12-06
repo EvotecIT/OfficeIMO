@@ -159,8 +159,13 @@ internal static class PdfPageRenderComparisonRunner {
         if (ink * 1000L < rgba.Length / 4) throw new InvalidDataException(label + " rendered blank.");
     }
 
-    private static int Luma(byte[] rgba, int offset) =>
-        (rgba[offset] * 299 + rgba[offset + 1] * 587 + rgba[offset + 2] * 114) / 1000;
+    // Luma of the pixel composited onto white, so a renderer that leaves unpainted pixels transparent is compared and
+    // checked for ink the same way as one that paints an opaque white page.
+    private static int Luma(byte[] rgba, int offset) {
+        int luma = (rgba[offset] * 299 + rgba[offset + 1] * 587 + rgba[offset + 2] * 114) / 1000;
+        int alpha = rgba[offset + 3];
+        return (luma * alpha + 255 * (255 - alpha) + 127) / 255;
+    }
 
     private static int ReadInt(string[] args, string option, int fallback) {
         string? value = ReadOption(args, option);

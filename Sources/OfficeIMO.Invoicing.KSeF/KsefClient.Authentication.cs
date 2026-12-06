@@ -10,7 +10,7 @@ public sealed partial class KsefClient {
         using KsefEncryptionCertificate certificate = await CertificateAsync("SymmetricKeyEncryption", cancellationToken).ConfigureAwait(false); return certificate.PublicKeyId;
     }
     private Task<KsefEncryptionCertificate> CertificateAsync(string usage, CancellationToken cancellationToken) =>
-        JsonAsync(HttpMethod.Get, "security/public-key-certificates", null, null, root => KsefEncryptionCertificate.Select(root, usage, _clock.GetUtcNow()), cancellationToken);
+        JsonAsync(HttpMethod.Get, "security/public-key-certificates", null, null, root => KsefEncryptionCertificate.Select(root, usage, _utcNow()), cancellationToken);
 
     /// <summary>Starts token authentication using the server challenge timestamp and active token-encryption RSA certificate. Success is asynchronous.</summary>
     public async Task<KsefAuthentication> BeginTokenAuthenticationAsync(KsefContext context, KsefSecret ksefToken, CancellationToken cancellationToken = default) {
@@ -19,7 +19,7 @@ public sealed partial class KsefClient {
         var challenge = await JsonAsync(HttpMethod.Post, "auth/challenge", KsefProtocol.Json(_ => { }), null, root => {
             string value = KsefProtocol.Challenge(KsefProtocol.Text(root, "challenge", 36));
             long timestamp = root.GetProperty("timestampMs").GetInt64(); DateTimeOffset instant = KsefProtocol.Instant(root, "timestamp");
-            if (instant.ToUnixTimeMilliseconds() != timestamp || instant < _clock.GetUtcNow().AddMinutes(-10) || instant > _clock.GetUtcNow().AddSeconds(30)) throw new InvalidDataException("Authentication challenge timestamp is inconsistent or expired.");
+            if (instant.ToUnixTimeMilliseconds() != timestamp || instant < _utcNow().AddMinutes(-10) || instant > _utcNow().AddSeconds(30)) throw new InvalidDataException("Authentication challenge timestamp is inconsistent or expired.");
             return (Value: value, Timestamp: timestamp);
         }, cancellationToken).ConfigureAwait(false);
         byte[] encrypted = ksefToken.EncryptToken(certificate.Key, challenge.Timestamp);
@@ -36,7 +36,7 @@ public sealed partial class KsefClient {
     /// <summary>Reads authentication state without redeeming tokens or replaying authentication.</summary>
     public Task<KsefStatus> GetAuthenticationStatusAsync(KsefAuthentication authentication, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(authentication); Owned(authentication.Owner);
-        if (_clock.GetUtcNow() >= authentication.ValidUntil) throw new InvalidOperationException("Authentication token has expired.");
+        if (_utcNow() >= authentication.ValidUntil) throw new InvalidOperationException("Authentication token has expired.");
         return JsonAsync(HttpMethod.Get, "auth/" + Uri.EscapeDataString(authentication.ReferenceNumber), null, authentication.Token.HeaderValue(), KsefProtocol.Status, cancellationToken);
     }
     /// <summary>Redeems a successful authentication once. Lost/malformed responses leave this handle consumed because server-side redemption may already have happened.</summary>
@@ -63,7 +63,7 @@ public sealed partial class KsefClient {
     }
     private (KsefSecret Token, DateTimeOffset Until) Token(JsonElement element) {
         DateTimeOffset until = KsefProtocol.Instant(element, "validUntil");
-        if (until <= _clock.GetUtcNow()) throw new InvalidDataException("Returned KSeF token has expired.");
+        if (until <= _utcNow()) throw new InvalidDataException("Returned KSeF token has expired.");
         return (new KsefSecret(KsefProtocol.Text(element, "token", 32_768)), until);
     }
 }

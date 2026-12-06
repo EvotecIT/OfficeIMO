@@ -76,7 +76,7 @@ public sealed class RarLegacyGeneralLzTests {
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
         if (status == ArchiveVerificationStatus.Invalid)
-            Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, destination));
+            Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
         else
             Assert.ThrowsAny<NotSupportedException>(() => inspection.CopyTo(0, destination));
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());

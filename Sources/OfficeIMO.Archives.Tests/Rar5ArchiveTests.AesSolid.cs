@@ -13,7 +13,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("headers-blake-solid", true)]
     public void ReadsAnEncryptedSolidContinuationAndIndependentGroup(string archive, bool useUnicodePassword) {
         using var source = SolidAesFixture(archive);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Rar5Password = useUnicodePassword ? SolidAesUnicodePassword : SolidAesPassword });
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Password = useUnicodePassword ? SolidAesUnicodePassword : SolidAesPassword });
         Assert.Equal(new[] { "a.bin", "b.bin", "c.bin" }, inspection.Entries.Select(entry => entry.RawName));
         int[] requested = { 2, 1 };
 
@@ -39,7 +39,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("incorrect", ArchiveVerificationStatus.PasswordRejected)]
     public void EncryptedSolidContinuationRequiresCredentialsBeforePublication(string? password, ArchiveVerificationStatus status) {
         using var source = SolidAesFixture("data-crc-solid");
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Rar5Password = password });
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Password = password });
         using var output = new MemoryStream();
         output.WriteByte(42);
 
@@ -59,10 +59,10 @@ public sealed partial class Rar5ArchiveTests {
         int crcOffset = Find(sourceBytes, new byte[] { 0xbb, 0xd3, 0x75, 0x15 });
         ReplaceAndRefreshHeader(sourceBytes, crcOffset, new byte[] { 0xba });
         using var source = new MemoryStream(sourceBytes, writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Rar5Password = SolidAesPassword });
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Password = SolidAesPassword });
         using var output = new MemoryStream();
 
-        var error = Assert.Throws<InvalidDataException>(() => inspection.CopyTo(1, output));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(1, output));
 
         Assert.Contains("a.bin", error.Message, StringComparison.Ordinal);
         Assert.Contains("checksum", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -77,14 +77,14 @@ public sealed partial class Rar5ArchiveTests {
         byte[] native = fixture.ToArray();
         // Remove the first header and its complete ciphertext. All other primary headers are byte-identical.
         using var source = new MemoryStream(native.Take(16).Concat(native.Skip(26_688)).ToArray(), writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Rar5Password = SolidAesPassword });
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Password = SolidAesPassword });
         using var output = new MemoryStream();
 
         Assert.Equal("b.bin", inspection.Entries[0].RawName);
         var outcome = Assert.Single(inspection.Verify(new[] { 0 }).Members);
         Assert.Equal(ArchiveVerificationStatus.Invalid, outcome.Status);
         Assert.Equal("RAR5_STRUCTURE", outcome.Code);
-        var error = Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, output));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, output));
         Assert.Contains("no preceding compressed group", error.Message, StringComparison.Ordinal);
         Assert.Equal(0, output.Length);
     }
@@ -97,7 +97,7 @@ public sealed partial class Rar5ArchiveTests {
         byte[] bytes = fixture.ToArray();
         if (appendTrailer) bytes = bytes.Append((byte)0).ToArray();
         using var source = new MemoryStream(bytes, writable: false);
-        var options = new ArchiveInspectionOptions { Rar5Password = SolidAesPassword };
+        var options = new ArchiveInspectionOptions { Password = SolidAesPassword };
 
         var error = Assert.Throws<Rar5EncryptionNotSupportedException>(() => ArchiveInspector.Open(source, options));
 

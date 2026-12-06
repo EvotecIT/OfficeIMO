@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Header or footer content for an RTF document.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfHeaderFooter {
     private List<RtfParagraph> _paragraphs = new List<RtfParagraph>();
 

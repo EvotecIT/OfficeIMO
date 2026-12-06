@@ -136,7 +136,7 @@ public sealed class TarSparseTests {
     [InlineData("hand-1.0-overflow-64-bit-value.tar")]
     public void InvalidSparseMapsAreRejectedBeforeContentIsOffered(string fixture) {
         using var source = File.OpenRead(Fixture(fixture));
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ListTar(source));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListTar(source));
     }
 
     [Fact]

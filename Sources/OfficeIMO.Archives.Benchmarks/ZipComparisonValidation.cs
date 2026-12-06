@@ -15,9 +15,9 @@ internal static class ZipComparisonValidation {
         if (office.Warnings.Count != 0) {
             throw new InvalidOperationException($"{scale.Name} OfficeIMO traversal produced unexpected warnings.");
         }
-        if (office.EntriesVisited != scale.FileCount + scale.DirectoryCount) {
+        if (office.VisitedEntryCount != scale.FileCount + scale.DirectoryCount) {
             throw new InvalidOperationException(
-                $"{scale.Name} visited {office.EntriesVisited} entries; expected {scale.FileCount + scale.DirectoryCount}.");
+                $"{scale.Name} visited {office.VisitedEntryCount} entries; expected {scale.FileCount + scale.DirectoryCount}.");
         }
 
         ZipComparisonObservation officeObservation = ZipComparisonWorkflows.Observe(office.Entries);
@@ -47,7 +47,7 @@ internal static class ZipComparisonValidation {
         return new ZipComparisonReport(
             scale.Name,
             input.LongLength,
-            office.EntriesVisited,
+            office.VisitedEntryCount,
             officeObservation.EntryCount,
             officeObservation.TotalUncompressedBytes,
             officeObservation.StructuralFingerprint);

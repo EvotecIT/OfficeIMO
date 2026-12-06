@@ -10,7 +10,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("headers-blake-split")]
     public void ReadsAesCiphertextAndIntegrityAcrossUnalignedPhysicalParts(string archive) {
         string[] paths = EncryptedVolumePaths(archive, 4);
-        var options = new ArchiveInspectionOptions { Rar5Password = SolidAesPassword };
+        var options = new ArchiveInspectionOptions { Password = SolidAesPassword };
         using var inspection = ArchiveInspector.OpenRar5Volumes(paths, options);
         int[] requested = { 1, 0 };
         ArchiveReadPlan plan = inspection.PlanRead(requested);
@@ -37,7 +37,7 @@ public sealed partial class Rar5ArchiveTests {
         string[] paths = EncryptedVolumePaths(archive, 6);
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions {
-            Rar5Password = SolidAesPassword,
+            Password = SolidAesPassword,
             IncludeFile = path => path is "b.bin" or "c.bin"
         };
 
@@ -59,7 +59,7 @@ public sealed partial class Rar5ArchiveTests {
         using var fixture = new ArchiveFixtures();
         byte[] withTrailer = File.ReadAllBytes(paths[5]).Append((byte)0xab).ToArray();
         paths[5] = fixture.Package(withTrailer);
-        var options = new ArchiveInspectionOptions { Rar5Password = SolidAesPassword };
+        var options = new ArchiveInspectionOptions { Password = SolidAesPassword };
 
         var error = Assert.Throws<Rar5EncryptionNotSupportedException>(() => ArchiveInspector.OpenRar5Volumes(paths, options));
 
@@ -75,9 +75,9 @@ public sealed partial class Rar5ArchiveTests {
         string[] paths = EncryptedVolumePaths("data-crc-split", 4);
         paths[1] = EncryptedVolumePath("control-declared-intermediate-crc", 2);
         using var output = new ArchiveFixtures();
-        var options = new ArchiveExtractionOptions { Rar5Password = SolidAesPassword };
+        var options = new ArchiveExtractionOptions { Password = SolidAesPassword };
 
-        var error = Assert.Throws<InvalidDataException>(() =>
+        var error = Assert.Throws<ArchiveCorruptionException>(() =>
             ArchiveExtractor.ExtractRar5Volumes(paths, output.Destination, options));
 
         Assert.Contains("volume 2", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -90,11 +90,11 @@ public sealed partial class Rar5ArchiveTests {
     public void ValidInterimCiphertextChecksumDoesNotPublishCorruptPlaintext() {
         string[] paths = EncryptedVolumePaths("data-crc-split", 4);
         paths[0] = EncryptedVolumePath("control-damaged-ciphertext-valid-part-crc", 1);
-        using var inspection = ArchiveInspector.OpenRar5Volumes(paths, new ArchiveInspectionOptions { Rar5Password = SolidAesPassword });
+        using var inspection = ArchiveInspector.OpenRar5Volumes(paths, new ArchiveInspectionOptions { Password = SolidAesPassword });
         using var output = new MemoryStream();
         output.WriteByte(42);
 
-        var error = Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, output));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, output));
 
         Assert.Contains("a.bin", error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("split part failed verification", error.Message, StringComparison.Ordinal);
@@ -108,8 +108,8 @@ public sealed partial class Rar5ArchiveTests {
         string[] paths = EncryptedVolumePaths(archive, 4);
         paths[1] = EncryptedVolumePath(control, 2);
 
-        var error = Assert.Throws<InvalidDataException>(() =>
-            ArchiveInspector.OpenRar5Volumes(paths, new ArchiveInspectionOptions { Rar5Password = SolidAesPassword }));
+        var error = Assert.Throws<ArchiveCorruptionException>(() =>
+            ArchiveInspector.OpenRar5Volumes(paths, new ArchiveInspectionOptions { Password = SolidAesPassword }));
 
         Assert.Contains("volume 2", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(diagnostic, error.Message, StringComparison.OrdinalIgnoreCase);
@@ -119,7 +119,7 @@ public sealed partial class Rar5ArchiveTests {
     public void EquivalentEncryptedVolumeHeadersShareOneBoundedKeyDerivation() {
         string[] paths = EncryptedVolumePaths("headers-crc-split", 4);
         var options = new ArchiveInspectionOptions {
-            Rar5Password = SolidAesPassword,
+            Password = SolidAesPassword,
             MaxDecompressionWorkBytes = 128 * 1024
         };
 
@@ -139,9 +139,9 @@ public sealed partial class Rar5ArchiveTests {
         ReplaceAndRefreshHeader(successor, saltOffset, new[] { (byte)(successor[saltOffset] ^ 1) });
         using var fixture = new ArchiveFixtures();
         paths[1] = fixture.Package(successor);
-        var options = new ArchiveInspectionOptions { Rar5Password = SolidAesPassword };
+        var options = new ArchiveInspectionOptions { Password = SolidAesPassword };
 
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenRar5Volumes(paths, options));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenRar5Volumes(paths, options));
 
         Assert.Contains("volume 2", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("volume key records disagree", error.Message, StringComparison.Ordinal);
@@ -150,11 +150,11 @@ public sealed partial class Rar5ArchiveTests {
     [Fact]
     public void EncryptedVolumeSetsRequireACompleteOrderedSequence() {
         string[] paths = EncryptedVolumePaths("headers-crc-split", 4);
-        var options = new ArchiveInspectionOptions { Rar5Password = SolidAesPassword };
+        var options = new ArchiveInspectionOptions { Password = SolidAesPassword };
 
-        var missing = Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenRar5Volumes(
+        var missing = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenRar5Volumes(
             new[] { paths[0], paths[2], paths[3] }, options));
-        var inverted = Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenRar5Volumes(
+        var inverted = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenRar5Volumes(
             new[] { paths[1], paths[0], paths[2], paths[3] }, options));
 
         Assert.Contains("volume number", missing.Message, StringComparison.OrdinalIgnoreCase);

@@ -37,7 +37,7 @@ public sealed partial class CsvDocument
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return AggregateRowsAsParallelAsyncCore(
-            (parsing, token) => OpenReaderAsync(path, parsing, token),
+            (parsing, token) => OpenReaderAsync(path, parsing, cancellationToken: token),
             createAccumulator, accumulatorBuilder, merge, options, parallelOptions, cancellationToken);
     }
 
@@ -67,7 +67,7 @@ public sealed partial class CsvDocument
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
         return AggregateRowsAsParallelAsyncCore(
-            (parsing, token) => OpenReaderAsync(stream, parsing, token),
+            (parsing, token) => OpenReaderAsync(stream, parsing, cancellationToken: token),
             createAccumulator, accumulatorBuilder, merge, options, parallelOptions, cancellationToken);
     }
 

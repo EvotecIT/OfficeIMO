@@ -1,14 +1,14 @@
 namespace OfficeIMO.Archives {
     /// <summary>Detached declared cost of one grouped member read. Planning neither verifies content nor reserves budgets.</summary>
     public sealed class ArchiveReadPlan {
-        internal ArchiveReadPlan(ArchiveInspectionEntry[] entries, long selected, long decoded, long compressed,
+        internal ArchiveReadPlan(ArchiveEntry[] entries, long selected, long decoded, long compressed,
             long work, int folders, long frames, int solidFolders = 0) {
             Entries = System.Array.AsReadOnly(entries); SelectedBytes = selected; DecodedBytes = decoded;
             CompressedPayloadBytes = compressed; DecompressionWorkBytes = work;
             CabinetFolderCount = folders; CabinetFrameCount = frames; SevenZipFolderCount = solidFolders;
         }
         /// <summary>Selected immutable inventory records in request order, retaining aliases and duplicate raw names.</summary>
-        public IReadOnlyList<ArchiveInspectionEntry> Entries { get; }
+        public IReadOnlyList<ArchiveEntry> Entries { get; }
         /// <summary>Complete member bytes retained by the grouped read, without coalescing aliases.</summary>
         public long SelectedBytes { get; }
         /// <summary>Declared decoded bytes, including shared folders and required RAR solid predecessors.

@@ -65,4 +65,14 @@ public class InvoiceValidationBoundaryTests {
         Assert.Equal(InvoiceRuleBundle.FacturXDownloadUrl, report.AuthoritySource);
         Assert.Equal(InvoiceRuleBundle.FacturXSourceCommit, report.AuthoritySourceCommit);
     }
+
+    [Fact]
+    public void SaxonArgumentsQuotePathsWithSpacesAndQuotes() {
+        string arguments = SaxonInvoiceRulesRunner.SaxonArguments("/work dir/in\"voice.xml", "/work dir/rules.xsl", "/work dir/saxon.jar", compiler: true);
+
+        Assert.Contains(" -jar \"/work dir/saxon.jar\" ", arguments, StringComparison.Ordinal);
+        Assert.Contains(" \"-s:/work dir/in\\\"voice.xml\" ", arguments, StringComparison.Ordinal);
+        Assert.Contains(" \"-xsl:/work dir/rules.xsl\" ", arguments, StringComparison.Ordinal);
+        Assert.EndsWith(" -ext:off allow-foreign=true", arguments, StringComparison.Ordinal);
+    }
 }

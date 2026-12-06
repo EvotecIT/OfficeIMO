@@ -57,17 +57,15 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
     private static ArchiveTraversalOptions? Clone(ArchiveTraversalOptions? options) {
         if (options == null) return null;
         return new ArchiveTraversalOptions {
-            OperationBudget = options.OperationBudget, ZipLegacyCodePage = options.ZipLegacyCodePage, ZipPassword = options.ZipPassword,
-            MaxEntries = options.MaxEntries,
-            MaxPhysicalEntries = options.MaxPhysicalEntries,
-            MaxArchiveBytes = options.MaxArchiveBytes,
+            MaxSelectedEntryCount = options.MaxSelectedEntryCount,
             MaxWarnings = options.MaxWarnings,
-            MaxDepth = options.MaxDepth,
-            MaxTotalUncompressedBytes = options.MaxTotalUncompressedBytes,
-            MaxEntryUncompressedBytes = options.MaxEntryUncompressedBytes,
+            MaxPathDepth = options.MaxPathDepth,
+            MaxExpandedBytes = options.MaxExpandedBytes,
+            MaxEntryBytes = options.MaxEntryBytes,
             MaxCompressionRatio = options.MaxCompressionRatio,
-            IncludeDirectoryEntries = options.IncludeDirectoryEntries,
-            DeterministicOrder = options.DeterministicOrder
+            IncludeDirectories = options.IncludeDirectories,
+            DeterministicOrder = options.DeterministicOrder,
+            IncludeFile = options.IncludeFile
         };
     }
 
@@ -77,7 +75,12 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
             ReadNestedArchives = options.ReadNestedArchives,
             MaxNestedDepth = options.MaxNestedDepth,
             MaxNestedArchiveBytes = options.MaxNestedArchiveBytes,
-            ReadInstallerPackages = options.ReadInstallerPackages
+            ReadInstallerPackages = options.ReadInstallerPackages,
+            OperationBudget = options.OperationBudget,
+            Password = options.Password,
+            ZipLegacyCodePage = options.ZipLegacyCodePage,
+            MaxInputBytes = options.MaxInputBytes,
+            MaxEntryCount = options.MaxEntryCount
         };
     }
 

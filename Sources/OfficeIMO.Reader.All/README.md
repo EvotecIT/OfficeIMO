@@ -47,7 +47,7 @@ Configure a format through one options object:
 using OfficeIMO.Reader;
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddAllOfficeIMOHandlers(new ReaderAllOptions {
-        Csv = new OfficeIMO.Reader.Csv.CsvReadOptions {
+        Csv = new OfficeIMO.Reader.Csv.ReaderCsvOptions {
             ChunkRows = 100
         },
         Email = new OfficeIMO.Reader.Email.ReaderEmailHandlersOptions {
@@ -64,8 +64,8 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             IncludeVersionHistory = true
         },
         ArchiveTraversal = new OfficeIMO.Archives.ArchiveTraversalOptions {
-            MaxEntries = 500,
-            MaxTotalUncompressedBytes = 64L * 1024 * 1024
+            MaxSelectedEntryCount = 500,
+            MaxExpandedBytes = 64L * 1024 * 1024
         }
     })
     .Build();

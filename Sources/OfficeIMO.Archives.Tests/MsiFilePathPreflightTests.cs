@@ -18,7 +18,7 @@ public sealed class MsiFilePathPreflightTests {
 #if !NETFRAMEWORK
         long before = GC.GetAllocatedBytesForCurrentThread();
 #endif
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(package, fixture.Destination,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(package, fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => false }));
 #if !NETFRAMEWORK
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;

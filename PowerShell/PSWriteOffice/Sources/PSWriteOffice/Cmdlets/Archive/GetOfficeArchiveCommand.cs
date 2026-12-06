@@ -13,11 +13,11 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <code>Get-OfficeArchive -LiteralPath ./documents.zip
 /// Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0</code></example>
 /// <example><summary>Verify an ordered split ZIP.</summary>
-/// <code>Get-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -VolumeFormat Zip -Verify</code></example>
+/// <code>Get-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Verify</code></example>
 /// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
 /// <inputType type="System.Management.Automation.PSObject">Supply a LiteralPath, FullName, or PSPath property.</inputType>
 [Cmdlet(VerbsCommon.Get, "OfficeArchive")]
-[OutputType(typeof(ArchiveInspectionEntry), typeof(ArchiveMemberVerification))]
+[OutputType(typeof(ArchiveEntry), typeof(ArchiveMemberVerification))]
 public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
     private readonly CancellationTokenSource _stop = new();
 
@@ -26,15 +26,9 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
     [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
 
-    /// <summary>Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.</summary>
+    /// <summary>Additional volume paths in archive order. The format is detected from the first volume.</summary>
     [Parameter]
     public string[] AdditionalVolume { get; set; } = Array.Empty<string>();
-
-    /// <summary>Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.</summary>
-    [Parameter]
-    [ValidateSet(nameof(ArchiveFormat.Zip), nameof(ArchiveFormat.SevenZip), nameof(ArchiveFormat.Cab),
-        nameof(ArchiveFormat.RarLegacy), nameof(ArchiveFormat.Rar5))]
-    public ArchiveFormat? VolumeFormat { get; set; }
 
     /// <summary>Read each selected readable payload in full and run the available integrity checks. Use -Ordinal to limit
     /// the selection. Inspect IntegrityChecks on each result for the checks that passed. For a plain TAR, Status can be
@@ -46,7 +40,7 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
     [Parameter]
     public int[]? Ordinal { get; set; }
 
-    /// <summary>Finite inspection limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.</summary>
+    /// <summary>Finite inspection limits, an optional password, and opt-in passive prefix limits.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(ArchiveInspectionOptions))]
     public ArchiveInspectionOptions? Options { get; set; }
 
@@ -58,9 +52,9 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
         }
         try {
             string[] paths = ResolveVolumes(this, LiteralPath, AdditionalVolume);
-            using ArchiveInspection inspection = paths.Length == 1 && VolumeFormat == null
+            using ArchiveInspection inspection = paths.Length == 1
                 ? ArchiveInspector.Open(paths[0], Options, _stop.Token)
-                : ArchiveInspector.OpenVolumes(VolumeFormat ?? ArchiveFormat.Rar5, paths, Options, _stop.Token);
+                : ArchiveInspector.OpenVolumes(paths, Options, _stop.Token);
             if (Verify) WriteObject(inspection.Verify(Ordinal, _stop.Token).Members, enumerateCollection: true);
             else WriteObject(inspection.Entries, enumerateCollection: true);
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {

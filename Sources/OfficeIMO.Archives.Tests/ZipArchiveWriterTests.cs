@@ -87,7 +87,7 @@ public sealed class ZipArchiveWriterTests {
     public void UnsafeMemberNamesAreRejectedBeforeAnythingIsWritten(string name) {
         using var output = new MemoryStream();
         using var writer = new ZipArchiveWriter(output, leaveOpen: true);
-        Assert.Throws<InvalidDataException>(() => writer.AddFile(name, new byte[] { 1 }));
+        Assert.Throws<ArchiveCorruptionException>(() => writer.AddFile(name, new byte[] { 1 }));
         Assert.Equal(0, output.Length);
     }
 
@@ -95,8 +95,8 @@ public sealed class ZipArchiveWriterTests {
     public void CollidingNamesAreRejected() {
         using var writer = new ZipArchiveWriter(new MemoryStream());
         writer.AddFile("Docs/a.txt", new byte[] { 1 });
-        Assert.Throws<InvalidDataException>(() => writer.AddFile("docs/A.txt", new byte[] { 2 }));
-        Assert.Throws<InvalidDataException>(() => writer.AddFile("Docs/a.txt/child", new byte[] { 2 }));
+        Assert.Throws<ArchiveCorruptionException>(() => writer.AddFile("docs/A.txt", new byte[] { 2 }));
+        Assert.Throws<ArchiveCorruptionException>(() => writer.AddFile("Docs/a.txt/child", new byte[] { 2 }));
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class ZipArchiveWriterTests {
         var output = new NonSeekableWriteStream();
         using (var writer = new ZipArchiveWriter(output, new ZipArchiveWriterOptions { UseDataDescriptors = true }, leaveOpen: true)) {
             using (Stream entry = writer.CreateEntry("docs/readme.txt")) entry.Write(Text, 0, Text.Length);
-            writer.AddFile("stored.bin", new byte[] { 1, 2, 3 }, compression: ZipCompressionMethod.Stored);
+            writer.AddFile("stored.bin", new byte[] { 1, 2, 3 }, compression: ArchiveCompression.Stored);
         }
         byte[] zip = output.ToArray();
         Assert.Equal(0x08, zip[6] & 0x08);
@@ -136,7 +136,7 @@ public sealed class ZipArchiveWriterTests {
         Assert.Throws<IOException>(() => writer.AddFile("bad.txt", new FailingStream()));
         Assert.Throws<InvalidOperationException>(() => writer.AddFile("later.txt", new byte[] { 2 }));
         writer.Dispose();
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadZip(output.ToArray()));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(output.ToArray()));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class ZipArchiveWriterTests {
         Assert.Throws<IOException>(() => writer.AddFile("lost.txt", Text));
         Assert.Throws<InvalidOperationException>(() => writer.AddFile("later.txt", new byte[] { 2 }));
         writer.Dispose();
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadZip(output.ToArray()));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(output.ToArray()));
     }
 
     [Fact]

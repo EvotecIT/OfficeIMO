@@ -14,7 +14,7 @@ public class RtfEffectiveNumberingRegressionTests {
     public void Conversion_Reports_Expose_Unsupported_Markers_And_Markdown_Formatting_Loss() {
         RtfDocument document = CreateNestedList();
         document.ListDefinitions[0].Levels[0].NumberFormat = 10;
-        document.AddParagraph("Numbered").SetList(3);
+        document.AddParagraph("Numbered").List(3);
         Assert.False(new RtfListNumbering(document).Next(document.Paragraphs[0])!.IsNumberFormatSupported);
         Assert.Contains(document.ConvertToHtmlWithEvidence().RtfReport.NativeDiagnostics, item => item.Code == "RtfHtmlListNumberFormatFlattened" && item.Action == RtfConversionAction.Flattened);
         Assert.Contains(document.ConvertToPdfWithEvidence().Warnings, item => item.Code == "ListNumberFormatFlattened" && item.Details["RtfAction"] == nameof(RtfConversionAction.Flattened));
@@ -51,7 +51,7 @@ public class RtfEffectiveNumberingRegressionTests {
         item.OverrideStartAt = true;
         item.StartAt = 11;
         item.Formatting = new RtfListLevel(0) { NumberFormat = 2, Text = "%1)", StartAt = 99 };
-        document.AddParagraph("Changed").SetList(3);
+        document.AddParagraph("Changed").List(3);
         string source = document.ToRtf();
         Assert.Contains(@"\listoverridestartat1{\listlevel", source, StringComparison.Ordinal);
         RtfDocument native = RtfDocument.ParseResult(source).Document;
@@ -63,7 +63,7 @@ public class RtfEffectiveNumberingRegressionTests {
     public void Decimal_Zero_And_Legacy_Roman_Markers_Use_Their_Authored_Formats() {
         RtfDocument document = CreateNestedList();
         document.ListDefinitions[0].Levels[0].NumberFormat = 22;
-        RtfParagraph paragraph = document.AddParagraph("Padded").SetList(3);
+        RtfParagraph paragraph = document.AddParagraph("Padded").List(3);
         Assert.Equal("04.", new RtfListNumbering(document).Next(paragraph)!.Text);
         Assert.Contains(">04.\t</span>", document.ToHtml(), StringComparison.Ordinal);
         var legacy = new RtfParagraph();
@@ -98,7 +98,7 @@ public class RtfEffectiveNumberingRegressionTests {
         item.LevelIndex = 2;
         item.StartAt = 9;
         item.OverrideStartAt = true;
-        RtfParagraph paragraph = document.AddParagraph("Nested").SetList(3, 2);
+        RtfParagraph paragraph = document.AddParagraph("Nested").List(3, 2);
         Assert.Equal(9, document.ResolveListFormatting(paragraph)!.Level.StartAt);
         item.OverrideStartAt = false;
         Assert.Equal(7, document.ResolveListFormatting(paragraph)!.Level.StartAt);
@@ -112,11 +112,11 @@ public class RtfEffectiveNumberingRegressionTests {
     [Fact]
     public void Shared_Counters_Use_Ancestor_Formats_And_Restart_Children_Only_When_Required() {
         RtfDocument document = CreateNestedList();
-        document.AddParagraph("Parent").SetList(3, 0);
-        document.AddParagraph("Child").SetList(3, 1);
-        document.AddParagraph("Child").SetList(3, 1);
-        document.AddParagraph("Parent").SetList(3, 0);
-        document.AddParagraph("Child").SetList(3, 1);
+        document.AddParagraph("Parent").List(3, 0);
+        document.AddParagraph("Child").List(3, 1);
+        document.AddParagraph("Child").List(3, 1);
+        document.AddParagraph("Parent").List(3, 0);
+        document.AddParagraph("Child").List(3, 1);
         var numbering = new RtfListNumbering(document);
         Assert.Equal(new[] { "IV.", "IV.a.", "IV.b.", "V.", "V.a." }, document.Paragraphs.Select(paragraph => numbering.Next(paragraph)!.Text));
         document.ListDefinitions[0].Levels[1].NoRestart = true;
@@ -146,11 +146,11 @@ public class RtfEffectiveNumberingRegressionTests {
         var numbering = new RtfListNumbering(external);
         Assert.Equal(new[] { "v.", "ix.", "x." }, external.Paragraphs.Select(paragraph => numbering.Next(paragraph)!.Text));
         RtfDocument document = CreateNestedList();
-        document.AddParagraph("Parent").SetList(3, 0);
-        document.AddParagraph("Child").SetList(3, 1);
-        document.AddParagraph("Second").SetList(3, 0);
+        document.AddParagraph("Parent").List(3, 0);
+        document.AddParagraph("Child").List(3, 1);
+        document.AddParagraph("Second").List(3, 0);
         document.AddListOverride(4, 100).AddLevelOverride().OverrideStartAt = true;
-        document.AddParagraph("Other").SetList(4, 0);
+        document.AddParagraph("Other").List(4, 0);
         string html = document.ToHtml(new RtfHtmlExportOptions { FragmentOnly = false, IncludeRoundTripMetadata = true });
         AngleSharp.Html.Dom.IHtmlDocument dom = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
         Assert.Single(dom.QuerySelectorAll("ol > li > ol > li"));
@@ -171,7 +171,7 @@ public class RtfEffectiveNumberingRegressionTests {
         RtfListLevelOverride start = document.AddListOverride(6, 100).AddLevelOverride();
         start.OverrideStartAt = true;
         start.StartAt = 4;
-        foreach (int listId in new[] { 3, 4, 5, 6, 3, 6 }) document.AddParagraph("Item").SetList(listId);
+        foreach (int listId in new[] { 3, 4, 5, 6, 3, 6 }) document.AddParagraph("Item").List(listId);
         foreach (RtfDocument value in new[] { document, RtfDocument.ParseResult(document.ToRtf()).Document }) {
             var numbering = new RtfListNumbering(value);
             Assert.Equal(new[] { "IV.", "V.", "(vi)", "IV.", "V.", "VI." }, value.Paragraphs.Select(paragraph => numbering.Next(paragraph)!.Text));
@@ -189,10 +189,10 @@ public class RtfEffectiveNumberingRegressionTests {
         document.AddListOverride(3, 100);
         document.AddListOverride(4, 100).AddLevelOverride().OverrideStartAt = true;
         document.ListOverrides[1].LevelOverrides[0].StartAt = 2;
-        document.AddParagraph("First").SetList(3);
+        document.AddParagraph("First").List(3);
         document.AddParagraph("Between");
-        document.AddParagraph("Continued").SetList(3);
-        document.AddParagraph("Other").SetList(4);
+        document.AddParagraph("Continued").List(3);
+        document.AddParagraph("Other").List(4);
         MarkdownDocument markdown = document.ToMarkdown();
         Assert.Equal(new[] { 3, 4, 2 }, markdown.Blocks.OfType<OrderedListBlock>().Select(list => list.Start));
         string text = OfficeIMO.Pdf.PdfReadDocument.Open((document.ToPdf()).ToBytes()).ExtractText();
@@ -233,8 +233,8 @@ public class RtfEffectiveNumberingRegressionTests {
     [Fact]
     public void Word_Import_Writes_List_Numbering_Without_Opening_The_Sdk_Package() {
         RtfDocument document = CreateNestedList();
-        document.AddParagraph("First").SetList(3);
-        document.AddParagraph("Nested").SetList(3, level: 1);
+        document.AddParagraph("First").List(3);
+        document.AddParagraph("Nested").List(3, level: 1);
         using WordDocument word = document.ToWord();
 
         using var bytes = new MemoryStream();

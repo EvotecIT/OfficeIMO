@@ -29,7 +29,7 @@ public sealed partial class OfficeVbaProject {
                 manifest.Add(new XElement("module", new XAttribute("name", module.Name), new XAttribute("kind", module.Kind), new XAttribute("file", fileName)));
             }
             new XDocument(manifest).Save(Path.Combine(staging, "vba-project.xml"));
-            Directory.Move(staging, destination);
+            OfficeFileCommit.MoveDirectory(staging, destination);
         } finally {
             if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
         }

@@ -11,7 +11,7 @@ public class RtfHtmlSafetyTests {
     [InlineData("\\\\server\\share\\secret.txt")]
     public void Default_Profile_Omits_Unsafe_Run_Hyperlinks(string target) {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph().AddText("Visible link").SetHyperlink(new Uri(target, UriKind.RelativeOrAbsolute));
+        document.AddParagraph().AddText("Visible link").Hyperlink(new Uri(target, UriKind.RelativeOrAbsolute));
 
         var options = new RtfHtmlExportOptions();
         RtfToHtmlResult result = document.ConvertToHtmlWithEvidence(options);
@@ -47,7 +47,7 @@ public class RtfHtmlSafetyTests {
         RtfDocument document = RtfDocument.Create();
         RtfObject rtfObject = document.AddParagraph().AddObject(RtfObjectKind.Embedded, new byte[] { 1, 2, 3, 4 });
         rtfObject.ClassName = "Package";
-        rtfObject.Result.AddText("Attachment").SetBold();
+        rtfObject.Result.AddText("Attachment").Bold();
 
         var options = new RtfHtmlExportOptions();
         RtfToHtmlResult result = document.ConvertToHtmlWithEvidence(options);

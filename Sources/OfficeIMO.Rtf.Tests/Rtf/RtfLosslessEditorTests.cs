@@ -40,7 +40,7 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\*\generator Old;}{\*\generator Duplicate;}{\info{\title Keep}}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetGenerator("New {generator} ż");
+        editor.Generator("New {generator} ż");
 
         const string expected = @"{\rtf1\ansi{\*\generator New \{generator\} \u380?;}{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
@@ -54,12 +54,12 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi\deff0\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetGenerator("OfficeIMO");
+        editor.Generator("OfficeIMO");
 
         Assert.Equal(@"{\rtf1\ansi\deff0{\*\generator OfficeIMO;}\pard Body\par}", editor.ToRtf());
         Assert.Equal("OfficeIMO", editor.ToReadResult().Document.Properties.Generator);
 
-        editor.SetGenerator(null);
+        editor.Generator(null);
 
         Assert.Equal(rtf, editor.ToRtf());
         Assert.Null(editor.ToReadResult().Document.Properties.Generator);
@@ -70,9 +70,9 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi\mac\ansicpg1250\deff1\uc2{\fonttbl{\f0 Calibri;}{\f1 Consolas;}}{\info{\title Keep}}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetCharacterSet(RtfDocumentCharacterSet.Mac, 1252);
-        editor.SetDefaultFont(0);
-        editor.SetUnicodeSkipCount(0);
+        editor.CharacterSet(RtfDocumentCharacterSet.Mac, 1252);
+        editor.DefaultFont(0);
+        editor.UnicodeSkipCount(0);
 
         const string expected = @"{\rtf1\mac\ansicpg1252\deff0\uc0{\fonttbl{\f0 Calibri;}{\f1 Consolas;}}{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
@@ -91,9 +91,9 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1{\info{\title Keep}}\pard Body \u380??\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetCharacterSet(RtfDocumentCharacterSet.Ansi, 1250);
-        editor.SetDefaultFont(2);
-        editor.SetUnicodeSkipCount(2);
+        editor.CharacterSet(RtfDocumentCharacterSet.Ansi, 1250);
+        editor.DefaultFont(2);
+        editor.UnicodeSkipCount(2);
 
         Assert.Equal(@"{\rtf1\ansi\ansicpg1250\deff2\uc2{\info{\title Keep}}\pard Body \u380??\par}", editor.ToRtf());
         RtfDocumentSettings settings = editor.ToReadResult().Document.Settings;
@@ -102,9 +102,9 @@ public class RtfLosslessEditorTests {
         Assert.Equal(2, settings.DefaultFontId);
         Assert.Equal(2, settings.UnicodeSkipCount);
 
-        editor.SetAnsiCodePage(null);
-        editor.SetDefaultFont(null);
-        editor.SetUnicodeSkipCount(null);
+        editor.AnsiCodePage(null);
+        editor.DefaultFont(null);
+        editor.UnicodeSkipCount(null);
 
         Assert.Equal(@"{\rtf1\ansi{\info{\title Keep}}\pard Body \u380??\par}", editor.ToRtf());
         settings = editor.ToReadResult().Document.Settings;
@@ -119,14 +119,14 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi\paperw1000\paperw1111\paperh2000\psz4\binfsxn2\binsxn3\margl100\margr200\margt300\margb400\headery50\footery60\gutter70\rtlgutter\landscape\titlepg{\fonttbl{\f0 Calibri;}}{\info{\title Keep}}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetPageSize(12240, 15840);
-        editor.SetPrinterPaper(9, 7, 8);
-        editor.SetMargins(720, 1440, 1080, 900);
-        editor.SetGutterWidth(180);
-        editor.SetHeaderFooterDistance(360, 540);
-        editor.SetRtlGutter(false);
-        editor.SetLandscape(false);
-        editor.SetDifferentFirstPageHeaderFooter(false);
+        editor.PageSize(12240, 15840);
+        editor.PrinterPaper(9, 7, 8);
+        editor.Margins(720, 1440, 1080, 900);
+        editor.GutterWidth(180);
+        editor.HeaderFooterDistance(360, 540);
+        editor.RtlGutter(false);
+        editor.Landscape(false);
+        editor.DifferentFirstPageHeaderFooter(false);
 
         const string expected = @"{\rtf1\ansi\paperw12240\paperh15840\psz9\binfsxn7\binsxn8\margl720\margr1440\margt1080\margb900\gutter180\headery360\footery540{\fonttbl{\f0 Calibri;}}{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
@@ -157,12 +157,12 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Keep}}\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetPageSize(8000, 10000);
-        editor.SetMargins(leftTwips: 720, topTwips: 360);
-        editor.SetHeaderFooterDistance(300, 420);
-        editor.SetRtlGutter();
-        editor.SetLandscape();
-        editor.SetDifferentFirstPageHeaderFooter();
+        editor.PageSize(8000, 10000);
+        editor.Margins(leftTwips: 720, topTwips: 360);
+        editor.HeaderFooterDistance(300, 420);
+        editor.RtlGutter();
+        editor.Landscape();
+        editor.DifferentFirstPageHeaderFooter();
 
         const string expected = @"{\rtf1\ansi\paperw8000\paperh10000\margl720\margt360\headery300\footery420\rtlgutter\landscape\titlepg{\info{\title Keep}}\pard Body\par}";
         Assert.Equal(expected, editor.ToRtf());
@@ -178,12 +178,12 @@ public class RtfLosslessEditorTests {
         Assert.True(pageSetup.Landscape);
         Assert.True(pageSetup.DifferentFirstPageHeaderFooter);
 
-        editor.SetPageSize(null, null);
-        editor.SetMargins();
-        editor.SetHeaderFooterDistance();
-        editor.SetRtlGutter(false);
-        editor.SetLandscape(false);
-        editor.SetDifferentFirstPageHeaderFooter(false);
+        editor.PageSize(null, null);
+        editor.Margins();
+        editor.HeaderFooterDistance();
+        editor.RtlGutter(false);
+        editor.Landscape(false);
+        editor.DifferentFirstPageHeaderFooter(false);
 
         Assert.Equal(rtf, editor.ToRtf());
         pageSetup = editor.ToReadResult().Document.PageSetup;
@@ -203,10 +203,10 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Old}{\author Someone}}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetInfo(RtfDocumentInfoField.Title, "New {title} ż");
-        editor.SetInfo(RtfDocumentInfoField.Author, null);
-        editor.SetInfo(RtfDocumentInfoField.Company, "Evotec");
-        editor.SetInfo(RtfDocumentInfoField.HyperlinkBase, "https://example.test/");
+        editor.Info(RtfDocumentInfoField.Title, "New {title} ż");
+        editor.Info(RtfDocumentInfoField.Author, null);
+        editor.Info(RtfDocumentInfoField.Company, "Evotec");
+        editor.Info(RtfDocumentInfoField.HyperlinkBase, "https://example.test/");
 
         const string expected = @"{\rtf1\ansi{\info{\title New \{title\} \u380?}{\company Evotec}{\hlinkbase https://example.test/}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
@@ -224,7 +224,7 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetInfo(RtfDocumentInfoField.Title, "Created");
+        editor.Info(RtfDocumentInfoField.Title, "Created");
 
         Assert.Equal(@"{\rtf1\ansi{\info{\title Created}}\pard Body\par}", editor.ToRtf());
         Assert.Equal("Created", editor.ToReadResult().Document.Properties.Title);
@@ -235,7 +235,7 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Gone}}\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetInfo(RtfDocumentInfoField.Title, null);
+        editor.Info(RtfDocumentInfoField.Title, null);
 
         Assert.Equal(@"{\rtf1\ansi\pard Body\par}", editor.ToRtf());
         Assert.Null(editor.ToReadResult().Document.Properties.Title);
@@ -246,11 +246,11 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Keep}{\creatim\yr2020\mo1\dy2\hr3\min4\sec5}\edmins10\nofpages2}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetInfoTimestamp(RtfDocumentInfoTimestampField.Created, new DateTime(2026, 6, 15, 10, 20, 30));
-        editor.SetInfoTimestamp(RtfDocumentInfoTimestampField.Revised, new DateTime(2026, 6, 16, 11, 21, 31));
-        editor.SetInfoNumber(RtfDocumentInfoNumberField.EditingMinutes, 42);
-        editor.SetInfoNumber(RtfDocumentInfoNumberField.NumberOfPages, null);
-        editor.SetInfoNumber(RtfDocumentInfoNumberField.NumberOfWords, 120);
+        editor.InfoTimestamp(RtfDocumentInfoTimestampField.Created, new DateTime(2026, 6, 15, 10, 20, 30));
+        editor.InfoTimestamp(RtfDocumentInfoTimestampField.Revised, new DateTime(2026, 6, 16, 11, 21, 31));
+        editor.InfoNumber(RtfDocumentInfoNumberField.EditingMinutes, 42);
+        editor.InfoNumber(RtfDocumentInfoNumberField.NumberOfPages, null);
+        editor.InfoNumber(RtfDocumentInfoNumberField.NumberOfWords, 120);
 
         const string expected = @"{\rtf1\ansi{\info{\title Keep}{\creatim\yr2026\mo6\dy15\hr10\min20\sec30}\edmins42{\revtim\yr2026\mo6\dy16\hr11\min21\sec31}\nofwords120}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
@@ -269,8 +269,8 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetInfoTimestamp(RtfDocumentInfoTimestampField.Printed, new DateTime(2026, 1, 2, 3, 4, 5));
-        editor.SetInfoNumber(RtfDocumentInfoNumberField.InternalVersion, 123);
+        editor.InfoTimestamp(RtfDocumentInfoTimestampField.Printed, new DateTime(2026, 1, 2, 3, 4, 5));
+        editor.InfoNumber(RtfDocumentInfoNumberField.InternalVersion, 123);
 
         Assert.Equal(@"{\rtf1\ansi{\info{\printim\yr2026\mo1\dy2\hr3\min4\sec5}\vern123}\pard Body\par}", editor.ToRtf());
         RtfDocumentInfo info = editor.ToReadResult().Document.Properties;
@@ -323,8 +323,8 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Keep}}{\*\userprops{\propname Client}\proptype30{\staticval Old}{\propname Remove}\proptype30{\staticval Gone}{\propname External}{\linkval Sheet1!A1}}{\*\docvar {Mode}{Draft}}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetUserProperty(RtfUserProperty.Text("Client", "New {client} ż"));
-        editor.SetUserProperty(RtfUserProperty.Boolean("Approved", true));
+        editor.UserProperty(RtfUserProperty.Text("Client", "New {client} ż"));
+        editor.UserProperty(RtfUserProperty.Boolean("Approved", true));
         editor.RemoveUserProperty("Remove");
 
         const string expected = @"{\rtf1\ansi{\info{\title Keep}}{\*\userprops{\propname Client}\proptype30{\staticval New \{client\} \u380?}{\propname External}{\linkval Sheet1!A1}{\propname Approved}\proptype11{\staticval 1}}{\*\docvar {Mode}{Draft}}\pard Body \'80\par}";
@@ -357,7 +357,7 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\*\docvar {Mode}{Draft}}\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetUserProperty("Client", "Contoso");
+        editor.UserProperty("Client", "Contoso");
 
         Assert.Equal(@"{\rtf1\ansi{\*\userprops{\propname Client}\proptype30{\staticval Contoso}}{\*\docvar {Mode}{Draft}}\pard Body\par}", editor.ToRtf());
         RtfUserProperty property = Assert.Single(editor.ToReadResult().Document.UserProperties);
@@ -706,7 +706,7 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\*\rsidtbl\rsidroot7\rsid15\rsid1024\rsid15}{\info{\title Keep}}\pard\pararsid20 Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetRevisionRootSaveId(9);
+        editor.RevisionRootSaveId(9);
         editor.AddRevisionSaveId(2048);
         editor.AddRevisionSaveId(15);
         editor.RemoveRevisionSaveId(1024);
@@ -726,7 +726,7 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\*\revtbl{Alice;}}\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetRevisionRootSaveId(7);
+        editor.RevisionRootSaveId(7);
         editor.AddRevisionSaveId(15);
 
         Assert.Equal(@"{\rtf1\ansi{\*\revtbl{Alice;}}{\*\rsidtbl\rsidroot7\rsid15}\pard Body\par}", editor.ToRtf());
@@ -735,7 +735,7 @@ public class RtfLosslessEditorTests {
         Assert.Equal(new[] { 15 }, read.Document.RevisionSaveIds);
         Assert.Equal("Alice", Assert.Single(read.Document.RevisionAuthors).Name);
 
-        editor.SetRevisionRootSaveId(null);
+        editor.RevisionRootSaveId(null);
         editor.RemoveRevisionSaveId(15);
 
         Assert.Equal(rtf, editor.ToRtf());

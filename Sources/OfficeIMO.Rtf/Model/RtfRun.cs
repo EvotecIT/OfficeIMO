@@ -144,13 +144,15 @@ public sealed partial class RtfRun : IRtfInline {
     public int? DeletionRevisionSaveId { get; set; }
 
     /// <summary>Enables bold formatting.</summary>
-    public RtfRun SetBold(bool value = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetBold(bool value = true) {
         Bold = value;
         return this;
     }
 
     /// <summary>Enables italic formatting.</summary>
-    public RtfRun SetItalic(bool value = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetItalic(bool value = true) {
         Italic = value;
         return this;
     }
@@ -162,145 +164,168 @@ public sealed partial class RtfRun : IRtfInline {
     }
 
     /// <summary>Enables underline formatting.</summary>
-    public RtfRun SetUnderline(bool value = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetUnderline(bool value = true) {
         Underline = value;
         return this;
     }
 
     /// <summary>Sets underline formatting to the requested RTF underline style.</summary>
-    public RtfRun SetUnderline(RtfUnderlineStyle style) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetUnderline(RtfUnderlineStyle style) {
         UnderlineStyle = style;
         return this;
     }
 
     /// <summary>Sets the underline color table index.</summary>
-    public RtfRun SetUnderlineColor(int colorIndex) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetUnderlineColor(int colorIndex) {
         if (colorIndex < 0) throw new ArgumentOutOfRangeException(nameof(colorIndex), "Color index cannot be negative.");
         UnderlineColorIndex = colorIndex;
         return this;
     }
 
     /// <summary>Sets character spacing in twips.</summary>
-    public RtfRun SetCharacterSpacingTwips(int spacingTwips) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetCharacterSpacingTwips(int spacingTwips) {
         CharacterSpacingTwips = spacingTwips;
         return this;
     }
 
     /// <summary>Sets character scale percentage.</summary>
-    public RtfRun SetCharacterScale(int percent) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetCharacterScale(int percent) {
         if (percent <= 0) throw new ArgumentOutOfRangeException(nameof(percent), "Character scale must be greater than zero.");
         CharacterScalePercent = percent == 100 ? null : percent;
         return this;
     }
 
     /// <summary>Sets the kerning threshold in half-points.</summary>
-    public RtfRun SetKerningHalfPoints(int halfPoints) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetKerningHalfPoints(int halfPoints) {
         if (halfPoints < 0) throw new ArgumentOutOfRangeException(nameof(halfPoints), "Kerning threshold cannot be negative.");
         KerningHalfPoints = halfPoints == 0 ? null : halfPoints;
         return this;
     }
 
     /// <summary>Sets signed baseline offset in half-points.</summary>
-    public RtfRun SetCharacterOffsetHalfPoints(int halfPoints) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetCharacterOffsetHalfPoints(int halfPoints) {
         CharacterOffsetHalfPoints = halfPoints == 0 ? null : halfPoints;
         return this;
     }
 
     /// <summary>Enables strike-through formatting.</summary>
-    public RtfRun SetStrikethrough(bool value = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetStrikethrough(bool value = true) {
         Strikethrough = value;
         return this;
     }
 
     /// <summary>Enables double strike-through formatting.</summary>
-    public RtfRun SetDoubleStrikethrough(bool value = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetDoubleStrikethrough(bool value = true) {
         DoubleStrikethrough = value;
         return this;
     }
 
     /// <summary>Enables hidden text formatting.</summary>
-    public RtfRun SetHidden(bool value = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetHidden(bool value = true) {
         Hidden = value;
         return this;
     }
 
     /// <summary>Enables outline text formatting.</summary>
-    public RtfRun SetOutline(bool value = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetOutline(bool value = true) {
         Outline = value;
         return this;
     }
 
     /// <summary>Enables shadow text formatting.</summary>
-    public RtfRun SetShadow(bool value = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetShadow(bool value = true) {
         Shadow = value;
         return this;
     }
 
     /// <summary>Enables embossed text formatting.</summary>
-    public RtfRun SetEmboss(bool value = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetEmboss(bool value = true) {
         Emboss = value;
         return this;
     }
 
     /// <summary>Enables engraved/imprinted text formatting.</summary>
-    public RtfRun SetImprint(bool value = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetImprint(bool value = true) {
         Imprint = value;
         return this;
     }
 
     /// <summary>Sets the run capitalization effect.</summary>
-    public RtfRun SetCapsStyle(RtfCapsStyle capsStyle) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetCapsStyle(RtfCapsStyle capsStyle) {
         CapsStyle = capsStyle;
         return this;
     }
 
     /// <summary>Marks the run as superscript text.</summary>
-    public RtfRun SetSuperscript() {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetSuperscript() {
         VerticalPosition = RtfVerticalPosition.Superscript;
         return this;
     }
 
     /// <summary>Marks the run as subscript text.</summary>
-    public RtfRun SetSubscript() {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetSubscript() {
         VerticalPosition = RtfVerticalPosition.Subscript;
         return this;
     }
 
     /// <summary>Resets the run to normal baseline text.</summary>
-    public RtfRun SetBaseline() {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetBaseline() {
         VerticalPosition = RtfVerticalPosition.Baseline;
         return this;
     }
 
     /// <summary>Sets the run font size in points.</summary>
-    public RtfRun SetFontSize(double points) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetFontSize(double points) {
         if (points <= 0) throw new ArgumentOutOfRangeException(nameof(points), "Font size must be greater than zero.");
         FontSize = points;
         return this;
     }
 
     /// <summary>Sets the foreground color table index.</summary>
-    public RtfRun SetForegroundColor(int colorIndex) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetForegroundColor(int colorIndex) {
         if (colorIndex < 0) throw new ArgumentOutOfRangeException(nameof(colorIndex), "Color index cannot be negative.");
         ForegroundColorIndex = colorIndex;
         return this;
     }
 
     /// <summary>Sets the highlight color table index.</summary>
-    public RtfRun SetHighlightColor(int colorIndex) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetHighlightColor(int colorIndex) {
         if (colorIndex < 0) throw new ArgumentOutOfRangeException(nameof(colorIndex), "Color index cannot be negative.");
         HighlightColorIndex = colorIndex;
         return this;
     }
 
     /// <summary>Sets character background shading to a one-based color table index.</summary>
-    public RtfRun SetCharacterBackgroundColor(int? colorIndex) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetCharacterBackgroundColor(int? colorIndex) {
         CharacterBackgroundColorIndex = colorIndex;
         return this;
     }
 
     /// <summary>Sets character shading color and pattern metadata.</summary>
-    public RtfRun SetCharacterShading(int? backgroundColorIndex, int? foregroundColorIndex = null, int? patternPercent = null, RtfShadingPattern pattern = RtfShadingPattern.None) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetCharacterShading(int? backgroundColorIndex, int? foregroundColorIndex = null, int? patternPercent = null, RtfShadingPattern pattern = RtfShadingPattern.None) {
         CharacterBackgroundColorIndex = backgroundColorIndex;
         CharacterShadingForegroundColorIndex = foregroundColorIndex;
         CharacterShadingPatternPercent = patternPercent;
@@ -309,7 +334,8 @@ public sealed partial class RtfRun : IRtfInline {
     }
 
     /// <summary>Sets the character border formatting.</summary>
-    public RtfRun SetCharacterBorder(RtfParagraphBorderStyle style, int? width = null, int? colorIndex = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetCharacterBorder(RtfParagraphBorderStyle style, int? width = null, int? colorIndex = null) {
         CharacterBorder.Style = style;
         CharacterBorder.Width = width;
         CharacterBorder.ColorIndex = colorIndex;
@@ -317,38 +343,44 @@ public sealed partial class RtfRun : IRtfInline {
     }
 
     /// <summary>Sets the character style id.</summary>
-    public RtfRun SetStyle(int styleId) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetStyle(int styleId) {
         StyleId = styleId;
         return this;
     }
 
     /// <summary>Sets explicit run text direction.</summary>
-    public RtfRun SetDirection(RtfTextDirection? direction) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetDirection(RtfTextDirection? direction) {
         Direction = direction;
         return this;
     }
 
     /// <summary>Sets the run language LCID.</summary>
-    public RtfRun SetLanguage(int languageId) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetLanguage(int languageId) {
         if (languageId < 0) throw new ArgumentOutOfRangeException(nameof(languageId), "Language id cannot be negative.");
         LanguageId = languageId;
         return this;
     }
 
     /// <summary>Marks the run as a hyperlink.</summary>
-    public RtfRun SetHyperlink(Uri uri) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetHyperlink(Uri uri) {
         Hyperlink = uri ?? throw new ArgumentNullException(nameof(uri));
         return this;
     }
 
     /// <summary>Attaches a footnote or annotation to this run.</summary>
-    public RtfRun SetNote(RtfNote note) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetNote(RtfNote note) {
         Note = note ?? throw new ArgumentNullException(nameof(note));
         return this;
     }
 
     /// <summary>Marks the run as tracked inserted text.</summary>
-    public RtfRun SetInsertedRevision(int? authorIndex = null, int? timestampValue = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetInsertedRevision(int? authorIndex = null, int? timestampValue = null) {
         RevisionKind = RtfRevisionKind.Inserted;
         RevisionAuthorIndex = authorIndex;
         RevisionTimestampValue = timestampValue;
@@ -356,7 +388,8 @@ public sealed partial class RtfRun : IRtfInline {
     }
 
     /// <summary>Marks the run as tracked deleted text.</summary>
-    public RtfRun SetDeletedRevision(int? authorIndex = null, int? timestampValue = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetDeletedRevision(int? authorIndex = null, int? timestampValue = null) {
         RevisionKind = RtfRevisionKind.Deleted;
         RevisionAuthorIndex = authorIndex;
         RevisionTimestampValue = timestampValue;
@@ -372,7 +405,8 @@ public sealed partial class RtfRun : IRtfInline {
     }
 
     /// <summary>Sets run-level revision save identifiers.</summary>
-    public RtfRun SetRevisionSaveIds(int? character = null, int? insertion = null, int? deletion = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfRun SetRevisionSaveIds(int? character = null, int? insertion = null, int? deletion = null) {
         ValidateRevisionSaveId(character, nameof(character));
         ValidateRevisionSaveId(insertion, nameof(insertion));
         ValidateRevisionSaveId(deletion, nameof(deletion));

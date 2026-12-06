@@ -10,7 +10,7 @@ public class CsvSchemaTests
     public void MissingRequiredColumn_FailsValidation()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Id", "Name")
+            .Header("Id", "Name")
             .AddRow(1, "Alice");
 
         doc.EnsureSchema(schema => schema
@@ -55,7 +55,7 @@ public class CsvSchemaTests
     public void InvalidType_FailsValidation()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Id", "Age")
+            .Header("Id", "Age")
             .AddRow(1, "abc");
 
         doc.EnsureSchema(schema => schema
@@ -87,7 +87,7 @@ public class CsvSchemaTests
     {
         var doc = CsvDocument.Parse(
             "Created\n07-Jul-2026\n",
-            new CsvLoadOptions { DateTimeFormats = new[] { "dd-MMM-yyyy" } });
+            new CsvReaderOptions { DateTimeFormats = new[] { "dd-MMM-yyyy" } });
 
         var schema = doc.InferSchema();
 
@@ -120,7 +120,7 @@ public class CsvSchemaTests
         const string secret = "customer-secret-value";
         CsvDocument document = CsvDocument.Parse(
                 $"Value\n{secret}\n",
-                new CsvLoadOptions { MappingErrorValuePolicy = DataMappingErrorValuePolicy.Redact })
+                new CsvReaderOptions { MappingErrorValuePolicy = DataMappingErrorValuePolicy.Redact })
             .EnsureSchema(schema => schema
                 .Column("Value").AsInt32().ConvertUsing(_ =>
                     throw new InvalidOperationException($"failed for {secret}")));
@@ -161,7 +161,7 @@ public class CsvSchemaTests
         const string converterDetail = "converter-secret-detail";
         CsvDocument document = CsvDocument.Parse(
                 $"Number,Converted\n{sourceValue},input\n",
-                new CsvLoadOptions { MappingErrorValuePolicy = DataMappingErrorValuePolicy.Redact })
+                new CsvReaderOptions { MappingErrorValuePolicy = DataMappingErrorValuePolicy.Redact })
             .EnsureSchema(schema => schema
                 .Column("Number").AsInt32()
                 .Column("Converted").AsInt32().ConvertUsing(_ =>
@@ -180,7 +180,7 @@ public class CsvSchemaTests
     public void InferSchema_ForTypedRows_IsNotOrderDependent()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Value")
+            .Header("Value")
             .AddRow(1234567890123L)
             .AddRow(1);
 
@@ -228,7 +228,7 @@ public class CsvSchemaTests
     {
         var doc = CsvDocument.Parse(
             "Id,Amount,Active,Created,Note\n1,12.5,true,2026-07-07,Alpha\n2,13.7,false,2026-07-08,\n",
-            new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+            new CsvReaderOptions { Mode = CsvLoadMode.Stream });
 
         var table = doc.ToDataTable(new CsvDataTableOptions
         {
@@ -359,7 +359,7 @@ public class CsvSchemaTests
     public void ToDataTable_WithRequiredSchema_RejectsMissingValues()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Id")
+            .Header("Id")
             .AddRow(new object?[] { null });
         doc.EnsureSchema(schema => schema.Column("Id").AsInt32().Required());
 
@@ -372,7 +372,7 @@ public class CsvSchemaTests
     public void ToDataTable_WithRequiredStringSchema_RejectsEmptyValues()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Name")
+            .Header("Name")
             .AddRow(string.Empty);
         doc.EnsureSchema(schema => schema.Column("Name").AsString().Required());
 
@@ -386,7 +386,7 @@ public class CsvSchemaTests
     {
         var doc = CsvDocument.Parse(
             "Id,Note\n1,<null>\n",
-            new CsvLoadOptions
+            new CsvReaderOptions
             {
                 Mode = CsvLoadMode.Stream,
                 NullValue = "<null>",
@@ -408,7 +408,7 @@ public class CsvSchemaTests
     {
         var doc = CsvDocument.Parse(
             "First,Second\n1\n",
-            new CsvLoadOptions
+            new CsvReaderOptions
             {
                 Mode = CsvLoadMode.Stream,
                 ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict

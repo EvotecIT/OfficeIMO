@@ -10,20 +10,20 @@ public partial class RtfDocumentRichFeatureTests {
         RtfDocument document = RtfDocument.Create();
         int red = document.AddColor(255, 0, 0);
         int blue = document.AddColor(0, 0, 255);
-        document.PageSetup.SetPaperSize(16838, 11906)
-            .SetPrinterPaper(paperSize: 9, firstPageSource: 7, otherPagesSource: 8)
-            .SetMargins(leftTwips: 1440, rightTwips: 720, topTwips: 1080, bottomTwips: 1080)
-            .SetGutter(180, rtlGutter: true)
-            .SetHeaderFooterDistance(headerDistanceTwips: 360, footerDistanceTwips: 540)
-            .SetPageNumbering(start: 5, restart: true, format: RtfPageNumberFormat.LowerRoman, positionXTwips: 720, positionYTwips: 900)
-            .SetLandscape()
-            .SetDifferentFirstPageHeaderFooter();
+        document.PageSetup.PaperSize(16838, 11906)
+            .PrinterPaper(paperSize: 9, firstPageSource: 7, otherPagesSource: 8)
+            .Margins(leftTwips: 1440, rightTwips: 720, topTwips: 1080, bottomTwips: 1080)
+            .Gutter(180, rtlGutter: true)
+            .HeaderFooterDistance(headerDistanceTwips: 360, footerDistanceTwips: 540)
+            .PageNumbering(start: 5, restart: true, format: RtfPageNumberFormat.LowerRoman, positionXTwips: 720, positionYTwips: 900)
+            .Landscape()
+            .DifferentFirstPageHeaderFooter();
         document.PageSetup.PageBorders.IncludeHeader = true;
         document.PageSetup.PageBorders.IncludeFooter = true;
         document.PageSetup.PageBorders.SnapToPageBorder = true;
-        document.PageSetup.PageBorders.SetDisplayOptions(RtfPageBorderScope.AllExceptFirstPageInSection, displayBehindText: false, RtfPageBorderOffset.PageEdge);
-        document.PageSetup.PageBorders.Top.Set(RtfPageBorderStyle.Single, width: 12, space: 24, colorIndex: red);
-        document.PageSetup.PageBorders.Bottom.Set(RtfPageBorderStyle.Double, width: 18, space: 30, colorIndex: blue);
+        document.PageSetup.PageBorders.DisplayOptions(RtfPageBorderScope.AllExceptFirstPageInSection, displayBehindText: false, RtfPageBorderOffset.PageEdge);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(12).Space(24).ColorIndex(red);
+        document.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(18).Space(30).ColorIndex(blue);
         document.AddParagraph("Landscape body");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -66,10 +66,10 @@ public partial class RtfDocumentRichFeatureTests {
     public void Write_And_Read_Note_Settings() {
         RtfDocument document = RtfDocument.Create();
         document.NoteSettings
-            .SetFootnoteNumbering(start: 5, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerRoman)
-            .SetFootnotePlacement(RtfFootnotePlacement.BeneathText)
-            .SetEndnoteNumbering(start: 7, restart: RtfNoteNumberRestart.Continuous, format: RtfNoteNumberFormat.Arabic)
-            .SetEndnotePlacement(RtfEndnotePlacement.DocumentEnd);
+            .FootnoteNumbering(start: 5, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerRoman)
+            .FootnotePlacement(RtfFootnotePlacement.BeneathText)
+            .EndnoteNumbering(start: 7, restart: RtfNoteNumberRestart.Continuous, format: RtfNoteNumberFormat.Arabic)
+            .EndnotePlacement(RtfEndnotePlacement.DocumentEnd);
         document.AddParagraph("Notes body");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -93,7 +93,7 @@ public partial class RtfDocumentRichFeatureTests {
     [InlineData(RtfFootnotePlacement.DocumentEnd, @"\enddoc")]
     public void Write_And_Read_Footnote_Placement_Controls(RtfFootnotePlacement placement, string controlWord) {
         RtfDocument document = RtfDocument.Create();
-        document.NoteSettings.SetFootnotePlacement(placement);
+        document.NoteSettings.FootnotePlacement(placement);
         document.AddParagraph("Footnote placement");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -110,7 +110,7 @@ public partial class RtfDocumentRichFeatureTests {
     [InlineData(RtfEndnotePlacement.BeneathText, @"\aftntj")]
     public void Write_And_Read_Endnote_Placement_Controls(RtfEndnotePlacement placement, string controlWord) {
         RtfDocument document = RtfDocument.Create();
-        document.NoteSettings.SetEndnotePlacement(placement);
+        document.NoteSettings.EndnotePlacement(placement);
         document.AddParagraph("Endnote placement");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -124,17 +124,17 @@ public partial class RtfDocumentRichFeatureTests {
     public void Write_And_Read_Document_Settings() {
         RtfDocument document = RtfDocument.Create();
         document.Settings
-            .SetCharacterSet(RtfDocumentCharacterSet.Ansi, 1250)
-            .SetUnicodeSkipCount(2)
-            .SetDefaultTabWidth(720)
-            .SetDefaultLanguage(1045)
-            .SetDefaultFarEastLanguage(1041)
-            .SetDefaultAlternateLanguage(1033)
-            .SetView(kind: 4, scale: 125, zoomKind: 2, backspaceBehavior: 1)
-            .SetHyphenation(automatic: false, caps: true, consecutiveLimit: 3, zoneTwips: 360)
-            .SetProtection(forms: true, revisions: false, annotations: true, readOnly: false)
-            .SetRevisionTracking(enabled: true, displayStyle: 3, barPlacement: 2)
-            .SetDrawingGrid(horizontalSpacingTwips: 120, verticalSpacingTwips: 180, horizontalOriginTwips: 720, verticalOriginTwips: 900, horizontalShow: 2, verticalShow: 3, snapToGrid: true, useMargins: false);
+            .CharacterSet(RtfDocumentCharacterSet.Ansi, 1250)
+            .UnicodeSkipCount(2)
+            .DefaultTabWidth(720)
+            .DefaultLanguage(1045)
+            .DefaultFarEastLanguage(1041)
+            .DefaultAlternateLanguage(1033)
+            .View(kind: 4, scale: 125, zoomKind: 2, backspaceBehavior: 1)
+            .Hyphenation(automatic: false, caps: true, consecutiveLimit: 3, zoneTwips: 360)
+            .Protection(forms: true, revisions: false, annotations: true, readOnly: false)
+            .RevisionTracking(enabled: true, displayStyle: 3, barPlacement: 2)
+            .DrawingGrid(horizontalSpacingTwips: 120, verticalSpacingTwips: 180, horizontalOriginTwips: 720, verticalOriginTwips: 900, horizontalShow: 2, verticalShow: 3, snapToGrid: true, useMargins: false);
         document.Settings.WidowOrphanControl = true;
         document.Settings.FacingPages = true;
         document.Settings.MirrorMargins = true;
@@ -189,7 +189,7 @@ public partial class RtfDocumentRichFeatureTests {
     [InlineData(RtfDocumentCharacterSet.Pca, @"{\rtf1\pca\deff0")]
     public void Write_And_Read_Document_Character_Set(RtfDocumentCharacterSet characterSet, string expectedPrefix) {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetCharacterSet(characterSet);
+        document.Settings.CharacterSet(characterSet);
         document.AddParagraph("Body");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -205,35 +205,35 @@ public partial class RtfDocumentRichFeatureTests {
     public void Write_And_Read_Sectioned_Document_With_Columns_And_Page_Setup() {
         RtfDocument document = RtfDocument.Create();
         RtfSection first = document.AddSection(RtfSectionBreakKind.OddPage);
-        first.PageSetup.SetPaperSize(10000, 12000)
-            .SetPrinterPaper(paperSize: 5, firstPageSource: 6, otherPagesSource: 7)
-            .SetMargins(leftTwips: 720)
-            .SetGutter(240, rtlGutter: true)
-            .SetHeaderFooterDistance(headerDistanceTwips: 300, footerDistanceTwips: 420)
-            .SetPageNumbering(start: 3, restart: true, format: RtfPageNumberFormat.UpperRoman)
-            .SetLandscape()
-            .SetDifferentFirstPageHeaderFooter();
+        first.PageSetup.PaperSize(10000, 12000)
+            .PrinterPaper(paperSize: 5, firstPageSource: 6, otherPagesSource: 7)
+            .Margins(leftTwips: 720)
+            .Gutter(240, rtlGutter: true)
+            .HeaderFooterDistance(headerDistanceTwips: 300, footerDistanceTwips: 420)
+            .PageNumbering(start: 3, restart: true, format: RtfPageNumberFormat.UpperRoman)
+            .Landscape()
+            .DifferentFirstPageHeaderFooter();
         first.ColumnCount = 2;
         first.ColumnSpaceTwips = 720;
         first.ColumnSeparator = true;
         first.Direction = RtfTextDirection.RightToLeft;
         first.AddColumn(widthTwips: 3000, spaceAfterTwips: 360);
         first.AddColumn(widthTwips: 4000, spaceAfterTwips: 0);
-        first.SetVerticalAlignment(RtfSectionVerticalAlignment.Center);
-        first.LineNumbering.Set(countBy: 2, distanceFromTextTwips: 360, startNumber: 10, restart: RtfLineNumberRestart.EachPage);
+        first.VerticalAlignment(RtfSectionVerticalAlignment.Center);
+        first.LineNumbering.CountBy(2).DistanceFromTextTwips(360).StartNumber(10).Restart(RtfLineNumberRestart.EachPage);
         first.NoteSettings
-            .SetFootnoteNumbering(start: 3, restart: RtfNoteNumberRestart.EachPage, format: RtfNoteNumberFormat.UpperLetter)
-            .SetFootnotePlacement(RtfFootnotePlacement.PageBottom)
-            .SetEndnoteNumbering(start: 9, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerLetter)
-            .SetEndnotePlacement(RtfEndnotePlacement.SectionEnd);
-        first.PageSetup.PageBorders.SetDisplayOptions(RtfPageBorderScope.FirstPageInSection, displayBehindText: true, RtfPageBorderOffset.PageEdge);
-        first.PageSetup.PageBorders.Left.Set(RtfPageBorderStyle.Dotted, width: 8, space: 12);
-        first.PageSetup.PageBorders.Right.Set(RtfPageBorderStyle.Dashed, width: 10, space: 14);
+            .FootnoteNumbering(start: 3, restart: RtfNoteNumberRestart.EachPage, format: RtfNoteNumberFormat.UpperLetter)
+            .FootnotePlacement(RtfFootnotePlacement.PageBottom)
+            .EndnoteNumbering(start: 9, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerLetter)
+            .EndnotePlacement(RtfEndnotePlacement.SectionEnd);
+        first.PageSetup.PageBorders.DisplayOptions(RtfPageBorderScope.FirstPageInSection, displayBehindText: true, RtfPageBorderOffset.PageEdge);
+        first.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(8).Space(12);
+        first.PageSetup.PageBorders.Right.Style(RtfPageBorderStyle.Dashed).Width(10).Space(14);
         first.AddParagraph("First");
         RtfSection second = document.AddSection(RtfSectionBreakKind.Continuous);
         second.ColumnCount = 1;
         second.VerticalAlignment = RtfSectionVerticalAlignment.Bottom;
-        second.LineNumbering.Set(countBy: 0, restart: RtfLineNumberRestart.Continuous);
+        second.LineNumbering.CountBy(0).Restart(RtfLineNumberRestart.Continuous);
         second.AddParagraph("Second");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -297,7 +297,7 @@ public partial class RtfDocumentRichFeatureTests {
     public void Write_And_Read_Section_Vertical_Alignment_Controls(RtfSectionVerticalAlignment alignment, string controlWord) {
         RtfDocument document = RtfDocument.Create();
         RtfSection section = document.AddSection();
-        section.SetVerticalAlignment(alignment);
+        section.VerticalAlignment(alignment);
         section.AddParagraph("Vertical alignment");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -314,7 +314,7 @@ public partial class RtfDocumentRichFeatureTests {
     public void Write_And_Read_Line_Numbering_Restart_Controls(RtfLineNumberRestart restart, string controlWord) {
         RtfDocument document = RtfDocument.Create();
         RtfSection section = document.AddSection();
-        section.LineNumbering.Set(restart: restart);
+        section.LineNumbering.Restart(restart);
         section.AddParagraph("Line numbering");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -327,7 +327,7 @@ public partial class RtfDocumentRichFeatureTests {
     [Fact]
     public void Write_And_Read_Headers_And_Footers() {
         RtfDocument document = RtfDocument.Create();
-        document.AddHeader().AddParagraph("Default header").AddText(" bold").SetBold();
+        document.AddHeader().AddParagraph("Default header").AddText(" bold").Bold();
         document.AddHeader(RtfHeaderFooterKind.FirstHeader).AddParagraph("First header");
         document.AddFooter().AddParagraph("Page footer");
         document.AddParagraph("Body");

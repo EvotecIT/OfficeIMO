@@ -60,20 +60,20 @@ foreach (var file in result.Files)
 
 The format is detected from bytes, not the file name. The destination must be absent or empty: files are written to a sibling staging directory, verified, then moved into place. Paths are checked for traversal, absolute paths, alternate data streams, reserved device names and case collisions before anything is written. A failure or cancellation removes staging output.
 
-## Read ZIP content in memory
+## Read archive content in memory
 
 ```csharp
 using OfficeIMO.Archives;
 
-var files = ArchiveReader.ReadZip(File.ReadAllBytes("package.zip"), new ArchiveReadOptions {
-    IncludeFile = path => path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase),
+using var archive = ArchiveInspector.Open("package.zip", new ArchiveInspectionOptions {
     MaxEntryBytes = 8L * 1024 * 1024
 });
+var files = archive.ReadFiles(entry => entry.Path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
 foreach (var file in files)
-    Console.WriteLine($"{file.RelativePath}: {file.Length} bytes");
+    Console.WriteLine($"{file.Entry.Path}: {file.Data.Length} bytes");
 ```
 
-`ReadZip` applies the same name, path and CRC-32 rules as extraction and creates no files. `ArchiveReader.TraverseZip` enumerates metadata with ingestion warnings without verifying content.
+`ReadFiles` works for every format the inspector opens, applies the same name, path and checksum rules as extraction and creates no files. `archive.Traverse()` selects members within traversal limits and reports ingestion warnings without decoding content.
 
 ## Create ZIP and TAR archives
 
@@ -81,7 +81,7 @@ foreach (var file in files)
 using OfficeIMO.Archives;
 
 ZipArchiveWriter.CreateFromDirectory("site", "site.zip");
-TarArchiveWriter.CreateFromDirectory("site", "site.tar.gz", new TarArchiveWriterOptions { GZip = true });
+TarArchiveWriter.CreateFromDirectory("site", "site.tar.gz", new TarArchiveWriterOptions { Compression = ArchiveCompression.GZip });
 
 ZipArchiveWriter.Create("report.zip", new[] {
     ArchiveWriteEntry.Directory("data"),
@@ -94,10 +94,11 @@ The same input gives the same bytes on Windows, macOS and Linux and on every tar
 ## Read TAR and gzip
 
 ```csharp
-using var input = File.OpenRead("site.tar.gz");
-foreach (TarArchiveEntry entry in ArchiveReader.ListTar(input))
-    Console.WriteLine($"{entry.Kind} {entry.Name} {entry.LinkTarget}");
-var files = ArchiveReader.ReadTar(File.ReadAllBytes("site.tar.gz"));
+using var archive = ArchiveInspector.Open("site.tar.gz");
+Console.WriteLine(archive.Format); // Tar+GZip
+foreach (ArchiveEntry entry in archive.Entries)
+    Console.WriteLine($"{entry.Kind} {entry.Path} {entry.LinkTarget}");
+var files = archive.ReadFiles();
 ArchiveExtractor.Extract("site.tar.gz", "site-copy");
 ```
 
@@ -107,21 +108,21 @@ ustar, pax, GNU long names and base-256 numbers and v7 headers are read with eve
 
 | Container | Supported profile |
 |---|---|
-| ZIP | Single-disk archives with stored, Deflate, Deflate64, bzip2, LZMA, Zstandard or XZ members, ZIP64 and UTF-8 names. Stored and Deflate members can use ZipCrypto or WinZip AES when `ZipPassword` is set. Legacy code pages only through an explicit `ZipLegacyCodePage` |
-| 7z | Copy, LZMA and LZMA2, optionally followed by Delta, BCJ, ARM or ARM64 filters; BCJ2; BZip2, Deflate and Deflate64 in simple folders; AES-encrypted payloads and headers; solid folders and split volumes. Use `ArchiveReader.ListSevenZip` for file-table metadata and `ReadSevenZip` for complete verified files. |
-| RAR 5 | Stored files and version-0 compression methods 1–5, including solid groups and ordered split volumes, with CRC-32 or BLAKE2sp. Compressed members need a known unpacked size and a dictionary of at most 64 MiB. Use `InspectRar5` for entries and comments and `ReadRar5` for verified data. Pass paths in volume order to `ExtractRar5Volumes` for extraction. |
+| ZIP | Single-disk archives with stored, Deflate, Deflate64, bzip2, LZMA, Zstandard or XZ members, ZIP64 and UTF-8 names. Stored and Deflate members can use ZipCrypto or WinZip AES when `Password` is set. Legacy code pages only through an explicit `ZipLegacyCodePage` |
+| 7z | Copy, LZMA and LZMA2, optionally followed by Delta, BCJ, ARM or ARM64 filters; BCJ2; BZip2, Deflate and Deflate64 in simple folders; AES-encrypted payloads and headers; solid folders and split volumes. `ArchiveInspector.Open` lists the file table and `ReadFiles` returns complete verified files. |
+| RAR 5 | Stored files and version-0 compression methods 1–5, including solid groups and ordered split volumes, with CRC-32 or BLAKE2sp. Compressed members need a known unpacked size and a dictionary of at most 64 MiB. The inspection lists entries and the archive comment, and `ReadFiles` returns verified data. Pass paths in volume order to `ArchiveExtractor.ExtractVolumes` for extraction. |
 | CAB | Single cabinets with Store, MSZIP and LZX compression |
 | TAR | ustar, pax, GNU and v7 headers, plain or gzip-compressed; regular files and directories are extracted, links and devices are listed only |
 | gzip | Single and concatenated RFC 1952 members |
 | MSI | Ordinary installer databases with Directory, Component, File and Media tables and embedded cabinets; raw storage streams are listed |
 
-Every operation is bounded: input size, entry count, per-member and aggregate expansion, decompression work, MSI metadata and path length and depth. Pass one `ArchiveOperationBudget` to related operations, and `CreateNested()` to child containers, to share those limits. Quota failures throw `OfficeInspectionResourceLimitException` with the exact limit name; malformed content throws `InvalidDataException`.
+Every operation is bounded: input size, entry count, per-member and aggregate expansion, decompression work, MSI metadata and path length and depth. Pass one `ArchiveOperationBudget` to related operations, and `CreateNested()` to child containers, to share those limits. Quota failures throw `OfficeInspectionResourceLimitException` with the exact limit name; malformed content throws `ArchiveCorruptionException`. Set `MaxCompressionRatio` to also reject reads that expand beyond that multiple of the compressed bytes.
 
 ## Limits
 
 - PKWARE strong encryption, other compression methods and prepended self-extracting stubs are rejected unless you opt in to passive prefixes. Ambiguous ZIP layouts fail rather than being guessed.
 - Cabinet sets, continued records and Quantum compression are not supported.
-- Sparse and multi-volume TAR members are rejected. `ArchiveInspector` does not inventory TAR or gzip; use `ArchiveReader.ListTar` and `ReadTar`.
+- Sparse and multi-volume TAR members are rejected.
 - Encrypted BCJ2 folders, other 7z filter graphs and 7z anti-items are unsupported. Brotli and RAR5 compression outside version-0 methods 1–5 are not supported. The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md) lists the legacy RAR, encrypted RAR5, XZ and Zstandard profiles.
 - External MSI cabinets and loose source files are listed with diagnostics but never opened. Transforms, patches, features, conditions and properties are not evaluated, so extraction shows the authored layout rather than a simulated installation.
 - CAB checksums and ZIP CRC-32 detect corruption; they do not prove authenticity.

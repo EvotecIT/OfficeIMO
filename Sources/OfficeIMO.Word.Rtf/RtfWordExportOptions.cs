@@ -1,6 +1,7 @@
 namespace OfficeIMO.Word.Rtf;
 
 /// <summary>Controls RTF-to-Word conversion.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class RtfWordExportOptions {
     /// <summary>Source path recorded in read diagnostics when converting a parsed read result.</summary>
     public string? SourcePath { get; set; }

@@ -49,7 +49,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfParagraph paragraph = document.AddParagraph("Before ");
         RtfObject rtfObject = paragraph.AddObject(RtfObjectKind.Embedded, new byte[] { 1, 2 });
         rtfObject.ResultImage = new RtfImage(RtfImageFormat.Png, new byte[] { 0x01, 0x02, 0x03 });
-        rtfObject.Result.AddText("Caption").SetBold();
+        rtfObject.Result.AddText("Caption").Bold();
         paragraph.AddText(" after");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -81,9 +81,9 @@ public partial class RtfDocumentReadWriteTests {
     public void Write_And_Read_Double_Strike_And_Caps_Effects_Without_Leaking() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("Double").SetDoubleStrikethrough();
-        paragraph.AddText(" Caps").SetCapsStyle(RtfCapsStyle.Caps);
-        paragraph.AddText(" Small").SetCapsStyle(RtfCapsStyle.SmallCaps);
+        paragraph.AddText("Double").DoubleStrikethrough();
+        paragraph.AddText(" Caps").CapsStyle(RtfCapsStyle.Caps);
+        paragraph.AddText(" Small").CapsStyle(RtfCapsStyle.SmallCaps);
         paragraph.AddText(" plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -109,10 +109,10 @@ public partial class RtfDocumentReadWriteTests {
     public void Write_And_Read_Outline_Shadow_Emboss_And_Imprint_Effects_Without_Leaking() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("Outline").SetOutline();
-        paragraph.AddText(" Shadow").SetShadow();
-        paragraph.AddText(" Emboss").SetEmboss();
-        paragraph.AddText(" Imprint").SetImprint();
+        paragraph.AddText("Outline").Outline();
+        paragraph.AddText(" Shadow").Shadow();
+        paragraph.AddText(" Emboss").Emboss();
+        paragraph.AddText(" Imprint").Imprint();
         paragraph.AddText(" plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -255,7 +255,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph("Page ");
         RtfField field = paragraph.AddField(@"PAGE \* MERGEFORMAT");
-        field.AddText("1").SetBold();
+        field.AddText("1").Bold();
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult result = RtfDocument.ParseResult(rtf);
@@ -272,7 +272,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph("See ");
         RtfField field = paragraph.AddField(@"HYPERLINK ""https://example.test/path"" \o ""tip""");
-        field.AddText("Link").SetBold();
+        field.AddText("Link").Bold();
         paragraph.AddText(" now");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -325,7 +325,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfParagraph paragraph = document.AddParagraph("Choice: ");
         RtfField field = paragraph.AddField("FORMDROPDOWN");
         field.AddText("Second");
-        field.SetFormFieldData(data => {
+        field.FormFieldData(data => {
             data.Kind = RtfFormFieldKind.DropDown;
             data.Name = "Choice";
             data.Enabled = true;
@@ -370,7 +370,7 @@ public partial class RtfDocumentReadWriteTests {
     [InlineData(2, @"\uc2", @"\u380?? Text", "ż Text")]
     public void Write_Uses_Document_Unicode_Skip_Count_For_Metadata_And_Body(int skipCount, string expectedControl, string expectedEncodedText, string expectedPlainText) {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetUnicodeSkipCount(skipCount);
+        document.Settings.UnicodeSkipCount(skipCount);
         document.Properties.Title = "ż Text";
         document.AddParagraph("ż Text");
 
@@ -389,13 +389,13 @@ public partial class RtfDocumentReadWriteTests {
     public void SetUnicodeSkipCount_Rejects_Negative_Counts() {
         RtfDocument document = RtfDocument.Create();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.Settings.SetUnicodeSkipCount(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.Settings.UnicodeSkipCount(-1));
     }
 
     [Fact]
     public void WriterRejectsUnicodeFallbackWidthsThatAmplifyOutput() {
         RtfDocument document = RtfDocument.Create();
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.Settings.SetUnicodeSkipCount(int.MaxValue));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.Settings.UnicodeSkipCount(int.MaxValue));
         document.Settings.UnicodeSkipCount = int.MaxValue;
         document.AddParagraph("é");
 

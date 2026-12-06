@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Raw control word carried by an RTF <c>\ffdata</c> destination.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfFormFieldDataControl {
     /// <summary>Creates a form-field data control.</summary>
     public RtfFormFieldDataControl(string name, int? parameter = null, bool hasParameter = false) {

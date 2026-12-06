@@ -183,7 +183,7 @@ public sealed class MsiStructureContractTests {
 
     private static void AssertInvalid(byte[] package) {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
     private static byte[] Rewrite(Action<Dictionary<string, byte[]>> edit) {

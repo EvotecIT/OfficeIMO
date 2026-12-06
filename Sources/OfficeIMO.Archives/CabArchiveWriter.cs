@@ -13,13 +13,47 @@ public sealed class CabArchiveWriterOptions : ArchiveWriterOptions {
 /// <remarks>Member order follows the source sequence. Cabinet members are files, with portable relative names
 /// containing up to 255 UTF-8 bytes. File sources are consumed once and compressed into private staging storage
 /// before the destination receives any data.</remarks>
-public static class CabArchiveWriter {
+public sealed class CabArchiveWriter : ArchiveWriter {
     private const int FileTableOffset = 36 + 8; // CFHEADER + CFFOLDER
     private const int FrameSize = OfficeMsZipDecoder.WindowBytes;
     private const int MaximumFolderBytes = ushort.MaxValue * FrameSize;
     // Windows expand and libarchive require the terminating NUL to fit within 256 bytes.
     private const int MaximumNameBytes = 255;
     private static readonly UTF8Encoding NameEncoding = new(false, true);
+
+    private readonly ArchiveWriteBuffer _buffer;
+
+    /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
+    /// written by <see cref="Finish"/> or Dispose; stream content is copied when it is added.</summary>
+    public CabArchiveWriter(Stream destination, CabArchiveWriterOptions? options = null, bool leaveOpen = false) {
+        CabArchiveWriterOptions settings = options ?? new CabArchiveWriterOptions();
+        _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) => Create(output, entries, settings));
+    }
+
+    /// <inheritdoc />
+    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) => _buffer.Add(entry);
+
+    /// <inheritdoc />
+    public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
+        ArgumentNullException.ThrowIfNull(content);
+        _buffer.Add(ArchiveWriteEntry.File(path, (byte[])content.Clone(), lastWriteTime));
+    }
+
+    /// <inheritdoc />
+    public override void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
+        CancellationToken cancellationToken = default) => _buffer.AddFile(path, content, lastWriteTime, cancellationToken);
+
+    /// <inheritdoc />
+    public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
+        _buffer.Add(ArchiveWriteEntry.Directory(path, lastWriteTime));
+
+    /// <inheritdoc />
+    public override void Finish() => _buffer.Finish();
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing) {
+        if (disposing) _buffer.Dispose();
+    }
 
     /// <summary>Writes to the current position of a writable stream and leaves it open. The stream need not seek.
     /// Cancellation is checked before publication. Once writing begins, an I/O failure can leave a partial write

@@ -10,11 +10,11 @@ public class RtfHtmlParagraphControlTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph("Patient\tResult\t12.34");
         paragraph
-            .SetPagination(keepWithNext: true, keepLinesTogether: true, widowControl: false, suppressLineNumbers: true, autoHyphenation: false)
-            .SetContextualSpacing(false)
-            .SetAdjustRightIndent(true)
-            .SetSnapToLineGrid(false)
-            .SetParagraphSpacing(beforeAuto: true, afterAuto: false);
+            .Pagination(keepWithNext: true, keepLinesTogether: true, widowControl: false, suppressLineNumbers: true, autoHyphenation: false)
+            .ContextualSpacing(false)
+            .AdjustRightIndent(true)
+            .SnapToLineGrid(false)
+            .ParagraphSpacing(beforeAuto: true, afterAuto: false);
         paragraph.AddTabStop(1440);
         paragraph.AddTabStop(2880, RtfTabAlignment.Right, RtfTabLeader.Dots);
         paragraph.AddTabStop(4320, RtfTabAlignment.Decimal, RtfTabLeader.MiddleDots);

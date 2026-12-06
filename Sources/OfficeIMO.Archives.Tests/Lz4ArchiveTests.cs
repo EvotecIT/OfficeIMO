@@ -80,7 +80,7 @@ public sealed class Lz4ArchiveTests {
         using ArchiveInspection archive = ArchiveInspector.Open(input);
         Assert.Equal(ArchiveFormat.TarLz4, archive.Format);
 
-        ArchiveInspectionEntry member = Assert.Single(archive.Entries, entry => entry.RawName == "docs/text.txt");
+        ArchiveEntry member = Assert.Single(archive.Entries, entry => entry.RawName == "docs/text.txt");
         ArchiveMemberVerification result = Assert.Single(archive.Verify(new[] { member.Ordinal }).Members);
         Assert.Equal(ArchiveVerificationStatus.Verified, result.Status);
         Assert.Equal(ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum, result.IntegrityChecks);

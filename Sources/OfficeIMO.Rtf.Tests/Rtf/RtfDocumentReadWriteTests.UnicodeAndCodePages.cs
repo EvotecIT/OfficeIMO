@@ -178,9 +178,9 @@ public partial class RtfDocumentReadWriteTests {
         document.Properties.Title = specialText;
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Before ");
-        paragraph.AddText(specialText).SetBold();
+        paragraph.AddText(specialText).Bold();
         RtfField field = paragraph.AddField("PAGE");
-        field.AddText(specialText).SetItalic();
+        field.AddText(specialText).Italic();
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult result = RtfDocument.ParseResult(rtf);

@@ -39,23 +39,23 @@ public static partial class WordRtfConverterExtensions {
         int? width = ToInt32(checked((uint?)(source.PageSetup.Size.Width?.ToTwips())));
         int? height = ToInt32(checked((uint?)(source.PageSetup.Size.Height?.ToTwips())));
         if (width.HasValue && height.HasValue) {
-            destination.PageSetup.SetPaperSize(width.Value, height.Value);
+            destination.PageSetup.PaperSize(width.Value, height.Value);
         } else {
             destination.PageSetup.PaperWidthTwips = width;
             destination.PageSetup.PaperHeightTwips = height;
         }
 
-        destination.PageSetup.SetMargins(
+        destination.PageSetup.Margins(
             ToInt32(checked((uint)(source.PageSetup.Margins.Left.GetValueOrDefault().ToTwips()))),
             ToInt32(checked((uint)(source.PageSetup.Margins.Right.GetValueOrDefault().ToTwips()))),
             checked((int?)(source.PageSetup.Margins.Top?.ToTwips())),
             checked((int?)(source.PageSetup.Margins.Bottom?.ToTwips())));
-        destination.PageSetup.SetGutter(ToInt32(checked((uint)(source.PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips()))), source.RtlGutter);
-        destination.PageSetup.SetHeaderFooterDistance(
+        destination.PageSetup.Gutter(ToInt32(checked((uint)(source.PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips()))), source.RtlGutter);
+        destination.PageSetup.HeaderFooterDistance(
             ToInt32(checked((uint)(source.PageSetup.Margins.HeaderDistance.GetValueOrDefault().ToTwips()))),
             ToInt32(checked((uint)(source.PageSetup.Margins.FooterDistance.GetValueOrDefault().ToTwips()))));
-        destination.PageSetup.SetLandscape(source.PageSetup.Orientation == OfficePageOrientation.Landscape);
-        destination.PageSetup.SetDifferentFirstPageHeaderFooter(source.PageSetup.DifferentFirstPage);
+        destination.PageSetup.Landscape(source.PageSetup.Orientation == OfficePageOrientation.Landscape);
+        destination.PageSetup.DifferentFirstPageHeaderFooter(source.PageSetup.DifferentFirstPage);
         OfficeXmlNode sectionProperties = source.Node();
         CopyPageNumbering(sectionProperties.ModelChild("pgNumType"), destination.PageSetup);
         CopyPageBorders(sectionProperties.ModelChild("pgBorders"), destination.PageSetup.PageBorders, document);

@@ -210,14 +210,14 @@ internal static class OfficeImoToolCommands {
         new() {
             Id = "tabular",
             Title = "Tabular",
-            Summary = "List worksheets, report column schemas and convert between CSV, TSV and workbook formats.",
+            Summary = "List worksheets, report column schemas and convert between workbooks, CSV, TSV, JSON, YAML, TOML and XML.",
             Synopsis = "<command> [options]",
             Run = static (args, _, output, error, token) => OfficeImoToolApp.WithWriterAsync(output, writer => TabularCommand.RunAsync(args, writer, error, token)),
             Help = [TabularCommand.Usage],
             Subcommands = new Dictionary<string, string> {
                 ["sheets"] = "List the worksheets in a workbook.",
-                ["schema"] = "Report column names and inferred types for a worksheet or CSV file.",
-                ["convert"] = "Convert between CSV, TSV and workbook formats."
+                ["schema"] = "Report column names and inferred types for a worksheet, CSV or data file.",
+                ["convert"] = "Convert between workbook, CSV, TSV and data formats."
             },
             KeyOptions = [
                 new("--sheet", "Worksheet to read by name."),
@@ -226,8 +226,8 @@ internal static class OfficeImoToolCommands {
                 new("--output-delimiter", "Delimiter of delimited output."),
                 new("--no-header", "Treat the first row as data.")
             ],
-            InputFormats = static () => ["xlsx", "xlsm", "xltx", "xltm", "xlam", "xlsb", "xls", "csv", "tsv"],
-            OutputFormats = static () => ["xlsx", "xlsb", "xls", "csv", "tsv"],
+            InputFormats = TabularCommand.InputExtensions,
+            OutputFormats = TabularCommand.OutputExtensions,
             ResultFormats = ["text"]
         },
         new() {

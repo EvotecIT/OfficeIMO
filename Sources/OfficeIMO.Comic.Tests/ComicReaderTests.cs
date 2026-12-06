@@ -148,7 +148,7 @@ public sealed class ComicReaderTests {
         output.WriteByte(42);
         output.Position = 0;
 
-        var error = Assert.Throws<InvalidDataException>(() => ComicWriter.ExportCbz(source, "harbour-linked.cbt", output, failOnLoss: true));
+        var error = Assert.Throws<OfficeIMO.Archives.ArchiveCorruptionException>(() => ComicWriter.ExportCbz(source, "harbour-linked.cbt", output, failOnLoss: true));
 
         Assert.Contains("page3.png", error.Message, StringComparison.Ordinal);
         Assert.Contains("hard link", error.Message, StringComparison.Ordinal);

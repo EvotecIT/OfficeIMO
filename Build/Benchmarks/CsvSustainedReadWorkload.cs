@@ -74,7 +74,7 @@ public sealed class CsvSustainedReadWorkload
     {
         using (DbDataReader reader = incremental
             ? await CsvDocument.OpenReaderAsync(_path, new CsvReaderOptions { Culture = CultureInfo.InvariantCulture }).ConfigureAwait(false)
-            : (await CsvDocument.LoadAsync(_path, new CsvLoadOptions { Culture = CultureInfo.InvariantCulture }).ConfigureAwait(false)).CreateDataReader())
+            : (await CsvDocument.LoadAsync(_path, new CsvReaderOptions { Culture = CultureInfo.InvariantCulture }).ConfigureAwait(false)).CreateDataReader())
         {
             if (operation == "FirstRow")
             {

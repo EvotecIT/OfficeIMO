@@ -100,11 +100,11 @@ public sealed class LzmaContainerTests {
         Assert.True(Assert.Single(inspection.Entries).CanRead);
         Assert.Equal(ArchiveVerificationStatus.Invalid, Assert.Single(inspection.Verify().Members).Status);
         using var destination = Prefilled();
-        Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, destination));
+        Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
         AssertUnchanged(destination);
 
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -197,7 +197,7 @@ public sealed class LzmaContainerTests {
     public void ExplicitLzmaAloneRejectsAnInvalidExtentBeforePublishing(string name) {
         using var source = new MemoryStream(Fixture(name));
         using var destination = Prefilled();
-        Assert.Throws<InvalidDataException>(() => LzmaAloneArchive.Decompress(source, destination));
+        Assert.Throws<ArchiveCorruptionException>(() => LzmaAloneArchive.Decompress(source, destination));
         AssertUnchanged(destination);
     }
 

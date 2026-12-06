@@ -34,7 +34,7 @@ public class RtfHtmlLineSpacingRegressionTests {
     [Fact]
     public void ParsedRtf_ToHtml_ImplicitLineSpacing_RemainsNaturalInListsAndTableCells() {
         RtfDocument source = RtfDocument.Create();
-        source.AddParagraph("List item").SetList(listId: 1, level: 0, kind: RtfListKind.Bullet);
+        source.AddParagraph("List item").List(listId: 1, level: 0, kind: RtfListKind.Bullet);
         source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Cell text");
         RtfDocument document = RtfDocument.ParseResult(source.ToRtf()).Document;
 
@@ -72,7 +72,7 @@ public class RtfHtmlLineSpacingRegressionTests {
         RtfStyle style = document.AddStyle(7, "Spaced");
         style.LineSpacingTwips = 360;
         style.LineSpacingMultiple = true;
-        RtfParagraph paragraph = document.AddParagraph("Styled text").SetStyle(style.Id);
+        RtfParagraph paragraph = document.AddParagraph("Styled text").Style(style.Id);
 
         string html = document.ToHtml();
 

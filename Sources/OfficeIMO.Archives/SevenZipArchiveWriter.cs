@@ -5,8 +5,8 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>The compression method emitted by the deterministic 7z writer.</summary>
-public enum SevenZipCompressionMethod {
+/// <summary>The coder emitted by the deterministic 7z writer.</summary>
+internal enum SevenZipCompressionMethod {
     /// <summary>Stores input bytes unchanged.</summary>
     Copy,
     /// <summary>Encodes independently reset 64 KiB chunks with a 64 KiB dictionary.</summary>
@@ -15,8 +15,9 @@ public enum SevenZipCompressionMethod {
 
 /// <summary>Compression, metadata and portable path settings for a deterministic 7z archive.</summary>
 public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
-    /// <summary>Compression for nonempty members. Defaults to Copy.</summary>
-    public SevenZipCompressionMethod Compression { get; set; }
+    /// <summary>Compression for nonempty members: <see cref="ArchiveCompression.Stored"/> (the default) or
+    /// <see cref="ArchiveCompression.Lzma2"/>, which encodes independently reset 64 KiB chunks with a 64 KiB dictionary.</summary>
+    public ArchiveCompression Compression { get; set; } = ArchiveCompression.Stored;
     /// <summary>Groups all nonempty files, in input order, into one folder of at most 256 MiB of decoded data.
     /// Defaults to false, which gives each nonempty file its own folder.</summary>
     public bool Solid { get; set; }
@@ -27,12 +28,60 @@ public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
 /// and each nonempty member has a CRC-32. Independent streams are limited to 448 MiB of decoded data
 /// and 448 MiB of packed data in total, with a 256 MiB limit per member. Solid mode limits the decoded folder to 256 MiB.
 /// The writer supports up to 200,000 entries and 32 MiB of encoded names.</remarks>
-public static class SevenZipArchiveWriter {
+public sealed class SevenZipArchiveWriter : ArchiveWriter {
     private const int MaxEntries = 200_000;
     private const long MaxMemberBytes = SevenZipFolder.MaximumFolderBytes;
     private const long MaxPayloadBytes = 448L * 1024 * 1024;
     private const long MaxNameBytes = 32L * 1024 * 1024;
     private static readonly Encoding NameEncoding = new UnicodeEncoding(false, false, true);
+
+    private readonly ArchiveWriteBuffer _buffer;
+
+    /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
+    /// written by <see cref="Finish"/> or Dispose; stream content is copied when it is added.</summary>
+    public SevenZipArchiveWriter(Stream destination, SevenZipArchiveWriterOptions? options = null, bool leaveOpen = false) {
+        SevenZipArchiveWriterOptions settings = options ?? new SevenZipArchiveWriterOptions();
+        _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) => Create(output, entries, settings));
+    }
+
+    /// <inheritdoc />
+    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) => _buffer.Add(entry);
+
+    /// <inheritdoc />
+    public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
+        ArgumentNullException.ThrowIfNull(content);
+        _buffer.Add(ArchiveWriteEntry.File(path, (byte[])content.Clone(), lastWriteTime));
+    }
+
+    /// <inheritdoc />
+    public override void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
+        CancellationToken cancellationToken = default) => _buffer.AddFile(path, content, lastWriteTime, cancellationToken);
+
+    /// <inheritdoc />
+    public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
+        _buffer.Add(ArchiveWriteEntry.Directory(path, lastWriteTime));
+
+    /// <inheritdoc />
+    public override void Finish() => _buffer.Finish();
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing) {
+        if (disposing) _buffer.Dispose();
+    }
+
+    /// <summary>Archives a folder's files and subfolders in ordinal path order. Symbolic links and reparse points are rejected.</summary>
+    public static void CreateFromDirectory(string sourceDirectory, Stream destination, SevenZipArchiveWriterOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        options ??= new SevenZipArchiveWriterOptions();
+        Create(destination, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken), options, cancellationToken);
+    }
+
+    /// <summary>Atomically archives a folder into a new file. An existing destination causes an I/O error.</summary>
+    public static void CreateFromDirectory(string sourceDirectory, string destinationPath, SevenZipArchiveWriterOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        options ??= new SevenZipArchiveWriterOptions();
+        Create(destinationPath, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken), options, cancellationToken);
+    }
 
     /// <summary>Writes to the current position of a writable stream and leaves it open. The stream need not seek.
     /// All entry sources are staged before publication. Cancellation or I/O failure during publication can leave a prefix.</summary>
@@ -43,9 +92,11 @@ public static class SevenZipArchiveWriter {
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
 
         options ??= new SevenZipArchiveWriterOptions();
-        SevenZipCompressionMethod method = options.Compression;
-        if (method is not (SevenZipCompressionMethod.Copy or SevenZipCompressionMethod.Lzma2))
-            throw new ArgumentOutOfRangeException(nameof(options.Compression));
+        SevenZipCompressionMethod method = options.Compression switch {
+            ArchiveCompression.Stored => SevenZipCompressionMethod.Copy,
+            ArchiveCompression.Lzma2 => SevenZipCompressionMethod.Lzma2,
+            _ => throw new ArgumentOutOfRangeException(nameof(options), "7z writing supports Stored and Lzma2 compression.")
+        };
         using var payloads = new ArchiveSpillStream();
         using var encoder = method == SevenZipCompressionMethod.Lzma2 ? new Lzma2ArchiveEncoder() : null;
         var (members, solidFolder) = Stage(entries, options, payloads, encoder, cancellationToken);

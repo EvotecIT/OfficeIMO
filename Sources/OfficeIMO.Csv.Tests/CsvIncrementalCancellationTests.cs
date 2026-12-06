@@ -24,15 +24,15 @@ public sealed class CsvIncrementalCancellationTests {
             options: new CsvReaderOptions {
                 Schema = CreateSchema(),
                 ProgressReportInterval = 1,
-                ProgressCallback = progress => {
-                    if (progress.RecordsRead != 3 || cancellationStage == 0) return;
-                    if (cancellationStage == 2) throw callbackCancellation;
-                    if (lifetimeCancellation) lifetime.Cancel(); else operation.Cancel();
-                },
                 ParallelProcessing = parallel ? new CsvDataReaderParallelOptions {
                     BatchSize = 1, MaxDegreeOfParallelism = 2
                 } : null
             },
+            progress: new SyncProgress<CsvProgress>(progress => {
+                if (progress.RecordsRead != 3 || cancellationStage == 0) return;
+                if (cancellationStage == 2) throw callbackCancellation;
+                if (lifetimeCancellation) lifetime.Cancel(); else operation.Cancel();
+            }),
             cancellationToken: lifetime.Token);
         Assert.True(await reader.ReadAsync());
         Assert.Equal(1, reader.GetInt32(0));

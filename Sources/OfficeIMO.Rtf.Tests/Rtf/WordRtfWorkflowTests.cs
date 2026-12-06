@@ -24,8 +24,8 @@ public class WordRtfWorkflowTests {
     public void FindAndReplace_Routes_Through_Word_Cross_Run_Engine() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("Hello ").SetBold();
-        paragraph.AddText("World").SetItalic();
+        paragraph.AddText("Hello ").Bold();
+        paragraph.AddText("World").Italic();
 
         RtfWordWorkflowResult<int> result = document.FindAndReplaceResult("Hello World", "Goodbye");
 

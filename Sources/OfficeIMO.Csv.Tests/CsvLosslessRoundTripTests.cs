@@ -88,7 +88,7 @@ public sealed class CsvLosslessRoundTripTests
             offsets.Rows.Add(new DateTimeOffset(5, 6, 7, 8, 9, 10, TimeSpan.FromMinutes(-839)).AddTicks(100000), new byte[] { 255 });
             offsets.Rows.Add(new DateTimeOffset(2024, 1, 2, 3, 4, 5, TimeSpan.Zero).AddTicks(1230), new byte[] { 0 });
 
-            string newLine = Environment.NewLine;
+            string newLine = "\r\n";
             // The runtime's own round-trip pattern is the reference for the local offset, daylight saving included.
             string Local(int row) => ((DateTime)dates.Rows[row]["Local"]).ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK", CultureInfo.InvariantCulture);
             Assert.Equal("When,Utc,Local,Number" + newLine +
@@ -139,7 +139,7 @@ public sealed class CsvLosslessRoundTripTests
     public void QuoteAndEscapeCharacters_RoundTripTextHoldingEveryQuote(char quote, char? escape, string expectedRecords)
     {
         string[] values = { "it's", "say \"hi\"", @"back\slash", @"both\'s", "a,b", "line\r\nbreak", "plain" };
-        var document = CsvDocument.Create().WithHeader("Value");
+        var document = CsvDocument.Create().Header("Value");
         foreach (string value in values)
         {
             document.AddRow(value);
@@ -165,7 +165,7 @@ public sealed class CsvLosslessRoundTripTests
             Assert.Equal(values, rows.Select(row => (string)row[0]));
         }
 
-        var loaded = CsvDocument.Parse(csv, new CsvLoadOptions { QuoteCharacter = quote, EscapeCharacter = escape });
+        var loaded = CsvDocument.Parse(csv, new CsvReaderOptions { QuoteCharacter = quote, EscapeCharacter = escape });
         Assert.Equal(values, loaded.AsEnumerable().Select(row => row[0]?.ToString()));
     }
 
@@ -195,7 +195,7 @@ public sealed class CsvLosslessRoundTripTests
     [Fact]
     public void CustomQuoting_StrictModeRejectsQuoteInsideUnquotedField()
     {
-        var options = new CsvLoadOptions { EscapeCharacter = '\\', QuoteParsingMode = CsvQuoteParsingMode.Strict };
+        var options = new CsvReaderOptions { EscapeCharacter = '\\', QuoteParsingMode = CsvQuoteParsingMode.Strict };
 
         Assert.Throws<CsvParseException>(() => CsvDocument.Parse("Name,Value\nab\"cd\",42\n", options));
     }
@@ -203,7 +203,7 @@ public sealed class CsvLosslessRoundTripTests
     [Fact]
     public void CustomQuoting_UnclosedCommentStopsAtTheContinuationLimit()
     {
-        var options = new CsvLoadOptions { QuoteCharacter = '\'', SkipCommentRows = true, MaxCommentContinuationLines = 1 };
+        var options = new CsvReaderOptions { QuoteCharacter = '\'', SkipCommentRows = true, MaxCommentContinuationLines = 1 };
 
         var document = CsvDocument.Parse("#,'unfinished\nName,Value\nAlpha,1\n", options);
 
@@ -214,7 +214,7 @@ public sealed class CsvLosslessRoundTripTests
     [Fact]
     public async Task CustomQuoting_SaveAsyncWritesALastRecordWithoutLineBreak()
     {
-        var document = CsvDocument.Create().WithHeader("Value").AddRow("it's");
+        var document = CsvDocument.Create().Header("Value").AddRow("it's");
         var options = new CsvSaveOptions { IncludeHeader = false, QuoteCharacter = '\'', NewLine = string.Empty };
         using var synchronous = new MemoryStream();
         using var asynchronous = new MemoryStream();
@@ -233,7 +233,7 @@ public sealed class CsvLosslessRoundTripTests
         File.WriteAllText(path, "keep");
         try
         {
-            var document = CsvDocument.Create().WithHeader("Value").AddRow("x");
+            var document = CsvDocument.Create().Header("Value").AddRow("x");
 
             Assert.Throws<ArgumentException>(() => document.Save(path, new CsvSaveOptions { QuoteCharacter = ',' }));
             Assert.Throws<ArgumentException>(() => CsvRowWriter.CreateFile(path, new CsvSaveOptions { QuoteCharacter = ',' }));
@@ -310,7 +310,7 @@ public sealed class CsvLosslessRoundTripTests
 
                 break;
             case "Document":
-                var document = CsvDocument.Create().WithHeader(names);
+                var document = CsvDocument.Create().Header(names);
                 foreach (DataRow row in table.Rows)
                 {
                     document.AddRow(row.ItemArray.Select(value => value is DBNull ? null : value).ToArray());

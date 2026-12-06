@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 using System.Text;
 using System.Diagnostics;
 using System.Globalization;
@@ -6,7 +8,7 @@ namespace OfficeIMO.Invoicing.Validation.Tests;
 
 public sealed class UnixInvoiceStandardsTheoryAttribute : TheoryAttribute {
     public UnixInvoiceStandardsTheoryAttribute() {
-        if (OperatingSystem.IsWindows()) Skip = "Unix workspace permissions require a Unix filesystem.";
+        if (OfficeRuntimeCompatibility.IsWindows) Skip = "Unix workspace permissions require a Unix filesystem.";
         else if (Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_STANDARDS_TESTS") != "1")
             Skip = "Uses the pinned Saxon artifact; run Build/Test-InvoicingStandards.ps1 on Unix.";
     }
@@ -21,14 +23,14 @@ public class InvoiceWorkspaceTests {
         string directory = Path.Combine(Environment.CurrentDirectory, name);
         Directory.CreateDirectory(directory);
         try {
-            string fileName = OperatingSystem.IsWindows() ? "runner.exe" : "runner";
+            string fileName = OfficeRuntimeCompatibility.IsWindows ? "runner.exe" : "runner";
             string executable = Path.Combine(directory, fileName);
-            if (OperatingSystem.IsWindows()) {
+            if (OfficeRuntimeCompatibility.IsWindows) {
                 // A copied apphost starts but cannot find its managed entry point in this probe directory.
-                File.Copy(Environment.ProcessPath!, executable);
+                File.Copy(Process.GetCurrentProcess().MainModule!.FileName, executable);
             } else {
-                await File.WriteAllTextAsync(executable, "#!/bin/sh\nexit 7\n", new UTF8Encoding(false));
-                File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                File.WriteAllText(executable, "#!/bin/sh\nexit 7\n", new UTF8Encoding(false));
+                InvoiceTestFiles.MakeOwnerExecutable(executable);
             }
             string relative = (explicitCurrentDirectory ? "./" : "") + name + "/" + fileName;
             var runner = new SaxonInvoiceRulesRunner(Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR")!, relative);
@@ -43,11 +45,11 @@ public class InvoiceWorkspaceTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task FailedRuleProcessReportsIdentityButCompilerOnlyExecutionDoesNot(bool compile) {
-        string probe = Directory.CreateTempSubdirectory("OfficeIMO.InvoiceProbe-").FullName;
+        string probe = OfficeTemporaryDirectory.Create("OfficeIMO.InvoiceProbe-");
         string executable = Path.Combine(probe, "runner");
         try {
-            await File.WriteAllTextAsync(executable, "#!/bin/sh\nexit 7\n", new UTF8Encoding(false));
-            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            File.WriteAllText(executable, "#!/bin/sh\nexit 7\n", new UTF8Encoding(false));
+            InvoiceTestFiles.MakeOwnerExecutable(executable);
             var runner = new SaxonInvoiceRulesRunner(Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR")!, executable);
             bool started = false;
             await Assert.ThrowsAsync<InvalidOperationException>(() => runner.RunAsync(Encoding.UTF8.GetBytes("invoice"), Encoding.UTF8.GetBytes("rules"), compile,
@@ -65,7 +67,7 @@ public class InvoiceWorkspaceTests {
     [InlineData("orphan-timeout")]
     public async Task WorkspaceIsPrivateWhileRunningAndRemovedAfterEveryExit(string outcome) {
         bool orphan = outcome.StartsWith("orphan-", StringComparison.Ordinal);
-        string probe = Directory.CreateTempSubdirectory("OfficeIMO.InvoiceProbe-").FullName;
+        string probe = OfficeTemporaryDirectory.Create("OfficeIMO.InvoiceProbe-");
         string executable = Path.Combine(probe, "runner");
         string script = string.Join("\n", new[] {
             "#!/bin/sh", "set -eu",
@@ -77,8 +79,8 @@ public class InvoiceWorkspaceTests {
             orphan ? "sleep 10 & printf '%s' \"$!\" > \"$0.child\"" : ":",
             "printf '%s' '<s:schematron-output xmlns:s=\"http://purl.oclc.org/dsdl/svrl\"><s:fired-rule context=\"Invoice\"/></s:schematron-output>'"
         });
-        await File.WriteAllTextAsync(executable, script, new UTF8Encoding(false));
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        File.WriteAllText(executable, script, new UTF8Encoding(false));
+        InvoiceTestFiles.MakeOwnerExecutable(executable);
         using var cancellation = new CancellationTokenSource();
         Task<IReadOnlyList<InvoiceDiagnostic>>? running = null;
         Process? child = null;
@@ -91,25 +93,24 @@ public class InvoiceWorkspaceTests {
                 if (running.IsCompleted) await running;
                 await Task.Delay(20, deadline.Token);
             }
-            string workspace = await File.ReadAllTextAsync(executable + ".workspace");
-            if (!OperatingSystem.IsWindows())
-                Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(workspace));
-            Assert.Equal("private invoice", await File.ReadAllTextAsync(Path.Combine(workspace, "invoice.xml")));
+            string workspace = File.ReadAllText(executable + ".workspace");
+            InvoiceTestFiles.AssertOwnerOnly(workspace);
+            Assert.Equal("private invoice", File.ReadAllText(Path.Combine(workspace, "invoice.xml")));
             if (orphan) {
-                using Process parent = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(executable + ".parent"), CultureInfo.InvariantCulture));
-                await File.WriteAllTextAsync(executable + ".release", "continue");
-                await parent.WaitForExitAsync(deadline.Token);
-                child = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(executable + ".child"), CultureInfo.InvariantCulture));
+                using Process parent = Process.GetProcessById(int.Parse(File.ReadAllText(executable + ".parent"), CultureInfo.InvariantCulture));
+                File.WriteAllText(executable + ".release", "continue");
+                await OfficeRuntimeCompatibility.WaitForExitAsync(parent, deadline.Token);
+                child = Process.GetProcessById(int.Parse(File.ReadAllText(executable + ".child"), CultureInfo.InvariantCulture));
                 Assert.False(child.HasExited);
             }
             if (outcome.EndsWith("cancellation", StringComparison.Ordinal)) {
                 cancellation.Cancel();
-                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running.WaitAsync(TimeSpan.FromSeconds(5)));
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => OfficeRuntimeCompatibility.WaitAsync(running, TimeSpan.FromSeconds(5)));
             } else if (outcome.EndsWith("timeout", StringComparison.Ordinal)) {
-                TimeoutException error = await Assert.ThrowsAsync<TimeoutException>(() => running.WaitAsync(TimeSpan.FromSeconds(10)));
+                TimeoutException error = await Assert.ThrowsAsync<TimeoutException>(() => OfficeRuntimeCompatibility.WaitAsync(running, TimeSpan.FromSeconds(10)));
                 Assert.Contains("Saxon exceeded", error.Message);
             } else {
-                await File.WriteAllTextAsync(executable + ".release", "continue");
+                File.WriteAllText(executable + ".release", "continue");
                 if (outcome == "failure") await Assert.ThrowsAsync<InvalidOperationException>(() => running);
                 else Assert.Empty(await running);
             }
@@ -117,7 +118,7 @@ public class InvoiceWorkspaceTests {
         } finally {
             cancellation.Cancel();
             if (child != null) {
-                try { if (!child.HasExited) child.Kill(); await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5)); }
+                try { if (!child.HasExited) child.Kill(); await OfficeRuntimeCompatibility.WaitAsync(OfficeRuntimeCompatibility.WaitForExitAsync(child, CancellationToken.None), TimeSpan.FromSeconds(5)); }
                 finally { child.Dispose(); }
             }
             if (running != null) { try { await running; } catch { } }

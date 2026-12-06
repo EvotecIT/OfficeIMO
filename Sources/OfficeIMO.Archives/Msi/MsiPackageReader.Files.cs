@@ -21,7 +21,7 @@ internal sealed partial class MsiPackageReader {
             _token.ThrowIfCancellationRequested();
             int attributes = row[6] is int flags ? flags : 0;
             int compression = attributes & 0x6000;
-            if (compression == 0x6000) throw new InvalidDataException("MSI File compression overrides conflict.");
+            if (compression == 0x6000) throw new ArchiveCorruptionException("MSI File compression overrides conflict.");
             if (compression == 0x2000 || compression == 0 && !compressedByDefault) {
                 if (!inspection) throw new NotSupportedException("MSI loose uncompressed source files are unsupported.");
                 looseFiles.Add(RequiredIdentifier(row[0], "File.File"));
@@ -33,19 +33,19 @@ internal sealed partial class MsiPackageReader {
             int disk = RequiredInteger(row[0], "Media.DiskId");
             int last = RequiredInteger(row[1], "Media.LastSequence");
             string cabinet = inspection && row[3] == null ? string.Empty : RequiredString(row[3], "Media.Cabinet");
-            if (disk <= 0 || last < 0 || !disks.Add(disk)) throw new InvalidDataException("MSI media identifiers or sequences are invalid.");
+            if (disk <= 0 || last < 0 || !disks.Add(disk)) throw new ArchiveCorruptionException("MSI media identifiers or sequences are invalid.");
             bool embedded = cabinet.StartsWith("#", StringComparison.Ordinal);
-            if (embedded && cabinet.Length == 1) throw new InvalidDataException("MSI embedded cabinet name is empty.");
+            if (embedded && cabinet.Length == 1) throw new ArchiveCorruptionException("MSI embedded cabinet name is empty.");
             if (!embedded && !inspection) throw new NotSupportedException("MSI external cabinets and loose source files are unsupported.");
-            if (embedded && !_streams.ContainsKey(EncodeStreamName(cabinet.Substring(1), table: false))) throw new InvalidDataException("An embedded MSI cabinet is absent.");
+            if (embedded && !_streams.ContainsKey(EncodeStreamName(cabinet.Substring(1), table: false))) throw new ArchiveCorruptionException("An embedded MSI cabinet is absent.");
             media.Add(Tuple.Create(disk, last, cabinet));
         }
         media = media.OrderBy(item => item.Item1).ToList();
         if (media.Count != 0 && media[0].Item1 != 1)
-            throw new InvalidDataException("MSI first media DiskId must be 1.");
+            throw new ArchiveCorruptionException("MSI first media DiskId must be 1.");
         int previousSequence = -1;
         foreach (var disk in media) {
-            if (disk.Item2 < previousSequence) throw new InvalidDataException("MSI media sequence boundaries move backwards in disk order.");
+            if (disk.Item2 < previousSequence) throw new ArchiveCorruptionException("MSI media sequence boundaries move backwards in disk order.");
             previousSequence = disk.Item2;
         }
         cabinets = media.Where(item => item.Item3.StartsWith("#", StringComparison.Ordinal)).Select(item => item.Item3.Substring(1)).Distinct(StringComparer.Ordinal).ToArray();
@@ -54,7 +54,7 @@ internal sealed partial class MsiPackageReader {
         var roots = directories.Where(pair => pair.Value[1] == null || string.Equals(pair.Key, pair.Value[1] as string, StringComparison.Ordinal)).Take(2).ToArray();
         if (roots.Length != 1 || !string.Equals(roots[0].Key, "TARGETDIR", StringComparison.Ordinal) ||
             !string.Equals(roots[0].Value[2] as string, "SourceDir", StringComparison.Ordinal))
-            throw new InvalidDataException("MSI requires exactly one TARGETDIR root with SourceDir as DefaultDir.");
+            throw new ArchiveCorruptionException("MSI requires exactly one TARGETDIR root with SourceDir as DefaultDir.");
         foreach (string directoryId in directories.Keys)
             ResolveDirectory(directoryId, directories, directoryCache, inspection);
         var result = new List<MsiPayloadFile>();
@@ -62,7 +62,7 @@ internal sealed partial class MsiPackageReader {
             _token.ThrowIfCancellationRequested();
             string id = RequiredIdentifier(row[0], "File.File");
             string component = RequiredIdentifier(row[1], "File.Component_");
-            if (!components.TryGetValue(component, out object?[]? owner)) throw new InvalidDataException("MSI file references an absent component.");
+            if (!components.TryGetValue(component, out object?[]? owner)) throw new ArchiveCorruptionException("MSI file references an absent component.");
             MsiResolvedDirectory resolved = ResolveDirectory(RequiredIdentifier(owner[2], "Component.Directory_"), directories, directoryCache, inspection);
             string directory = resolved.Path;
             string rawFileName = RequiredString(row[2], "File.FileName");
@@ -80,7 +80,7 @@ internal sealed partial class MsiPackageReader {
             int length = RequiredInteger(row[3], "File.FileSize");
             _limits.CheckEntry(length);
             int sequence = RequiredInteger(row[7], "File.Sequence");
-            if (sequence <= 0 || !sequences.Add(sequence)) throw new InvalidDataException("MSI file sequences are invalid or duplicated.");
+            if (sequence <= 0 || !sequences.Add(sequence)) throw new ArchiveCorruptionException("MSI file sequences are invalid or duplicated.");
             string rawCabinet = FindCabinet(media, sequence);
             string cabinet = rawCabinet.StartsWith("#", StringComparison.Ordinal) ? rawCabinet.Substring(1) : rawCabinet;
             result.Add(new MsiPayloadFile(id, path, length, cabinet, sequence, rawFileName, rawCabinet, looseFiles.Contains(id)));
@@ -95,15 +95,15 @@ internal sealed partial class MsiPackageReader {
             if (sequence <= media[middle].Item2) { match = middle; high = middle - 1; }
             else low = middle + 1;
         }
-        if (match < 0) throw new InvalidDataException("MSI file has no corresponding media sequence range.");
+        if (match < 0) throw new ArchiveCorruptionException("MSI file has no corresponding media sequence range.");
         return media[match].Item3;
     }
     private static string LongName(string value) {
         // Both halves are bounded before splitting, even when the schema permits unbounded strings.
         if (value.Length > 2 * 255 + 1)
-            throw new InvalidDataException("MSI authored short/long filename exceeds supported bounds.");
+            throw new ArchiveCorruptionException("MSI authored short/long filename exceeds supported bounds.");
         string[] names = value.Split('|');
-        if (names.Length > 2 || names[names.Length - 1].Length == 0) throw new InvalidDataException("MSI contains an invalid short/long filename.");
+        if (names.Length > 2 || names[names.Length - 1].Length == 0) throw new ArchiveCorruptionException("MSI contains an invalid short/long filename.");
         return names[names.Length - 1];
     }
 }

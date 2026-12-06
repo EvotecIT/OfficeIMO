@@ -43,17 +43,17 @@ public static partial class ComicWriter {
         using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveReader.Snapshot(source, ArchiveInspector.CreateLimits(options), token);
         Stream input = snapshot ?? source;
         input.Position = 0;
-        ArchiveFormat? leading = ArchiveExtractor.DetectLeadingMagic(input, token);
+        ArchiveFormatKind? leading = ArchiveExtractor.DetectLeadingMagic(input, token);
         input.Position = 0;
-        if (ComicReader.IsCbr(sourceName) && leading == ArchiveFormat.Zip)
+        if (ComicReader.IsCbr(sourceName) && leading == ArchiveFormatKind.Zip)
             return ExportBufferedCbz(input, sourceName, staged, maximumInputBytes, maximumOutputBytes, failOnLoss, token, sourcePassword);
-        ArchiveFormat format = ComicReader.IsSevenZip(sourceName) ? ArchiveFormat.SevenZip : leading switch {
-            ArchiveFormat.SevenZip => ArchiveFormat.SevenZip,
-            ArchiveFormat.RarLegacy => ArchiveFormat.RarLegacy,
-            _ => ArchiveFormat.Rar5
+        ArchiveFormatKind format = ComicReader.IsSevenZip(sourceName) ? ArchiveFormatKind.SevenZip : leading switch {
+            ArchiveFormatKind.SevenZip => ArchiveFormatKind.SevenZip,
+            ArchiveFormatKind.RarLegacy => ArchiveFormatKind.RarLegacy,
+            _ => ArchiveFormatKind.Rar5
         };
         using ArchiveInspection inspection = ArchiveInspector.OpenArchiveSnapshot(input, format, options, token, sourceName);
-        return WriteSelectedArchive(inspection, sourceName, format == ArchiveFormat.SevenZip ? "CB7" : "CBR", staged,
+        return WriteSelectedArchive(inspection, sourceName, format == ArchiveFormatKind.SevenZip ? "CB7" : "CBR", staged,
             options.MaxTemporaryBytes, failOnLoss, token);
     }
 
@@ -82,7 +82,7 @@ public static partial class ComicWriter {
             itemsWritten: pages.Length, diagnostics: diagnostics);
         if (failOnLoss) report.ThrowIfLoss();
         ZipArchiveWriter.Create(staged, entries, new ZipArchiveWriterOptions {
-            Compression = ZipCompressionMethod.Stored, MaxPathDepth = ComicReader.ComicPathDepth
+            Compression = ArchiveCompression.Stored, MaxPathDepth = ComicReader.ComicPathDepth
         }, token);
         return report;
     }

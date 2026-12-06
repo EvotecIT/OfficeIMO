@@ -70,7 +70,7 @@ public sealed class ArchiveCabinetSetTests {
         else data[1][ReadOffset(data[1], 16)] ^= 1; // cbFile of the repeated member
         MemoryStream[] inputs = data.Select(bytes => new MemoryStream(bytes, writable: false)).ToArray();
         try {
-            var error = Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenCabinetVolumes(inputs));
+            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenCabinetVolumes(inputs));
             Assert.StartsWith(code + ":", error.Message);
         } finally { foreach (MemoryStream input in inputs) input.Dispose(); }
     }
@@ -86,7 +86,7 @@ public sealed class ArchiveCabinetSetTests {
         using var inspection = ArchiveInspector.OpenCabinetVolumes(new Stream[] { first, second, third });
         using var destination = new MemoryStream();
         destination.WriteByte(42);
-        var error = Assert.Throws<InvalidDataException>(() => inspection.CopyTo(1, destination));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(1, destination));
         Assert.StartsWith("CAB_CHECKSUM:", error.Message);
         Assert.Equal(new byte[] { 42 }, destination.ToArray());
         Assert.Equal(new[] { ArchiveVerificationStatus.Invalid, ArchiveVerificationStatus.Verified },
@@ -110,7 +110,7 @@ public sealed class ArchiveCabinetSetTests {
         var options = new ArchiveExtractionOptions { IncludeFile = path => path == selected };
         try {
             if (corruptVolume >= 0) {
-                var error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.ExtractCabinetVolumes(volumes, destination, options));
+                var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.ExtractCabinetVolumes(volumes, destination, options));
                 Assert.StartsWith("CAB_CHECKSUM:", error.Message);
                 Assert.Empty(Directory.GetFileSystemEntries(parent));
             } else {

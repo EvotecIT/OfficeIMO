@@ -19,11 +19,11 @@ public sealed class Rar5AesTests {
     [InlineData("control-data-exponent-16", "stored.bin", true)]
     [InlineData("control-data-nonzero-padding", "stored.bin", true)]
     public void ReadsIndependentlyVerifiedEncryptedPayloads(string archive, string expectedNames, bool useUnicodePassword) {
-        IReadOnlyList<ArchiveEntryData> members = ArchiveReader.ReadRar5(Fixture(archive + ".rar"),
-            new ArchiveReadOptions { Rar5Password = useUnicodePassword ? UnicodePassword : Password });
+        IReadOnlyList<ArchiveMemberData> members = ArchiveReader.ReadRar5(Fixture(archive + ".rar"),
+            new ArchiveMemberReadOptions { Password = useUnicodePassword ? UnicodePassword : Password });
 
         Assert.Equal(expectedNames.Split(','), members.Select(member => member.RelativePath));
-        foreach (ArchiveEntryData member in members)
+        foreach (ArchiveMemberData member in members)
             Assert.Equal(Fixture(member.RelativePath), member.Data);
     }
 
@@ -45,7 +45,7 @@ public sealed class Rar5AesTests {
             _ => throw new ArgumentOutOfRangeException(nameof(credentialCase))
         };
         using var source = new MemoryStream(Fixture(archive + ".rar"), writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Rar5Password = password });
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Password = password });
         var entry = Assert.Single(inspection.Entries, item => item.RawName == name);
 
         ArchiveMemberVerification outcome = Assert.Single(inspection.Verify(new[] { entry.Ordinal }).Members);
@@ -58,7 +58,7 @@ public sealed class Rar5AesTests {
     [Fact]
     public void VerificationReportsStructureAndChecksumForAKeyedBlakeMember() {
         using var source = new MemoryStream(Fixture("data-blake-store.rar"), writable: false);
-        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Rar5Password = Password });
+        using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { Password = Password });
         var entry = Assert.Single(inspection.Entries, item => item.RawName == "block-edge.bin");
 
         ArchiveMemberVerification outcome = Assert.Single(inspection.Verify(new[] { entry.Ordinal }).Members);
@@ -68,7 +68,7 @@ public sealed class Rar5AesTests {
 
     [Fact]
     public void RejectsADamagedPasswordVerifierBeforeRequiringACredential() {
-        var failure = Assert.Throws<InvalidDataException>(() =>
+        var failure = Assert.Throws<ArchiveCorruptionException>(() =>
             ArchiveReader.ReadRar5(Fixture("control-data-bad-check-digest.rar")));
 
         Assert.Contains("verifier", failure.Message, StringComparison.OrdinalIgnoreCase);
@@ -78,16 +78,16 @@ public sealed class Rar5AesTests {
     [InlineData("control-data-extra-padding-block")]
     [InlineData("control-data-truncated-ciphertext")]
     public void RejectsCiphertextOutsideTheExactPayloadExtent(string archive) {
-        var options = new ArchiveReadOptions { Rar5Password = UnicodePassword };
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRar5(Fixture(archive + ".rar"), options));
+        var options = new ArchiveMemberReadOptions { Password = UnicodePassword };
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5(Fixture(archive + ".rar"), options));
     }
 
     [Fact]
     public void ReportsDamagedEncryptedHeaderAsCorruptionAfterPasswordMatches() {
         using var source = new MemoryStream(Fixture("control-header-damaged-iv.rar"), writable: false);
-        var options = new ArchiveReadOptions { Rar5Password = Password };
+        var options = new ArchiveMemberReadOptions { Password = Password };
 
-        var failure = Assert.Throws<InvalidDataException>(() => ArchiveReader.ListRar5(source, options));
+        var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListRar5(source, options));
         Assert.Contains("byte offset", failure.Message, StringComparison.Ordinal);
     }
 
@@ -104,7 +104,7 @@ public sealed class Rar5AesTests {
     public void CountsSelectedMemberKeyDerivationAgainstTheDecompressionBudget() {
         using var source = new MemoryStream(Fixture("control-data-exponent-16.rar"), writable: false);
         using var inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions {
-            Rar5Password = UnicodePassword, MaxDecompressionWorkBytes = 32 * 1024
+            Password = UnicodePassword, MaxDecompressionWorkBytes = 32 * 1024
         });
         var entry = Assert.Single(inspection.Entries);
 
@@ -116,7 +116,7 @@ public sealed class Rar5AesTests {
     public void PublishesOnlyTheSelectedMemberFromEncryptedHeaders() {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions {
-            Rar5Password = Password,
+            Password = Password,
             AllowedFormats = new[] { ArchiveFormat.Rar5 },
             IncludeFile = path => path == "aligned.bin"
         };
@@ -133,9 +133,9 @@ public sealed class Rar5AesTests {
     [Fact]
     public void RollsBackExtractionWhenEncryptedDataFailsItsChecksum() {
         using var output = new ArchiveFixtures();
-        var options = new ArchiveExtractionOptions { Rar5Password = UnicodePassword };
+        var options = new ArchiveExtractionOptions { Password = UnicodePassword };
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<ArchiveCorruptionException>(() =>
             ArchiveExtractor.Extract(output.Package(Fixture("control-data-damaged-ciphertext.rar")), output.Destination, options));
         Assert.False(Directory.Exists(output.Destination));
         Assert.Empty(Directory.GetDirectories(output.Root, ".officeimo-archive-*"));

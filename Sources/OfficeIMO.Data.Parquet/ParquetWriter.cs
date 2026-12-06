@@ -7,6 +7,8 @@ internal sealed class ParquetWriter {
     private readonly Stream _destination;
     private readonly ParquetWriteOptions _options;
     private readonly CancellationToken _token;
+    // The file's token, or the column writer's call token combined with it while that call writes its chunk.
+    private CancellationToken _active;
     private readonly ParquetField[] _fields;
     private readonly List<Compact> _groups = new();
     private Compact[]? _chunks;
@@ -28,6 +30,7 @@ internal sealed class ParquetWriter {
         _destination = destination;
         _options = options;
         _token = token;
+        _active = token;
         _fields = fields;
         (Roots, Leaves) = Footer.BuildSchema(fields);
     }
@@ -91,6 +94,16 @@ internal sealed class ParquetWriter {
         _groupUncompressed += uncompressed;
     }
 
+    /// <summary>Writes a chunk while also observing a token given for this call only.</summary>
+    internal void WriteChunk(ColumnBuffer chunk, CancellationToken token) {
+        _active = token;
+        try {
+            WriteChunk(chunk);
+        } finally {
+            _active = _token;
+        }
+    }
+
     internal void EndGroup(long rows) {
         _groups.Add(new Compact().PutList(1, CompactType.Struct, _chunks!).Put(2, _groupUncompressed).Put(3, rows)
             .Put(5, _groupStart).Put(6, _position - _groupStart));
@@ -107,7 +120,7 @@ internal sealed class ParquetWriter {
         // Integer columns try delta first, so a dictionary must beat both PLAIN and delta to be used.
         long delta = DeltaLength(chunk);
         ChunkDictionary? dictionary = _options.UseDictionary && chunk.Physical != 0
-            ? ChunkDictionary.Build(chunk, _options.MaxPageBytes, delta, _dictionary, _token) : null;
+            ? ChunkDictionary.Build(chunk, _options.MaxPageBytes, delta, _dictionary, _active) : null;
         if (dictionary != null) {
             dictionaryOffset = _position;
             uncompressed += WritePage(2, dictionary.Page, dictionary.PageLength, 7, new Compact().Put(1, dictionary.Count).Put(2, 0));
@@ -115,6 +128,7 @@ internal sealed class ParquetWriter {
 
         bool wholeDelta = dictionary == null && delta < long.MaxValue;
         int encoding = dictionary != null ? 8 : wholeDelta ? 5 : 0;
+        bool plainPages = false;
 
         long dataOffset = _position;
         int offset = 0, value = 0;
@@ -127,12 +141,22 @@ internal sealed class ParquetWriter {
             if (page.Capacity < estimate) page.Capacity = (int)Math.Min(estimate, int.MaxValue);
             if (leaf.Repetition > 0) Encodings.WriteLevels(page, PageLevels(chunk.Repetitions!, offset, count), count, leaf.Repetition);
             if (leaf.Definition > 0) Encodings.WriteLevels(page, PageLevels(chunk.Definitions!, offset, count), count, leaf.Definition);
-            if (dictionary != null) WriteIndices(page, dictionary, chunk, value, present);
-            else if (wholeDelta && offset == 0 && end == chunk.Slots) page.Write(_delta.GetBuffer(), 0, (int)_delta.Length);
-            else if (wholeDelta) WriteDelta(page, chunk, value, present);
-            else PlainValues.Write(page, chunk, value, present, _token);
+            int pageEncoding = encoding;
+            if (dictionary != null) {
+                WriteIndices(page, dictionary, chunk, value, present);
+            } else if (!wholeDelta) {
+                PlainValues.Write(page, chunk, value, present, _active);
+            } else if (offset == 0 && end == chunk.Slots) {
+                page.Write(_delta.GetBuffer(), 0, (int)_delta.Length);
+            } else if (!TryWriteDelta(page, chunk, value, present)) {
+                // Pages are sized for PLAIN values; a page whose delta encoding is larger, or over the page limit,
+                // is written PLAIN instead.
+                PlainValues.Write(page, chunk, value, present, _active);
+                pageEncoding = 0;
+                plainPages = true;
+            }
             uncompressed += WritePage(0, page.GetBuffer(), (int)page.Length, 5,
-                new Compact().Put(1, count).Put(2, encoding).Put(3, 3).Put(4, 3));
+                new Compact().Put(1, count).Put(2, pageEncoding).Put(3, 3).Put(4, 3));
             offset = end;
             value += present;
         }
@@ -140,12 +164,12 @@ internal sealed class ParquetWriter {
         var metadata = new Compact().Put(1, field.Physical)
             .PutList(2, CompactType.I32, encoding switch {
                 8 => new object[] { 0L, 3L, 8L },
-                5 => new object[] { 3L, 5L },
+                5 => plainPages ? new object[] { 0L, 3L, 5L } : new object[] { 3L, 5L },
                 _ => new object[] { 0L, 3L }
             })
             .PutList(3, CompactType.Binary, leaf.Path.Select(Wire.Utf8.GetBytes).ToArray()).Put(4, (int)_options.Compression)
             .Put(5, (long)chunk.Slots).Put(6, uncompressed).Put(7, _position - start).Put(9, dataOffset)
-            .Put(12, ColumnStatistics.Build(chunk, chunk.Slots - chunk.Count, _token));
+            .Put(12, ColumnStatistics.Build(chunk, chunk.Slots - chunk.Count, _active));
         if (dictionaryOffset.HasValue) metadata.Put(11, dictionaryOffset.Value);
         return new Compact().Put(2, 0L).Put(3, metadata);
     }
@@ -164,7 +188,7 @@ internal sealed class ParquetWriter {
             estimate += size;
             if (has) present++;
             end++;
-            if ((end & 4095) == 0) _token.ThrowIfCancellationRequested();
+            if ((end & 4095) == 0) _active.ThrowIfCancellationRequested();
         }
         return end;
     }
@@ -180,8 +204,16 @@ internal sealed class ParquetWriter {
         return _delta.Length < (long)chunk.Count * (int32 ? 4 : 8) ? _delta.Length : long.MaxValue;
     }
 
-    private void WriteDelta(Stream output, ColumnBuffer chunk, int value, int present) =>
-        Encodings.WriteDelta(output, Numbers(chunk, value, present), present, chunk.Physical == 1);
+    // Appends the page's values delta-encoded when that is smaller than PLAIN and keeps the page within its limit.
+    private bool TryWriteDelta(MemoryStream page, ColumnBuffer chunk, int value, int present) {
+        long levels = page.Length;
+        Encodings.WriteDelta(page, Numbers(chunk, value, present), present, chunk.Physical == 1);
+        long encoded = page.Length - levels;
+        if (encoded < (long)present * (chunk.Physical == 1 ? 4 : 8) && page.Length <= _options.MaxPageBytes) return true;
+        page.SetLength(levels);
+        page.Position = levels;
+        return false;
+    }
 
     // Integer values from the given index as longs starting at zero; INT64 chunks starting at zero need no copy.
     private long[] Numbers(ColumnBuffer chunk, int start, int count) {
@@ -194,7 +226,7 @@ internal sealed class ParquetWriter {
 
     private void WriteIndices(Stream output, ChunkDictionary dictionary, ColumnBuffer chunk, int value, int present) {
         if (_indices.Length < present) _indices = new int[present];
-        dictionary.Indices(chunk, value, present, _indices, _token);
+        dictionary.Indices(chunk, value, present, _indices, _active);
         int width = Encodings.Width(dictionary.Count - 1);
         output.WriteByte((byte)width);
         Encodings.WriteHybrid(output, _indices, present, width);
@@ -218,7 +250,7 @@ internal sealed class ParquetWriter {
                 long bound = 32L + length + length / 6;
                 if (_stored.Capacity < bound) _stored.Capacity = (int)Math.Min(bound, int.MaxValue);
             }
-            PageCompression.Encode(raw, length, _options.Compression, _stored, _token, _snappyTable);
+            PageCompression.Encode(raw, length, _options.Compression, _stored, _active, _snappyTable);
             stored = _stored.GetBuffer();
             storedLength = (int)_stored.Length;
         }
@@ -242,7 +274,7 @@ internal sealed class ParquetWriter {
 
     private int EmitCompact(Compact metadata, int byteLimit = 64 * 1024, int itemLimit = 4096) {
         using var buffer = new MetadataBuffer(byteLimit);
-        metadata.Write(buffer, itemLimit, _token);
+        metadata.Write(buffer, itemLimit, _active);
         Emit(buffer.GetBuffer(), (int)buffer.Length);
         return (int)buffer.Length;
     }
@@ -271,7 +303,7 @@ internal sealed class ParquetWriter {
 
     private void Emit(byte[] bytes, int length) {
         for (int offset = 0; offset < length;) {
-            _token.ThrowIfCancellationRequested();
+            _active.ThrowIfCancellationRequested();
             int count = Math.Min(65536, length - offset);
             _destination.Write(bytes, offset, count);
             _position += count;

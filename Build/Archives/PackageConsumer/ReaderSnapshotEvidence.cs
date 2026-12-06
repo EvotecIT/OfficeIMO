@@ -78,7 +78,7 @@ namespace OfficeIMO.Archives.Qualification {
                     } else if (route == "ReaderAsync") {
                         using var snapshot = ReaderInputLimits.EnsureSeekableReadStreamAsync(source, 512L * 1024 * 1024)
                             .GetAwaiter().GetResult();
-                    } else ArchiveReader.TraverseZip(source);
+                    } else ArchiveInspector.Open(source).Dispose();
                     throw new InvalidDataException("Expected position restoration failure.");
                 } catch (IOException error) when (error.Message == "Synthetic position restoration failure") { }
                 if (!source.CanRead) throw new InvalidDataException("Caller stream closed.");

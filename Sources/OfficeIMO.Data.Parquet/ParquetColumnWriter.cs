@@ -47,7 +47,11 @@ public sealed class ParquetColumnWriter : IDisposable {
         ArgumentNullException.ThrowIfNull(values);
         if (_disposed) throw new ObjectDisposedException(nameof(ParquetColumnWriter));
         if (_failed) throw new InvalidOperationException("A previous column failed to write; the Parquet file is incomplete.");
-        cancellationToken.ThrowIfCancellationRequested();
+        CancellationToken fileToken = _file.Token;
+        using var linked = fileToken.CanBeCanceled && cancellationToken.CanBeCanceled && cancellationToken != fileToken
+            ? CancellationTokenSource.CreateLinkedTokenSource(fileToken, cancellationToken) : null;
+        CancellationToken token = linked?.Token ?? (cancellationToken.CanBeCanceled ? cancellationToken : fileToken);
+        token.ThrowIfCancellationRequested();
         SchemaNode root = _file.Roots[_next];
         ParquetField field = root.Field;
         if (root.Children.Length != 0 || field.IsRepeated)
@@ -57,17 +61,19 @@ public sealed class ParquetColumnWriter : IDisposable {
         if (validity != null && validity.Length != values.Length)
             throw new ArgumentException("Validity must have one entry per value.", nameof(validity));
         if (values.Length == 0) throw new ArgumentException("A row group needs at least one row.", nameof(values));
+        if (_next == 0 && values.Length > _file.Options.RowsPerGroup)
+            throw new ArgumentException($"A row group can hold at most {_file.Options.RowsPerGroup} rows.", nameof(values));
         if (_next > 0 && values.Length != _groupRows)
             throw new ArgumentException($"Column '{field.Name}' has {values.Length} rows; this row group has {_groupRows}.", nameof(values));
 
         var chunk = new ColumnBuffer(root);
-        ColumnValues.Fill(chunk, values, validity, cancellationToken);
+        ColumnValues.Fill(chunk, values, validity, _file.Options.MaxBufferedBytes, token);
         try {
             if (_next == 0) {
                 _groupRows = values.Length;
                 _file.BeginGroup();
             }
-            _file.WriteChunk(chunk);
+            _file.WriteChunk(chunk, token);
         } catch {
             // Output already written for this file cannot be taken back.
             _failed = true;
@@ -94,7 +100,11 @@ public sealed class ParquetColumnWriter : IDisposable {
 
 /// <summary>Moves a typed column array into a chunk, adopting it when it already holds the physical values.</summary>
 internal static class ColumnValues {
-    internal static void Fill<T>(ColumnBuffer chunk, T[] values, bool[]? validity, CancellationToken token) {
+    /// <summary>
+    /// Fills the chunk, failing once its converted values would pass <paramref name="limit"/>, before the rest of the
+    /// column is converted.
+    /// </summary>
+    internal static void Fill<T>(ColumnBuffer chunk, T[] values, bool[]? validity, long limit, CancellationToken token) {
         ParquetField field = chunk.Leaf.Field;
         int count = values.Length;
         bool references = !typeof(T).IsValueType;
@@ -111,14 +121,22 @@ internal static class ColumnValues {
             chunk.Adopt(values, count, Levels(chunk, count), count);
             return;
         }
+        // Each slot costs its levels and a value slot; text and binary values add their bytes as they are converted.
+        long slotCost = (chunk.Leaf.Definition > 0 ? 4 : 0) + (chunk.Physical switch { 0 => 1, 1 or 4 => 4, 2 or 5 => 8, _ => 8 });
+        if ((long)count * slotCost > limit) throw BufferLimit(field);
         chunk.Reserve(count);
+        bool sized = chunk.Physical is 3 or 6 or 7;
         for (int i = 0; i < count; i++) {
             if ((i & 4095) == 0) token.ThrowIfCancellationRequested();
             bool has = validity != null ? validity[i] : !references || values[i] is not null;
             if (!has) chunk.AddNull();
             else Add(chunk, field, values, i);
+            if (sized && (long)count * slotCost + chunk.PlainBytes > limit) throw BufferLimit(field);
         }
     }
+
+    private static InvalidOperationException BufferLimit(ParquetField field) =>
+        new($"Parquet column '{field.Name}' exceeds the configured buffer limit.");
 
     // The array already holds the physical values when no conversion applies to the field.
     private static bool Identity(ParquetField field, Type type) => field.Physical switch {
@@ -145,10 +163,11 @@ internal static class ColumnValues {
             case long[] longs: chunk.AddInt64(longs[i]); return;
             case float[] singles: chunk.AddSingle(singles[i]); return;
             case double[] doubles: chunk.AddDouble(doubles[i]); return;
-            case sbyte[] sbytes: chunk.AddInt32(sbytes[i]); return;
-            case short[] shorts: chunk.AddInt32(shorts[i]); return;
-            case byte[] bytes: chunk.AddInt32(bytes[i]); return;
-            case ushort[] ushorts: chunk.AddInt32(ushorts[i]); return;
+            // The runtime lets a byte[] match sbyte[] and a ushort[] match short[], so the element type decides.
+            case sbyte[] sbytes when typeof(T) == typeof(sbyte): chunk.AddInt32(sbytes[i]); return;
+            case short[] shorts when typeof(T) == typeof(short): chunk.AddInt32(shorts[i]); return;
+            case byte[] bytes when typeof(T) == typeof(byte): chunk.AddInt32(bytes[i]); return;
+            case ushort[] ushorts when typeof(T) == typeof(ushort): chunk.AddInt32(ushorts[i]); return;
             case uint[] uints: chunk.AddInt32(unchecked((int)uints[i])); return;
             case ulong[] ulongs: chunk.AddInt64(unchecked((long)ulongs[i])); return;
             case string[] strings: chunk.AddBytes(Wire.Utf8.GetBytes(strings[i])); return;

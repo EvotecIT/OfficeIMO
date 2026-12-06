@@ -25,16 +25,18 @@ public static partial class Fb2Reader {
         maximumInputBytes = Math.Min(MaximumInputBytes, maximumInputBytes);
         byte[] payload;
         if (sourceName.EndsWith(".fb2.zip", StringComparison.OrdinalIgnoreCase)) {
-            IReadOnlyList<ArchiveEntryData> entries = ArchiveReader.ReadZip(source, new ArchiveReadOptions {
+            using ArchiveInspection archive = ArchiveInspector.Open(source, new ArchiveInspectionOptions {
                 MaxInputBytes = maximumInputBytes,
                 MaxEntryCount = 128,
                 MaxExpandedBytes = MaximumInputBytes,
                 MaxEntryBytes = MaximumInputBytes,
-                MaxPathDepth = 16,
-                IncludeFile = path => path.EndsWith(".fb2", StringComparison.OrdinalIgnoreCase)
+                MaxPathDepth = 16
             }, cancellationToken);
+            if (archive.Format != ArchiveFormat.Zip) throw new InvalidDataException("An FB2.ZIP file must be a ZIP archive.");
+            IReadOnlyList<ArchiveEntryData> entries = archive.ReadFiles(
+                entry => entry.Path.EndsWith(".fb2", StringComparison.OrdinalIgnoreCase), cancellationToken);
             if (entries.Count != 1) throw new InvalidDataException("An FB2.ZIP archive must contain exactly one FictionBook (.fb2) member.");
-            payload = entries[0].Data;
+            payload = entries[0].Data.ToArray();
         } else {
             payload = OfficeStreamReader.ReadForwardBytes(source, cancellationToken, maximumInputBytes);
         }

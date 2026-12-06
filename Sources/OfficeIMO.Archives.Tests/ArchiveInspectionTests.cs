@@ -47,7 +47,7 @@ public sealed class ArchiveInspectionTests {
         Assert.Equal(new long[] { 5, 6 }, inspection.Entries.Select(entry => entry.Length));
         Assert.All(inspection.Entries, entry => {
             Assert.Null(entry.AuthoredPath); Assert.True(entry.CanRead);
-            Assert.Equal(ArchiveCompression.Store, entry.Compression);
+            Assert.Equal(ArchiveCompression.Stored, entry.Compression);
             Assert.Equal(11, entry.FolderExpandedBytes); Assert.Equal(11, entry.FolderCompressedBytes);
             Assert.Equal(1, entry.FolderFrameCount); Assert.Equal(0, entry.FolderChecksumFrameCount);
         });
@@ -64,7 +64,7 @@ public sealed class ArchiveInspectionTests {
         string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures");
         byte[] expected = File.ReadAllBytes(Path.Combine(fixtures, original));
         using ArchiveInspection inspection = ArchiveInspector.Open(Path.Combine(fixtures, cabinet));
-        ArchiveInspectionEntry entry = Assert.Single(inspection.Entries);
+        ArchiveEntry entry = Assert.Single(inspection.Entries);
         Assert.Equal(original, entry.RawName); Assert.Equal(expected.LongLength, entry.Length);
         Assert.Equal(ArchiveCompression.Lzx, entry.Compression); Assert.True(entry.CanRead);
         Assert.True(entry.FolderChecksumFrameCount > 0);
@@ -99,7 +99,7 @@ public sealed class ArchiveInspectionTests {
         byte[] bytes = ArchiveFixtures.MsiAliasFiles(false, new MsiFixtureFile(filename, "A", parent: directory));
         using var source = new MemoryStream(bytes);
         using ArchiveInspection inspection = ArchiveInspector.Open(source);
-        ArchiveInspectionEntry entry = Assert.Single(inspection.Entries);
+        ArchiveEntry entry = Assert.Single(inspection.Entries);
         Assert.Equal(filename, entry.RawFileName);
         Assert.Equal(directory + "/Template.admx . ", entry.AuthoredPath);
         using Stream payload = inspection.OpenRead(entry.Ordinal);
@@ -131,7 +131,7 @@ public sealed class ArchiveInspectionTests {
         });
         using var source = new MemoryStream(msi);
         using ArchiveInspection inspection = ArchiveInspector.Open(source);
-        ArchiveInspectionEntry entry = Assert.Single(inspection.Entries);
+        ArchiveEntry entry = Assert.Single(inspection.Entries);
         Assert.Equal("PayloadKey", entry.RawName); Assert.Equal(5, entry.Length); Assert.False(entry.CanRead);
         Assert.Equal(external ? "MSI_EXTERNAL_CABINET" : "MSI_LOOSE_SOURCE", entry.Diagnostic!.Code);
         if (external) Assert.Equal("https://example.invalid/do-not-fetch.cab", entry.CabinetName);
@@ -147,7 +147,7 @@ public sealed class ArchiveInspectionTests {
         cabinet[42] = (byte)rawCompression; cabinet[43] = (byte)(rawCompression >> 8);
         using var source = new MemoryStream(cabinet);
         using ArchiveInspection inspection = ArchiveInspector.Open(source);
-        ArchiveInspectionEntry entry = Assert.Single(inspection.Entries);
+        ArchiveEntry entry = Assert.Single(inspection.Entries);
         Assert.Equal(compression, entry.Compression); Assert.Equal((ushort)rawCompression, entry.RawCompression);
         Assert.False(entry.CanRead); Assert.Equal(code, entry.Diagnostic!.Code);
         Assert.StartsWith(code + ":", Assert.Throws<NotSupportedException>(() => inspection.OpenRead(0)).Message);
@@ -162,7 +162,7 @@ public sealed class ArchiveInspectionTests {
         using ArchiveInspection inspection = ArchiveInspector.Open(source);
         Assert.True(Assert.Single(inspection.Entries).CanRead);
         Assert.Equal(1, inspection.Entries[0].FolderChecksumFrameCount);
-        Assert.StartsWith("CAB_CHECKSUM:", Assert.Throws<InvalidDataException>(() => inspection.OpenRead(0)).Message);
+        Assert.StartsWith("CAB_CHECKSUM:", Assert.Throws<ArchiveCorruptionException>(() => inspection.OpenRead(0)).Message);
         Assert.Equal(3, inspection.ReadBytes);
     }
 

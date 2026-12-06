@@ -24,8 +24,8 @@ The `OfficeIMO.Csv` package provides a fluent, strongly typed CSV document model
 using OfficeIMO.Csv;
 
 var csv = CsvDocument.Create()
-    .WithDelimiter(',')
-    .WithHeader("Name", "Age", "City")
+    .Delimiter(',')
+    .Header("Name", "Age", "City")
     .AddRow("Alice", "30", "New York")
     .AddRow("Bob", "25", "London")
     .AddRow("Carol", "35", "Tokyo");
@@ -82,7 +82,7 @@ foreach (CsvRow row in csv.AsEnumerable()) {
 using System.Text;
 using OfficeIMO.Csv;
 
-var csv = CsvDocument.Load("data.csv", new CsvLoadOptions {
+var csv = CsvDocument.Load("data.csv", new CsvReaderOptions {
     Delimiter = '\t',
     HasHeaderRow = true,
     Encoding = Encoding.UTF8
@@ -91,7 +91,7 @@ var csv = CsvDocument.Load("data.csv", new CsvLoadOptions {
 
 ### Forward-only reading
 
-`CsvLoadOptions` supplies parsing settings to `Load` and `Parse`.
+`CsvReaderOptions` supplies parsing settings to `Load` and `Parse`.
 `CsvReaderOptions` supplies parsing and projection settings to `OpenReader`.
 Shared parsing concepts use the same property names and defaults on both types. For large files, open a forward-only `CsvDataReader` instead of
 loading a document:
@@ -180,13 +180,13 @@ csv.Save(stream);
 using OfficeIMO.Csv;
 
 // Tab-separated
-var tsv = CsvDocument.Create().WithDelimiter('\t');
+var tsv = CsvDocument.Create().Delimiter('\t');
 
 // Semicolon-separated (common in European locales)
-var csv = CsvDocument.Create().WithDelimiter(';');
+var csv = CsvDocument.Create().Delimiter(';');
 
 // Pipe-separated
-var psv = CsvDocument.Create().WithDelimiter('|');
+var psv = CsvDocument.Create().Delimiter('|');
 ```
 
 ## Culture-Aware Formatting
@@ -196,8 +196,8 @@ using System.Globalization;
 using OfficeIMO.Csv;
 
 var csv = CsvDocument.Create()
-    .WithCulture(new CultureInfo("fr-FR"))
-    .WithHeader("Produit", "Prix")
+    .Culture(new CultureInfo("fr-FR"))
+    .Header("Produit", "Prix")
     .AddRow("Widget A", "9,99")   // French decimal separator
     .AddRow("Widget B", "14,99");
 ```

@@ -31,13 +31,27 @@ namespace OfficeIMO.Archives {
         internal void CheckRead(long selected, long expanded, long work) { lock (_state) {
             Check(selected, _state.SelectedLimit - _state.Selected, "MaxSelectedBytes", _state.SelectedLimit);
             Check(expanded, _state.ExpandedLimit - _state.Expanded, "MaxExpandedBytes", _state.ExpandedLimit);
+            CheckRatio(expanded);
             Check(work, _state.WorkLimit - _state.Work, "MaxDecompressionWorkBytes", _state.WorkLimit);
         } }
         internal void Decode(long expanded, long work) { lock (_state) {
             Check(expanded, _state.ExpandedLimit - _state.Expanded, "MaxExpandedBytes", _state.ExpandedLimit);
+            CheckRatio(expanded);
             Check(work, _state.WorkLimit - _state.Work, "MaxDecompressionWorkBytes", _state.WorkLimit);
             _state.Expanded += expanded; _state.Work += work;
         } }
+        /// <summary>Applies a decoded-to-input ratio limit to the whole operation. A stricter existing limit is kept.</summary>
+        internal void LimitCompressionRatio(double? ratio) {
+            if (ratio == null) return;
+            if (double.IsNaN(ratio.Value) || ratio.Value <= 0) throw new ArgumentOutOfRangeException(nameof(ratio));
+            lock (_state) _state.Ratio = _state.Ratio is { } current ? Math.Min(current, ratio.Value) : ratio.Value;
+        }
+        private void CheckRatio(long expanded) {
+            if (_state.Ratio is not { } ratio) return;
+            double allowed = ratio * Math.Max(1, _state.Input);
+            if (_state.Expanded + (double)expanded > allowed)
+                throw ArchiveLimits.Exceeded("Operation.MaxCompressionRatio", (long)Math.Min(ratio, long.MaxValue));
+        }
         private static void Add(ref long used, long amount, long maximum, string name) {
             Check(amount, maximum - used, name, maximum); used += amount;
         }
@@ -47,6 +61,9 @@ namespace OfficeIMO.Archives {
         }
         private sealed class State {
             internal State(ArchiveOperationLimits limits) {
+                if (limits.MaxCompressionRatio is { } ratio && (double.IsNaN(ratio) || ratio <= 0))
+                    throw new ArgumentOutOfRangeException(nameof(ArchiveOperationLimits));
+                Ratio = limits.MaxCompressionRatio;
                 InputLimit = Valid(limits.MaxInputBytes); EntryLimit = Valid(limits.MaxEntryCount);
                 ExpandedLimit = Valid(limits.MaxExpandedBytes); SelectedLimit = Valid(limits.MaxSelectedBytes);
                 WorkLimit = Valid(limits.MaxDecompressionWorkBytes); DepthLimit = checked((int)Valid(limits.MaxDepth));
@@ -56,6 +73,7 @@ namespace OfficeIMO.Archives {
             internal readonly int DepthLimit;
             internal long Input, Entries, Expanded, Selected, Work;
             internal int Depth;
+            internal double? Ratio;
         }
     }
 }

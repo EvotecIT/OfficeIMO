@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// RTF field with instruction text and rich inline result content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfField : IRtfInline {
     private string _instruction = string.Empty;
 
@@ -61,6 +62,7 @@ public sealed partial class RtfField : IRtfInline {
     }
 
     /// <summary>Optional Word form-field metadata from an RTF <c>\ffdata</c> destination.</summary>
+    [PowerForge.Fluent.NoFluent]
     public RtfFormFieldData? FormFieldData { get; set; }
 
     /// <summary>Creates form-field metadata if it does not already exist and returns it.</summary>
@@ -70,7 +72,8 @@ public sealed partial class RtfField : IRtfInline {
     }
 
     /// <summary>Configures Word form-field metadata for this field.</summary>
-    public RtfField SetFormFieldData(Action<RtfFormFieldData> configure) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfField SetFormFieldData(Action<RtfFormFieldData> configure) {
         ArgumentNullException.ThrowIfNull(configure);
         configure(GetOrCreateFormFieldData());
         return this;

@@ -128,6 +128,6 @@ Columns:
 | --- | --- | --- |
 | Streaming write | Yes | `CreateWriter` and the incremental table writer produce output while the source is still being read, without loading the workbook into memory. See [large-workbook guidance](officeimo.excel.large-workbook-guidance.md). |
 | Streaming read | Yes | `OpenReader` returns a `DbDataReader`; `EnumerateCells` walks a sheet without building the full model. |
-| Import | Yes | Objects, `DataTable`, `DataSet` and `DbDataReader` into sheets or tables. |
-| Export | Yes | `ToDataTable`, `RowsAs<T>`, JSON and XML table mappings. |
+| Import | Yes | Objects, `DataTable`, `DataSet` and `DbDataReader` into sheets or tables; JSON, YAML, TOML, XML, CSV and TSV rows through `ImportData` in OfficeIMO.Data.Conversions.Excel. |
+| Export | Yes | `ToDataTable`, `RowsAs<T>`; JSON, YAML, TOML and XML through OfficeIMO.Data.Conversions.Excel. |
 | Other formats | Yes | XLSB and XLS load into the same model and save within their [documented subsets](../Sources/OfficeIMO.Excel/COMPATIBILITY.md); CSV, OpenDocument, PDF, HTML and image output come from the sibling packages. |

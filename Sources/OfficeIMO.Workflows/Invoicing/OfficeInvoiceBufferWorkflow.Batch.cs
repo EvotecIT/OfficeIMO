@@ -1,7 +1,5 @@
 using OfficeIMO.Invoicing;
-#if NET8_0_OR_GREATER
 using OfficeIMO.Invoicing.Validation;
-#endif
 
 namespace OfficeIMO.Workflows;
 
@@ -10,24 +8,18 @@ public static partial class OfficeInvoiceBufferWorkflow {
     public static Task<IReadOnlyList<OfficeInvoiceWorkflowResult>> RunBatchAsync(IEnumerable<OfficeInvoiceWorkflowRequest> requests,
         OfficeInvoiceWorkflowBatchOptions? options = null, CancellationToken cancellationToken = default) =>
         RunBatchCoreAsync(requests, options,
-#if NET8_0_OR_GREATER
             null,
-#endif
             cancellationToken);
 
-#if NET8_0_OR_GREATER
     /// <summary>Executes a bounded invoice batch with an explicit standards provider.</summary>
     public static Task<IReadOnlyList<OfficeInvoiceWorkflowResult>> RunBatchAsync(IEnumerable<OfficeInvoiceWorkflowRequest> requests,
         OfficeInvoiceWorkflowBatchOptions? options, InvoiceValidator? validator, CancellationToken cancellationToken = default) =>
         RunBatchCoreAsync(requests, options, validator, cancellationToken);
-#endif
 
     /// <summary>Preflights bounded immutable requests, then processes in input order. No item is executed when preflight exceeds a batch limit.</summary>
     private static async Task<IReadOnlyList<OfficeInvoiceWorkflowResult>> RunBatchCoreAsync(IEnumerable<OfficeInvoiceWorkflowRequest> requests,
         OfficeInvoiceWorkflowBatchOptions? options,
-#if NET8_0_OR_GREATER
         InvoiceValidator? validator,
-#endif
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(requests);
         OfficeInvoiceWorkflowBatchOptions limits = (options ?? new OfficeInvoiceWorkflowBatchOptions()).Snapshot();
@@ -47,9 +39,7 @@ public static partial class OfficeInvoiceBufferWorkflow {
         foreach (OfficeInvoiceWorkflowRequest request in captured) {
             cancellationToken.ThrowIfCancellationRequested();
             OfficeInvoiceWorkflowResult result = await RunAsync(request,
-#if NET8_0_OR_GREATER
             validator,
-#endif
             cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             if (result.RetainedOutputBytes > limits.MaximumOutputBytes - outputBytes) {
@@ -57,9 +47,7 @@ public static partial class OfficeInvoiceBufferWorkflow {
                 diagnostics.AddRange(result.Diagnostics);
                 diagnostics.Add(new InvoiceDiagnostic("INV-WORKFLOW-BATCH-OUTPUT", "This artifact would exceed the batch's combined output-byte limit; no bytes from this item are returned.", "Output"));
                 result = new OfficeInvoiceWorkflowResult(request, result.InputSha256, false, result.Source, result.ModelValidation, diagnostics.ToList()
-#if NET8_0_OR_GREATER
                     , result.StandardsValidation
-#endif
                 );
             } else outputBytes += result.RetainedOutputBytes;
             results.Add(result);

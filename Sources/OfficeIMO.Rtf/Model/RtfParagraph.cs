@@ -52,9 +52,11 @@ public sealed partial class RtfParagraph : IRtfBlock {
     internal bool MarkdownListContinuation { get; set; }
 
     /// <summary>Word 6/95 legacy paragraph numbering metadata from <c>\pn*</c> controls.</summary>
+    [PowerForge.Fluent.NoFluent]
     public RtfLegacyNumbering LegacyNumbering { get; private set; } = new RtfLegacyNumbering();
 
     /// <summary>Word list marker fallback text represented by a paragraph-level <c>\listtext</c> destination.</summary>
+    [PowerForge.Fluent.NoFluent]
     public RtfParagraph? ListText { get; private set; }
 
     /// <summary>Left indentation in twips.</summary>
@@ -154,6 +156,7 @@ public sealed partial class RtfParagraph : IRtfBlock {
     public int? RevisionSaveId { get; set; }
 
     /// <summary>Absolute positioning, text wrapping, and drop-cap metadata for this paragraph.</summary>
+    [PowerForge.Fluent.NoFluent]
     public RtfParagraphFrame Frame { get; private set; } = new RtfParagraphFrame();
 
     /// <summary>Adds a text run.</summary>
@@ -383,25 +386,29 @@ public sealed partial class RtfParagraph : IRtfBlock {
     }
 
     /// <summary>Sets paragraph alignment.</summary>
-    public RtfParagraph SetAlignment(RtfTextAlignment alignment) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetAlignment(RtfTextAlignment alignment) {
         Alignment = alignment;
         return this;
     }
 
     /// <summary>Sets explicit paragraph text direction.</summary>
-    public RtfParagraph SetDirection(RtfTextDirection? direction) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetDirection(RtfTextDirection? direction) {
         Direction = direction;
         return this;
     }
 
     /// <summary>Sets the paragraph style id.</summary>
-    public RtfParagraph SetStyle(int styleId) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetStyle(int styleId) {
         StyleId = styleId;
         return this;
     }
 
     /// <summary>Marks the paragraph as a list item.</summary>
-    public RtfParagraph SetList(int listId = 1, int level = 0, RtfListKind kind = RtfListKind.Bullet) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetList(int listId = 1, int level = 0, RtfListKind kind = RtfListKind.Bullet) {
         if (level < 0) throw new ArgumentOutOfRangeException(nameof(level), "List level cannot be negative.");
         ListId = listId;
         ListLevel = level;
@@ -410,7 +417,8 @@ public sealed partial class RtfParagraph : IRtfBlock {
     }
 
     /// <summary>Configures Word 6/95 legacy paragraph numbering metadata.</summary>
-    public RtfParagraph SetLegacyNumbering(Action<RtfLegacyNumbering> configure) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetLegacyNumbering(Action<RtfLegacyNumbering> configure) {
         ArgumentNullException.ThrowIfNull(configure);
         LegacyNumbering.Enabled = true;
         configure(LegacyNumbering);
@@ -418,7 +426,8 @@ public sealed partial class RtfParagraph : IRtfBlock {
     }
 
     /// <summary>Sets plain fallback list marker text emitted in a <c>\listtext</c> destination.</summary>
-    public RtfParagraph SetListText(string text) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetListText(string text) {
         var listText = new RtfParagraph();
         listText.AddText(text ?? string.Empty);
         ListText = listText;
@@ -426,7 +435,8 @@ public sealed partial class RtfParagraph : IRtfBlock {
     }
 
     /// <summary>Configures rich fallback list marker content emitted in a <c>\listtext</c> destination.</summary>
-    public RtfParagraph SetListText(Action<RtfParagraph> configure) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetListText(Action<RtfParagraph> configure) {
         ArgumentNullException.ThrowIfNull(configure);
         var listText = new RtfParagraph();
         configure(listText);
@@ -445,7 +455,8 @@ public sealed partial class RtfParagraph : IRtfBlock {
     }
 
     /// <summary>Sets paragraph indentation in twips.</summary>
-    public RtfParagraph SetIndentation(int? leftTwips = null, int? rightTwips = null, int? firstLineTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetIndentation(int? leftTwips = null, int? rightTwips = null, int? firstLineTwips = null) {
         LeftIndentTwips = leftTwips;
         RightIndentTwips = rightTwips;
         FirstLineIndentTwips = firstLineTwips;
@@ -453,14 +464,16 @@ public sealed partial class RtfParagraph : IRtfBlock {
     }
 
     /// <summary>Sets raw RTF paragraph line spacing controls.</summary>
-    public RtfParagraph SetLineSpacing(int? lineSpacingTwips, bool? multiple = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetLineSpacing(int? lineSpacingTwips, bool? multiple = null) {
         LineSpacingTwips = lineSpacingTwips;
         LineSpacingMultiple = multiple;
         return this;
     }
 
     /// <summary>Sets paragraph spacing before and after this paragraph.</summary>
-    public RtfParagraph SetParagraphSpacing(int? beforeTwips = null, int? afterTwips = null, bool? beforeAuto = null, bool? afterAuto = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetParagraphSpacing(int? beforeTwips = null, int? afterTwips = null, bool? beforeAuto = null, bool? afterAuto = null) {
         SpaceBeforeTwips = beforeTwips;
         SpaceAfterTwips = afterTwips;
         SpaceBeforeAuto = beforeAuto;
@@ -469,31 +482,36 @@ public sealed partial class RtfParagraph : IRtfBlock {
     }
 
     /// <summary>Sets contextual paragraph spacing.</summary>
-    public RtfParagraph SetContextualSpacing(bool? enabled = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetContextualSpacing(bool? enabled = true) {
         ContextualSpacing = enabled;
         return this;
     }
 
     /// <summary>Sets automatic right-indent adjustment for document-grid layouts.</summary>
-    public RtfParagraph SetAdjustRightIndent(bool? enabled = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetAdjustRightIndent(bool? enabled = true) {
         AdjustRightIndent = enabled;
         return this;
     }
 
     /// <summary>Sets whether paragraph lines snap to the document line grid.</summary>
-    public RtfParagraph SetSnapToLineGrid(bool? enabled = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetSnapToLineGrid(bool? enabled = true) {
         SnapToLineGrid = enabled;
         return this;
     }
 
     /// <summary>Sets paragraph background shading to a one-based color table index.</summary>
-    public RtfParagraph SetBackgroundColor(int? colorIndex) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetBackgroundColor(int? colorIndex) {
         BackgroundColorIndex = colorIndex;
         return this;
     }
 
     /// <summary>Sets paragraph shading color and pattern metadata.</summary>
-    public RtfParagraph SetShading(int? backgroundColorIndex, int? foregroundColorIndex = null, int? patternPercent = null, RtfShadingPattern pattern = RtfShadingPattern.None) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetShading(int? backgroundColorIndex, int? foregroundColorIndex = null, int? patternPercent = null, RtfShadingPattern pattern = RtfShadingPattern.None) {
         BackgroundColorIndex = backgroundColorIndex;
         ShadingForegroundColorIndex = foregroundColorIndex;
         ShadingPatternPercent = patternPercent;
@@ -502,7 +520,8 @@ public sealed partial class RtfParagraph : IRtfBlock {
     }
 
     /// <summary>Sets paragraph pagination controls.</summary>
-    public RtfParagraph SetPagination(bool? pageBreakBefore = null, bool? keepWithNext = null, bool? keepLinesTogether = null, bool? widowControl = null, bool? suppressLineNumbers = null, bool? autoHyphenation = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetPagination(bool? pageBreakBefore = null, bool? keepWithNext = null, bool? keepLinesTogether = null, bool? widowControl = null, bool? suppressLineNumbers = null, bool? autoHyphenation = null) {
         if (pageBreakBefore.HasValue) {
             PageBreakBefore = pageBreakBefore.Value;
         }
@@ -525,27 +544,31 @@ public sealed partial class RtfParagraph : IRtfBlock {
     }
 
     /// <summary>Sets the paragraph outline level.</summary>
-    public RtfParagraph SetOutlineLevel(int? outlineLevel) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetOutlineLevel(int? outlineLevel) {
         OutlineLevel = outlineLevel;
         return this;
     }
 
     /// <summary>Sets the paragraph revision save identifier represented by <c>\pararsid</c>.</summary>
-    public RtfParagraph SetRevisionSaveId(int? id) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetRevisionSaveId(int? id) {
         if (id.HasValue && id.Value < 0) throw new ArgumentOutOfRangeException(nameof(id), "Paragraph revision save id cannot be negative.");
         RevisionSaveId = id;
         return this;
     }
 
     /// <summary>Configures absolute positioning frame metadata for this paragraph.</summary>
-    public RtfParagraph SetFrame(Action<RtfParagraphFrame> configure) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetFrame(Action<RtfParagraphFrame> configure) {
         ArgumentNullException.ThrowIfNull(configure);
         configure(Frame);
         return this;
     }
 
     /// <summary>Sets paragraph border formatting for one side.</summary>
-    public RtfParagraph SetBorder(RtfParagraphBorderSide side, RtfParagraphBorderStyle style, int? width = null, int? colorIndex = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraph SetBorder(RtfParagraphBorderSide side, RtfParagraphBorderStyle style, int? width = null, int? colorIndex = null) {
         RtfParagraphBorder border = GetBorder(side);
         border.Style = style;
         border.Width = width;

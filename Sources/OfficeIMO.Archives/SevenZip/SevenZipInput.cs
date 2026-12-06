@@ -124,12 +124,12 @@ internal sealed class SevenZipInput {
             _offset += 2;
             int chars = (_offset - start) / 2;
             if ((chars & 4095) == 0) token.ThrowIfCancellationRequested();
-            ArchiveLimits.Check(chars, maximum, nameof(ArchiveReadOptions.MaxPathLength));
+            ArchiveLimits.Check(chars, maximum, nameof(ArchiveExtractionOptions.MaxPathLength));
         }
         int length = _offset - start;
         _offset += 2;
         try { return Utf16.GetString(_data, start, length); }
-        catch (DecoderFallbackException error) { throw new InvalidDataException("A 7z entry name is invalid UTF-16.", error); }
+        catch (DecoderFallbackException error) { throw new ArchiveCorruptionException("A 7z entry name is invalid UTF-16.", error); }
     }
 
     private int TakeSize(long size) {
@@ -164,5 +164,5 @@ internal sealed class SevenZipInput {
         if (OfficePngCrc32.Complete(crc) != expected.Value) throw Invalid("The 7z " + field + " checksum does not match.");
     }
 
-    internal static InvalidDataException Invalid(string message) => new(message);
+    internal static ArchiveCorruptionException Invalid(string message) => new(message);
 }

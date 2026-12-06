@@ -47,24 +47,20 @@ public sealed class CsvSchemaStreamingParityTests {
     }
 
     private static (string Errors, string Progress) ReadReportingErrorsAndProgress(bool inferSchema) {
-        var errors = new List<CsvParseError>();
         var progress = new List<long>();
         var options = new CsvReaderOptions {
             InferSchema = inferSchema,
             QuoteParsingMode = CsvQuoteParsingMode.Strict,
             ParseErrorAction = CsvParseErrorAction.SkipRow,
-            CollectParseErrors = true,
-            ParseErrors = errors,
             MaxParseErrors = 1,
-            ProgressReportInterval = 1,
-            ProgressCallback = report => progress.Add(report.RecordsRead)
+            ProgressReportInterval = 1
         };
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Id,Name\n1,a\n2,\"b\"x\n3,c\n"));
-        using (var reader = CsvDocument.OpenReader(stream, options: options)) {
-            while (reader.Read()) { }
-        }
+        using var reader = CsvDocument.OpenReader(stream, options: options,
+            progress: new SyncProgress<CsvProgress>(report => progress.Add(report.RecordsRead)));
+        while (reader.Read()) { }
 
-        return (string.Join(" ", errors.Select(error => error.LineNumber)), string.Join(" ", progress));
+        return (string.Join(" ", reader.ParseErrors.Select(error => error.LineNumber)), string.Join(" ", progress));
     }
 
     // Numbers parse from UTF-8 bytes on the stream and from characters on a text reader; culture

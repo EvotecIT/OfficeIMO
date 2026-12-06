@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Security.Cryptography;
 using System.Xml;
 using System.Xml.Linq;
@@ -11,7 +12,7 @@ public sealed class KsefReceipt {
     private readonly byte[] _bytes;
     private KsefReceipt(byte[] bytes, bool authenticated, bool bound, InvoiceValidationStatus schemaStatus, IReadOnlyList<InvoiceDiagnostic> diagnostics) {
         _bytes = bytes; RetrievedThroughAuthenticatedApi = authenticated; IsBound = bound; SchemaStatus = schemaStatus; Diagnostics = diagnostics;
-        Sha256 = Convert.ToHexString(SHA256.HashData(bytes));
+        Sha256 = OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes));
     }
     /// <summary>Whether this instance was obtained through the client's direct authenticated official API route.</summary>
     public bool RetrievedThroughAuthenticatedApi { get; }

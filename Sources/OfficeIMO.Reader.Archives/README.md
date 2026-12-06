@@ -19,12 +19,15 @@ using OfficeIMO.Reader.Archives;
 using OfficeIMO.Archives;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddArchiveHandler(new ArchiveTraversalOptions {
-        MaxEntries = 1000,
-        MaxPhysicalEntries = 5000,
-        MaxDepth = 8,
-        MaxTotalUncompressedBytes = 100L * 1024L * 1024L
-    })
+    .AddArchiveHandler(
+        traversalOptions: new ArchiveTraversalOptions {
+        MaxSelectedEntryCount = 1000,
+        MaxPathDepth = 8,
+        MaxExpandedBytes = 100L * 1024L * 1024L
+        },
+        readerArchiveOptions: new ReaderArchiveOptions {
+        MaxEntryCount = 5000
+        })
     .Build();
 ```
 
@@ -44,8 +47,8 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddJsonHandler()
     .AddArchiveHandler(
         traversalOptions: new ArchiveTraversalOptions {
-        MaxEntries = 500,
-        MaxTotalUncompressedBytes = 200L * 1024L * 1024L
+        MaxSelectedEntryCount = 500,
+        MaxExpandedBytes = 200L * 1024L * 1024L
         },
         readerArchiveOptions: new ReaderArchiveOptions {
         ReadNestedArchives = true,
@@ -71,9 +74,9 @@ using OfficeIMO.Archives;
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddArchiveHandler(
         traversalOptions: new ArchiveTraversalOptions {
-        MaxEntries = 100,
+        MaxSelectedEntryCount = 100,
         MaxCompressionRatio = 50,
-        MaxEntryUncompressedBytes = 10L * 1024L * 1024L
+        MaxEntryBytes = 10L * 1024L * 1024L
         },
         readerArchiveOptions: new ReaderArchiveOptions {
         ReadNestedArchives = false
@@ -106,9 +109,9 @@ Once a source reaches this handler, its format is chosen from the content, so an
 - Path and stream dispatch, including non-seekable stream support.
 - Nested archives of every kind above, including `.msi` when installer reading is on, are read with `ReadNestedArchives`, `MaxNestedDepth` and `MaxNestedArchiveBytes`, and draw on the same cumulative budget. A nested archive that is too deep, too large or damaged becomes a warning, and the rest of its parent is still read.
 
-Only selected file candidates are materialized. A compound extension registered by a format handler, such as `.fb2.zip`, uses that handler. `MaxEntries` limits selected file candidates, and `MaxDepth` skips deep member paths with a warning. `DeterministicOrder` applies ordinal path order before the cap. Set it to false to select in source order. Unsafe paths that reach selection produce per-entry warnings. Malformed container metadata can end the read before selection.
+Only selected file candidates are materialized. A compound extension registered by a format handler, such as `.fb2.zip`, uses that handler. `MaxSelectedEntryCount` limits selected file candidates, and `MaxPathDepth` skips deep member paths with a warning. `DeterministicOrder` applies ordinal path order before the cap. Set it to false to select in source order. Unsafe paths that reach selection produce per-entry warnings. Malformed container metadata can end the read before selection.
 
-The adapter checks compressed size and every physical ZIP entry before opening top-level or nested archives. Path and stream inputs are copied into bounded private snapshots so validation and parsing see the same bytes. ZIP, TAR, compressed files, 7z and RAR borrow that snapshot for inventory and verified reads. CAB/MSI still use an array-backed inventory. The snapshot is released when enumeration completes, fails, is cancelled or is disposed early. Its default source limit is 512 MiB and its default physical entry limit is 10,000. `ReaderOptions.MaxInputBytes` can lower the source limit; raise `ArchiveTraversalOptions.MaxArchiveBytes` or `MaxPhysicalEntries` deliberately for larger trusted archives. A top-level archive above either limit fails before metadata loading; a nested archive is skipped with a warning.
+The adapter checks compressed size and every physical ZIP entry before opening top-level or nested archives. Path and stream inputs are copied into bounded private snapshots so validation and parsing see the same bytes. ZIP, TAR, compressed files, 7z and RAR borrow that snapshot for inventory and verified reads. CAB/MSI still use an array-backed inventory. The snapshot is released when enumeration completes, fails, is cancelled or is disposed early. Its default source limit is 512 MiB and its default physical entry limit is 10,000. `ReaderOptions.MaxInputBytes` can lower the source limit; raise `ReaderArchiveOptions.MaxInputBytes` or `MaxEntryCount` deliberately for larger trusted archives. A top-level archive above either limit fails before metadata loading; a nested archive is skipped with a warning.
 
 ## Boundaries
 

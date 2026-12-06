@@ -97,6 +97,24 @@ public sealed class ColumnReaderInteropTests {
         }
     }
 
+    [Fact]
+    public async Task IndependentReaderReadsAChunkWhosePagesMixDeltaAndPlain() {
+        // A large early jump makes the first small pages cheaper as PLAIN, while later pages stay delta-encoded.
+        var values = new long?[3000];
+        values[1] = 1L << 60;
+        for (int i = 3; i < values.Length; i++) values[i] = i % 17 == 0 ? null : i;
+        var schema = new[] { ParquetField.Primitive("id", ParquetType.Int64) };
+        using var file = new MemoryStream();
+        using (var writer = ParquetDocument.CreateColumns(file, schema,
+                   new ParquetWriteOptions { UseDictionary = false, MaxPageBytes = 96, Compression = ParquetCompression.Uncompressed }))
+            WriteNullable(writer, values);
+
+        file.Position = 0;
+        using var oracle = await global::Parquet.ParquetReader.CreateAsync(file);
+        using var group = oracle.OpenRowGroupReader(0);
+        Assert.Equal(values, (await group.ReadColumnAsync(oracle.Schema.GetDataFields()[0])).Data);
+    }
+
     private static void WriteNullable<T>(ParquetColumnWriter writer, T?[] values) where T : struct =>
         writer.WriteColumn(values.Select(value => value.GetValueOrDefault()).ToArray(), values.Select(value => value.HasValue).ToArray());
 

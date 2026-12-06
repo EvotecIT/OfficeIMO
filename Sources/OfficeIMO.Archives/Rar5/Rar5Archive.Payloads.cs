@@ -5,22 +5,22 @@ namespace OfficeIMO.Archives.Rar5;
 internal sealed partial class Rar5Archive {
     private void FinishMember(Member member, bool isSolid) {
         if (member.Kind == ArchiveEntryKind.Directory && (member.Fields.Size != 0 || member.PackedLength != 0))
-            throw new InvalidDataException("A RAR5 directory cannot contain file data.");
+            throw new ArchiveCorruptionException("A RAR5 directory cannot contain file data.");
         if (member.Extras.Redirection is { Kind: Rar5RedirectionKind.FileCopy } copy) {
             if (copy.TargetIsDirectory || member.PackedLength != 0 || !_fileSources.TryGetValue(copy.Target, out Member? target) ||
                 target.Fields.Size != member.Fields.Size)
-                throw new InvalidDataException("The RAR5 file copy has no matching earlier regular file.");
+                throw new ArchiveCorruptionException("The RAR5 file copy has no matching earlier regular file.");
             if (target.Extras.Encryption != null)
                 throw new NotSupportedException("RAR5 file copies of encrypted members are outside the supported profile.");
             member.CopySource = target;
         } else if (member.Kind == ArchiveEntryKind.File && member.Extras.Redirection == null) {
             bool encrypted = member.Extras.Encryption != null;
             if (encrypted && member.PackedLength % Rar5CbcReadStream.BlockSize != 0)
-                throw new InvalidDataException("The RAR5 encrypted member data is not block-aligned.");
+                throw new ArchiveCorruptionException("The RAR5 encrypted member data is not block-aligned.");
             if (member.Fields.Method == 0) {
                 long physicalSize = encrypted ? Rar5CbcReadStream.AlignedLength(member.Fields.Size) : member.Fields.Size;
                 if (physicalSize != member.PackedLength)
-                    throw new InvalidDataException("The RAR5 member has inconsistent stored sizes.");
+                    throw new ArchiveCorruptionException("The RAR5 member has inconsistent stored sizes.");
             }
             _fileSources.Add(member.Path, member);
             if (encrypted && !isSolid) {
@@ -73,7 +73,7 @@ internal sealed partial class Rar5Archive {
     private void CheckReadable(Member member) {
         Member source = member.CopySource ?? member;
         if (member.MissingSolidPredecessor)
-            throw new InvalidDataException(member.SolidIssue + " " + member.Fields.Name);
+            throw new ArchiveCorruptionException(member.SolidIssue + " " + member.Fields.Name);
         if (member.CompressionUnsupportedReason is { } memberReason)
             throw new Rar5CompressionNotSupportedException(member.Fields.Name, member.Fields.Method, member.Fields.Dictionary, memberReason);
         if (source.CompressionUnsupportedReason is { } sourceReason)
@@ -187,9 +187,9 @@ internal sealed partial class Rar5Archive {
             (int)member.Fields.Dictionary, _budget, Write, token, state, blockAlignedCiphertext: cipher != null);
         try {
             decoder.Decode();
-        } catch (InvalidDataException error) {
+        } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
             string location = member.Parts.Count == 1 ? FormattableString.Invariant($" at byte offset {member.Parts[0].Offset}") : string.Empty;
-            throw new InvalidDataException($"RAR5 member '{member.Path}'{location}: {error.Message}", error);
+            throw new ArchiveCorruptionException($"RAR5 member '{member.Path}'{location}: {error.Message}", error);
         }
 
         void Write(byte[] bytes, int count) {
@@ -253,6 +253,6 @@ internal sealed partial class Rar5Archive {
     private static void RejectChecksum(string label, string name, long offset, int? volume = null) {
         if (volume is int index)
             throw Location(index, offset, $"The RAR5 {label} does not match for '{name}'.");
-        throw new InvalidDataException(FormattableString.Invariant($"The RAR5 {label} does not match for '{name}' at byte offset {offset}."));
+        throw new ArchiveCorruptionException(FormattableString.Invariant($"The RAR5 {label} does not match for '{name}' at byte offset {offset}."));
     }
 }

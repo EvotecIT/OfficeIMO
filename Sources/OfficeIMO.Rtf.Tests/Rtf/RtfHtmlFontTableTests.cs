@@ -24,7 +24,7 @@ public class RtfHtmlFontTableTests {
             Data = new byte[] { 1, 2, 3, 255 }
         };
         int monospaceFontId = document.AddFont("Consolas");
-        document.Settings.SetDefaultFont(monospaceFontId);
+        document.Settings.DefaultFont(monospaceFontId);
         RtfFont monospace = document.Fonts.Single(font => font.Id == monospaceFontId);
         monospace.Family = RtfFontFamily.Modern;
         monospace.Charset = 238;

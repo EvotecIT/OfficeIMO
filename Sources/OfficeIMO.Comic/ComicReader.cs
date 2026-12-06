@@ -58,16 +58,16 @@ public static partial class ComicReader {
         var requested = pages.Concat(metadata).ToArray();
         using ArchiveReadBatch batch = inspection.ReadMembersToTemporaryStorage(requested.Select(item => item.Entry.Ordinal).ToArray(),
             StandardComicExpandedBytes, token);
-        var pageData = new ArchiveEntryData[pages.Length];
+        var pageData = new ArchiveMemberData[pages.Length];
         for (int index = 0; index < pageData.Length; index++) pageData[index] = ReadComicMember(batch.Members[index],
             pages[index].Path, token);
-        ArchiveEntryData? comicInfo = metadata.Length == 0 ? null
+        ArchiveMemberData? comicInfo = metadata.Length == 0 ? null
             : ReadComicMember(batch.Members[pages.Length], metadata[0].Path, token);
         return CreatePublication(sourceName, "CBR", pageData, comicInfo, diagnostics, token);
     }
 
     private static OfficeConversionResult<EpubPublication> CreatePublication(string sourceName, string format,
-        ArchiveEntryData[] pages, ArchiveEntryData? comicInfo, List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken) {
+        ArchiveMemberData[] pages, ArchiveMemberData? comicInfo, List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken) {
         XElement? metadata = ReadMetadata(comicInfo, format, diagnostics, cancellationToken);
 
         string title = Text(metadata, "Title") ?? Path.GetFileNameWithoutExtension(sourceName);
@@ -85,7 +85,7 @@ public static partial class ComicReader {
         string? coverImage = null;
         for (int i = 0; i < pages.Length; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            ArchiveEntryData entry = pages[i];
+            ArchiveMemberData entry = pages[i];
             if (!EpubImportedPublication.TryReadRaster(entry.Data, entry.RelativePath, cancellationToken, out OfficeImageInfo image)) {
                 diagnostics.Add(Loss(format + "_PAGE_UNAVAILABLE", "A page did not contain a supported raster image within the dimension limit.", entry.RelativePath));
                 continue;
@@ -116,37 +116,37 @@ public static partial class ComicReader {
     internal static bool Probe(Stream source, string? name, long maximumInputBytes, string? sourcePassword, CancellationToken token) {
         if (IsCbt(name)) return ProbeTar(source, maximumInputBytes, token);
         if (IsSevenZip(name))
-            return ProbeContainer(source, maximumInputBytes, ArchiveFormat.SevenZip, sourcePassword, token);
-        ArchiveFormat expected = ArchiveFormat.Zip;
+            return ProbeContainer(source, maximumInputBytes, ArchiveFormatKind.SevenZip, sourcePassword, token);
+        ArchiveFormatKind expected = ArchiveFormatKind.Zip;
         if (IsCbr(name)) {
-            ArchiveFormat? container = source.CanSeek ? ArchiveExtractor.DetectLeadingMagic(source, token) : null;
-            if (container == ArchiveFormat.SevenZip)
-                return ProbeContainer(source, maximumInputBytes, ArchiveFormat.SevenZip, sourcePassword, token);
-            if (container == ArchiveFormat.RarLegacy) expected = ArchiveFormat.RarLegacy;
-            else if (container != ArchiveFormat.Zip)
-                return ProbeContainer(source, maximumInputBytes, ArchiveFormat.Rar5, sourcePassword: null, token);
+            ArchiveFormatKind? container = source.CanSeek ? ArchiveExtractor.DetectLeadingMagic(source, token) : null;
+            if (container == ArchiveFormatKind.SevenZip)
+                return ProbeContainer(source, maximumInputBytes, ArchiveFormatKind.SevenZip, sourcePassword, token);
+            if (container == ArchiveFormatKind.RarLegacy) expected = ArchiveFormatKind.RarLegacy;
+            else if (container != ArchiveFormatKind.Zip)
+                return ProbeContainer(source, maximumInputBytes, ArchiveFormatKind.Rar5, sourcePassword: null, token);
         }
         try {
             using var archive = ArchiveInspector.Open(source, new ArchiveInspectionOptions {
                 MaxInputBytes = maximumInputBytes, MaxEntryCount = 2_000, MaxEntryBytes = 16L * 1024 * 1024
             }, token);
-            return archive.Format == expected && archive.Entries.Any(entry =>
+            return archive.Kind == expected && archive.Entries.Any(entry =>
                 !entry.IsDirectory && OfficeImageReader.IsKnownImageExtension(entry.RawName) &&
-                (entry.CanRead || expected == ArchiveFormat.Zip && entry.Diagnostic?.Code == ZipArchiveContent.PasswordRequired));
+                (entry.CanRead || expected == ArchiveFormatKind.Zip && entry.Diagnostic?.Code == ZipArchiveContent.PasswordRequired));
         } catch (Exception error) when (error is InvalidDataException or NotSupportedException or IOException) {
             return false;
         }
     }
 
-    private static bool ProbeContainer(Stream source, long maximumInputBytes, ArchiveFormat format, string? sourcePassword,
+    private static bool ProbeContainer(Stream source, long maximumInputBytes, ArchiveFormatKind format, string? sourcePassword,
         CancellationToken token) {
         long? position = source.CanSeek ? source.Position : null;
         try {
-            var options = new ArchiveReadOptions {
+            var options = new ArchiveMemberReadOptions {
                 MaxInputBytes = maximumInputBytes, MaxEntryCount = 2_000, MaxEntryBytes = 16L * 1024 * 1024,
-                MaxExpandedBytes = 120L * 1024 * 1024, MaxPathDepth = 16, SevenZipPassword = sourcePassword
+                MaxExpandedBytes = 120L * 1024 * 1024, MaxPathDepth = 16, Password = sourcePassword
             };
-            if (format == ArchiveFormat.Rar5) {
+            if (format == ArchiveFormatKind.Rar5) {
                 // Recognize a comic by its primary file table. Import diagnoses unsupported selected entries.
                 return ArchiveReader.ListRar5(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
                     OfficeImageReader.IsKnownImageExtension(entry.RelativePath));

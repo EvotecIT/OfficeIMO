@@ -8,9 +8,10 @@ internal static partial class Encodings {
     }
 
     internal static int[] Levels(Stream stream, int maximum, int count, int encoding, int? length) {
+        // Every level of a column without levels is zero, so none are stored: callers use the page's value count.
         if (maximum == 0) {
             if (length.GetValueOrDefault() != 0) throw Wire.Invalid("Unexpected levels on a required column.");
-            return new int[count];
+            return Array.Empty<int>();
         }
         int width = Width(maximum);
         if (encoding == 4) {
@@ -172,6 +173,34 @@ internal static partial class Encodings {
             Wire.VarUInt(output, ((ulong)groups << 1) | 1);
             WritePacked(output, values, start, offset, groups * 8, width);
         }
+    }
+
+    /// <summary>Returns the number of bytes <see cref="WriteHybrid"/> writes for the same values.</summary>
+    internal static long HybridLength(int[] values, int count, int width) {
+        long length = 0;
+        int valueBytes = (width + 7) / 8;
+        int offset = 0;
+        while (offset < count) {
+            int run = RunLength(values, count, offset);
+            if (run >= 8 || width == 0) {
+                length += VarUIntLength((ulong)run << 1) + valueBytes;
+                offset += run;
+                continue;
+            }
+            int groups = 0;
+            do {
+                offset = Math.Min(count, offset + 8);
+                groups++;
+            } while (offset < count && RunLength(values, count, offset) < 8);
+            length += VarUIntLength(((ulong)groups << 1) | 1) + (long)groups * width;
+        }
+        return length;
+    }
+
+    private static int VarUIntLength(ulong value) {
+        int bytes = 1;
+        while ((value >>= 7) != 0) bytes++;
+        return bytes;
     }
 
     private static int RunLength(int[] values, int count, int offset) {

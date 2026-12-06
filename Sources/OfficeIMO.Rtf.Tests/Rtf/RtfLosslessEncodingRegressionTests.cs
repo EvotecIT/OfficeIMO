@@ -25,7 +25,7 @@ public class RtfLosslessEncodingRegressionTests {
     [InlineData(2)]
     public void Unicode_Metadata_Resource_And_Variable_Edits_Use_Their_Encoded_Fallback_Count(int count) {
         RtfLosslessEditor editor = RtfDocument.ParseResult(@"{\rtf1\ansi\uc" + count + @" Body\par}").EditLossless();
-        editor.SetInfo(RtfDocumentInfoField.Title, "Zażółć");
+        editor.Info(RtfDocumentInfoField.Title, "Zażółć");
         editor.SetFont(3, "Czcionka ż");
         editor.SetStyleName(5, "Śródka");
         editor.SetDocumentVariable("żName", "Łódź");

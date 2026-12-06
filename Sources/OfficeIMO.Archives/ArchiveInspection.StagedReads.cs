@@ -13,8 +13,9 @@ public sealed partial class ArchiveInspection {
     /// <param name="maxSelectedBytes">Maximum aggregate selected output. The inspection's MaxTemporaryBytes also applies.</param>
     /// <param name="cancellationToken">Cancellation for planning, decoding and verification.</param>
     public ArchiveReadBatch ReadMembersToTemporaryStorage(IReadOnlyList<int> ordinals, long maxSelectedBytes,
-        CancellationToken cancellationToken = default) =>
-        ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes, cancellationToken, skipUnsupportedLegacyProfiles: false);
+        CancellationToken cancellationToken = default) {
+        try { return ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes, cancellationToken, skipUnsupportedLegacyProfiles: false); } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+    }
 
     /// <summary>Stages discovered legacy RAR members once, omitting only deferred unsupported codec profiles.</summary>
     internal ArchiveReadBatch ReadDiscoveredLegacyRarMembersToTemporaryStorage(IReadOnlyList<int> ordinals, long maxSelectedBytes,
@@ -25,7 +26,7 @@ public sealed partial class ArchiveInspection {
         CancellationToken cancellationToken, bool skipUnsupportedLegacyProfiles) {
         ArgumentOutOfRangeException.ThrowIfNegative(maxSelectedBytes);
         lock (_gate) {
-            if (skipUnsupportedLegacyProfiles && Format != ArchiveFormat.RarLegacy)
+            if (skipUnsupportedLegacyProfiles && Kind != ArchiveFormatKind.RarLegacy)
                 throw new InvalidOperationException("The discovered legacy RAR selection requires a legacy RAR archive.");
             ArchiveReadPlan plan = PlanRead(ordinals, cancellationToken, out Rar5Archive.ReadSelection? rar5Plan,
                 out RarLegacyArchive.ReadSelection? rarLegacyPlan);
@@ -46,7 +47,7 @@ public sealed partial class ArchiveInspection {
             long decodedBefore = _readBytes, workBefore = DecompressionWorkBytes;
             var spool = new ArchiveBatchSpool(plan.Entries, cancellationToken);
             try {
-                IReadOnlyList<ArchiveInspectionEntry> verifiedEntries = plan.Entries;
+                IReadOnlyList<ArchiveEntry> verifiedEntries = plan.Entries;
                 long selectedBytes = plan.SelectedBytes;
                 if (rar5Plan != null) StageRar5Members(rar5Plan, spool, cancellationToken);
                 else if (rarLegacyPlan != null) {
@@ -54,10 +55,10 @@ public sealed partial class ArchiveInspection {
                         verifiedEntries = StageDiscoveredSolidLegacyMembers(plan.Entries, rarLegacyPlan, spool, cancellationToken, out selectedBytes);
                     else CopyRarLegacySelection(rarLegacyPlan, (ordinal, copy) => copy(spool.Destination(ordinal)), cancellationToken);
                 } else if (sevenZipFolders != null) StageSevenZipMembers(plan, sevenZipFolders, spool, cancellationToken);
-                else if (Format is ArchiveFormat.Cab or ArchiveFormat.Msi) StageCabinetMembers(plan, spool, cancellationToken);
+                else if (Kind is ArchiveFormatKind.Cab or ArchiveFormatKind.Msi) StageCabinetMembers(plan, spool, cancellationToken);
                 else if (skipUnsupportedLegacyProfiles)
                     verifiedEntries = StageDiscoveredLegacyMembers(plan.Entries, spool, cancellationToken, out selectedBytes);
-                else foreach (ArchiveInspectionEntry entry in plan.Entries) {
+                else foreach (ArchiveEntry entry in plan.Entries) {
                     cancellationToken.ThrowIfCancellationRequested();
                     CopyMemberToPrivateSink(entry, entry.Length, spool.Destination(entry.Ordinal), cancellationToken);
                 }
@@ -70,16 +71,16 @@ public sealed partial class ArchiveInspection {
         }
     }
 
-    private IReadOnlyList<ArchiveInspectionEntry> StageDiscoveredSolidLegacyMembers(IReadOnlyList<ArchiveInspectionEntry> entries,
+    private IReadOnlyList<ArchiveEntry> StageDiscoveredSolidLegacyMembers(IReadOnlyList<ArchiveEntry> entries,
         RarLegacyArchive.ReadSelection selection, ArchiveBatchSpool spool, CancellationToken token, out long selectedBytes) {
         var verified = new HashSet<int>();
         CopyRarLegacySelection(selection, (ordinal, copy) => {
             copy(spool.Destination(ordinal));
             verified.Add(ordinal);
         }, token, skipUnsupportedProfiles: true);
-        var ordered = new List<ArchiveInspectionEntry>(verified.Count);
+        var ordered = new List<ArchiveEntry>(verified.Count);
         selectedBytes = 0;
-        foreach (ArchiveInspectionEntry entry in entries) {
+        foreach (ArchiveEntry entry in entries) {
             token.ThrowIfCancellationRequested();
             if (!verified.Contains(entry.Ordinal)) continue;
             ordered.Add(entry);
@@ -88,11 +89,11 @@ public sealed partial class ArchiveInspection {
         return ordered;
     }
 
-    private List<ArchiveInspectionEntry> StageDiscoveredLegacyMembers(IReadOnlyList<ArchiveInspectionEntry> entries,
+    private List<ArchiveEntry> StageDiscoveredLegacyMembers(IReadOnlyList<ArchiveEntry> entries,
         ArchiveBatchSpool spool, CancellationToken token, out long selectedBytes) {
-        var verified = new List<ArchiveInspectionEntry>(entries.Count);
+        var verified = new List<ArchiveEntry>(entries.Count);
         selectedBytes = 0;
-        foreach (ArchiveInspectionEntry entry in entries) {
+        foreach (ArchiveEntry entry in entries) {
             token.ThrowIfCancellationRequested();
             try {
                 CopyRarLegacyMember(entry.Ordinal, spool.Destination(entry.Ordinal), token);
@@ -115,11 +116,11 @@ public sealed partial class ArchiveInspection {
     }
 
     private List<StagedSevenZipFolder> PlanSevenZipStaging(SevenZip.SevenZipArchive archive,
-        IReadOnlyList<ArchiveInspectionEntry> entries, CancellationToken token) {
+        IReadOnlyList<ArchiveEntry> entries, CancellationToken token) {
         var folders = new List<StagedSevenZipFolder>();
         var byOrdinal = new Dictionary<int, StagedSevenZipFolder>();
         long outputEnd = 0;
-        foreach (ArchiveInspectionEntry entry in entries) {
+        foreach (ArchiveEntry entry in entries) {
             token.ThrowIfCancellationRequested();
             outputEnd = checked(outputEnd + entry.Length);
             if (entry.FolderOrdinal is not int ordinal) continue;
@@ -147,7 +148,7 @@ public sealed partial class ArchiveInspection {
 
     private sealed class StagedSevenZipFolder(int ordinal) {
         internal int Ordinal { get; } = ordinal;
-        internal List<ArchiveInspectionEntry> Members { get; } = new();
+        internal List<ArchiveEntry> Members { get; } = new();
         internal long OutputEnd { get; set; }
     }
 
@@ -170,7 +171,7 @@ public sealed partial class ArchiveInspection {
         try {
             foreach (var group in plan.Entries.GroupBy(entry => (entry.CabinetName, entry.FolderOrdinal))) {
                 token.ThrowIfCancellationRequested();
-                ArchiveInspectionEntry first = group.First();
+                ArchiveEntry first = group.First();
                 long remaining = _limits.Expanded - _readBytes;
                 ArchiveLimits.Add(ref _readBytes, first.FolderExpandedBytes!.Value, _limits.Expanded,
                     nameof(ArchiveInspectionOptions.MaxExpandedBytes));

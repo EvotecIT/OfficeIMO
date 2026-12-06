@@ -31,7 +31,7 @@ public class RtfHtmlFieldTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph("Page ");
         RtfField field = paragraph.AddField(@"PAGE \* MERGEFORMAT");
-        field.AddText("1").SetBold();
+        field.AddText("1").Bold();
         paragraph.AddText(" done");
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
@@ -48,7 +48,7 @@ public class RtfHtmlFieldTests {
     public void RtfDocument_ToHtml_RoundTrips_Hyperlink_Field_Target_Through_Unified_Bridge() {
         RtfDocument document = RtfDocument.Create();
         RtfField field = document.AddParagraph().AddField(@"HYPERLINK ""https://example.test/path"" \o ""tip""");
-        field.AddText("Link").SetBold();
+        field.AddText("Link").Bold();
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
@@ -242,7 +242,7 @@ public class RtfHtmlFieldTests {
         RtfParagraph paragraph = document.AddParagraph("Choice: ");
         RtfField field = paragraph.AddField("FORMDROPDOWN");
         field.AddText("Second");
-        field.SetFormFieldData(data => {
+        field.FormFieldData(data => {
             data.Kind = RtfFormFieldKind.DropDown;
             data.Name = "Choice";
             data.Enabled = true;

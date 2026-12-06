@@ -15,5 +15,7 @@ namespace OfficeIMO.Archives {
         public long MaxDecompressionWorkBytes { get; set; } = 4L * 1024 * 1024 * 1024;
         /// <summary>Maximum nested container depth, with a root container at zero.</summary>
         public int MaxDepth { get; set; } = 8;
+        /// <summary>Maximum ratio of decoded bytes to admitted input bytes across the whole operation. Null disables the check.</summary>
+        public double? MaxCompressionRatio { get; set; }
     }
 }

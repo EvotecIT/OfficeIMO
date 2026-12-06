@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Font entry used by an RTF document.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfFont {
     /// <summary>
     /// Initializes a font.

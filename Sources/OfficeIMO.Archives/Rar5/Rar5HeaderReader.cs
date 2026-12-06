@@ -29,16 +29,16 @@ internal sealed class Rar5HeaderReader {
             int next = _bytes[Take(1)];
             int bits = next & 127;
             if (shift == 63 && next > 1)
-                throw new InvalidDataException("A RAR5 variable integer exceeds 64 bits.");
+                throw new ArchiveCorruptionException("A RAR5 variable integer exceeds 64 bits.");
             value |= (ulong)bits << shift;
             if ((next & 128) == 0) return value;
         }
-        throw new InvalidDataException("A RAR5 variable integer is too long.");
+        throw new ArchiveCorruptionException("A RAR5 variable integer is too long.");
     }
 
     internal long Size() {
         ulong value = Number();
-        if (value > long.MaxValue) throw new InvalidDataException("A RAR5 size exceeds the supported integer range.");
+        if (value > long.MaxValue) throw new ArchiveCorruptionException("A RAR5 size exceeds the supported integer range.");
         return (long)value;
     }
 
@@ -68,22 +68,22 @@ internal sealed class Rar5HeaderReader {
         ArchiveLimits.Check(length, (long)characterLimit * 4, nameof(ArchiveExtractionOptions.MaxPathLength));
         int start = Take(length);
         try { return Utf8.GetString(_bytes, start, (int)length); }
-        catch (DecoderFallbackException error) { throw new InvalidDataException("A RAR5 name is not valid UTF-8.", error); }
+        catch (DecoderFallbackException error) { throw new ArchiveCorruptionException("A RAR5 name is not valid UTF-8.", error); }
     }
 
     internal static string DecodeText(byte[] bytes) => DecodeText(bytes, bytes.Length);
 
     internal static string DecodeText(byte[] bytes, int count) {
         try { return Utf8.GetString(bytes, 0, count); }
-        catch (DecoderFallbackException error) { throw new InvalidDataException("RAR5 text is not valid UTF-8.", error); }
+        catch (DecoderFallbackException error) { throw new ArchiveCorruptionException("RAR5 text is not valid UTF-8.", error); }
     }
 
     internal void Finish() {
-        if (Remaining != 0) throw new InvalidDataException("A RAR5 header contains unexpected trailing fields.");
+        if (Remaining != 0) throw new ArchiveCorruptionException("A RAR5 header contains unexpected trailing fields.");
     }
 
     private int Take(long count) {
-        if (count < 0 || count > Remaining) throw new InvalidDataException("A RAR5 record extends beyond its header.");
+        if (count < 0 || count > Remaining) throw new ArchiveCorruptionException("A RAR5 record extends beyond its header.");
         int start = _offset;
         _offset += (int)count;
         return start;
@@ -97,7 +97,7 @@ internal sealed class Rar5HeaderReader {
         while (total < count) {
             token.ThrowIfCancellationRequested();
             int read = source.Read(destination, start + total, Math.Min(65536, count - total));
-            if (read == 0) throw new InvalidDataException("The RAR5 archive ended before the declared record size.");
+            if (read == 0) throw new ArchiveCorruptionException("The RAR5 archive ended before the declared record size.");
             total += read;
         }
     }

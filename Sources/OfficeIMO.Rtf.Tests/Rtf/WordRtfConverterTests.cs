@@ -123,10 +123,10 @@ public partial class WordRtfConverterTests {
             Created = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)
         };
         RtfParagraph first = note.AddParagraph("First ");
-        first.AddText("bold").SetBold();
+        first.AddText("bold").Bold();
         RtfParagraph second = note.AddParagraph();
-        second.AddText("Second").SetItalic();
-        run.SetNote(note);
+        second.AddText("Second").Italic();
+        run.Note(note);
 
         using WordDocument word = rtfDocument.ToWord();
 
@@ -156,7 +156,7 @@ public partial class WordRtfConverterTests {
         foreach (var item in expected) {
             var note = new RtfNote(RtfNoteKind.Annotation) { Author = item.Author, Created = item.Created };
             note.AddParagraph(item.Text);
-            source.AddParagraph().AddText(item.Target).SetNote(note);
+            source.AddParagraph().AddText(item.Target).Note(note);
         }
 
         using WordDocument converted = RtfDocument.Parse(source.ToRtf()).ToWord();

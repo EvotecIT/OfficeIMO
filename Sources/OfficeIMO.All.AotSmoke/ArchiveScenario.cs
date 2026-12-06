@@ -6,9 +6,9 @@ internal static class ArchiveScenario {
         byte[] content = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("Archive verification fixture.\n", 128)));
         var entries = new[] { ArchiveWriteEntry.File("archive/żółć.txt", content) };
         foreach (var (compression, format) in new[] {
-            (TarCompression.GZip, ArchiveFormat.TarGZip),
-            (TarCompression.Zstandard, ArchiveFormat.TarZstandard),
-            (TarCompression.Lz4, ArchiveFormat.TarLz4)
+            (ArchiveCompression.GZip, ArchiveFormat.TarGZip),
+            (ArchiveCompression.Zstandard, ArchiveFormat.TarZstandard),
+            (ArchiveCompression.Lz4, ArchiveFormat.TarLz4)
         }) {
             using var tar = new MemoryStream();
             TarArchiveWriter.Create(tar, entries, new TarArchiveWriterOptions { Compression = compression });
@@ -22,7 +22,7 @@ internal static class ArchiveScenario {
 
     private static void Check(Stream archive, ArchiveFormat expectedFormat, byte[] content) {
         using var inspection = ArchiveInspector.Open(archive);
-        ArchiveInspectionEntry entry = inspection.Entries.Single();
+        ArchiveEntry entry = inspection.Entries.Single();
         if (inspection.Format != expectedFormat || entry.AuthoredPath != "archive/żółć.txt" ||
             inspection.PlanRead(new[] { entry.Ordinal }).SelectedBytes != content.Length ||
             inspection.Verify().Members.Single().IntegrityChecks != (ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum)) {

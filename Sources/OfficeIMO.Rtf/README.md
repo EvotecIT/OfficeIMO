@@ -19,7 +19,7 @@ using System.IO;
 using OfficeIMO.Rtf;
 
 RtfDocument document = RtfDocument.Create();
-document.AddParagraph().AddText("Quarterly report").SetBold();
+document.AddParagraph().AddText("Quarterly report").Bold();
 document.AddParagraph("Prepared by OfficeIMO");
 File.WriteAllText("Report.rtf", document.ToRtf());
 

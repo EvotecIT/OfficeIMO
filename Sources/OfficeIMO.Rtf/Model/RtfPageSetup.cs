@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Page size and margin settings for an RTF document.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfPageSetup {
     /// <summary>Paper width in twips.</summary>
     public int? PaperWidthTwips { get; set; }
@@ -77,7 +78,8 @@ public sealed partial class RtfPageSetup {
     public bool? DirectRtlGutter { get; set; }
 
     /// <summary>Sets paper size in twips.</summary>
-    public RtfPageSetup SetPaperSize(int widthTwips, int heightTwips) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfPageSetup SetPaperSize(int widthTwips, int heightTwips) {
         if (widthTwips <= 0) throw new ArgumentOutOfRangeException(nameof(widthTwips), "Paper width must be greater than zero.");
         if (heightTwips <= 0) throw new ArgumentOutOfRangeException(nameof(heightTwips), "Paper height must be greater than zero.");
         PaperWidthTwips = widthTwips;
@@ -86,7 +88,8 @@ public sealed partial class RtfPageSetup {
     }
 
     /// <summary>Sets printer-specific paper metadata.</summary>
-    public RtfPageSetup SetPrinterPaper(int? paperSize = null, int? firstPageSource = null, int? otherPagesSource = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfPageSetup SetPrinterPaper(int? paperSize = null, int? firstPageSource = null, int? otherPagesSource = null) {
         ValidateNonNegative(paperSize, nameof(paperSize));
         ValidateNonNegative(firstPageSource, nameof(firstPageSource));
         ValidateNonNegative(otherPagesSource, nameof(otherPagesSource));
@@ -97,7 +100,8 @@ public sealed partial class RtfPageSetup {
     }
 
     /// <summary>Sets gutter width in twips.</summary>
-    public RtfPageSetup SetGutter(int? gutterWidthTwips = null, bool rtlGutter = false) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfPageSetup SetGutter(int? gutterWidthTwips = null, bool rtlGutter = false) {
         ValidateNonNegative(gutterWidthTwips, nameof(gutterWidthTwips));
         GutterWidthTwips = gutterWidthTwips;
         RtlGutter = rtlGutter;
@@ -105,7 +109,8 @@ public sealed partial class RtfPageSetup {
     }
 
     /// <summary>Sets header and footer distances from the page edges in twips.</summary>
-    public RtfPageSetup SetHeaderFooterDistance(int? headerDistanceTwips = null, int? footerDistanceTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfPageSetup SetHeaderFooterDistance(int? headerDistanceTwips = null, int? footerDistanceTwips = null) {
         ValidateNonNegative(headerDistanceTwips, nameof(headerDistanceTwips));
         ValidateNonNegative(footerDistanceTwips, nameof(footerDistanceTwips));
         HeaderDistanceTwips = headerDistanceTwips;
@@ -114,7 +119,8 @@ public sealed partial class RtfPageSetup {
     }
 
     /// <summary>Sets page numbering controls.</summary>
-    public RtfPageSetup SetPageNumbering(
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfPageSetup SetPageNumbering(
         int? start = null,
         bool? restart = null,
         RtfPageNumberFormat? format = null,
@@ -132,7 +138,8 @@ public sealed partial class RtfPageSetup {
     }
 
     /// <summary>Sets document margins in twips.</summary>
-    public RtfPageSetup SetMargins(int? leftTwips = null, int? rightTwips = null, int? topTwips = null, int? bottomTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfPageSetup SetMargins(int? leftTwips = null, int? rightTwips = null, int? topTwips = null, int? bottomTwips = null) {
         ValidateNonNegative(leftTwips, nameof(leftTwips));
         ValidateNonNegative(rightTwips, nameof(rightTwips));
         ValidateNonNegative(topTwips, nameof(topTwips));
@@ -145,13 +152,15 @@ public sealed partial class RtfPageSetup {
     }
 
     /// <summary>Sets whether landscape orientation should be emitted.</summary>
-    public RtfPageSetup SetLandscape(bool landscape = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfPageSetup SetLandscape(bool landscape = true) {
         Landscape = landscape;
         return this;
     }
 
     /// <summary>Sets whether first-page header/footer variants should be enabled.</summary>
-    public RtfPageSetup SetDifferentFirstPageHeaderFooter(bool enabled = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfPageSetup SetDifferentFirstPageHeaderFooter(bool enabled = true) {
         DifferentFirstPageHeaderFooter = enabled;
         return this;
     }

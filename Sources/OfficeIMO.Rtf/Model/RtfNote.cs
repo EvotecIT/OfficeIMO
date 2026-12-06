@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Footnote, endnote, or annotation content in an RTF document.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfNote {
     private List<RtfParagraph> _paragraphs = new List<RtfParagraph>();
 

@@ -7,24 +7,24 @@ public static partial class WordRtfConverterExtensions {
         int? width = ToInt32(checked((uint?)(document.PageSetup.Size.Width?.ToTwips())));
         int? height = ToInt32(checked((uint?)(document.PageSetup.Size.Height?.ToTwips())));
         if (width.HasValue && height.HasValue) {
-            rtf.PageSetup.SetPaperSize(width.Value, height.Value);
+            rtf.PageSetup.PaperSize(width.Value, height.Value);
         } else {
             rtf.PageSetup.PaperWidthTwips = width;
             rtf.PageSetup.PaperHeightTwips = height;
         }
 
-        rtf.PageSetup.SetMargins(
+        rtf.PageSetup.Margins(
             ToInt32(checked((uint)(document.PageSetup.Margins.Left.GetValueOrDefault().ToTwips()))),
             ToInt32(checked((uint)(document.PageSetup.Margins.Right.GetValueOrDefault().ToTwips()))),
             checked((int?)(document.PageSetup.Margins.Top?.ToTwips())),
             checked((int?)(document.PageSetup.Margins.Bottom?.ToTwips())));
-        rtf.PageSetup.SetGutter(ToInt32(checked((uint)(document.PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips()))), document.RtlGutter);
-        rtf.PageSetup.SetHeaderFooterDistance(
+        rtf.PageSetup.Gutter(ToInt32(checked((uint)(document.PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips()))), document.RtlGutter);
+        rtf.PageSetup.HeaderFooterDistance(
             ToInt32(checked((uint)(document.PageSetup.Margins.HeaderDistance.GetValueOrDefault().ToTwips()))),
             ToInt32(checked((uint)(document.PageSetup.Margins.FooterDistance.GetValueOrDefault().ToTwips()))));
 
-        rtf.PageSetup.SetLandscape(document.PageSetup.Orientation == OfficePageOrientation.Landscape);
-        rtf.PageSetup.SetDifferentFirstPageHeaderFooter(document.PageSetup.DifferentFirstPage);
+        rtf.PageSetup.Landscape(document.PageSetup.Orientation == OfficePageOrientation.Landscape);
+        rtf.PageSetup.DifferentFirstPageHeaderFooter(document.PageSetup.DifferentFirstPage);
         OfficeXmlNode sectionProperties = document.Sections[0].Node();
         CopyPageNumbering(sectionProperties.ModelChild("pgNumType"), rtf.PageSetup);
         CopyPageBorders(sectionProperties.ModelChild("pgBorders"), rtf.PageSetup.PageBorders, rtf);

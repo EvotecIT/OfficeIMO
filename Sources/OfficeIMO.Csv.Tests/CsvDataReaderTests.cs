@@ -15,7 +15,7 @@ public class CsvDataReaderTests
         CsvLoadMode mode = (CsvLoadMode)modeValue;
         var doc = CsvDocument.Parse(
             "Value,Value\n1,Alpha\n2,Beta\n",
-            new CsvLoadOptions
+            new CsvReaderOptions
             {
                 Mode = mode,
                 DuplicateHeaderBehavior = CsvDuplicateHeaderBehavior.Preserve
@@ -107,7 +107,7 @@ public class CsvDataReaderTests
             .Build();
         var doc = CsvDocument.Parse(
             "Id,Active\n1,true\n",
-            new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+            new CsvReaderOptions { Mode = CsvLoadMode.Stream });
         using var reader = doc.CreateDataReader(new CsvReaderOptions { Schema = schema });
 
         Assert.Throws<InvalidOperationException>(() => reader.GetInt32(0));
@@ -127,7 +127,7 @@ public class CsvDataReaderTests
     {
         var doc = CsvDocument.Parse(
             "Name\nAlpha\n",
-            new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+            new CsvReaderOptions { Mode = CsvLoadMode.Stream });
         using var reader = doc.CreateDataReader();
 
         Assert.True(reader.HasRows);
@@ -148,7 +148,7 @@ public class CsvDataReaderTests
             .Build();
         var doc = CsvDocument.Parse(
             "Score,Optional\n2,NULL\n",
-            new CsvLoadOptions {
+            new CsvReaderOptions {
                 Mode = CsvLoadMode.Stream,
                 NullValue = "NULL"
             });
@@ -164,7 +164,7 @@ public class CsvDataReaderTests
     public void GetBoolean_RequiresAnOpenInMemoryRow()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Active")
+            .Header("Active")
             .AddRow(true);
         doc.EnsureSchema(schema => schema.Column("Active").AsBoolean());
         using var reader = doc.CreateDataReader();
@@ -264,7 +264,7 @@ public class CsvDataReaderTests
             .Build();
         var doc = CsvDocument.Parse(
             $"Id,Name,Score,Created,Active,BatchId\n{int.MinValue},Alpha,-12.50,01/02/2026 03:04:05,1,{guid}\n",
-            new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+            new CsvReaderOptions { Mode = CsvLoadMode.Stream });
 
         using var reader = doc.CreateDataReader(new CsvReaderOptions { Schema = schema });
 
@@ -324,7 +324,7 @@ public class CsvDataReaderTests
     {
         var doc = CsvDocument.Parse(
             "Id,Name\n1,Alpha\n2,Beta\n3,Gamma\n",
-            new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+            new CsvReaderOptions { Mode = CsvLoadMode.Stream });
 
         using var reader = doc.CreateDataReader(new CsvReaderOptions { InferSchema = true, SchemaSampleRows = 2 });
 
@@ -346,7 +346,7 @@ public class CsvDataReaderTests
     {
         var doc = CsvDocument.Parse(
             "Id,Name\n1,Alpha\n2,Beta\n,Gamma\n",
-            new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+            new CsvReaderOptions { Mode = CsvLoadMode.Stream });
 
         using var reader = doc.CreateDataReader(new CsvReaderOptions { InferSchema = true, SchemaSampleRows = 2 });
         Assert.True(reader.Read());
@@ -367,7 +367,7 @@ public class CsvDataReaderTests
             csv.Append(i).Append(",Name-").Append(i).Append('\n');
         }
 
-        var doc = CsvDocument.Parse(csv.ToString(), new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        var doc = CsvDocument.Parse(csv.ToString(), new CsvReaderOptions { Mode = CsvLoadMode.Stream });
         using var reader = doc.CreateDataReader(new CsvReaderOptions
         {
             InferSchema = true,
@@ -434,7 +434,7 @@ public class CsvDataReaderTests
         try
         {
             CsvDocument.Create()
-                .WithHeader("Id", "DisplayName", "Score", "CreatedUtc")
+                .Header("Id", "DisplayName", "Score", "CreatedUtc")
                 .AddRow(1, "Alice", 12.5m, new DateTime(2026, 1, 2, 3, 4, 5))
                 .AddRow(2, "Bob", 13.75m, new DateTime(2026, 1, 3, 4, 5, 6))
                 .Save(path, new CsvSaveOptions { CompressionType = CsvCompressionType.GZip });
@@ -516,7 +516,7 @@ public class CsvDataReaderTests
     public void CreateDataReader_WithoutSchema_ConvertsObjectValuesToStringsAndDbNull()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Id", "Missing")
+            .Header("Id", "Missing")
             .AddRow(42, null);
 
         using var reader = doc.CreateDataReader();
@@ -536,7 +536,7 @@ public class CsvDataReaderTests
     {
         var doc = CsvDocument.Parse(
             "Id,Note\n1,<null>\n",
-            new CsvLoadOptions
+            new CsvReaderOptions
             {
                 Mode = CsvLoadMode.Stream,
                 NullValue = "<null>",
@@ -563,7 +563,7 @@ public class CsvDataReaderTests
     {
         var doc = CsvDocument.Parse(
             "Name,Note,Value\nA,b\"c\nd\",E\n",
-            new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+            new CsvReaderOptions { Mode = CsvLoadMode.Stream });
 
         using var reader = doc.CreateDataReader();
 
@@ -578,7 +578,7 @@ public class CsvDataReaderTests
     {
         var doc = CsvDocument.Parse(
             "First,Second\nshort\nexplicit,\n",
-            new CsvLoadOptions
+            new CsvReaderOptions
             {
                 Mode = CsvLoadMode.Stream,
                 NullValue = string.Empty
@@ -602,7 +602,7 @@ public class CsvDataReaderTests
     {
         var doc = CsvDocument.Parse(
             "Id,Note\n1,<null>\n",
-            new CsvLoadOptions { NullValue = "<null>" });
+            new CsvReaderOptions { NullValue = "<null>" });
 
         using var reader = doc.CreateDataReader();
 
@@ -621,7 +621,7 @@ public class CsvDataReaderTests
     {
         var doc = CsvDocument.Parse(
             "First,Second\n1\n",
-            new CsvLoadOptions
+            new CsvReaderOptions
             {
                 Mode = CsvLoadMode.Stream,
                 ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict
@@ -637,7 +637,7 @@ public class CsvDataReaderTests
     public void CreateDataReader_WithRequiredSchema_RejectsMissingValues()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Id")
+            .Header("Id")
             .AddRow(new object?[] { null });
         doc.EnsureSchema(schema => schema.Column("Id").AsInt32().Required());
 
@@ -654,7 +654,7 @@ public class CsvDataReaderTests
     public void CreateDataReader_WithRequiredStringSchema_RejectsEmptyValues()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Name")
+            .Header("Name")
             .AddRow(string.Empty);
         doc.EnsureSchema(schema => schema.Column("Name").AsString().Required());
 
@@ -673,7 +673,7 @@ public class CsvDataReaderTests
     public void CreateDataReader_WithDefaultSchemaValue_IsNotDbNull()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Id")
+            .Header("Id")
             .AddRow(new object?[] { null });
         doc.EnsureSchema(schema => schema.Column("Id").AsInt32().WithDefault(7));
 
@@ -693,7 +693,7 @@ public class CsvDataReaderTests
             .Build();
         var doc = CsvDocument.Parse(
             "Id\n 1 \n\"1,234\"\n",
-            new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+            new CsvReaderOptions { Mode = CsvLoadMode.Stream });
         using var reader = doc.CreateDataReader(new CsvReaderOptions { Schema = schema });
 
         Assert.True(reader.Read());
