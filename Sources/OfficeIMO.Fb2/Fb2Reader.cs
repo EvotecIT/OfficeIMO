@@ -30,6 +30,8 @@ public static partial class Fb2Reader {
                 MaxEntryCount = 128,
                 MaxExpandedBytes = MaximumInputBytes,
                 MaxEntryBytes = MaximumInputBytes,
+                // Only the book is read, so unrelated large members don't count toward the expansion limit.
+                DeferZipExpansionLimitsUntilRead = true,
                 MaxPathDepth = 16
             }, cancellationToken);
             if (archive.Format != ArchiveFormat.Zip) throw new InvalidDataException("An FB2.ZIP file must be a ZIP archive.");

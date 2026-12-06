@@ -87,7 +87,7 @@ public sealed class ZipArchiveWriterTests {
     public void UnsafeMemberNamesAreRejectedBeforeAnythingIsWritten(string name) {
         using var output = new MemoryStream();
         using var writer = new ZipArchiveWriter(output, leaveOpen: true);
-        Assert.Throws<ArchiveCorruptionException>(() => writer.AddFile(name, new byte[] { 1 }));
+        Assert.Throws<InvalidDataException>(() => writer.AddFile(name, new byte[] { 1 }));
         Assert.Equal(0, output.Length);
     }
 
@@ -95,8 +95,8 @@ public sealed class ZipArchiveWriterTests {
     public void CollidingNamesAreRejected() {
         using var writer = new ZipArchiveWriter(new MemoryStream());
         writer.AddFile("Docs/a.txt", new byte[] { 1 });
-        Assert.Throws<ArchiveCorruptionException>(() => writer.AddFile("docs/A.txt", new byte[] { 2 }));
-        Assert.Throws<ArchiveCorruptionException>(() => writer.AddFile("Docs/a.txt/child", new byte[] { 2 }));
+        Assert.Throws<InvalidDataException>(() => writer.AddFile("docs/A.txt", new byte[] { 2 }));
+        Assert.Throws<InvalidDataException>(() => writer.AddFile("Docs/a.txt/child", new byte[] { 2 }));
     }
 
     [Fact]

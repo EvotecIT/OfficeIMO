@@ -16,19 +16,19 @@ public sealed class ArArchiveWriter : ArchiveWriter {
     private readonly ArchiveWriteBuffer _buffer;
 
     /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
-    /// written by <see cref="Finish"/> or Dispose; stream content is copied when it is added.</summary>
+    /// written by <see cref="Finish"/> or Dispose; file content is copied when it is added.</summary>
     public ArArchiveWriter(Stream destination, ArArchiveWriterOptions? options = null, bool leaveOpen = false) {
         ArArchiveWriterOptions settings = options ?? new ArArchiveWriterOptions();
         _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) => Create(output, entries, settings));
     }
 
     /// <inheritdoc />
-    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) => _buffer.Add(entry);
+    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) => _buffer.Add(entry, cancellationToken);
 
     /// <inheritdoc />
     public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
         ArgumentNullException.ThrowIfNull(content);
-        _buffer.Add(ArchiveWriteEntry.File(path, (byte[])content.Clone(), lastWriteTime));
+        _buffer.Add(ArchiveWriteEntry.File(path, content, lastWriteTime), default);
     }
 
     /// <inheritdoc />
@@ -37,7 +37,7 @@ public sealed class ArArchiveWriter : ArchiveWriter {
 
     /// <inheritdoc />
     public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
-        _buffer.Add(ArchiveWriteEntry.Directory(path, lastWriteTime));
+        _buffer.Add(ArchiveWriteEntry.Directory(path, lastWriteTime), default);
 
     /// <inheritdoc />
     public override void Finish() => _buffer.Finish();

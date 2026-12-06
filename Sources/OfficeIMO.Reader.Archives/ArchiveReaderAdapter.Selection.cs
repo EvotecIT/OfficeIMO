@@ -24,6 +24,8 @@ internal static partial class ArchiveReaderAdapter {
                 warnings.Add(path, $"Skipped archive entry because depth {depth} exceeds MaxPathDepth ({depthLimit}).", context);
                 continue;
             }
+            // The same order as ZIP traversal: the caller's filter runs before members count toward the selection limit.
+            if (context.Traversal.IncludeFile is { } include && !include(path)) continue;
             if (!SelectMember(archivePath, path, context)) continue;
             if (selected.Count >= limit) {
                 warnings.Add(path, $"Stopped archive traversal because MaxSelectedEntryCount ({limit}) was reached.", context);

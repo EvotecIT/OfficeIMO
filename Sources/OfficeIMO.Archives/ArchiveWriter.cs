@@ -33,7 +33,8 @@ public abstract class ArchiveWriter : IDisposable {
 }
 
 /// <summary>Collects entries for writers that need the whole member list before writing, then writes them at Finish.
-/// Stream content is copied when it is added, to memory and then a private temporary file above 8 MiB.</summary>
+/// File content is copied when it is added, to memory and then a private temporary file above 8 MiB. An entry that
+/// fails or is cancelled while it is added faults the writer, and disposal then releases resources without writing.</summary>
 internal sealed class ArchiveWriteBuffer {
     private readonly List<ArchiveWriteEntry> _entries = new();
     private readonly List<Stream> _copies = new();
@@ -48,16 +49,40 @@ internal sealed class ArchiveWriteBuffer {
         _destination = destination; _leaveOpen = leaveOpen; _write = write;
     }
 
-    internal void Add(ArchiveWriteEntry entry) {
+    /// <summary>Accepts an entry, copying file content now so the source can be released before Finish. A failed or
+    /// cancelled copy faults the writer, so disposal does not publish an archive without that entry.</summary>
+    internal void Add(ArchiveWriteEntry entry, CancellationToken token) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(entry);
-        _entries.Add(entry);
+        if (entry.IsDirectory) {
+            Stage(token, () => entry);
+            return;
+        }
+        Stage(token, () => {
+            using Stream content = entry.OpenContent();
+            return Copy(entry.Path, content, entry.LastWriteTime, entry.UnixExecuteBits, token);
+        });
     }
 
     internal void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime, CancellationToken token) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(content);
+        Stage(token, () => Copy(path, content, lastWriteTime, 0, token));
+    }
+
+    private void Stage(CancellationToken token, Func<ArchiveWriteEntry> stage) {
+        try {
+            token.ThrowIfCancellationRequested();
+            _entries.Add(stage());
+        } catch {
+            _faulted = true;
+            throw;
+        }
+    }
+
+    private ArchiveWriteEntry Copy(string path, Stream content, DateTimeOffset? lastWriteTime, int unixExecuteBits,
+        CancellationToken token) {
         var copy = new ArchiveSpillStream();
         _copies.Add(copy);
         var buffer = new byte[81920];
@@ -67,10 +92,10 @@ internal sealed class ArchiveWriteBuffer {
             copy.Write(buffer, 0, read);
         }
         token.ThrowIfCancellationRequested();
-        _entries.Add(ArchiveWriteEntry.File(path, () => {
+        return ArchiveWriteEntry.File(path, () => {
             copy.Position = 0;
             return new NonClosingReadStream(copy);
-        }, lastWriteTime));
+        }, lastWriteTime, unixExecuteBits);
     }
 
     internal void Finish() {

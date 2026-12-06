@@ -508,6 +508,23 @@ public sealed class ReaderArchivesModularTests {
         }
     }
 
+    [Fact]
+    public void IncludeFileSelectsNonZipMembersBeforeTheyCountTowardTheSelectionLimit() {
+        using var tar = new MemoryStream();
+        TarArchiveWriter.Create(tar, new[] {
+            ArchiveWriteEntry.File("alpha.md", Encoding.UTF8.GetBytes("# Alpha")),
+            ArchiveWriteEntry.File("zeta.md", Encoding.UTF8.GetBytes("# Zeta"))
+        });
+        tar.Position = 0;
+        OfficeDocumentReader reader = CreateMarkdownZipReader(new ArchiveTraversalOptions {
+            DeterministicOrder = true, MaxSelectedEntryCount = 1, IncludeFile = path => path == "zeta.md"
+        });
+
+        ReaderChunk[] chunks = reader.Enumerate(tar, "notes.tar").ToArray();
+
+        Assert.Equal("notes.tar::zeta.md", Assert.Single(chunks).Location.Path);
+    }
+
     private static OfficeDocumentReader CreateMarkdownZipReader(
         ArchiveTraversalOptions? zipOptions = null,
         ReaderArchiveOptions? readerArchiveOptions = null) =>

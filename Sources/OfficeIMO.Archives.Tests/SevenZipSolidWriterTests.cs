@@ -103,7 +103,7 @@ public sealed class SevenZipSolidWriterTests {
         };
         using var stream = new MemoryStream();
         stream.WriteByte(42);
-        Assert.Throws<ArchiveCorruptionException>(() =>
+        Assert.Throws<InvalidDataException>(() =>
             SevenZipArchiveWriter.Create(stream, entries, new() { Solid = true, Compression = ArchiveCompression.Lzma2 }));
         Assert.Equal(new byte[] { 42 }, stream.ToArray());
     }

@@ -78,8 +78,10 @@ public sealed partial class ArchiveInspection {
     }
 
     /// <summary>Reads every file member accepted by <paramref name="include"/> into memory, in source order.
-    /// Directories and links are not returned. A member that cannot be read, or any limit of this inspection, fails the call
-    /// without returning partial content.</summary>
+    /// Directories and links are not returned. The selected member paths pass the same path, device-name, portable-segment
+    /// and collision checks as extraction, so a returned path is a safe relative path. A member that cannot be read, an
+    /// unsafe or colliding selected path, or any limit of this inspection fails the call without returning partial
+    /// content.</summary>
     /// <param name="include">Optional filter; null reads every file member.</param>
     /// <param name="cancellationToken">Cancellation for decoding and copying.</param>
     public IReadOnlyList<ArchiveEntryData> ReadFiles(Func<ArchiveEntry, bool>? include = null,
@@ -87,8 +89,11 @@ public sealed partial class ArchiveInspection {
         try {
             ThrowIfDisposed();
             var ordinals = new List<int>();
+            var paths = new ArchivePaths(_limits);
             foreach (ArchiveEntry entry in Entries) {
-                if (entry.Kind == ArchiveEntryKind.File && (include == null || include(entry))) ordinals.Add(entry.Ordinal);
+                if (entry.Kind != ArchiveEntryKind.File || include != null && !include(entry)) continue;
+                paths.Add(entry.Path);
+                ordinals.Add(entry.Ordinal);
             }
             if (ordinals.Count == 0) return Array.Empty<ArchiveEntryData>();
             using ArchiveReadBatch batch = ReadMembers(ordinals, _limits.Expanded, cancellationToken);

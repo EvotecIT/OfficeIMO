@@ -171,8 +171,9 @@ var verification = inspection.Verify();
 ```
 
 Use `ArchiveExtractor.ExtractVolumes` with fresh streams to publish
-selected files into an absent or empty directory. Both APIs consume inputs
-from their current positions and leave them open. Embedded link names are
+selected files into an absent or empty directory. Both APIs read seekable
+streams from their beginning, restore their positions and leave them open.
+Nonseekable streams are consumed from their current positions. Embedded link names are
 inert. Supply every cabinet explicitly. The qualified set profile covers
 Store, MSZIP, and LZX with a 32 KiB window. See the [CAB support matrix](SUPPORT.md)
 for the profile and limits.
