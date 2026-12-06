@@ -13,7 +13,7 @@ public sealed class ReaderCsvSecurityTests {
             CsvReaderAdapter.Read(
                 stream,
                 sourceName: "wide.csv",
-                csvOptions: new CsvReadOptions { MaxColumns = 4 }).ToList());
+                csvOptions: new ReaderCsvOptions { MaxColumns = 4 }).ToList());
 
         Assert.Contains("5 columns", exception.Message, StringComparison.Ordinal);
     }

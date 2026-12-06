@@ -80,7 +80,7 @@ public sealed class CsvDataReaderApiTests {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Id,Name\n1,Ada\n"));
 
         var document = await CsvDocument.LoadAsync(stream,
-            new CsvLoadOptions { CancellationToken = openingCancellation.Token });
+            cancellationToken: openingCancellation.Token);
         using DbDataReader reader = document.CreateDataReader();
         openingCancellation.Cancel();
 
@@ -291,7 +291,7 @@ public sealed class CsvDataReaderApiTests {
         try {
             Assert.Throws<OperationCanceledException>(() =>
                 CsvDocument.OpenReader(path,
-            options: new CsvReaderOptions { CancellationToken = cancellation.Token }));
+            cancellationToken: cancellation.Token));
 
             File.Delete(path);
             Assert.False(File.Exists(path));
@@ -320,8 +320,8 @@ public sealed class CsvDataReaderApiTests {
             File.WriteAllText(path, csv);
             using DbDataReader reader = CsvDocument.OpenReader(path,
             options: new CsvReaderOptions { SkipCommentRows = true });
-            ICsvDataReaderPositionMetadata position =
-                Assert.IsAssignableFrom<ICsvDataReaderPositionMetadata>(reader);
+            CsvDataReader position =
+                Assert.IsAssignableFrom<CsvDataReader>(reader);
 
             Assert.Equal(0, position.RecordNumber);
             Assert.Null(position.PhysicalLineNumber);
@@ -357,8 +357,8 @@ public sealed class CsvDataReaderApiTests {
         try {
             File.WriteAllText(path, $"Id,Value{newLine}1,\"first{newLine}second\"");
             using DbDataReader reader = CsvDocument.OpenReader(path);
-            ICsvDataReaderPositionMetadata position =
-                Assert.IsAssignableFrom<ICsvDataReaderPositionMetadata>(reader);
+            CsvDataReader position =
+                Assert.IsAssignableFrom<CsvDataReader>(reader);
 
             Assert.True(reader.Read());
             Assert.Equal(2, position.PhysicalLineNumber);
@@ -377,8 +377,8 @@ public sealed class CsvDataReaderApiTests {
             File.WriteAllText(path, $"Id,Value{newLine}# \"unterminated{newLine}1,one{newLine}");
             using DbDataReader reader = CsvDocument.OpenReader(path,
             options: new CsvReaderOptions { SkipCommentRows = true });
-            ICsvDataReaderPositionMetadata position =
-                Assert.IsAssignableFrom<ICsvDataReaderPositionMetadata>(reader);
+            CsvDataReader position =
+                Assert.IsAssignableFrom<CsvDataReader>(reader);
 
             Assert.True(reader.Read());
             Assert.Equal("1", reader.GetString(0));
@@ -440,7 +440,7 @@ public sealed class CsvDataReaderApiTests {
                 DetectDelimiter = true
             });
 
-        ICsvDataReaderMetadata metadata = Assert.IsAssignableFrom<ICsvDataReaderMetadata>(reader);
+        CsvDataReader metadata = Assert.IsAssignableFrom<CsvDataReader>(reader);
         Assert.Equal(';', metadata.Delimiter);
         Assert.Equal("Id", reader.GetName(0));
         Assert.Equal("Name", reader.GetName(1));
@@ -455,10 +455,8 @@ public sealed class CsvDataReaderApiTests {
         using var cancellation = new CancellationTokenSource();
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Id\n1\n2\n"));
         using DbDataReader reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions {
-                Mode = CsvLoadMode.Stream,
-                CancellationToken = cancellation.Token
-            });
+            options: new CsvReaderOptions { Mode = CsvLoadMode.Stream },
+            cancellationToken: cancellation.Token);
 
         cancellation.Cancel();
 
@@ -475,10 +473,8 @@ public sealed class CsvDataReaderApiTests {
             cancellation,
             cancelOnReadCount: 2);
         using DbDataReader reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions {
-                Mode = CsvLoadMode.Stream,
-                CancellationToken = cancellation.Token
-            });
+            options: new CsvReaderOptions { Mode = CsvLoadMode.Stream },
+            cancellationToken: cancellation.Token);
 
         Assert.False(cancellation.IsCancellationRequested);
         Assert.Throws<OperationCanceledException>(() => reader.Read());
@@ -579,10 +575,10 @@ public sealed class CsvDataReaderApiTests {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Id,Value\n1,Alpha\n2,Beta\n"));
         CsvDocument document = CsvDocument.Load(
             stream,
-            new CsvLoadOptions { Mode = CsvLoadMode.InMemory });
+            new CsvReaderOptions { Mode = CsvLoadMode.InMemory });
         using var cancellation = new CancellationTokenSource();
         var culture = new CancelingInferenceCulture(cancellation);
-        document.WithCulture(culture);
+        document.Culture(culture);
         Assert.False(cancellation.IsCancellationRequested);
         Assert.ThrowsAny<OperationCanceledException>(() => document.CreateDataReader(
             new CsvReaderOptions { InferSchema = true }, cancellation.Token));
@@ -615,9 +611,9 @@ public sealed class CsvDataReaderApiTests {
             CsvDocument.OpenReader(stream,
             options: new CsvReaderOptions {
                     Mode = CsvLoadMode.Stream,
-                    HasHeaderRow = false,
-                    CancellationToken = cancellation.Token
-                }));
+                    HasHeaderRow = false
+                },
+            cancellationToken: cancellation.Token));
         Assert.Equal(1, stream.ReadCount);
         Assert.True(stream.CanRead);
     }

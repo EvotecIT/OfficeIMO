@@ -24,9 +24,10 @@ public sealed class CsvSaveOptions
     public string? DelimiterText { get; set; }
 
     /// <summary>
-    /// Gets or sets the newline sequence written between records. Default is <see cref="Environment.NewLine"/>.
+    /// Gets or sets the newline sequence written between records. Default is CRLF (<c>"\r\n"</c>), as RFC 4180
+    /// specifies, on every platform.
     /// </summary>
-    public string NewLine { get; set; } = Environment.NewLine;
+    public string NewLine { get; set; } = "\r\n";
 
     /// <summary>
     /// Gets or sets whether to include the header row when writing. Default is <c>true</c>.

@@ -125,7 +125,7 @@ public sealed partial class ReaderRegistryTests {
         ReaderChunk[] chunks = JsonReaderAdapter.Read(
             stream,
             sourceName: "capability-manifest.json",
-            jsonOptions: new JsonReadOptions { ChunkRows = 128, IncludeMarkdown = false })
+            jsonOptions: new ReaderJsonOptions { ChunkRows = 128, IncludeMarkdown = false })
             .ToArray();
 
         Assert.NotEmpty(chunks);

@@ -33,7 +33,7 @@ public sealed class ReaderCsvModularTests {
         var chunks = CsvReaderAdapter.Read(
             stream,
             sourceName: "users.csv",
-            csvOptions: new CsvReadOptions {
+            csvOptions: new ReaderCsvOptions {
                 ChunkRows = 1,
                 IncludeMarkdown = true
             }).ToList();
@@ -69,7 +69,7 @@ public sealed class ReaderCsvModularTests {
             stream,
             sourceName: "users.csv",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 },
-            csvOptions: new CsvReadOptions {
+            csvOptions: new ReaderCsvOptions {
                 ChunkRows = 1,
                 IncludeMarkdown = true
             }).ToList());
@@ -87,7 +87,7 @@ public sealed class ReaderCsvModularTests {
         var chunk = Assert.Single(CsvReaderAdapter.Read(
             stream,
             sourceName: "users.csv",
-            csvOptions: new CsvReadOptions {
+            csvOptions: new ReaderCsvOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }));
@@ -108,7 +108,7 @@ public sealed class ReaderCsvModularTests {
         var chunk = Assert.Single(CsvReaderAdapter.Read(
             stream,
             sourceName: "users.csv",
-            csvOptions: new CsvReadOptions {
+            csvOptions: new ReaderCsvOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }));
@@ -129,7 +129,7 @@ public sealed class ReaderCsvModularTests {
         var chunk = Assert.Single(CsvReaderAdapter.Read(
             stream,
             sourceName: "users.csv",
-            csvOptions: new CsvReadOptions {
+            csvOptions: new ReaderCsvOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }));
@@ -151,7 +151,7 @@ public sealed class ReaderCsvModularTests {
         var chunk = Assert.Single(CsvReaderAdapter.Read(
             stream,
             sourceName: "users.csv",
-            csvOptions: new CsvReadOptions {
+            csvOptions: new ReaderCsvOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }));
@@ -171,7 +171,7 @@ public sealed class ReaderCsvModularTests {
         var chunk = Assert.Single(CsvReaderAdapter.Read(
             stream,
             sourceName: "users.csv",
-            csvOptions: new CsvReadOptions {
+            csvOptions: new ReaderCsvOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }));
@@ -191,7 +191,7 @@ public sealed class ReaderCsvModularTests {
         var chunk = Assert.Single(CsvReaderAdapter.Read(
             stream,
             sourceName: "users.csv",
-            csvOptions: new CsvReadOptions {
+            csvOptions: new ReaderCsvOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }));

@@ -7056,12 +7056,6 @@
               "pipeline": "none"
             },
             {
-              "name": "CollectParseErrors",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "MaxParseErrors",
               "type": "int",
               "mandatory": false,
@@ -7283,12 +7277,6 @@
             {
               "name": "ParseErrorAction",
               "type": "CsvParseErrorAction",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "CollectParseErrors",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -7524,12 +7512,6 @@
               "pipeline": "none"
             },
             {
-              "name": "CollectParseErrors",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "MaxParseErrors",
               "type": "int",
               "mandatory": false,
@@ -7759,12 +7741,6 @@
               "pipeline": "none"
             },
             {
-              "name": "CollectParseErrors",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "MaxParseErrors",
               "type": "int",
               "mandatory": false,
@@ -7989,12 +7965,6 @@
             {
               "name": "ParseErrorAction",
               "type": "CsvParseErrorAction",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "CollectParseErrors",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8233,12 +8203,6 @@
               "pipeline": "none"
             },
             {
-              "name": "CollectParseErrors",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "MaxParseErrors",
               "type": "int",
               "mandatory": false,
@@ -8463,12 +8427,6 @@
               "pipeline": "none"
             },
             {
-              "name": "CollectParseErrors",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "MaxParseErrors",
               "type": "int",
               "mandatory": false,
@@ -8664,12 +8622,6 @@
             {
               "name": "ParseErrorAction",
               "type": "CsvParseErrorAction",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "CollectParseErrors",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8875,12 +8827,6 @@
             {
               "name": "ParseErrorAction",
               "type": "CsvParseErrorAction",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "CollectParseErrors",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -9969,12 +9915,6 @@
               "pipeline": "none"
             },
             {
-              "name": "CollectParseErrors",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "MaxParseErrors",
               "type": "int",
               "mandatory": false,
@@ -10168,12 +10108,6 @@
               "pipeline": "none"
             },
             {
-              "name": "CollectParseErrors",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "MaxParseErrors",
               "type": "int",
               "mandatory": false,
@@ -10357,12 +10291,6 @@
             {
               "name": "ParseErrorAction",
               "type": "CsvParseErrorAction",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "CollectParseErrors",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },

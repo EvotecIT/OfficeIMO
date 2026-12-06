@@ -115,8 +115,8 @@ File.WriteAllText("status.md", markdown);
 using OfficeIMO.Csv;
 
 var csv = CsvDocument.Create()
-    .WithDelimiter(',')
-    .WithHeader("Name", "Age", "City")
+    .Delimiter(',')
+    .Header("Name", "Age", "City")
     .AddRow("Alice", "30", "New York")
     .AddRow("Bob", "25", "London")
     .AddRow("Carol", "35", "Tokyo");

@@ -178,7 +178,6 @@ public sealed partial class CsvDocument
             batchSize <= 0 ||
             options.TrimWhitespace ||
             options.SkipCommentRows ||
-            options.ProgressReportInterval != 0 ||
             options.ProgressCallback is not null ||
             options.CollectParseErrors ||
             options.ParseErrorAction != CsvParseErrorAction.Throw ||

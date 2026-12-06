@@ -9,7 +9,7 @@ internal static class CsvReaderAdapter {
     /// <summary>
     /// Reads CSV/TSV content from a path with table-aware chunking.
     /// </summary>
-    public static IEnumerable<ReaderChunk> Read(string path, ReaderOptions? readerOptions = null, CsvReadOptions? csvOptions = null, CancellationToken cancellationToken = default) {
+    public static IEnumerable<ReaderChunk> Read(string path, ReaderOptions? readerOptions = null, ReaderCsvOptions? csvOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         if (path.Length == 0) throw new ArgumentException("Path cannot be empty.", nameof(path));
 
@@ -30,7 +30,7 @@ internal static class CsvReaderAdapter {
     /// <summary>
     /// Reads CSV/TSV content from a stream with table-aware chunking.
     /// </summary>
-    public static IEnumerable<ReaderChunk> Read(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, CsvReadOptions? csvOptions = null, CancellationToken cancellationToken = default) {
+    public static IEnumerable<ReaderChunk> Read(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderCsvOptions? csvOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
@@ -74,7 +74,7 @@ internal static class CsvReaderAdapter {
         return options;
     }
 
-    private static IEnumerable<ReaderChunk> ReadCsvRecords(IEnumerable<IReadOnlyList<string>> records, SourceMetadata source, CsvReadOptions options, bool computeHashes, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> ReadCsvRecords(IEnumerable<IReadOnlyList<string>> records, SourceMetadata source, ReaderCsvOptions options, bool computeHashes, CancellationToken cancellationToken) {
         var sourcePath = source.Path;
         string[]? headers = null;
 
@@ -265,10 +265,10 @@ internal static class CsvReaderAdapter {
     private static string BuildMarkdown(IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows) =>
         ReaderMarkdownTableWriter.Write(headers, rows, ReaderMarkdownTableWriter.CellStyle.Csv);
 
-    private static CsvReadOptions Normalize(CsvReadOptions? options) {
-        var source = options ?? new CsvReadOptions();
+    private static ReaderCsvOptions Normalize(ReaderCsvOptions? options) {
+        var source = options ?? new ReaderCsvOptions();
 
-        var normalized = new CsvReadOptions {
+        var normalized = new ReaderCsvOptions {
             MaxColumns = source.MaxColumns,
             ChunkRows = source.ChunkRows,
             HeadersInFirstRow = source.HeadersInFirstRow,
@@ -280,7 +280,7 @@ internal static class CsvReaderAdapter {
         }
 
         if (normalized.MaxColumns < 1) {
-            throw new ArgumentOutOfRangeException(nameof(CsvReadOptions.MaxColumns), normalized.MaxColumns, "CSV column limit must be greater than zero.");
+            throw new ArgumentOutOfRangeException(nameof(ReaderCsvOptions.MaxColumns), normalized.MaxColumns, "CSV column limit must be greater than zero.");
         }
 
         return normalized;

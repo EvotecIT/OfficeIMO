@@ -31,7 +31,7 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.Csv;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddCsvHandler(new CsvReadOptions {
+    .AddCsvHandler(new ReaderCsvOptions {
         ChunkRows = 100,
         HeadersInFirstRow = true,
         IncludeMarkdown = true

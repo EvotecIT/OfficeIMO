@@ -72,7 +72,7 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
         string input = text.ToString();
         var options = new CsvReaderOptions {
             HasHeaderRow = false, DetectDelimiter = false, DelimiterText = delimiter, MaxFieldLength = 60, MaxQuotedFieldLength = 25,
-            ParseErrorAction = CsvParseErrorAction.SkipRow, CollectParseErrors = true, ParseErrors = new List<CsvParseError>()
+            ParseErrorAction = CsvParseErrorAction.SkipRow
         };
         Assert.Equal(ObserveCanonical(input, options), ObserveStream(input, options, chunk: 0, decoded: false));
 #if NETCOREAPP
@@ -87,7 +87,6 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
             DelimiterText = delimiter,
             QuoteParsingMode = quoting,
             ParseErrorAction = errors,
-            CollectParseErrors = errors == CsvParseErrorAction.SkipRow,
             AllowEmptyLines = random.Next(2) == 0,
             TrimWhitespace = random.Next(2) == 0,
             SkipCommentRows = random.Next(4) == 0,
@@ -98,9 +97,8 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
     // The canonical parser keeps every field of every record; a headerless data reader exposes the
     // first record's width and reads a missing field as empty text.
     private static string ObserveCanonical(string input, CsvReaderOptions options) {
-        options = options.Clone();
-        var errors = new List<CsvParseError>();
-        options.ParseErrors = errors;
+        options = CsvReaderOptions.ForRead(options, progress: null, CancellationToken.None);
+        IReadOnlyList<CsvParseError> errors = (IReadOnlyList<CsvParseError>?)options.ParseErrors ?? Array.Empty<CsvParseError>();
         var result = new StringBuilder();
         int width = -1;
         try {
@@ -121,12 +119,12 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
     private static string ObserveStream(string input, CsvReaderOptions options, int chunk, bool decoded) {
         options = options.Clone();
         if (decoded) options.Encoding = Encoding.GetEncoding("utf-8", EncoderFallback.ReplacementFallback, new DecoderReplacementFallback("?"));
-        var errors = new List<CsvParseError>();
-        options.ParseErrors = errors;
+        IReadOnlyList<CsvParseError> errors = Array.Empty<CsvParseError>();
         var result = new StringBuilder();
         try {
             using var stream = new ChunkedStream(Encoding.UTF8.GetBytes(input), chunk);
             using CsvDataReader reader = CsvDocument.OpenReader(stream, options);
+            errors = reader.ParseErrors;
             while (reader.Read()) {
                 for (int column = 0; column < reader.FieldCount; column++) {
                     result.Append(reader.GetString(column)).Append('|');
@@ -139,7 +137,7 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
         return Describe(result, errors);
     }
 
-    private static string Describe(StringBuilder result, List<CsvParseError> errors) {
+    private static string Describe(StringBuilder result, IReadOnlyList<CsvParseError> errors) {
         foreach (CsvParseError error in errors) result.Append("skipped ").Append(error.LineNumber).Append(' ').Append(error.Message).Append('\n');
         return result.ToString();
     }

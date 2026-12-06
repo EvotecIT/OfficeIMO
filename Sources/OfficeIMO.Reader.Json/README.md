@@ -31,7 +31,7 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.Json;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddJsonHandler(new JsonReadOptions {
+    .AddJsonHandler(new ReaderJsonOptions {
         ChunkRows = 100,
         MaxDepth = 16,
         MaxNodes = 100_000,

@@ -63,6 +63,18 @@ OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);
 
 See the [shared image options, selection and diagnostics](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.image-export.md).
 
+## Data conversion
+
+`OdsDataFormats.Provider` adds ODS to `DataConversion.Convert` from OfficeIMO.Data.Conversions: ODS to and from JSON, YAML, TOML, XML, CSV and TSV, and, with `ExcelDataFormats.Provider` alongside it, to and from the Excel formats as cell values.
+
+```csharp
+using OfficeIMO.Data.Conversions;
+using OfficeIMO.Excel.OpenDocument;
+
+var options = new DataConversionOptions { Formats = { OdsDataFormats.Provider } };
+DataConversion.Convert("budget.ods", "budget.json", options);
+```
+
 ## Dependency footprint
 
 - **External:** None.

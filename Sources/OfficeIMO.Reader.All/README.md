@@ -47,7 +47,7 @@ Configure a format through one options object:
 using OfficeIMO.Reader;
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddAllOfficeIMOHandlers(new ReaderAllOptions {
-        Csv = new OfficeIMO.Reader.Csv.CsvReadOptions {
+        Csv = new OfficeIMO.Reader.Csv.ReaderCsvOptions {
             ChunkRows = 100
         },
         Email = new OfficeIMO.Reader.Email.ReaderEmailHandlersOptions {

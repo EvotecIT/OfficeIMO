@@ -193,7 +193,7 @@ internal static class ConversionApiCompileContract {
         _ = ConfluenceContentConverter.FromHtml(source);
         _ = ConfluenceContentConverter.ToMarkdown(confluencePage);
         _ = ConfluenceContentConverter.ToHtml(confluencePage);
-        using ExcelDocument csvExcel = ExcelDocumentCsvExtensions.ToExcel(csv, null, out OfficeConversionReport csvExcelReport);
+        using ExcelDocument csvExcel = ExcelDocumentCsvExtensions.ToExcel(csv, null, out ExcelCsvReport csvExcelReport);
         using CsvDocument excelCsv = ExcelSheetCsvExtensions.ToCsv(excel.Sheets[0]);
         var dataOptions = new OfficeIMO.Data.Conversions.DataConversionOptions { JsonLines = true };
         _ = OfficeIMO.Data.Conversions.YamlDataConversions.SaveAsJson(OfficeIMO.Yaml.YamlDocument.Load(stream), stream, dataOptions);

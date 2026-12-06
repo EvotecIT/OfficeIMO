@@ -10,6 +10,7 @@ namespace OfficeIMO.Csv;
 /// <summary>
 /// Represents a CSV document with a fluent, document-centric API. Thread-safe for independent read enumeration; not thread-safe for concurrent mutations on the same instance.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class CsvDocument : IDisposable
 {
     private const int FileBufferSize = 256 * 1024;
@@ -90,18 +91,18 @@ public sealed partial class CsvDocument : IDisposable
             throw new InvalidOperationException("Unable to infer column names. Use objects with properties or dictionaries.");
         }
 
-        var document = new CsvDocument().WithDelimiter(delimiter);
+        var document = new CsvDocument { Delimiter = delimiter };
         if (culture != null)
         {
-            document.WithCulture(culture);
+            document.Culture = culture;
         }
 
         if (encoding != null)
         {
-            document.WithEncoding(encoding);
+            document.Encoding = encoding;
         }
 
-        document.WithHeader(columns.ToArray());
+        document.SetHeader(columns.ToArray());
 
         foreach (var item in list)
         {
@@ -301,30 +302,63 @@ public sealed partial class CsvDocument : IDisposable
     public IReadOnlyList<string> Header => _header;
 
     /// <summary>
-    /// Gets the delimiter used by the document.
+    /// Gets or sets the delimiter used by the document. Setting it replaces a multi-character <see cref="DelimiterText"/>.
     /// </summary>
-    public char Delimiter => _delimiter;
+    public char Delimiter
+    {
+        get => _delimiter;
+        set
+        {
+            _delimiter = value;
+            _delimiterText = null;
+            _unquotedEscapeMode = null;
+        }
+    }
 
-    /// <summary>Gets the complete delimiter used when parsing and by default when saving.</summary>
-    public string DelimiterText => _delimiterText ?? _delimiter.ToString();
+    /// <summary>Gets or sets the complete single- or multi-character delimiter used when parsing and by default when saving.</summary>
+    /// <exception cref="ArgumentException">The value is null or empty.</exception>
+    public string DelimiterText
+    {
+        get => _delimiterText ?? _delimiter.ToString();
+        set
+        {
+            ArgumentException.ThrowIfNullOrEmpty(value);
+            _delimiter = value[0];
+            _delimiterText = value;
+            _unquotedEscapeMode = null;
+        }
+    }
 
     /// <summary>
-    /// Gets the culture used for type conversions.
+    /// Gets or sets the culture used for type conversions.
     /// </summary>
-    public CultureInfo Culture => _culture;
+    [PowerForge.Fluent.NoFluent]
+    public CultureInfo Culture
+    {
+        get => _culture;
+        set => _culture = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
-    /// Gets the encoding used when reading or writing files.
+    /// Gets or sets the encoding used when reading or writing files.
     /// </summary>
-    public Encoding Encoding => _encoding;
+    public Encoding Encoding
+    {
+        get => _encoding;
+        set => _encoding = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
     /// Gets the configured date/time formats used by typed conversions.
     /// </summary>
     public IReadOnlyList<string>? DateTimeFormats => _dateTimeFormats;
 
-    /// <summary>Gets how source values are represented in schema and row-mapping failures.</summary>
-    public DataMappingErrorValuePolicy MappingErrorValuePolicy => _mappingErrorValuePolicy;
+    /// <summary>Gets or sets how source values are represented in schema and row-mapping failures.</summary>
+    public DataMappingErrorValuePolicy MappingErrorValuePolicy
+    {
+        get => _mappingErrorValuePolicy;
+        set => _mappingErrorValuePolicy = value;
+    }
 
     /// <summary>
     /// Serializes the document to a string using the provided save options.
@@ -369,30 +403,11 @@ public sealed partial class CsvDocument : IDisposable
     }
 
     /// <summary>
-    /// Sets the delimiter used for reading and writing.
+    /// Replaces the header row. Existing rows must have as many values as the new header has columns.
     /// </summary>
-    public CsvDocument WithDelimiter(char delimiter)
-    {
-        _delimiter = delimiter;
-        _delimiterText = null;
-        _unquotedEscapeMode = null;
-        return this;
-    }
-
-    /// <summary>Sets a complete single- or multi-character delimiter for subsequent saves.</summary>
-    public CsvDocument WithDelimiter(string delimiter)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(delimiter);
-        _delimiter = delimiter[0];
-        _delimiterText = delimiter;
-        _unquotedEscapeMode = null;
-        return this;
-    }
-
-    /// <summary>
-    /// Replaces the header row.
-    /// </summary>
-    public CsvDocument WithHeader(params string[] headers)
+    /// <exception cref="ArgumentException">No header names are given.</exception>
+    [PowerForge.Fluent.FluentMutator]
+    internal CsvDocument SetHeader(params string[] headers)
     {
         if (headers is null || headers.Length == 0)
         {
@@ -407,39 +422,21 @@ public sealed partial class CsvDocument : IDisposable
         return this;
     }
 
-    /// <summary>
-    /// Sets the culture for type conversions.
-    /// </summary>
-    public CsvDocument WithCulture(CultureInfo culture)
+    /// <summary>Sets the culture used for type conversions.</summary>
+    [PowerForge.Fluent.FluentMutator]
+    internal CsvDocument SetCulture(CultureInfo culture)
     {
-        _culture = culture ?? throw new ArgumentNullException(nameof(culture));
+        Culture = culture;
         return this;
     }
 
-    /// <summary>
-    /// Sets additional date/time formats used by typed row conversion and schema validation.
-    /// </summary>
-    public CsvDocument WithDateTimeFormats(params string[] formats)
+    /// <summary>Sets additional date/time formats used by typed row conversion and schema validation.</summary>
+    [PowerForge.Fluent.FluentMutator]
+    internal CsvDocument SetDateTimeFormats(params string[] formats)
     {
         ArgumentNullException.ThrowIfNull(formats);
 
         _dateTimeFormats = formats.ToArray();
-        return this;
-    }
-
-    /// <summary>Sets whether schema and row-mapping failures may include source values.</summary>
-    public CsvDocument WithMappingErrorValuePolicy(DataMappingErrorValuePolicy policy)
-    {
-        _mappingErrorValuePolicy = policy;
-        return this;
-    }
-
-    /// <summary>
-    /// Sets the encoding used for file operations.
-    /// </summary>
-    public CsvDocument WithEncoding(Encoding encoding)
-    {
-        _encoding = encoding ?? throw new ArgumentNullException(nameof(encoding));
         return this;
     }
 
@@ -664,7 +661,7 @@ public sealed partial class CsvDocument : IDisposable
         _rows.Add(new CsvRow(this, BuildParsedObjectValues(values, _header.Count, options)));
     }
 
-    private void SetHeader(IEnumerable<string> headers)
+    private void AssignHeader(IEnumerable<string> headers)
     {
         _header.Clear();
         _header.AddRange(headers);

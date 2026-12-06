@@ -138,27 +138,25 @@ public sealed class CsvUtf8QuotedRecordParityTests {
         bool trim,
         int chunk) {
         var result = new StringBuilder();
-        var parseErrors = new List<CsvParseError>();
+        IReadOnlyList<CsvParseError> parseErrors = Array.Empty<CsvParseError>();
         int progressLine = 0;
         var options = new CsvReaderOptions {
             HasHeaderRow = false,
             DetectDelimiter = false,
             QuoteParsingMode = quoting,
             ParseErrorAction = errors,
-            CollectParseErrors = errors == CsvParseErrorAction.SkipRow,
-            ParseErrors = parseErrors,
             AllowEmptyLines = allowEmpty,
             TrimWhitespace = trim,
-            ProgressReportInterval = 1,
-            ProgressCallback = progress => progressLine = progress.LineNumber
+            ProgressReportInterval = 1
         };
         try {
             using var stream = new ChunkedStream(Encoding.UTF8.GetBytes(input), chunk);
-            using CsvDataReader reader = CsvDocument.OpenReader(stream, options);
-            var position = (ICsvDataReaderPositionMetadata)reader;
+            using CsvDataReader reader = CsvDocument.OpenReader(stream, options,
+                new SyncProgress<CsvProgress>(progress => progressLine = progress.LineNumber));
+            parseErrors = reader.ParseErrors;
             while (reader.Read()) {
-                result.Append("row ").Append(position.RecordNumber).Append(' ')
-                    .Append(position.PhysicalLineNumber).Append('-').Append(position.PhysicalEndLineNumber)
+                result.Append("row ").Append(reader.RecordNumber).Append(' ')
+                    .Append(reader.PhysicalLineNumber).Append('-').Append(reader.PhysicalEndLineNumber)
                     .Append(" progress ").Append(progressLine).Append(':');
                 for (int column = 0; column < reader.FieldCount; column++) {
                     result.Append(" [").Append(reader.GetString(column)).Append(']');

@@ -24,7 +24,7 @@ public sealed class ReaderAllOptions {
     public AsciiDoc.ReaderAsciiDocOptions? AsciiDoc { get; set; }
 
     /// <summary>Gets or sets CSV and TSV adapter options.</summary>
-    public Csv.CsvReadOptions? Csv { get; set; }
+    public Csv.ReaderCsvOptions? Csv { get; set; }
 
     /// <summary>Gets or sets DBF/xBase adapter options. Memo sidecar reads are disabled by default.</summary>
     public Dbf.ReaderDbfOptions? Dbf { get; set; }
@@ -54,7 +54,7 @@ public sealed class ReaderAllOptions {
     public Image.ReaderImageOptions? Image { get; set; }
 
     /// <summary>Gets or sets JSON adapter options.</summary>
-    public Json.JsonReadOptions? Json { get; set; }
+    public Json.ReaderJsonOptions? Json { get; set; }
 
     /// <summary>Gets or sets LaTeX adapter options.</summary>
     public Latex.ReaderLatexOptions? Latex { get; set; }

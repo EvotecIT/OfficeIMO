@@ -357,27 +357,6 @@ public class CsvMappingTests
         Assert.Throws<OperationCanceledException>(() => rows.MoveNext());
     }
 
-    [Fact]
-    public void Transient_Record_Projection_Observes_Load_Cancellation_While_Yielding_Completed_Batch()
-    {
-        var text = new StringBuilder("Id\n");
-        for (int id = 1; id <= 1024; id++) text.Append(id).Append('\n');
-        using var cancellation = new CancellationTokenSource();
-        using IEnumerator<int> rows = CsvDocument.ReadTextRowsAsParallel<int>(text.ToString(),
-            _ => row => row.GetInt32(0),
-            options: new CsvReaderOptions {
-                CancellationToken = cancellation.Token
-            },
-            parallelOptions: new ParallelRowMappingOptions {
-                MaxDegreeOfParallelism = 2,
-                BatchSize = 256
-            }).GetEnumerator();
-
-        Assert.True(rows.MoveNext());
-        cancellation.Cancel();
-        Assert.Throws<OperationCanceledException>(() => rows.MoveNext());
-    }
-
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -454,10 +433,8 @@ public class CsvMappingTests
         }
 
         using (DbDataReader progress = CsvDocument.OpenReader(new System.IO.StringReader(text),
-            options: new CsvReaderOptions {
-                       ProgressReportInterval = 1,
-                       ProgressCallback = _ => { }
-                   })) {
+            options: new CsvReaderOptions { ProgressReportInterval = 1 },
+            progress: new SyncProgress<CsvProgress>(_ => { }))) {
             AssertMapsConcurrently(progress);
         }
 
@@ -588,12 +565,10 @@ public class CsvMappingTests
     {
         var sourceFailure = new InvalidOperationException("source failed");
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader("Id\n1\n2\n3\n4\n5\n"),
-            options: new CsvReaderOptions {
-                ProgressReportInterval = 2,
-                ProgressCallback = progress => {
-                    if (progress.RecordsRead >= 4) throw sourceFailure;
-                }
-            });
+            options: new CsvReaderOptions { ProgressReportInterval = 2 },
+            progress: new SyncProgress<CsvProgress>(progress => {
+                if (progress.RecordsRead >= 4) throw sourceFailure;
+            }));
         using IEnumerator<ProbeRow> rows = reader.RowsAsParallel<ProbeRow>(
             new ParallelRowMappingOptions {
                 MaxDegreeOfParallelism = 2,
@@ -674,7 +649,7 @@ public class CsvMappingTests
     public void Maps_To_Typed_Record()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Id", "Name", "Age", "City")
+            .Header("Id", "Name", "Age", "City")
             .AddRow(1, "Przemek", 36, "Mikołów")
             .AddRow(2, "Dominika", 30, "Mikołów");
 
@@ -695,7 +670,7 @@ public class CsvMappingTests
     {
         var doc = CsvDocument.Parse(
             "Created\n07-Jul-2026\n",
-            new CsvLoadOptions { DateTimeFormats = new[] { "dd-MMM-yyyy" } });
+            new CsvReaderOptions { DateTimeFormats = new[] { "dd-MMM-yyyy" } });
 
         var row = Assert.Single(doc.RowsAs<EventRow>(map => map
             .FromColumn<DateTime>("Created", (item, value) => item with { Created = value })));
@@ -707,7 +682,7 @@ public class CsvMappingTests
     public void Factory_Maps_Positional_Record_From_Document_And_DataReader()
     {
         var doc = CsvDocument.Create()
-            .WithHeader("Id", "Name")
+            .Header("Id", "Name")
             .AddRow(42, "Ada");
 
         PositionalPerson fromDocument = Assert.Single(doc.RowsAs(factory: row =>

@@ -14,15 +14,15 @@ public static class OfficeDocumentReaderBuilderCsvExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddCsvHandler(
         this OfficeDocumentReaderBuilder builder,
-        CsvReadOptions? csvOptions = null,
+        ReaderCsvOptions? csvOptions = null,
         bool replaceExisting = true) {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderHandlerRegistration registration = CreateRegistration(csvOptions);
         return builder.AddHandler(registration, replaceExisting);
     }
 
-    private static ReaderHandlerRegistration CreateRegistration(CsvReadOptions? csvOptions) {
-        CsvReadOptions? registered = Clone(csvOptions);
+    private static ReaderHandlerRegistration CreateRegistration(ReaderCsvOptions? csvOptions) {
+        ReaderCsvOptions? registered = Clone(csvOptions);
         return new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,
@@ -45,10 +45,10 @@ public static class OfficeDocumentReaderBuilderCsvExtensions {
         };
     }
 
-    private static CsvReadOptions? Clone(CsvReadOptions? options) {
+    private static ReaderCsvOptions? Clone(ReaderCsvOptions? options) {
         if (options == null) return null;
 
-        return new CsvReadOptions {
+        return new ReaderCsvOptions {
             MaxColumns = options.MaxColumns,
             ChunkRows = options.ChunkRows,
             HeadersInFirstRow = options.HeadersInFirstRow,
