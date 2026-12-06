@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using OfficeIMO.Invoicing.KSeF;
 using OfficeIMO.Invoicing.Validation;
 
@@ -23,7 +24,7 @@ public class KsefLiveTests {
         string receiptDirectory = Path.GetFullPath(Setting("OFFICEIMO_KSEF_TEST_RECEIPT_DIRECTORY")); Directory.CreateDirectory(receiptDirectory);
         byte[] tokenBytes = ReadBounded(tokenPath, 32_768);
         using var secret = new KsefSecret(System.Text.Encoding.UTF8.GetString(tokenBytes).TrimEnd('\r', '\n'));
-        System.Security.Cryptography.CryptographicOperations.ZeroMemory(tokenBytes);
+        OfficeRuntimeCompatibility.ZeroMemory(tokenBytes);
         var validator = new Fa3SchemaValidator(Fa3SchemaBundle.LoadDirectory(Setting("OFFICEIMO_KSEF_TEST_SCHEMA_DIRECTORY")));
         byte[] xml = ReadBounded(invoicePath, 16 * 1024 * 1024);
         Assert.True(validator.Validate(xml).IsValid, "Configured invoice must pass pinned FA(3) validation before live authentication.");
@@ -40,7 +41,7 @@ public class KsefLiveTests {
         using KsefCredentials credentials = await client.RedeemAsync(authentication, timeout.Token);
         using KsefOnlineSession session = await client.OpenOnlineSessionAsync(credentials, timeout.Token);
         using (var output = new FileStream(Path.Combine(receiptDirectory, session.ReferenceNumber + ".session.json"), FileMode.CreateNew, FileAccess.Write)) {
-            System.Text.Json.JsonSerializer.Serialize(output, new { environment = "TEST", context = credentials.Context.Value, session.ReferenceNumber, invoiceHash = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(xml)) });
+            System.Text.Json.JsonSerializer.Serialize(output, new { environment = "TEST", context = credentials.Context.Value, session.ReferenceNumber, invoiceHash = Convert.ToBase64String(OfficeRuntimeCompatibility.HashSha256(xml)) });
         }
         KsefSubmission submission = await client.SubmitAsync(credentials, session, xml, validator, timeout.Token);
         string manifestPath = Path.Combine(receiptDirectory, submission.ReferenceNumber + ".json");

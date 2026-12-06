@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Security.Cryptography;
 using System.Text;
 using System.Xml.Linq;
@@ -15,11 +16,11 @@ public class KsefReceiptTests {
     [InlineData("upo-session-nip.xml", "AB42D4090C3E453935E48FFB450F6FD10911110DA99EB9500A75E296A4C1FDBB")]
     public void IndependentTestReceiptBindingAndSchemaDisagreementRemainSeparate(string fixture, string digest) {
         byte[] xml = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
-        Assert.Equal(digest, Convert.ToHexString(SHA256.HashData(xml)));
+        Assert.Equal(digest, OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(xml)));
         KsefReceipt receipt = KsefReceipt.Inspect(xml, new KsefContext(KsefContextKind.Nip, "5265877635"), Session, Number, Hash);
         Assert.True(receipt.IsBound); Assert.False(receipt.RetrievedThroughAuthenticatedApi);
         Assert.Equal(InvoiceValidationStatus.Invalid, receipt.SchemaStatus);
-        Assert.Contains(receipt.Diagnostics, diagnostic => diagnostic.Code == "XSD" && diagnostic.Message.Contains("NazwaPodmiotuPrzyjmujacego", StringComparison.Ordinal));
+        Assert.Contains(receipt.Diagnostics, diagnostic => diagnostic.Code == "XSD" && diagnostic.Message.IndexOf("NazwaPodmiotuPrzyjmujacego", StringComparison.Ordinal) >= 0);
         Assert.Equal(xml, receipt.GetBytes());
     }
     [Theory]

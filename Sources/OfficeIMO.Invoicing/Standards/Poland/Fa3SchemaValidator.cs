@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Xml;
 using System.Xml.Linq;
 using System.Xml.Schema;
@@ -37,7 +38,7 @@ public sealed class Fa3SchemaValidator {
         if (xml.Length == 0 || xml.Length > InvoiceProfileDeclaration.MaximumXmlBytes)
             return Invalid("FA3-INPUT", "Invoice XML must contain between 1 byte and 16 MiB.", xml.Length, null);
         byte[] snapshot = (byte[])xml.Clone();
-        string hash = Convert.ToHexString(SHA256.HashData(snapshot));
+        string hash = OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(snapshot));
         try {
             XDocument document = InvoiceXml.Parse(snapshot);
             if (document.Root?.Name != XName.Get("Faktura", Fa3InvoiceReader.NamespaceUri))

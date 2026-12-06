@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Text;
 
 namespace OfficeIMO.Invoicing.Validation.Tests;
@@ -7,7 +8,7 @@ public class InvoiceOutputLimitTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task OutputFileCannotExceedItsLimitWhileTheProducerIsRunning(bool compiler) {
-        string probe = Directory.CreateTempSubdirectory("OfficeIMO.InvoiceOutputProbe-").FullName;
+        string probe = OfficeTemporaryDirectory.Create("OfficeIMO.InvoiceOutputProbe-");
         string executable = Path.Combine(probe, "runner");
         string script = """
             #!/bin/sh
@@ -25,8 +26,8 @@ public class InvoiceOutputLimitTests {
                 time.sleep(30)
             PY
             """;
-        await File.WriteAllTextAsync(executable, script.Replace("\r\n", "\n"), new UTF8Encoding(false));
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        File.WriteAllText(executable, script.Replace("\r\n", "\n"), new UTF8Encoding(false));
+        InvoiceTestFiles.MakeOwnerExecutable(executable);
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         Task<IReadOnlyList<InvoiceDiagnostic>>? running = null;
         try {
@@ -37,9 +38,9 @@ public class InvoiceOutputLimitTests {
                 if (running.IsCompleted) await running;
                 await Task.Delay(10, cancellation.Token);
             }
-            string workspace = await File.ReadAllTextAsync(executable + ".workspace", cancellation.Token);
+            string workspace = File.ReadAllText(executable + ".workspace");
             string output = Path.Combine(workspace, compiler ? "rules.xsl" : "report.xml");
-            await File.WriteAllTextAsync(executable + ".release", "continue", cancellation.Token);
+            File.WriteAllText(executable + ".release", "continue");
             while (!running.IsCompleted) {
                 try { if (File.Exists(output)) Assert.InRange(new FileInfo(output).Length, 0, 16 * 1024 * 1024); }
                 catch (FileNotFoundException) { /* The runner can remove its workspace between the existence and length checks. */ }

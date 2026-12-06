@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Security.Cryptography;
 using System.Text.Json;
 using OfficeIMO.Invoicing.Tests;
@@ -13,7 +14,7 @@ public class InvoiceCorpusTests {
         Assert.Equal(new[] { "Cii", "Ubl" }, manifest.XRechnung.Syntaxes);
         foreach (CorpusFixture fixture in manifest.XRechnung.Fixtures) {
             byte[] xml = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "KoSIT", fixture.File));
-            Assert.Equal(fixture.Sha256, Convert.ToHexString(SHA256.HashData(xml)));
+            Assert.Equal(fixture.Sha256, OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(xml)));
             InvoiceProfileDeclaration declaration = InvoiceProfileDeclaration.Read(xml);
             Assert.Equal(InvoiceProfile.XRechnung, declaration.Profile);
         }
@@ -31,7 +32,7 @@ public class InvoiceCorpusTests {
         string root = Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_FACTURX_PRODUCER_CORPUS")
             ?? throw new InvalidOperationException("Factur-X producer corpus path is required.");
         byte[] xml = File.ReadAllBytes(Path.Combine(root, file));
-        Assert.Equal(fixture.Sha256, Convert.ToHexString(SHA256.HashData(xml)));
+        Assert.Equal(fixture.Sha256, OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(xml)));
         Assert.Equal(profile, InvoiceProfileDeclaration.Read(xml).Profile);
         var validator = new InvoiceValidator(InvoiceRuleBundle.Load(
             Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_RULE_BUNDLE")!,

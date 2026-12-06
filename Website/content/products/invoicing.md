@@ -39,9 +39,9 @@ if (parsed.HasCompleteMapping && parsed.Invoice.Lines.Count > 0) {
 - Converting between CII and UBL with every unsupported field reported instead of dropped.
 - Writing and reading Polish FA(3) invoices with national amounts kept separate from EN totals.
 - Producing a visible PDF and a hybrid PDF/A-3 Factur-X file from one snapshot with `OfficeIMO.Invoicing.Pdf`.
-- Checking exact bytes against pinned XSD and Schematron releases with `InvoiceValidator` (.NET 10).
+- Checking exact bytes against pinned XSD and Schematron releases with `InvoiceValidator`.
 - Submitting FA(3) invoices to KSeF online sessions and retrieving bound UPO receipts with `OfficeIMO.Invoicing.KSeF`.
 
-The core has no external runtime dependencies and targets .NET Standard 2.0, .NET 8, .NET 10 and .NET Framework 4.7.2. Validation and KSeF target .NET 8 and .NET 10; business-rule validation needs a Java runtime and the rule archives you download. Validation results describe structure and pinned rules; they do not certify tax treatment, network delivery or KSeF acceptance.
+`OfficeIMO.Invoicing`, including validation, and `OfficeIMO.Invoicing.KSeF` target .NET Standard 2.0, .NET 10 and .NET Framework 4.7.2. Business-rule validation needs a Java runtime and the rule archives you download. Validation results describe structure and pinned rules; they do not certify tax treatment, network delivery or KSeF acceptance.
 
 Start with the [invoicing guide](/docs/invoicing/) or read the [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Invoicing/README.md).
