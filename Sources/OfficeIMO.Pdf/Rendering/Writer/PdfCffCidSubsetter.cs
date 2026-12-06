@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using CffIndex = OfficeIMO.Pdf.PdfCffCharStringSubsetter.CffIndex;
 using CffObject = OfficeIMO.Pdf.PdfCffCharStringSubsetter.CffObject;
 
@@ -9,9 +10,8 @@ namespace OfficeIMO.Pdf;
 /// <remarks>
 /// CIDs are the source glyph identifiers, so content-stream codes, <c>/W</c> and ToUnicode stay unchanged; the
 /// charset maps each CID to its compact glyph. Subroutine numbering (and therefore bias) is preserved: unused
-/// local and global subroutines become a bare <c>return</c>. Programs the analysis cannot prove complete
-/// (seac-style accents, computed subroutine indexes, synthetic fonts, non-Type 2 charstrings) are declined,
-/// keeping the OpenType embedding path.
+/// local and global subroutines become a bare <c>return</c>. Name-keyed accent compositions are
+/// expanded into Type 2 paths before dropping their glyph names. Incomplete analysis keeps the OpenType embedding path.
 /// </remarks>
 internal static class PdfCffCidSubsetter {
     private const int TopDictOperatorCharset = 15;
@@ -37,7 +37,7 @@ internal static class PdfCffCidSubsetter {
         Guard.NotNull(usedGlyphIds, nameof(usedGlyphIds));
         try {
             return Create(cff, usedGlyphIds, expectedGlyphCount);
-        } catch (Exception exception) when (PdfCffCharStringSubsetter.IsCffDataException(exception)) {
+        } catch (Exception exception) when (exception is InvalidDataException || PdfCffCharStringSubsetter.IsCffDataException(exception)) {
             return null;
         }
     }
@@ -93,9 +93,21 @@ internal static class PdfCffCidSubsetter {
 
         var usedGlobal = new bool[globalSubrs.Count];
         var analyzer = new CharStringAnalyzer(cff, globalSubrs, usedGlobal);
+        OfficeCffFontData? sourceOutlines = null;
+        OfficeCffOperationBudget? outlineBudget = null;
+        var expandedAccents = new Dictionary<int, byte[]>();
+        int expandedBytes = 0;
         foreach (int glyph in glyphs) {
             FontDictionary fd = fontDictionaries[fdOfGlyph[glyph]];
-            if (!analyzer.Analyze(charStrings.GetObject(glyph), fd.LocalSubrs, fd.UsedLocal)) return null;
+            if (!analyzer.Analyze(charStrings.GetObject(glyph), fd.LocalSubrs, fd.UsedLocal, out bool usesSeac)) return null;
+            if (!usesSeac) continue;
+            if (cidKeyed) return null;
+            sourceOutlines ??= OfficeCffFontData.ParseNameKeyedCff1(cff, expectedGlyphCount);
+            outlineBudget ??= new OfficeCffOperationBudget();
+            byte[] program = PdfCffSeacOutline.Flatten(sourceOutlines, glyph, outlineBudget);
+            expandedBytes = checked(expandedBytes + program.Length);
+            if (expandedBytes >= cff.Length) return null;
+            expandedAccents.Add(glyph, program);
         }
 
         // Retained font dictionaries keep their source order.
@@ -128,7 +140,8 @@ internal static class PdfCffCidSubsetter {
         var programs = new List<byte[]>(glyphs.Length);
         int subsetProgramBytes = 0;
         foreach (int glyph in glyphs) {
-            byte[] program = PdfCffCharStringSubsetter.CopyObject(cff, charStrings.GetObject(glyph));
+            byte[] program = expandedAccents.TryGetValue(glyph, out byte[]? expanded) ? expanded
+                : PdfCffCharStringSubsetter.CopyObject(cff, charStrings.GetObject(glyph));
             programs.Add(program);
             subsetProgramBytes = checked(subsetProgramBytes + program.Length);
         }
@@ -473,6 +486,7 @@ internal static class PdfCffCidSubsetter {
         private int _stems;
         private int _operations;
         private bool _ended;
+        private bool _usesSeac;
 
         internal CharStringAnalyzer(byte[] data, CffIndex globalSubrs, bool[] usedGlobal) {
             _data = data;
@@ -480,11 +494,14 @@ internal static class PdfCffCidSubsetter {
             _usedGlobal = usedGlobal;
         }
 
-        internal bool Analyze(CffObject program, CffIndex localSubrs, bool[] usedLocal) {
+        internal bool Analyze(CffObject program, CffIndex localSubrs, bool[] usedLocal, out bool usesSeac) {
             _stack.Clear();
             _stems = 0;
             _ended = false;
-            return Execute(program, localSubrs, usedLocal, 0);
+            _usesSeac = false;
+            bool valid = Execute(program, localSubrs, usedLocal, 0);
+            usesSeac = _usesSeac;
+            return valid;
         }
 
         private bool Execute(CffObject program, CffIndex localSubrs, bool[] usedLocal, int depth) {
@@ -534,7 +551,8 @@ internal static class PdfCffCidSubsetter {
                     return true;
                 } else if (value == 14) {
                     // endchar with four (or five, including width) arguments is the deprecated seac accent form.
-                    if (_stack.Count >= 4) return false;
+                    if (_stack.Count > 5) return false;
+                    _usesSeac = _stack.Count is 4 or 5;
                     _ended = true;
                     return true;
                 } else if (value == 12) {

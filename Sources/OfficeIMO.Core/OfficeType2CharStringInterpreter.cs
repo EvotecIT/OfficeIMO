@@ -74,6 +74,10 @@ internal sealed class OfficeType2CharStringInterpreter {
     private int _variationDataIndex;
     private bool _widthConsumed;
     private bool _contourOpen;
+    private bool _flattenSeac;
+
+    internal double? WidthDelta { get; private set; }
+    internal bool UsedSeac { get; private set; }
 
     internal OfficeType2CharStringInterpreter(
         OfficeCffFontData font,
@@ -107,6 +111,11 @@ internal sealed class OfficeType2CharStringInterpreter {
         _operationBudget = operationBudget ?? throw new ArgumentNullException(nameof(operationBudget));
         _seacDepth = seacDepth;
         _widthConsumed = font.IsCff2;
+    }
+
+    internal void RenderForSeacFlattening(OfficeCffFontData.CffSlice charString) {
+        _flattenSeac = true;
+        Render(charString);
     }
 
     internal void Render(OfficeCffFontData.CffSlice charString) {
@@ -198,13 +207,18 @@ internal sealed class OfficeType2CharStringInterpreter {
 
     private void ConsumeWidthForStem() {
         if (_widthConsumed) return;
-        if ((_stack.Count & 1) != 0) _stack.RemoveAt(0);
+        if ((_stack.Count & 1) != 0) ConsumeWidthDelta();
         _widthConsumed = true;
     }
 
     private void ConsumeWidthForMove(int coordinateCount) {
-        if (!_widthConsumed && _stack.Count > coordinateCount) _stack.RemoveAt(0);
+        if (!_widthConsumed && _stack.Count > coordinateCount) ConsumeWidthDelta();
         _widthConsumed = true;
+    }
+
+    private void ConsumeWidthDelta() {
+        WidthDelta = _stack[0];
+        _stack.RemoveAt(0);
     }
 
     private void MoveRelative() {
@@ -354,7 +368,10 @@ internal sealed class OfficeType2CharStringInterpreter {
             case 20: PutTransient(); break;
             case 21: GetTransient(); break;
             case 22: Conditional(); break;
-            case 23: Push(_operationBudget.NextRandom()); break;
+            case 23:
+                if (_flattenSeac) throw new NotSupportedException("Random CFF outlines cannot be embedded as static outlines.");
+                Push(_operationBudget.NextRandom());
+                break;
             case 24: Binary((left, right) => left * right); break;
             case 26:
                 double value = Pop();
@@ -455,9 +472,11 @@ internal sealed class OfficeType2CharStringInterpreter {
 
     private void ConsumeEndChar() {
         if (_font.IsCff2) throw new InvalidDataException("A CFF2 CharString cannot use endchar.");
-        if (!_widthConsumed && (_stack.Count == 1 || _stack.Count == 5)) _stack.RemoveAt(0);
+        if (!_widthConsumed && (_stack.Count == 1 || _stack.Count == 5)) ConsumeWidthDelta();
         _widthConsumed = true;
         if (_stack.Count == 4) {
+            if (_flattenSeac && _contourOpen) throw new InvalidDataException("A CFF accent composition contains outline operators.");
+            UsedSeac = true;
             double accentX = _stack[0];
             double accentY = _stack[1];
             int baseCode = ToInteger(_stack[2], "CFF seac base character");
@@ -482,6 +501,7 @@ internal sealed class OfficeType2CharStringInterpreter {
             _cancellationToken,
             _operationBudget,
             _seacDepth + 1);
+        baseInterpreter._flattenSeac = _flattenSeac;
         baseInterpreter.Render(_font.GetCharString(baseGlyph));
         var accentInterpreter = new OfficeType2CharStringInterpreter(
             _font,
@@ -490,6 +510,7 @@ internal sealed class OfficeType2CharStringInterpreter {
             _cancellationToken,
             _operationBudget,
             _seacDepth + 1);
+        accentInterpreter._flattenSeac = _flattenSeac;
         accentInterpreter.Render(_font.GetCharString(accentGlyph));
     }
 
