@@ -114,7 +114,7 @@ internal sealed class LzmaFolderDecoder {
     }
 
     private void DecodeUnknownLength(Stream source, ArchiveBlockBudget budget, CancellationToken token, bool requireInputEnd) {
-        var reader = new LzmaRangeDecoder(source, source.Length - source.Position, strictRange: requireInputEnd);
+        var reader = new LzmaRangeDecoder(source, source.Length - source.Position, strictRange: requireInputEnd, readAhead: requireInputEnd);
         while (true) {
             token.ThrowIfCancellationRequested();
             // The output size is unknown until the end marker, so each slice is charged as a full slice before it is decoded.
