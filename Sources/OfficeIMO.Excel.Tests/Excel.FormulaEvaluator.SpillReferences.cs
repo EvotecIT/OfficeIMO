@@ -80,6 +80,8 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void FormulaEvaluator_SpillWithBlankInputRetainsNestedShapeDependency() {
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", "cross-sheet-spill-dependents.xlsx");
+            using var expected = ExcelDocumentReader.Open(path);
             using var document = ExcelDocument.Create();
             var dependents = document.AddSheet("Spill Dependents");
             var source = document.AddSheet("Spill Source");
@@ -88,11 +90,13 @@ namespace OfficeIMO.Tests {
             dependents.Cell(2, 1).Formula("ROWS(INDEX('Spill Source'!A1#,0,1))");
 
             Assert.Equal(3, document.Calculate());
-            // Excel 16.115.2 returns 3 and 2, respectively, with D1 empty.
-            Assert.True(dependents.TryGetCachedFormulaValue(1, 1, out string? sum));
-            Assert.True(dependents.TryGetCachedFormulaValue(2, 1, out string? rows));
-            Assert.Equal("3", sum);
-            Assert.Equal("2", rows);
+            string output = Path.Combine(_directoryWithFiles, "SpillWithBlankInput.xlsx");
+            document.Save(output);
+            using var actual = ExcelDocumentReader.Open(output);
+            foreach (string sheetName in new[] { "Spill Dependents", "Spill Source" }) {
+                Assert.Equal(expected.GetSheet(sheetName).ReadRange("A1:A2").Cast<object?>().ToArray(),
+                    actual.GetSheet(sheetName).ReadRange("A1:A2").Cast<object?>().ToArray());
+            }
             var shape = dependents.GetFormulaCells().Single(cell => cell.CellReference == "A2");
             Assert.Contains(shape.Dependencies, dependency => dependency.IndexOf("Spill Source", StringComparison.Ordinal) >= 0
                 && dependency.Replace("$", string.Empty).EndsWith("!A1", StringComparison.Ordinal));
