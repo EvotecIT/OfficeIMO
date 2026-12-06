@@ -228,19 +228,21 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_SECTION_UNDERLAY", "Report header",
                 "The report header underlay exceeds the usable RDL page body height.");
         }
-        if (prologueBands.OfType<ReportPositionedBandItem>().Any(band => band.Items.OfType<ReportGroupedChartItem>().Any())
+        if (prologueBands.OfType<ReportPositionedBandItem>().Any(band => band.Items.OfType<ReportChartItem>().Any())
             && headerHeight + repeatingHeaderHeight - physicalHeaderHeight > bodyCapacity + .001) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_CHART_SIZE", "Crystal grouped chart",
                 "The chart and its authored header bands exceed the first printable page.");
         }
         var prologue = WriteBandStack(prologueBands, width, binding, PositionedScope.Report,
             WriteReportHeaderBoxes(prologueBands, section.SpanningBoxes, width));
+        var (gauges, gaugeHeight) = WriteGroupedGauges(prologueBands, binding, headerHeight, bodyCapacity);
+        headerHeight += gaugeHeight;
         var bodyBands = hasDetachedFooters ? section.Items.Take(endOfDetails).ToArray() : section.Items;
         var tablix = matrix is not null && pageBands.Header.Count == 0 && binding.GroupName is null
             ? WritePositionedMatrix(matrix, width, section.BodyHeight, headerHeight, binding)
             : WritePositionedTablix(bodyBands, usePhysicalHeader ? Array.Empty<ReportItem>() : pageBands.Header,
                 width, headerHeight, binding, firstPageRecord);
-        var bodyItems = new XElement(_ns + "ReportItems", prologue,
+        var bodyItems = new XElement(_ns + "ReportItems", prologue, gauges,
             chart is null ? null : WritePositionedChart(chart, binding, width, headerHeight, bodyCapacity), tablix.Element);
         double bodyHeight = headerHeight + tablix.Height;
         if (matrix?.FollowingPageHeader is { } following) {

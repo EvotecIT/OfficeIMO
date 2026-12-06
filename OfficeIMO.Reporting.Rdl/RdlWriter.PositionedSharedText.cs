@@ -38,8 +38,10 @@ internal sealed partial class RdlWriter {
         ReportExpressionDefinition.TextConcatenation text => text.Terms,
         ReportExpressionDefinition.ConditionalText text => [text.Test, text.WhenTrue, text.WhenFalse],
         ReportExpressionDefinition.ConditionalColor color => [color.Condition],
-        ReportExpressionDefinition.TextSwitch choice when LiteralLookupSelector(choice) is { } lookup => [lookup.Left],
+        ReportExpressionDefinition.TextSwitch choice when LiteralLookupSelector(choice.Cases, choice.Fallback, numeric: false) is { } lookup => [lookup.Left],
         ReportExpressionDefinition.TextSwitch choice => choice.Cases.SelectMany(item => new[] { item.Test, item.Value }).Append(choice.Fallback),
+        ReportExpressionDefinition.NumberSwitch choice when LiteralLookupSelector(choice.Cases, choice.Fallback, numeric: true) is { } lookup => [lookup.Left],
+        ReportExpressionDefinition.NumberSwitch choice => choice.Cases.SelectMany(item => new[] { item.Test, item.Value }).Append(choice.Fallback),
         ReportExpressionDefinition.SelectCase choice => choice.Cases.SelectMany(arm => arm.Matches.SelectMany(SelectOperands).Append(arm.Value))
             .Prepend(choice.Selector).Append(choice.Fallback),
         ReportExpressionDefinition.DefaultNumberText number => [number.Input],
@@ -58,16 +60,22 @@ internal sealed partial class RdlWriter {
         if (match.UpperBound is { } upper) yield return upper;
     }
 
-    private static ReportExpressionDefinition.Comparison? LiteralLookupSelector(ReportExpressionDefinition.TextSwitch choice) {
-        if (choice.Cases.Count is < 2 or > MaxPositionedScalarNodes || choice.Fallback is not ReportExpressionDefinition.Literal ||
-            choice.Cases[0].Test is not ReportExpressionDefinition.Comparison {
+    private static ReportExpressionDefinition.Comparison? LiteralLookupSelector(
+        IReadOnlyList<(ReportExpressionDefinition Test, ReportExpressionDefinition Value)> cases, ReportExpressionDefinition fallback,
+        bool numeric) {
+        if (cases.Count is < 2 or > MaxPositionedScalarNodes || !MatchesResult(fallback) ||
+            cases[0].Test is not ReportExpressionDefinition.Comparison {
                 Kind: ReportComparisonKind.OrdinalText or ReportComparisonKind.Number, Operator: ReportComparisonOperator.Equal } first) {
             return null;
         }
-        return choice.Cases.All(item => item.Value is ReportExpressionDefinition.Literal &&
+        return cases.All(item => MatchesResult(item.Value) &&
             item.Test is ReportExpressionDefinition.Comparison { Operator: ReportComparisonOperator.Equal } test &&
             test.Kind == first.Kind && SameSelector(test.Left, first.Left) &&
             (first.Kind == ReportComparisonKind.OrdinalText ? test.Right is ReportExpressionDefinition.Literal
                 : test.Right is ReportExpressionDefinition.IntegerLiteral or ReportExpressionDefinition.NumberLiteral)) ? first : null;
+
+        bool MatchesResult(ReportExpressionDefinition value) => numeric
+            ? value is ReportExpressionDefinition.IntegerLiteral or ReportExpressionDefinition.NumberLiteral
+            : value is ReportExpressionDefinition.Literal;
     }
 }

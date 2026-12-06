@@ -22,6 +22,7 @@ internal sealed partial class RdlWriter {
                 rectangle.Top + rectangle.Height > band.Rectangle.Height + 0.001) {
                 throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal band", "A positioned object lies outside the Crystal band.");
             }
+            if (reportHeader && item is ReportGroupedGaugeItem) continue;
             rectangle = rectangle with { Top = rectangle.Top + top };
             var positioned = item switch {
                 ReportTextItem text => WritePositionedText(text, rectangle, binding, scope,
@@ -446,7 +447,7 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or ReportExpressionDefinition.ConditionalText or
                 ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText or ReportExpressionDefinition.TextParameter or
                 ReportExpressionDefinition.MonthText or
-                ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField or
+                ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField or ReportExpressionDefinition.NumberSwitch or
                 ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number or ReportComparisonKind.OrdinalText }
                 when scope is PositionedScope.Detail or PositionedScope.Report or PositionedScope.ReportLastRecord || IsPositionedPageScope(scope) =>
                 WritePositionedScalarFormula(definition, binding, scope, location),

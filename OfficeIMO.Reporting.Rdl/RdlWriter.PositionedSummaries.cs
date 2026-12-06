@@ -19,20 +19,7 @@ internal sealed partial class RdlWriter {
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_SUM", location, "The Crystal summary operation has no qualified RDL translation.")
         };
         bool count = summary.Operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount;
-        string input;
-        if (summary.IsCalculated && summary.Operation == ReportSummaryOperation.Average) {
-            input = WritePositionedScalarFormula(summary.Input, binding, PositionedScope.Detail, location, datasetSummand: true);
-        } else if (!summary.IsCalculated && summary.Input is ReportExpressionDefinition.Field field) {
-            Type required = count ? typeof(int) : typeof(double);
-            if (binding.Dataset.FieldTypes?.TryGetValue(field.Name, out Type? actual) != true || actual != required) {
-                throw new ReportException("RDL_EXPORT_CRYSTAL_SUM", location,
-                    $"The Crystal {function} summary requires a typed {required.Name} RDL field.");
-            }
-            input = FieldValue(binding, field.Name);
-        } else {
-            throw new ReportException("RDL_EXPORT_CRYSTAL_SUM", location, "This Crystal summary requires a direct RDL field.");
-        }
-
+        string input = PositionedAggregateInput(summary, binding, location);
         string arguments = $"{input}, {VbString(scopeName)}";
         string formula = $"{function}({arguments})";
         if (summary.Operation == ReportSummaryOperation.SampleStandardDeviation) {
@@ -45,5 +32,18 @@ internal sealed partial class RdlWriter {
         _positionedCalculatesNumbers |= !count;
         _positionedFloatingSummaries |= summary.Operation is ReportSummaryOperation.Average or ReportSummaryOperation.SampleStandardDeviation;
         return formula;
+    }
+
+    private string PositionedAggregateInput(ReportExpressionDefinition.RecordAggregate summary, PositionedBinding binding, string location) {
+        if (summary.IsCalculated && summary.Operation == ReportSummaryOperation.Average) {
+            return WritePositionedScalarFormula(summary.Input, binding, PositionedScope.Detail, location, datasetSummand: true);
+        }
+        Type type = summary.Operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount
+            ? typeof(int) : typeof(double);
+        if (!summary.IsCalculated && summary.Input is ReportExpressionDefinition.Field field
+            && binding.Dataset.FieldTypes?.TryGetValue(field.Name, out Type? actual) == true && actual == type) {
+            return FieldValue(binding, field.Name);
+        }
+        throw new ReportException("RDL_EXPORT_CRYSTAL_SUM", location, $"The Crystal summary requires a typed {type.Name} RDL field.");
     }
 }

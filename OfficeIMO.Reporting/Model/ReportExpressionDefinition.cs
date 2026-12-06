@@ -39,6 +39,8 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record TextConcatenation(IReadOnlyList<ReportExpressionDefinition> Terms) : ReportExpressionDefinition;
     internal sealed record TextSwitch(IReadOnlyList<(ReportExpressionDefinition Test, ReportExpressionDefinition Value)> Cases,
         ReportExpressionDefinition Fallback) : ReportExpressionDefinition;
+    internal sealed record NumberSwitch(IReadOnlyList<(ReportExpressionDefinition Test, ReportExpressionDefinition Value)> Cases,
+        ReportExpressionDefinition Fallback) : ReportExpressionDefinition;
     internal sealed record SelectCase(ReportExpressionDefinition Selector, ReportComparisonKind Kind,
         IReadOnlyList<SelectArm> Cases, ReportExpressionDefinition Fallback, ReportComparisonKind ResultKind)
         : ReportExpressionDefinition;

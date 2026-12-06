@@ -351,10 +351,15 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Expect(TokenKind.Symbol, ",");
             }
             Require(cases.All(item => item.Value.Type == fallback.Type), "Switch results have different types.");
-            var definition = fallback.Type == CrystalSavedFieldType.String && fallback.Definition is { } otherwiseDefinition
-                && cases.All(item => item.Test.Definition is not null && item.Value.Definition is not null)
-                ? new ReportExpressionDefinition.TextSwitch(cases.Select(item => (item.Test.Definition!, item.Value.Definition!)).ToArray(), otherwiseDefinition)
-                : null;
+            ReportExpressionDefinition? definition = null;
+            if (fallback.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number
+                && fallback.Definition is { } otherwiseDefinition
+                && cases.All(item => item.Test.Definition is not null && item.Value.Definition is not null)) {
+                var branches = cases.Select(item => (item.Test.Definition!, item.Value.Definition!)).ToArray();
+                definition = fallback.Type == CrystalSavedFieldType.String
+                    ? new ReportExpressionDefinition.TextSwitch(branches, otherwiseDefinition)
+                    : new ReportExpressionDefinition.NumberSwitch(branches, otherwiseDefinition);
+            }
             return new Operand(fallback.Type, fallback.RequiresDetailRows || cases.Any(item => item.Test.RequiresDetailRows || item.Value.RequiresDetailRows),
                 Evaluate, 1 + cases.Aggregate(fallback.Depth, (current, item) => Math.Max(current, Math.Max(item.Test.Depth, item.Value.Depth))),
                 cases.Aggregate(fallback.PrintUsage, (usage, item) => usage | item.Test.PrintUsage | item.Value.PrintUsage),

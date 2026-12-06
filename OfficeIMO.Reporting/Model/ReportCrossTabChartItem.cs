@@ -5,7 +5,7 @@ namespace OfficeIMO.Reporting.Model;
 /// <summary>Plots a column total for each category from the same evaluated matrix used by the report.</summary>
 internal sealed class ReportCrossTabChartItem(ReportRectangle rectangle, ReportCrossTab crossTab,
     string title, string categoryTitle, string valueTitle, string fontFamily)
-    : ReportChartItem(rectangle, title, categoryTitle, valueTitle, fontFamily) {
+    : ReportSeriesChartItem(rectangle, title, categoryTitle, valueTitle, fontFamily) {
     internal ReportCrossTab CrossTab { get; } = crossTab;
 
     protected override (List<string> Labels, List<double> Values) ReadPoints(ReportScope scope, CancellationToken token) {

@@ -111,6 +111,6 @@ public sealed class ReportDefinition {
     private static IEnumerable<ReportChartItem> SectionCharts(ReportSection section) =>
         section.Items.OfType<ReportChartItem>().Concat(
             section.PageBands?.FirstPageHeader.OfType<ReportPositionedBandItem>()
-                .SelectMany(band => band.Items.OfType<ReportGroupedChartItem>())
-            ?? Enumerable.Empty<ReportGroupedChartItem>());
+                .SelectMany(band => band.Items.OfType<ReportChartItem>())
+            ?? Enumerable.Empty<ReportChartItem>());
 }

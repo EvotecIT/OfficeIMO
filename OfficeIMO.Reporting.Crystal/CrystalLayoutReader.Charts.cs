@@ -28,21 +28,23 @@ internal sealed partial class CrystalLayoutReader {
         Require(records.ReadRecord(0x0009, Schema).Remaining == 32, "Chart default font record");
         var group = _isVersionFourteen && !_subreport ? _dataset.Execution?.Group : null;
         var (key, groupSummary, groupOptions, presentation) = CrystalChartRecords.ReadSource(records, allowGroupOptionOne: group is not null);
-        bool funnel = group is { IsCalendarMonth: false } && groupSummary is not null
-            && presentation.PeekByte(0) == 14;
+        int groupedShape = group is { IsCalendarMonth: false } && groupSummary is not null ? presentation.PeekByte(0) : 0;
+        bool isExtendedShape = groupedShape is 12 or 14;
         Require(ReadObjectFormatProperties(format, out bool grows, out _, supportsVisibility: false,
-            expectedTail: group?.IsCalendarMonth == true || funnel ? ExtendedChartFormatTail : CrossTabObjectFormatTail) == 0
+            expectedTail: group?.IsCalendarMonth == true || isExtendedShape ? ExtendedChartFormatTail : CrossTabObjectFormatTail) == 0
             && !grows, "Chart object formatting");
         var bounds = new ReportRectangle(left, top, width, height);
         if (group is { IsCalendarMonth: true }) {
             Require(groupSummary is not null && border == default, "Calendar chart source or frame");
             return ReadCalendarChart(bounds, group, groupSummary!, groupOptions, presentation);
         }
-        if (funnel) {
-            Require(border == default && groupOptions == 1
+        if (isExtendedShape) {
+            string shape = groupedShape == 12 ? "Gauge" : "Funnel";
+            Require(border == default && groupOptions == (groupedShape == 12 ? 2 : 1)
                 && _dataset.FieldTypes?.TryGetValue(group!.Field, out Type? groupType) == true && groupType == typeof(string),
-                "Funnel chart source or frame");
-            return ReadFunnelChart(bounds, group!, groupSummary!, presentation);
+                $"{shape} chart source or frame");
+            return groupedShape == 12 ? ReadGaugeChart(bounds, group!, groupSummary!, presentation)
+                : ReadFunnelChart(bounds, group!, groupSummary!, presentation);
         }
         if (groupSummary is not null) {
             Require(groupOptions == 2, "Grouped chart source option");
@@ -91,12 +93,33 @@ internal sealed partial class CrystalLayoutReader {
     private (string Name, ReportRecordSummary Summary) ReadSingleChartSummary(CrystalRecordReader source,
         ReportSummaryOperation operation, string prefix, Type valueType, string chartType) {
         Require(source.ReadInt32() == 0 && source.ReadUInt16() == 1, $"{chartType} chart series count");
+        var binding = ReadChartSummary(source, operation, prefix, valueType, chartType);
+        Require(source.Matches([0, 0, 0, 1]), $"{chartType} chart summary");
+        return binding;
+    }
+
+    private (string Name, ReportRecordSummary Summary) ReadChartSummary(CrystalRecordReader source,
+        ReportSummaryOperation operation, string prefix, Type valueType, string chartType, bool allowCalculated = false) {
         var (name, pool, index) = ReadFieldReference(source);
-        Require(pool == 2 && source.Matches([0, 0, 0, 1]) && _sums.TryGetValue(index, out var summary) &&
-            summary is { InGroup: true, AsPercentageOfReport: false, Calculation: null } && summary.Operation == operation
-            && name == prefix + summary.Field && _dataset.FieldTypes?.TryGetValue(summary.Field, out Type? actualType) == true
-            && actualType == valueType, $"{chartType} chart summary");
+        Require(pool == 2 && _sums.TryGetValue(index, out var summary) &&
+            summary is { InGroup: true, AsPercentageOfReport: false } && summary.Operation == operation
+            && name == prefix + summary.Field && (summary.Calculation is null
+                ? _dataset.FieldTypes?.TryGetValue(summary.Field, out Type? actualType) == true && actualType == valueType
+                : allowCalculated), $"{chartType} chart summary");
         return (name, _sums[index]);
+    }
+
+    private ReportGroupedGaugeItem ReadGaugeChart(ReportRectangle rectangle, ReportRecordGroup group,
+        CrystalRecordReader source, CrystalRecordReader presentation) {
+        Require(source.ReadInt32() == 0 && source.ReadUInt16() == 2, "Gauge chart series count");
+        var (_, count) = ReadChartSummary(source, ReportSummaryOperation.Count, "Count of ", typeof(int), "Gauge");
+        var (_, target) = ReadChartSummary(source, ReportSummaryOperation.Average, "Avg of ", typeof(double), "Gauge",
+            allowCalculated: true);
+        Require(source.Matches([0, 0, 0, 1]), "Gauge chart summary");
+        Require(presentation.ReadNarrow() == 12 && presentation.ReadNarrow() == 120, "Gauge chart type or subtype");
+        var (title, categoryTitle, valueTitle) = ReadExtendedChartPresentation(presentation, SecondExtendedChartStyle, "Gauge");
+        Require(categoryTitle.Length == 0 && valueTitle.Length == 0, "Gauge chart axes");
+        return new ReportGroupedGaugeItem(rectangle, DatasetName, group, count, target, title, "Arial");
     }
 
     private (string Title, string CategoryTitle, string ValueTitle) ReadExtendedChartPresentation(

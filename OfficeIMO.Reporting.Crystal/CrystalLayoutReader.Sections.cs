@@ -110,7 +110,7 @@ internal sealed partial class CrystalLayoutReader {
                             "In-band line section height");
                         Require(item is not ReportSubreportItem || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
                             "Linked object section height");
-                        Require(item is not ReportGroupedChartItem || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
+                        Require(item is not (ReportGroupedChartItem or ReportGroupedGaugeItem) || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
                             "Grouped chart section height");
                         // Crystal paints line and box objects behind the other section contents.
                         if (item is ReportHorizontalRule or ReportFilledBox) {

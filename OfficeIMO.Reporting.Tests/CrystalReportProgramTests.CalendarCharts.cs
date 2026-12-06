@@ -134,7 +134,8 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(diagnostic, error.Message);
     }
 
-    private static byte[] FitToBoxChartWithUnknownStyle(int option, int summaryIndex, string field, byte[] chartType) {
+    private static byte[] FitToBoxChartWithUnknownStyle(int option, int summaryIndex, string field, byte[] chartType,
+        (string Field, int Index)? average = null) {
         return [
             .. Record(0x00b4, Record(0x00b3, Record(0x00ae, Record(0x009e, Dword(500), Dword(200), new byte[8],
                 Name(string.Empty), Dword(-1), Record(0x0151), Record(0x0165), Name(string.Empty),
@@ -146,7 +147,8 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1), [0, 0, 0, 20, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
                 UnsetTextReferences(11)),
             .. Record(0x0009, new byte[32]), .. Record(0x0128), .. Record(0x011c, [0, 0, 1], Word(option)),
-            .. Record(0x011f, Dword(0), Word(1), Reference("Count of " + field, 2, summaryIndex), Dword(1)),
+            .. Record(0x011f, Dword(0), Word(average.HasValue ? 2 : 1), Reference("Count of " + field, 2, summaryIndex),
+                average is { } target ? Reference("Avg of " + target.Field, 2, target.Index) : [], Dword(1)),
             .. Record(0x0120), .. Record(0x011d),
             .. Record(0x0121, chartType, Name("Orders"), Enumerable.Range(0, 7).SelectMany(_ => Name(string.Empty)).ToArray(),
                 Enumerable.Range(0, 8).SelectMany(_ => Name("MS Shell Dlg")).ToArray(), new byte[278]),

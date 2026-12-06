@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Model;
 internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string dataset, ReportRecordGroup group,
     ReportRecordSummary summary, string title, string categoryTitle, string valueTitle, string fontFamily, int? borderRgb,
     OfficeChartType chartType = OfficeChartType.Column, string? seriesName = null, bool showLegend = false, bool showBackground = true)
-    : ReportChartItem(rectangle, title, categoryTitle, valueTitle, fontFamily, chartType, seriesName) {
+    : ReportSeriesChartItem(rectangle, title, categoryTitle, valueTitle, fontFamily, chartType, seriesName) {
     internal const int ColumnRgb = 0x5a79a5;
     internal const int PlotRgb = 0xeeeeee;
 

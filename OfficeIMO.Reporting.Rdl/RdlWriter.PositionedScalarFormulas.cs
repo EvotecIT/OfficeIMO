@@ -18,7 +18,7 @@ internal sealed partial class RdlWriter {
         string formula = visibilityFallback is not null
             ? WithValue(WriteCondition(expression), "Boolean", predicate => $"CBool({predicate})", visibilityFallback)
             : datasetSummand || expression is ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
-                or ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number }
+                or ReportExpressionDefinition.NumberSwitch or ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number }
                 ? WriteNumber(expression) : WriteText(expression);
         // Declarations are collected after their dependencies so each initializer can capture the earlier values.
         const string lazyText = "System.Lazy(Of String)";
@@ -57,7 +57,7 @@ internal sealed partial class RdlWriter {
                     WithValue(WriteCondition(color.Condition), "String",
                         predicate => $"If(CBool({predicate}), {VbString(Color(color.TrueRgb))}, {VbString(Color(color.FalseRgb))})",
                         VbString(colorFallback)),
-                ReportExpressionDefinition.TextSwitch choice => WriteSwitch(choice),
+                ReportExpressionDefinition.TextSwitch choice => WriteSwitch(choice.Cases, choice.Fallback, numeric: false),
                 ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.OrdinalText } choice => WriteSelectCase(choice, "String", WriteText),
                 ReportExpressionDefinition.DefaultNumberText number => WriteNumberText(number),
                 ReportExpressionDefinition.IntegerNumberText number => WriteIntegerText(number),
@@ -117,6 +117,7 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.CalculatedSum sum when !datasetSummand => PositionedCalculatedSum(sum, binding, location),
                 ReportExpressionDefinition.ConditionalNumber conditional => WithValue(WriteCondition(conditional.Test), "Object",
                     predicate => $"If(CBool({predicate}), CObj({WriteNumber(conditional.WhenTrue)}), CObj({WriteNumber(conditional.WhenFalse)}))"),
+                ReportExpressionDefinition.NumberSwitch choice => WriteSwitch(choice.Cases, choice.Fallback, numeric: true),
                 ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number } choice => WriteSelectCase(choice, "Object", WriteNumber),
                 ReportExpressionDefinition.NumberArithmetic arithmetic => WriteArithmetic(arithmetic),
                 ReportExpressionDefinition.PageCounter counter when IsPositionedPageScope(scope) => counter.Total
@@ -163,60 +164,65 @@ internal sealed partial class RdlWriter {
                 }
             });
 
-        string WriteSwitch(ReportExpressionDefinition.TextSwitch choice) {
-            if (choice.Cases.Count == 0) return WriteText(choice.Fallback);
-            if (LiteralLookupSelector(choice) is { } lookup) return WriteLiteralLookup(choice, lookup);
-            if (choice.Cases[0].Test is ReportExpressionDefinition.Comparison first && choice.Cases.All(item =>
+        string WriteSwitch(IReadOnlyList<(ReportExpressionDefinition Test, ReportExpressionDefinition Value)> cases,
+            ReportExpressionDefinition fallback, bool numeric) {
+            Func<ReportExpressionDefinition, string> write = numeric ? WriteNumber : WriteText;
+            string resultType = numeric ? "Object" : "String";
+            if (cases.Count == 0) return write(fallback);
+            if (LiteralLookupSelector(cases, fallback, numeric) is { } lookup) return WriteLiteralLookup(lookup);
+            if (cases[0].Test is ReportExpressionDefinition.Comparison first && cases.All(item =>
                 item.Test is ReportExpressionDefinition.Comparison test && test.Kind == first.Kind && SameSelector(test.Left, first.Left))) {
-                // Language and caption tables share a selector. Bind it once, including when it is itself a Switch.
-                return WithValue(WriteOperand(first.Left, first.Kind), "String", WriteCases);
+                return WithValue(WriteOperand(first.Left, first.Kind), resultType, WriteCases);
             }
             return WriteCases(null);
 
-            string WriteCases(string? selector) =>
-                CaptureArguments(Arguments(selector), "CStr(captured(captured.IndexOf(CObj(True)) + 1))");
+            string WriteCases(string? selector) => CaptureArguments(Arguments(selector),
+                numeric ? "captured(captured.IndexOf(CObj(True)) + 1)" : "CStr(captured(captured.IndexOf(CObj(True)) + 1))", resultType);
 
             IEnumerable<string> Arguments(string? selector) {
-                foreach (var (test, value) in choice.Cases) {
+                foreach (var (test, value) in cases) {
                     yield return WriteCondition(test, selector);
-                    yield return WriteText(value);
+                    yield return write(value);
                 }
                 yield return "True";
-                yield return WriteText(choice.Fallback);
+                yield return write(fallback);
             }
-        }
 
-        string WriteLiteralLookup(ReportExpressionDefinition.TextSwitch choice, ReportExpressionDefinition.Comparison lookup) {
-            var keys = new StringBuilder();
-            var labels = new StringBuilder();
-            string separator = "";
-            foreach (var (test, value) in choice.Cases) {
-                SpendNode();
-                string key = ((ReportExpressionDefinition.Comparison)test).Right switch {
-                    ReportExpressionDefinition.Literal text => $"CStr({VbString(text.Text)})",
-                    ReportExpressionDefinition.IntegerLiteral integer => integer.Value.ToString(CultureInfo.InvariantCulture) + "R",
-                    ReportExpressionDefinition.NumberLiteral number => RdlNumber(number.Value) + "R",
-                    _ => throw Unsupported()
-                };
-                string label = $"CStr({VbString(((ReportExpressionDefinition.Literal)value).Text)})";
-                if (keys.Length + labels.Length + key.Length + label.Length + 2 * separator.Length > MaxPositionedExpressionLength) {
-                    throw Limit();
+            string WriteLiteralLookup(ReportExpressionDefinition.Comparison lookup) {
+                var keys = new StringBuilder();
+                var values = new StringBuilder();
+                string separator = "";
+                foreach (var (test, value) in cases) {
+                    SpendNode();
+                    string key = ((ReportExpressionDefinition.Comparison)test).Right switch {
+                        ReportExpressionDefinition.Literal text => $"CStr({VbString(text.Text)})",
+                        ReportExpressionDefinition.IntegerLiteral integer => integer.Value.ToString(CultureInfo.InvariantCulture) + "R",
+                        ReportExpressionDefinition.NumberLiteral number => RdlNumber(number.Value) + "R",
+                        _ => throw Unsupported()
+                    };
+                    string result = numeric ? write(value) : $"CStr({VbString(((ReportExpressionDefinition.Literal)value).Text)})";
+                    if (keys.Length + values.Length + key.Length + result.Length + 2 * separator.Length > MaxPositionedExpressionLength) {
+                        throw Limit();
+                    }
+                    keys.Append(separator).Append(key);
+                    values.Append(separator).Append(result);
+                    separator = ", ";
                 }
-                keys.Append(separator).Append(key);
-                labels.Append(separator).Append(label);
-                separator = ", ";
+                bool ordinalText = lookup.Kind == ReportComparisonKind.OrdinalText;
+                string type = ordinalText ? "String" : "Double";
+                string convert = ordinalText ? "CStr" : "CDbl";
+                string fallbackValue = write(fallback);
+                string arrayType = numeric ? "Double" : "String";
+                // Literal branches cannot contribute a null or fail during eager evaluation. The typed search keeps the first equal key.
+                return WithValue(WriteOperand(lookup.Left, lookup.Kind), resultType, selector => {
+                    string evaluate = $"(Function(index As Integer) If(index < 0, {fallbackValue}, (New {arrayType}() {{{values}}})(index)))" +
+                        $"(System.Array.IndexOf(Of {type})(New {type}() {{{keys}}}, {convert}({selector})))";
+                    return numeric ? $"CObj({evaluate})" : evaluate;
+                });
             }
-            bool ordinalText = lookup.Kind == ReportComparisonKind.OrdinalText;
-            string type = ordinalText ? "String" : "Double";
-            string convert = ordinalText ? "CStr" : "CDbl";
-            string fallback = WriteText(choice.Fallback);
-            // Literal branches cannot contribute a null or fail during eager evaluation. The typed search keeps the first equal key.
-            return WithValue(WriteOperand(lookup.Left, lookup.Kind), "String", selector =>
-                $"(Function(index As Integer) If(index < 0, {fallback}, (New String() {{{labels}}})(index)))" +
-                $"(System.Array.IndexOf(Of {type})(New {type}() {{{keys}}}, {convert}({selector})))");
         }
 
-        string CaptureArguments(IEnumerable<string> arguments, string result) {
+        string CaptureArguments(IEnumerable<string> arguments, string result, string resultType = "String") {
             // Exists walks deferred operands in order and stops at the first null. Capture every earlier value once.
             const string thunk = "System.Func(Of Object)";
             const string defer = "Function() CObj(";
@@ -230,7 +236,7 @@ internal sealed partial class RdlWriter {
             source.Append('}');
             return CheckLength($"(Function(args As {thunk}(), captured As System.Collections.ArrayList) " +
                 $"If(System.Array.Exists(Of {thunk})(args, Function(argument As {thunk}) IsNothing(captured(captured.Add(argument())))), " +
-                $"CType(Nothing, String), {result}))({source}, New System.Collections.ArrayList())");
+                $"CType(Nothing, {resultType}), {result}))({source}, New System.Collections.ArrayList())");
         }
 
         string WriteCondition(ReportExpressionDefinition predicate, string? selector = null) {

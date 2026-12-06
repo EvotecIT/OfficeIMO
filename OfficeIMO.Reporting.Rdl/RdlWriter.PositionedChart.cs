@@ -62,7 +62,7 @@ internal sealed partial class RdlWriter {
 
     private static string ChartFieldLabel(string field) => $"=If(IsNothing({field}), {VbString(string.Empty)}, CStr({field}))";
 
-    private XElement WriteChart(ReportChartItem chart, ReportRectangle bounds, string location, string dataset,
+    private XElement WriteChart(ReportSeriesChartItem chart, ReportRectangle bounds, string location, string dataset,
         string label, XElement group, XElement sorting, string value) {
         var grouped = chart as ReportGroupedChartItem;
         bool funnel = chart.ChartType == OfficeChartType.Funnel;

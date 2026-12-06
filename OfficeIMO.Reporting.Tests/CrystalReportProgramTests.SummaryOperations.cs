@@ -138,6 +138,39 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CrystalNumericSwitchAverageExportsNumericBranchesAndKeepsEagerNullSemantics(bool eagerField) {
+        var report = ReadSummaryOperationsReport(printAllSummaries: true, numericSwitch: eagerField);
+        using var rows = new DataTable();
+        foreach (var column in Assert.Single(report.Datasets).FieldTypes!) rows.Columns.Add(column.Key, column.Value);
+        rows.Rows.Add("A", 1d, 7, "Live");
+        rows.Rows.Add("B", DBNull.Value, 7, "Live");
+        rows.Rows.Add("C", 5d, 9, "Live");
+        rows.Rows.Add("D", 12d, 1, "Live");
+        rows.Rows.Add("E", 12d, DBNull.Value, "Live");
+        var result = report.Compile(ReportOutputs.DataXml).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        using var data = new MemoryStream();
+        result.SaveAsDataXml(data);
+        data.Position = 0;
+        var averages = XDocument.Load(data).Descendants("Group").Select(group => Assert.Single(group.Descendants("Summary"),
+            summary => (string?)summary.Attribute("field") == "@Adjusted amount"))
+            .Select(summary => (string?)summary.Attribute("type") == "double" ? (double?)summary : null);
+        Assert.Equal(new double?[] { 10, eagerField ? null : 10, eagerField ? 5 : 6, 3, null }, averages);
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        var document = XDocument.Load(rdl);
+        var ns = document.Root!.Name.Namespace;
+        string formula = Assert.Single(document.Descendants(ns + "TextRun").Elements(ns + "Value")
+            .Select(value => value.Value), value => value.StartsWith("=Avg((Function", StringComparison.Ordinal));
+        Assert.Contains("Fields!Accounts_Identifier.Value", formula);
+        Assert.Contains(eagerField ? "System.Array.Exists" : "New Double()", formula);
+        Assert.Contains(eagerField ? "Fields!Accounts_Amount.Value" : "10R, 99R, 6R", formula);
+        Assert.Contains("CType(Nothing, Object)", formula);
+    }
+
+    [Theory]
     [InlineData(new double[] { 9e307, 9e307, -9e307, -9e307 }, 0d, 1e307, 10.392304845413264)]
     [InlineData(new double[] { 9e307, 9e307, -9e307, -9e307, 5 * double.Epsilon }, double.Epsilon, 1e307, 9d)]
     [InlineData(new double[] { -2d, -2d, 0d, 2d, 2d }, 0d, 1d, 2d)]
@@ -199,7 +232,8 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static ReportDefinition ReadSummaryOperationsReport(int countWidth = 4, bool printAllSummaries = false,
-        bool useShellDialogFont = false, bool integerAlias = false, int groupSummaryIndex = 4, byte[]? reportHeaderExtra = null) {
+        bool useShellDialogFont = false, bool integerAlias = false, int groupSummaryIndex = 4, byte[]? reportHeaderExtra = null,
+        bool? numericSwitch = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         string[] names = ["Avg of " + SummaryAmount, "StdDev of " + SummaryAmount, "Min of " + SummaryAmount, "Max of " + SummaryAmount,
             "Count of " + SummaryIdentifier, "DistinctCount of " + SummaryIdentifier];
@@ -228,6 +262,14 @@ public sealed partial class CrystalReportProgramTests {
         byte[][]? reportFooters = printAllSummaries
             ? names.Select((name, index) => PrintSummary(name, index + names.Length, index, index < 4 ? 2 : 0)).ToArray()
             : null;
+        string formula = numericSwitch is bool eager
+            ? $@"Switch ({{{SummaryIdentifier}}} = 7, 10, {{{SummaryIdentifier}}} = 7, 99, {{{SummaryIdentifier}}} = 9, {(eager ? "{" + SummaryAmount + "}" : "6")}, true, 3)"
+            : integerAlias ? "{" + SummaryIdentifier + "}" : "{" + SummaryAmount + "} + 5";
+        byte[][] references = numericSwitch switch {
+            true => [Reference(SummaryIdentifier, 0, 2), Reference(SummaryAmount, 0, 1)],
+            false => [Reference(SummaryIdentifier, 0, 2)],
+            null => [integerAlias ? Reference(SummaryIdentifier, 0, 2) : Reference(SummaryAmount, 0, 1)]
+        };
         return ReadGroupCaption(inHeader: false,
             footerObject: PrintSummary(names[groupSummaryIndex], groupSummaryIndex, 0, groupSummaryIndex < 4 ? 2 : 0), producerMajor: 14,
             footerObjects: groupFooters, reportFooterObjects: reportFooters, reportHeaderExtra: reportHeaderExtra,
@@ -235,9 +277,7 @@ public sealed partial class CrystalReportProgramTests {
                 dependency: Reference(SummaryStatus, 0, 3), flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]),
             extraProgram: [.. Field("Amount", CrystalSavedFieldType.Number), .. Field("Identifier", CrystalSavedFieldType.Int32),
                 .. Field("Status", CrystalSavedFieldType.String),
-                .. Calculated("Adjusted amount", integerAlias ? "{" + SummaryIdentifier + "}" : "{" + SummaryAmount + "} + 5",
-                    CrystalSavedFieldType.Number, false, true,
-                    [integerAlias ? Reference(SummaryIdentifier, 0, 2) : Reference(SummaryAmount, 0, 1)]),
+                .. Calculated("Adjusted amount", formula, CrystalSavedFieldType.Number, false, true, references),
                 .. Summaries(1), .. Summaries(0), .. Summary(1, "@Adjusted amount", 6, 6, 8, 1, pool: 1)]);
 
         byte[] Summaries(int level) => [
