@@ -509,23 +509,29 @@ internal static partial class PdfWriter {
             double paddingTop = style.EffectivePaddingTop;
             double paddingBottom = style.EffectivePaddingBottom;
             double textX = item.X + paddingLeft;
+            double lineX = textX + style.EffectiveTextLeftInset;
             double textHeight = item.Height - paddingTop - paddingBottom;
             double textTopY = topY - paddingTop;
             double textBottomY = bottomY + paddingBottom;
-            var prepared = PrepareCanvasTextBoxText(item.Runs, item.Width, style, currentOpts, cancellationToken);
+            var runs = item.GetLayoutRuns(currentOpts, cancellationToken);
+            var prepared = PrepareCanvasTextBoxText(runs, item.Width, style, currentOpts, textHeight, cancellationToken);
             double textWidth = prepared.TextWidth;
+            double lineWidth = textWidth - style.EffectiveTextLeftInset;
+            var lineWidths = style.FitRightAlignedInk && style.Align == OfficeAlignment.Right
+                ? MeasureRightAlignedCanvasWidths(prepared.Lines, lineWidth, currentOpts, cancellationToken)
+                : null;
             double size = prepared.FontSize;
             double leading = prepared.Leading;
             PdfStandardFont baseFont = prepared.BaseFont;
-            var blockText = new RichParagraphBlock(item.Runs, style.Align, style.TextColor);
+            var blockText = new RichParagraphBlock(runs, style.Align, style.TextColor);
             if (prepared.Lines.Count > 0) {
                 double textContentHeight = prepared.ContentHeight;
-                double verticalOffset = GetCanvasTextBoxVerticalOffset(style.VerticalAlign, textHeight, textContentHeight);
+                double verticalOffset = GetCanvasTextBoxVerticalOffset(style, textHeight, textContentHeight, prepared.TextTopInset);
                 ReportFullyClippedFrameLine("canvas-text-box-content-clipped", "PdfCanvasTextBox",
                     prepared.Lines, prepared.LineHeights,
                     FirstTextBaselineFromTop(baseFont, size, textTopY - verticalOffset),
                     size, leading, baseFont, textBottomY, textHeight, item.X, topY, item.Width, item.Height);
-                if (textContentHeight > textHeight + 0.01D) {
+                if (textContentHeight + prepared.TextTopInset > textHeight + 0.01D) {
                     item.DiagnosticHandler?.Invoke(new PdfLayoutDiagnostic(
                         PdfLayoutDiagnosticKind.ClippedContent,
                         "PdfCanvasTextBox",
@@ -537,8 +543,8 @@ internal static partial class PdfWriter {
                 }
 
                 ReportRichPaintDiagnostics(PaintDiagnosticCodes.CanvasTextBox, "PdfCanvasTextBox", blockText, prepared.Lines, prepared.LineHeights,
-                    FirstTextBaselineFromTop(baseFont, size, textTopY - verticalOffset), size, leading, textX, textWidth,
-                    new TableCellContentFrame(textX, textTopY, textWidth, textHeight), baselineFont: baseFont,
+                    FirstTextBaselineFromTop(baseFont, size, textTopY - verticalOffset), size, leading, lineX, lineWidth,
+                    new TableCellContentFrame(textX, textTopY, textWidth, textHeight), widths: lineWidths, baselineFont: baseFont,
                     localTransform: CreateCanvasRotationTransform(item.X, bottomY, item.Width, item.Height, item.RotationAngle));
                 var annotations = rotated ? new System.Collections.Generic.List<LinkAnnotation>() : currentPage!.Annotations;
                 int? markedContentId = _suppressCanvasAccessibilityWrappers ? null : RegisterTextStructureElement("P", _canvasStructureParentElement);
@@ -556,14 +562,15 @@ internal static partial class PdfWriter {
                     textBottomY,
                     textWidth,
                     textHeight,
-                    textX,
-                    textWidth,
+                    lineX,
+                    lineWidth,
                     structureType: _suppressCanvasAccessibilityWrappers ? null : "P",
                     markedContentId: markedContentId,
                     structurePage: _suppressCanvasStructureRegistration ? null : currentPage,
+                    lineWidths: lineWidths,
                     suppressActualText: _suppressCanvasActualTextChildren,
                     baselineFont: baseFont, fontPage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
-                MarkRichFonts(item.Runs);
+                MarkRichFonts(runs);
                 if (rotated && annotations.Count > 0) {
                     RotateCanvasLinkAnnotations(annotations, item.X, bottomY, item.Width, item.Height, item.RotationAngle);
                     currentPage!.Annotations.AddRange(annotations);

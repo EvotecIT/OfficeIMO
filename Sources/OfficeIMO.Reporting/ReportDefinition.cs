@@ -1,0 +1,116 @@
+using System.Globalization;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting;
+
+/// <summary>A report definition with no open data connections or active run state.</summary>
+public sealed class ReportDefinition {
+    internal const string CrystalPositionedProfile = "Crystal-Classic-PositionedBands";
+    internal const ReportOutputs PaginatedOutputs =
+        ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.Png | ReportOutputs.FixedHtml;
+    internal const ReportOutputs FlowOutputs = ReportOutputs.FlowHtml | ReportOutputs.Rtf | ReportOutputs.Docx;
+    internal const ReportOutputs PresentationOutputs = PaginatedOutputs | FlowOutputs;
+
+    private readonly IReadOnlyList<ReportDataset> _datasets;
+    private readonly IReadOnlyList<ReportSection> _sections;
+    private readonly CultureInfo _defaultCulture;
+    private readonly ReportException? _printDiagnostic;
+
+    internal ReportDefinition(string profile, IReadOnlyList<ReportDataset> datasets,
+        IReadOnlyList<ReportSection> sections, CultureInfo defaultCulture, ReportException? printDiagnostic = null,
+        IReadOnlyList<ReportParameter>? parameters = null) {
+        Profile = profile;
+        _datasets = datasets;
+        _sections = sections;
+        _defaultCulture = defaultCulture;
+        _printDiagnostic = printDiagnostic;
+        DatasetNames = Array.AsReadOnly(datasets.Select(dataset => dataset.Name).ToArray());
+        Parameters = parameters is null ? Array.Empty<ReportParameter>() : Array.AsReadOnly(parameters.ToArray());
+    }
+
+    /// <summary>Gets the input format and profile identifier recognized by the importer.</summary>
+    public string Profile { get; }
+
+    /// <summary>Gets the names of the data bindings the report expects.</summary>
+    public IReadOnlyList<string> DatasetNames { get; }
+
+    /// <summary>Gets the parameters declared by the recognized report profile.</summary>
+    public IReadOnlyList<ReportParameter> Parameters { get; }
+
+    internal IReadOnlyList<ReportDataset> Datasets => _datasets;
+    internal IReadOnlyList<ReportSection> Sections => _sections;
+    internal CultureInfo DefaultCulture => _defaultCulture;
+    internal ReportException? PrintDiagnostic => _printDiagnostic;
+    internal ReportSourceMetadata? SourceMetadata { get; init; }
+    internal OfficeDiagnostic? PageFontDiagnostic { get; init; }
+    internal ReportPositionedSubreports? PositionedSubreports { get; init; }
+
+    /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
+    public ReportPlan Compile(ReportOutputs outputs) => Compile(outputs, OfficeConversionLossPolicy.Block);
+
+    /// <summary>Compiles the requested outputs with an explicit policy for recognized presentation differences.</summary>
+    public ReportPlan Compile(ReportOutputs outputs, OfficeConversionLossPolicy lossPolicy) {
+        const ReportOutputs dataOutputs = ReportOutputs.DataJson | ReportOutputs.DataXml;
+        const ReportOutputs supported = PresentationOutputs | ReportOutputs.TabularXlsx | ReportOutputs.Csv | dataOutputs;
+        if (outputs == 0 || (outputs & ~supported) != 0) {
+            throw new ArgumentOutOfRangeException(nameof(outputs));
+        }
+        if (lossPolicy is not (OfficeConversionLossPolicy.Block or OfficeConversionLossPolicy.Allow)) {
+            throw new ArgumentOutOfRangeException(nameof(lossPolicy));
+        }
+
+        bool presentation = (outputs & PresentationOutputs) != 0;
+        if (presentation && _printDiagnostic is { } issue) {
+            throw new ReportException(issue.Code, issue.Location, issue.Message, issue.InnerException);
+        }
+
+        if ((outputs & ReportOutputs.TabularXlsx) != 0 && _datasets.Count == 0) {
+            throw new ReportException("REPORT_XLSX_EMPTY", "Report", "Tabular export requires a dataset.");
+        }
+        if ((outputs & ReportOutputs.Csv) != 0 && _datasets.Count == 0) {
+            throw new ReportException("REPORT_CSV_EMPTY", "Report", "CSV export requires a dataset.");
+        }
+        if ((outputs & dataOutputs) != 0 && _datasets.Count == 0) {
+            throw new ReportException("REPORT_DATA_EMPTY", "Report", "Data export requires a dataset.");
+        }
+
+        var diagnostics = presentation ? DescribePresentationLoss(outputs).Concat(
+            PositionedSubreports?.Invocations().Select(child => child.Definition).Distinct().SelectMany(child => child.DescribePresentationLoss(outputs))
+                ?? Enumerable.Empty<OfficeDiagnostic>()).ToArray() : Array.Empty<OfficeDiagnostic>();
+        if (lossPolicy == OfficeConversionLossPolicy.Block && diagnostics.Length != 0) {
+            var diagnostic = diagnostics[0];
+            throw new ReportException(diagnostic.Code, diagnostic.Location ?? "Report", diagnostic.Message);
+        }
+        return new ReportPlan(outputs, _datasets, _sections, _defaultCulture, Parameters,
+            presentation ? PositionedSubreports : null, Array.AsReadOnly(diagnostics));
+    }
+
+    private IEnumerable<OfficeDiagnostic> DescribePresentationLoss(ReportOutputs outputs) {
+        foreach (var section in _sections) {
+            foreach (var chart in SectionCharts(section)) yield return chart.Diagnostic;
+            if ((outputs & PaginatedOutputs) != 0 && section.PaginationDiagnostic is { } pagination) yield return pagination;
+            if ((outputs & ReportOutputs.Png) != 0 && section.PageBands is { } bands
+                && bands.FirstPageHeader.Concat(bands.Header).Concat(bands.Footer).OfType<ReportPositionedBandItem>()
+                    .Any(band => band.Items.Any(item => item.Hyperlink is not null))) {
+                yield return new OfficeDiagnostic("REPORT_PNG_HYPERLINK", OfficeDiagnosticSeverity.Warning,
+                    "PNG retains the visible page items and omits their clickable links.", "Page",
+                    lossKind: OfficeConversionLossKind.Omission);
+            }
+        }
+        const ReportOutputs renderedPages = ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml;
+        if ((outputs & renderedPages) != 0 && PageFontDiagnostic is { } font) yield return font;
+        if ((outputs & FlowOutputs) != 0 && _sections.Any(section => section.HasDetailColumns)) yield return ReportFlowSection.ColumnLayoutLoss;
+        if ((outputs & FlowOutputs) != 0 && _sections.SelectMany(section => section.Items).OfType<ReportCrossTabItem>()
+            .Any(matrix => matrix.Layout.Hierarchy is not null)) {
+            yield return new OfficeDiagnostic("REPORT_CROSS_TAB_FLOW_HIERARCHY", OfficeDiagnosticSeverity.Information,
+                "The flowing table repeats parent labels and retains both measures. Merged headings and physical continuation are omitted.",
+                "Cross-tab", lossKind: OfficeConversionLossKind.Approximation);
+        }
+    }
+
+    private static IEnumerable<ReportChartItem> SectionCharts(ReportSection section) =>
+        section.Items.OfType<ReportChartItem>().Concat(
+            section.PageBands?.FirstPageHeader.OfType<ReportPositionedBandItem>()
+                .SelectMany(band => band.Items.OfType<ReportChartItem>())
+            ?? Enumerable.Empty<ReportChartItem>());
+}

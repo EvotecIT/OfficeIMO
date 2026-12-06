@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Shared data binding, execution and pagination for OfficeIMO reports.</Description>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">$(TargetFrameworks);net472</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>false</IsPackable>
+    <!-- Path and stream overloads share optional cancellation parameters; the destination type keeps calls unambiguous. -->
+    <NoWarn>$(NoWarn);RS0026;RS0027</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../OfficeIMO.Core/OfficeIMO.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Rdl" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Crystal" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Csv" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Pdf" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Excel" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Html" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Word" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Rtf" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Tests" />
+  </ItemGroup>
+</Project>

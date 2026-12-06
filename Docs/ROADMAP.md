@@ -981,6 +981,32 @@ Acceptance: every adopted baseline milestone and operation claim has traceable e
 
 These are outside P10 and must not displace unfinished baseline milestones: Primavera XER/P6 XML, MPD/MDB archival import, pre-Project-98 formats, online/server connectors, and new standalone applications. Password-protected native read/write and signature creation remain separate qualification work unless a named profile is explicitly adopted. Detection and safe rejection of unsupported protection remain baseline requirements. New candidates enter this roadmap with a named owner, user outcome, dependencies, and acceptance evidence before implementation.
 
+## Paginated reports and Crystal Reports
+
+Add a [first-party paginated reporting runtime](officeimo.reporting-design.md) that runs original Crystal reports and qualified RDL/RDLC and Access definitions through shared layout and output owners.
+
+| ID | Deliverable | Completion evidence |
+| --- | --- | --- |
+| R00 | Provenance, evidence and shared contract groundwork | Confirm applicable terms and fixture rights, including the terms under which callers supply the format key that encrypted Crystal definitions and saved records need. OfficeIMO doesn't distribute a key. Record producer and wire-profile evidence with original templates, matching data and native output. Design a candidate shared model and comparison facts. Keep schema v1 open until representative native Crystal and RDL/RDLC paths work. |
+| R01 | First end-to-end Crystal milestone with direct .rpt input | Inspect an original .rpt, report its feature inventory, bind application data or explicitly select saved records, run supported parameters, groups and summaries, and emit the first PDF and tabular XLSX from the same first-party engine. Compare native content and pages, qualify an edited and resaved input, and reject known unsupported features that could change the requested output. Use shared Reporting layout, data and page contracts from this first slice. |
+| R02 | RDL/RDLC and shared model qualification | Run named RDL/RDLC profiles through the shared engine. Prove nested tablix, expression and aggregate scopes with independent producer evidence. Prove the candidate exchange format with native Crystal, linked child data and RDL before stabilizing shared schema fields. Keep format-specific rules in their owners. |
+| R03 | Estate inventory and Crystal execution depth | Add broad native producer identification, embedded saved-record profiles, scoped bindings, both Crystal languages, summaries, running totals, shared variables and linked subreports. Qualify per-definition and per-invocation data, selection, formula timing and conditional behavior with native and semantic evidence. Add exchange-profile imports against qualified producer samples. |
+| R04 | Pagination and object fidelity | Qualify display strings, print-time state, section and page breaks, page totals, repeated headers, charts, cross-tabs including horizontal continuation, barcodes, rich text, images and multi-column layouts. Compare object values, page placement and rendered appearance independently. |
+| R05 | Output profiles and conversion | Complete first-party layout XLSX, CSV, HTML, images, data output, editable DOCX and RTF. Qualify RDL export and supported formula translations with explicit loss reports. Prove that multi-format exports reuse a prepared result and that strict mode preserves destinations on failure. |
+| R06 | Stable API and installed host integration | Exercise representative native Crystal, RDL, pushed and saved data, linked subreports, multi-format and estate callers. Freeze public API and supported exchange schema after these pass. Qualify Reader, CLI, MCP, Workflows, PSWriteOffice and Studio only for their shipped operations and target payloads. Validate the net10.0, net472 and netstandard2.0 package and compatibility matrix. |
+| R07 | Explicit live data providers | Support host-approved connection and command identities and qualify provider-run profiles. Use a first-party provider contract with caller-supplied connections and inputs. A DbaClientX bridge can ship only if its separate dependency graph meets the first-party boundary and is approved for the distribution role. |
+| R08 | Access A08 use of shared reporting | Qualify the Access adapter on native Access fixtures, bounded expressions and reports. The Access roadmap retains its dependency order and closure criteria. Shared reporting work can advance on the first qualified consumers without waiting for unrelated Access deliverables. |
+| R09 | Production qualification and adoption | Shadow a real estate with the same templates and inputs. Require no unexplained differences in business values or silent omissions in accepted reports. Confirm layout sign-off for critical cases, concurrent batch operation, retry and cancellation, and rescanning and requalification after a Crystal resave. Publish support per producer, operation, output and shipped target. |
+
+Before the first release of the reporting packages:
+
+- [ ] Turn on packaging for the reporting projects and add their READMEs and SUPPORT matrices.
+- [ ] Add AotSmoke coverage for the reporting packages.
+- [ ] Add a public API for running native Crystal definitions with application data. Inspection and estate inventory are public today.
+- [ ] Expose reporting in PSWriteOffice, OfficeIMO.Tool (CLI and MCP) and Studio, and update the website feature and agent-integration data for what ships.
+
+R01 is the first Crystal milestone and starts at the native .rpt. Early milestones prove useful slices internally. The production finish line is the full first-party implementation with supported print and data semantics, required exports, tools and estate proof together. If native producer evidence or rights are unresolved, record the affected operations as open and continue independent work. Optional exported definitions remain available as a separately qualified migration route.
+
 ## Microsoft Access document library
 
 Extend `OfficeIMO.Access` with existing-file editing, generation conversion, application-object authoring, rendering and protection qualification. The [current Access contract](../Sources/OfficeIMO.Access/SUPPORT.md) covers native MDB/ACCDB reading, qualified application/VBA inspection, unchanged preservation and seed-free Jet 4/ACE 12 database creation. The [Access design](officeimo.access-design.md) defines codec ownership, the DbaClientX boundary and the remaining qualification contracts.

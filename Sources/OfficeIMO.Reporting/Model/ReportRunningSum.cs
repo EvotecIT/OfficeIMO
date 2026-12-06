@@ -1,0 +1,70 @@
+using System.Data;
+
+namespace OfficeIMO.Reporting.Model;
+
+/// <summary>Builds running expressions over the selected detail records in prepared report order.</summary>
+internal static class ReportRunningSum {
+    internal static ReportExpression OnIntegerChange(string name, string dataset, string valueField, string changeField) =>
+        new OrderedSum<decimal>(name, dataset, 0m, (_, _) => {
+            int? previous = null;
+            return (row, total) => {
+                if (ReportScope.Field(row, changeField) is not int key) {
+                    throw new ReportException("REPORT_RUNNING_SUM_VALUE", changeField, "A running sum requires a non-null integer change key.");
+                }
+                if (previous == key) return total;
+                if (ReportScope.Field(row, valueField) is not decimal value) {
+                    throw new ReportException("REPORT_RUNNING_SUM_VALUE", valueField, "A running sum requires a non-null currency value when its key changes.");
+                }
+                previous = key;
+                try {
+                    return total + value;
+                } catch (OverflowException exception) {
+                    throw new ReportException("REPORT_RUNNING_SUM_RANGE", name, "The running sum exceeds the decimal range.", exception);
+                }
+            };
+        });
+
+    internal static ReportExpression ForEachNumber(string name, string dataset, ReportExpression operand) =>
+        new OrderedSum<double?>(name, dataset, null, (scope, token) => (row, total) => {
+            object? value = operand.Evaluate(scope.Child(null, [row]), token);
+            if (value is null) return total;
+            if (value is not double number) {
+                throw new ReportException("REPORT_RUNNING_SUM_VALUE", name, "The running sum expression must return a Number.");
+            }
+            double next = total.GetValueOrDefault() + number;
+            if (double.IsInfinity(next) || double.IsNaN(next)) {
+                throw new ReportException("REPORT_RUNNING_SUM_RANGE", name, "The running sum must remain finite.");
+            }
+            return next;
+        });
+
+    private sealed class OrderedSum<T>(string name, string dataset, T initialValue,
+        Func<ReportScope, CancellationToken, Func<DataRow, T, T>> createStep) : ReportExpression(name) {
+        internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (scope.Rows.Count == 0 && (scope.IsPageFooter || scope.Dataset(dataset).Count == 0)) return null;
+            if (scope.Rows.Count != 1) {
+                throw new ReportException("REPORT_RUNNING_SUM_SCOPE", Source, "A running sum requires a single detail record.");
+            }
+            var values = scope.RunningValues(this, () => EvaluateRecords(scope, cancellationToken));
+            if (!values.TryGetValue(scope.Rows[0], out T? total)) {
+                throw new ReportException("REPORT_RUNNING_SUM_SCOPE", Source, "The detail record does not belong to the running sum dataset.");
+            }
+            return total;
+        }
+
+        private IReadOnlyDictionary<DataRow, T> EvaluateRecords(ReportScope scope, CancellationToken token) {
+            var rows = scope.Dataset(dataset);
+            scope.SpendWork(rows.Count);
+            var values = new Dictionary<DataRow, T>();
+            var step = createStep(scope, token);
+            T total = initialValue;
+            foreach (var row in rows) {
+                token.ThrowIfCancellationRequested();
+                total = step(row, total);
+                values.Add(row, total);
+            }
+            return values;
+        }
+    }
+}

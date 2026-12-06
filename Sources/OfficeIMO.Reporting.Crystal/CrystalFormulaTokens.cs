@@ -1,0 +1,146 @@
+using System.Text;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>Tokenizes Crystal report formulas and preserves statement boundaries in Basic syntax.</summary>
+internal sealed class CrystalFormulaTokens(string source, string name, bool basicSyntax = false) {
+    internal enum TokenKind { End, Word, Integer, Decimal, Field, String, Symbol, Separator }
+    internal readonly record struct Token(TokenKind Kind, string Text, int Offset);
+
+    private const int MaxTokens = 2048;
+    private const int MaxIdentifierCharacters = 254;
+    internal const int MaximumStringCharacters = 65534;
+    private static readonly HashSet<string> ReservedVariableWords = new(StringComparer.OrdinalIgnoreCase) {
+        "Local", "Global", "Shared", "NumberVar", "CurrencyVar", "StringVar", "BooleanVar", "DateVar", "TimeVar", "DateTimeVar",
+        "If", "Then", "Else", "Select", "Case", "Default", "For", "To", "Step", "Do", "While", "Until", "Repeat", "Exit",
+        "And", "Or", "Not", "Xor", "Mod", "True", "False",
+        "Length", "Sin", "IIf", "Switch", "Chr", "ToText", "CDbl", "ToNumber", "Abs", "Truncate", "DateDiff", "Date", "CurrentDate", "IsNull", "Previous", "Next",
+        "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Count", "Color",
+        "BeforeReadingRecords", "WhileReadingRecords", "WhilePrintingRecords", "EvaluateAfter"
+    };
+    private int _position;
+    private int _count;
+    private bool _statementStart = true;
+
+    internal Token Read() {
+        SkipTrivia();
+        int start = _position;
+        if (start == source.Length) return new Token(TokenKind.End, string.Empty, start);
+        if (++_count > MaxTokens) throw Unsupported(start, "The formula exceeds the token limit.");
+        char ch = source[_position++];
+        if (basicSyntax && ch is '\r' or '\n' or ':') {
+            if (ch == '\r' && _position < source.Length && source[_position] == '\n') _position++;
+            _statementStart = true;
+            return new Token(TokenKind.Separator, ch == ':' ? ":" : "\n", start);
+        }
+        _statementStart = false;
+        if (char.IsLetter(ch) || ch == '_') {
+            while (_position < source.Length && (char.IsLetterOrDigit(source[_position]) || source[_position] == '_')) {
+                _position++;
+            }
+            if (_position - start > MaxIdentifierCharacters) throw Unsupported(start, "The identifier exceeds the Crystal length limit.");
+            return FromSource(TokenKind.Word, start);
+        }
+        if (IsDigit(ch) || (ch == '.' && AtDigit())) return ReadNumber(ch, start);
+        if (ch == '"' || (!basicSyntax && ch == '\'')) return ReadStringLiteral(ch, start);
+        if (ch == '{') {
+            int finish = source.IndexOf('}', _position);
+            if (finish < 0) throw Unsupported(start, "A field reference is incomplete.");
+            if (finish - _position > MaximumStringCharacters) throw Unsupported(start, "The operand exceeds the Crystal length limit.");
+            string value = source.Substring(_position, finish - _position);
+            _position = finish + 1;
+            return new Token(TokenKind.Field, value, start);
+        }
+        if (!basicSyntax && ch == ':' && _position < source.Length && source[_position] == '=') {
+            _position++;
+            return FromSource(TokenKind.Symbol, start);
+        }
+        if (_position < source.Length && ((ch == '<' && source[_position] is ('>' or '='))
+            || (ch == '>' && source[_position] == '='))) {
+            _position++;
+            return FromSource(TokenKind.Symbol, start);
+        }
+        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '/' or '&' or '=' or '<' or '>' || (!basicSyntax && ch == '$')) {
+            return FromSource(TokenKind.Symbol, start);
+        }
+        throw Unsupported(start, "The formula contains an unsupported token.");
+    }
+
+    internal ReportException Unsupported(int offset, string message) =>
+        new("CRYSTAL_DATA_UNSUPPORTED", $"{name} at character {offset + 1}", message);
+
+    internal static bool IsReservedVariableWord(string value) => ReservedVariableWords.Contains(value);
+
+    private Token ReadNumber(char first, int start) {
+        while (AtDigit()) _position++;
+        if (first == '.') return FromSource(TokenKind.Decimal, start);
+        if (_position < source.Length && source[_position] == '.') {
+            _position++;
+            while (AtDigit()) _position++;
+            return FromSource(TokenKind.Decimal, start);
+        }
+        return FromSource(TokenKind.Integer, start);
+    }
+
+    private bool AtDigit() => _position < source.Length && IsDigit(source[_position]);
+
+    private static bool IsDigit(char value) => value is >= '0' and <= '9';
+
+    private Token ReadStringLiteral(char delimiter, int start) {
+        StringBuilder? value = null;
+        int segmentStart = _position;
+        while (_position < source.Length) {
+            char character = source[_position++];
+            if (character is '\r' or '\n') throw Unsupported(start, "A string literal crosses a line break.");
+            if (character != delimiter) continue;
+            bool doubled = _position < source.Length && source[_position] == delimiter;
+            int segmentLength = _position - segmentStart - (doubled ? 0 : 1);
+            if ((value?.Length ?? 0) + segmentLength > MaximumStringCharacters) {
+                throw Unsupported(start, "The operand exceeds the Crystal length limit.");
+            }
+            if (!doubled) {
+                string text = value is null ? source.Substring(segmentStart, segmentLength)
+                    : value.Append(source, segmentStart, segmentLength).ToString();
+                return new Token(TokenKind.String, text, start);
+            }
+            value ??= new StringBuilder();
+            value.Append(source, segmentStart, segmentLength);
+            segmentStart = ++_position;
+        }
+        throw Unsupported(start, "A string literal is incomplete.");
+    }
+
+    private Token FromSource(TokenKind kind, int start) => new(kind, source.Substring(start, _position - start), start);
+
+    private void SkipTrivia() {
+        while (_position < source.Length) {
+            char current = source[_position];
+            if (char.IsWhiteSpace(current) && (!basicSyntax || current is not ('\r' or '\n'))) {
+                _position++;
+            } else if (basicSyntax && (current == '\'' || (_statementStart && StartsBasicRem()))) {
+                while (_position < source.Length && source[_position] is not ('\r' or '\n')) _position++;
+            } else if (basicSyntax && current == '_' && ConsumeBasicContinuation()) {
+                continue;
+            } else if (!basicSyntax && current == '/' && _position + 1 < source.Length && source[_position + 1] == '/') {
+                _position += 2;
+                while (_position < source.Length && source[_position] is not ('\r' or '\n')) _position++;
+            } else {
+                break;
+            }
+        }
+    }
+
+    private bool StartsBasicRem() => source.Length - _position >= 3
+        && string.Compare(source, _position, "Rem", 0, 3, StringComparison.OrdinalIgnoreCase) == 0
+        && (_position + 3 == source.Length || char.IsWhiteSpace(source[_position + 3]));
+
+    private bool ConsumeBasicContinuation() {
+        if (_position == 0 || source[_position - 1] is not (' ' or '\t')) return false;
+        int next = _position + 1;
+        while (next < source.Length && source[next] is ' ' or '\t') next++;
+        if (next == source.Length || source[next] is not ('\r' or '\n')) return false;
+        if (source[next++] == '\r' && next < source.Length && source[next] == '\n') next++;
+        _position = next;
+        return true;
+    }
+}

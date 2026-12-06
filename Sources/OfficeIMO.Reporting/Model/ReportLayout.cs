@@ -1,0 +1,137 @@
+using System.Data;
+using System.Globalization;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO.Reporting.Model;
+
+internal readonly record struct ReportRectangle(double Left, double Top, double Width, double Height);
+
+internal sealed record ReportSection(double Width, double Height, double LeftMargin, double TopMargin,
+    double RightMargin, double BottomMargin, double BodyHeight, IReadOnlyList<ReportItem> Items,
+    ReportPageBands? PageBands = null, bool UseStandardFontMetrics = false,
+    IReadOnlyList<ReportSpanningBox>? SpanningBoxes = null) {
+    internal double? DeclaredBodyWidth { get; init; }
+    internal double RightMarginOverlap { get; init; }
+    internal double PrintableWidth => Width - LeftMargin - RightMargin;
+    internal double MeasurementWidth => PrintableWidth + RightMarginOverlap;
+    internal IReadOnlyList<ReportPageVerticalLine>? PageVerticalLines { get; init; }
+    internal bool HasAnchoredDrawings => SpanningBoxes is { Count: > 0 } || PageVerticalLines is { Count: > 0 };
+    internal bool HasDetailColumns => Items.Any(item => item is ReportPositionedDetails { Columns: not null });
+    internal OfficeDiagnostic? PaginationDiagnostic { get; init; }
+}
+
+internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader, IReadOnlyList<ReportItem> Header,
+    IReadOnlyList<ReportItem> Footer, bool RequiresPageScope = false, bool RequiresPrintDate = false,
+    bool FooterRequiresPageCount = false, bool FirstPageHeaderRequiresPageCount = false, bool HeaderRequiresPageCount = false) {
+    internal string? HeaderRecordDataset { get; init; }
+    internal string? FooterRecordDataset { get; init; }
+    internal bool RequiresDataRefresh { get; init; }
+}
+
+internal sealed record ReportPage(double Width, double Height, IReadOnlyList<PlacedReportItem> Items, bool UseStandardFontMetrics) {
+    internal int LeadingAnchoredDrawings { get; init; }
+}
+
+internal enum ReportLineStyle { None, Single, Double }
+
+internal readonly record struct ReportTextDecoration(bool Underline, ReportLineStyle Top, ReportLineStyle Bottom);
+internal readonly record struct ReportTextAppearance(bool Italic, int? TextRgb, int? BackgroundRgb, bool Frame, bool Shadow) {
+    internal string? FontFamily { get; init; }
+    internal int? BorderRgb { get; init; }
+    internal bool HairlineFrame { get; init; }
+    internal double FrameWidth => HairlineFrame ? .25 : 1;
+    internal double ShadowOffset => Shadow ? 2.5 : 0;
+}
+
+internal abstract record PlacedReportItem(ReportRectangle Rectangle) {
+    internal bool RepeatOnHorizontalPages { get; init; }
+    internal string? ToolTip { get; init; }
+    internal string? Hyperlink { get; init; }
+    internal virtual long PlacementWork => 1L + (ToolTip?.Length ?? 0) + (Hyperlink?.Length ?? 0);
+}
+
+internal readonly record struct PlacedReportTextRun(string Text, bool Bold, int? TextRgb);
+
+internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value, double FontSize, ReportTextAlignment Alignment,
+    bool Bold = false, ReportTextDecoration Decoration = default, bool IsFieldHeading = false) : PlacedReportItem(Rectangle) {
+    internal ReportTextAppearance Appearance { get; init; }
+    internal IReadOnlyList<PlacedReportTextRun>? StyledRuns { get; init; }
+    internal bool UsesInlineTabs { get; init; }
+    internal bool ClipOverflow { get; init; }
+    internal bool TruncateWrappedLines { get; init; }
+    internal double? LineHeight { get; init; }
+    internal bool FitSingleLineWidth { get; init; }
+    internal bool IsFixedRightAlignedTitle { get; init; }
+    internal bool HasFixedTextOverflow => ClipOverflow || TruncateWrappedLines;
+    internal bool DependsOnPage { get; init; }
+    internal string? FlowValue { get; init; }
+    internal string? FlowLabel { get; init; }
+    internal override long PlacementWork => base.PlacementWork + Value.Length;
+    internal bool ReadingTextIsMasked => StyledRuns is { } styled && !DependsOnPage
+        ? styled.Any(run => run.Text.Length != 0 && IsMasked(run.TextRgb))
+        : IsMasked(Appearance.TextRgb);
+    internal string ReadingValue => !DependsOnPage && StyledRuns is { } styled
+        ? ReadingTextIsMasked ? string.Concat(styled.Where(run => !IsMasked(run.TextRgb)).Select(run => run.Text)) : Value
+        : ReadingTextIsMasked ? string.Empty : DependsOnPage ? FlowValue ?? string.Empty : Value;
+    internal IEnumerable<PlacedReportTextRun> ReadingRuns => StyledRuns is { } styled && !DependsOnPage
+        ? styled.Where(run => !IsMasked(run.TextRgb))
+        : new[] { new PlacedReportTextRun(ReadingValue, Bold, Appearance.TextRgb) };
+    private bool IsMasked(int? rgb) => rgb is int ink && Appearance.BackgroundRgb == ink;
+    internal bool IsFlowVisible => ReadingValue.Length != 0 || (!DependsOnPage && FlowLabel is { Length: > 0 });
+    internal object? ScalarValue { get; init; }
+    internal bool HasDisplayOverride { get; init; }
+    internal string? WrappedText { get; init; }
+    internal bool ScalarDisplaySuppressed { get; init; }
+    internal string? ScalarFormat { get; init; }
+    internal int? NumericDisplayPrecision { get; init; }
+    internal bool AppendTwelveHourClock { get; init; }
+    internal CultureInfo? NumberCulture { get; init; }
+    internal double ContentPadding { get; init; }
+}
+
+internal sealed record PlacedReportImage(ReportRectangle Rectangle, byte[] Bytes) : PlacedReportItem(Rectangle);
+
+internal sealed record PlacedReportRule(ReportRectangle Rectangle, double Thickness) : PlacedReportItem(Rectangle) {
+    internal int StrokeRgb { get; init; }
+    internal OfficeStrokeDashStyle DashStyle { get; init; }
+}
+
+internal enum ReportPageBreak { None, BeforeBand, BeforeBandAndRestartNumbering }
+
+internal readonly record struct ReportBandAnchor(int Id, double Top, double Height);
+
+internal readonly record struct ReportBandCut(double Height, int ItemCount);
+
+/// <summary>Safe boundaries between measured child bands, relative to the child's top.</summary>
+internal sealed record ReportBandContinuation(string Location, IReadOnlyList<ReportBandCut> Cuts, double TopOffset = 0);
+
+internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem> Items,
+    ReportPageBreak PageBreak = ReportPageBreak.None, IReadOnlyList<ReportBandAnchor>? Anchors = null) {
+    internal ReportFlowTableRow? FlowRow { get; init; }
+    internal DataRow? Record { get; init; }
+    internal ReportBandContinuation? Continuation { get; init; }
+    internal IReadOnlyList<ReportBand>? RepeatedGroupHeaders { get; init; }
+    internal double UnderlayBottom { get; init; }
+    internal bool RestartPageNumberAfter { get; init; }
+    internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());
+
+    // A logical table row already owns its content through its cells.
+    internal ReportBand ForFlow() => FlowRow is null && Continuation is null && RepeatedGroupHeaders is null ? this : this with {
+        Items = FlowRow is null ? Items : Array.Empty<PlacedReportItem>(), Continuation = null,
+        RepeatedGroupHeaders = null
+    };
+}
+
+internal abstract class ReportItem {
+    protected ReportItem(ReportRectangle rectangle) => Rectangle = rectangle;
+
+    internal ReportRectangle Rectangle { get; }
+    internal bool RepeatOnHorizontalPages { get; init; }
+    internal string? ToolTip { get; init; }
+    internal string? Hyperlink { get; init; }
+    internal bool IsRepositorySnapshot { get; init; }
+    protected long InteractionWork => 1L + (ToolTip?.Length ?? 0) + (Hyperlink?.Length ?? 0);
+
+    internal abstract IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
+        CancellationToken cancellationToken);
+}

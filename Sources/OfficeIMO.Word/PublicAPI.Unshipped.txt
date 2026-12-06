@@ -2354,3 +2354,8 @@ OfficeIMO.Word.WordDocument.AddChart(OfficeIMO.OfficeChartType chartKind, Office
 OfficeIMO.Word.WordDocumentScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordParagraph.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordParagraphScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordHyperLink.AddText(string! text) -> OfficeIMO.Word.WordParagraph!
+OfficeIMO.Word.WordImage.HyperlinkTooltip.get -> string?
+OfficeIMO.Word.WordImage.HyperlinkTooltip.set -> void
+static OfficeIMO.Word.WordImageFluent.HyperlinkTooltip<TSelf>(this TSelf! wordImage, string? value) -> TSelf!
+OfficeIMO.Word.WordImageScope.HyperlinkTooltip(string? value) -> OfficeIMO.Word.WordImageScope!

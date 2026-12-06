@@ -1,0 +1,18 @@
+#nullable enable
+OfficeIMO.Reporting.Crystal.CrystalContainerStream
+OfficeIMO.Reporting.Crystal.CrystalContainerStream.Length.get -> long
+OfficeIMO.Reporting.Crystal.CrystalContainerStream.Path.get -> string!
+OfficeIMO.Reporting.Crystal.CrystalReportContainer
+OfficeIMO.Reporting.Crystal.CrystalReportContainer.HasReportDirectory.get -> bool
+OfficeIMO.Reporting.Crystal.CrystalReportContainer.IsEncrypted.get -> bool
+OfficeIMO.Reporting.Crystal.CrystalReportContainer.Sha256.get -> string!
+OfficeIMO.Reporting.Crystal.CrystalReportContainer.Streams.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalContainerStream!>!
+OfficeIMO.Reporting.Crystal.CrystalReportImport
+OfficeIMO.Reporting.Crystal.CrystalReportOptions
+OfficeIMO.Reporting.Crystal.CrystalReportOptions.CrystalReportOptions() -> void
+OfficeIMO.Reporting.Crystal.CrystalReportOptions.FormatKey.get -> byte[]?
+OfficeIMO.Reporting.Crystal.CrystalReportOptions.FormatKey.set -> void
+static OfficeIMO.Reporting.Crystal.CrystalReportImport.CreateEstateFormat(OfficeIMO.Reporting.Crystal.CrystalReportOptions! options) -> OfficeIMO.Reporting.ReportEstateFormat!
+static OfficeIMO.Reporting.Crystal.CrystalReportImport.EstateFormat.get -> OfficeIMO.Reporting.ReportEstateFormat!
+static OfficeIMO.Reporting.Crystal.CrystalReportImport.InspectContainer(string! path, OfficeIMO.OfficeLegacyImportLimits? limits = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.Crystal.CrystalReportContainer!
+static OfficeIMO.Reporting.Crystal.CrystalReportImport.InspectContainer(System.IO.Stream! source, OfficeIMO.OfficeLegacyImportLimits? limits = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.Crystal.CrystalReportContainer!

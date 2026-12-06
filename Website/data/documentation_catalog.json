@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "format": "officeimo.documentation-catalog",
   "repository": {
-    "projectCount": 409,
-    "productionComponentCount": 182,
-    "testProjectCount": 76,
+    "projectCount": 419,
+    "productionComponentCount": 191,
+    "testProjectCount": 77,
     "benchmarkProjectCount": 51,
     "validationProjectCount": 102,
     "apiReferenceCount": 126,
     "conceptualPageCount": 213,
-    "conceptualWordCount": 124240
+    "conceptualWordCount": 124442
   },
   "categories": [
     {
@@ -92,16 +92,16 @@
         112,
         114,
         115,
-        159,
-        160,
-        161,
-        163,
-        164,
-        176,
-        177,
-        178,
-        179,
-        180
+        168,
+        169,
+        170,
+        172,
+        173,
+        185,
+        186,
+        187,
+        188,
+        189
       ]
     },
     {
@@ -121,7 +121,7 @@
         85,
         86,
         113,
-        155
+        164
       ]
     },
     {
@@ -151,22 +151,22 @@
         109,
         110,
         111,
-        165,
-        166,
-        167,
-        168,
-        169,
-        170,
-        171,
-        172,
-        173
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180,
+        181,
+        182
       ]
     },
     {
       "name": "PowerShell automation",
       "componentCount": 1,
       "componentIndexes": [
-        181
+        190
       ]
     },
     {
@@ -199,9 +199,9 @@
         102,
         103,
         104,
-        152,
-        153,
-        154
+        161,
+        162,
+        163
       ]
     },
     {
@@ -215,7 +215,7 @@
     },
     {
       "name": "Specialized components",
-      "componentCount": 29,
+      "componentCount": 38,
       "componentIndexes": [
         0,
         3,
@@ -240,12 +240,21 @@
         66,
         67,
         87,
+        152,
+        153,
+        154,
+        155,
         156,
         157,
         158,
-        162,
-        174,
-        175
+        159,
+        160,
+        165,
+        166,
+        167,
+        171,
+        183,
+        184
       ]
     }
   ],
@@ -359,7 +368,7 @@
       "description": "Managed inspection, verification and extraction for ZIP, 7z, RAR5, CAB, MSI, ar, cpio, TAR, gzip, Zstandard, xz, lzip, LZ4 and bzip2. Deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 creation, with ZIP AES support and ZIP editing.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Archives/OfficeIMO.Archives.csproj",
-      "sourceFileCount": 194,
+      "sourceFileCount": 197,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/archives/",
       "apiUrl": "/api/archives/",
@@ -611,7 +620,7 @@
       "description": "Shared zero-dependency document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1524,
+      "sourceFileCount": 1532,
       "referencingTestProjectCount": 13,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
@@ -629,7 +638,7 @@
       "description": "A fluent, strongly-typed CSV document model for OfficeIMO.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj",
-      "sourceFileCount": 148,
+      "sourceFileCount": 145,
       "referencingTestProjectCount": 5,
       "docsUrl": "/docs/csv/",
       "apiUrl": "/api/csv/",
@@ -663,7 +672,7 @@
       "description": "Streaming structured-data conversions between JSON, JSON Lines, YAML, TOML, XML, CSV and TSV for OfficeIMO, with loss reporting through OfficeConversionReport.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Data.Conversions/OfficeIMO.Data.Conversions.csproj",
-      "sourceFileCount": 37,
+      "sourceFileCount": 39,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/data-conversions/",
       "apiUrl": null,
@@ -681,7 +690,7 @@
       "description": "Excel worksheets in OfficeIMO structured-data conversions: worksheets and workbooks to JSON, JSON Lines, YAML, TOML and XML, and JSON, YAML, TOML and XML rows to workbooks.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Data.Conversions.Excel/OfficeIMO.Data.Conversions.Excel.csproj",
-      "sourceFileCount": 2,
+      "sourceFileCount": 4,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/data-conversions/",
       "apiUrl": null,
@@ -715,7 +724,7 @@
       "description": "Managed Apache Parquet reading and writing through the OfficeIMO tabular data stack.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Data.Parquet/OfficeIMO.Data.Parquet.csproj",
-      "sourceFileCount": 16,
+      "sourceFileCount": 23,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": null,
@@ -911,7 +920,7 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Excel XLS, XLSX, XLSB, XLSM, and XLTX workbooks without Microsoft Office; legacy XLT templates are supported for classification and import.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj",
-      "sourceFileCount": 1607,
+      "sourceFileCount": 1606,
       "referencingTestProjectCount": 14,
       "docsUrl": "/docs/excel/",
       "apiUrl": "/api/excel/",
@@ -947,7 +956,7 @@
       "description": "Bidirectional CSV and Excel conversion adapter using the native OfficeIMO.Csv and OfficeIMO.Excel engines.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Excel.Csv/OfficeIMO.Excel.Csv.csproj",
-      "sourceFileCount": 5,
+      "sourceFileCount": 4,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/excel/",
       "apiUrl": "/api/excel-csv/",
@@ -1019,8 +1028,8 @@
       "description": "Explicit ODS and Excel conversion adapter with feature-mapping reports.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Excel.OpenDocument/OfficeIMO.Excel.OpenDocument.csproj",
-      "sourceFileCount": 19,
-      "referencingTestProjectCount": 3,
+      "sourceFileCount": 20,
+      "referencingTestProjectCount": 4,
       "docsUrl": "/docs/excel/",
       "apiUrl": "/api/excel-open-document/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel.OpenDocument",
@@ -2004,7 +2013,7 @@
       "description": "First-party PDF builder, reader, editor, renderer, and signature workflow for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
-      "sourceFileCount": 1844,
+      "sourceFileCount": 1847,
       "referencingTestProjectCount": 15,
       "docsUrl": "/docs/pdf/",
       "apiUrl": "/api/pdf/",
@@ -2968,13 +2977,175 @@
       ]
     },
     {
+      "name": "OfficeIMO.Reporting",
+      "packageId": "OfficeIMO.Reporting",
+      "category": "Specialized components",
+      "description": "Shared data binding, execution and pagination for OfficeIMO reports.",
+      "kind": "library",
+      "projectPath": "Sources/OfficeIMO.Reporting/OfficeIMO.Reporting.csproj",
+      "sourceFileCount": 73,
+      "referencingTestProjectCount": 0,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": null,
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Reporting.Crystal",
+      "packageId": "OfficeIMO.Reporting.Crystal",
+      "category": "Specialized components",
+      "description": "Native Crystal report input for OfficeIMO reporting.",
+      "kind": "library",
+      "projectPath": "Sources/OfficeIMO.Reporting.Crystal/OfficeIMO.Reporting.Crystal.csproj",
+      "sourceFileCount": 65,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": null,
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Reporting.Csv",
+      "packageId": "OfficeIMO.Reporting.Csv",
+      "category": "Specialized components",
+      "description": "CSV export for prepared OfficeIMO report datasets.",
+      "kind": "library",
+      "projectPath": "Sources/OfficeIMO.Reporting.Csv/OfficeIMO.Reporting.Csv.csproj",
+      "sourceFileCount": 1,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": null,
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Reporting.Excel",
+      "packageId": "OfficeIMO.Reporting.Excel",
+      "category": "Specialized components",
+      "description": "Tabular and paginated workbook export for prepared OfficeIMO reports.",
+      "kind": "library",
+      "projectPath": "Sources/OfficeIMO.Reporting.Excel/OfficeIMO.Reporting.Excel.csproj",
+      "sourceFileCount": 7,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": null,
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Reporting.Html",
+      "packageId": "OfficeIMO.Reporting.Html",
+      "category": "Specialized components",
+      "description": "Fixed-page and responsive HTML export for prepared OfficeIMO reports.",
+      "kind": "library",
+      "projectPath": "Sources/OfficeIMO.Reporting.Html/OfficeIMO.Reporting.Html.csproj",
+      "sourceFileCount": 5,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": null,
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Reporting.Pdf",
+      "packageId": "OfficeIMO.Reporting.Pdf",
+      "category": "Specialized components",
+      "description": "PDF and page image export for paginated OfficeIMO reports.",
+      "kind": "library",
+      "projectPath": "Sources/OfficeIMO.Reporting.Pdf/OfficeIMO.Reporting.Pdf.csproj",
+      "sourceFileCount": 3,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": null,
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Reporting.Rdl",
+      "packageId": "OfficeIMO.Reporting.Rdl",
+      "category": "Specialized components",
+      "description": "First-party import and export of RDL and RDLC report definitions.",
+      "kind": "library",
+      "projectPath": "Sources/OfficeIMO.Reporting.Rdl/OfficeIMO.Reporting.Rdl.csproj",
+      "sourceFileCount": 29,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": null,
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Reporting.Rtf",
+      "packageId": "OfficeIMO.Reporting.Rtf",
+      "category": "Specialized components",
+      "description": "Editable RTF export for prepared OfficeIMO reports.",
+      "kind": "library",
+      "projectPath": "Sources/OfficeIMO.Reporting.Rtf/OfficeIMO.Reporting.Rtf.csproj",
+      "sourceFileCount": 3,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": null,
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Reporting.Word",
+      "packageId": "OfficeIMO.Reporting.Word",
+      "category": "Specialized components",
+      "description": "Editable document export for prepared OfficeIMO reports.",
+      "kind": "library",
+      "projectPath": "Sources/OfficeIMO.Reporting.Word/OfficeIMO.Reporting.Word.csproj",
+      "sourceFileCount": 5,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": null,
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
       "name": "OfficeIMO.Rtf",
       "packageId": "OfficeIMO.Rtf",
       "category": "Publishing and conversion",
       "description": "Managed Rich Text Format (RTF) reader, writer, lossless syntax tree, bounded parser, and editable document model for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj",
-      "sourceFileCount": 261,
+      "sourceFileCount": 262,
       "referencingTestProjectCount": 4,
       "docsUrl": "/docs/rtf/",
       "apiUrl": "/api/rtf/",
@@ -3094,7 +3265,7 @@
       "description": "A dependency-free TOML 1.1 engine for OfficeIMO: a low-allocation pull reader, a lossless document model that saves unchanged input byte for byte and edits with minimal diffs, a writer, and an object serializer with a NativeAOT source generator.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Toml/OfficeIMO.Toml.csproj",
-      "sourceFileCount": 53,
+      "sourceFileCount": 50,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/toml/",
       "apiUrl": null,
@@ -3432,7 +3603,7 @@
       "description": "A dependency-free YAML 1.2 engine for OfficeIMO: a lossless document model that saves unchanged input byte for byte, a low-allocation pull reader with schema-aware scalar resolution, and an object serializer with a NativeAOT source generator.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Yaml/OfficeIMO.Yaml.csproj",
-      "sourceFileCount": 86,
+      "sourceFileCount": 83,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/yaml/",
       "apiUrl": "/api/yaml/",

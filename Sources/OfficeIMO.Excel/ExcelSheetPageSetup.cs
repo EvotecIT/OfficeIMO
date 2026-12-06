@@ -24,6 +24,13 @@ namespace OfficeIMO.Excel {
 
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
+        /// <summary>Gets the physical dimensions of a paper size.</summary>
+        /// <param name="paperSize">The paper size to resolve.</param>
+        /// <param name="pageSize">The page dimensions when the paper size has known dimensions.</param>
+        /// <returns><see langword="true"/> when the paper size has known dimensions.</returns>
+        public static bool TryGetPageSize(ExcelPaperSize paperSize, out OfficePageSize pageSize) =>
+            ExcelPageSetupGeometry.TryResolvePageSize(paperSize, out pageSize);
+
         private T ReadSetup<T>(Func<OfficeXmlNode, T> read) =>
             _sheet.ReadWorksheetObject(worksheet => read(worksheet.Child(Spreadsheet, "pageSetup")));
 

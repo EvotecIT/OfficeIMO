@@ -87,6 +87,28 @@ public class RtfNestedTableTests {
     }
 
     [Fact]
+    public void Semantic_Writer_Closes_Cells_That_Hold_Only_A_Nested_Table() {
+        RtfDocument document = RtfDocument.Create();
+        RtfTable outer = document.AddTable(1, 1);
+        RtfTable levelTwo = outer.Rows[0].Cells[0].AddTable(1, 2);
+        levelTwo.Rows[0].Cells[0].AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Deep");
+        levelTwo.Rows[0].Cells[1].AddParagraph("Beside");
+        levelTwo.AddRow().AddCell(2400).AddParagraph("Next row");
+
+        RtfDocument roundTrip = RtfDocument.ParseResult(document.ToRtf(new RtfSaveOptions { IncludeGenerator = false })).Document;
+        RtfTableCell outerCell = Assert.Single(Assert.Single(Assert.IsType<RtfTable>(Assert.Single(roundTrip.Blocks)).Rows).Cells);
+        RtfTable readLevelTwo = Assert.Single(outerCell.Blocks.OfType<RtfTable>());
+
+        Assert.Equal(2, readLevelTwo.Rows.Count);
+        RtfTableCell[] firstRow = readLevelTwo.Rows[0].Cells.ToArray();
+        Assert.Equal(2, firstRow.Length);
+        RtfTable readLevelThree = Assert.Single(firstRow[0].Blocks.OfType<RtfTable>());
+        Assert.Equal("Deep", Assert.Single(Assert.Single(Assert.Single(readLevelThree.Rows).Cells).Paragraphs).ToPlainText());
+        Assert.Equal("Beside", Assert.Single(firstRow[1].Paragraphs).ToPlainText());
+        Assert.Equal("Next row", Assert.Single(Assert.Single(readLevelTwo.Rows[1].Cells).Paragraphs).ToPlainText());
+    }
+
+    [Fact]
     public void Semantic_Writer_RoundTrips_Three_Table_Levels() {
         RtfDocument document = RtfDocument.Create();
         RtfTable outer = document.AddTable(1, 1);

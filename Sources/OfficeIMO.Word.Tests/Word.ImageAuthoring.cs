@@ -49,4 +49,28 @@ public sealed class WordImageAuthoringTests {
         }
         Assert.True(source.CanRead);
     }
+
+    [Fact]
+    public void ImageHyperlinkScreenTipRoundTripsWithTheLink() {
+        using var document = WordDocument.Create();
+        using var source = new MemoryStream(Gif);
+        var image = document.AddParagraph().AddImage(source, "sample.gif", OfficeLength.Pixels(32), OfficeLength.Pixels(32),
+            new WordImageOptions { Hyperlink = new Uri("https://example.com/map") });
+        Assert.Null(image.HyperlinkTooltip);
+        image.HyperlinkTooltip = "Open the map";
+
+        using var saved = new MemoryStream(document.ToBytes());
+        using var reloaded = WordDocument.Load(saved);
+        var link = Assert.Single(reloaded.HyperLinks);
+        Assert.Equal("Open the map", link.Tooltip);
+        Assert.Equal(new Uri("https://example.com/map"), link.Uri);
+        var linked = Assert.Single(link.Runs).Image!;
+        Assert.Equal("Open the map", linked.HyperlinkTooltip);
+        linked.HyperlinkTooltip = null;
+        Assert.Null(link.Tooltip);
+
+        using var plainSource = new MemoryStream(Gif);
+        var plain = reloaded.AddParagraph().AddImage(plainSource, "plain.gif", OfficeLength.Pixels(8), OfficeLength.Pixels(8));
+        Assert.Throws<InvalidOperationException>(() => plain.HyperlinkTooltip = "No link");
+    }
 }

@@ -13,6 +13,8 @@ internal sealed partial class RtfWriteContext {
     }
 
     internal int? DefaultLanguageId { get; }
+    internal CancellationToken CancellationToken { get; init; }
+    internal int MaximumCharacters { get; init; } = int.MaxValue;
     internal int UnicodeSkipCount { get; }
     internal int? DefaultParagraphStyleId { get; }
     internal bool PreserveStyleInheritance { get; }
@@ -20,8 +22,15 @@ internal sealed partial class RtfWriteContext {
     private RtfParagraph? FormattingParagraph { get; }
     private MaterializationCounts? Counts { get; set; }
 
+    internal void CheckOutput(StringBuilder builder) {
+        CancellationToken.ThrowIfCancellationRequested();
+        if (builder.Length > MaximumCharacters) throw new RtfWriteLimitException(MaximumCharacters);
+    }
+
     internal RtfWriteContext ForParagraph(RtfParagraph paragraph) => FormattingDocument == null ? this :
-        new RtfWriteContext(DefaultLanguageId, UnicodeSkipCount, DefaultParagraphStyleId, PreserveStyleInheritance, FormattingDocument, paragraph) { Counts = Counts };
+        new RtfWriteContext(DefaultLanguageId, UnicodeSkipCount, DefaultParagraphStyleId, PreserveStyleInheritance, FormattingDocument, paragraph) {
+            Counts = Counts, CancellationToken = CancellationToken, MaximumCharacters = MaximumCharacters
+        };
 
     internal RtfParagraph ResolveParagraph(RtfParagraph paragraph) {
         if (FormattingDocument == null) return paragraph;
@@ -40,5 +49,7 @@ internal sealed partial class RtfWriteContext {
     internal RtfWriteContext ForCharacterScope(bool preserveStyleInheritance) =>
         PreserveStyleInheritance || !preserveStyleInheritance ? this :
         new RtfWriteContext(DefaultLanguageId, UnicodeSkipCount, DefaultParagraphStyleId, preserveStyleInheritance: true,
-            formattingDocument: FormattingDocument, formattingParagraph: FormattingParagraph) { Counts = Counts };
+            formattingDocument: FormattingDocument, formattingParagraph: FormattingParagraph) {
+                Counts = Counts, CancellationToken = CancellationToken, MaximumCharacters = MaximumCharacters
+            };
 }

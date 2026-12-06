@@ -168,7 +168,10 @@ public sealed partial class PdfTextRun {
         return copy;
     }
 
-    internal PdfTextRun WithText(string text) {
+    /// <summary>Returns a copy of this run with different text and the same formatting.</summary>
+    /// <remarks>Link targets are kept only when the new text is not blank. Inline elements are returned unchanged.</remarks>
+    public PdfTextRun WithText(string text) {
+        Guard.NotNull(text, nameof(text));
         if (InlineElement != null || string.Equals(text, Text, StringComparison.Ordinal)) return this;
         // A link needs visible text; a value that resolves to nothing keeps the formatting without the link.
         bool keepLink = !string.IsNullOrWhiteSpace(text);

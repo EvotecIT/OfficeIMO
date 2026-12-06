@@ -4,6 +4,7 @@ internal static partial class RtfDocumentWriter {
     private static void WriteTable(StringBuilder builder, RtfTable table, RtfWriteContext context) {
         builder.Append(@"\pard");
         foreach (RtfTableRow row in table.Rows) {
+            context.CheckOutput(builder);
             builder.Append(@"\trowd\trgaph");
             builder.Append(row.CellGapTwips.GetValueOrDefault(108).ToString(CultureInfo.InvariantCulture));
             if (row.RepeatHeader) {
@@ -402,6 +403,9 @@ internal static partial class RtfDocumentWriter {
 
     private static void WriteNestedTable(StringBuilder builder, RtfTable table, RtfWriteContext context, int level) {
         foreach (RtfTableRow row in table.Rows) {
+            context.CheckOutput(builder);
+            WriteNestedTableLevel(builder, level);
+            builder.Append(' ');
             foreach (RtfTableCell cell in row.Cells) {
                 bool wroteNestedTable = false;
                 for (int blockIndex = 0; blockIndex < cell.Blocks.Count; blockIndex++) {
@@ -422,6 +426,9 @@ internal static partial class RtfDocumentWriter {
                         int nestedLevel = Math.Min(15, level + 1);
                         if (wroteNestedTable) WriteNestedTableBoundary(builder, nestedLevel);
                         WriteNestedTable(builder, nested, context, nestedLevel);
+                        // The parent cell terminator belongs to the enclosing table, even when it has no paragraph.
+                        WriteNestedTableLevel(builder, level);
+                        builder.Append(' ');
                         wroteNestedTable = true;
                     }
                 }
@@ -429,8 +436,7 @@ internal static partial class RtfDocumentWriter {
                 builder.Append(@"\nestcell{\nonesttables\par}");
             }
 
-            builder.Append(@"\pard\intbl\itap");
-            builder.Append(level.ToString(CultureInfo.InvariantCulture));
+            WriteNestedTableLevel(builder, level);
             builder.Append(@"{\*\nesttableprops\trowd\trgaph");
             builder.Append(row.CellGapTwips.GetValueOrDefault(108).ToString(CultureInfo.InvariantCulture));
             int boundary = 0;
@@ -443,6 +449,11 @@ internal static partial class RtfDocumentWriter {
 
             builder.Append(@"\nestrow}{\nonesttables\par}");
         }
+    }
+
+    private static void WriteNestedTableLevel(StringBuilder builder, int level) {
+        builder.Append(@"\pard\intbl\itap");
+        builder.Append(level.ToString(CultureInfo.InvariantCulture));
     }
 
     private static void WriteNestedTableBoundary(StringBuilder builder, int level) {

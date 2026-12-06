@@ -16,4 +16,18 @@ public sealed class RtfSaveOptions {
 
     /// <summary>Default font name used when the document has no fonts.</summary>
     public string DefaultFontName { get; set; } = "Calibri";
+
+    /// <summary>
+    /// Maximum number of RTF characters to produce, or <see langword="null"/> for no limit. Serialization stops with
+    /// <see cref="RtfWriteLimitException"/> as soon as the output exceeds the limit, before the whole document is built.
+    /// </summary>
+    public int? MaximumCharacters {
+        get => _maximumCharacters;
+        set {
+            if (value is <= 0) throw new ArgumentOutOfRangeException(nameof(value), "The character limit must be positive.");
+            _maximumCharacters = value;
+        }
+    }
+
+    private int? _maximumCharacters;
 }

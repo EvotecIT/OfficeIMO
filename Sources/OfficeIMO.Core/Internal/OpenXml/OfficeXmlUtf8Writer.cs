@@ -6,12 +6,15 @@ namespace OfficeIMO.Core.Internal.OpenXml;
 /// </summary>
 internal sealed class OfficeXmlUtf8Writer {
     private readonly byte[] _buffer;
+    private readonly CancellationToken _token;
     private int _count;
     private Stream? _target;
     private Binding[] _scope = new Binding[16];
     private int _scopeCount;
 
     internal OfficeXmlUtf8Writer(int bufferLength = 16 * 1024) => _buffer = new byte[Math.Max(64, bufferLength)];
+
+    internal OfficeXmlUtf8Writer(CancellationToken token) : this() => _token = token;
 
     /// <summary>Where <see cref="Flush"/> sends the bytes.</summary>
     internal Stream? Target {
@@ -24,6 +27,7 @@ internal sealed class OfficeXmlUtf8Writer {
 
     internal void Flush() {
         if (_count == 0) return;
+        _token.ThrowIfCancellationRequested();
         if (_target == null) throw new InvalidOperationException("The writer has no target.");
         _target.Write(_buffer, 0, _count);
         _count = 0;
@@ -39,6 +43,7 @@ internal sealed class OfficeXmlUtf8Writer {
         if (length > _buffer.Length - _count) {
             Flush();
             if (length >= _buffer.Length) {
+                _token.ThrowIfCancellationRequested();
                 _target!.Write(data, start, length);
                 return;
             }

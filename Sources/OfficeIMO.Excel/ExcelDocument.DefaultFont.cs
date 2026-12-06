@@ -6,6 +6,12 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         /// <summary>
+        /// Gets the workbook's default font: font zero of the stylesheet, which defines the character unit of column
+        /// widths and the text of cells without their own font. Null when the stylesheet declares no font name.
+        /// </summary>
+        public OfficeFontInfo? DefaultFont => GetWorkbookDefaultFontInfo();
+
+        /// <summary>
         /// Returns workbook font zero, which native worksheet column units use
         /// independently of cell formatting and named style-format references.
         /// </summary>

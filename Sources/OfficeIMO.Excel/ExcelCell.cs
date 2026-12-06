@@ -13,6 +13,17 @@ namespace OfficeIMO.Excel {
     public readonly partial struct ExcelCell : IEquatable<ExcelCell> {
         private readonly ExcelSheet? _sheet;
 
+        /// <summary>The most characters a worksheet cell can hold.</summary>
+        public const int MaximumTextLength = CoerceValueHelper.SharedStringCharacterLimit;
+
+        /// <summary>
+        /// Returns whether a value is a <see cref="decimal"/>, <see cref="long"/> or <see cref="ulong"/> with more than
+        /// 15 significant digits. Excel keeps 15 significant digits, so such values are written as their exact text
+        /// instead of a numeric cell.
+        /// </summary>
+        /// <param name="value">The value to check.</param>
+        public static bool IsWideNumber(object? value) => CoerceValueHelper.TryGetWideNumberText(value, out _);
+
         internal ExcelCell(ExcelSheet sheet, int row, int column) {
             _sheet = sheet ?? throw new ArgumentNullException(nameof(sheet));
             Row = row;

@@ -1,0 +1,235 @@
+using System.Data;
+using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Pdf;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void CrystalStandaloneGroupNameFitsThePdfAndRetainsTheCompleteGroupKey() {
+        const string fitted = "$15,000 to $35,000";
+        const string overflow = "Territory with a long descriptive label";
+        var definition = ReadGroupCaption(inHeader: false, footerObject: StandaloneGroupName());
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Rows.Add(fitted);
+        rows.Rows.Add(overflow);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml)
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var rendered = PdfDocument.Load(pdf.ToArray());
+        string text = rendered.ExtractText();
+        Assert.Contains(fitted, text);
+        Assert.Contains("Territory", text);
+        Assert.DoesNotContain("descriptive label", text);
+
+        using var data = new MemoryStream();
+        result.SaveAsDataXml(data);
+        data.Position = 0;
+        Assert.Equal(new[] { fitted, overflow }, XDocument.Load(data).Descendants("Group")
+            .Select(group => (string?)group.Attribute("key")));
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_FIXED_TEXT"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+    }
+
+    private static byte[] StandaloneGroupName(string name = "Group #1 Name", byte pool = 4, int ordinal = 0,
+        byte[]? numberFormat = null, int left = 0) => [
+        .. Record(0x009f, NativeTextGeometry(1580, 235), Reference(name, pool, ordinal), new byte[6], Word(ordinal), [pool]),
+        .. NativeTextProperties(true, Reference(string.Empty, 0, 0xffff), left: left, top: 0), .. NativeTextFont(),
+        .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), UnsetTextReferences(1)),
+        .. Record(0x00f9), .. (numberFormat is null ? Record(0x00f9) : Record(0x00f9, numberFormat, UnsetTextReferences(14))),
+        .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
+        .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), UnsetTextReferences(7)),
+        .. Record(0x00eb), .. Record(0x00a0)
+    ];
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EmbeddedGroupCaptionUsesTheActiveGroupInPdfAndEditableRdl(bool inHeader) {
+        var definition = ReadGroupCaption(inHeader);
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Rows.Add("Zulu");
+        rows.Rows.Add("Alpha");
+        rows.Rows.Add("Alpha");
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx)
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var captions = Assert.Single(output.Pages).Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal(new[] { "Totals for Alpha:\t", "Totals for Zulu:\t" }, captions.Select(caption => caption.Value));
+        Assert.All(captions, caption => {
+            Assert.Equal(ReportTextAlignment.Right, caption.Alignment);
+            Assert.Equal(16.4d, caption.Rectangle.Height);
+            Assert.Equal(14d, caption.FontSize);
+            Assert.True(caption.Bold);
+            Assert.Equal(0x000080, caption.Appearance.TextRgb);
+            Assert.True(caption.UsesInlineTabs);
+        });
+        Assert.Equal(3, Assert.Single(output.Tables).Rows.Count);
+
+        using var pdf = new MemoryStream();
+        output.SaveAsPdf(pdf);
+        using var rendered = PdfDocument.Load(pdf.ToArray());
+        var text = rendered.ExtractText();
+        Assert.Contains("Totals for Alpha:", text);
+        Assert.Contains("Totals for Zulu:", text);
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_INLINE_TABS"
+            && item.LossKind == OfficeConversionLossKind.Omission);
+        var root = XDocument.Load(rdl).Root!;
+        XNamespace ns = root.Name.Namespace;
+        var group = Assert.Single(root.Descendants(ns + "Group"), group => group.Element(ns + "GroupExpressions") is not null);
+        var box = Assert.Single(root.Descendants(ns + "Textbox"));
+        Assert.Equal("Right", Assert.Single(box.Descendants(ns + "TextAlign")).Value);
+        Assert.Equal(new[] { "Totals for ", $"=First(Fields!Accounts_Region.Value, \"{group.Attribute("Name")?.Value}\")", ":\t" },
+            box.Descendants(ns + "Value").Select(value => value.Value));
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void EmbeddedGroupCaptionRequiresTheQualifiedGroupSlotAndBand(int ordinal, bool inDetail) {
+        var definition = ReadGroupCaption(inHeader: true, ordinal, inDetail);
+        _ = definition.Compile(ReportOutputs.TabularXlsx);
+        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Contains("Embedded text field or layout", failure.Message);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(true, 4)]
+    public void NativeKeepGroupTogetherMovesWholeGroupsBeforeAllowingOverflow(bool keepTogether, int secondGroupRows) {
+        var definition = ReadGroupCaption(inHeader: true, printGroupDetails: true, keepTogether: keepTogether);
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Rows.Add("Alpha");
+        for (int i = 0; i < secondGroupRows; i++) rows.Rows.Add("Beta");
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx)
+            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        string[][] expected = (keepTogether, secondGroupRows) switch {
+            (false, _) => [["Totals for Alpha:\t", "Regional register", "Totals for Beta:\t", "Regional register"], ["Regional register"]],
+            (true, 2) => [["Totals for Alpha:\t", "Regional register"], ["Totals for Beta:\t", "Regional register", "Regional register"]],
+            _ => [["Totals for Alpha:\t", "Regional register"], ["Totals for Beta:\t", "Regional register", "Regional register", "Regional register"], ["Regional register"]]
+        };
+        Assert.Equal(expected, output.Pages.Select(page => page.Items.OfType<PlacedReportText>().Select(text => text.Value).ToArray()).ToArray());
+        Assert.Equal(rows.Rows.Count, Assert.Single(output.Tables).Rows.Count);
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var root = XDocument.Load(rdl).Root!;
+        var ns = root.Name.Namespace;
+        var member = Assert.Single(root.Descendants(ns + "Group"), group => group.Element(ns + "GroupExpressions") is not null).Parent!;
+        Assert.Equal(keepTogether ? "true" : null, (string?)member.Element(ns + "KeepTogether"));
+        Assert.Equal(keepTogether, conversion.Diagnostics.Any(item => item.Code == "RDL_EXPORT_CRYSTAL_KEEP_GROUP_TOGETHER"
+            && item.LossKind == OfficeConversionLossKind.Approximation));
+    }
+
+    [Fact]
+    public void NativeKeepGroupTogetherRequiresFirstPageEvidenceOnlyWhenPlacementCanChange() {
+        var definition = ReadGroupCaption(inHeader: true, printGroupDetails: true, keepTogether: true);
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        for (int i = 0; i < 4; i++) rows.Rows.Add("Alpha");
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(options);
+        var issue = Assert.Throws<ReportException>(() => prepared.Run());
+        Assert.Equal("REPORT_GROUP_FIRST_PAGE_UNQUALIFIED", issue.Code);
+
+        var data = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.FlowHtml).Prepare(options).Run();
+        Assert.Equal(4, Assert.Single(data.Tables).Rows.Count);
+        Assert.Equal(5, Assert.Single(data.FlowSections).Body.Count);
+    }
+
+    [Fact]
+    public void NativeKeepGroupTogetherChecksTheFreshPageWithItsActualHeader() {
+        var groups = ReadGroupCaption(inHeader: true, printGroupDetails: true, keepTogether: true,
+            groupHeaderHeight: 1750, detailHeight: 300);
+        var limits = new OfficeLegacyImportLimits();
+        var (layout, fields, compiled) = ReadPageNumberVisibility("PageNumber <> 2", limits, attributes: 5);
+        var header = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
+        var section = Assert.Single(groups.Sections) with { PageBands = Assert.Single(header.Sections).PageBands };
+        var definition = new ReportDefinition(groups.Profile, groups.Datasets, [section], groups.DefaultCulture);
+
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Rows.Add("Alpha");
+        rows.Rows.Add("Beta");
+        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } });
+        var issue = Assert.Throws<ReportException>(() => prepared.Run());
+        Assert.Equal("REPORT_BAND_OVERFLOW", issue.Code);
+    }
+
+    private static ReportDefinition ReadGroupCaption(bool inHeader, int ordinal = 0, bool inDetail = false,
+        bool printGroupDetails = false, bool keepTogether = false, int groupHeaderHeight = 400, int detailHeight = 500,
+        byte[]? footerObject = null, byte[]? extraProgram = null, int repeatGroupHeader = 0, bool includeFooterCaption = false,
+        byte[]? groupRecords = null, byte[]? groupOrder = null, byte[]? groupName = null,
+        bool compactGroupBands = false, bool groupAreaBreak = false, int? producerMajor = null, byte[]? recordSelection = null,
+        byte[][]? footerObjects = null, byte[][]? reportFooterObjects = null, byte[]? reportHeaderExtra = null) {
+        byte[] font = [
+            .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
+            .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
+        ];
+        byte[] Literal(string text) => [.. Record(0x00c2, Name(text), Dword(0)), .. font, .. Record(0x00c3)];
+        byte[] caption = [
+            .. Record(0x00a5, NativeTextGeometry(4564, 328), new byte[8], Word(1), Dword(0), Word(0)),
+            .. NativeTextProperties(true, Reference(string.Empty, 0, 0xffff), left: 0, top: 0),
+            .. Record(0x00c0, new byte[12], [3], Word(0), Word(3), [0], Dword(65536), [0]),
+            .. Literal("Totals for "),
+            .. Record(0x00c4, Reference("Group #1 Name", 4, ordinal), new byte[10], Word(ordinal), [4]),
+            .. font, .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0), Word(1)), UnsetTextReferences(1)),
+            .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
+            .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), UnsetTextReferences(7)),
+            .. Record(0x00eb), .. Record(0x00c5), .. Literal(":\t"), .. Record(0x00c1), .. Record(0x00a6)
+        ];
+        byte[] groupAreaExtension = compactGroupBands ? [] : [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255];
+        byte[] groupLayout = [
+            .. Record(0x0088, Word(repeatGroupHeader), Word(keepTogether ? 1 : 0), [0, 0, 0, 0, 57, 81, 7, 0], groupAreaExtension),
+            .. Record(0x009b, [3], Word(0)), .. Area(true, inHeader && !inDetail ? [caption] : []),
+            .. Area(false, footerObjects ?? (footerObject is not null ? [footerObject]
+                : includeFooterCaption || (!inHeader && !inDetail) ? [caption] : [])),
+            .. groupRecords ?? [.. Group(1), .. Record(0x00e6)], .. Record(0x0089)
+        ];
+        int? major = compactGroupBands ? 11 : producerMajor;
+        byte[] version = major is int value ? Record(0x0064, Word(value), Word(0), [0, 0, 0]) : [];
+        byte[] contents = [.. version, .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
+                includeReportHeader: reportHeaderExtra is not null, reportHeaderExtra: reportHeaderExtra,
+                reportFooterObjects: reportFooterObjects,
+                detailObject: printGroupDetails ? null : inDetail ? caption : [], pageHeight: printGroupDetails ? 2500 : 4500,
+                displayedDetail: printGroupDetails ? ("@Title", 0, false, null) : null, detailHeight: detailHeight),
+            .. Definition([], groupLayout: groupLayout, groupOrder: groupOrder, groupName: groupName,
+                recordSelection: recordSelection), .. extraProgram ?? []];
+        using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents))]));
+        return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
+
+        byte[] Area(bool header, byte[][] items) {
+            ushort tag = header ? (ushort)0x0097 : (ushort)0x0099;
+            byte[] band = items.Length == 0 ? [] : [
+                .. Record(tag, Record(0x008c, Dword(header ? groupHeaderHeight : 400), Word(0), Word(items.Length))), .. Record(0x009d),
+                .. Format(header, true), .. items.SelectMany(item => item), .. Record((ushort)(tag + 1))
+            ];
+            return [.. Record(0x008a, Dword(0), Word(items.Length == 0 ? 0 : 1)), .. Record(0x009c),
+                .. Format(header, false), .. band, .. Record(0x008b)];
+        }
+
+        byte[] Format(bool header, bool section) => Record(0x00ff,
+            Record(0x00fe, [3], Word(header ? 1 : 0), Word(section ? 1 : 0), Word(1), Word(1),
+                Word(groupAreaBreak && header && !section ? 1 : 0), Word(0),
+                Word(section ? 1 : 0), new byte[8], Dword(-1),
+                [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, .. new byte[compactGroupBands ? 7 : 14]]),
+            UnsetTextReferences(compactGroupBands ? 12 : 14));
+    }
+}

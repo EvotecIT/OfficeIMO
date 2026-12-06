@@ -1,0 +1,205 @@
+using System.Globalization;
+using System.Text;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(0, 1, true)]
+    [InlineData(1, 22, true)]
+    [InlineData(1, 22, false)]
+    public void SavedReportUsesCapturedValuesAndOnlyTheCommandBindingRequiresFreshRowsToChange(int commandId,
+        int languageId, bool hasLabelMarker) {
+        var source = SavedParameters(SavedNumber(languageId, 11), SavedNumber(commandId, 4, Mirror(4), hasLabelMarker));
+        var parameters = ReadSavedParameters(source, commandId: commandId, languageId: languageId);
+        var text = parameters.Select((parameter, index) => new ReportTextItem(new ReportRectangle(80 * index, 0, 72, 15),
+            new[] { new CrystalStaticExpression(parameter.Name, scope => scope.Parameter<double>(parameter.Name)) }, 10)).ToArray();
+        var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), text);
+        var section = new ReportSection(612, 792, 18, 18, 18, 18, 16, new[] { band }, UseStandardFontMetrics: true);
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, Array.Empty<ReportDataset>(),
+            new[] { section }, CultureInfo.InvariantCulture, parameters: parameters);
+        ReportPlan plan = definition.Compile(ReportOutputs.Pdf);
+
+        Assert.Equal(new object[] { 4d, 11d }, PrintedValues(plan.Prepare(new ReportRunOptions())));
+        var options = new ReportRunOptions();
+        options.Parameters.Set("Document", 4);
+        options.Parameters.Set("Language", 9);
+        PreparedReport prepared = plan.Prepare(options);
+        options.Parameters.Set("Document", 8);
+        options.Parameters.Set("Language", 3);
+
+        var failure = Assert.Throws<ReportException>(() => plan.Prepare(options));
+        Assert.Equal("REPORT_SAVED_PARAMETER_REFRESH_REQUIRED", failure.Code);
+        Assert.Equal(new object[] { 4d, 9d }, PrintedValues(prepared));
+        Assert.Equal(new object[] { 4d, 9d }, PrintedValues(prepared));
+    }
+
+    [Theory]
+    [InlineData(0, 4)]
+    [InlineData(2, 4)]
+    [InlineData(1, 8)]
+    public void UnassociatedOrContradictorySavedValuesRequireFreshApplicationRows(int secondOrdinal, double mirrored) {
+        var source = SavedParameters(SavedNumber(0, 4, Mirror(mirrored)), SavedNumber(secondOrdinal, 11));
+        var failure = Assert.Throws<ReportException>(() => ReadSavedParameters(source));
+
+        Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", failure.Code);
+    }
+
+    [Theory]
+    [InlineData("<Value>4<Unexpected /></Value>")]
+    [InlineData("<Value xsi:nil=\"true\">4</Value>")]
+    public void PromptMirrorMustContainAnUnambiguousScalar(string value) {
+        string ambiguous = Mirror(4).Replace("<Value>4</Value>", value);
+        var source = SavedParameters(SavedNumber(0, 4, ambiguous), SavedNumber(1, 11));
+
+        var failure = Assert.Throws<ReportException>(() => ReadSavedParameters(source));
+        Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", failure.Code);
+    }
+
+    [Fact]
+    public void PromptMirrorsShareTheTextBudget() {
+        string mirror = Mirror(4);
+        var source = SavedParameters(SavedNumber(0, 4, mirror), SavedNumber(1, 4, mirror));
+        var limits = new OfficeLegacyImportLimits { MaxTextCharacters = Encoding.UTF8.GetByteCount(mirror) };
+
+        var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadSavedParameters(source, limits));
+        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxTextCharacters), failure.LimitName);
+    }
+
+    [Fact]
+    public void SavedStringCommandBindsByDeclaredIdentifierAndRequiresFreshRowsToChange() {
+        var saved = Assert.Single(ReadSavedCommand(SavedCommand()));
+        var expression = new CrystalStaticExpression(saved.Name, scope => scope.Parameter<string>(saved.Name));
+        var item = new ReportTextItem(new ReportRectangle(0, 0, 72, 15), new[] { expression }, 10);
+        var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), new[] { item });
+        var section = new ReportSection(612, 792, 18, 18, 18, 18, 16, new[] { band }, UseStandardFontMetrics: true);
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, Array.Empty<ReportDataset>(),
+            new[] { section }, CultureInfo.InvariantCulture, parameters: new[] { saved });
+        ReportPlan plan = definition.Compile(ReportOutputs.Pdf);
+
+        Assert.Equal("Account7", Assert.Single(PrintedValues(plan.Prepare(new ReportRunOptions()))));
+        var options = new ReportRunOptions();
+        options.Parameters.Set(saved.Name, "account7");
+        Assert.Equal("REPORT_SAVED_PARAMETER_REFRESH_REQUIRED", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
+    }
+
+    [Theory]
+    [InlineData(0, 9, 0, true, true)]
+    [InlineData(6, 8, 0, true, true)]
+    [InlineData(6, 9, 1, true, true)]
+    [InlineData(6, 9, 0, false, true)]
+    [InlineData(6, 9, 0, true, false)]
+    public void SavedStringCommandRejectsUnassociatedOrUnqualifiedCaptures(int identifier, int size,
+        int promptingInfo, bool commandBinding, bool stringCommandProfile) {
+        var failure = Assert.Throws<ReportException>(() => ReadSavedCommand(SavedCommand(identifier, size, promptingInfo),
+            commandBinding, stringCommandProfile));
+        Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", failure.Code);
+    }
+
+    [Fact]
+    public void ContradictoryStringLengthsAreRejectedBeforeConsumingTheTextBudget() {
+        var limits = new OfficeLegacyImportLimits { MaxTextCharacters = 4 };
+
+        var failure = Assert.Throws<ReportException>(() => ReadSavedCommand(SavedCommand(size: 2), limits: limits));
+
+        Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", failure.Code);
+    }
+
+    [Fact]
+    public void LinkedSavedParametersBindMixedRootValuesAndProveEachEmptyChildScope() {
+        var parameters = ReadLinkedCapture([12, 3], "24");
+        Assert.Equal((72d, true), (Assert.IsType<double>(parameters[0].SavedValue?.Value), parameters[0].SavedValue!.Value.IsFixed));
+        Assert.Equal(("24", true), (Assert.IsType<string>(parameters[1].SavedValue?.Value), parameters[1].SavedValue!.Value.IsFixed));
+    }
+
+    [Fact]
+    public void LinkedReportsCanReadLegacyRootOnlyParameterCaptures() {
+        int[] childIds = [3, 12];
+        var numeric = ReadSavedParameters(SavedParameters(SavedNumber(0, 4), SavedNumber(1, 11)), emptyChildScopes: childIds);
+        Assert.Equal(4d, Assert.IsType<double>(numeric[0].SavedValue?.Value));
+
+        var command = Assert.Single(ReadSavedCommand(SavedCommand(), emptyChildScopes: childIds));
+        Assert.Equal("Account7", command.SavedValue?.Value);
+    }
+
+    [Theory]
+    [InlineData(12, 3, "46", "prompt metadata")]
+    [InlineData(12, 12, "24", "child parameter scope")]
+    [InlineData(12, 4, "24", "child parameter scope")]
+    public void LinkedSavedParametersRejectAContradictoryMirrorOrChildIdentity(int firstChild, int secondChild,
+        string mirror, string reason) {
+        var failure = Assert.Throws<ReportException>(() => ReadLinkedCapture([firstChild, secondChild], mirror));
+        Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", failure.Code);
+        Assert.Contains(reason, failure.Message);
+    }
+
+    private static IReadOnlyList<ReportParameter> ReadLinkedCapture(int[] childIds, string mirror) {
+        byte[] xml = Encoding.UTF8.GetBytes(Mirror(mirror));
+        byte[] text = ParameterRecord(0x0031, 2, [.. Dword(4), 11, .. Word(0), .. Word(1), .. Dword(3), .. Dword(3),
+            (byte)'2', (byte)'4', 0, .. Word(0), .. Word(0), .. Word(1), .. Word(1), .. Dword(xml.Length), .. xml, .. Word(0)]);
+        byte[] source = SavedParameterStream(childIds, text, SavedNumber(3, 72));
+        return CrystalSavedReportParameters.Read(source,
+            [new ReportParameter("DocKey", typeof(double)), new ReportParameter("ObjectId", typeof(string))],
+            [new CrystalParameterBinding(3, true), new CrystalParameterBinding(4, true)], new OfficeLegacyImportLimits(),
+            default, emptyChildScopes: [3, 12]);
+    }
+
+    private static IReadOnlyList<ReportParameter> ReadSavedCommand(byte[] source, bool commandBinding = true,
+        bool stringCommandProfile = true, OfficeLegacyImportLimits? limits = null, IReadOnlyList<int>? emptyChildScopes = null) =>
+        CrystalSavedReportParameters.Read(source,
+            new[] { new ReportParameter("Account", typeof(string), maxLength: 12) },
+            new[] { new CrystalParameterBinding(6, commandBinding) }, limits ?? new OfficeLegacyImportLimits(), default,
+            stringCommandProfile, emptyChildScopes);
+
+    private static byte[] SavedCommand(int identifier = 6, int size = 9, int promptingInfo = 0) => SavedParameters(
+        ParameterRecord(0x0031, 2, [.. Dword(identifier), 11, .. Word(0), .. Word(1), .. Dword(size), .. Dword(9),
+            .. Encoding.ASCII.GetBytes("Account7"), 0, .. Word(0), .. Word(0), .. Word(1), .. Word(promptingInfo), .. Word(0)]));
+
+    private static object?[] PrintedValues(PreparedReport prepared) => Assert.Single(prepared.Run().Pages).Items
+        .OfType<PlacedReportText>().Select(item => item.ScalarValue).ToArray();
+
+    private static IReadOnlyList<ReportParameter> ReadSavedParameters(byte[] source, OfficeLegacyImportLimits? limits = null,
+        int commandId = 0, int languageId = 1, IReadOnlyList<int>? emptyChildScopes = null) =>
+        CrystalSavedReportParameters.Read(source, new[] {
+            new ReportParameter("Document", typeof(double)), new ReportParameter("Language", typeof(double))
+        }, new[] { new CrystalParameterBinding(commandId, true), new CrystalParameterBinding(languageId, false) },
+            limits ?? new OfficeLegacyImportLimits(), default, emptyChildScopes: emptyChildScopes);
+
+    private static byte[] SavedParameters(params byte[][] values) => SavedParameterStream([], values);
+
+    private static byte[] SavedParameterStream(int[] childIds, params byte[][] values) => [
+        .. Record(0x012f, [0, 1, 0, 0, 0, 0]),
+        .. ParameterRecord(0x003b, 1, [.. Word(0), .. Word(1), .. Word(childIds.Length + 1), .. Word(0)]),
+        .. ParameterRecord(0x0030, 1, [.. Word(1), .. Word(values.Length), .. new byte[12]]),
+        .. values.SelectMany(value => value), .. ParameterRecord(0x0077, 1, new byte[4]),
+        .. ParameterRecord(0x0033, 1, []),
+        .. childIds.SelectMany(id => (byte[])[
+            .. ParameterRecord(0x0030, 1, [.. Word(0), .. Word(0), .. Word(id), .. new byte[14]]),
+            .. ParameterRecord(0x0077, 1, new byte[4]), .. ParameterRecord(0x0033, 1, [])
+        ]),
+        .. ParameterRecord(0x003c, 1, []), .. Record(0x0130)
+    ];
+
+    private static byte[] SavedNumber(int ordinal, double value, string? mirror = null, bool hasLabelMarker = true) {
+        byte[] xml = mirror is null ? [] : Encoding.UTF8.GetBytes(mirror);
+        return ParameterRecord(0x0031, 2, [.. Dword(ordinal), 6, .. Word(0), .. Word(1), .. NumberChoice(value),
+            .. Word(0), .. Word(0), .. Word(1), .. Word(mirror is null ? 0 : 1),
+            .. (mirror is null ? Array.Empty<byte>() : [.. Dword(xml.Length), .. xml]),
+            .. (hasLabelMarker ? Word(0) : Array.Empty<byte>())]);
+    }
+
+    private static byte[] ParameterRecord(ushort tag, byte schema, byte[] payload) {
+        byte[] record = Record(tag, payload);
+        record[3] = schema;
+        return record;
+    }
+
+    private static string Mirror(double value) => Mirror(value.ToString(CultureInfo.InvariantCulture));
+
+    private static string Mirror(string value) => """
+        <CRMetaObjects xmlns="http://www.crystaldecisions.com/report" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <MetaObject><Object xsi:type="Values"><Value xsi:type="DiscreteValue"><IsNull>false</IsNull><Value>
+        """ + value + "</Value></Value></Object></MetaObject></CRMetaObjects>";
+}

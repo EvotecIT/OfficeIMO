@@ -1,5 +1,6 @@
 using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.OpenXml {
@@ -18,6 +19,15 @@ namespace OfficeIMO.Excel.OpenXml {
         internal const int Mc = OfficeXmlNamespaces.MarkupCompatibility;
 
         internal const string ChartExUri = "http://schemas.microsoft.com/office/drawing/2014/chartex";
+
+        /// <summary>The <c>a:prstDash</c> token for a stroke dash style.</summary>
+        internal static string MapDashStyle(OfficeStrokeDashStyle style) => style switch {
+            OfficeStrokeDashStyle.Dash => "dash",
+            OfficeStrokeDashStyle.Dot => "dot",
+            OfficeStrokeDashStyle.DashDot => "dashDot",
+            OfficeStrokeDashStyle.DashDotDot => "lgDashDotDot",
+            _ => "solid"
+        };
 
         // ---- val children ---------------------------------------------------------------------------------------
 

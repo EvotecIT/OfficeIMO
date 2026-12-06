@@ -1,0 +1,10 @@
+#nullable enable
+OfficeIMO.Reporting.Rdl.RdlReport
+static OfficeIMO.Reporting.Rdl.RdlReport.EstateFormat.get -> OfficeIMO.Reporting.ReportEstateFormat!
+static OfficeIMO.Reporting.Rdl.RdlReport.ExchangeEstateFormat.get -> OfficeIMO.Reporting.ReportEstateFormat!
+static OfficeIMO.Reporting.Rdl.RdlReport.Load(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDefinition!
+static OfficeIMO.Reporting.Rdl.RdlReport.Load(System.IO.Stream! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDefinition!
+static OfficeIMO.Reporting.Rdl.RdlReport.Save(OfficeIMO.Reporting.ReportDefinition! definition, string! path, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Rdl.RdlReport.Save(OfficeIMO.Reporting.ReportDefinition! definition, System.IO.Stream! destination, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Rdl.RdlReport.SavePackage(OfficeIMO.Reporting.ReportDefinition! definition, string! path, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.Rdl.RdlReport.SavePackage(OfficeIMO.Reporting.ReportDefinition! definition, System.IO.Stream! destination, OfficeIMO.OfficeConversionLossPolicy lossPolicy = OfficeIMO.OfficeConversionLossPolicy.Block, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
