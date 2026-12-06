@@ -65,9 +65,10 @@ namespace OfficeIMO.Excel {
             int vectorLength = byColumns ? input.Rows : input.Columns;
             var selected = new List<int>(args.Count - 1);
             string? error = GetSingleValueArrayError(input);
+            bool indexOutOfBounds = false;
             for (int i = 1; i < args.Count; i++) {
                 if (string.IsNullOrWhiteSpace(args[i])) {
-                    error ??= "#VALUE!";
+                    indexOutOfBounds = true;
                     continue;
                 }
                 if (!TryEvaluateArrayValue(args[i], depth + 1, out FormulaArrayValue indices)) return false;
@@ -83,16 +84,17 @@ namespace OfficeIMO.Excel {
                     }
                     number = Math.Truncate(number);
                     if (number == 0 || Math.Abs(number) > vectorCount) {
-                        error = "#VALUE!";
+                        indexOutOfBounds = true;
                         continue;
                     }
+                    if (indexOutOfBounds) continue;
                     if ((long)(selected.Count + 1) * vectorLength > MaxResolvedFormulaRangeCells) return false;
                     selected.Add(number < 0 ? vectorCount + (int)number : (int)number - 1);
                 }
             }
 
-            if (error != null) {
-                array = ArrayError(error);
+            if (error != null || indexOutOfBounds) {
+                array = ArrayError(error ?? "#VALUE!");
                 return true;
             }
             array = SelectArrayVectors(input, selected, byColumns);

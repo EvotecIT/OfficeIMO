@@ -92,6 +92,48 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void FormulaEvaluator_ArraySelectionMatchesExcelNamedVectorsAndErrorOrder() {
+            string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus",
+                "array-named-selection.xlsx");
+            string output = Path.Combine(_directoryWithFiles, "ArrayNamedSelection.xlsx");
+            using (var document = ExcelDocument.Load(source)) {
+                document.ClearCachedFormulaResults();
+                document.Calculate();
+                document.Save(output);
+            }
+
+            using var native = SpreadsheetDocument.Open(source, false);
+            using var actual = SpreadsheetDocument.Open(output, false);
+            var expectedCells = native.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
+                .ToDictionary(cell => cell.CellReference!.Value!);
+            var actualCells = actual.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
+                .ToDictionary(cell => cell.CellReference!.Value!);
+            Assert.Equal("{2,1}", native.WorkbookPart!.Workbook!.DefinedNames!.Elements<DefinedName>()
+                .Single(name => name.Name == "NumericIndices").Text);
+            var anchors = expectedCells.Where(pair => pair.Value.CellFormula?.Text
+                .StartsWith("_xlfn.CHOOSE", StringComparison.Ordinal) == true).ToArray();
+            Assert.Equal(46, anchors.Length);
+            foreach (var anchor in anchors) {
+                string range = anchor.Value.CellFormula!.Reference!.Value!;
+                if (!ExcelA1.TryParseRange(range, out int top, out int left, out int bottom, out int right)) {
+                    (top, left) = ExcelA1.ParseCellRef(range);
+                    (bottom, right) = (top, left);
+                }
+                string actualRange = actualCells[anchor.Key].CellFormula!.Reference!.Value!;
+                Assert.Equal(top == bottom && left == right ? anchor.Key : range,
+                    actualRange == anchor.Key + ":" + anchor.Key ? anchor.Key : actualRange);
+                for (int row = top; row <= bottom; row++) {
+                    for (int col = left; col <= right; col++) {
+                        string address = ExcelA1.CellReference(row, col);
+                        var expected = LookupOracleCache(native, expectedCells[address]);
+                        var calculated = LookupOracleCache(actual, actualCells[address]);
+                        Assert.True(expected == calculated, $"{address}: Excel={expected}, OfficeIMO={calculated}.");
+                    }
+                }
+            }
+        }
+
+        [Fact]
         public void FormulaEvaluator_ArraySelectionDistinguishesScalarAndArrayComparisons() {
             const string sheetName = "Comparison Indices";
             string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus",
