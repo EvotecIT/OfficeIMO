@@ -3,6 +3,8 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
+    private const double RightAlignedInkClearance = .02D;
+
     /// <summary>Canvas composition and conservative paint bounds in coordinates relative to the box's top left.</summary>
     internal sealed record CanvasTextBoxMeasurement(double ContentHeight, bool TextFits, double TextInkTop,
         double PaintLeft, double PaintTop, double PaintWidth, double PaintHeight);
@@ -16,6 +18,22 @@ internal static partial class PdfWriter {
             cancellationToken: cancellationToken);
         if (prepared.Lines.Count != 1 || prepared.Lines[0] is not RichLine line) return null;
         return new UnwrappedCanvasLine(MeasureRichLineWidth(line, options), prepared.ContentHeight, line.BaselineOffset);
+    }
+
+    internal static (bool CanEncode, double? Width) MeasureUnwrappedCanvasWidthWithInk(PdfTextRun run, PdfCanvasTextBoxStyle style,
+        PdfCreateOptions options, CancellationToken token) {
+        var baseFont = ChooseNormal(style.Font ?? options.DefaultFont);
+        if (NormalizeFallbackRuns(new[] { run }, baseFont, options)
+            .Any(candidate => !CanWriteRunWithSelectedFont(candidate, baseFont, options))) return (false, null);
+        var prepared = PrepareCanvasTextBoxText(new[] { run }, double.MaxValue / 4D, style, options, cancellationToken: token);
+        if (prepared.Lines.Count != 1) return (true, null);
+        try {
+            var (advance, left, right) = MeasureCanvasLineHorizontalInk(prepared.Lines[0], options,
+                new Dictionary<byte[], IOfficeBoundedFontProgram>(), token);
+            return (true, Math.Max(advance, right) - left);
+        } catch (NotSupportedException) {
+            return (true, null);
+        }
     }
 
     /// <summary>Uses the renderer's resolved fonts, line placement, insets and shape stroke geometry.</summary>
@@ -86,24 +104,36 @@ internal static partial class PdfWriter {
         for (int i = 0; i < lines.Count; i++) {
             token.ThrowIfCancellationRequested();
             widths[i] = width;
-            double advance = 0D, paintRight = 0D;
+            double advance, paintLeft, paintRight;
             try {
-                foreach (var segment in lines[i]) {
-                    if (segment.LeadingSpace) advance += segment.LeadingAdvance;
-                    var paint = GetGlyphPaintBounds(segment, segment.Text, advance, 0D, options, fontCache, cancellationToken: token);
-                    if (paint is { } bounds) paintRight = Math.Max(paintRight, bounds.Right);
-                    advance += GetRichSegmentWidth(segment);
-                }
+                (advance, paintLeft, paintRight) = MeasureCanvasLineHorizontalInk(lines[i], options, fontCache, token);
             } catch (NotSupportedException) {
                 // The normal paint check still diagnoses lines whose glyphs could not be measured.
                 continue;
             }
             double overhang = paintRight - advance;
             if (overhang > 0D && width > advance) {
-                widths[i] = Math.Max(advance, width - overhang - .02D);
+                double spare = Math.Max(0D, width - (paintRight - paintLeft));
+                widths[i] = Math.Max(advance, width - overhang - Math.Min(RightAlignedInkClearance, spare));
             }
         }
         return widths;
+    }
+
+    private static (double Advance, double Left, double Right) MeasureCanvasLineHorizontalInk(
+        IReadOnlyList<RichSeg> line, PdfCreateOptions options, Dictionary<byte[], IOfficeBoundedFontProgram> fontCache,
+        CancellationToken token) {
+        double advance = 0D, left = 0D, right = 0D;
+        foreach (var segment in line) {
+            if (segment.LeadingSpace) advance += segment.LeadingAdvance;
+            var paint = GetGlyphPaintBounds(segment, segment.Text, advance, 0D, options, fontCache, cancellationToken: token);
+            if (paint is { } bounds) {
+                left = Math.Min(left, bounds.Left);
+                right = Math.Max(right, bounds.Right);
+            }
+            advance += GetRichSegmentWidth(segment);
+        }
+        return (advance, left, right);
     }
 
     private static double GetCanvasTextBoxVerticalOffset(PdfCanvasTextBoxStyle style, double boxHeight, double contentHeight,

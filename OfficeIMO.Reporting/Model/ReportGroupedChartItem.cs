@@ -5,7 +5,7 @@ namespace OfficeIMO.Reporting.Model;
 /// <summary>Plots an absolute summary from each selected group in its prepared display order.</summary>
 internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string dataset, ReportRecordGroup group,
     ReportRecordSummary summary, string title, string categoryTitle, string valueTitle, string fontFamily, int? borderRgb,
-    OfficeChartType chartType = OfficeChartType.Column, string? seriesName = null, bool showLegend = false)
+    OfficeChartType chartType = OfficeChartType.Column, string? seriesName = null, bool showLegend = false, bool showBackground = true)
     : ReportChartItem(rectangle, title, categoryTitle, valueTitle, fontFamily, chartType, seriesName) {
     internal const int ColumnRgb = 0x5a79a5;
     internal const int PlotRgb = 0xeeeeee;
@@ -42,7 +42,7 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
     protected override OfficeChartStyle ChartStyle =>
         new(palette: [Color(ColumnRgb)], fontFamily: FontFamily, titleFontFamily: FontFamily,
             borderColor: BorderRgb is int border ? Color(border) : null, chartBorderWidth: BorderRgb.HasValue ? 1 : null,
-            showBorder: BorderRgb.HasValue, plotAreaBackgroundColor: Color(PlotRgb),
+            showBackground: showBackground, showBorder: BorderRgb.HasValue, plotAreaBackgroundColor: Color(PlotRgb),
             valueGridLineColor: OfficeColor.FromRgb(0, 0, 0), showCategoryGridLines: false, showValueGridLines: true);
 
     protected override OfficeChartLayout ChartLayout(bool hasData) =>

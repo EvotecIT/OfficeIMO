@@ -19,9 +19,9 @@ public sealed partial class CrystalReportProgramTests {
         var program = ReadCalendarMonthProgram();
         var grouping = program.Dataset.Execution!.Group!;
         var line = new ReportGroupedChartItem(new(4, 4, 130, 105), program.Dataset.Name, grouping, program.Summaries[0],
-            "Monthly count", "", "", "Arial", null, OfficeChartType.Line, "Shipments", showLegend: true);
+            "Monthly count", "", "", "Arial", null, OfficeChartType.Line, "Shipments", showLegend: true, showBackground: false);
         var area = new ReportGroupedChartItem(new(138, 4, 130, 105), program.Dataset.Name, grouping, program.Summaries[1],
-            "Monthly weight", "", "", "Arial", null, OfficeChartType.Area, "Weight", showLegend: !singleMonth);
+            "Monthly weight", "", "", "Arial", null, OfficeChartType.Area, "Weight", showLegend: !singleMonth, showBackground: false);
         var header = new ReportPositionedBandItem(new(0, 0, 0, 113), [line, area]);
         var detail = new ReportPositionedBandItem(new(0, 0, 0, 17), [], program.Dataset.Name);
         var body = new ReportPositionedGroupItem(program.Dataset.Name, [], detail, []);
@@ -43,6 +43,10 @@ public sealed partial class CrystalReportProgramTests {
         var images = Assert.Single(output.Pages).Items.OfType<PlacedReportImage>().ToArray();
         Assert.Equal(new[] { new ReportRectangle(12, 12, 130, 105), new ReportRectangle(146, 12, 130, 105) },
             images.Select(image => image.Rectangle));
+        Assert.All(images, image => {
+            Assert.True(OfficePngReader.TryDecode(image.Bytes, out var raster));
+            Assert.Equal(0, raster!.GetPixel(0, 0).A);
+        });
         if (selectedMonths == 0) {
             Assert.All(images, image => Assert.False(HasPlottedSeriesColor(image.Bytes),
                 "A chart must leave the plot empty when no record matches the selection."));
@@ -96,7 +100,8 @@ public sealed partial class CrystalReportProgramTests {
         static byte[] ExpectedChart(string title, string name, OfficeChartType type, string[] labels, double[] values, bool showLegend) {
             var style = new OfficeChartStyle(palette: [OfficeColor.FromRgb(90, 121, 165)], fontFamily: "Arial",
                 titleFontFamily: "Arial", plotAreaBackgroundColor: OfficeColor.FromRgb(238, 238, 238),
-                valueGridLineColor: OfficeColor.FromRgb(0, 0, 0), showCategoryGridLines: false, showValueGridLines: true, showBorder: false);
+                valueGridLineColor: OfficeColor.FromRgb(0, 0, 0), showCategoryGridLines: false, showValueGridLines: true,
+                showBorder: false, showBackground: false);
             var snapshot = new OfficeChartSnapshot(title, title, type,
                 new OfficeChartData(labels, [new OfficeSeries(name, values, xValues: null, color: null, pointColors: null,
                     showMarkers: true, markerSize: OfficeLength.Points(4), markerShape: OfficeChartMarkerShape.Square)]),

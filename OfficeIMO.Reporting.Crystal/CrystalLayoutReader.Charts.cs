@@ -74,7 +74,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(presentation.Remaining == 278 && CrystalReportImport.GetSha256(presentation.ReadBytes(278)) == optionsHash,
             "Calendar chart presentation");
         return new ReportGroupedChartItem(rectangle, DatasetName, group, _sums[index], title, categoryTitle, valueTitle,
-            "Arial", borderRgb: null, chartType: type, seriesName: name, showLegend: true);
+            "Arial", borderRgb: null, chartType: type, seriesName: name, showLegend: true, showBackground: false);
     }
 
     private ReportGroupedChartItem ReadGroupedChart(ReportRectangle rectangle, TextBorder border,

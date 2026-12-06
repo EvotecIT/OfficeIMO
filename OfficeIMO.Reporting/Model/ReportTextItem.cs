@@ -70,6 +70,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool MustFitAuthoredHeight { get; init; }
     internal bool TruncateWrappedLines { get; init; }
     internal bool HasFixedScalarClipping { get; init; }
+    internal bool IsFixedRightAlignedTitle { get; init; }
     internal bool UsesInlineTabs { get; init; }
     internal bool UsesSingleLineRichLayout { get; init; }
     internal ReportExpression? DisplayText { get; init; }
@@ -172,6 +173,7 @@ internal sealed partial class ReportTextItem : ReportItem {
                     : null,
                 RepeatOnHorizontalPages = RepeatOnHorizontalPages,
                 ClipOverflow = _clipOverflow,
+                IsFixedRightAlignedTitle = IsFixedRightAlignedTitle,
                 TruncateWrappedLines = TruncateWrappedLines,
                 DependsOnPage = _dependsOnPage,
                 FlowValue = scope.CaptureFlow && _dependsOnPage && _flowRunCount > 0

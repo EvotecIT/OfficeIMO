@@ -61,6 +61,7 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal bool TruncateWrappedLines { get; init; }
     internal double? LineHeight { get; init; }
     internal bool FitSingleLineWidth { get; init; }
+    internal bool IsFixedRightAlignedTitle { get; init; }
     internal bool HasFixedTextOverflow => ClipOverflow || TruncateWrappedLines;
     internal bool DependsOnPage { get; init; }
     internal string? FlowValue { get; init; }

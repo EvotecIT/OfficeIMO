@@ -11,6 +11,112 @@ using PdfDocument = OfficeIMO.Pdf.PdfDocument;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(4800, "Regional distribution report for the freight team", true, 320, true)]
+    [InlineData(8000, "Regional distribution report for the freight team", true, 320, false)]
+    [InlineData(410, "AV", false, 320, false)]
+    [InlineData(200, "r:", false, 320, true)]
+    [InlineData(4000, "/Consolidated freight movement summary/", true, 320, true)]
+    [InlineData(111, "/", true, 322, false)]
+    public void NativeFixedRightHeadingKeepsItsTextAndRightEdgeInPdf(int width, string caption, bool bold, int fontTwips, bool needsCompression) {
+        double fontSize = fontTwips / 20d;
+        var definition = ReadFixedRightHeading(width, caption, bold, fontTwips);
+        Assert.Empty(definition.Compile(ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Diagnostics);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml);
+        Assert.Empty(plan.Diagnostics);
+        var result = RunFixedRightHeading(plan);
+        var prepared = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>(), text => text.Value == caption);
+        Assert.Equal(fontSize, prepared.FontSize);
+        Assert.Equal(ReportTextAlignment.Right, prepared.Alignment);
+        const string widthDiagnostic = "REPORT_PDF_FIXED_TITLE_WIDTH";
+        if (needsCompression) {
+            using var rejected = new MemoryStream();
+            rejected.WriteByte(42);
+            Assert.Equal(widthDiagnostic, Assert.Throws<ReportException>(() => result.SaveAsPdf(rejected)).Code);
+            Assert.Equal(widthDiagnostic, Assert.Throws<ReportException>(() => result.SavePageAsPng(1, rejected)).Code);
+            Assert.Equal(widthDiagnostic, Assert.Throws<ReportException>(() => result.SaveAsFixedHtml(rejected)).Code);
+            Assert.Equal(new byte[] { 42 }, rejected.ToArray());
+        }
+        using var stream = new MemoryStream();
+        var conversion = result.SaveAsPdf(stream, OfficeConversionLossPolicy.Allow, default);
+        if (needsCompression) {
+            var issue = Assert.Single(conversion.Diagnostics);
+            Assert.Equal(widthDiagnostic, issue.Code);
+            Assert.Equal(OfficeConversionLossKind.Approximation, issue.LossKind);
+        } else {
+            Assert.Empty(conversion.Diagnostics);
+            using var strict = new MemoryStream();
+            result.SaveAsPdf(strict);
+            Assert.True(strict.Length > 0);
+        }
+        using var rendered = PdfDocument.Load(stream.ToArray());
+        Assert.Contains(caption, rendered.ExtractText());
+        var spans = rendered.Pages[0].GetTextSpans().Where(item => Math.Abs(item.FontSize - fontSize) < .001).ToArray();
+        Assert.Equal(caption, string.Concat(spans.Select(span => span.Text)));
+        Assert.Single(spans.Select(span => span.Y).Distinct());
+        Assert.InRange(spans.Min(span => span.X), prepared.Rectangle.Left - .1, prepared.Rectangle.Left + prepared.Rectangle.Width);
+        double right = prepared.Rectangle.Left + prepared.Rectangle.Width;
+        Assert.InRange(spans.Max(span => span.X + span.Advance), right - 1, right + .01);
+        if (caption[0] == '/') {
+            Assert.True(spans[0].TryGetGlyphs(out var first));
+            Assert.True(spans[spans.Length - 1].TryGetGlyphs(out var last));
+            // Helvetica Bold slash extends 33 font units beyond both ends of its 278-unit advance.
+            Assert.Equal("/", first[0].Text);
+            Assert.Equal("/", last[last.Count - 1].Text);
+            Assert.True(first[0].X - first[0].PaintedAdvance * 33 / 278 >= prepared.Rectangle.Left - .001);
+            var edge = last[last.Count - 1];
+            Assert.True(edge.X + edge.PaintedAdvance * 311 / 278 <= right + .001);
+        }
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var xml = XDocument.Load(rdl);
+        Assert.Contains(xml.Descendants(xml.Root!.Name.Namespace + "Value"), value => value.Value.Contains(caption, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("€/", "REPORT_PDF_FIXED_TITLE_METRICS")]
+    [InlineData("Ł/", "REPORT_PDF_FIXED_TITLE_ENCODING")]
+    public void NativeFixedRightHeadingWithoutVerifiedInkOrEncodingKeepsTheDestination(string caption, string expected) {
+        var result = RunFixedRightHeading(ReadFixedRightHeading(267, caption, true, 320).Compile(ReportOutputs.Pdf));
+        using var output = new MemoryStream();
+        output.WriteByte(42);
+        Assert.Equal(expected, Assert.Throws<ReportException>(() => result.SaveAsPdf(output)).Code);
+        Assert.Equal(expected, Assert.Throws<ReportException>(() => result.SaveAsPdf(output, OfficeConversionLossPolicy.Allow, default)).Code);
+        Assert.Equal(new byte[] { 42 }, output.ToArray());
+    }
+
+    private static ReportDefinition ReadFixedRightHeading(int width, string caption, bool bold, int fontTwips) {
+        var unset = Reference(string.Empty, 0, 0xffff);
+        byte[] title = [
+            .. Record(0x009f, NativeTextGeometry(width, 400), Reference("@Fixed caption", 1, 7), new byte[6], Word(7), [1]),
+            .. NativeTextProperties(true, unset, left: 80, top: 20, alignment: 3),
+            .. Record(0x0101, Record(0x0100, Dword(0)), UnsetTextReferences(6)),
+            .. Record(0x0008, Name("Arial"), new byte[11], Word(bold ? 700 : 400), Dword(fontTwips)), .. Record(0x0102),
+            .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
+            .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
+            .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), UnsetTextReferences(7)),
+            .. Record(0x00eb), .. Record(0x00a0)
+        ];
+        byte[] formula = Calculated("Fixed caption", $"'{caption}'", CrystalSavedFieldType.String, false, false, [],
+            textBytes: 2 * (caption.Length + 1));
+        byte[] contents = [.. Record(0x0064, Word(14), new byte[3]), .. DeclarativeDefinition(extraFormulas: formula),
+            .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false, pageHeight: 3000,
+                reportHeaderBands: [(700, title, false)])];
+        using var native = BlankSectionReport(contents);
+        return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
+    }
+
+    private static ReportResult RunFixedRightHeading(ReportPlan plan) {
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Rows.Add((short)1, "Shipment 1");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        return plan.Prepare(options).Run();
+    }
+
     [Fact]
     public void NativeImpactTitleKeepsItsEditableFontAndRequiresAnExplicitPdfApproximation() {
         const string caption = "Quarterly shipments";
@@ -282,9 +388,9 @@ public sealed partial class CrystalReportProgramTests {
             Record(0x0151), Record(0x0165), Name(string.Empty));
 
     private static byte[] NativeTextProperties(bool visible, byte[] condition, int left, int top,
-        bool frame = false, bool grows = false, byte[]? growthExtension = null) => [
+        bool frame = false, bool grows = false, byte[]? growthExtension = null, byte alignment = 0) => [
         .. Record(0x00be, Word(left), Word(top)),
-        .. Record(0x00fd, Record(0x00fc, Word(visible ? 1 : 0), [0, 6], Word(1), Word(0), Word(grows ? 1 : 0), Name(string.Empty),
+        .. Record(0x00fd, Record(0x00fc, Word(visible ? 1 : 0), [alignment, 6], Word(1), Word(0), Word(grows ? 1 : 0), Name(string.Empty),
             Name(string.Empty), Word(0), Name(string.Empty),
             grows ? [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0, .. growthExtension ?? []] : []),
             condition, UnsetTextReferences(13)),

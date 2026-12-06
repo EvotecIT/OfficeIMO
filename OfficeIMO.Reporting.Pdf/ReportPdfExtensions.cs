@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using OfficeIMO.Pdf;
 using OfficeIMO.Drawing;
@@ -11,12 +12,27 @@ public static partial class ReportPdfExtensions {
 
     /// <summary>Writes prepared pages to a caller-owned stream, leaving it open.</summary>
     public static void SaveAsPdf(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) =>
-        WritePdf(report, destination, Array.Empty<PdfEmbeddedFontFamily>(), cancellationToken);
+        _ = report.SaveAsPdf(destination, OfficeConversionLossPolicy.Block, cancellationToken);
 
     /// <summary>Writes prepared pages to a file and replaces an existing destination only after a successful export.</summary>
-    public static void SaveAsPdf(this ReportResult report, string path, CancellationToken cancellationToken = default) {
+    public static void SaveAsPdf(this ReportResult report, string path, CancellationToken cancellationToken = default) =>
+        _ = report.SaveAsPdf(path, OfficeConversionLossPolicy.Block, cancellationToken);
+
+    /// <summary>Writes prepared pages and returns PDF layout diagnostics. Allow permits fitting qualified fixed titles within their authored boxes.</summary>
+    public static OfficeConversionReport SaveAsPdf(this ReportResult report, Stream destination,
+        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) =>
+        WritePdf(report, destination, null, Array.Empty<PdfEmbeddedFontFamily>(), lossPolicy, cancellationToken);
+
+    /// <summary>Writes prepared pages with the specified loss policy and replaces the destination after a successful export.</summary>
+    public static OfficeConversionReport SaveAsPdf(this ReportResult report, string path,
+        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(report);
-        report.WriteFile(path, ReportOutputs.Pdf, stream => report.SaveAsPdf(stream, cancellationToken), cancellationToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string destination = Path.GetFullPath(path);
+        OfficeConversionReport? conversion = null;
+        report.WriteFile(destination, ReportOutputs.Pdf, stream => conversion = WritePdf(report, stream, destination,
+            Array.Empty<PdfEmbeddedFontFamily>(), lossPolicy, cancellationToken), cancellationToken);
+        return conversion!;
     }
 
     /// <summary>Writes prepared pages with caller-supplied faces that match the report's authored families.</summary>
@@ -24,22 +40,29 @@ public static partial class ReportPdfExtensions {
     internal static void SaveAsPdfWithFonts(this ReportResult report, Stream destination,
         IReadOnlyCollection<PdfEmbeddedFontFamily> fontFamilies, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(fontFamilies);
-        WritePdf(report, destination, fontFamilies, cancellationToken);
+        _ = WritePdf(report, destination, null, fontFamilies, OfficeConversionLossPolicy.Block, cancellationToken);
     }
 
-    private static void WritePdf(ReportResult report, Stream destination,
-        IReadOnlyCollection<PdfEmbeddedFontFamily> fontFamilies, CancellationToken cancellationToken) {
+    private static OfficeConversionReport WritePdf(ReportResult report, Stream destination, string? path,
+        IReadOnlyCollection<PdfEmbeddedFontFamily> fontFamilies, OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(destination);
+        if (lossPolicy is not (OfficeConversionLossPolicy.Block or OfficeConversionLossPolicy.Allow)) {
+            throw new ArgumentOutOfRangeException(nameof(lossPolicy));
+        }
         report.Require(ReportOutputs.Pdf);
-        using var pdf = CreateDocument(report.Pages, fontFamilies, UsesStandardFonts(report), cancellationToken);
+        var timer = Stopwatch.StartNew();
+        var titleFitDiagnostics = lossPolicy == OfficeConversionLossPolicy.Allow ? new List<OfficeDiagnostic>() : null;
+        using var pdf = CreateDocument(report.Pages, fontFamilies, UsesStandardFonts(report), cancellationToken, titleFitDiagnostics, report.WorkLimit);
         pdf.Save(destination, cancellationToken: cancellationToken);
+        return new OfficeConversionReport("Prepared report", "PDF", path, report.PageCount, timer.Elapsed, titleFitDiagnostics);
     }
 
     private static bool UsesStandardFonts(ReportResult report) => report.Pages.Any(page => page.UseStandardFontMetrics);
 
     private static PdfDocument CreateDocument(IReadOnlyList<ReportPage> pages,
-        IReadOnlyCollection<PdfEmbeddedFontFamily> fontFamilies, bool useStandardFonts, CancellationToken cancellationToken) {
+        IReadOnlyCollection<PdfEmbeddedFontFamily> fontFamilies, bool useStandardFonts, CancellationToken cancellationToken,
+        List<OfficeDiagnostic>? titleFitDiagnostics = null, long remainingTitleFitWork = 0) {
         cancellationToken.ThrowIfCancellationRequested();
         var options = new PdfCreateOptions();
         if (useStandardFonts) options.EmbedDefaultFonts = false;
@@ -127,7 +150,7 @@ public static partial class ReportPdfExtensions {
                                 Font = PdfStandardFont.Helvetica,
                                 FontSize = OfficeLength.Points(item.FontSize),
                                 TextLeftInset = textLeftInset,
-                                FitRightAlignedInk = useSubstituteMetrics && item.Appearance.Italic,
+                                FitRightAlignedInk = item.IsFixedRightAlignedTitle || useSubstituteMetrics && item.Appearance.Italic,
                                 TruncateWrappedLines = item.TruncateWrappedLines,
                                 LineHeight = item.LineHeight is double lineHeight
                                     ? OfficeLength.Points(Math.Min(bounds.Height, lineHeight))
@@ -146,6 +169,9 @@ public static partial class ReportPdfExtensions {
                             }
                             if (useNamedFont && page.UseStandardFontMetrics) {
                                 run = FitNamedText(item, style, run, namedPaint.Top, namedPaint.Bottom, options, cancellationToken);
+                            }
+                            if (item.IsFixedRightAlignedTitle) {
+                                FitFixedTitle(item, style, run, options, titleFitDiagnostics, ref remainingTitleFitWork, cancellationToken);
                             }
                             if (run.Text.Length == 0) continue;
                             var runs = item.StyledRuns is { } styled

@@ -40,6 +40,7 @@ internal sealed partial class CrystalLayoutReader {
         bool clipOverflow = false;
         bool hasFixedScalarClipping = false;
         bool truncateWrappedLines = false;
+        bool isFixedRightAlignedTitle = false;
         int flowRunCount = 0;
         string? flowLabel = null;
         ReportCurrencyHighlights? highlights = null;
@@ -152,6 +153,12 @@ internal sealed partial class CrystalLayoutReader {
                 truncateWrappedLines = !clipOverflow;
             }
             hasFixedScalarClipping = formatting.ClipOverflow || (fixedSpecialField && clipOverflow);
+            isFixedRightAlignedTitle = _isVersionFourteen && !_subreport && bandType == 0x008d && field.Pool == 1 && !canGrow
+                && alignment == ReportTextAlignment.Right && height < 2 * font.Size && border == default
+                && visibility is { Suppressed: false, Condition: null, Hyperlink: null }
+                && font is { Name: "Arial", Italic: false, Underline: false, ColorCondition: null }
+                && expression.Definition is ReportExpressionDefinition.Literal { Text.Length: > 0 } heading
+                && heading.Text.IndexOfAny(['\r', '\n', '\t']) < 0;
             if (fieldType is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
                 && alignmentCode == 0) {
                 alignment = ReportTextAlignment.NumericRight;
@@ -173,6 +180,7 @@ internal sealed partial class CrystalLayoutReader {
             conditions: conditions, runFormats: runFormats) {
                 NumberCulture = formatting.Culture,
                 HasFixedScalarClipping = hasFixedScalarClipping,
+                IsFixedRightAlignedTitle = isFixedRightAlignedTitle,
                 GregorianDate = formatting.GregorianDate,
                 AppendTwelveHourClock = formatting.AppendTwelveHourClock,
                 SuppressZeroDisplay = formatting.SuppressZero,
