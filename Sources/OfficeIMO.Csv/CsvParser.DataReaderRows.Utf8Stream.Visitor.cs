@@ -393,8 +393,9 @@ internal static partial class CsvParser
                     }
 
                     if (fieldLength == 1) return SingleCharacterStrings[first];
-                    if (_lazyCache is { } cache && !cache.Skips(ordinal))
-                        return cache.ReuseAscii(MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref data, fieldStart), fieldLength), ordinal);
+                    if (_lazyCache is { } cache &&
+                        cache.ShareAscii(MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref data, fieldStart), fieldLength), ordinal) is { } shared)
+                        return shared;
                     return CreateAsciiString(_buffer, fieldStart, fieldLength);
                 }
             }
@@ -668,7 +669,7 @@ internal static partial class CsvParser
                     ReadOnlySpan<byte> bytes = _buffer.AsSpan(start, length);
                     if (_allFieldsAscii || Ascii.IsValid(bytes))
                     {
-                        _fields[ordinal].Materialized = cache.ReuseAscii(bytes, ordinal);
+                        _fields[ordinal].Materialized = cache.ShareAscii(bytes, ordinal);
                         continue;
                     }
                 }

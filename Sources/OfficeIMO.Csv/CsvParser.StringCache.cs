@@ -92,31 +92,60 @@ internal sealed class CsvStringCache
     }
 
 #if NET8_0_OR_GREATER
-    /// <summary>Shares an ASCII field read straight from its UTF-8 bytes, which equal its characters.</summary>
-    internal string ReuseAscii(ReadOnlySpan<byte> value, int column)
+    /// <summary>
+    /// Shares an ASCII field read straight from its UTF-8 bytes, which equal its characters, and counts the lookup
+    /// toward <paramref name="column"/>'s sample. Returns null, and looks nothing up, when the column is skipped.
+    /// </summary>
+    internal string? ShareAscii(ReadOnlySpan<byte> value, int column)
     {
-        _hit = true;
-        string result;
-        if (value.IsEmpty) result = string.Empty;
-        else
+        int[] lookups = _columnLookups;
+        int state = (uint)column < (uint)lookups.Length ? lookups[column] : 0;
+        if (state < 0) return null;
+        if (value.IsEmpty) return string.Empty;
+        int slot = FirstSlot(value);
+        string? first = _slots[slot];
+        if (first is not null && SameAscii(value, first))
         {
-            int slot = FirstSlot(value);
-            string? first = _slots[slot];
-            if (first is not null && System.Text.Ascii.Equals(value, first.AsSpan())) result = first;
-            else
-            {
-                string? second = _slots[slot + 1];
-                if (second is not null && System.Text.Ascii.Equals(value, second.AsSpan())) result = Promote(slot, second, first);
-                else
-                {
-                    _hit = false;
-                    result = Insert(slot, System.Text.Encoding.ASCII.GetString(value), first);
-                }
-            }
+            if (state < ColumnSample) Count(column, hit: true);
+            return first;
         }
-        Count(column, _hit);
+        return ShareAsciiMiss(value, column, slot, first);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private string ShareAsciiMiss(ReadOnlySpan<byte> value, int column, int slot, string? first)
+    {
+        string? second = _slots[slot + 1];
+        bool hit = second is not null && SameAscii(value, second);
+        string result = hit ? Promote(slot, second!, first) : Insert(slot, System.Text.Encoding.ASCII.GetString(value), first);
+        Count(column, hit);
         return result;
     }
+
+    /// <summary>Whether <paramref name="text"/> holds exactly the characters of the ASCII <paramref name="value"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool SameAscii(ReadOnlySpan<byte> value, string text)
+    {
+        int length = value.Length;
+        if (text.Length != length) return false;
+        ref byte bytes = ref MemoryMarshal.GetReference(value);
+        ref ushort characters = ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(text.AsSpan()));
+        if (length < 8 || !Vector128.IsHardwareAccelerated)
+        {
+            for (int i = 0; i < length; i++)
+                if (Unsafe.Add(ref characters, i) != Unsafe.Add(ref bytes, i)) return false;
+            return true;
+        }
+        for (int offset = 0; offset < length - 8; offset += 8)
+            if (!SameEight(ref bytes, ref characters, offset)) return false;
+        return SameEight(ref bytes, ref characters, length - 8);
+    }
+
+    // Widening the eight bytes keeps them exact, so any character above 0xFF can't match.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool SameEight(ref byte bytes, ref ushort characters, int offset) =>
+        Vector128.WidenLower(Vector128.CreateScalarUnsafe(Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref bytes, offset))).AsByte())
+            == Vector128.LoadUnsafe(ref characters, (nuint)offset);
 
     /// <summary>The same slot <see cref="FirstSlot(ReadOnlySpan{char})"/> gives the characters these ASCII bytes encode.</summary>
     private static int FirstSlot(ReadOnlySpan<byte> value)
@@ -126,8 +155,14 @@ internal sealed class CsvStringCache
         ulong hash = (ulong)length * 0x9E3779B97F4A7C15UL;
         if (length < 8)
         {
-            ulong word = 0;
-            for (int i = 0; i < length; i++) word |= (ulong)Unsafe.Add(ref first, i) << (8 * i);
+            ulong word;
+            if (length >= 4)
+                word = Unsafe.ReadUnaligned<uint>(ref first) | (ulong)Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref first, length - 4)) << 32;
+            else
+            {
+                word = 0;
+                for (int i = 0; i < length; i++) word |= (ulong)Unsafe.Add(ref first, i) << (8 * i);
+            }
             return Slot(Mix(hash, word));
         }
         for (int offset = 0; offset < length - 8; offset += 8)
@@ -159,8 +194,9 @@ internal sealed class CsvStringCache
     }
 
     /// <summary>
-    /// The even index of the slot pair for <paramref name="value"/>. It hashes the low byte of each character eight at
-    /// a time, so ASCII text gives the slot its UTF-8 bytes give; other text only needs a consistent slot.
+    /// The even index of the slot pair for <paramref name="value"/>. It hashes the low byte of each character, eight at
+    /// a time and the first and last four of shorter text, so ASCII text gives the slot its UTF-8 bytes give; other
+    /// text only needs a consistent slot.
     /// </summary>
     private static int FirstSlot(ReadOnlySpan<char> value)
     {
@@ -169,7 +205,15 @@ internal sealed class CsvStringCache
         if (length < 8)
         {
             ulong word = 0;
-            for (int i = 0; i < length; i++) word |= (ulong)(byte)value[i] << (8 * i);
+            if (length >= 4)
+            {
+                for (int i = 0; i < 4; i++)
+                    word |= (ulong)(byte)value[i] << (8 * i) | (ulong)(byte)value[length - 4 + i] << (32 + 8 * i);
+            }
+            else
+            {
+                for (int i = 0; i < length; i++) word |= (ulong)(byte)value[i] << (8 * i);
+            }
             return Slot(Mix(hash, word));
         }
         for (int offset = 0; offset < length - 8; offset += 8) hash = Mix(hash, LowBytes(value, offset));
