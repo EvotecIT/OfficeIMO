@@ -16,8 +16,15 @@ internal sealed partial class CrystalLayoutReader {
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, out ObjectVisibility visibility,
         bool supportsVisibility, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false,
         bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false,
+        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1) =>
+        ReadObjectFormatProperties(records.ReadRecord(0x00fd, Schema), out canGrow, out visibility, supportsVisibility,
+            expectedTail, conditionCount, allowZeroExtension, validateGrowthOptions, supportsDisplayString,
+            allowLegacyProperties, supportsToolTip, repositorySnapshot, sizingOption);
+
+    private int ReadObjectFormatProperties(CrystalRecordReader wrapper, out bool canGrow, out ObjectVisibility visibility,
+        bool supportsVisibility, byte[]? expectedTail, int conditionCount = 14, bool allowZeroExtension = false,
+        bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false,
         bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1) {
-        var wrapper = records.ReadRecord(0x00fd, Schema);
         var format = wrapper.ReadRecord(0x00fc, Schema);
         int visible = format.ReadUInt16();
         Require(visible == 1 || (supportsVisibility && visible == 0), "Suppressed object");

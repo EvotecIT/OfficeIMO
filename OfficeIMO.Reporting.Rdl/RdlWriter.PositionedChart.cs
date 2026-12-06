@@ -37,9 +37,9 @@ internal sealed partial class RdlWriter {
                     chart.Group.NamedCurrency is not null ? "=" + PositionedGroupLabel(chart.Group, binding)
                         : ChartFieldLabel(FieldValue(binding, chart.Group.Field)),
                     PositionedCurrencySum(binding, chart.Summary.Field)),
-            OfficeChartType.Line when chart.Group.IsCalendarMonth && chart.Summary.Operation == ReportSummaryOperation.Count
-                && valueType == typeof(int) => (
-                    MonthChartLabel(),
+            OfficeChartType.Line or OfficeChartType.Funnel when chart.Group.IsCalendarMonth == (chart.ChartType == OfficeChartType.Line)
+                && chart.Summary.Operation == ReportSummaryOperation.Count && valueType == typeof(int) => (
+                    chart.Group.IsCalendarMonth ? MonthChartLabel() : ChartFieldLabel(FieldValue(binding, chart.Group.Field)),
                     "=" + PositionedRecordAggregate(new ReportExpressionDefinition.RecordAggregate(ReportSummaryOperation.Count,
                         new ReportExpressionDefinition.Field(chart.Summary.Field), InGroup: true, IsCalculated: false),
                         binding with { GroupName = chartScope }, PositionedScope.Group, location)),
@@ -65,6 +65,7 @@ internal sealed partial class RdlWriter {
     private XElement WriteChart(ReportChartItem chart, ReportRectangle bounds, string location, string dataset,
         string label, XElement group, XElement sorting, string value) {
         var grouped = chart as ReportGroupedChartItem;
+        bool funnel = chart.ChartType == OfficeChartType.Funnel;
         var category = new XElement(_ns + "ChartMember", group, sorting,
             new XElement(_ns + "Label", label));
         var series = new XElement(_ns + "ChartMember", Caption("Label", chart.SeriesName));
@@ -74,15 +75,19 @@ internal sealed partial class RdlWriter {
                 new XElement(_ns + "Type", "Square"), Size("Size", markerSize, location, positive: true)) : null);
         var data = new XElement(_ns + "ChartData", new XElement(_ns + "ChartSeriesCollection",
             new XElement(_ns + "ChartSeries", new XAttribute("Name", AnonymousName("Series")),
-                new XElement(_ns + "ChartDataPoints", point), new XElement(_ns + "Type", chart.ChartType.ToString()))));
+                new XElement(_ns + "ChartDataPoints", point),
+                new XElement(_ns + "Type", funnel ? "Shape" : chart.ChartType.ToString()),
+                funnel ? new XElement(_ns + "Subtype", "Funnel") : null)));
         var plot = new XElement(_ns + "ChartArea", new XAttribute("Name", AnonymousName("Plot")),
-            Axis("ChartCategoryAxes", "Category", chart.CategoryTitle),
-            Axis("ChartValueAxes", "Value", chart.ValueTitle),
-            grouped is null ? null : Background(ReportGroupedChartItem.PlotRgb));
+            funnel ? null : Axis("ChartCategoryAxes", "Category", chart.CategoryTitle),
+            funnel ? null : Axis("ChartValueAxes", "Value", chart.ValueTitle),
+            grouped is null || funnel ? null : Background(ReportGroupedChartItem.PlotRgb));
 
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_CHART_APPEARANCE", OfficeDiagnosticSeverity.Warning,
-            "The editable RDL chart uses the destination renderer's axes, colors, labels and empty-data presentation. " +
-            "The renderer can round values when plotting.",
+            funnel
+                ? "The editable RDL funnel keeps the stage values and order. The destination renderer supplies segment geometry, colors, and labels."
+                : "The editable RDL chart uses the destination renderer's axes, colors, labels and empty-data presentation. " +
+                    "The renderer can round values when plotting.",
             location, lossKind: OfficeConversionLossKind.Approximation));
         return new XElement(_ns + "Chart", new XAttribute("Name", AnonymousName("Chart")),
             Hierarchy("ChartCategoryHierarchy", category), Hierarchy("ChartSeriesHierarchy", series), data,
@@ -93,8 +98,8 @@ internal sealed partial class RdlWriter {
             new XElement(_ns + "ChartTitles", Title("ChartTitle", chart.Title)),
             Title("ChartNoDataMessage", string.Empty), WriteRectangle(bounds, location),
             new XElement(_ns + "DataSetName", dataset),
-            grouped is null ? null : new XElement(_ns + "Palette", "Custom"),
-            grouped is null ? null : new XElement(_ns + "ChartCustomPaletteColors",
+            grouped is null || funnel ? null : new XElement(_ns + "Palette", "Custom"),
+            grouped is null || funnel ? null : new XElement(_ns + "ChartCustomPaletteColors",
                 new XElement(_ns + "ChartCustomPaletteColor", Color(ReportGroupedChartItem.ColumnRgb))),
             grouped?.BorderRgb is int border
                 ? new XElement(_ns + "Style", Border("Border", ReportLineStyle.Single, 1, Color(border))) : null);

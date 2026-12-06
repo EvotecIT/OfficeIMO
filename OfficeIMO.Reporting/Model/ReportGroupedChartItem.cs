@@ -27,7 +27,7 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
             category.Summaries.TryGetValue(Summary.Index, out var value);
             double amount = (ChartType, value) switch {
                 (OfficeChartType.Column, decimal sum) => (double)sum,
-                (OfficeChartType.Line, int count) => count,
+                (OfficeChartType.Line or OfficeChartType.Funnel, int count) => count,
                 (OfficeChartType.Area, double sum) => sum,
                 _ => throw new ReportException("REPORT_SUMMARY_MISSING", Summary.Field,
                     "The chart requires an evaluated summary of the authored type for each group.")
@@ -40,13 +40,15 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
     }
 
     protected override OfficeChartStyle ChartStyle =>
-        new(palette: [Color(ColumnRgb)], fontFamily: FontFamily, titleFontFamily: FontFamily,
+        new(palette: ChartType == OfficeChartType.Funnel ? null : [Color(ColumnRgb)], fontFamily: FontFamily, titleFontFamily: FontFamily,
             borderColor: BorderRgb is int border ? Color(border) : null, chartBorderWidth: BorderRgb.HasValue ? 1 : null,
             showBackground: showBackground, showBorder: BorderRgb.HasValue, plotAreaBackgroundColor: Color(PlotRgb),
             valueGridLineColor: OfficeColor.FromRgb(0, 0, 0), showCategoryGridLines: false, showValueGridLines: true);
 
     protected override OfficeChartLayout ChartLayout(bool hasData) =>
-        new(categoryAxisTitle: CategoryTitle, valueAxisTitle: ValueTitle, axisTextFontFamily: FontFamily, showLegend: ShowLegend && hasData);
+        new(categoryAxisTitle: CategoryTitle, valueAxisTitle: ValueTitle, axisTextFontFamily: FontFamily,
+            showLegend: ShowLegend && hasData, showDataLabels: ChartType == OfficeChartType.Funnel && hasData,
+            showDataLabelCategoryNames: ChartType == OfficeChartType.Funnel, dataLabelFontFamily: FontFamily);
 
     protected override OfficeSeries CreateSeries(IReadOnlyList<double> values, bool hasData) => SquareMarkerSize is double size
         ? new OfficeSeries(SeriesName, values, xValues: null, color: null, pointColors: null, showMarkers: hasData,

@@ -199,7 +199,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static ReportDefinition ReadSummaryOperationsReport(int countWidth = 4, bool printAllSummaries = false,
-        bool useShellDialogFont = false, bool integerAlias = false, int groupSummaryIndex = 4) {
+        bool useShellDialogFont = false, bool integerAlias = false, int groupSummaryIndex = 4, byte[]? reportHeaderExtra = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         string[] names = ["Avg of " + SummaryAmount, "StdDev of " + SummaryAmount, "Min of " + SummaryAmount, "Max of " + SummaryAmount,
             "Count of " + SummaryIdentifier, "DistinctCount of " + SummaryIdentifier];
@@ -230,7 +230,7 @@ public sealed partial class CrystalReportProgramTests {
             : null;
         return ReadGroupCaption(inHeader: false,
             footerObject: PrintSummary(names[groupSummaryIndex], groupSummaryIndex, 0, groupSummaryIndex < 4 ? 2 : 0), producerMajor: 14,
-            footerObjects: groupFooters, reportFooterObjects: reportFooters,
+            footerObjects: groupFooters, reportFooterObjects: reportFooters, reportHeaderExtra: reportHeaderExtra,
             recordSelection: Formula("Record Selection", 1, "{" + SummaryStatus + "} = \"Live\"",
                 dependency: Reference(SummaryStatus, 0, 3), flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]),
             extraProgram: [.. Field("Amount", CrystalSavedFieldType.Number), .. Field("Identifier", CrystalSavedFieldType.Int32),

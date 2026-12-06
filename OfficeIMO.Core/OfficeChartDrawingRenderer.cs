@@ -110,6 +110,12 @@ public static partial class OfficeChartDrawingRenderer {
             return drawing;
         }
 
+        if (snapshot.ChartKind == OfficeChartType.Funnel) {
+            AddFunnelSeries(drawing, snapshot, width, height, contentTop);
+            drawOverlayTitle?.Invoke();
+            return drawing;
+        }
+
         IReadOnlyList<OfficeSeries> legendSeries = GetPointColoredLegendSeries(snapshot) is IReadOnlyList<OfficeSeries> pointEntries
             ? WithTrendlineLegendEntries(snapshot, style, pointEntries, snapshot.Data.Series)
             : GetRenderableLegendSeries(snapshot, style);
