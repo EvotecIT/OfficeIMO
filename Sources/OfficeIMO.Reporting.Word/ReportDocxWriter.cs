@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Word;
 
@@ -38,7 +37,7 @@ internal sealed partial class ReportDocxWriter {
             throw new ReportException("REPORT_WORK_LIMIT", "DOCX", "The serialized DOCX exceeds the run work limit.");
         }
         token.ThrowIfCancellationRequested();
-        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, token);
+        ReportResult.WriteBytes(destination, bytes, token);
         return new OfficeConversionReport("Prepared report", "DOCX", path, source.FlowSections.Count, timer.Elapsed, writer._diagnostics);
     }
 

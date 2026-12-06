@@ -48,6 +48,10 @@ public sealed class ReportResult {
         OfficeFileCommit.WriteAtomically(path, write, cancellationToken);
     }
 
+    /// <summary>Writes a completed output to a caller-owned stream with the shared overwrite and cancellation contract.</summary>
+    internal static void WriteBytes(Stream destination, byte[] bytes, CancellationToken cancellationToken) =>
+        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, cancellationToken);
+
     internal void Require(ReportOutputs output) {
         if ((Outputs & output) == 0) {
             throw new ReportException("REPORT_OUTPUT_NOT_PREPARED", output.ToString(),
