@@ -101,8 +101,8 @@ namespace OfficeIMO.Excel {
             if (expression.IndexOf('(') >= 0
                 && TryGetLambdaInvocation(expression, out lambda, out string arguments))
                 return TryEvaluateLambdaCall(lambda, arguments, arrayContext: true, depth, out binding);
-            if (ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)
-                && call!.UpperName == "LET")
+            if (ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)
+                && GetArrayFunctionName(call!.Name) == "LET")
                 return TryEvaluateLambdaResult(expression, arrayContext: true, depth, out binding);
             if (TryResolveFormulaRangeReferenceWithError(expression, out ExcelSheet sheet,
                 out int top, out int left, out int bottom, out int right, out FormulaArgumentValue error)) {

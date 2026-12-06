@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel {
             if (!TryGetDefinedNameReference(catalog, expression, out ExcelSheet sheet, out string definition, out string identity)
                 || !ExcelFormulaExpressionParser.TryParseFunctionCall(definition, out call)) return false;
             if (IsLambdaDefinition(call)) return sheet.TryCreateLambda(call!.Arguments, null, out lambda);
-            if (call!.UpperName != "LET") return false;
+            if (GetArrayFunctionName(call!.Name) != "LET") return false;
             FormulaEvaluationGuardState guard = _formulaEvaluationGuardState ??= new FormulaEvaluationGuardState();
             if (guard.ActiveDefinedNames.Count >= MaxFormulaDefinedNameExpansionDepth
                 || !guard.ActiveDefinedNames.Add(identity)) return false;
@@ -175,14 +175,14 @@ namespace OfficeIMO.Excel {
             value = default;
             if (depth >= 32 || !HasSufficientFormulaExecutionStack()) return false;
             if (TryGetLambdaValue(expression, out FormulaLambda returned)) {
-                value = new FormulaLexicalValue(FormulaArgumentValue.Error("#CALC!"), lambda: returned);
+                value = new FormulaLexicalValue(FormulaArgumentValue.Error("#VALUE!"), lambda: returned);
                 return true;
             }
             if (expression.IndexOf('(') >= 0
                 && TryGetLambdaInvocation(expression, out FormulaLambda nested, out string nestedArguments))
                 return TryEvaluateLambdaCall(nested, nestedArguments, arrayContext, depth, out value);
-            if (ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)
-                && call!.UpperName == "LET") {
+            if (ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)
+                && GetArrayFunctionName(call!.Name) == "LET") {
                 FormulaLexicalScope? prior = _formulaLexicalScope;
                 try {
                     return TryEnterLetScope(call.Arguments, depth, out string calculation)
