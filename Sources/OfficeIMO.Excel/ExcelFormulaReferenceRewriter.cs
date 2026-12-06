@@ -139,19 +139,25 @@ namespace OfficeIMO.Excel {
             int end,
             out ExcelReference? reference) {
             reference = null;
-            int separator = FindLastRangeSeparator(formula, start, end);
-            if (separator <= start || separator + 1 >= end) return false;
-            string first = formula.Substring(start, separator - start);
-            string second = formula.Substring(separator + 1, end - separator - 1);
-            if (!TrySplitQualifiedEndpoint(first, out string firstQualifier, out string firstEndpoint)
-                || !TrySplitQualifiedEndpoint(second, out string secondQualifier, out string secondEndpoint)
-                || !string.Equals(
-                    ExcelReference.NormalizeQualifierForComparison(firstQualifier),
-                    ExcelReference.NormalizeQualifierForComparison(secondQualifier),
-                    StringComparison.OrdinalIgnoreCase)) return false;
-            return ExcelReference.TryParse(
-                firstQualifier + "!" + firstEndpoint + ":" + secondEndpoint,
-                out reference);
+            return TrySplitRepeatedQualifiedEndpoints(formula, start, end, out string qualifier,
+                out string firstEndpoint, out _, out string secondEndpoint)
+                && ExcelReference.TryParse(qualifier + "!" + firstEndpoint + ":" + secondEndpoint, out reference);
+        }
+
+        internal static bool TrySplitRepeatedQualifiedEndpoints(string text, out string firstQualifier,
+            out string firstAddress, out string secondQualifier, out string secondAddress) =>
+            TrySplitRepeatedQualifiedEndpoints(text, 0, text.Length, out firstQualifier,
+                out firstAddress, out secondQualifier, out secondAddress);
+
+        private static bool TrySplitRepeatedQualifiedEndpoints(string text, int start, int end, out string firstQualifier,
+            out string firstAddress, out string secondQualifier, out string secondAddress) {
+            firstQualifier = firstAddress = secondQualifier = secondAddress = string.Empty;
+            int separator = FindLastRangeSeparator(text, start, end);
+            return separator > start && separator < end - 1
+                && TrySplitQualifiedEndpoint(text.Substring(start, separator - start), out firstQualifier, out firstAddress)
+                && TrySplitQualifiedEndpoint(text.Substring(separator + 1, end - separator - 1), out secondQualifier, out secondAddress)
+                && string.Equals(ExcelReference.NormalizeQualifierForComparison(firstQualifier),
+                    ExcelReference.NormalizeQualifierForComparison(secondQualifier), StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool TrySplitQualifiedEndpoint(

@@ -65,6 +65,16 @@ namespace OfficeIMO.Excel {
 
         private bool TryResolveThreeDimensionalArgument(string token, ICollection<FormulaArgumentValue> values,
             ref int remainingCellBudget, out bool isThreeDimensional) {
+            int firstQualifierEnd = token.IndexOf('!');
+            if (firstQualifierEnd > 0 && token.IndexOf('!', firstQualifierEnd + 1) >= 0
+                && ExcelFormulaReferenceRewriter.TrySplitRepeatedQualifiedEndpoints(token, out string qualifier,
+                    out _, out _, out _)
+                && ExcelReference.TryGetThreeDimensionalSheetRange(qualifier, out _, out _)) {
+                // Excel preserves both qualifiers during edits and reports a value error for this syntax.
+                isThreeDimensional = true;
+                values.Add(FormulaArgumentValue.Error("#VALUE!"));
+                return true;
+            }
             if (!TryGetFormulaSheetSpan(token, out FormulaSheetSpan span, out isThreeDimensional)) {
                 if (!isThreeDimensional) return false;
                 values.Add(FormulaArgumentValue.Error("#REF!"));
