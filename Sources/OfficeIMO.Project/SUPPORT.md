@@ -112,7 +112,7 @@ Recurrence expands finite daily, weekly, monthly, and yearly Gregorian patterns 
 
 Report dates are local wall time. Explicit `Finish` is exclusive; inferred ranges include terminal milestones. Visible usage buckets are clipped to the selected dates, while row work totals describe the whole selected task/resource. Resource-filtered task totals include selected assignments and exclude task fixed costs; task dates and progress remain task-wide. Resource histograms display work hours, not percentage utilization. Long native PowerPoint rows are measured and paginated; an unfit row fails with a diagnostic exception rather than silently dropping text. Output page/row/cell/interval limits and cancellation bound report work.
 
-`OfficeIMO.Project` owns the semantic views and depends only on Core. Optional PDF/HTML/CSV/Excel/Word/PowerPoint composition belongs to `OfficeIMO.Workflows`. Reports and data tables are projections, not reversible project formats. Font coverage and native Office pagination depend on the chosen fonts and application; supplied rendering profiles provide explicit font input.
+`OfficeIMO.Project` owns the semantic views. Its native MPP reader uses `OfficeIMO.Rtf` for the task-note payload embedded in Project files. Optional PDF/HTML/CSV/Excel/Word/PowerPoint composition belongs to `OfficeIMO.Workflows`. Reports and data tables are projections, not reversible project formats. Font coverage and native Office pagination depend on the chosen fonts and application; supplied rendering profiles provide explicit font input.
 
 ## Native format feasibility
 

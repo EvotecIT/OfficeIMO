@@ -28,11 +28,9 @@ internal sealed class ProjectNativeTaskNotes {
             RtfReadResult result = Load(source, token);
             if (result.Diagnostics.Any(diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error))
                 throw new InvalidDataException("The RTF reader could not decode the note.");
-            string text = string.Join("\n", result.Document.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
+            string text = ProjectText(result.Document.Blocks);
             bool rich = result.Document.Blocks.Any(block => block is not RtfParagraph)
-                || result.Document.Paragraphs.Any(paragraph => paragraph.ListId.HasValue || paragraph.Inlines.Any(inline =>
-                    inline is not RtfRun run || run.Bold || run.Italic || run.Underline || run.Strikethrough
-                    || run.ForegroundColorIndex is > 0 || run.HighlightColorIndex is > 0))
+                || result.Document.Paragraphs.Any(paragraph => HasRichFormatting(result.Document, paragraph))
                 || result.Diagnostics.Any(diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Warning);
             task.Notes = text;
             task.NativeTaskNotes = new ProjectNativeTaskNotes(source, text, rich);
@@ -41,6 +39,37 @@ internal sealed class ProjectNativeTaskNotes {
             document.AddReadDiagnostic(new ProjectDiagnostic(UnreadableCode, ProjectDiagnosticSeverity.Warning,
                 "The task note is retained in the native source because its RTF could not be decoded.", Location(task)));
         }
+    }
+
+    private static string ProjectText(IReadOnlyList<IRtfBlock> blocks) => string.Join("\n", blocks
+        .Select(block => block switch {
+            RtfParagraph paragraph => paragraph.ToPlainText(),
+            RtfTable table => string.Join("\n", table.Rows.Select(row =>
+                string.Join("\t", row.Cells.Select(cell => ProjectText(cell.Blocks))))),
+            _ => ""
+        }));
+
+    private static bool HasRichFormatting(RtfDocument document, RtfParagraph paragraph) {
+        bool hasStyles = document.Styles.Count != 0;
+        RtfParagraph effective = hasStyles ? document.ResolveParagraphFormatting(paragraph) : paragraph;
+        if (effective.Alignment != RtfTextAlignment.Left || effective.ListId is > 0 || effective.ListText != null
+            || effective.TabStops.Count > 0 || effective.LeftIndentTwips.GetValueOrDefault() != 0
+            || effective.RightIndentTwips.GetValueOrDefault() != 0 || effective.FirstLineIndentTwips.GetValueOrDefault() != 0
+            || effective.SpaceBeforeTwips.GetValueOrDefault() != 0 || effective.SpaceAfterTwips.GetValueOrDefault() != 0
+            || effective.BackgroundColorIndex is > 0 || effective.StyleId is > 0) return true;
+
+        int? defaultFont = document.Settings.DefaultFontId ?? document.Fonts.FirstOrDefault()?.Id;
+        foreach (IRtfInline inline in paragraph.Inlines) {
+            if (inline is not RtfRun run) return true;
+            RtfRun format = hasStyles ? document.ResolveRunFormatting(paragraph, run) : run;
+            if (format.Bold || format.Italic || format.Underline || format.Strikethrough || format.DoubleStrikethrough
+                || format.Hidden || format.Outline || format.Shadow || format.Emboss || format.Imprint
+                || format.VerticalPosition != RtfVerticalPosition.Baseline || format.CapsStyle != RtfCapsStyle.None
+                || format.FontSize is > 0 and not 12 || (format.FontId.HasValue && format.FontId != defaultFont)
+                || format.ForegroundColorIndex is > 0 || format.HighlightColorIndex is > 0
+                || format.CharacterBackgroundColorIndex is > 0 || format.StyleId is > 0 || format.Hyperlink != null) return true;
+        }
+        return false;
     }
 
     internal static void AssessPlainText(ProjectDocument document, List<ProjectDiagnostic> diagnostics, CancellationToken token) {

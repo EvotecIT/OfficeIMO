@@ -1,6 +1,26 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectDesktopTaskNotesTests {
+    [Theory]
+    [InlineData(@"{\rtf1\ansi\trowd\cellx1200\cellx2400\intbl Birch\cell Maple\cell\row}", "Birch\tMaple")]
+    [InlineData(@"{\rtf1\ansi\qc Centered}", "Centered")]
+    [InlineData(@"{\rtf1\ansi\fs40 Large}", "Large")]
+    [InlineData(@"{\rtf1\ansi\super Elevated}", "Elevated")]
+    [InlineData(@"{\rtf1\ansi\deff0{\fonttbl{\f0 Arial;}{\f1 Courier New;}}\f1 Courier}", "Courier")]
+    public void InterchangeKeepsNoteContentsAndReportsFormattingLoss(string rtf, string expected) {
+        using var project = ProjectDocument.Create();
+        var task = project.Tasks.Add("Stock review");
+        byte[] bytes = System.Text.Encoding.ASCII.GetBytes(rtf);
+        ProjectNativeTaskNotes.Read(project, task, new ProjectNativeValue(bytes, 0, bytes.Length), default);
+
+        Assert.Equal(expected, task.Notes);
+        var findings = new List<ProjectDiagnostic>();
+        ProjectNativeTaskNotes.AssessPlainText(project, findings, default);
+        Assert.Equal("PROJECT_NATIVE_RTF_NOTES_FORMATTING", Assert.Single(findings).Code);
+        using var converted = ProjectDocument.Parse(project.ToXml(new ProjectSaveOptions { AllowLoss = true }));
+        Assert.Equal(expected, Assert.Single(converted.AllTasks).Notes);
+    }
+
     [Fact]
     public void TaskNotesFromMicrosoftProjectAgreeWithNativeXmlAndMpxText() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "DesktopTaskNotes");
