@@ -126,7 +126,7 @@ public sealed class ColumnWriterTests {
             long bytes = labels.Sum(label => 14L + label.Length);
             if (g < counts.Length - 1) {
                 Assert.True(bytes >= 128 * 1024, $"Group {g} closed at {bytes} bytes.");
-                Assert.True(bytes - 14 - labels[^1].Length < 128 * 1024, $"Group {g} closed one row late.");
+                Assert.True(bytes - 14 - labels[labels.Length - 1].Length < 128 * 1024, $"Group {g} closed one row late.");
             }
             row += ids.Length;
         }
