@@ -5,6 +5,7 @@ using System.Xml.Linq;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
 using OfficeIMO.Reporting.Word;
+using OfficeIMO.Word;
 
 namespace OfficeIMO.Reporting.Tests;
 
@@ -95,21 +96,13 @@ public sealed class ReportDocxTests {
             Assert.Equal("6000", (string?)body.Element(W + "sectPr")!.Element(W + "pgSz")!.Attribute(W + "h"));
             Assert.Contains("Second section", Text(body));
             Assert.DoesNotContain("Page 1 of 1", Text(body));
+            zip.Dispose();
 
-            XNamespace wp = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
-            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
-            XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-            var extent = Assert.Single(body.Descendants(wp + "extent"));
-            Assert.Equal("406400", (string?)extent.Attribute("cx"));
-            Assert.Equal("203200", (string?)extent.Attribute("cy"));
-            var embedded = Assert.Single(body.Descendants(a + "blip")).Attribute(r + "embed")!.Value;
-            var relationships = ReadPart(zip, "word/_rels/document.xml.rels").Root!;
-            var relation = Assert.Single(relationships.Elements(), item => (string?)item.Attribute("Id") == embedded);
-            string target = relation.Attribute("Target")!.Value;
-            using var picturePart = zip.GetEntry("word/" + target)!.Open();
-            using var pictureBytes = new MemoryStream();
-            picturePart.CopyTo(pictureBytes);
-            Assert.Equal(TestPng, pictureBytes.ToArray());
+            using var document = WordDocument.Load(path);
+            var picture = Assert.Single(document.Images);
+            Assert.Equal(OfficeLength.Points(32), picture.Width);
+            Assert.Equal(OfficeLength.Points(16), picture.Height);
+            Assert.Equal(TestPng, picture.ToBytes());
         } finally {
             Directory.Delete(folder, recursive: true);
         }

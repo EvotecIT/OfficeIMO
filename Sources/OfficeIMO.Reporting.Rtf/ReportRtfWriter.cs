@@ -3,9 +3,8 @@ using System.Xml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Rtf;
-using OfficeIMO.Rtf.Writing;
 
-namespace OfficeIMO.Reporting.Word;
+namespace OfficeIMO.Reporting.Rtf;
 
 internal sealed partial class ReportRtfWriter {
     private readonly RtfDocument _document = RtfDocument.Create();
@@ -40,8 +39,10 @@ internal sealed partial class ReportRtfWriter {
         }
         byte[] bytes;
         try {
-            bytes = writer._document.ToBoundedBytes(new RtfSaveOptions { MaterializeStyleFormatting = false }, source.WorkLimit, token);
-        } catch (RtfOutputLimitException ex) {
+            bytes = writer._document.ToBytes(new RtfSaveOptions {
+                MaterializeStyleFormatting = false, MaximumCharacters = source.WorkLimit
+            }, encoding: null, token);
+        } catch (RtfWriteLimitException ex) {
             throw new ReportException("REPORT_WORK_LIMIT", "RTF", "The serialized RTF exceeds the run work limit.", ex);
         }
         token.ThrowIfCancellationRequested();

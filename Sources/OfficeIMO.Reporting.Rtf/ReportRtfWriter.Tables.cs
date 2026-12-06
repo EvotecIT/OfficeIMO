@@ -1,7 +1,7 @@
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Rtf;
 
-namespace OfficeIMO.Reporting.Word;
+namespace OfficeIMO.Reporting.Rtf;
 
 internal sealed partial class ReportRtfWriter {
     private void WriteBands(IReadOnlyList<ReportBand> bands, Func<string?, RtfParagraph> paragraph, Func<int, int, RtfTable> table,

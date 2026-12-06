@@ -65,7 +65,13 @@ public sealed partial class CrystalReportProgramTests {
         AssertDrawingLinks(workbook, "xl/drawings/drawing1.xml", "xl/drawings/_rels/drawing1.xml.rels");
         using var docx = new MemoryStream();
         result.SaveAsDocx(docx, OfficeConversionLossPolicy.Allow);
-        AssertDrawingLinks(docx, "word/document.xml", "word/_rels/document.xml.rels");
+        docx.Position = 0;
+        using (var word = OfficeIMO.Word.WordDocument.Load(docx)) {
+            var pictureLinks = word.HyperLinks;
+            Assert.Equal(new[] { HeaderPictureLink, FooterPictureLink }, pictureLinks.Select(link => link.Uri?.OriginalString));
+            Assert.Equal(new[] { HeaderPictureHint, FooterPictureHint }, pictureLinks.Select(link => link.Tooltip));
+            Assert.All(pictureLinks, link => Assert.NotNull(Assert.Single(link.Runs).Image));
+        }
         using var rtf = new MemoryStream();
         result.SaveAsRtf(rtf, OfficeConversionLossPolicy.Allow);
         rtf.Position = 0;

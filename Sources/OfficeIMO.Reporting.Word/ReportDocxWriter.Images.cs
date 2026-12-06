@@ -1,72 +1,36 @@
-using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Reporting.Model;
+using OfficeIMO.Word;
 
 namespace OfficeIMO.Reporting.Word;
 
 internal sealed partial class ReportDocxWriter {
-    private const int NoNamespace = OfficeXmlNamespaces.None;
-    private const int Drawing = OfficeXmlNamespaces.DrawingML;
-    private const int WordDrawing = OfficeXmlNamespaces.WordprocessingDrawing;
-    private const int Picture = OfficeXmlNamespaces.Picture;
-    private readonly Dictionary<byte[], ImagePart> _images = new();
-    private int _drawingCount;
+    private readonly Dictionary<byte[], Picture> _pictures = new();
 
-    private void WritePicture(int paragraph, PlacedReportImage image, SectionLosses losses) {
-        if (!_images.TryGetValue(image.Bytes, out var part)) {
-            part = AddImage(image.Bytes, losses.Location);
-            _images.Add(image.Bytes, part);
+    private void WritePicture(WordParagraph paragraph, PlacedReportImage image, SectionLosses losses) {
+        if (!_pictures.TryGetValue(image.Bytes, out var picture)) {
+            picture = PreparePicture(image.Bytes, losses.Location);
+            _pictures.Add(image.Bytes, picture);
         }
-        Charge(part.Length);
-        losses.Bitmap |= part.Normalized;
-        string width = DrawingSize(image.Rectangle.Width, losses.Location);
-        string height = DrawingSize(image.Rectangle.Height, losses.Location);
-        string id = Number(++_drawingCount);
-        string name = "Picture " + id;
-
-        int inline = Append(Append(Append(paragraph, "r"), "drawing"), "inline", WordDrawing);
-        Extent(Append(inline, "extent", WordDrawing));
-        int documentProperties = Append(inline, "docPr", WordDrawing);
-        Identity(documentProperties);
+        Charge(picture.Bytes.LongLength);
+        losses.Bitmap |= picture.Normalized;
+        var options = new WordImageOptions { FileName = picture.FileName };
+        if (image.ToolTip is { } hint) {
+            VerifyText(hint, losses.Location);
+            options.AltText = hint;
+        }
         if (image.Hyperlink is { } target) {
-            int link = Append(documentProperties, "hlinkClick", Drawing);
-            Attribute(link, "id", AddExternalLink(target, image.ToolTip), OfficeXmlNamespaces.Relationships);
-            if (image.ToolTip is { } hint) {
-                Attribute(documentProperties, "descr", hint, NoNamespace);
-                Attribute(link, "tooltip", hint, NoNamespace);
-            }
+            Charge(target.Length);
+            VerifyText(target, losses.Location);
+            options.Hyperlink = new Uri(target, UriKind.Absolute);
         }
-        int graphicData = Append(Append(inline, "graphic", Drawing), "graphicData", Drawing);
-        Attribute(graphicData, "uri", _document.Namespaces.GetUri(Picture), NoNamespace);
-        int picture = Append(graphicData, "pic", Picture);
-        int properties = Append(picture, "nvPicPr", Picture);
-        Identity(Append(properties, "cNvPr", Picture));
-        Append(properties, "cNvPicPr", Picture);
-        int fill = Append(picture, "blipFill", Picture);
-        Attribute(Append(fill, "blip", Drawing), "embed", part.Id, OfficeXmlNamespaces.Relationships);
-        Append(Append(fill, "stretch", Drawing), "fillRect", Drawing);
-        int shape = Append(picture, "spPr", Picture);
-        int transform = Append(shape, "xfrm", Drawing);
-        int offset = Append(transform, "off", Drawing);
-        Attribute(offset, "x", "0", NoNamespace);
-        Attribute(offset, "y", "0", NoNamespace);
-        Extent(Append(transform, "ext", Drawing));
-        int geometry = Append(shape, "prstGeom", Drawing);
-        Attribute(geometry, "prst", "rect", NoNamespace);
-        Append(geometry, "avLst", Drawing);
-
-        void Extent(int element) {
-            Attribute(element, "cx", width, NoNamespace);
-            Attribute(element, "cy", height, NoNamespace);
-        }
-
-        void Identity(int element) {
-            Attribute(element, "id", id, NoNamespace);
-            Attribute(element, "name", name, NoNamespace);
-        }
+        using var stream = new MemoryStream(picture.Bytes, writable: false);
+        var added = paragraph.AddImage(stream, picture.FileName, DrawingSize(image.Rectangle.Width, losses.Location),
+            DrawingSize(image.Rectangle.Height, losses.Location), options);
+        if (options.Hyperlink is not null && image.ToolTip is { } tip) added.HyperlinkTooltip = tip;
     }
 
-    private ImagePart AddImage(byte[] bytes, string location) {
+    private Picture PreparePicture(byte[] bytes, string location) {
         Charge(bytes.LongLength);
         if (!OfficeImageReader.TryIdentify(bytes, null, out var info)
             || info.Format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Bmp)) {
@@ -81,27 +45,22 @@ internal sealed partial class ReportDocxWriter {
         } else if (!OfficeImageReader.TryValidateContent(bytes, null, _token, out _)) {
             throw BrokenImage();
         }
-
-        bool jpeg = info.Format == OfficeImageFormat.Jpeg;
-        string target = "media/image" + Number(_images.Count + 1) + (jpeg ? ".jpg" : ".png");
-        _package.CreateBinaryPart("/word/" + target, jpeg ? "image/jpeg" : "image/png", bytes);
-        string id = _package.AddRelationship(MainPart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image", target);
-        return new ImagePart(id, bytes.LongLength, normalize);
+        return new Picture(bytes, info.Format == OfficeImageFormat.Jpeg ? "picture.jpg" : "picture.png", normalize);
 
         ReportException BrokenImage() => new("REPORT_DOCX_IMAGE", location,
             "The report contains an invalid picture or a picture format without a qualified editable DOCX representation.");
     }
 
-    private static string DrawingSize(double points, string location) {
+    private static OfficeLength DrawingSize(double points, string location) {
         if (!(points > 0 && points <= OfficeLength.Emus(int.MaxValue).ToPoints())) {
             throw new ReportException("REPORT_DOCX_GEOMETRY", location, "The picture extent is outside Word's drawing range.");
         }
-        long emus = OfficeLength.Points(points).ToEmus();
-        if (emus <= 0) {
+        var size = OfficeLength.Points(points);
+        if (size.ToEmus() <= 0) {
             throw new ReportException("REPORT_DOCX_GEOMETRY", location, "A DOCX picture requires a positive size at drawing precision.");
         }
-        return Number(emus);
+        return size;
     }
 
-    private readonly record struct ImagePart(string Id, long Length, bool Normalized);
+    private readonly record struct Picture(byte[] Bytes, string FileName, bool Normalized);
 }

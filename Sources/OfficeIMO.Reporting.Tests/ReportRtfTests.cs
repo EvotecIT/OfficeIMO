@@ -2,7 +2,6 @@ using System.Data;
 using System.Globalization;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
-using OfficeIMO.Reporting.Word;
 using OfficeIMO.Rtf;
 
 namespace OfficeIMO.Reporting.Tests;

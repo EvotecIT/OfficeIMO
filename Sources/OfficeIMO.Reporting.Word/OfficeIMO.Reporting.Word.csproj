@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../OfficeIMO.Reporting/OfficeIMO.Reporting.csproj" />
-    <ProjectReference Include="../OfficeIMO.Rtf/OfficeIMO.Rtf.csproj" />
+    <ProjectReference Include="../OfficeIMO.Word/OfficeIMO.Word.csproj" />
   </ItemGroup>
 </Project>

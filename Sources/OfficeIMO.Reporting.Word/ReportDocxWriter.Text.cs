@@ -1,20 +1,20 @@
-using System.Globalization;
 using System.Xml;
 using OfficeIMO.Reporting.Model;
+using OfficeIMO.Word;
 
 namespace OfficeIMO.Reporting.Word;
 
 internal sealed partial class ReportDocxWriter {
-    private void WriteItems(int parent, IReadOnlyList<PlacedReportItem> items, SectionLosses losses) {
+    private void WriteItems(Story story, IReadOnlyList<PlacedReportItem> items, SectionLosses losses) {
         foreach (var item in items.OrderBy(item => item.Rectangle.Top).ThenBy(item => item.Rectangle.Left)) {
             _token.ThrowIfCancellationRequested();
             switch (item) {
                 case PlacedReportText text:
                     RecordTextLoss(text, losses);
-                    if (text.IsFlowVisible) WriteText(Append(parent, "p"), text, losses.Location);
+                    if (text.IsFlowVisible) WriteText(story.AddParagraph(), text, losses.Location);
                     break;
                 case PlacedReportImage image:
-                    WritePicture(Append(parent, "p"), image, losses);
+                    WritePicture(story.AddParagraph(), image, losses);
                     break;
                 case PlacedReportRule or PlacedReportFilledBox:
                     losses.Geometry = true;
@@ -33,89 +33,59 @@ internal sealed partial class ReportDocxWriter {
             || text.Decoration.Top != ReportLineStyle.None || text.Decoration.Bottom != ReportLineStyle.None;
     }
 
-    private void WriteText(int paragraph, PlacedReportText source, string location, bool writeLabel = true) {
-        string? alignment = source.Alignment switch {
-            ReportTextAlignment.Right => "right",
-            ReportTextAlignment.Center => "center",
-            ReportTextAlignment.Justify => "both",
+    private void WriteText(WordParagraph paragraph, PlacedReportText source, string location, bool writeLabel = true) {
+        WordParagraphAlignment? alignment = source.Alignment switch {
+            ReportTextAlignment.Right => WordParagraphAlignment.Right,
+            ReportTextAlignment.Center => WordParagraphAlignment.Center,
+            ReportTextAlignment.Justify => WordParagraphAlignment.Both,
             _ => null
         };
-        if (alignment is not null) Property(Append(paragraph, "pPr"), "jc", alignment);
+        if (alignment is not null) paragraph.ParagraphAlignment = alignment;
         if (writeLabel && source.FlowLabel is { Length: > 0 } label) WriteHeading(paragraph, label + ": ", location);
-        int parent = paragraph;
-        if (source.Hyperlink is { } target) {
-            parent = Append(paragraph, "hyperlink");
-            Attribute(parent, "id", AddExternalLink(target, source.ToolTip), Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships);
-            if (source.ToolTip is { } hint) Attribute(parent, "tooltip", hint);
+        WordHyperLink? link = source.Hyperlink is { } target ? AddLink(paragraph, target, source.ToolTip, location) : null;
+        bool first = true;
+        foreach (var part in source.ReadingRuns) {
+            // A new link already holds one empty run for the first part.
+            var run = link is null ? paragraph.AddText(string.Empty) : first ? link.Runs[0] : link.AddText(string.Empty);
+            first = false;
+            WriteTextRun(run, source, part, location);
         }
-        foreach (var part in source.ReadingRuns) WriteTextRun(parent, source, part, location);
     }
 
-    private string AddExternalLink(string target, string? hint) {
+    private WordHyperLink AddLink(WordParagraph paragraph, string target, string? hint, string location) {
         Charge((long)target.Length + (hint?.Length ?? 0));
-        return _package.AddRelationship(MainPart, Core.Internal.OpenXml.OfficeXmlNamespaces.TransitionalRelationshipTypePrefix
-            + "hyperlink", target, external: true);
+        VerifyText(target, location);
+        if (hint is not null) VerifyText(hint, location);
+        return WordHyperLink.AddHyperLink(paragraph, string.Empty, new Uri(target, UriKind.Absolute), tooltip: hint ?? string.Empty);
     }
 
-    private void WriteTextRun(int paragraph, PlacedReportText source, PlacedReportTextRun part, string location) {
-        int run = Append(paragraph, "r");
-        int format = Append(run, "rPr");
-        SetFont(format, source.Appearance.FontFamily ?? "Arial", location);
-        if (part.Bold || source.IsFieldHeading) Append(format, "b");
-        if (source.Appearance.Italic) Append(format, "i");
-        if (part.TextRgb is int rgb) Property(format, "color", Color(rgb));
+    private void WriteTextRun(WordParagraph run, PlacedReportText source, PlacedReportTextRun part, string location) {
         double halfPoints = Math.Round(source.FontSize * 2, MidpointRounding.AwayFromZero);
         if (!(halfPoints >= 2 && halfPoints <= 3277)) {
             throw new ReportException("REPORT_DOCX_FONT", location, "Word requires font sizes from 2 through 3277 half-points.");
         }
-        Property(format, "sz", Number((int)halfPoints));
-        Property(format, "szCs", Number((int)halfPoints));
-        if (source.Decoration.Underline) Property(format, "u", "single");
-        if (source.Appearance.BackgroundRgb is int fill) {
-            int shading = Append(format, "shd");
-            Attribute(shading, "val", "clear");
-            Attribute(shading, "fill", Color(fill));
-        }
-        WriteRunContent(run, part.Text, location);
+        SetText(run, part.Text, source.Appearance.FontFamily ?? "Arial", location);
+        if (part.Bold || source.IsFieldHeading) run.Bold = true;
+        if (source.Appearance.Italic) run.Italic = true;
+        if (part.TextRgb is int rgb) run.Color = Color(rgb);
+        run.FontSize = OfficeLength.Points(halfPoints / 2);
+        if (source.Decoration.Underline) run.Underline = WordUnderlineStyle.Single;
+        if (source.Appearance.BackgroundRgb is int fill) run.BackgroundColor = Color(fill);
     }
 
-    private void WriteHeading(int paragraph, string text, string location) {
-        int run = Append(paragraph, "r");
-        int format = Append(run, "rPr");
-        SetFont(format, "Arial", location);
-        Append(format, "b");
-        WriteRunContent(run, text, location);
+    private void WriteHeading(WordParagraph paragraph, string text, string location) {
+        var run = paragraph.AddText(string.Empty);
+        SetText(run, text, "Arial", location);
+        run.Bold = true;
     }
 
-    private void SetFont(int format, string family, string location) {
+    /// <summary>Writes run text, where tabs and line breaks become Word tab and break characters inside the run.</summary>
+    private void SetText(WordParagraph run, string value, string family, string location) {
+        Charge(value.Length + family.Length + 16L);
         VerifyText(family, location);
-        int fonts = Append(format, "rFonts");
-        Attribute(fonts, "ascii", family);
-        Attribute(fonts, "hAnsi", family);
-        Attribute(fonts, "eastAsia", family);
-        Attribute(fonts, "cs", family);
-    }
-
-    private void WriteRunContent(int run, string value, string location) {
-        Charge(value.Length);
         VerifyText(value, location);
-        int start = 0;
-        for (int index = 0; index < value.Length; index++) {
-            char character = value[index];
-            if (character is not ('\r' or '\n' or '\t')) continue;
-            WriteTextSegment(run, value, start, index - start);
-            Append(run, character == '\t' ? "tab" : "br");
-            if (character == '\r' && index + 1 < value.Length && value[index + 1] == '\n') index++;
-            start = index + 1;
-        }
-        WriteTextSegment(run, value, start, value.Length - start);
-    }
-
-    private void WriteTextSegment(int run, string text, int start, int count) {
-        if (count == 0) return;
-        int node = Append(run, "t");
-        Attribute(node, "space", "preserve", Core.Internal.OpenXml.OfficeXmlNamespaces.Xml);
-        _document.SetInnerText(node, start == 0 && count == text.Length ? text : text.Substring(start, count));
+        run.FontFamily = family;
+        if (value.Length != 0) run.Text = value;
     }
 
     private static void VerifyText(string value, string location) {
@@ -126,5 +96,5 @@ internal sealed partial class ReportDocxWriter {
         }
     }
 
-    private static string Color(int rgb) => (rgb & 0xFFFFFF).ToString("X6", CultureInfo.InvariantCulture);
+    private static OfficeColor Color(int rgb) => OfficeColor.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
 }

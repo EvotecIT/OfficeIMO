@@ -338,6 +338,7 @@
   <Project Path="Sources/OfficeIMO.Reporting.Html/OfficeIMO.Reporting.Html.csproj" />
   <Project Path="Sources/OfficeIMO.Reporting.Pdf/OfficeIMO.Reporting.Pdf.csproj" />
   <Project Path="Sources/OfficeIMO.Reporting.Rdl/OfficeIMO.Reporting.Rdl.csproj" />
+  <Project Path="Sources/OfficeIMO.Reporting.Rtf/OfficeIMO.Reporting.Rtf.csproj" />
   <Project Path="Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Reporting.Word/OfficeIMO.Reporting.Word.csproj" />
   <Project Path="Sources/OfficeIMO.Reporting/OfficeIMO.Reporting.csproj" />

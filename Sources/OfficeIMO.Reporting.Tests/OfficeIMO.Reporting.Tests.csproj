@@ -15,9 +15,11 @@
     <ProjectReference Include="../OfficeIMO.Reporting.Pdf/OfficeIMO.Reporting.Pdf.csproj" />
     <ProjectReference Include="../OfficeIMO.Reporting.Excel/OfficeIMO.Reporting.Excel.csproj" />
     <ProjectReference Include="../OfficeIMO.Reporting.Html/OfficeIMO.Reporting.Html.csproj" />
+    <ProjectReference Include="../OfficeIMO.Reporting.Rtf/OfficeIMO.Reporting.Rtf.csproj" />
     <ProjectReference Include="../OfficeIMO.Reporting.Word/OfficeIMO.Reporting.Word.csproj" />
     <None Update="Fixtures/RegionalSales.rdlc" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
+    <Using Include="OfficeIMO.Reporting.Rtf" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
     <Reference Include="System.IO.Compression" />

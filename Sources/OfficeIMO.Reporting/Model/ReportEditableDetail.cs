@@ -1,6 +1,4 @@
-using OfficeIMO.Reporting.Model;
-
-namespace OfficeIMO.Reporting.Word;
+namespace OfficeIMO.Reporting.Model;
 
 internal static class ReportEditableDetail {
     internal static bool TryGetFields(ReportBand band, out PlacedReportText[] fields) {
