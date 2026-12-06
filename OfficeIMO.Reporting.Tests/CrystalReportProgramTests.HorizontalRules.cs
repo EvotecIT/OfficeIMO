@@ -13,11 +13,12 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
-    [InlineData(false, 3, 39, 29)]
-    [InlineData(true, 2, 29, 19)]
+    [InlineData(false, 3, 39, 29, 0, 0x123456)]
+    [InlineData(true, 2, 29, 19, 0, 0x123456)]
+    [InlineData(false, 3, 39, 29, 14, unchecked((int)0xff123456))]
     public void CrystalHorizontalRulesFollowTheirNativeHeaderAndFooterSections(bool suppressFirstHeader, int pageCount,
-        double firstTop, double repeatTop) {
-        var (definition, fields) = ReadHorizontalRules(suppressFirstHeader);
+        double firstTop, double repeatTop, int version, int headerColor) {
+        var (definition, fields) = ReadHorizontalRules(suppressFirstHeader, version: version, headerColor: headerColor);
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         for (int i = 0; i < 5; i++) rows.Rows.Add((double)i, "Item");
@@ -54,6 +55,15 @@ public sealed partial class CrystalReportProgramTests {
         var color = Assert.Single(doc.Descendants(ns + "Line").SelectMany(line => line.Descendants(ns + "Color")),
             item => item.Value != "Black");
         Assert.Equal("#563412", color.Value);
+    }
+
+    [Theory]
+    [InlineData(0, unchecked((int)0xff123456))]
+    [InlineData(14, unchecked((int)0x80123456))]
+    public void CrystalHorizontalRuleRejectsUnqualifiedColorEncoding(int version, int headerColor) {
+        var failure = Assert.Throws<ReportException>(() => ReadHorizontalRules(false, version: version, headerColor: headerColor));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Contains("Drawing line color or fill", failure.Message);
     }
 
     [Theory]
@@ -177,7 +187,7 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadHorizontalRules(
         bool suppressFirstHeader, int headerEnd = 2, int headerTop = 180, int headerWidth = 1800, int headerHeight = 280,
-        byte headerStyle = 1, int footerTop = 80, bool bottomFooter = false) {
+        byte headerStyle = 1, int footerTop = 80, bool bottomFooter = false, int version = 0, int headerColor = 0x123456) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool visible = true, bool printAtBottom = false) => Record(0x00ff,
@@ -197,7 +207,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x018e, Dword(4000), Dword(2400), Unset(4), Word(1)),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
             .. Area(1, Band(0x0091, 1, 200, visible: !suppressFirstHeader),
-                Band(0x0091, 1, headerHeight, NativeHorizontalRuleRecord(headerEnd, headerTop, headerWidth, 0x123456, headerStyle))),
+                Band(0x0091, 1, headerHeight, NativeHorizontalRuleRecord(headerEnd, headerTop, headerWidth, headerColor, headerStyle))),
             .. Area(1, Band(0x0093, 1, 200, NativeHorizontalRuleRecord(5, 60, 1900))), .. Record(0x0085),
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
             .. Area(2, Band(0x008d, 2, 200)), .. Area(2, Band(0x008f, 2, 200, NativeHorizontalRuleRecord(4, footerTop, 1600), printAtBottom: bottomFooter)),
@@ -205,7 +215,8 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Area(4, Band(0x0095, 4, 400)), .. Area(4), .. Record(0x0087)
         ];
-        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number), .. layout];
+        byte[] source = [.. (version == 0 ? [] : Record(0x0064, Word(version), new byte[3])),
+            .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number), .. layout];
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 16, limits, default);

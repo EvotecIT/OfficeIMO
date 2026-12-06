@@ -38,8 +38,10 @@ internal sealed partial class CrystalLayoutReader {
         Require(supportedStyle && border.Consume([0, 0, 0, 0, 0, 0]),
             "Customized drawing line");
         int color = border.ReadSignedInt32();
-        Require(color is >= 0 and <= 0xffffff && (!vertical || color == 0)
-            && border.ReadSignedInt32() == -1, "Drawing line color or fill");
+        // Crystal 14 can prefix the BGR stroke with an opaque alpha byte.
+        bool opaqueColor = _isVersionFourteen && !vertical && (uint)color >> 24 == 0xff;
+        bool supportedColor = vertical ? color == 0 : color is >= 0 and <= 0xffffff || opaqueColor;
+        Require(supportedColor && border.ReadSignedInt32() == -1, "Drawing line color or fill");
         int stroke = border.ReadInt32();
         Require(border.Matches([1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), "Extended drawing stroke");
         ReadUnsetReferences(wrapper, 11);
@@ -53,7 +55,8 @@ internal sealed partial class CrystalLayoutReader {
         }
         var dashStyle = edges[2] == 4 ? OfficeStrokeDashStyle.Dot : OfficeStrokeDashStyle.Solid;
         bool sharedBandBoundary = printAtPageBottom || (bandType == 0x008d && bandIndex > 0) || (legacyLine && bandType == 0x0095);
-        return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke), ToRgb(color), dashStyle) {
+        return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke),
+            ToRgb(color & 0xffffff), dashStyle) {
             CenteredOnBandTop = sharedBandBoundary && top == 0 && edges[2] == 1 && stroke == 20
         };
     }
