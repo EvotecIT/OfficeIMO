@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Data;
 using System.Text;
 using OfficeIMO.Csv;
@@ -8,18 +9,24 @@ namespace OfficeIMO.Reporting.Csv;
 public static class ReportCsvExtensions {
     /// <summary>Writes the named dataset to a caller-owned CSV stream and leaves the stream open.</summary>
     /// <remarks>Uses strict UTF-8 without a BOM, CRLF records, invariant values, round-trip dates and empty fields for nulls.</remarks>
-    public static void SaveAsCsv(this ReportResult report, string datasetName, Stream destination,
+    public static OfficeConversionReport SaveAsCsv(this ReportResult report, string datasetName, Stream destination,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         var dataset = GetPreparedDataset(report, datasetName, cancellationToken);
+        var timer = Stopwatch.StartNew();
         Write(dataset, destination, cancellationToken);
+        return new OfficeConversionReport("Prepared report", "CSV", null, dataset.Rows.Count, timer.Elapsed);
     }
 
     /// <summary>Writes the named dataset to a CSV file and replaces an existing destination only after a successful export.</summary>
-    public static void SaveAsCsv(this ReportResult report, string datasetName, string path,
+    public static OfficeConversionReport SaveAsCsv(this ReportResult report, string datasetName, string path,
         CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var dataset = GetPreparedDataset(report, datasetName, cancellationToken);
-        report.WriteFile(path, ReportOutputs.Csv, stream => Write(dataset, stream, cancellationToken), cancellationToken);
+        string destination = Path.GetFullPath(path);
+        var timer = Stopwatch.StartNew();
+        report.WriteFile(destination, ReportOutputs.Csv, stream => Write(dataset, stream, cancellationToken), cancellationToken);
+        return new OfficeConversionReport("Prepared report", "CSV", destination, dataset.Rows.Count, timer.Elapsed);
     }
 
     private static DataTable GetPreparedDataset(ReportResult report, string datasetName, CancellationToken token) {
