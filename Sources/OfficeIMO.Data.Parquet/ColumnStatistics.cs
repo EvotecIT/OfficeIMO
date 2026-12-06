@@ -50,7 +50,7 @@ internal static class ColumnStatistics {
         byte[] first = chunk.Bytes![left], second = chunk.Bytes[right];
         if (Values.IsWideTimestamp(field)) return new BigInteger(first).CompareTo(new BigInteger(second));
         if (field.Type == ParquetType.Decimal)
-            return new BigInteger(first.Reverse().ToArray()).CompareTo(new BigInteger(second.Reverse().ToArray()));
+            return Values.BigEndianInteger(first).CompareTo(Values.BigEndianInteger(second));
         for (int i = 0; i < Math.Min(first.Length, second.Length); i++)
             if (first[i] != second[i]) return first[i].CompareTo(second[i]);
         return first.Length.CompareTo(second.Length);
