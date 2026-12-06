@@ -5,7 +5,7 @@ namespace OfficeIMO.Word;
 
 /// <summary>Represents a checkbox content control within a paragraph.</summary>
 [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-public class WordCheckBox : WordElement {
+public sealed class WordCheckBox : WordElement {
     internal const string SymbolFont = "MS Gothic";
     internal const string CheckedSymbol = "☑";
     internal const string UncheckedSymbol = "☐";

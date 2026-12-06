@@ -4,7 +4,7 @@ namespace OfficeIMO.Word;
 /// Represents style information for positioned images.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public class WordImageShapeStyle {
+public sealed class WordImageShapeStyle {
     /// <summary>Gets or sets the CSS position property.</summary>
     public string Position { get; set; } = string.Empty;
     /// <summary>Gets or sets the left margin.</summary>

@@ -3,7 +3,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Loads or writes the variables in a document's settings part.</summary>
-    public class WordDocumentVariables {
+    public sealed class WordDocumentVariables {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private static readonly OfficeXmlChildOrder VariableOrder = new(new[] { W }, new[] { "docVar" });
 

@@ -3,7 +3,7 @@ namespace OfficeIMO.Word {
     /// Represents a custom property value stored in a Word document.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordCustomProperty {
+    public sealed class WordCustomProperty {
         //public string Name;
         /// <summary>
         /// Gets or sets the raw value of the custom property.

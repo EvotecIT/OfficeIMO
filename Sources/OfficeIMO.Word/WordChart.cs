@@ -6,7 +6,7 @@ namespace OfficeIMO.Word {
     /// Provides functionality for creating and manipulating charts within a
     /// <see cref="WordDocument"/>.
     /// </summary>
-    public partial class WordChart : WordElement {
+    public sealed partial class WordChart : WordElement {
         private static int _axisIdSeed = 148921728;
         private bool _ownsChartDefaults;
 

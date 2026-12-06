@@ -3,7 +3,7 @@ namespace OfficeIMO.Word {
     /// Represents the FILENAME field code.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordFileNameField : WordFieldCode {
+    public sealed class WordFileNameField : WordFieldCode {
         /// <summary>
         /// When true, the full path of the file is included (\\p switch).
         /// </summary>

@@ -6,7 +6,7 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word {
     /// <summary>Represents a structured document tag (content control) in a Word document.</summary>
     [PowerForge.Fluent.Fluent]
-    public class WordStructuredDocumentTag : WordElement {
+    public sealed class WordStructuredDocumentTag : WordElement {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         internal WordDocument Document { get; }
         private readonly OfficeXmlNode _node;

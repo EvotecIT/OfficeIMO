@@ -7,7 +7,7 @@ namespace OfficeIMO.Word {
     /// Provides typed access to document-level settings such as protection,
     /// fonts and view options.
     /// </summary>
-    public partial class WordSettings {
+    public sealed partial class WordSettings {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private readonly WordDocument _document;
 

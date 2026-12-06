@@ -9,7 +9,7 @@ namespace OfficeIMO.Word {
     /// Represents a row within a <see cref="WordTable"/> and exposes row level operations.
     /// </summary>
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-    public class WordTableRow : System.IEquatable<WordTableRow> {
+    public sealed class WordTableRow : System.IEquatable<WordTableRow> {
         private readonly OfficeXmlNode _rowNode;
         internal OfficeXmlNode RowNode => _document.ReadRetainedNode(_rowNode);
 

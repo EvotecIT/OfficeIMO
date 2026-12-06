@@ -14,7 +14,7 @@ namespace OfficeIMO.Word {
     /// attribute without creating positioning properties; zero remains explicit.
     /// </remarks>
     [PowerForge.Fluent.Fluent]
-    public class WordTablePosition {
+    public sealed class WordTablePosition {
         private readonly WordTable _table;
 
         private OfficeXmlNode Position => _table.PropertiesNode().WChild("tblpPr");

@@ -3,7 +3,7 @@ namespace OfficeIMO.Word {
     /// Represents the CITATION field code.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordCitationField : WordFieldCode {
+    public sealed class WordCitationField : WordFieldCode {
         /// <summary>
         /// Tag of the source to cite.
         /// </summary>

@@ -202,7 +202,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a field element within a Word document.
     /// </summary>
-    public partial class WordField : WordElement {
+    public sealed partial class WordField : WordElement {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private WordParagraph? _authoringParagraph;
 

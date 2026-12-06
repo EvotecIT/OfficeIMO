@@ -6,7 +6,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a section within a Word document.
     /// </summary>
-    public partial class WordSection {
+    public sealed partial class WordSection {
         /// <summary>
         /// Provides a list of all elements within the section including paragraphs, tables, images, etc.
         /// </summary>

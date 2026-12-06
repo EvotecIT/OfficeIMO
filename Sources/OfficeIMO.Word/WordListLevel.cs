@@ -131,7 +131,7 @@ namespace OfficeIMO.Word {
     /// Represents a single level within a list and provides access to numbering and indentation settings.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordListLevel {
+    public sealed class WordListLevel {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
 
         /// <summary>

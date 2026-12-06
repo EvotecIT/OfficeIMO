@@ -6,7 +6,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Loads or writes the custom properties stored in a Word document.</summary>
-    public class WordCustomProperties {
+    public sealed class WordCustomProperties {
         private const int Properties = OfficeXmlNamespaces.CustomProperties;
         private const int Variant = OfficeXmlNamespaces.DocPropsVTypes;
         private const string FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}";

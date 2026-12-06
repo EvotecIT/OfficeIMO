@@ -4,7 +4,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Represents a DrawingML or VML shape in a paragraph.</summary>
-    public partial class WordShape : WordElement {
+    public sealed partial class WordShape : WordElement {
         private const int EmusPerPoint = 12700;
         internal WordDocument _document { get; }
         private readonly WordParagraph _wordParagraph;

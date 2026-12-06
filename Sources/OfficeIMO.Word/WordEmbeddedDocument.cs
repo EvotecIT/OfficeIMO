@@ -6,7 +6,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents an embedded document within a <see cref="WordDocument"/>.
     /// </summary>
-    public class WordEmbeddedDocument : WordElement {
+    public sealed class WordEmbeddedDocument : WordElement {
         private readonly string _id;
         private readonly OfficeXmlNode _altChunk;
         private readonly WordDocument _document;

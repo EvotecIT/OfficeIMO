@@ -2,7 +2,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     /// <summary>Provides operations for a single tab character within a paragraph.</summary>
-    public class WordTabChar : WordElement {
+    public sealed class WordTabChar : WordElement {
         private readonly WordParagraph _owner;
         private readonly OfficeXmlNode _run;
         private readonly OfficeXmlNode _tab;

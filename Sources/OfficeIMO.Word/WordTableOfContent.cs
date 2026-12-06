@@ -22,7 +22,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a table of contents within a Word document.
     /// </summary>
-    public partial class WordTableOfContent : WordElement {
+    public sealed partial class WordTableOfContent : WordElement {
         private const int TocNamespace = OfficeXmlNamespaces.WordprocessingML;
         private static readonly string TocLevelSwitchPattern = @"\\o\s+(?:""\d+-\d+""|&quot;\d+-\d+&quot;)";
         private readonly WordDocument _document;

@@ -6,13 +6,16 @@ namespace OfficeIMO.Word {
     /// Represents the shared functionality for headers and footers and
     /// exposes their content through various collections.
     /// </summary>
-    public partial class WordHeaderFooter {
+    public abstract partial class WordHeaderFooter {
         private protected string? _id;
 
         /// <summary>
         /// Parent <see cref="WordDocument"/> instance this header or footer belongs to.
         /// </summary>
-        protected WordDocument _document = null!;
+        private protected WordDocument _document = null!;
+
+        private protected WordHeaderFooter() {
+        }
 
         /// <summary>
         /// Gets the parent document for internal renderers that need native OpenXML traversal.

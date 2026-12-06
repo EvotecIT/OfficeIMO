@@ -32,7 +32,7 @@ namespace OfficeIMO.Word {
     /// formatting, and target information.
     /// </summary>
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-    public partial class WordHyperLink : WordElement {
+    public sealed partial class WordHyperLink : WordElement {
         private WordParagraph? _authoringParagraph;
         private readonly WordDocument _document;
         private readonly OfficeXmlNode _paragraphNode;

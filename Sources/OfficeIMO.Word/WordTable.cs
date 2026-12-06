@@ -8,7 +8,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a table within a <see cref="WordDocument"/>.
     /// </summary>
-    public partial class WordTable : WordElement {
+    public sealed partial class WordTable : WordElement {
         /// <summary>
         /// Gets all <see cref="WordParagraph"/> instances contained in the table.
         /// </summary>

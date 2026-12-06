@@ -3,7 +3,7 @@ namespace OfficeIMO.Word {
     /// Provides a fluent builder for constructing field codes including nested fields.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordFieldBuilder : WordFieldCode {
+    public sealed class WordFieldBuilder : WordFieldCode {
         private readonly List<object> _parts = new();
 
         /// <summary>

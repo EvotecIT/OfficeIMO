@@ -6,7 +6,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Handles endnotes.
     /// </summary>
-    public partial class WordEndNote : WordElement {
+    public sealed partial class WordEndNote : WordElement {
         /// <summary>Gets the paragraph handle containing this note's reference run.</summary>
         public WordParagraph Paragraph => _note.Paragraph;
 

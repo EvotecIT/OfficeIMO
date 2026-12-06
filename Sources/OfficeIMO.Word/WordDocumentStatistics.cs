@@ -4,7 +4,7 @@ namespace OfficeIMO.Word {
     /// word and image counts. Additional statistics like table or chart counts
     /// are also available.
     /// </summary>
-    public class WordDocumentStatistics {
+    public sealed class WordDocumentStatistics {
         private readonly WordDocument _document;
         private readonly IReadOnlyList<WordParagraph>? _paragraphSnapshot;
 

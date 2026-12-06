@@ -10,7 +10,7 @@ namespace OfficeIMO.Word {
     /// numbering updated to match the Open XML specification.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordListNumbering {
+    public sealed class WordListNumbering {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
 
         /// <summary>

@@ -6,7 +6,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// A wrapper for Word document comments.
     /// </summary>
-    public partial class WordComment : WordElement {
+    public sealed partial class WordComment : WordElement {
         private readonly WordDocument _document;
         private OfficeXmlNode _comment;
         private OfficeXmlNode _commentEx;

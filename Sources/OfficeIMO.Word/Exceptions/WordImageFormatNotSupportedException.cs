@@ -3,7 +3,7 @@
 /// <summary>
 /// Exception thrown when an unsupported image format is encountered.
 /// </summary>
-public class WordImageFormatNotSupportedException : WordException {
+public sealed class WordImageFormatNotSupportedException : WordException {
     /// <summary>
     /// Initializes a new instance of the <see cref="WordImageFormatNotSupportedException"/> class.
     /// </summary>

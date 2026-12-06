@@ -11,7 +11,7 @@ namespace OfficeIMO.Word {
     /// </summary>
     /// <remarks>When creating an edge, assign its style before its colour, spacing or size; Word requires a style on each border descriptor.</remarks>
     [PowerForge.Fluent.Fluent]
-    public class WordTableCellBorder {
+    public sealed class WordTableCellBorder {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
 
         internal enum Edge { Left, Right, Top, Bottom, InsideHorizontal, InsideVertical, Start, End, TopLeftToBottomRight, TopRightToBottomLeft }

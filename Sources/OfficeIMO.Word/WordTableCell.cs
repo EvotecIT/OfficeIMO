@@ -7,7 +7,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a single cell within a <see cref="WordTable"/>.
     /// </summary>
-    public partial class WordTableCell : System.IEquatable<WordTableCell> {
+    public sealed partial class WordTableCell : System.IEquatable<WordTableCell> {
         private WordTableCellBorder? _borders;
 
         /// <summary>

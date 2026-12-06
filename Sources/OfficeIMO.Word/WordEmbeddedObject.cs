@@ -10,7 +10,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents an embedded object, such as a spreadsheet or PDF file, within a <see cref="WordDocument"/>.
     /// </summary>
-    public class WordEmbeddedObject {
+    public sealed class WordEmbeddedObject {
         private const string PreviewImageContentType = "image/png";
         private readonly WordDocument _document;
         private readonly OfficeXmlNode _run;

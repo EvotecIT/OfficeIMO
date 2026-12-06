@@ -5,7 +5,7 @@ namespace OfficeIMO.Word;
 
 /// <summary>Represents a bibliographic source within a Word document.</summary>
 [PowerForge.Fluent.Fluent]
-public class WordBibliographySource {
+public sealed class WordBibliographySource {
     private const int B = OfficeXmlNamespaces.Bibliography;
     internal OfficeXmlNode Node { get; }
 

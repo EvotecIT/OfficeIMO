@@ -5,7 +5,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Manages footnotes within a Word document.
     /// </summary>
-    public partial class WordFootNote : WordElement {
+    public sealed partial class WordFootNote : WordElement {
         /// <summary>Gets the paragraph handle containing this note's reference run.</summary>
         public WordParagraph Paragraph => _note.Paragraph;
 
