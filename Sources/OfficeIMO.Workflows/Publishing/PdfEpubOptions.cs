@@ -14,6 +14,7 @@ public enum PdfEpubLayout {
 }
 
 /// <summary>Options for the registered PDF-to-EPUB route.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfEpubOptions {
     /// <summary>Layout selection. Auto selects the layout for each page.</summary>
     public PdfEpubLayout Layout { get; set; }

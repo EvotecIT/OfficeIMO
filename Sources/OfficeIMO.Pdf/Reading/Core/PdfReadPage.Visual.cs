@@ -777,7 +777,7 @@ public sealed partial class PdfReadPage {
 
     private static void ApplyExactStrokeDash(OfficeShape shape, PdfPageVisualPrimitive primitive) {
         if (primitive.StrokeDashPattern.HasValue && primitive.StrokeDashPattern.Value.Array.Count > 0) {
-            shape.SetStrokeDashArray(primitive.StrokeDashPattern.Value.Array, primitive.StrokeDashPattern.Value.Phase);
+            shape.StrokeDashArray(primitive.StrokeDashPattern.Value.Array, primitive.StrokeDashPattern.Value.Phase);
         }
     }
 

@@ -51,7 +51,7 @@ Every editing method returns the node it creates or changes, so calls chain: `ta
 
 | Method | Effect on save |
 |---|---|
-| `TomlValue.SetValue(value)` | Only the value's text changes. An equal value keeps the original spelling; otherwise the current style is kept when it can hold the new value: hexadecimal stays hexadecimal, a literal string stays literal, a date-time keeps its `T` or space. |
+| `TomlValue.Value(value)` | Only the value's text changes. An equal value keeps the original spelling; otherwise the current style is kept when it can hold the new value: hexadecimal stays hexadecimal, a literal string stays literal, a date-time keeps its `T` or space. |
 | `TomlTable.Add(key, value)` / `Set(key, value)` | A `key = value` line after the table's last pair, with its indentation and `=` spacing. Inside an inline table, an entry inside the braces. New strings follow the quoting of their siblings. |
 | `TomlTable.AddTable(key)` / `AddTableArray(key)` | A `[header]` or `[[header]]` section after the table's last section, separated by a blank line when the file does that. |
 | `TomlTable.AddArray(key)` / `AddInlineTable(key)` | `key = []` or `key = {}` to fill. |

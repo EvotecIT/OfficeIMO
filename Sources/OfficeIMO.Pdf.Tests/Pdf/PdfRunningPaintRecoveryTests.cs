@@ -87,7 +87,7 @@ public sealed class PdfRunningPaintRecoveryTests {
     public void DiagnosticDashSubdivisionLimitDoesNotPreventNativePdfWriting() {
         var shape = OfficeShape.Path(10000, 1, OfficePathCommand.MoveTo(0, .5), OfficePathCommand.LineTo(10000, .5));
         shape.StrokeWidth = .01; shape.StrokeColor = OfficeColor.Red;
-        shape.SetStrokeDashArray(new[] { .01, .01 });
+        shape.StrokeDashArray(new[] { .01, .01 });
         var report = new PdfConversionReport();
         byte[] bytes = Running(shape, report);
         Assert.NotEmpty(bytes);

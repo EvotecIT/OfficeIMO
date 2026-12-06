@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Controls artifact composition without authorizing transport or delivery.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailCompositionOptions {
     /// <summary>Additional SMTP addresses to exclude from replies, alongside the composing sender.</summary>
     public IList<string> OwnAddresses { get; } = new List<string>();

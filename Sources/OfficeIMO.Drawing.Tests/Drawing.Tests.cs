@@ -1471,7 +1471,7 @@ public partial class DrawingTests {
         shape.StrokeWidth = 2D;
         shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
         shape.StrokeMiterLimit = 7.5D;
-        shape.SetStrokeDashArray(new[] { 9D, 3D, 1D }, -2.5D);
+        shape.StrokeDashArray(new[] { 9D, 3D, 1D }, -2.5D);
         drawing.AddShape(shape, 10D, 20D);
 
         OfficeShape clone = Assert.Single(drawing.Clone().Shapes).Shape;
@@ -1488,9 +1488,9 @@ public partial class DrawingTests {
     [Fact]
     public void OfficeShape_RejectsInvalidExactStrokeDashContracts() {
         OfficeShape shape = OfficeShape.Rectangle(10D, 10D);
-        Assert.Throws<ArgumentException>(() => shape.SetStrokeDashArray(new[] { 0D, 0D }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => shape.SetStrokeDashArray(new[] { 1D, -1D }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => shape.SetStrokeDashArray(new[] { 1D, 1D }, double.NaN));
+        Assert.Throws<ArgumentException>(() => shape.StrokeDashArray(new[] { 0D, 0D }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => shape.StrokeDashArray(new[] { 1D, -1D }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => shape.StrokeDashArray(new[] { 1D, 1D }, double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => shape.StrokeMiterLimit = 0.5D);
     }
 

@@ -75,6 +75,7 @@ public sealed class OutlookRecurrenceIcsConversionReport : OfficeConversionRepor
 }
 
 /// <summary>Options controlling recurrence export to iCalendar data.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OutlookRecurrenceIcsExportOptions {
     /// <summary>Embedded Outlook rules used to convert an end date to UTC.</summary>
     public OutlookTimeZoneDefinition? TimeZone { get; set; }
@@ -128,6 +129,7 @@ public sealed class OutlookRecurrenceIcsExportResult {
 }
 
 /// <summary>Options and associated component data for importing an RRULE.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OutlookRecurrenceIcsImportOptions {
     /// <summary>Required DTSTART semantics.</summary>
     public IcsTemporalValue Start { get; set; }

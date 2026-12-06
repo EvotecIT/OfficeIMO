@@ -203,13 +203,13 @@ public static class YamlEditScripts {
                 lo = LineStart(yaml, node.Parent is YamlMapping ? Math.Min(start, (int)KeyOf(node).Start.Offset) : start);
                 hi = Math.Max(LineEnd(yaml, end), ValueLineEnd(yaml, node));
                 string text = node.AsString();
-                ((YamlScalar)node).SetValue(text.Length == 0 ? "edited" : text + " edited");
+                ((YamlScalar)node).Value(text.Length == 0 ? "edited" : text + " edited");
                 return;
             }
             case YamlEditKind.ChangeScalarTyped:
                 lo = LineStart(yaml, node.Parent is YamlMapping ? Math.Min(start, (int)KeyOf(node).Start.Offset) : start);
                 hi = Math.Max(LineEnd(yaml, end), ValueLineEnd(yaml, node));
-                ((YamlScalar)node).SetValue(4242);
+                ((YamlScalar)node).Value(4242);
                 return;
             case YamlEditKind.EditComment:
                 lo = LineStart(yaml, node.Parent is YamlMapping ? Math.Min(start, (int)KeyOf(node).Start.Offset) : start);

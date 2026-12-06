@@ -15,6 +15,7 @@ public enum MarkdownSlideBreak {
 }
 
 /// <summary>Controls native Markdown outline projection. Diagrams retain source text and report rendering loss.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownToPowerPointOptions {
     /// <summary>Rejects reported mapping or native presentation loss.</summary>
     public bool FailOnLoss { get; set; }

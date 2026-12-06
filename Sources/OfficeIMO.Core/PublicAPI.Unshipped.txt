@@ -1508,7 +1508,6 @@ const OfficeIMO.OfficeDiagnosticCodes.MediaOmitted = "media-omitted" -> string!
 *REMOVED*static OfficeIMO.Drawing.OfficeWebpCodec.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, System.Buffers.IBufferWriter<byte>! destination) -> void
 *REMOVED*static OfficeIMO.Drawing.OfficeWebpCodec.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, System.Buffers.IBufferWriter<byte>! destination, OfficeIMO.Drawing.OfficeWebpEncodeOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 *REMOVED*static OfficeIMO.Drawing.OfficeWebpCodec.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, System.Buffers.IBufferWriter<byte>! destination, double dpiX, double dpiY) -> void
-
 OfficeIMO.Drawing.OfficeDrawing.ToRasterImage(OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions? options = null) -> OfficeIMO.Drawing.OfficeRasterImage!
 static OfficeIMO.Drawing.OfficeImageMetadata.InspectIccProfile(byte[]! profile, OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeIccProfileInspection!
 static OfficeIMO.Drawing.OfficeImageMetadata.InspectXmpProfile(byte[]! packet, OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeXmpInspection!
@@ -1602,3 +1601,30 @@ abstract OfficeIMO.Data.OfficeTableFormat.OpenReader(System.IO.Stream! input, st
 abstract OfficeIMO.Data.OfficeTableFormat.ReadTableNames(System.IO.Stream! input, string! format, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<string!>!
 abstract OfficeIMO.Data.OfficeTableFormat.Write(System.IO.Stream! output, string! format, System.Collections.Generic.IEnumerable<OfficeIMO.Data.OfficeTable!>! tables, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 virtual OfficeIMO.Data.OfficeTableFormat.Convert(System.IO.Stream! input, string! source, System.IO.Stream! output, string! target, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>?
+*REMOVED*OfficeIMO.Drawing.OfficeShape.SetStrokeDashArray(System.Collections.Generic.IEnumerable<double>? pattern, double offset = 0) -> void
+OfficeIMO.Drawing.OfficeShapeFluent
+static OfficeIMO.Drawing.OfficeShapeFluent.ClipPath(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeClipPath? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.CornerRadius(this OfficeIMO.Drawing.OfficeShape! officeShape, double value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.FillColor(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.OfficeColor? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.FillGradient(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeLinearGradient? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.FillOpacity(this OfficeIMO.Drawing.OfficeShape! officeShape, double? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.FillRadialGradient(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeRadialGradient? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.FillRule(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeFillRule value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.Glow(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeGlow? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.Height(this OfficeIMO.Drawing.OfficeShape! officeShape, double value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.Kind(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeShapeKind value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.Shadow(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeShadow? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeColor(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.OfficeColor? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeDashArray(this OfficeIMO.Drawing.OfficeShape! officeShape, System.Collections.Generic.IEnumerable<double>? pattern, double offset = 0) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeDashStyle(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeStrokeDashStyle value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeEndMarker(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeLineMarker? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeGradient(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeLinearGradient? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeLineCap(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeStrokeLineCap? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeLineJoin(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeStrokeLineJoin? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeMiterLimit(this OfficeIMO.Drawing.OfficeShape! officeShape, double value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeOpacity(this OfficeIMO.Drawing.OfficeShape! officeShape, double? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeRadialGradient(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeRadialGradient? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeStartMarker(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeLineMarker? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.StrokeWidth(this OfficeIMO.Drawing.OfficeShape! officeShape, double value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.Transform(this OfficeIMO.Drawing.OfficeShape! officeShape, OfficeIMO.Drawing.OfficeTransform? value) -> OfficeIMO.Drawing.OfficeShape!
+static OfficeIMO.Drawing.OfficeShapeFluent.Width(this OfficeIMO.Drawing.OfficeShape! officeShape, double value) -> OfficeIMO.Drawing.OfficeShape!

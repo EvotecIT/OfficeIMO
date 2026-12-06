@@ -73,7 +73,8 @@ public sealed class YamlScalar : YamlNode {
     /// keeps the source text.
     /// </summary>
     /// <returns>This scalar.</returns>
-    public YamlScalar SetValue(string? value, YamlStyle style = YamlStyle.None) {
+    [PowerForge.Fluent.FluentMutator]
+    internal YamlScalar SetValue(string? value, YamlStyle style = YamlStyle.None) {
         if (value is null) YamlEdit.AssignScalar(this, "null", YamlScalarKind.Null, YamlStyle.Plain);
         else YamlEdit.AssignScalar(this, value, YamlScalarKind.String, YamlEdit.CheckScalarStyle(style));
         return this;
@@ -81,21 +82,24 @@ public sealed class YamlScalar : YamlNode {
 
     /// <summary>Sets an integer value, keeping the source text when it already equals it (<c>0x1F</c> for 31).</summary>
     /// <returns>This scalar.</returns>
-    public YamlScalar SetValue(long value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal YamlScalar SetValue(long value) {
         YamlEdit.AssignScalar(this, value.ToString(CultureInfo.InvariantCulture), YamlScalarKind.Integer, YamlStyle.Plain);
         return this;
     }
 
     /// <summary>Sets a floating-point value, keeping the source text when it already equals it.</summary>
     /// <returns>This scalar.</returns>
-    public YamlScalar SetValue(double value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal YamlScalar SetValue(double value) {
         YamlEdit.AssignScalar(this, YamlScalarFormat.Format(value), YamlScalarKind.Float, YamlStyle.Plain);
         return this;
     }
 
     /// <summary>Sets a boolean value, keeping the source text when it already equals it (<c>TRUE</c>, or <c>yes</c> under YAML 1.1).</summary>
     /// <returns>This scalar.</returns>
-    public YamlScalar SetValue(bool value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal YamlScalar SetValue(bool value) {
         YamlEdit.AssignScalar(this, YamlScalarFormat.Format(value), YamlScalarKind.Boolean, YamlStyle.Plain);
         return this;
     }

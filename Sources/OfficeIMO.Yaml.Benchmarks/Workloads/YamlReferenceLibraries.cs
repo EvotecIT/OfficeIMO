@@ -98,7 +98,7 @@ internal static class YamlReferenceLibraries {
             global::OfficeIMO.Yaml.YamlDocument document = global::OfficeIMO.Yaml.YamlDocument.Parse(yaml);
             foreach (global::OfficeIMO.Yaml.YamlNode node in document.Documents[0].Root.Descendants()) {
                 if (node is global::OfficeIMO.Yaml.YamlMapping mapping && FirstScalarValue(mapping) is int index) {
-                    ((global::OfficeIMO.Yaml.YamlScalar)mapping[index].Value).SetValue("edited");
+                    ((global::OfficeIMO.Yaml.YamlScalar)mapping[index].Value).Value("edited");
                     break;
                 }
             }

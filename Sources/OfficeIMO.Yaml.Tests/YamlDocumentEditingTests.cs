@@ -17,6 +17,23 @@ public class YamlDocumentEditingTests {
         Assert.Equal("debug: TRUE\nport: 8080\nname: 'web'\n", document.ToString());
     }
 
+    [Fact]
+    public void ScalarValueVerbsKeepEqualSpellingsAndRewriteChangedValues() {
+        YamlDocument document = YamlDocument.Parse("debug: TRUE\nport: 0x1F\nratio: 1.0\nname: 'web'\n");
+        YamlMapping root = document.Root!.AsMapping();
+        root["debug"].AsScalar().Value(true);
+        root["port"].AsScalar().Value(31);
+        root["name"].AsScalar().Value("web");
+        Assert.Equal("debug: TRUE\nport: 0x1F\nratio: 1.0\nname: 'web'\n", document.ToString());
+
+        root["debug"].AsScalar().Value(false);
+        YamlScalar port = root["port"].AsScalar();
+        Assert.Same(port, port.Value(8080));
+        root["ratio"].AsScalar().Value(0.5);
+        root["name"].AsScalar().Value("api", YamlStyle.DoubleQuoted);
+        Assert.Equal("debug: false\nport: 8080\nratio: 0.5\nname: \"api\"\n", document.ToString());
+    }
+
     // Tools that point users at a node (validation messages, editors) read its loaded line and whether edits changed it.
     [Fact]
     public void NodesReportTheirLoadedPositionAndWhetherEditingChangedThem() {
@@ -121,7 +138,7 @@ public class YamlDocumentEditingTests {
     public void ChainedMutatorsSetCommentsAndBlankLines() {
         YamlDocument document = YamlDocument.Parse("image: nginx\n");
         YamlMapping root = document.Root!.AsMapping();
-        root.Add("tag", "1.25").TrailingComment("pinned by CI").LeadingComment("Release").SetSpaceBefore(true);
+        root.Add("tag", "1.25").TrailingComment("pinned by CI").LeadingComment("Release").SpaceBefore(true);
         Assert.Equal("image: nginx\n\n# Release\ntag: '1.25' # pinned by CI\n", document.ToString());
     }
 
@@ -135,7 +152,7 @@ public class YamlDocumentEditingTests {
     [Fact]
     public void RenamingAnAnchorRenamesItsAliasesAndRemovingAnAliasedNodeFails() {
         YamlDocument document = YamlDocument.Parse("base: &defaults\n  timeout: 30\nprod:\n  <<: *defaults\n");
-        document.Select("base")!.SetAnchor("common");
+        document.Select("base")!.Anchor("common");
         Assert.Equal("base: &common\n  timeout: 30\nprod:\n  <<: *common\n", document.ToString());
         Assert.Throws<InvalidOperationException>(() => document.Root!.AsMapping().Remove("base"));
     }

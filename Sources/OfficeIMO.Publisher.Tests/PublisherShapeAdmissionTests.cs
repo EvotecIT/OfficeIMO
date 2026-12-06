@@ -38,7 +38,7 @@ public sealed class PublisherShapeAdmissionTests {
         var pages = document.Pages;
         var transformed = OfficeShape.Rectangle(10, 10); transformed.Transform = OfficeTransform.Identity;
         Assert.Throws<NotSupportedException>(() => document.AddShape(10, transformed, OfficeLength.Points(0), OfficeLength.Points(0)));
-        var dashed = OfficeShape.Rectangle(10, 10); dashed.SetStrokeDashArray(new[] { 1D, 2D });
+        var dashed = OfficeShape.Rectangle(10, 10); dashed.StrokeDashArray(new[] { 1D, 2D });
         Assert.Throws<NotSupportedException>(() => document.AddShape(10, dashed, OfficeLength.Points(0), OfficeLength.Points(0)));
         var clipped = OfficeShape.Rectangle(10, 10); clipped.ClipPath = OfficeClipPath.Rectangle(10, 10);
         Assert.Throws<NotSupportedException>(() => document.AddShape(10, clipped, OfficeLength.Points(0), OfficeLength.Points(0)));

@@ -168,7 +168,7 @@ public sealed partial class OdgPage {
             OdfStrokeDashPattern? dash = source.ResolveStrokeDash();
             target.StrokeLineCap = source.StrokeLineCap ?? (dash?.RoundCaps == true ? OfficeStrokeLineCap.Round : OfficeStrokeLineCap.Butt);
             target.StrokeLineJoin = source.StrokeLineJoin ?? OfficeStrokeLineJoin.Round;
-            if (dash != null) target.SetStrokeDashArray(dash.Resolve(target.StrokeWidth));
+            if (dash != null) target.StrokeDashArray(dash.Resolve(target.StrokeWidth));
             if (source.HasStackedStrokeDashes) report.Add("shape:" + source.Name + ":stacked-dashes", OdfConversionMappingStatus.Unsupported,
                 message: "Additional overlaid stroke-dash definitions are preserved but only the primary stroke is projected.");
         }

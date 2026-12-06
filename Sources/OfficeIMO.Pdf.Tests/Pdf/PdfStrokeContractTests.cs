@@ -79,7 +79,7 @@ public sealed class PdfStrokeContractTests {
         shape.Shadow = new OfficeShadow(OfficeColor.Green, 1, 10, 0, 0);
         if (transformedDash) {
             shape.Transform = OfficeTransform.Identity;
-            shape.SetStrokeDashArray(new[] { 4D, 2D });
+            shape.StrokeDashArray(new[] { 4D, 2D });
         }
         var options = new PdfCreateOptions { CompressContentStreams = false, PageSetup = {
             Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),

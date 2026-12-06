@@ -130,6 +130,7 @@ public sealed class OfficeWorkflowProgress {
 }
 
 /// <summary>One typed local workflow request.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeWorkflowRequest {
     /// <summary>Caller-provided request identifier used by progress and batch results.</summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");

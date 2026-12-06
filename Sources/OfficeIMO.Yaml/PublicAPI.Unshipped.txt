@@ -392,3 +392,11 @@ abstract OfficeIMO.Yaml.YamlConverter<T>.Read(OfficeIMO.Yaml.YamlNode! node, Off
 abstract OfficeIMO.Yaml.YamlConverter<T>.Write(OfficeIMO.Yaml.YamlWriter! writer, T value, OfficeIMO.Yaml.YamlSerializerOptions! options) -> void
 const OfficeIMO.Yaml.YamlErrorCodes.UnmappedMember = "Yaml.Serialization.UnmappedMember" -> string!
 override sealed OfficeIMO.Yaml.YamlConverter<T>.Type.get -> System.Type!
+*REMOVED*OfficeIMO.Yaml.YamlScalar.SetValue(bool value) -> OfficeIMO.Yaml.YamlScalar!
+*REMOVED*OfficeIMO.Yaml.YamlScalar.SetValue(double value) -> OfficeIMO.Yaml.YamlScalar!
+*REMOVED*OfficeIMO.Yaml.YamlScalar.SetValue(long value) -> OfficeIMO.Yaml.YamlScalar!
+*REMOVED*OfficeIMO.Yaml.YamlScalar.SetValue(string? value, OfficeIMO.Yaml.YamlStyle style = OfficeIMO.Yaml.YamlStyle.None) -> OfficeIMO.Yaml.YamlScalar!
+static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, bool value = true) -> OfficeIMO.Yaml.YamlScalar!
+static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, double value) -> OfficeIMO.Yaml.YamlScalar!
+static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, long value) -> OfficeIMO.Yaml.YamlScalar!
+static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, string? value, OfficeIMO.Yaml.YamlStyle style = OfficeIMO.Yaml.YamlStyle.None) -> OfficeIMO.Yaml.YamlScalar!

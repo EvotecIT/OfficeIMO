@@ -32,7 +32,7 @@ public sealed class TomlArray : TomlNode, IReadOnlyList<TomlNode> {
     /// Appends an item and returns it. On save the item is written after the last item in the array's own layout: on a
     /// new line with the same indentation in a multi-line array, otherwise after a comma on the same line.
     /// </summary>
-    /// <param name="value">A string, number, boolean or date-time (see <see cref="TomlValue.SetValue"/>), a sequence for a
+    /// <param name="value">A string, number, boolean or date-time (see <c>TomlValue.Value(value)</c>), a sequence for a
     /// nested array, or a dictionary with string keys for an inline table.</param>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="value"/> is not representable in TOML.</exception>
@@ -66,7 +66,7 @@ public sealed class TomlArray : TomlNode, IReadOnlyList<TomlNode> {
     /// <summary>
     /// Replaces the item at a zero-based position and returns the item now there; an index equal to <see cref="Count"/>
     /// appends as <see cref="Add"/> does. A value assigned over a value is set in place with
-    /// <see cref="TomlValue.SetValue"/>, keeping its style; other replacements write the new item at the old item's position.
+    /// <c>TomlValue.Value(value)</c>, keeping its style; other replacements write the new item at the old item's position.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is outside 0..<see cref="Count"/>.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> is null.</exception>

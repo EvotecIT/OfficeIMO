@@ -765,7 +765,7 @@ public class PdfDocumentCanvasTests {
         shape.StrokeWidth = 2D;
         shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
         shape.StrokeMiterLimit = 7.5D;
-        shape.SetStrokeDashArray(new[] { 9D, 3D, 1D }, 2.5D);
+        shape.StrokeDashArray(new[] { 9D, 3D, 1D }, 2.5D);
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,
                 PageSetup = {

@@ -6,6 +6,7 @@ namespace OfficeIMO.Drawing;
 /// Dependency-free vector shape descriptor shared by OfficeIMO document packages.
 /// Dimensions are expressed in the caller's layout unit, such as points for PDF.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeShape {
     private double _strokeMiterLimit = 4D;
     /// <summary>Shape type.</summary>
@@ -241,7 +242,8 @@ public sealed class OfficeShape {
     /// Sets an exact stroke dash array and phase. Passing null or an empty sequence clears the
     /// exact pattern and leaves <see cref="StrokeDashStyle"/> in control.
     /// </summary>
-    public void SetStrokeDashArray(IEnumerable<double>? pattern, double offset = 0D) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetStrokeDashArray(IEnumerable<double>? pattern, double offset = 0D) {
         ValidateFinite(offset, nameof(offset), "Stroke dash offset must be finite.");
         if (pattern == null) {
             StrokeDashArray = Array.Empty<double>();

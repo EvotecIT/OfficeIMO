@@ -3,6 +3,7 @@ using OfficeIMO.Pdf.Ocr;
 namespace OfficeIMO.Workflows;
 
 /// <summary>Creates a searchable PDF through a caller-owned OCR engine and guarded artifact publication.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfSearchableWorkflowRequest {
     /// <summary>Caller-provided identifier.</summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");

@@ -14,7 +14,7 @@ public sealed class OutlookMessageSemanticsTests {
             Subject = "Decision",
             OutlookCodePage = 1252
         };
-        source.MessageMetadata.FollowUp.SetFlagged("Call", start, start.AddDays(2), OutlookFollowUpIcon.Red);
+        source.MessageMetadata.FollowUp.Flagged("Call", start, start.AddDays(2), OutlookFollowUpIcon.Red);
         source.MessageMetadata.FollowUp.Title = "Decision follow-up";
         source.MessageMetadata.FollowUp.FlagString = 1;
         source.MessageMetadata.FollowUp.ValidRequestProof = start.AddHours(-1);

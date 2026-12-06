@@ -44,7 +44,7 @@ public static partial class OfficeWorkflow {
 
     /// <summary>Creates an unencrypted PDF copy with the current owner password.</summary>
     public static OfficeWorkflowBuilder RemovePdfProtection(string inputPath, string ownerPassword) =>
-        Create(OfficeWorkflowOperation.RemovePdfProtection, inputPath).WithPdfPassword(ownerPassword).WithPdfOwnerPassword(ownerPassword);
+        Create(OfficeWorkflowOperation.RemovePdfProtection, inputPath).PdfPassword(ownerPassword).PdfOwnerPassword(ownerPassword);
 
     /// <summary>
     /// Creates a PDF/A copy with captured conversion settings, or the library defaults when <paramref name="options"/> is null.
@@ -79,6 +79,7 @@ public static partial class OfficeWorkflow {
 }
 
 /// <summary>Fluent configuration for one local document workflow.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeWorkflowBuilder {
     private readonly OfficeWorkflowRequest _request;
 
@@ -103,7 +104,8 @@ public sealed class OfficeWorkflowBuilder {
     }
 
     /// <summary>Sets the cross-format output profile.</summary>
-    public OfficeWorkflowBuilder WithProfile(OfficeConversionProfile profile) {
+    [PowerForge.Fluent.FluentMutator("Profile")]
+    internal OfficeWorkflowBuilder WithProfile(OfficeConversionProfile profile) {
         _request.OutputProfile = profile;
         return this;
     }
@@ -117,13 +119,15 @@ public sealed class OfficeWorkflowBuilder {
     }
 
     /// <summary>Sets the PDF password used for the primary input.</summary>
-    public OfficeWorkflowBuilder WithPdfPassword(string? password) {
+    [PowerForge.Fluent.FluentMutator("PdfPassword")]
+    internal OfficeWorkflowBuilder WithPdfPassword(string? password) {
         _request.PdfPassword = password;
         return this;
     }
 
     /// <summary>Sets current owner authorization for replacing or removing PDF protection.</summary>
-    public OfficeWorkflowBuilder WithPdfOwnerPassword(string? password) {
+    [PowerForge.Fluent.FluentMutator("PdfOwnerPassword")]
+    internal OfficeWorkflowBuilder WithPdfOwnerPassword(string? password) {
         _request.PdfOwnerPassword = password;
         return this;
     }
@@ -131,13 +135,15 @@ public sealed class OfficeWorkflowBuilder {
 
 
     /// <summary>Sets the PDF password used for the comparison input.</summary>
-    public OfficeWorkflowBuilder WithComparisonPdfPassword(string? password) {
+    [PowerForge.Fluent.FluentMutator("ComparisonPdfPassword")]
+    internal OfficeWorkflowBuilder WithComparisonPdfPassword(string? password) {
         _request.ComparisonPdfPassword = password;
         return this;
     }
 
     /// <summary>Sets bounded input and output sizes for the workflow.</summary>
-    public OfficeWorkflowBuilder WithLimits(long maximumInputBytes, long maximumOutputBytes) {
+    [PowerForge.Fluent.FluentMutator("Limits")]
+    internal OfficeWorkflowBuilder WithLimits(long maximumInputBytes, long maximumOutputBytes) {
         _request.Limits = new OfficeOperationLimits {
             MaximumInputBytes = maximumInputBytes,
             MaximumOutputBytes = maximumOutputBytes
@@ -146,7 +152,8 @@ public sealed class OfficeWorkflowBuilder {
     }
 
     /// <summary>Sets the caller-visible request identifier.</summary>
-    public OfficeWorkflowBuilder WithId(string id) {
+    [PowerForge.Fluent.FluentMutator("Id")]
+    internal OfficeWorkflowBuilder WithId(string id) {
         if ((id == null || string.IsNullOrWhiteSpace(id))) throw new ArgumentException("Request id cannot be empty.", nameof(id));
         _request.Id = id;
         return this;

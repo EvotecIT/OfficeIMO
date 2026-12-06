@@ -1,6 +1,7 @@
 namespace OfficeIMO.Jupyter;
 
 /// <summary>An ordered cell in a Jupyter notebook.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class JupyterCell {
     private readonly Dictionary<string, JsonElement> _metadata;
     private readonly List<JupyterOutput> _outputs;

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Safety bounds and local-time window for recurrence expansion.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OutlookRecurrenceExpansionOptions {
     /// <summary>Inclusive local-clock window start.</summary>
     public DateTime? WindowStart { get; set; }

@@ -6,6 +6,7 @@ using System.Text.Json;
 namespace OfficeIMO.Workflows;
 
 /// <summary>Bounds for portable email evidence and conversation reports.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailEvidenceOptions {
     /// <summary>Reader policy for a single persisted message.</summary>
     public EmailReaderOptions ReaderOptions { get; set; } = new(maxInputBytes: 64L * 1024 * 1024);

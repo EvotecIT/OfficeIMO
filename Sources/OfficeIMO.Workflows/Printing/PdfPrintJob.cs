@@ -12,6 +12,7 @@ public enum PdfPrintContentKind {
 }
 
 /// <summary>Resource limits for composing a print job.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPrintJobOptions {
     /// <summary>Maximum physical sheets in one job. Defaults to 10,000.</summary>
     public int MaximumSheets { get; set; } = 10_000;

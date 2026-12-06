@@ -52,7 +52,7 @@ document.Save();
 Console.WriteLine($"{version} -> 1.2.0");
 ```
 
-`SetValue` keeps the current style when it can hold the new value: hexadecimal stays hexadecimal, a literal string stays literal, and a date-time keeps its `T` or space. An equal value keeps its original spelling.
+Setting a value (`Set`, or `Value(...)` on a `TomlValue`) keeps the current style when it can hold the new value: hexadecimal stays hexadecimal, a literal string stays literal, and a date-time keeps its `T` or space. An equal value keeps its original spelling.
 
 ### PowerShell
 

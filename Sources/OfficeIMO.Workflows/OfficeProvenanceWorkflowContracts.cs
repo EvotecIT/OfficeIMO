@@ -12,6 +12,7 @@ public enum OfficeProvenanceWorkflowOperation {
     Remove
 }
 /// <summary>One typed cross-format provenance request.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeProvenanceWorkflowRequest {
     /// <summary>Caller-provided identifier used by progress and batch results.</summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
@@ -53,6 +54,7 @@ public sealed class OfficeProvenanceWorkflowRequest {
 }
 
 /// <summary>Bounds sequential provenance batch execution.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeProvenanceWorkflowBatchOptions {
     /// <summary>Maximum number of materialized requests. Defaults to 256.</summary>
     public int MaximumRequests { get; set; } = 256;

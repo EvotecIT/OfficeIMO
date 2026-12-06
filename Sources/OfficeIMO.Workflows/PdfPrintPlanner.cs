@@ -29,6 +29,7 @@ public enum PdfPrintScaleMode {
 }
 
 /// <summary>Request for a deterministic print-preview sheet plan.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPrintPlanRequest {
     /// <summary>Source PDF.</summary>
     public required string InputPath { get; set; }
