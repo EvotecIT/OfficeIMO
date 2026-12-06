@@ -178,6 +178,21 @@ the High report, in a probe of the same scenario (median of 15 runs; base
 | Per-cell clipping | 1.0 ms | 2% | Text that overflows a fixed-width cell can't paint over its neighbour. It also adds 24 KB to the file. |
 | ActualText for ligatures | 0.7 ms | 2% | Copied and extracted text reads "fi" rather than the ligature glyph, so search and accessibility tools get the source text. It adds 6 KB. |
 
+The loss check breaks down further. A second run switched off one part at a
+time (base 44.4 ms, `AllowLoss` 34.5 ms, so 9.9 ms in all):
+
+| Part of the loss check | Time | What it does |
+|---|---:|---|
+| Encoding each painted segment for inspection | 3.3 ms | Selects the same glyphs and positions the paint will use, with a measurement copy of the options so inspection never changes the document. |
+| Ink proof and paint geometry | 1.9 ms | Places each glyph's outline bounds against the cell or page clip, and walks full outlines only when the bounds don't settle it. |
+| Text encoding and shaping checks | 1.1 ms | Checks each distinct text once for characters the font can't encode and shaping it can't apply. |
+| The rest | 3.6 ms | Table cells laid out again instead of reused, the preflight before saving, and report bookkeeping. |
+
+Inspection runs before paint and also sees lines that paint later drops, so it
+can't take over the paint's encoded command, and paint can't take the
+inspection's either: the paint encoding is what marks glyphs for the font
+subset and records encoding warnings.
+
 With all four off, OfficeIMO would still take about twice as long as
 miPDFlib. The rest is layout. In a profile of the High report, preparing and
 painting the 5,200 table cells takes about 16 ms, paragraph wrapping 6.5 ms
