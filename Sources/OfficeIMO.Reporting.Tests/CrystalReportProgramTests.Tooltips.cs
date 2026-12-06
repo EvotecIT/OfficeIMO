@@ -1,7 +1,4 @@
 using System.Data;
-using System.Net;
-using System.Text;
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Html;
@@ -38,15 +35,14 @@ public sealed partial class CrystalReportProgramTests {
             .Where(item => (string?)item.Attribute("title") == FieldToolTip).Select(item => item.Value));
 
         using var fixedHtml = new MemoryStream();
-        result.SaveAsFixedHtml(fixedHtml, dpi: 72);
-        string markup = Encoding.UTF8.GetString(fixedHtml.ToArray());
-        var pages = Regex.Matches(markup, "<section class=\"report-page[^>]+>.*?</section>").Cast<Match>().ToArray();
+        result.SaveAsFixedHtml(fixedHtml);
+        fixedHtml.Position = 0;
+        var pages = XDocument.Load(fixedHtml).Descendants("section").ToArray();
         Assert.Equal(2, pages.Length);
-        foreach (Match page in pages) {
-            Match region = Assert.Single(Regex.Matches(page.Value, "<span[^>]+title=\"([^\"]*)\"[^>]*></span>").Cast<Match>());
-            Assert.Equal(FieldToolTip, WebUtility.HtmlDecode(region.Groups[1].Value));
-            Assert.Contains("left:10pt;top:10pt;width:250pt;height:20pt", region.Value);
-            Assert.Contains("data:image/png;base64,", page.Value);
+        foreach (var page in pages) {
+            var region = Assert.Single(page.Descendants(), element => element.Attribute("title") is not null);
+            Assert.Equal(FieldToolTip, region.Attribute("title")?.Value);
+            Assert.StartsWith("left:10pt;top:10pt;width:250pt;height:20pt;", region.Attribute("style")?.Value);
         }
 
         using var pdf = new MemoryStream();

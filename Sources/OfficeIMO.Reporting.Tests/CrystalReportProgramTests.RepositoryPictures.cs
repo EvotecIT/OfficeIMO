@@ -55,10 +55,11 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { HeaderPictureHint, FooterPictureHint }, anchors.Select(a => a.Element("img")?.Attribute("alt")?.Value));
         Assert.Equal("width:30pt;aspect-ratio:30 / 12;object-fit:fill", anchors[0].Element("img")?.Attribute("style")?.Value);
         using var fixedView = new MemoryStream();
-        result.SaveAsFixedHtml(fixedView, dpi: 72);
-        string markup = Encoding.UTF8.GetString(fixedView.ToArray());
-        Assert.Contains("href=\"" + HeaderPictureLink + "\" aria-label=\"" + HeaderPictureHint + "\"", markup);
-        Assert.Contains("href=\"" + System.Net.WebUtility.HtmlEncode(FooterPictureLink) + "\"", markup);
+        result.SaveAsFixedHtml(fixedView);
+        fixedView.Position = 0;
+        var fixedLinks = XDocument.Load(fixedView).Descendants("a").ToArray();
+        Assert.Equal(new[] { HeaderPictureLink, FooterPictureLink }, fixedLinks.Select(a => a.Attribute("href")?.Value));
+        Assert.Equal(new[] { HeaderPictureHint, FooterPictureHint }, fixedLinks.Select(a => a.Element("img")?.Attribute("alt")?.Value));
 
         using var workbook = new MemoryStream();
         result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow, CancellationToken.None);

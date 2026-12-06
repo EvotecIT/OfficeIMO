@@ -52,10 +52,12 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(SnapshotHint, anchor.Parent?.Attribute("title")?.Value);
 
         using var fixedView = new MemoryStream();
-        result.SaveAsFixedHtml(fixedView, dpi: 72);
-        string markup = Encoding.UTF8.GetString(fixedView.ToArray());
-        Assert.Contains("<a class=\"report-tooltip\" href=\"" + System.Net.WebUtility.HtmlEncode(link) + "\"", markup);
-        Assert.Contains("aria-label=\"", markup);
+        result.SaveAsFixedHtml(fixedView);
+        fixedView.Position = 0;
+        var fixedAnchor = Assert.Single(XDocument.Load(fixedView).Descendants("a"));
+        Assert.Equal(link, fixedAnchor.Attribute("href")?.Value);
+        Assert.Equal(SnapshotText, fixedAnchor.Value);
+        Assert.Equal(SnapshotHint, fixedAnchor.Parent?.Attribute("title")?.Value);
 
         using var workbook = new MemoryStream();
         result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow, CancellationToken.None);

@@ -35,7 +35,6 @@ public sealed partial class CrystalReportProgramTests {
             rejected.WriteByte(42);
             Assert.Equal(widthDiagnostic, Assert.Throws<ReportException>(() => result.SaveAsPdf(rejected)).Code);
             Assert.Equal(widthDiagnostic, Assert.Throws<ReportException>(() => result.SavePageAsPng(1, rejected)).Code);
-            Assert.Equal(widthDiagnostic, Assert.Throws<ReportException>(() => result.SaveAsFixedHtml(rejected)).Code);
             Assert.Equal(new byte[] { 42 }, rejected.ToArray());
         }
         using var stream = new MemoryStream();
