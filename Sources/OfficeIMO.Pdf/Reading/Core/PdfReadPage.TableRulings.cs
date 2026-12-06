@@ -47,7 +47,8 @@ public sealed partial class PdfReadPage {
 
     /// <summary>
     /// The cell fills a complete ruling pass saw, or null when no such pass ran. That pass visits the same
-    /// primitives as <see cref="VisitIdentityVisualPrimitives"/> unless it declined Type 3 paint.
+    /// primitives as <see cref="VisitIdentityVisualPrimitives"/> unless it declined Type 3 paint or rendered Type 3
+    /// text, whose borrowed glyph paths can resolve to different fills; then no fills are kept.
     /// </summary>
     internal List<PdfLogicalTableCellStyleAnalysis.FillRectangle>? GetCollectedTableFills() => Volatile.Read(ref _collectedTableFills);
 
@@ -117,13 +118,15 @@ public sealed partial class PdfReadPage {
         bool unsupportedTextPaint = !strict;
         PaintedRowRulings? paintedRows = null;
         bool type3Paint = false;
+        // Type 3 glyphs are buffered while their paths are borrowed, so their fills can differ from a fresh read.
+        var type3Text = new RenderedType3TextTracker();
         double pageArea = Math.Max(1D, width * height);
         var fills = new List<PdfLogicalTableCellStyleAnalysis.FillRectangle>();
         (OfficeColor Color, double Width, double Opacity)? strokePaint = null;
         OfficeColor? rulePaint = null;
         {
             CollectVisualPrimitivesAndForms(content, resources, transform, width, height, Visit,
-                new HashSet<PdfStream>(), retainPrimitiveData: false,
+                new HashSet<PdfStream>(), renderedType3PaintOrders: type3Text, retainPrimitiveData: false,
                 // Opaque paint can hide a ruling. Images/groups are outside this small
                 // stroke-only profile rather than evidence for an authored grid.
                 type3ImageVisitor: (_, _, _) => RejectType3Paint(),
@@ -133,7 +136,7 @@ public sealed partial class PdfReadPage {
                 invokedResourceNames: invoked,
                 scaleStrokeWidthWithTransform: true);
         }
-        if (!type3Paint) Volatile.Write(ref _collectedTableFills, fills);
+        if (!type3Paint && type3Text.IsEmpty) Volatile.Write(ref _collectedTableFills, fills);
         if (lattice is not null) latticeRulings = lattice.Build(context);
         if (uncertain) return paintedRows?.Build(context, ToReadingPoint) ?? Array.Empty<PdfTableRuling>();
         canRefineExistingGeometry = true;

@@ -111,25 +111,44 @@ public sealed class ParquetColumnReader : IDisposable {
         var stored = chunk.Values;
         switch (values) {
             case int[] ints when lane == ColumnLane.Int32:
-                for (int row = 0; row < ints.Length; row++) if (Present(chunk, row, validity) is int index and >= 0) ints[row] = stored.Int32(index);
+                for (int row = 0; row < ints.Length; row++) {
+                    if ((row & 4095) == 0) token.ThrowIfCancellationRequested();
+                    if (Present(chunk, row, validity) is int index and >= 0) ints[row] = stored.Int32(index);
+                }
                 return;
             case long[] longs when lane == ColumnLane.Int64:
-                for (int row = 0; row < longs.Length; row++) if (Present(chunk, row, validity) is int index and >= 0) longs[row] = stored.Int64(index);
+                for (int row = 0; row < longs.Length; row++) {
+                    if ((row & 4095) == 0) token.ThrowIfCancellationRequested();
+                    if (Present(chunk, row, validity) is int index and >= 0) longs[row] = stored.Int64(index);
+                }
                 return;
             case float[] floats when lane == ColumnLane.Single:
-                for (int row = 0; row < floats.Length; row++) if (Present(chunk, row, validity) is int index and >= 0) floats[row] = stored.Single(index);
+                for (int row = 0; row < floats.Length; row++) {
+                    if ((row & 4095) == 0) token.ThrowIfCancellationRequested();
+                    if (Present(chunk, row, validity) is int index and >= 0) floats[row] = stored.Single(index);
+                }
                 return;
             case double[] doubles when lane == ColumnLane.Double:
-                for (int row = 0; row < doubles.Length; row++) if (Present(chunk, row, validity) is int index and >= 0) doubles[row] = stored.Double(index);
+                for (int row = 0; row < doubles.Length; row++) {
+                    if ((row & 4095) == 0) token.ThrowIfCancellationRequested();
+                    if (Present(chunk, row, validity) is int index and >= 0) doubles[row] = stored.Double(index);
+                }
                 return;
             case bool[] booleans when lane == ColumnLane.Boolean:
-                for (int row = 0; row < booleans.Length; row++) if (Present(chunk, row, validity) is int index and >= 0) booleans[row] = stored.Boolean(index);
+                for (int row = 0; row < booleans.Length; row++) {
+                    if ((row & 4095) == 0) token.ThrowIfCancellationRequested();
+                    if (Present(chunk, row, validity) is int index and >= 0) booleans[row] = stored.Boolean(index);
+                }
                 return;
             case string[] texts when lane == ColumnLane.Text:
                 for (int row = 0; row < texts.Length; row++) {
                     if ((row & 4095) == 0) token.ThrowIfCancellationRequested();
                     if (Present(chunk, row, validity) is not (int index and >= 0)) continue;
-                    buffered.Charge(2L * stored.Bytes(index).Length);
+                    // Every row's text counts toward the reader's cumulative limit; the result keeps a decoded
+                    // dictionary entry once, which the chunk charges, and each PLAIN value on its own.
+                    long size = 2L * stored.Bytes(index).Length;
+                    _total.Charge(size);
+                    if (!chunk.KeepsText) buffered.Charge(size);
                     texts[row] = chunk.Text(index);
                 }
                 return;
@@ -137,7 +156,7 @@ public sealed class ParquetColumnReader : IDisposable {
         for (int row = 0; row < values.Length; row++) {
             if ((row & 4095) == 0) token.ThrowIfCancellationRequested();
             if (Present(chunk, row, validity) is not (int index and >= 0)) continue;
-            values[row] = (T)ColumnLanes.Convert(node, stored.Box(index), _options.TemporalAsInteger, buffered);
+            values[row] = (T)ColumnLanes.Convert(node, stored.Box(index), _options.TemporalAsInteger, buffered, _total);
         }
     }
 
