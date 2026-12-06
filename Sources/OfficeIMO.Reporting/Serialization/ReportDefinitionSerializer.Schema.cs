@@ -1,8 +1,8 @@
 using OfficeIMO.Json;
 
-namespace OfficeIMO.Reporting.Exchange;
+namespace OfficeIMO.Reporting.Serialization;
 
-internal static partial class ReportDefinitionExchange {
+internal static partial class ReportDefinitionSerializer {
     // Recursive item choices and references take several validation steps per layout level.
     private static readonly JsonSchema DefinitionSchema = JsonSchema.Parse("""
         {

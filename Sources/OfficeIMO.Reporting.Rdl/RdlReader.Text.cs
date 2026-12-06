@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
-using OfficeIMO.Reporting.Exchange;
+using OfficeIMO.Reporting.Serialization;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Rdl;
@@ -83,7 +83,7 @@ internal sealed partial class RdlReader {
 
     internal static string ExpressionLanguage(ReportExpression expression) => expression is RdlExpression
         ? "RDL"
-        : throw ReportExchangeJson.Invalid("Expression", "The definition contains an expression outside the RDL profile.");
+        : throw ReportSerializationJson.Invalid("Expression", "The definition contains an expression outside the RDL profile.");
 
     internal static bool TryGetExportExpression(ReportExpression expression, out bool constant) {
         constant = expression is RdlExpression { IsLiteral: true } &&
@@ -92,8 +92,8 @@ internal sealed partial class RdlReader {
     }
 
     internal static ReportExpression ReadExchangeExpression(string language, string source, ReportExpressionScope scope, bool constant) {
-        if (language != "RDL") throw ReportExchangeJson.Invalid("Expression", "The expression language is outside the RDL profile.");
-        return ReadExpression(source, scope, constant, ReportExchangeJson.Invalid);
+        if (language != "RDL") throw ReportSerializationJson.Invalid("Expression", "The expression language is outside the RDL profile.");
+        return ReadExpression(source, scope, constant, ReportSerializationJson.Invalid);
     }
 
     private static ReportExpression ReadExpression(string source, ReportExpressionScope context, bool constant,

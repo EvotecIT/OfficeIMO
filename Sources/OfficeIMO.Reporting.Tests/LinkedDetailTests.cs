@@ -1,6 +1,6 @@
 using System.Data;
 using OfficeIMO.Reporting.Crystal;
-using OfficeIMO.Reporting.Exchange;
+using OfficeIMO.Reporting.Serialization;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Tests;
@@ -26,7 +26,7 @@ public sealed class LinkedDetailTests {
                 new ReportSubreportLink("Basis", "Basis", "Crystal", "?Basis", ReportLinkValueKind.Parameter),
             }, condition),
         }, parentDataset);
-        var exchange = ReportLinkedDataExchange.Write(plan);
+        var exchange = ReportLinkedDataSerializer.Write(plan);
         var restored = CrystalReportImport.ReadLinkedDataExchange(exchange);
         string wrongChoiceType = exchange.Replace("\"value\":\"Due\"", "\"value\":7");
         Assert.NotEqual(exchange, wrongChoiceType);

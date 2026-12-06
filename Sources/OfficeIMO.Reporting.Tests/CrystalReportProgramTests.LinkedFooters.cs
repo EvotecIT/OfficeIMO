@@ -6,7 +6,7 @@ using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
 using OfficeIMO.Reporting.Crystal;
-using OfficeIMO.Reporting.Exchange;
+using OfficeIMO.Reporting.Serialization;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Reporting.Rdl;
@@ -88,7 +88,7 @@ public sealed partial class CrystalReportProgramTests {
         var plan = ReadLinkedFooters("Language", additionalRootCommand);
         Assert.All(plan.Children, child => Assert.Equal(ReportBandKind.ReportFooter, child.Site.Band));
         Assert.Equal(new[] { "RegisterLanguage", "CardLanguage" }, plan.Children.Select(child => Assert.Single(child.Links).ChildParameter));
-        var copy = CrystalReportImport.ReadLinkedDataExchange(ReportLinkedDataExchange.Write(plan));
+        var copy = CrystalReportImport.ReadLinkedDataExchange(ReportLinkedDataSerializer.Write(plan));
         using var parent = new DataTable();
         parent.Columns.Add("Totals.Register", typeof(double));
         parent.Columns.Add("Totals.Card", typeof(double));
@@ -363,7 +363,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("\"parentParameter\":\"Language\",\"childParameter\":\"RegisterLanguage\",\"sourceLanguage\":\"Crystal\",\"sourceText\":\"?Language\"",
         "\"parentField\":\"Totals.Register\",\"childParameter\":\"RegisterLanguage\",\"sourceLanguage\":\"Crystal\",\"sourceText\":\"Totals.Register\"")]
     public void FooterExchangeRejectsMissingSuppressionOrALinkOutsideItsParameterScope(string before, string after) {
-        string document = ReportLinkedDataExchange.Write(ReadLinkedFooters("Language"));
+        string document = ReportLinkedDataSerializer.Write(ReadLinkedFooters("Language"));
         string altered = document.Replace(before, after);
         Assert.NotEqual(document, altered);
 

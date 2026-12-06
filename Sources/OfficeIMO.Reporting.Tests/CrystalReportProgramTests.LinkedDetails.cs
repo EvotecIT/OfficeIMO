@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Crystal;
-using OfficeIMO.Reporting.Exchange;
+using OfficeIMO.Reporting.Serialization;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
 
@@ -14,7 +14,7 @@ public sealed partial class CrystalReportProgramTests {
     public void RdlUsesTheTypedLanguageAndCountExpressionsFromNativeLinkedData() {
         using var source = LinkedDetailReport(localize: true, delivery: true, fieldEvaluation: 1).Report;
         var native = CrystalReportImport.ReadLinkedDataPlan(source, []);
-        var plan = CrystalReportImport.ReadLinkedDataExchange(ReportLinkedDataExchange.Write(native));
+        var plan = CrystalReportImport.ReadLinkedDataExchange(ReportLinkedDataSerializer.Write(native));
         var dataset = plan.ParentDataset!;
         var child = Assert.Single(plan.Children);
         var language = Assert.Single(child.Links, link => link.ChildParameter == "Language").Formula!;
@@ -86,7 +86,7 @@ public sealed partial class CrystalReportProgramTests {
     public void LinkedDetailResolvesOnlyVisibleRowsUsingTheNativeCountAndLanguageFormulas(bool delivery, byte fieldEvaluation) {
         using var source = LinkedDetailReport(localize: true, delivery: delivery, fieldEvaluation: fieldEvaluation).Report;
         var native = CrystalReportImport.ReadLinkedDataPlan(source, []);
-        var plan = CrystalReportImport.ReadLinkedDataExchange(ReportLinkedDataExchange.Write(native));
+        var plan = CrystalReportImport.ReadLinkedDataExchange(ReportLinkedDataSerializer.Write(native));
         source.Position = 0;
         Assert.Null(CrystalReportImport.InspectReport(source, [], 240).DataDiagnostic);
         using var parent = new DataTable();

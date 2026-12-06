@@ -1,10 +1,10 @@
 using OfficeIMO.Json;
 using OfficeIMO.Reporting.Model;
-using static OfficeIMO.Reporting.Exchange.ReportExchangeJson;
+using static OfficeIMO.Reporting.Serialization.ReportSerializationJson;
 
-namespace OfficeIMO.Reporting.Exchange;
+namespace OfficeIMO.Reporting.Serialization;
 
-internal static partial class ReportDefinitionExchange {
+internal static partial class ReportDefinitionSerializer {
     private sealed class LayoutReader {
         private readonly IReadOnlyDictionary<string, ReportDataset> _datasets;
         private readonly Func<string, string, ReportExpressionScope, bool, ReportExpression> _readExpression;

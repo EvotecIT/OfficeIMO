@@ -1,6 +1,6 @@
 using System.Xml;
 using System.Xml.Linq;
-using OfficeIMO.Reporting.Exchange;
+using OfficeIMO.Reporting.Serialization;
 
 namespace OfficeIMO.Reporting.Rdl;
 
@@ -11,13 +11,13 @@ public static partial class RdlReport {
     internal static string WriteExchange(ReportDefinition definition) {
         ArgumentNullException.ThrowIfNull(definition);
         if (!SupportsExchangeProfile(definition.Profile)) {
-            throw ReportExchangeJson.Invalid(definition.Profile, "The producer profile is outside the RDL exchange profile.");
+            throw ReportSerializationJson.Invalid(definition.Profile, "The producer profile is outside the RDL exchange profile.");
         }
-        return ReportDefinitionExchange.Write(definition, RdlReader.ExpressionLanguage);
+        return ReportDefinitionSerializer.Write(definition, RdlReader.ExpressionLanguage);
     }
 
     internal static ReportDefinition ReadExchange(string document) =>
-        ReportDefinitionExchange.Read(document, SupportsExchangeProfile, RdlReader.ReadExchangeExpression);
+        ReportDefinitionSerializer.Read(document, SupportsExchangeProfile, RdlReader.ReadExchangeExpression);
 
     private static bool SupportsExchangeProfile(string profile) => profile is "RDL-2008" or "RDL-2010" or "RDL-2016";
 

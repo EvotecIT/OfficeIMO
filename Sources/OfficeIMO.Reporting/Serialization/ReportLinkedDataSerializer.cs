@@ -1,12 +1,12 @@
 using System.Collections.ObjectModel;
 using OfficeIMO.Json;
 using OfficeIMO.Reporting.Model;
-using static OfficeIMO.Reporting.Exchange.ReportExchangeJson;
+using static OfficeIMO.Reporting.Serialization.ReportSerializationJson;
 
-namespace OfficeIMO.Reporting.Exchange;
+namespace OfficeIMO.Reporting.Serialization;
 
 /// <summary>Reads and writes the linked-data portion of the candidate OfficeIMO report exchange.</summary>
-internal static partial class ReportLinkedDataExchange {
+internal static partial class ReportLinkedDataSerializer {
     internal static string Write(ReportLinkedDataPlan plan) {
         var definitions = plan.Children.Select(child => child.Definition).Distinct().ToArray();
         var properties = new List<(string Name, JsonData Value)> {
@@ -18,14 +18,14 @@ internal static partial class ReportLinkedDataExchange {
         if (plan.ParentDataset is { } parent) {
             properties.Add(("parentDataset", Object(("name", Text(parent.Name)), ("fields", WriteFields(parent)))));
         }
-        return ReportExchangeJson.Write(Object(properties.ToArray()), LinkedDataSchema);
+        return ReportSerializationJson.Write(Object(properties.ToArray()), LinkedDataSchema);
     }
 
     internal static ReportLinkedDataPlan Read(string document) => ReadWithExpressions(document, null);
 
     internal static ReportLinkedDataPlan ReadWithExpressions(string document,
         Func<string, string, ReportDataset, ReportBandKind, bool, ReportExpression>? expressionReader) {
-        var value = ReportExchangeJson.Read(document, LinkedDataSchema);
+        var value = ReportSerializationJson.Read(document, LinkedDataSchema);
         ReportDataset? parentDataset = value.TryGetProperty("parentDataset", out var parentData)
             ? ReadDataset(String(parentData, "name"), Property(parentData, "fields"))
             : null;

@@ -1,8 +1,8 @@
 using OfficeIMO.Json;
 
-namespace OfficeIMO.Reporting.Exchange;
+namespace OfficeIMO.Reporting.Serialization;
 
-internal static partial class ReportLinkedDataExchange {
+internal static partial class ReportLinkedDataSerializer {
     private static readonly JsonSchema LinkedDataSchema = JsonSchema.Parse("""
         {
           "type": "object",

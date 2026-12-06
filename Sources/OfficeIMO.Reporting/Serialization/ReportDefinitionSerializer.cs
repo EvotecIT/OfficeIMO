@@ -1,12 +1,12 @@
 using System.Globalization;
 using OfficeIMO.Json;
 using OfficeIMO.Reporting.Model;
-using static OfficeIMO.Reporting.Exchange.ReportExchangeJson;
+using static OfficeIMO.Reporting.Serialization.ReportSerializationJson;
 
-namespace OfficeIMO.Reporting.Exchange;
+namespace OfficeIMO.Reporting.Serialization;
 
 /// <summary>Exchanges the supported dataset and recursive layout graph while the producer owns expressions.</summary>
-internal static partial class ReportDefinitionExchange {
+internal static partial class ReportDefinitionSerializer {
     internal static string Write(ReportDefinition definition, Func<ReportExpression, string> expressionLanguage) {
         if (definition.PrintDiagnostic is not null || definition.Parameters.Count != 0
             || definition.Datasets.Any(dataset => dataset.FieldTypes is not null || dataset.Execution is not null)
@@ -46,12 +46,12 @@ internal static partial class ReportDefinitionExchange {
                 ("bottomMargin", Number(section.BottomMargin)), ("bodyHeight", Number(section.BodyHeight)),
                 ("bodyWidth", section.DeclaredBodyWidth is double width ? Number(width) : JsonData.CreateNull()),
                 ("items", Array(section.Items, Item))))));
-        return ReportExchangeJson.Write(value, DefinitionSchema);
+        return ReportSerializationJson.Write(value, DefinitionSchema);
     }
 
     internal static ReportDefinition Read(string document, Func<string, bool> supportsProfile,
         Func<string, string, ReportExpressionScope, bool, ReportExpression> readExpression) {
-        var value = ReportExchangeJson.Read(document, DefinitionSchema);
+        var value = ReportSerializationJson.Read(document, DefinitionSchema);
         string profile = String(value, "profile");
         if (!supportsProfile(profile)) throw Invalid(profile, "The producer profile is outside the candidate exchange profile.");
 

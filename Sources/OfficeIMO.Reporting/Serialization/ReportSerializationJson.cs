@@ -1,8 +1,8 @@
 using OfficeIMO.Json;
 
-namespace OfficeIMO.Reporting.Exchange;
+namespace OfficeIMO.Reporting.Serialization;
 
-internal static class ReportExchangeJson {
+internal static class ReportSerializationJson {
     internal const string Format = "OfficeIMO.Reporting";
     internal const int SchemaVersion = 0;
     private const int MaxCharacters = 4_000_000;

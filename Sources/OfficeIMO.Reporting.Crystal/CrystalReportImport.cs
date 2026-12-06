@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
-using OfficeIMO.Reporting.Exchange;
+using OfficeIMO.Reporting.Serialization;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -67,7 +67,7 @@ public static partial class CrystalReportImport {
         ReadSubreports(source, formatKey, limits, cancellationToken, CrystalSubreportReader.ReadLinkedData);
 
     internal static ReportLinkedDataPlan ReadLinkedDataExchange(string document) =>
-        ReportLinkedDataExchange.ReadWithExpressions(document, CrystalLinkedRowExpression.ReadExchange);
+        ReportLinkedDataSerializer.ReadWithExpressions(document, CrystalLinkedRowExpression.ReadExchange);
 
     private static TResult ReadSubreports<TResult>(Stream source, byte[] formatKey, OfficeLegacyImportLimits? limits,
         CancellationToken cancellationToken, Func<byte[], Func<int, byte[]>, OfficeLegacyImportLimits, CancellationToken, TResult> read) =>

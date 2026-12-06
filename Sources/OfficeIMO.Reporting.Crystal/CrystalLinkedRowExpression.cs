@@ -1,5 +1,5 @@
 using System.Globalization;
-using OfficeIMO.Reporting.Exchange;
+using OfficeIMO.Reporting.Serialization;
 using OfficeIMO.Reporting.Model;
 using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
@@ -12,7 +12,7 @@ internal static class CrystalLinkedRowExpression {
             return Parse(name, source, field => dataset.FieldTypes is { } types && types.TryGetValue(field, out var type)
                 && (type == typeof(int) || (suppress && type == typeof(double))), band, suppress);
         } catch (ReportException exception) when (exception.Code == "CRYSTAL_DATA_UNSUPPORTED") {
-            throw ReportExchangeJson.Invalid(exception.Location, exception.Message);
+            throw ReportSerializationJson.Invalid(exception.Location, exception.Message);
         }
     }
 
