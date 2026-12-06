@@ -40,9 +40,10 @@ internal sealed class RichParagraphBlock : IPdfBlock {
         : this(runs, align, defaultColor, style, logicalAlign: null) {
     }
 
-    /// <summary>Copies runs with the alignment of <paramref name="source"/>, including its direction-following Start or End.</summary>
-    internal RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, RichParagraphBlock source, PdfParagraphStyle? style)
-        : this(runs, source.Align, source.DefaultColor, style, source.LogicalAlign) {
+    /// <summary>Copies runs with the source paragraph's alignment, direction and optional inherited color.</summary>
+    internal RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, RichParagraphBlock source,
+        PdfParagraphStyle? style, global::OfficeIMO.OfficeColor? inheritedColor = null)
+        : this(runs, source.Align, source.DefaultColor ?? inheritedColor, style, source.LogicalAlign) {
         _explicitBidiLevel = source.ExplicitBidiLevel;
     }
 
