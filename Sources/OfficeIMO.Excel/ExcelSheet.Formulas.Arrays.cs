@@ -245,11 +245,8 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if ((call == null || !call.IsBuiltIn) && expression.IndexOf('(') >= 0
-                && TryGetLambdaInvocation(expression, out FormulaLambda lambda, out string lambdaArguments)) {
-                if (!TryEvaluateLambdaCall(lambda, lambdaArguments, arrayContext: true, depth, out FormulaLexicalValue value)) return false;
-                array = value.Array ?? new FormulaArrayValue(1, 1, new[] { value.Scalar });
-                return true;
-            }
+                && TryGetLambdaInvocation(expression, out FormulaLambda lambda, out string lambdaArguments))
+                return TryEvaluateLambdaArrayResult(lambda, lambdaArguments, depth, out array);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);

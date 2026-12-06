@@ -55,6 +55,16 @@ namespace OfficeIMO.Excel {
                     values = GetArrayRangeArguments(array, coerceResultScalars);
                     return true;
                 }
+                if (expression.IndexOf('(') >= 0
+                    && !ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(expression, out _)
+                    && TryGetLambdaInvocation(expression, out FormulaLambda lambda, out string arguments)) {
+                    isReference = true;
+                    if (!TryEvaluateLambdaArrayResult(lambda, arguments, 0, out FormulaArrayValue array)
+                        || array.Values.Length > remainingCellBudget) return false;
+                    remainingCellBudget -= array.Values.Length;
+                    values = GetArrayRangeArguments(array, coerceResultScalars);
+                    return true;
+                }
                 if (TryResolveDefinedNameArray(expression, 0, out FormulaArrayValue namedArray)) {
                     isReference = true;
                     if (namedArray.Values.Length > remainingCellBudget) return false;
