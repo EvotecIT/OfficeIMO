@@ -199,6 +199,12 @@ namespace OfficeIMO.Excel {
             bool preserveScalarValue = false) {
             array = null!;
             if (!HasSufficientFormulaExecutionStack() || depth >= 32 || expression.Length > MaxSupportedFormulaLength) return false;
+            if (_formulaLexicalScope != null && TryGetLexicalValue(expression, out FormulaLexicalValue lexical)) {
+                array = lexical.Array ?? new FormulaArrayValue(1, 1, new[] {
+                    lexical.Scalar.HasValue || preserveScalarValue ? lexical.Scalar : FormulaArgumentValue.FromNumber(0)
+                });
+                return true;
+            }
             if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal)) {
                 int budget = MaxResolvedFormulaRangeCells;
                 return TryResolveFormulaArrayConstant(expression, ref budget, out array);
@@ -225,6 +231,7 @@ namespace OfficeIMO.Excel {
             }
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
+            if (function == "LET") return TryEvaluateLetArray(call!.Arguments, depth, out array, preserveScalarValue);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);

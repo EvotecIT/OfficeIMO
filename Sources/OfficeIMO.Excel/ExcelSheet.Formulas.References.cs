@@ -285,6 +285,10 @@ namespace OfficeIMO.Excel {
             out int c1,
             out int r2,
             out int c2) {
+            if (_formulaLexicalScope != null && TryGetLexicalValue(token, out FormulaLexicalValue lexical)) {
+                (sheet, r1, c1, r2, c2) = lexical.Reference ?? (this, 0, 0, 0, 0);
+                return lexical.Reference.HasValue;
+            }
             if (ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(token, out ExcelFormulaFunctionCallSyntax? call)
                 && (call!.Name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
                     || call.Name.Equals("INDIRECT", StringComparison.OrdinalIgnoreCase)

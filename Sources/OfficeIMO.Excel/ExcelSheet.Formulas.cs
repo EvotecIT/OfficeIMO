@@ -231,6 +231,8 @@ namespace OfficeIMO.Excel {
             // Expression nesting belongs to a single formula. Dependency cells have
             // their own nesting budget and are bounded by MaximumDependencyDepth.
             int previousScalarDepth = _scalarFormulaEvaluationDepth;
+            FormulaLexicalScope? previousLexicalScope = _formulaLexicalScope;
+            _formulaLexicalScope = null;
             int previousShapeRow = _formulaShapeRow;
             int previousShapeColumn = _formulaShapeColumn;
             _formulaEvaluationCellReference = reference;
@@ -317,6 +319,7 @@ namespace OfficeIMO.Excel {
             } finally {
                 _formulaEvaluationCellReference = previousCellReference;
                 _scalarFormulaEvaluationDepth = previousScalarDepth;
+                _formulaLexicalScope = previousLexicalScope;
                 _formulaShapeRow = previousShapeRow;
                 _formulaShapeColumn = previousShapeColumn;
             }
@@ -415,6 +418,7 @@ namespace OfficeIMO.Excel {
                     if (function == "RANDBETWEEN") return TryEvaluateRandomBetweenValue(args, out result);
                     if (function is "MIRR" or "CUMIPMT" or "CUMPRINC")
                         return TryEvaluateCumulativeCashFlow(function, args, out result);
+                    if (function == "LET") return TryEvaluateLetScalar(args, out result);
                     if (function == "NETWORKDAYS.INTL") return TryEvaluateNetworkDaysIntl(args, out result);
                     if (function == "OFFSET") return TryEvaluateOffsetValue(args, out result);
                     if (function == "INDIRECT") return TryEvaluateIndirectValue(args, out result);

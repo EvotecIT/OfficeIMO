@@ -88,6 +88,10 @@ namespace OfficeIMO.Excel {
         private bool TryResolveFormulaArgument(string token, out FormulaArgumentValue value, bool allowScalarExpression = true) {
             string trimmed = token.Trim();
             if (allowScalarExpression) return TryEvaluateFormulaValue(trimmed, out value);
+            if (_formulaLexicalScope != null && TryGetLexicalValue(trimmed, out FormulaLexicalValue lexical)) {
+                value = lexical.Scalar;
+                return lexical.Array == null || lexical.Array.Values.Length == 1;
+            }
             // A built-in call is no literal, name or reference unless it selects one.
             if (ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(trimmed, out ExcelFormulaFunctionCallSyntax? call)
                 && !call!.Name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
