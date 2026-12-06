@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store;
@@ -69,7 +70,7 @@ public sealed partial class EmailStoreSession {
                     EmailStoreDiagnosticSeverity.Error, destination));
             } else {
                 if (Directory.Exists(destination)) Directory.Delete(destination);
-                Directory.Move(staging, destination);
+                OfficeFileCommit.MoveDirectory(staging, destination);
                 committed = true;
             }
         } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {

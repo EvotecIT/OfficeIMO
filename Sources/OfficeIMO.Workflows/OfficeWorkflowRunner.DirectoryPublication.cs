@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
 using System.Security.Cryptography;
 using System.Text;
@@ -17,7 +18,7 @@ public sealed partial class OfficeWorkflowRunner {
             case OfficePublicationPolicy.Fail:
                 await EnsurePublicationAllowedAsync(guard, requestedDirectory, true, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
-                Directory.Move(stagingDirectory, requestedDirectory);
+                OfficeFileCommit.MoveDirectory(stagingDirectory, requestedDirectory);
                 return requestedDirectory;
             case OfficePublicationPolicy.Rename:
                 for (int suffix = 0; suffix < 10_000; suffix++) {
@@ -25,7 +26,7 @@ public sealed partial class OfficeWorkflowRunner {
                     string candidate = suffix == 0 ? requestedDirectory : AddDirectorySuffix(requestedDirectory, suffix);
                     if (!await CanPublishAsync(guard, candidate, true, cancellationToken).ConfigureAwait(false)) continue;
                     try {
-                        Directory.Move(stagingDirectory, candidate);
+                        OfficeFileCommit.MoveDirectory(stagingDirectory, candidate);
                         return candidate;
                     } catch (IOException) when (Directory.Exists(candidate) || File.Exists(candidate)) {
                         // A concurrent request owns this path. Try the next deterministic suffix.
@@ -56,7 +57,7 @@ public sealed partial class OfficeWorkflowRunner {
         }
         if (!Directory.Exists(requestedDirectory)) {
             cancellationToken.ThrowIfCancellationRequested();
-            Directory.Move(stagingDirectory, requestedDirectory);
+            OfficeFileCommit.MoveDirectory(stagingDirectory, requestedDirectory);
             return requestedDirectory;
         }
 
@@ -65,17 +66,17 @@ public sealed partial class OfficeWorkflowRunner {
         string ownershipMarker = CreateDirectoryPublicationOwnershipMarker(requestedDirectory, transactionId);
         try {
             cancellationToken.ThrowIfCancellationRequested();
-            Directory.Move(requestedDirectory, recoveryDirectory);
+            OfficeFileCommit.MoveDirectory(requestedDirectory, recoveryDirectory);
         } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
             TryDeleteFile(ownershipMarker);
             throw;
         }
         try {
             cancellationToken.ThrowIfCancellationRequested();
-            Directory.Move(stagingDirectory, requestedDirectory);
+            OfficeFileCommit.MoveDirectory(stagingDirectory, requestedDirectory);
         } catch (Exception publicationException) when (publicationException is not OutOfMemoryException and not StackOverflowException) {
             try {
-                Directory.Move(recoveryDirectory, requestedDirectory);
+                OfficeFileCommit.MoveDirectory(recoveryDirectory, requestedDirectory);
                 TryDeleteFile(ownershipMarker);
             } catch (Exception rollbackException) when (rollbackException is not OutOfMemoryException and not StackOverflowException) {
                 throw new DirectoryPublicationRecoveryException(
@@ -90,7 +91,7 @@ public sealed partial class OfficeWorkflowRunner {
         Exception? publicationStateFailure = TryMarkDirectoryPublicationPublished(requestedDirectory, transactionId);
         string retiredDirectory = requestedDirectory + ".officeimo-retired-" + transactionId;
         try {
-            Directory.Move(recoveryDirectory, retiredDirectory);
+            OfficeFileCommit.MoveDirectory(recoveryDirectory, retiredDirectory);
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
             if (publicationStateFailure is not null) {
                 Exception? cleanupFailure = TryDeleteDirectory(recoveryDirectory);
@@ -168,7 +169,7 @@ public sealed partial class OfficeWorkflowRunner {
             string ownershipMarker = GetDirectoryPublicationOwnershipMarker(
                 requestedDirectory,
                 GetPublicationTransactionId(recoveryDirectories[0]));
-            Directory.Move(recoveryDirectories[0], requestedDirectory);
+            OfficeFileCommit.MoveDirectory(recoveryDirectories[0], requestedDirectory);
             TryDeleteFile(ownershipMarker);
             return;
         }
@@ -274,7 +275,7 @@ public sealed partial class OfficeWorkflowRunner {
         string transactionId = GetPublicationTransactionId(recoveryDirectory);
         string retiredDirectory = requestedDirectory + ".officeimo-retired-" + transactionId;
         try {
-            Directory.Move(recoveryDirectory, retiredDirectory);
+            OfficeFileCommit.MoveDirectory(recoveryDirectory, retiredDirectory);
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
             Exception? cleanupFailure = TryDeleteDirectory(recoveryDirectory);
             if (cleanupFailure is not null) {
