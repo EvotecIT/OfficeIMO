@@ -283,9 +283,9 @@ internal static class ContainerLanes {
     private static byte[] DotnetTar(ContainerInput input, Func<Stream, Stream> compress) {
         using var output = new MemoryStream();
         using (Stream compressed = compress(output))
-        using (var tar = new TarWriter(compressed, TarEntryFormat.Pax, leaveOpen: true)) {
+        using (var tar = new TarWriter(compressed, TarEntryFormat.Ustar, leaveOpen: true)) {
             foreach ((string path, byte[] data) in input.Files) {
-                var entry = new PaxTarEntry(TarEntryType.RegularFile, path) { ModificationTime = Timestamp, DataStream = new MemoryStream(data, writable: false) };
+                var entry = new UstarTarEntry(TarEntryType.RegularFile, path) { ModificationTime = Timestamp, DataStream = new MemoryStream(data, writable: false) };
                 tar.WriteEntry(entry);
             }
         }
