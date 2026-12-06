@@ -123,19 +123,30 @@ namespace OfficeIMO.Excel {
                 }
         }
 
-        private bool TryResolveDynamicArrayChild(int row, int column, out FormulaArgumentValue result) {
+        private bool TryResolveDynamicArrayChild(FixedArraySheetIndex context, int row, int column, out FormulaArgumentValue result) {
             result = default;
-            var context = GetFixedArraySheetIndex();
             long key = DynamicCellKey(row, column);
             if (context.DynamicCells.TryGetValue(key, out result)) return true;
             // Occupied cells outside the original spill bounds can only block
             // an expanding spill. Reading one must not evaluate unrelated owners.
-            if (context.Cells.TryGetValue(key, out ExcelFormulaCell existing) && existing.HasContent
-                && !context.DynamicOwners.Any(owner => row >= owner.Top && row <= owner.Bottom
-                    && column >= owner.Left && column <= owner.Right)) return false;
-            if (!context.DynamicOwnersPlanned && !context.PlanningDynamicOwners
-                && !context.DynamicOwners.Any(owner => _formulaEvaluationStack?.Contains(
-                    GetFormulaEvaluationCacheKey(owner.Cell.Reference!)) == true)) PlanDynamicArrayOwners();
+            if (context.Cells.TryGetValue(key, out ExcelFormulaCell existing) && existing.HasContent) {
+                bool wasSpillCell = false;
+                foreach (FixedArrayOwner owner in context.DynamicOwners) {
+                    if (row < owner.Top || row > owner.Bottom || column < owner.Left || column > owner.Right) continue;
+                    wasSpillCell = true;
+                    break;
+                }
+                if (!wasSpillCell) return false;
+            }
+            if (!context.DynamicOwnersPlanned && !context.PlanningDynamicOwners) {
+                bool ownerAlreadyEvaluating = false;
+                foreach (FixedArrayOwner owner in context.DynamicOwners) {
+                    if (_formulaEvaluationStack?.Contains(GetFormulaEvaluationCacheKey(owner.Cell.Reference!)) != true) continue;
+                    ownerAlreadyEvaluating = true;
+                    break;
+                }
+                if (!ownerAlreadyEvaluating) PlanDynamicArrayOwners();
+            }
             if (!context.DynamicOwnersPlanned) {
                 for (int i = context.DynamicOwners.Count - 1; i >= 0; i--) {
                     FixedArrayOwner owner = context.DynamicOwners[i];

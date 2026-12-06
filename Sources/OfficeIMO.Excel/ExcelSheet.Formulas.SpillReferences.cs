@@ -1,8 +1,15 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         private static bool TryGetSpillAnchorOperand(string expression, out string anchor) {
+            if (expression.Length != 0 && (expression[expression.Length - 1] == '#' || expression[0] == '_'))
+                return TryParseSpillAnchorOperand(expression, out anchor);
             anchor = string.Empty;
-            if (expression.Length == 0) return false;
+            return false;
+        }
+
+        private static bool TryParseSpillAnchorOperand(string expression, out string anchor) {
+            anchor = string.Empty;
             if (expression[expression.Length - 1] == '#') {
                 if (!ExcelFormulaReferenceRewriter.TryReadReferenceAt(expression, 0, out ExcelFormulaReferenceCandidate? candidate)
                     || candidate!.Length != expression.Length || !candidate.HasSpill

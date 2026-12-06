@@ -41,7 +41,8 @@ namespace OfficeIMO.Excel {
 
         private bool TryResolveFixedArrayChild(int row, int column, out FormulaArgumentValue result) {
             result = default;
-            foreach (FixedArrayOwner owner in GetFixedArraySheetIndex().Owners) {
+            FixedArraySheetIndex index = GetFixedArraySheetIndex();
+            foreach (FixedArrayOwner owner in index.Owners) {
                 if (row < owner.Top || row > owner.Bottom || column < owner.Left || column > owner.Right
                     || (row == owner.Top && column == owner.Left)) continue;
                 result = TryEvaluateFormulaCellValue(owner.Cell, out _) && TryGetCalculatedArray(owner.Cell, out FormulaArrayValue evaluated)
@@ -49,7 +50,7 @@ namespace OfficeIMO.Excel {
                     : FormulaArgumentValue.UnresolvedFormula();
                 return true;
             }
-            return _formulaEvaluationCache != null && TryResolveDynamicArrayChild(row, column, out result);
+            return index.DynamicOwners.Count != 0 && TryResolveDynamicArrayChild(index, row, column, out result);
         }
 
         /// <param name="formulaCells">The sheet's formula cells in document order when the caller has just listed
