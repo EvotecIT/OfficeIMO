@@ -77,5 +77,17 @@ namespace OfficeIMO.Internal {
             return await task.ConfigureAwait(false);
 #endif
         }
+
+        /// <summary>
+        /// Disposes <paramref name="resource"/> when the token is cancelled, which ends reads that older frameworks
+        /// leave pending despite the token. The callback runs on whichever thread cancels, often a timer thread, so an
+        /// exception from Dispose is contained there; the pending read still fails and reports the cancellation.
+        /// </summary>
+        internal static CancellationTokenRegistration DisposeOnCancel(CancellationToken token, IDisposable resource) =>
+            token.Register(static state => {
+                try { ((IDisposable)state!).Dispose(); } catch (Exception) {
+                    // Nothing on the cancelling thread can handle it.
+                }
+            }, resource);
     }
 }
