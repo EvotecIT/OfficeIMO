@@ -24,10 +24,13 @@ public partial class Excel {
         foreach (string sheet in new[] { "TOCOL", "TOROW", "WRAPROWS", "WRAPCOLS", "EXPAND" }) {
             var expectedCells = ReadArrayReshapeCells(native.WorkbookPart!, sheet);
             var actualCells = ReadArrayReshapeCells(recalculated.WorkbookPart!, sheet);
+            var actualFormulas = recalculatedValues[sheet].GetFormulaCells().ToDictionary(cell => cell.CellReference);
             foreach (Cell anchor in expectedCells.Values.Where(cell => cell.CellFormula != null)) {
                 string address = anchor.CellReference!.Value!;
                 string nativeRange = anchor.CellFormula!.Reference?.Value ?? address;
-                string actualRange = actualCells[address].CellFormula?.Reference?.Value ?? address;
+                Assert.True(actualFormulas.TryGetValue(address, out var actualFormula) && actualFormula.IsDynamicArray,
+                    $"Missing dynamic array formula at {sheet}!{address}.");
+                string actualRange = actualCells[address].CellFormula!.Reference?.Value ?? address;
                 Assert.True(
                     (nativeRange == address + ":" + address ? address : nativeRange)
                         == (actualRange == address + ":" + address ? address : actualRange),
