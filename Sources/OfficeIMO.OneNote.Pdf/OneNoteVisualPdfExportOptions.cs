@@ -2,8 +2,6 @@ namespace OfficeIMO.OneNote.Pdf;
 
 /// <summary>Controls visual-preserving PDF generated from the native OneNote page canvas.</summary>
 public sealed class OneNoteVisualPdfExportOptions {
-    private const string VectorPagesMessage = "Visual PDF pages are written as vector content with real text and are no longer rasterized; this setting has no effect.";
-
     /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
     public bool FailOnLoss { get; set; }
 
@@ -12,14 +10,6 @@ public sealed class OneNoteVisualPdfExportOptions {
 
     /// <summary>Page rendering options shared with image and HTML export.</summary>
     public OneNotePageRenderingOptions PageRendering { get; set; } = new OneNotePageRenderingOptions();
-
-    /// <summary>Not used. Visual PDF pages are vector content.</summary>
-    [Obsolete(VectorPagesMessage)]
-    public double RasterScale { get; set; } = 2D;
-
-    /// <summary>Not used. Visual PDF pages are vector content.</summary>
-    [Obsolete(VectorPagesMessage)]
-    public long MaximumRasterPixels { get; set; } = 100_000_000L;
 
     /// <summary>Optional PDF title metadata. The notebook or section name is used when absent.</summary>
     public string? Title { get; set; }
