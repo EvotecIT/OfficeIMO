@@ -308,6 +308,13 @@ internal sealed partial class CrystalReportProgram {
             ReadPrintCondition(ordinal, name, source, dependencies, metadata, formula, wrapper, isVersionEleven);
             return;
         }
+        if (kind == 17) {
+            // This empty XI slot occupies an ordinal but declares no calculated value.
+            Require(isVersionEleven && name == "No Summarized Field" && references == 0 && originalSource.Length == 0
+                && metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) && formula.Matches(new byte[19])
+                && wrapper.Matches([0, 0, 0, 0]) && _formulaSlots.Add(kind), "Unqualified empty summary formula slot");
+            return;
+        }
         source = source.Trim();
         if (kind == 0) {
             try {
