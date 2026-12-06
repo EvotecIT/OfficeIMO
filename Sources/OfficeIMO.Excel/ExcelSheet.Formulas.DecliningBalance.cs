@@ -98,7 +98,7 @@ namespace OfficeIMO.Excel {
             for (int period = 0; period < end && balance != salvage; period++) {
                 double remaining = balance - salvage;
                 double declining = Math.Min(balance * rate, remaining);
-                if (!decliningOnly && !straightLine.HasValue && declining < remaining / (life - period)) {
+                if (!decliningOnly && !straightLine.HasValue && remaining > 0 && declining < remaining / (life - period)) {
                     straightLine = remaining / (life - period);
                 }
                 double depreciation = straightLine ?? declining;

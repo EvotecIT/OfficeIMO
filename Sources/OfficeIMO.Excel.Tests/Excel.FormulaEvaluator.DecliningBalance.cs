@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
             string sheetName, int count) {
             static Dictionary<string, Cell> GetCells(SpreadsheetDocument package, string name) {
                 var workbook = package.WorkbookPart!;
-                var sheet = workbook.Workbook.Sheets!.Elements<Sheet>().Single(candidate => candidate.Name!.Value == name);
+                var sheet = workbook.Workbook!.Sheets!.Elements<Sheet>().Single(candidate => candidate.Name!.Value == name);
                 return ((WorksheetPart)workbook.GetPartById(sheet.Id!.Value!)).Worksheet!.Descendants<Cell>()
                     .Where(cell => cell.CellReference!.Value!.StartsWith("B", StringComparison.Ordinal) && cell.CellFormula != null)
                     .ToDictionary(cell => cell.CellReference!.Value!);
