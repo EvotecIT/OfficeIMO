@@ -72,16 +72,13 @@ internal sealed partial class LzmaArchiveEncoder {
             }
         }
 
-        internal void IndexUniform(int start, int end) {
-            // Keep a representative every match length and the last complete prefix. The following
-            // chunk indexes the two remaining positions when their full prefixes become available.
-            for (int position = start; position < end - PrefixBytes; position += MaximumMatch) {
-                if (_tree) InsertTree(position, 0);
-                else InsertChain(position);
-            }
-            int last = end - PrefixBytes;
-            if (_tree) InsertTree(last, 0);
-            else InsertChain(last);
+        internal void IndexPeriodic(int end, int period) {
+            // Keep each phase near both ends. Two trailing positions are indexed once their full
+            // prefixes are available in the next chunk.
+            int last = end - PrefixBytes + 1;
+            IndexUntil(Math.Min(last, _nextIndex + period));
+            _nextIndex = Math.Max(_nextIndex, last - period);
+            IndexUntil(last);
         }
 
         internal Match Search(int position, int maximum) {

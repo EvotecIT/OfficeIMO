@@ -130,9 +130,13 @@ public sealed class ArchiveToolInteropTests {
         foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
             foreach (ArchiveCompression method in new[] { ArchiveCompression.Lzma, ArchiveCompression.Lzma2 }) {
                 string archive = Path.Combine(fixture.Root, level + "-" + method + ".7z");
-                SevenZipArchiveWriter.Create(archive, new[] { ArchiveWriteEntry.File("input.txt", input) },
-                    new() { Compression = method, CompressionLevel = level });
+                const string second = "Second nonempty folder.\n";
+                SevenZipArchiveWriter.Create(archive, new[] {
+                    ArchiveWriteEntry.File("input.txt", input),
+                    ArchiveWriteEntry.File("second.txt", Encoding.UTF8.GetBytes(second))
+                }, new() { Compression = method, CompressionLevel = level });
                 Assert.Equal(Encoding.UTF8.GetString(input), Run(tool, "x", "-so", archive, "input.txt"));
+                Assert.Equal(second, Run(tool, "x", "-so", archive, "second.txt"));
             }
         }
     }

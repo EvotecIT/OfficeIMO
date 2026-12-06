@@ -114,8 +114,9 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
 
     private void Encode(LzmaRangeEncoder coder, int start, int count, CancellationToken token) {
         int end = start + count;
-        if (count >= 512 && IsUniform(start, end)) {
-            WriteUniform(coder, start, end, token);
+        int period = count >= 512 ? FindPeriod(start, count) : 0;
+        if (period != 0) {
+            WritePeriodic(coder, start, end, period, token);
             return;
         }
         for (int position = start; position < end;) {
@@ -132,32 +133,46 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
         token.ThrowIfCancellationRequested();
     }
 
-    private bool IsUniform(int start, int end) {
-        byte[] source = _finder.Bytes;
-        byte value = source[start];
-        for (int index = start + 1; index < end; index++) {
-            if (source[index] != value) return false;
+    private int FindPeriod(int start, int count) {
+        ReadOnlySpan<byte> source = _finder.Bytes.AsSpan(start, count);
+        // Long, fully periodic spans can be represented by one distance and maximum-length repeats.
+        // Test a short prefix before comparing the whole span.
+        for (int period = 1; period <= 64; period++) {
+            if (source.Slice(period, 8).SequenceEqual(source.Slice(0, 8))
+                && source.Slice(period).SequenceEqual(source.Slice(0, count - period))) return period;
         }
-        return true;
+        return 0;
     }
 
-    private void WriteUniform(LzmaRangeEncoder coder, int start, int end, CancellationToken token) {
+    private void WritePeriodic(LzmaRangeEncoder coder, int start, int end, int period, CancellationToken token) {
         int position = start;
         byte[] source = _finder.Bytes;
-        if (position == 1 || source[position] != source[position - 1]) {
-            WriteToken(coder, position, new Token(1, -1, 0));
-            position++;
+        bool continued = position > period && source.AsSpan(position - period, period).SequenceEqual(source.AsSpan(position, period));
+        if (!continued) {
+            int prefixEnd = position + period;
+            while (position < prefixEnd) {
+                Token prefix = ChooseGreedy(position, prefixEnd);
+                WriteToken(coder, position, prefix);
+                position += prefix.Length;
+                _finder.IndexUntil(position);
+            }
         }
+
+        int distance = period - 1;
         while (position < end) {
             token.ThrowIfCancellationRequested();
             int length = Math.Min(MaximumMatch, end - position);
-            Token step = _model.First == 0 ? new Token(length, 0, 0)
-                : length >= 2 ? new Token(length, 4, 0)
-                : new Token(1, -1, 0);
+            Token step = new(length, 4, distance);
+            for (int kind = 0; kind < 4; kind++) {
+                if (_model.Distance(kind) != distance) continue;
+                if (kind == 0 || length >= 2) step = new Token(length, kind, 0);
+                break;
+            }
+            if (length == 1 && step.Kind == 4) step = new Token(1, -1, 0);
             WriteToken(coder, position, step);
             position += step.Length;
         }
-        _finder.IndexUniform(start, end);
+        _finder.IndexPeriodic(end, period);
     }
 
     private Token ChooseGreedy(int position, int end) {

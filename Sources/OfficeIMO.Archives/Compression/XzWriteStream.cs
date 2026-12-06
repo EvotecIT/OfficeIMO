@@ -14,7 +14,7 @@ internal sealed class XzWriteStream : Stream {
     private readonly byte[] _blockHeader;
     // The Index uses at most two one-byte fields, two nine-byte VLIs and a four-byte CRC, with padding to four bytes.
     private readonly byte[] _fields = new byte[24];
-    private readonly LzmaArchiveEncoder _encoder;
+    private LzmaArchiveEncoder? _encoder;
     private int _buffered;
     private long _packedBytes;
     private long _plainBytes;
@@ -85,13 +85,22 @@ internal sealed class XzWriteStream : Stream {
             WriteIndexAndFooter();
             _destination.Flush();
             _finished = true;
+            ReleaseEncoder();
         } catch {
             Abort();
             throw;
         }
     }
 
-    internal void Abort() => _faulted = true;
+    internal void Abort() {
+        _faulted = true;
+        ReleaseEncoder();
+    }
+
+    private void ReleaseEncoder() {
+        _encoder?.Dispose();
+        _encoder = null;
+    }
 
     protected override void Dispose(bool disposing) {
         if (disposing && !_disposed) {
@@ -99,7 +108,7 @@ internal sealed class XzWriteStream : Stream {
                 if (!_faulted) Finish();
             } finally {
                 _disposed = true;
-                _encoder.Dispose();
+                ReleaseEncoder();
                 if (!_leaveOpen) _destination.Dispose();
             }
         }
@@ -116,7 +125,7 @@ internal sealed class XzWriteStream : Stream {
     private void WriteChunk() {
         if (_plainBytes == 0) _destination.Write(_blockHeader, 0, _blockHeader.Length);
         _plainBytes = checked(_plainBytes + _buffered);
-        _packedBytes = checked(_packedBytes + _encoder.WriteChunk(_destination, _input, _buffered, _token));
+        _packedBytes = checked(_packedBytes + _encoder!.WriteChunk(_destination, _input, _buffered, _token));
         _blockCrc = OfficePngCrc32.Append(_blockCrc, _input, 0, _buffered);
         _buffered = 0;
     }

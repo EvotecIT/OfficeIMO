@@ -91,6 +91,27 @@ public sealed class XzArchiveWriterTests {
         Assert.Equal(plain, decoded.ToArray());
     }
 
+    [Fact]
+    public void DictionaryRebaseKeepsMatchesWithinTheWindow() {
+        const int mib = 1024 * 1024;
+        const int sampleSize = 8192;
+        var source = new byte[17 * mib + sampleSize];
+        var sample = new byte[sampleSize];
+        new Random(463).NextBytes(sample);
+        sample.CopyTo(source, 15 * mib);
+        sample.CopyTo(source, 17 * mib);
+        byte[] matched = Encode();
+        new Random(321).NextBytes(sample);
+        sample.CopyTo(source, 17 * mib);
+        Assert.True(matched.Length + 4000 < Encode().Length);
+
+        byte[] Encode() {
+            using var packed = new MemoryStream();
+            XzArchive.Compress(new MemoryStream(source, writable: false), packed);
+            return packed.ToArray();
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

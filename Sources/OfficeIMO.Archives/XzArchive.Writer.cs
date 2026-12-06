@@ -4,8 +4,9 @@ namespace OfficeIMO.Archives;
 
 public static partial class XzArchive {
     /// <summary>Creates a deterministic xz stream writer. Dispose it to finish the stream and optionally close the destination.</summary>
-    /// <remarks>Nonempty input uses one CRC-32 checked LZMA2 block. Intermediate flushes flush
-    /// the destination while retaining a partial chunk. The destination can be nonseekable.</remarks>
+    /// <remarks>The default level declares an 8 MiB dictionary. Use Fastest for a reader limited to 64 KiB.
+    /// Nonempty input uses one CRC-32 checked LZMA2 block. Intermediate flushes flush the destination
+    /// while retaining a partial chunk. The destination can be nonseekable.</remarks>
     public static Stream CreateWriter(Stream destination, bool leaveOpen = false) =>
         CreateWriter(destination, ArchiveCompressionLevel.Default, leaveOpen);
 
