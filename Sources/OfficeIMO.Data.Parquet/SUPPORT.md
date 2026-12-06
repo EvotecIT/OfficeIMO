@@ -36,8 +36,10 @@ types when they are delta-encoded. Keep it that way unless those readers change.
 
 The reader buffers one selected row group and applies default limits to the
 footer bytes and metadata items, row-group count, rows per group, compressed/uncompressed page size,
-buffered data and cumulative decompressed bytes. Its default buffer, 1 GiB, fits row
-groups of 64 to 128 MB uncompressed. The row writer buffers one row group and
+buffered data and cumulative decompressed bytes. `MaxBufferedBytes` is a
+safety limit against malformed or hostile files, not a cache size: the reader
+counts decoded values at their .NET size, and the 1 GiB default fits row groups
+of 64 to 128 MB uncompressed. Raise it for larger row groups from trusted sources. The row writer buffers one row group and
 closes it at 1,000,000 rows or 64 MiB of uncompressed values, and retains
 metadata for the footer. The writer also enforces footer byte and metadata item limits. For especially wide or large values,
 set the row-group size and limits explicitly. Statistics omit NaNs from

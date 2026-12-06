@@ -31,8 +31,9 @@ public sealed class ParquetReadOptions {
     /// <summary>Gets or sets the cumulative limit for decoded pages and expanded values that the reader visits.</summary>
     public long MaxDecompressedBytes { get; set; } = 8L * 1024 * 1024 * 1024;
     /// <summary>
-    /// Gets or sets the budget for decoded page data, levels and values retained per row group. The default, 1 GiB,
-    /// fits row groups of 64 to 128 MB uncompressed, which decode to several times their stored size.
+    /// Gets or sets a safety limit on decoded page data, levels and values retained per row group, which stops a
+    /// malformed or hostile file from exhausting memory. The default, 1 GiB, fits row groups of 64 to 128 MB
+    /// uncompressed, which decode to several times their stored size; raise it for larger row groups you trust.
     /// </summary>
     public long MaxBufferedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Returns dates and times as their stored integer counts, preserving values outside the .NET temporal range.</summary>
