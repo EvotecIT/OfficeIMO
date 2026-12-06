@@ -435,6 +435,86 @@ public sealed class CrystalRdlExportTests {
             chart.Descendants(Rdl + "ChartAxisTitle").Select(title => title.Element(Rdl + "Caption")!.Value));
     }
 
+    [Fact]
+    public void RdlAuthoringKeepsNestedMatrixTotalsAndEditableWeightedMeasures() {
+        var dataset = new ReportDataset("Records", new Dictionary<string, string> {
+            ["Sales.Country"] = "Source Country", ["Sales.Customer"] = "Source Customer",
+            ["Sales.OrderDate"] = "Source Date", ["Sales.Amount"] = "Source Amount"
+        }, new Dictionary<string, Type> {
+            ["Sales.Country"] = typeof(string), ["Sales.Customer"] = typeof(string),
+            ["Sales.OrderDate"] = typeof(DateTime), ["Sales.Amount"] = typeof(decimal)
+        });
+        var grid = new ReportTextAppearance(false, null, null, Frame: true, Shadow: false) { HairlineFrame = true };
+        var label = new ReportCrossTabCellStyle(9, ReportTextAlignment.Left, true, grid);
+        var amount = new ReportCrossTabCellStyle(8, ReportTextAlignment.Right, false, grid, "$#,##0.00;($#,##0.00)");
+        var matrix = new ReportCrossTabItem(new ReportRectangle(4, 6, 235, 96), "Grouped sales",
+            new ReportCrossTab(dataset.Name, [new("Sales.Country"), new("Sales.Customer")],
+                [new("Sales.OrderDate", ReportCrossTabGrouping.CalendarYear), new("Sales.OrderDate", ReportCrossTabGrouping.CalendarQuarter)],
+                [new("Sales.Amount", ReportCrossTabOperation.Sum), new("Sales.Amount", ReportCrossTabOperation.Average)]),
+            new ReportCrossTabLayout(100, 40, 24, 24, label, label, amount, "All", RepeatRowLabels: false, CellPadding: 2) {
+                RowTotalsFirst = true,
+                ColumnTotalsFirst = true,
+                RowTotalWidth = 55,
+                Hierarchy = new ReportCrossTabHierarchyLayout(30, 42, 12, [new("Sum", label, amount), new("Average", label, amount)])
+            });
+        var section = new ReportSection(612, 792, 18, 18, 18, 18, 102, [matrix],
+            new ReportPageBands(Array.Empty<ReportItem>(), Array.Empty<ReportItem>(), Array.Empty<ReportItem>()));
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section],
+            System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        using var strict = new MemoryStream(Encoding.UTF8.GetBytes("Existing definition"));
+
+        var rejected = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, strict));
+        Assert.Contains(rejected.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION");
+        Assert.Equal("Existing definition", Encoding.UTF8.GetString(strict.ToArray()));
+
+        using var output = new MemoryStream();
+        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION"
+            && item.LossKind == OfficeConversionLossKind.Approximation);
+        var xml = XDocument.Load(output);
+        var names = xml.Descendants(Rdl + "Field").ToDictionary(field => field.Element(Rdl + "DataField")!.Value,
+            field => (string)field.Attribute("Name")!);
+        var tablix = Assert.Single(xml.Descendants(Rdl + "Tablix"));
+        var rowAxes = tablix.Element(Rdl + "TablixRowHierarchy")!.Element(Rdl + "TablixMembers")!.Elements().ToArray();
+        var columnAxes = tablix.Element(Rdl + "TablixColumnHierarchy")!.Element(Rdl + "TablixMembers")!.Elements().ToArray();
+        Assert.Equal(new[] { "All", "=" + Field("Source Country") }, rowAxes.Select(HeaderValue));
+        var customers = Children(rowAxes[1]);
+        Assert.Equal(new[] { "All", "=" + Field("Source Customer") }, customers.Select(HeaderValue));
+        Assert.Null(customers[0].Element(Rdl + "Group"));
+        Assert.Equal(string.Empty, HeaderValue(columnAxes[0]));
+        Assert.Equal("All", HeaderValue(columnAxes[1]));
+        Assert.Contains($"CDate({Field("Source Date")}).Year", HeaderValue(columnAxes[2]));
+        var quarters = Children(columnAxes[2]);
+        Assert.Equal("All", HeaderValue(quarters[0]));
+        Assert.Null(quarters[0].Element(Rdl + "Group"));
+        Assert.Contains($"(CDate({Field("Source Date")}).Month - 1) \\ 3",
+            Assert.Single(quarters[1].Descendants(Rdl + "GroupExpression")).Value);
+        Assert.Contains("& \"/\" &", HeaderValue(quarters[1]));
+
+        var rows = tablix.Descendants(Rdl + "TablixRow").ToArray();
+        Assert.Equal(3, rows.Length);
+        string amountField = Field("Source Amount");
+        string sum = $"Sum(If(IsNothing({amountField}), CDec(0), CDec({amountField})))";
+        string count = $"Count({amountField})";
+        Assert.All(rows, row => {
+            var cells = row.Descendants(Rdl + "TablixCell").ToArray();
+            Assert.Equal(4, cells.Length);
+            Assert.Equal(new[] { "Sum", "Average" }, StackedValues(cells[0]));
+            Assert.All(cells.Skip(1), cell => Assert.Equal([
+                $"=If(IsNothing({sum}), CDec(0), {sum})",
+                $"=If({count} = 0, CDec(0), CDec({sum}) / {count})"
+            ], StackedValues(cell)));
+        });
+
+        string Field(string name) => $"Fields!{names[name]}.Value";
+        static string HeaderValue(XElement member) =>
+            Assert.Single(member.Element(Rdl + "TablixHeader")!.Descendants(Rdl + "Value")).Value;
+        static XElement[] Children(XElement member) => member.Element(Rdl + "TablixMembers")!.Elements().ToArray();
+        static string[] StackedValues(XElement cell) =>
+            cell.Element(Rdl + "CellContents")!.Element(Rdl + "Rectangle")!.Element(Rdl + "ReportItems")!
+                .Elements(Rdl + "Textbox").Select(box => Assert.Single(box.Descendants(Rdl + "Value")).Value).ToArray();
+    }
+
     private static ReportDefinition Definition(ReportDataset dataset, ReportPositionedBandItem title, ReportPositionedBandItem pageHeader,
         ReportPositionedBandItem pageFooter, params ReportItem[] body) =>
         new(ReportDefinition.CrystalPositionedProfile, new[] { dataset }, new[] {

@@ -9,9 +9,8 @@ internal sealed partial class RdlWriter {
         const string location = "Crystal cross-tab";
         var definition = matrix.Definition;
         var layout = matrix.Layout;
-        if (layout.Hierarchy is not null) {
-            throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_HIERARCHY", location,
-                "The grouped cross-tab headers and stacked measures do not yet have a qualified RDL translation.");
+        if (layout.Hierarchy is { } hierarchy) {
+            return WritePositionedGroupedMatrix(matrix, hierarchy, availableWidth, bodyHeight, headerHeight, binding);
         }
         if (definition.Dataset != binding.Dataset.Name ||
             binding.Dataset.FieldTypes?.TryGetValue(definition.ValueField, out Type? valueType) != true ||
@@ -105,15 +104,21 @@ internal sealed partial class RdlWriter {
 
     private (string Field, XElement Group, XElement Sort) CrossTabAxis(PositionedBinding binding, string fieldName,
         ReportCrossTabGrouping grouping = ReportCrossTabGrouping.FieldValue) {
-        if (binding.Dataset.FieldTypes?.TryGetValue(fieldName, out Type? type) != true ||
-            (grouping == ReportCrossTabGrouping.CalendarYear ? type != typeof(DateTime) : type != typeof(string) && type != typeof(int))) {
+        if (binding.Dataset.FieldTypes?.TryGetValue(fieldName, out Type? type) != true || !(grouping switch {
+            ReportCrossTabGrouping.FieldValue => type == typeof(string) || type == typeof(int),
+            ReportCrossTabGrouping.CalendarYear or ReportCrossTabGrouping.CalendarQuarter => type == typeof(DateTime),
+            _ => false
+        })) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_FIELDS", fieldName,
                 "The cross-tab axis field type does not match its grouping.");
         }
         string field = FieldValue(binding, fieldName);
-        if (grouping == ReportCrossTabGrouping.CalendarYear) {
-            field = $"If(IsNothing({field}), CType(Nothing, Object), CObj(CDate({field}).Year))";
-        }
+        field = grouping switch {
+            ReportCrossTabGrouping.CalendarYear => $"If(IsNothing({field}), CType(Nothing, Object), CObj(CDate({field}).Year))",
+            ReportCrossTabGrouping.CalendarQuarter =>
+                $"If(IsNothing({field}), CType(Nothing, Object), CObj(1 + ((CDate({field}).Month - 1) \\ 3)))",
+            _ => field
+        };
         // An invariant key keeps distinct text values separate even when the renderer's collation treats them as equal.
         string key = type == typeof(string)
             ? $"If(IsNothing({field}), Nothing, {PositionedOrdinalTextKey(field)})"
@@ -131,7 +136,10 @@ internal sealed partial class RdlWriter {
         return $"=If(IsNothing({sum}), {coerce}(0), {sum})";
     }
 
-    private XElement MatrixCell(ReportCrossTabCellStyle style, double padding, string value, bool expression) {
+    private XElement MatrixCell(ReportCrossTabCellStyle style, double padding, string value, bool expression) =>
+        new(_ns + "CellContents", MatrixTextbox(style, padding, value, expression));
+
+    private XElement MatrixTextbox(ReportCrossTabCellStyle style, double padding, string value, bool expression) {
         _token.ThrowIfCancellationRequested();
         string name = AnonymousName("Textbox");
         if (!(style.FontSize >= 1 && style.FontSize <= 200) || style.Appearance.Shadow) {
@@ -147,8 +155,8 @@ internal sealed partial class RdlWriter {
             style.Appearance.BackgroundRgb is int fill ? Color(fill) : null) ?? new XElement(_ns + "Style");
         boxStyle.Add(Size("PaddingLeft", padding, name), Size("PaddingRight", padding, name),
             Size("PaddingTop", padding, name), Size("PaddingBottom", padding, name));
-        return new XElement(_ns + "CellContents", new XElement(_ns + "Textbox", new XAttribute("Name", name),
+        return new XElement(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", WritePositionedParagraph(new[] { run }, style.Alignment)),
-            new XElement(_ns + "CanGrow", false), boxStyle));
+            new XElement(_ns + "CanGrow", false), boxStyle);
     }
 }
