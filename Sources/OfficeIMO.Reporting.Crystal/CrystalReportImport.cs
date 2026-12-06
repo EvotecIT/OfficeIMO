@@ -19,6 +19,7 @@ public static partial class CrystalReportImport {
     }
 
     /// <summary>Inspects from the stream's current position and leaves the caller's stream open.</summary>
+    /// <exception cref="ReportException">The input is not a readable compound report container (<c>CRYSTAL_CONTAINER_INVALID</c>).</exception>
     public static CrystalReportContainer InspectContainer(Stream source, OfficeLegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default) {
         OfficeLegacyImportLimits settings = limits?.Clone() ?? new OfficeLegacyImportLimits();
@@ -28,7 +29,7 @@ public static partial class CrystalReportImport {
             if (!OfficeCompoundFileReader.TryInspectDirectory(container, settings.MaxInputBytes,
                     settings.MaxCompoundStreams, cancellationToken, out var entries, out var error,
                     preserveResourceLimits: true)) {
-                throw new InvalidDataException(error ?? "The input is not a readable compound report container.");
+                throw new ReportException("CRYSTAL_CONTAINER_INVALID", "Container", error ?? "The input is not a readable compound report container.");
             }
 
             var streams = entries.Where(entry => entry.IsStream && !entry.IsFallback)
@@ -40,6 +41,8 @@ public static partial class CrystalReportImport {
         } catch (OfficeCompoundStreamLimitExceededException exception) {
             throw new OfficeInspectionResourceLimitException("crystal-report-container", exception.LimitName,
                 exception.MaximumValue, exception);
+        } catch (InvalidDataException exception) {
+            throw new ReportException("CRYSTAL_CONTAINER_INVALID", "Container", exception.Message, exception);
         }
     }
 
