@@ -1,0 +1,47 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "version": "16.0",
+  "build": "20625",
+  "fileVersion": "16.0.20625.20142",
+  "generatedUtc": "2026-12-06T19:52:11Z",
+  "generator": "Build/Verification/New-ExcelFormulaFollowups.ps1",
+  "file": "three-d-statistical-boundaries.xlsx",
+  "sha256": "7d15d577b850369881028f0443e6f52a19bfd841302cffe330ffb63abea2dcd1",
+  "sheets": [
+    {
+      "name": "Results",
+      "part": "xl/worksheets/sheet1.xml",
+      "kind": "worksheet"
+    },
+    {
+      "name": "Left Data",
+      "part": "xl/worksheets/sheet2.xml",
+      "kind": "worksheet"
+    },
+    {
+      "name": "Middle Data",
+      "part": "xl/worksheets/sheet3.xml",
+      "kind": "worksheet"
+    },
+    {
+      "name": "Right Data",
+      "part": "xl/worksheets/sheet4.xml",
+      "kind": "worksheet"
+    }
+  ],
+  "definedNames": {
+    "NumSpan": "'Left Data:Right Data'!$A$1"
+  },
+  "externalLinks": [],
+  "cacheCount": 14,
+  "columns": [
+    "cell",
+    "case",
+    "inputFormula",
+    "savedFormula2",
+    "xmlFormula",
+    "cacheType",
+    "xmlValue",
+    "formula2RejectedHResult"
+  ]
+}

@@ -33,7 +33,9 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (intersectionEnd == index) {
-                    dependencies.Add(NormalizeFormulaDependencyReference(orderedMatches[index].Reference, sourceRow));
+                    string reference = orderedMatches[index].Reference;
+                    if (!TryAddThreeDimensionalDependencies(reference, dependencies))
+                        dependencies.Add(NormalizeFormulaDependencyReference(reference, sourceRow));
                 } else {
                     AddFormulaIntersectionDependency(orderedMatches, index, intersectionEnd, sourceRow, dependencies);
                 }
