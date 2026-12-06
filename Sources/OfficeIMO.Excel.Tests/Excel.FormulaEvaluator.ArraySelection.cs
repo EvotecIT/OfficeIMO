@@ -11,9 +11,10 @@ namespace OfficeIMO.Tests {
             string output = Path.Combine(_directoryWithFiles, "ArraySelection.xlsx");
 
             using var native = SpreadsheetDocument.Open(source, false);
-            var expectedAnchors = native.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
-                .Where(cell => cell.CellFormula?.Reference != null)
-                .ToDictionary(cell => cell.CellReference!.Value!, cell => cell.CellFormula!);
+            var expectedCells = native.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
+                .ToDictionary(cell => cell.CellReference!.Value!);
+            var expectedAnchors = expectedCells.Where(pair => pair.Value.CellFormula?.Reference != null)
+                .ToDictionary(pair => pair.Key, pair => pair.Value.CellFormula!);
             Assert.Equal(34, expectedAnchors.Count);
 
             using (var document = ExcelDocument.Create()) {
@@ -34,9 +35,10 @@ namespace OfficeIMO.Tests {
             }
 
             using var saved = SpreadsheetDocument.Open(output, false);
-            var actualAnchors = saved.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
-                .Where(cell => cell.CellFormula?.Reference != null)
-                .ToDictionary(cell => cell.CellReference!.Value!, cell => cell.CellFormula!);
+            var actualCells = saved.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
+                .ToDictionary(cell => cell.CellReference!.Value!);
+            var actualAnchors = actualCells.Where(pair => pair.Value.CellFormula?.Reference != null)
+                .ToDictionary(pair => pair.Key, pair => pair.Value.CellFormula!);
             Assert.Equal(expectedAnchors.Count, actualAnchors.Count);
 
             using var expected = ExcelDocumentReader.Open(source);
@@ -50,10 +52,16 @@ namespace OfficeIMO.Tests {
                 string fullRange = range == anchor.Key ? $"{range}:{range}" : range;
                 string? actualRange = formula.Reference?.Value;
                 Assert.Equal(fullRange, actualRange == anchor.Key ? $"{actualRange}:{actualRange}" : actualRange);
+                Assert.True(ExcelA1.TryParseRange(fullRange, out int firstRow, out int firstColumn, out _, out _));
                 object?[,] expectedValues = expectedSheet.ReadRange(fullRange);
                 object?[,] actualValues = actualSheet.ReadRange(fullRange);
                 for (int row = 0; row < expectedValues.GetLength(0); row++) {
                     for (int column = 0; column < expectedValues.GetLength(1); column++) {
+                        string reference = ExcelA1.CellReference(firstRow + row, firstColumn + column);
+                        Assert.True(actualCells.TryGetValue(reference, out Cell? actualCell), $"Missing spill cell {reference}.");
+                        bool expectedError = expectedCells[reference].DataType?.Value == CellValues.Error;
+                        bool actualError = actualCell!.DataType?.Value == CellValues.Error;
+                        Assert.True(expectedError == actualError, $"{reference}: the cached error type differs from Excel.");
                         object? expectedValue = expectedValues[row, column];
                         object? actualValue = actualValues[row, column];
                         Assert.True(Equals(expectedValue, actualValue),
