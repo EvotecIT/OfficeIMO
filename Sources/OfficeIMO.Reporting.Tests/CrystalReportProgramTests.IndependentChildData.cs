@@ -464,7 +464,8 @@ public sealed partial class CrystalReportProgramTests {
         bool caseDistinctChildField = false, bool footerFurniture = false, int childDetailHeight = 500,
         bool firstPageOnlyParentTitle = false, int childDetailSpacer = 0, string? firstPageChildCondition = null,
         int? underlaidHeaderLeft = null, byte[]? parentParameter = null, int? legacyChildMinor = null,
-        bool pageHeaderPlacement = false, bool suppressPageHeaderForFirstRecord = false, bool emptyChildPageHeader = false) {
+        bool pageHeaderPlacement = false, bool suppressPageHeaderForFirstRecord = false, bool emptyChildPageHeader = false,
+        bool childDefaultPrinterForm = false) {
         ushort section = onDemand ? (ushort)0x008d : (ushort)0x008f;
         byte[] program = [
             .. Field("Code", CrystalSavedFieldType.Int16), .. Sort("Items.Code", 0, direction: 1),
@@ -517,7 +518,7 @@ public sealed partial class CrystalReportProgramTests {
             .. (caseDistinctChildField ? [.. Field("CoDe", CrystalSavedFieldType.Int16),
                 .. Calculated("AlternateCode", "{Items.CoDe}", CrystalSavedFieldType.Number, false, true,
                     [Reference("Items.CoDe", 0, 1)])] : Array.Empty<byte>()),
-            .. (positioned ? PrintLayout() : [])];
+            .. (positioned ? PrintLayout(childPageRecords: childDefaultPrinterForm ? DefaultPrinterFormPage() : null) : [])];
         definitionBytes = parent.Length + child.Length;
         byte[] container = OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(parent)),
@@ -535,7 +536,8 @@ public sealed partial class CrystalReportProgramTests {
         }
         return new MemoryStream(container);
 
-        byte[] PrintLayout(byte[]? footer = null, byte[]? header = null, byte[]? pageHeader = null) => RecordScopedPageLayout(
+        byte[] PrintLayout(byte[]? footer = null, byte[]? header = null, byte[]? pageHeader = null, byte[]? childPageRecords = null) => RecordScopedPageLayout(
+            pageRecords: childPageRecords,
             includePageHeader: pageHeader is not null || footerFurniture && footer is not null && !firstPageOnlyParentTitle,
             pageHeaderObject: pageHeader, pageHeaderSectionName: pageHeader is not null ? "ChildHeader" : null,
             emptyPageHeader: pageHeader is null && emptyChildPageHeader,
