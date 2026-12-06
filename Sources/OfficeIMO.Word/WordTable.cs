@@ -454,13 +454,6 @@ namespace OfficeIMO.Word {
             _document.RemoveContentWithOwnedParts(TableNode);
         }
 
-        private OfficeIMO.OpenXml.Internal.OfficeXmlNode GetIndexedRowNode(int rowIndex) {
-            ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
-            OfficeXmlNode row = WordTableXml.Rows(TableNode).ElementAtOrDefault(rowIndex);
-            if (row.IsNone) throw new ArgumentOutOfRangeException(nameof(rowIndex));
-            return row;
-        }
-
         /// <summary>
         /// Generate table properties for the table if it doesn't exists
         /// </summary>
