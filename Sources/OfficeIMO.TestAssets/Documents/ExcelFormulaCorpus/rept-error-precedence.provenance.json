@@ -1,0 +1,8 @@
+{
+  "sourceCommit": "e968f2296a74639c9c95a5187b3c81ec61db30e2",
+  "sourceDirectory": "Build/Verification/ExcelReptErrorPrecedence",
+  "workbook": "rept-error-precedence.xlsx",
+  "sha256": "074985457cbdf62f63f8213972f597caad39fa35a62b8a459fda70dda9257d6f",
+  "excel": "16.0.20625.20142 x64",
+  "procedure": "Enter nine formulas with Range.Formula2, run CalculateFullRebuild, then save an original Excel workbook. Verify the nine typed XLSX results against a second native run."
+}

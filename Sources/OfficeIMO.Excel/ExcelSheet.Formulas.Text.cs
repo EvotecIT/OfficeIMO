@@ -232,11 +232,14 @@ namespace OfficeIMO.Excel {
             if (function == "REPT") {
                 if (tokens.Count != 2
                     || !TryResolveTextArgument(tokens[0], out string text)
-                    || !TryGetTextWholeNumberArgument(tokens[1], out int count)
-                    || count < 0) {
+                    || !TryGetTextWholeNumberArgument(tokens[1], out int count)) {
                     return false;
                 }
 
+                if (count < 0) {
+                    result = FormulaArgumentValue.Error("#VALUE!");
+                    return true;
+                }
                 if (text.Length == 0 || count == 0) {
                     result = new FormulaArgumentValue(null, string.Empty);
                     return true;

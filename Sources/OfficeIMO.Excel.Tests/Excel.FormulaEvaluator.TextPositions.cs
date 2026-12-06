@@ -6,6 +6,32 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Excel {
+    [Fact]
+    public void FormulaEvaluator_ReptErrorPrecedenceMatchesExcelSavedCaches() {
+        const string fixture = "rept-error-precedence.xlsx";
+        string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", fixture);
+        string output = Path.Combine(_directoryWithFiles, fixture);
+        using (var document = ExcelDocument.Load(source)) {
+            document.ClearCachedFormulaResults();
+            Assert.Equal(9, document.Calculate());
+            document.Save(output);
+        }
+
+        using var native = SpreadsheetDocument.Open(source, false);
+        using var recalculated = SpreadsheetDocument.Open(output, false);
+        var expected = native.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
+            .Where(cell => cell.CellFormula != null).ToDictionary(cell => cell.CellReference!.Value!);
+        var actual = recalculated.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
+            .Where(cell => cell.CellFormula != null).ToDictionary(cell => cell.CellReference!.Value!);
+        Assert.Equal(9, expected.Count);
+        foreach (var item in expected) {
+            Cell result = actual[item.Key];
+            Assert.Equal(item.Value.DataType?.Value ?? CellValues.Number, result.DataType?.Value ?? CellValues.Number);
+            Assert.NotNull(result.CellValue);
+            Assert.Equal(item.Value.CellValue!.Text, result.CellValue!.Text);
+        }
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
