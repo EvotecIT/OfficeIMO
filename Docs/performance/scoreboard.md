@@ -270,8 +270,8 @@ Writing objects, data readers and data tables (`CsvWriteComparisonBenchmarks`
 and `CsvWriteModernBenchmarks`: quoted text, numbers and dates at 50,000 rows,
 and 10,000 wide rows) is faster in every lane: quoted text 4.38 ms against
 CsvHelper 34's 8.91 ms, numbers 4.14 ms against 5.69 ms, dates 3.75 ms against
-5.95 ms and wide rows 2.50 ms against 3.00 ms. Allocation matches the others when writing text. Writing UTF-8 to a
-stream, OfficeIMO allocates 4.6 to 6.7 KB per call, against 0.5 to 3 KB for
+5.95 ms and wide rows 2.50 ms against 3.00 ms. Allocation matches the others
+when writing text. Writing UTF-8 to a stream, OfficeIMO allocates 4.6 to 6.7 KB per call, against 0.5 to 3 KB for
 CsvHelper 34 and 2 KB for ExcelReader.NET.
 
 **Where OfficeIMO is slower or allocates more:**
