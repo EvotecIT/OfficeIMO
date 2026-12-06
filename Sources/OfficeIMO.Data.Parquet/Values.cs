@@ -121,11 +121,10 @@ internal static class Values {
             ParquetType.String => Wire.Utf8.GetBytes((string)value),
             ParquetType.Binary or ParquetType.FixedBinary => ((byte[])value).Clone(),
             ParquetType.Uuid => GuidBytes(((Guid)value).ToByteArray()),
-            ParquetType.Date => checked((int)((DateValue(value).Date.Ticks - Epoch.Ticks) / TimeSpan.TicksPerDay)),
+            ParquetType.Date => DateDays(DateValue(value)),
             ParquetType.TimeMillis => (int)(TimeTicks(value) / TimeSpan.TicksPerMillisecond),
             ParquetType.TimeMicros => TimeTicks(value) / 10,
-            ParquetType.TimestampMillis => FloorDivide(TimestampTicks(field, value), TimeSpan.TicksPerMillisecond),
-            ParquetType.TimestampMicros => FloorDivide(TimestampTicks(field, value), 10),
+            ParquetType.TimestampMillis or ParquetType.TimestampMicros => TimestampUnits(field, value is DateTimeOffset offset ? offset.UtcDateTime : (DateTime)value),
             _ => value
         };
     }
@@ -140,10 +139,19 @@ internal static class Values {
         return (DateTime)value;
     }
 
-    private static long TimestampTicks(ParquetField field, object value) {
-        DateTime date = value is DateTimeOffset offset ? offset.UtcDateTime : (DateTime)value;
+    internal static int DateDays(DateTime date) => checked((int)((date.Date.Ticks - Epoch.Ticks) / TimeSpan.TicksPerDay));
+
+    /// <summary>A timestamp in the field's unit, after moving local times to UTC for UTC-adjusted fields.</summary>
+    internal static long TimestampUnits(ParquetField field, DateTime date) {
         if (field.IsAdjustedToUtc && date.Kind == DateTimeKind.Local) date = date.ToUniversalTime();
-        return date.Ticks - Epoch.Ticks;
+        long ticks = date.Ticks - Epoch.Ticks;
+        return FloorDivide(ticks, field.Type == ParquetType.TimestampMillis ? TimeSpan.TicksPerMillisecond : 10);
+    }
+
+    internal static long TimeOfDayTicks(TimeSpan time) {
+        long ticks = time.Ticks;
+        if (ticks < 0 || ticks >= TimeSpan.TicksPerDay) throw new ArgumentOutOfRangeException(nameof(time), "Expected a time of day.");
+        return ticks;
     }
 
     private static long FloorDivide(long value, long divisor) => value / divisor - (value % divisor < 0 ? 1 : 0);
@@ -152,9 +160,7 @@ internal static class Values {
 #if NET10_0_OR_GREATER
         if (value is TimeOnly time) return time.Ticks;
 #endif
-        long ticks = ((TimeSpan)value).Ticks;
-        if (ticks < 0 || ticks >= TimeSpan.TicksPerDay) throw new ArgumentOutOfRangeException(nameof(value), "Expected a time of day.");
-        return ticks;
+        return TimeOfDayTicks((TimeSpan)value);
     }
 
     private static byte[] GuidBytes(byte[] input) {
@@ -166,17 +172,20 @@ internal static class Values {
     }
 
     private static object EncodeDecimal(ParquetField field, object value) {
-        BigInteger number;
-        int scale;
-        if (value is ParquetDecimal exact) {
-            number = exact.UnscaledValue;
-            scale = exact.Scale;
-        } else {
-            var bits = decimal.GetBits((decimal)value);
-            number = (BigInteger)(uint)bits[0] | ((BigInteger)(uint)bits[1] << 32) | ((BigInteger)(uint)bits[2] << 64);
-            if (bits[3] < 0) number = -number;
-            scale = (bits[3] >> 16) & 255;
-        }
+        if (value is ParquetDecimal exact) return EncodeDecimal(field, exact.UnscaledValue, exact.Scale);
+        DecimalParts((decimal)value, out BigInteger number, out int scale);
+        return EncodeDecimal(field, number, scale);
+    }
+
+    internal static void DecimalParts(decimal value, out BigInteger number, out int scale) {
+        var bits = decimal.GetBits(value);
+        number = (BigInteger)(uint)bits[0] | ((BigInteger)(uint)bits[1] << 32) | ((BigInteger)(uint)bits[2] << 64);
+        if (bits[3] < 0) number = -number;
+        scale = (bits[3] >> 16) & 255;
+    }
+
+    /// <summary>Rescales an unscaled decimal to the field and returns its INT32, INT64 or big-endian byte form.</summary>
+    internal static object EncodeDecimal(ParquetField field, BigInteger number, int scale) {
 
         if (Math.Abs((long)field.Scale - scale) > 1024) throw new ArgumentException("Decimal scale difference exceeds 1024.");
         if (scale < field.Scale) number *= BigInteger.Pow(10, field.Scale - scale);

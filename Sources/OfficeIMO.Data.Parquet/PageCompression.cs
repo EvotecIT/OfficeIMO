@@ -28,16 +28,19 @@ internal static class PageCompression {
         return destination.ToArray();
     }
 
-    internal static byte[] Encode(byte[] data, ParquetCompression compression, CancellationToken token, int[]? snappyTable = null) {
+    /// <summary>Compresses the first <paramref name="length"/> bytes into <paramref name="output"/>, which is cleared first.</summary>
+    internal static void Encode(byte[] data, int length, ParquetCompression compression, MemoryStream output, CancellationToken token,
+        int[]? snappyTable = null) {
         token.ThrowIfCancellationRequested();
-        if (compression == ParquetCompression.Uncompressed) return data;
-        if (compression == ParquetCompression.Snappy) return Snappy.Encode(data, token, snappyTable);
-        using var source = Wire.View(data, 0, data.Length);
-        using var destination = new MemoryStream();
-        if (compression == ParquetCompression.Gzip) GZipArchive.Compress(source, destination, cancellationToken: token);
-        else if (compression == ParquetCompression.Zstandard) ZstandardArchive.Compress(source, destination, token);
+        output.SetLength(0);
+        if (compression == ParquetCompression.Snappy) {
+            Snappy.Encode(data, length, output, token, snappyTable);
+            return;
+        }
+        using var source = Wire.View(data, 0, length);
+        if (compression == ParquetCompression.Gzip) GZipArchive.Compress(source, output, cancellationToken: token);
+        else if (compression == ParquetCompression.Zstandard) ZstandardArchive.Compress(source, output, token);
         else throw new ArgumentOutOfRangeException(nameof(compression));
-        return destination.ToArray();
     }
 }
 
@@ -76,12 +79,12 @@ internal static class Snappy {
     internal const int TableSize = 1 << 14;
 
     /// <summary>Compresses one block; a caller encoding many pages can pass the same table to every call.</summary>
-    internal static byte[] Encode(byte[] data, CancellationToken token, int[]? table = null) {
-        using var output = new MemoryStream();
-        Wire.VarUInt(output, (uint)data.Length);
-        if (data.Length < 4) {
-            Literal(output, data, 0, data.Length);
-            return output.ToArray();
+    /// <summary>Compresses the first <paramref name="length"/> bytes of <paramref name="data"/> and appends the block to <paramref name="output"/>.</summary>
+    internal static void Encode(byte[] data, int length, Stream output, CancellationToken token, int[]? table = null) {
+        Wire.VarUInt(output, (uint)length);
+        if (length < 4) {
+            Literal(output, data, 0, length);
+            return;
         }
         int[] previous;
         if (table is { Length: TableSize }) {
@@ -92,7 +95,7 @@ internal static class Snappy {
         }
         int anchor = 0;
         int offset = 0;
-        while (offset <= data.Length - 4) {
+        while (offset <= length - 4) {
             if ((offset & 4095) == 0) token.ThrowIfCancellationRequested();
             uint word = Word(data, offset);
             int slot = (int)(unchecked(word * 0x9E3779B1U) >> 18);
@@ -105,22 +108,21 @@ internal static class Snappy {
 
             Literal(output, data, anchor, offset - anchor);
             int distance = offset - match;
-            int length = 4;
-            while (offset + length < data.Length && data[match + length] == data[offset + length]) {
-                if ((length & 4095) == 0) token.ThrowIfCancellationRequested();
-                length++;
+            int matched = 4;
+            while (offset + matched < length && data[match + matched] == data[offset + matched]) {
+                if ((matched & 4095) == 0) token.ThrowIfCancellationRequested();
+                matched++;
             }
-            offset += length;
+            offset += matched;
             anchor = offset;
-            while (length > 0) {
-                int take = Math.Min(64, length);
+            while (matched > 0) {
+                int take = Math.Min(64, matched);
                 output.WriteByte((byte)(((take - 1) << 2) | 2));
                 Wire.WriteUInt(output, (uint)distance, 2);
-                length -= take;
+                matched -= take;
             }
         }
-        Literal(output, data, anchor, data.Length - anchor);
-        return output.ToArray();
+        Literal(output, data, anchor, length - anchor);
     }
 
     private static uint Word(byte[] data, int index) =>

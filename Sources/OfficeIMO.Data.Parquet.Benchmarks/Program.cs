@@ -12,18 +12,33 @@ public class ParquetBenchmarks {
     };
 
     private byte[] _file = Array.Empty<byte>();
+    private int[] _ids = Array.Empty<int>();
+    private string?[] _labels = Array.Empty<string?>();
 
     [Params(100_000)]
     public int Rows { get; set; }
 
     [GlobalSetup]
     public void Setup() {
+        _ids = Enumerable.Range(0, Rows).ToArray();
+        _labels = _ids.Select(Label).ToArray();
         _file = CreateFile();
+        if (WriteColumns() != _file.Length) throw new InvalidDataException("The column writer produced a different file.");
         if (Read() != (long)Rows * (Rows - 1) / 2) throw new InvalidDataException("Incorrect benchmark data.");
     }
 
     [Benchmark]
     public int Write() => CreateFile().Length;
+
+    [Benchmark]
+    public int WriteColumns() {
+        using var stream = new MemoryStream();
+        using (var writer = ParquetDocument.CreateColumns(stream, Schema)) {
+            writer.WriteColumn(_ids);
+            writer.WriteColumn(_labels);
+        }
+        return (int)stream.Length;
+    }
 
     [Benchmark]
     public long Read() {
@@ -44,7 +59,9 @@ public class ParquetBenchmarks {
 
     private byte[] CreateFile() {
         using var stream = new MemoryStream();
-        ParquetDocument.Write(stream, Enumerable.Range(0, Rows), Schema, i => new object?[] { i, i % 13 == 0 ? null : "category " + (i % 7) });
+        ParquetDocument.Write(stream, Enumerable.Range(0, Rows), Schema, i => new object?[] { i, Label(i) });
         return stream.ToArray();
     }
+
+    private static string? Label(int i) => i % 13 == 0 ? null : "category " + (i % 7);
 }
