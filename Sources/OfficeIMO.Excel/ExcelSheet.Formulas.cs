@@ -410,6 +410,7 @@ namespace OfficeIMO.Excel {
                     if (function == "PROB") return TryEvaluateProbabilityValue(args, out result);
                     if (function == "SUMPRODUCT") return TryEvaluateSumProductValue(args, out result);
                     if (function is "IPMT" or "PPMT") return TryEvaluatePaymentSplitValue(function, args, out result);
+                    if (function is "SLN" or "SYD" or "DDB") return TryEvaluateDepreciationValue(function, args, out result);
                     if (function is "RATE" or "IRR" or "XIRR" or "XNPV") return TryEvaluateCashFlowValue(function, args, out result);
                     if (function == "RANDBETWEEN") return TryEvaluateRandomBetweenValue(args, out result);
                     if (function is "MIRR" or "CUMIPMT" or "CUMPRINC")
@@ -643,6 +644,13 @@ namespace OfficeIMO.Excel {
 
                     if (function == "PMT" || function == "PV" || function == "FV" || function == "NPER" || function == "NPV") {
                         return TryEvaluateFinancialFunction(function, args, out result);
+                    }
+
+                    if (function is "SLN" or "SYD" or "DDB") {
+                        if (!TryEvaluateDepreciationValue(function, args, out FormulaArgumentValue value)) return false;
+                        if (value.IsError) { error = value; return false; }
+                        result = value.Number!.Value;
+                        return true;
                     }
 
                     if (function is "IPMT" or "PPMT" or "RATE" or "IRR" or "XIRR" or "XNPV" or "MIRR" or "CUMIPMT" or "CUMPRINC") {
