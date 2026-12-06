@@ -11,10 +11,14 @@ public sealed class ParquetReader : DbDataReader {
     private readonly ParquetReadOptions _options;
     private readonly SchemaNode[] _columns;
     private readonly int[] _groups;
+    private readonly CellSlice[][] _slices;
     private DecodeBudget _total;
+    private readonly DecodeBudget _rowTotal;
+    private readonly DecodeBudget _rowBudget;
     private readonly CancellationToken _token;
     private ColumnRows?[]? _loaded;
     private object?[]? _current;
+    private readonly object?[] _values;
     private int _groupIndex;
     private int _row;
     private int _groupRows;
@@ -27,6 +31,8 @@ public sealed class ParquetReader : DbDataReader {
         _options = options;
         _token = token;
         _total = new DecodeBudget(options.MaxDecompressedBytes);
+        _rowTotal = new DecodeBudget(0);
+        _rowBudget = new DecodeBudget(options.MaxBufferedBytes, _rowTotal);
         var columns = footer.Roots.ToDictionary(column => column.Field.Name, StringComparer.Ordinal);
         _columns = options.Columns is null ? footer.Roots : options.Columns.Select(name => columns.TryGetValue(name, out var column)
             ? column : throw new ArgumentException($"Unknown Parquet column '{name}'.", nameof(options))).ToArray();
@@ -36,6 +42,8 @@ public sealed class ParquetReader : DbDataReader {
         if (_groups.Distinct().Count() != _groups.Length || _columns.Distinct().Count() != _columns.Length)
             throw new ArgumentException("Selections cannot contain duplicate entries.", nameof(options));
 
+        _values = new object?[_columns.Length];
+        _slices = _columns.Select(column => new CellSlice[column.Leaves.Length]).ToArray();
         Schema = Array.AsReadOnly(_columns.Select(column => column.Field).ToArray());
         RowGroupRowCounts = Array.AsReadOnly(footer.Groups.Select(group => group.Rows).ToArray());
         HasRows = _groups.Any(index => footer.Groups[index].Rows > 0);
@@ -73,15 +81,20 @@ public sealed class ParquetReader : DbDataReader {
             _row = 0;
         }
 
-        var values = new object?[_columns.Length];
-        var remaining = _total.Copy();
-        var rowBudget = new DecodeBudget(_options.MaxBufferedBytes, remaining);
+        // The row array is never handed out, so one array serves every row.
+        var values = _values;
+        var loaded = _loaded!;
+        // The row charges a scratch copy of the running total, which replaces the total only once the whole row decodes.
+        _rowTotal.Reset(_total.Remaining);
+        _rowBudget.Reset(_options.MaxBufferedBytes);
         for (int i = 0; i < _columns.Length; i++) {
             var column = _columns[i];
-            var slices = column.Leaves.Select(leaf => _loaded![leaf.LeafIndex]!.Row(_row)).ToArray();
-            values[i] = NestedRows.Read(column, slices, _options.TemporalAsInteger, rowBudget, token);
+            var leaves = column.Leaves;
+            var slices = _slices[i];
+            for (int leaf = 0; leaf < leaves.Length; leaf++) slices[leaf] = loaded[leaves[leaf].LeafIndex]!.Row(_row);
+            values[i] = NestedRows.Read(column, slices, _options.TemporalAsInteger, _rowBudget, token);
         }
-        _total = remaining;
+        _total.Reset(_rowTotal.Remaining);
         _current = values;
         _row++;
         return true;
