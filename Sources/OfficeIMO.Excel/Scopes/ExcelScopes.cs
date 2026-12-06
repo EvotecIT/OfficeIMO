@@ -24,7 +24,13 @@ public partial class ExcelDocument {
 #pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(compose);
         ExcelDocument document = Create(filePath, options);
-        compose(new ExcelDocumentScope(document));
+        try {
+            compose(new ExcelDocumentScope(document));
+        } catch {
+            // The caller never receives the workbook, so release it here without writing the partial content.
+            document.DiscardWithoutSaving();
+            throw;
+        }
         return document;
     }
 }

@@ -1851,8 +1851,6 @@ OfficeIMO.Excel.ExcelSheetScope.Cell(int row, int column, System.Action<OfficeIM
 OfficeIMO.Excel.ExcelSheetScope.Cell(int row, int column, object? value) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.Cell(string! reference, System.Action<OfficeIMO.Excel.ExcelCellScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.Cell(string! reference, object? value) -> OfficeIMO.Excel.ExcelSheetScope!
-OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
-OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType type, OfficeIMO.Excel.ExcelChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType type, OfficeIMO.Excel.ExcelChartDataRange! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType type, string! rangeOrTable, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
@@ -1896,3 +1894,7 @@ OfficeIMO.Excel.ExcelTableScope.Sheet(System.Action<OfficeIMO.Excel.ExcelSheet!>
 OfficeIMO.Excel.ExcelTableScope.Style(OfficeIMO.Excel.ExcelTableStyle style, bool? showFirstColumn = null, bool? showLastColumn = null, bool? showRowStripes = null, bool? showColumnStripes = null) -> OfficeIMO.Excel.ExcelTableScope!
 OfficeIMO.Excel.ExcelTableScope.Totals(System.Collections.Generic.IDictionary<string!, OfficeIMO.Excel.ExcelTableTotalsFunction>! byHeader) -> OfficeIMO.Excel.ExcelTableScope!
 static OfficeIMO.Excel.ExcelDocument.Create(string! filePath, System.Action<OfficeIMO.Excel.ExcelDocumentScope!>! compose, OfficeIMO.Excel.ExcelCreateOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelSheet.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!

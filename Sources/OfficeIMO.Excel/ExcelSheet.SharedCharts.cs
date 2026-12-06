@@ -2,17 +2,14 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        /// <summary>Adds an editable native chart with the format's default title, size and placement.</summary>
-        [PowerForge.Fluent.FluentScope]
-        public ExcelChart AddChart(OfficeChartType chartKind, OfficeChartData data) =>
-            AddChart(chartKind, data, null);
-
         /// <summary>
         /// Adds a native Excel chart from the shared OfficeIMO chart contract, including per-series combo kinds
         /// and primary or secondary axis assignments.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public ExcelChart AddChart(OfficeChartType chartKind, OfficeChartData data, OfficeChartOptions? options) {
+#pragma warning disable RS0026, RS0027 // The typed AddChart overloads take other data arguments, so no call is ambiguous.
+        public ExcelChart AddChart(OfficeChartType chartKind, OfficeChartData data, OfficeChartOptions? options = null) {
+#pragma warning restore RS0026, RS0027
             ArgumentNullException.ThrowIfNull(data);
             ExcelChartData excelData = ToExcelChartData(data, chartKind);
             var placement = options as ExcelChartOptions;

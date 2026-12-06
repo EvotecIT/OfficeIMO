@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using OfficeIMO.Excel;
@@ -74,38 +73,50 @@ public partial class Excel {
     }
 
     private static readonly Regex ScopeRandomGuid = new("\\{?[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\\}?");
-    private static readonly Regex ScopeRandomRelationshipId = new("\"R[0-9a-f]{16}\"");
-    // Chart axis ids come from a counter shared by every chart the process creates.
-    private static readonly Regex ScopeChartAxisId = new("<c:(axId|crossAx) val=\"[0-9]+\"");
 
-    private static void AssertSameWorkbook(ExcelDocument expected, ExcelDocument actual) {
-        Dictionary<string, string> left = ReadWorkbookParts(expected);
-        Dictionary<string, string> right = ReadWorkbookParts(actual);
-        Assert.Equal(left.Keys.OrderBy(k => k, StringComparer.Ordinal), right.Keys.OrderBy(k => k, StringComparer.Ordinal));
-        foreach (KeyValuePair<string, string> part in left) {
-            Assert.True(part.Value == right[part.Key], $"Part {part.Key} differs.\nPlain: {part.Value}\nScoped: {right[part.Key]}");
-        }
+    [Fact]
+    public void Scope_ChartWithNullOptions_MatchesPlainCall() {
+        var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("Revenue", new[] { 12d, 9d }) });
+        using var plain = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ScopeNullChartPlain.xlsx"));
+        plain.AddSheet("Data").AddChart(OfficeChartType.Column, data, null);
+
+        using var scoped = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ScopeNullChartDsl.xlsx"), b => b
+            .Sheet("Data", s => s.Chart(OfficeChartType.Column, data, null)));
+
+        AssertSameWorkbook(plain, scoped);
     }
 
-    // XML parts of the workbook, without docProps (timestamps) and with generated GUIDs, relationship ids and chart axis ids masked.
-    private static Dictionary<string, string> ReadWorkbookParts(ExcelDocument document) {
+    [Fact]
+    public void Scope_ComposeFailure_ReleasesTheWorkbookWithoutSavingIt() {
+        string filePath = Path.Combine(_directoryWithFiles, "ScopeComposeFailure.xlsx");
+        File.Delete(filePath);
+        ExcelDocument? captured = null;
+
+        Assert.Throws<FormatException>(() => ExcelDocument.Create(filePath, b => {
+            captured = b.Model;
+            b.Sheet("Partial");
+            throw new FormatException("compose failed");
+        }, new ExcelCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose }));
+
+        Assert.Throws<ObjectDisposedException>(() => captured!.Save());
+        Assert.False(File.Exists(filePath));
+    }
+
+    private static void AssertSameWorkbook(ExcelDocument expected, ExcelDocument actual) =>
+        OpenXmlComparableParts.AssertSame(Bytes(expected), Bytes(actual), RemoveGeneratedIds);
+
+    private static byte[] Bytes(ExcelDocument document) {
         using var output = new MemoryStream();
         document.Save(output);
-        var parts = new Dictionary<string, string>(StringComparer.Ordinal);
-        using var archive = new ZipArchive(new MemoryStream(output.ToArray()), ZipArchiveMode.Read);
-        foreach (ZipArchiveEntry entry in archive.Entries) {
-            if (!entry.FullName.EndsWith(".xml", StringComparison.Ordinal) && !entry.FullName.EndsWith(".rels", StringComparison.Ordinal)) continue;
-            if (entry.FullName.StartsWith("docProps/", StringComparison.Ordinal)) continue;
-            using Stream stream = entry.Open();
-            XDocument xml = XDocument.Load(stream);
-            if (xml.Root is { } relationships && relationships.Name.LocalName == "Relationships") {
-                // Relationship order carries no meaning; compare the entries by target.
-                relationships.ReplaceNodes(relationships.Elements().OrderBy(e => (string?)e.Attribute("Target"), StringComparer.Ordinal).ToList());
-            }
-            string text = ScopeRandomGuid.Replace(xml.ToString(SaveOptions.DisableFormatting), "{GUID}");
-            text = ScopeRandomRelationshipId.Replace(text, "\"R\"");
-            parts[entry.FullName] = ScopeChartAxisId.Replace(text, "<c:$1 val=\"0\"");
+        return output.ToArray();
+    }
+
+    // Generated GUIDs are random per write, and chart axis ids come from a counter shared by every chart the process creates.
+    private static void RemoveGeneratedIds(XDocument xml) {
+        foreach (XElement element in xml.Descendants()) {
+            foreach (XAttribute attribute in element.Attributes()) attribute.Value = ScopeRandomGuid.Replace(attribute.Value, "{GUID}");
+            if (element.Name.LocalName is "axId" or "crossAx") element.SetAttributeValue("val", "axis");
         }
-        return parts;
+        foreach (XText text in xml.DescendantNodes().OfType<XText>()) text.Value = ScopeRandomGuid.Replace(text.Value, "{GUID}");
     }
 }
