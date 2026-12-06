@@ -13,7 +13,9 @@ namespace OfficeIMO.Pdf.Benchmarks.Comparisons;
 /// Both lanes produce complete PNG bytes: PDFium's pixels are composited on white and encoded with the same OfficeIMO
 /// PNG encoder, so the timed work matches. PDFium's render-only time is reported separately. Every page must have
 /// matching dimensions and visible ink in both engines before its timing is reported. The renderers antialias text
-/// differently, so pixel agreement is a similarity measure rather than an equality gate.
+/// differently, so pixel agreement is a similarity measure rather than an equality gate. miPDFlib renders the same pages at
+/// the same resolution (72 DPI times the scale) straight to PNG with its own encoder; its pages must match OfficeIMO's
+/// dimensions and show ink too, and its similarity is reported against PDFium like OfficeIMO's.
 /// </summary>
 internal static class PdfPageRenderComparisonRunner {
     private static readonly OfficeRasterEncodingOptions EncodingOptions = new() {
@@ -37,19 +39,24 @@ internal static class PdfPageRenderComparisonRunner {
         }
 
         var report = new StringBuilder();
-        report.AppendLine($"PDFium through Docnet.Core {typeof(DocLib).Assembly.GetName().Version}; {pages} pages per input; minimum of {samples} timed samples.");
+        report.AppendLine($"PDFium through Docnet.Core {typeof(DocLib).Assembly.GetName().Version}; miPDFlib {typeof(MiPdf.Rendering.PdfRenderer).Assembly.GetName().Version}; {pages} pages per input; minimum of {samples} timed samples.");
+        report.AppendLine("Mean luma difference and pixels within 32 compare each managed renderer with PDFium.");
         report.AppendLine();
-        report.AppendLine("| Input | Scale | Pages | OfficeIMO ms/page | OfficeIMO KiB/page | PDFium ms/page (render + PNG) | PDFium ms/page (render) | Mean luma difference | Pixels within 32 |");
-        report.AppendLine("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+        report.AppendLine("| Input | Scale | Pages | OfficeIMO ms/page | OfficeIMO KiB/page | miPDFlib ms/page | miPDFlib KiB/page | PDFium ms/page (render + PNG) | PDFium ms/page (render) | OfficeIMO mean luma difference | OfficeIMO pixels within 32 | miPDFlib mean luma difference | miPDFlib pixels within 32 |");
+        report.AppendLine("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
         foreach ((string name, byte[] pdf) in inputs) {
             foreach (double scale in new[] { 1D, 2D }) {
                 int count = Math.Min(pages, PdfDocument.Load(new MemoryStream(pdf, writable: false)).Pages.Count);
                 byte[][] officeImo = RenderOfficeImo(pdf, count, scale);
                 byte[][] pdfium = RenderPdfium(pdf, count, scale, encode: true, out _);
-                (double meanDifference, double withinTolerance) = Compare(name, scale, officeImo, pdfium);
+                byte[][] miPdf = MiPdfComparisonEngines.RenderPng(pdf, count, scale);
+                (double meanDifference, double withinTolerance) = Compare(name, scale, "OfficeIMO", officeImo, "PDFium", pdfium);
+                Compare(name, scale, "OfficeIMO", officeImo, "miPDFlib", miPdf);
+                (double miPdfMeanDifference, double miPdfWithinTolerance) = Compare(name, scale, "miPDFlib", miPdf, "PDFium", pdfium);
 
                 double officeImoTime = double.MaxValue, pdfiumTime = double.MaxValue, pdfiumRenderTime = double.MaxValue;
-                long officeImoAllocated = long.MaxValue;
+                double miPdfTime = double.MaxValue;
+                long officeImoAllocated = long.MaxValue, miPdfAllocated = long.MaxValue;
                 for (int sample = 0; sample < samples; sample++) {
                     GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
                     long before = GC.GetAllocatedBytesForCurrentThread();
@@ -58,6 +65,13 @@ internal static class PdfPageRenderComparisonRunner {
                     officeImoTime = Math.Min(officeImoTime, stopwatch.Elapsed.TotalMilliseconds);
                     officeImoAllocated = Math.Min(officeImoAllocated, GC.GetAllocatedBytesForCurrentThread() - before);
 
+                    GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+                    before = GC.GetAllocatedBytesForCurrentThread();
+                    stopwatch.Restart();
+                    MiPdfComparisonEngines.RenderPng(pdf, count, scale);
+                    miPdfTime = Math.Min(miPdfTime, stopwatch.Elapsed.TotalMilliseconds);
+                    miPdfAllocated = Math.Min(miPdfAllocated, GC.GetAllocatedBytesForCurrentThread() - before);
+
                     stopwatch.Restart();
                     RenderPdfium(pdf, count, scale, encode: true, out _);
                     pdfiumTime = Math.Min(pdfiumTime, stopwatch.Elapsed.TotalMilliseconds);
@@ -65,7 +79,7 @@ internal static class PdfPageRenderComparisonRunner {
                     pdfiumRenderTime = Math.Min(pdfiumRenderTime, renderOnly);
                 }
                 report.AppendLine(string.Create(CultureInfo.InvariantCulture,
-                    $"| {name} | {scale:0.#}x | {count} | {officeImoTime / count:F1} | {officeImoAllocated / 1024D / count:F0} | {pdfiumTime / count:F1} | {pdfiumRenderTime / count:F1} | {meanDifference:F2} | {withinTolerance:P2} |"));
+                    $"| {name} | {scale:0.#}x | {count} | {officeImoTime / count:F1} | {officeImoAllocated / 1024D / count:F0} | {miPdfTime / count:F1} | {miPdfAllocated / 1024D / count:F0} | {pdfiumTime / count:F1} | {pdfiumRenderTime / count:F1} | {meanDifference:F2} | {withinTolerance:P2} | {miPdfMeanDifference:F2} | {miPdfWithinTolerance:P2} |"));
             }
         }
         Console.Write(report.ToString());
@@ -112,19 +126,20 @@ internal static class PdfPageRenderComparisonRunner {
     }
 
     // Mean absolute luma difference (0-255) and the share of pixels whose luma differs by at most 32.
-    private static (double MeanDifference, double WithinTolerance) Compare(string name, double scale, byte[][] officeImo, byte[][] pdfium) {
+    private static (double MeanDifference, double WithinTolerance) Compare(
+        string name, double scale, string leftEngine, byte[][] leftPages, string rightEngine, byte[][] rightPages) {
         long difference = 0L, within = 0L, pixels = 0L;
-        for (int page = 0; page < officeImo.Length; page++) {
-            OfficeRasterImage left = OfficeRasterImageDecoder.Decode(officeImo[page]);
-            OfficeRasterImage right = OfficeRasterImageDecoder.Decode(pdfium[page]);
-            // OfficeIMO rounds page sizes up; PDFium rounds to nearest. Compare the shared area.
+        for (int page = 0; page < leftPages.Length; page++) {
+            OfficeRasterImage left = OfficeRasterImageDecoder.Decode(leftPages[page]);
+            OfficeRasterImage right = OfficeRasterImageDecoder.Decode(rightPages[page]);
+            // Engines round fractional page sizes up or to nearest. Compare the shared area.
             if (Math.Abs(left.Width - right.Width) > 1 || Math.Abs(left.Height - right.Height) > 1) {
                 throw new InvalidDataException(
-                    $"{name} page {page + 1} at {scale}x: OfficeIMO {left.Width}x{left.Height} and PDFium {right.Width}x{right.Height} differ.");
+                    $"{name} page {page + 1} at {scale}x: {leftEngine} {left.Width}x{left.Height} and {rightEngine} {right.Width}x{right.Height} differ.");
             }
             byte[] a = left.GetPixels(), b = right.GetPixels();
-            RequireInk(a, $"OfficeIMO {name} page {page + 1}");
-            RequireInk(b, $"PDFium {name} page {page + 1}");
+            RequireInk(a, $"{leftEngine} {name} page {page + 1}");
+            RequireInk(b, $"{rightEngine} {name} page {page + 1}");
             int width = Math.Min(left.Width, right.Width), height = Math.Min(left.Height, right.Height);
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {

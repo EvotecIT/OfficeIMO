@@ -807,7 +807,7 @@ function Get-LibraryComparisonDefinitions {
         pdfgenerate = [pscustomobject]@{
             Area = 'pdf'
             Title = 'Structured PDF generation'
-            Libraries = @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'iText'; if ($one) { 'OnePDF' })
+            Libraries = @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'iText', 'miPDFlib'; if ($one) { 'OnePDF' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'Allocation is not comparable: QuestPDF lays out and draws through Skia in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
@@ -818,7 +818,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Pdf.StructuredGeneration'
             ExpectedCases = @(
                 foreach ($scale in @('Easy', 'Medium', 'High')) {
-                    foreach ($engine in @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'IText'; if ($one) { 'OnePdfLayout' })) {
+                    foreach ($engine in @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'IText', 'MiPdf'; if ($one) { 'OnePdfLayout' })) {
                         "$engine|Scale=$scale"
                     }
                 }
@@ -923,7 +923,7 @@ function Get-LibraryComparisonDefinitions {
         pdfread = [pscustomobject]@{
             Area = 'pdf'
             Title = 'PDF text extraction'
-            Libraries = @('OfficeIMO', 'PdfPig', 'iText'; if ($one) { 'OnePDF' })
+            Libraries = @('OfficeIMO', 'PdfPig', 'iText', 'miPDFlib'; if ($one) { 'OnePDF' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -934,7 +934,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedCases = @(
                 foreach ($scale in @('Easy', 'Medium', 'High')) {
                     foreach ($producer in @('OfficeIMO', 'QuestPDF', 'PeachPDF', 'MigraDoc', 'IText')) {
-                        foreach ($engine in @('OfficeIMO', 'PdfPig', 'IText'; if ($one) { 'OnePdf'; 'OnePdfParallel' })) {
+                        foreach ($engine in @('OfficeIMO', 'PdfPig', 'IText', 'MiPdf'; if ($one) { 'OnePdf'; 'OnePdfParallel' })) {
                             "$engine|Producer=$producer&Scale=$scale"
                         }
                     }
@@ -958,6 +958,26 @@ function Get-LibraryComparisonDefinitions {
                         foreach ($engine in @('OfficeIMO', 'Tabula')) {
                             "$engine|Producer=$producer&Scale=$scale"
                         }
+                    }
+                }
+            )
+        }
+        pdfmarkdown = [pscustomobject]@{
+            Area = 'pdf'
+            Title = 'PDF layout analysis to Markdown'
+            Libraries = @('OfficeIMO', 'miPDFlib')
+            ExpectedPlatforms = @('windows', 'linux', 'macos')
+            PublishRestriction = 'Equivalent output only on the one-page reports of four producers: from 20 pages up, or on OfficeIMO-produced input, miPDFlib does not recover every page title and table row, so the comparison is too narrow to publish.'
+            CatalogEligible = $false
+            CollectNonPublishedEvidence = $true
+            Project = 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+            Filter = 'OfficeIMO.Pdf.Benchmarks.Comparisons.PdfMarkdownExtractionBenchmarks.*'
+            ComparisonId = 'pdf-markdown-extraction'
+            Suite = 'OfficeIMO.Pdf.MarkdownExtraction'
+            ExpectedCases = @(
+                foreach ($producer in @('QuestPDF', 'PeachPDF', 'MigraDoc', 'IText')) {
+                    foreach ($engine in @('OfficeIMO', 'MiPdf')) {
+                        "$engine|Producer=$producer&Scale=Easy"
                     }
                 }
             )

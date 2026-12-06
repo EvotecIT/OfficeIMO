@@ -516,6 +516,16 @@
       "reason": "MIT."
     },
     {
+      "id": "mipdflib",
+      "name": "miPDFlib",
+      "packages": [ { "id": "miPDFlib", "version": "1.7.2" }, { "id": "miPDFlib.Rendering", "version": "1.7.2" } ],
+      "declare": [ { "id": "miPDFlib", "package": "miPDFlib", "version": "1.7.2" } ],
+      "license": { "expression": "Apache-2.0", "url": "https://licenses.nuget.org/Apache-2.0" },
+      "licenseSource": "package",
+      "restriction": "open",
+      "reason": "Apache-2.0."
+    },
+    {
       "id": "docx",
       "name": "DocX",
       "packages": [ { "id": "DocX", "version": "5.2.0" } ],

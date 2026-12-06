@@ -38,6 +38,7 @@ internal static partial class PdfBenchmarkValidation {
         "ITextPdfHtml" => "iText pdfHTML",
         "PdfSharp" => "PDFsharp",
         "OnePdf" or "OnePdfParallel" or "OnePdfLayout" => "OnePDF",
+        "MiPdf" => "miPDFlib",
         _ => lane
     };
 

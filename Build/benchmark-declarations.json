@@ -163,6 +163,14 @@
       "restriction": "open"
     },
     {
+      "id": "miPDFlib",
+      "package": "miPDFlib",
+      "version": "1.7.2",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://licenses.nuget.org/Apache-2.0",
+      "restriction": "open"
+    },
+    {
       "id": "NPOI",
       "package": "NPOI",
       "version": "2.8.1",
@@ -2685,6 +2693,7 @@
         "QuestPDF",
         "MigraDoc",
         "iText",
+        "miPDFlib",
         "OnePDF"
       ],
       "axes": [
@@ -2731,6 +2740,13 @@
           }
         },
         {
+          "case": "Default",
+          "library": "miPDFlib",
+          "parameters": {
+            "Scale": "Easy"
+          }
+        },
+        {
           "case": "Layout",
           "library": "OnePDF",
           "parameters": {
@@ -2766,6 +2782,13 @@
           }
         },
         {
+          "case": "Default",
+          "library": "miPDFlib",
+          "parameters": {
+            "Scale": "Medium"
+          }
+        },
+        {
           "case": "Layout",
           "library": "OnePDF",
           "parameters": {
@@ -2796,6 +2819,13 @@
         {
           "case": "Default",
           "library": "iText",
+          "parameters": {
+            "Scale": "High"
+          }
+        },
+        {
+          "case": "Default",
+          "library": "miPDFlib",
           "parameters": {
             "Scale": "High"
           }
@@ -3018,6 +3048,7 @@
         "OfficeIMO",
         "PdfPig",
         "iText",
+        "miPDFlib",
         "OnePDF"
       ],
       "axes": [
@@ -3317,6 +3348,48 @@
       "frameworks": [
         "net10.0"
       ]
+    },
+    {
+      "comparisonId": "pdf-markdown-extraction",
+      "area": "pdf",
+      "title": "PDF layout analysis to Markdown",
+      "subject": "OfficeIMO",
+      "libraries": [
+        "OfficeIMO",
+        "miPDFlib"
+      ],
+      "axes": [
+        {
+          "name": "Producer",
+          "values": [
+            "QuestPDF",
+            "PeachPDF",
+            "MigraDoc",
+            "IText"
+          ]
+        },
+        {
+          "name": "Scale",
+          "values": [
+            "Easy"
+          ]
+        }
+      ],
+      "cases": [
+        "Default"
+      ],
+      "expectedPlatforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "frameworks": [
+        "net10.0"
+      ],
+      "eligibility": {
+        "publishable": false,
+        "reason": "Equivalent output only on the one-page reports of four producers: from 20 pages up, or on OfficeIMO-produced input, miPDFlib does not recover every page title and table row, so the comparison is too narrow to publish."
+      }
     },
     {
       "comparisonId": "officeimo-pdf-read-profile-route-health",

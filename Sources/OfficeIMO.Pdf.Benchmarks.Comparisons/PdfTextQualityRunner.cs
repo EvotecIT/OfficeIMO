@@ -20,7 +20,8 @@ internal static class PdfTextQualityRunner {
         var engines = new List<(string Name, Func<byte[], IReadOnlyList<string>> Pages)> {
             ("OfficeIMO", OfficeImoPages),
             ("PdfPig (content order)", PdfPigPages),
-            ("iText (location strategy)", ITextPages)
+            ("iText (location strategy)", ITextPages),
+            ("miPDFlib (reading order)", MiPdfComparisonEngines.ExtractPages)
         };
 #if NET10_0_OR_GREATER
         engines.Add(("OnePdf (reading order)", OnePdfComparisonEngines.ExtractPages));

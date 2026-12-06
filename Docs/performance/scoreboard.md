@@ -156,6 +156,50 @@ High. OfficeIMO checks by default that the saved document loses no text or
 glyph paint, and runs that check during layout. The largest remaining items are
 wrapped line segments (7.2 MB) and the text show commands (3.5 MB).
 
+**miPDFlib 1.7.2** joined this lane later, in a separate session on the same
+host, so its figures sit apart from the tables above:
+
+| Scale | OfficeIMO | miPDFlib | Time gap | OfficeIMO allocated | miPDFlib allocated |
+|---|---:|---:|---:|---:|---:|
+| Easy | 0.335 ms | 0.406 ms | 0.82 | 0.60 MB | 1.14 MB |
+| Medium | 9.13 ms | 3.42 ms | 2.67 | 12.3 MB | 7.4 MB |
+| High | 56.2 ms | 17.9 ms | 3.15 | 64.4 MB | 35.7 MB |
+
+**Where OfficeIMO is slower than miPDFlib.** Neither library writes a structure
+tree here, so both produce untagged output. Part of OfficeIMO's extra time
+pays for features that are on by default. Each one was switched off in turn on
+the High report, in a probe of the same scenario (median of 15 runs; base
+44.8 ms):
+
+| Feature | Time | Share | What it buys |
+|---|---:|---:|---|
+| Loss check | 10.9 ms | 24% | The save fails, or the report lists the loss, when any text or glyph ink would be clipped or a character can't be encoded. Switching it off (`AllowLoss`) also skips the per-cell ink proof. |
+| Deflate | 2.5 ms | 6% | The file is 0.20 MB instead of 1.40 MB. |
+| Per-cell clipping | 1.0 ms | 2% | Text that overflows a fixed-width cell can't paint over its neighbour. It also adds 24 KB to the file. |
+| ActualText for ligatures | 0.7 ms | 2% | Copied and extracted text reads "fi" rather than the ligature glyph, so search and accessibility tools get the source text. It adds 6 KB. |
+
+The loss check breaks down further. A second run switched off one part at a
+time (base 44.4 ms, `AllowLoss` 34.5 ms, so 9.9 ms in all):
+
+| Part of the loss check | Time | What it does |
+|---|---:|---|
+| Encoding each painted segment for inspection | 3.3 ms | Selects the same glyphs and positions the paint will use, with a measurement copy of the options so inspection never changes the document. |
+| Ink proof and paint geometry | 1.9 ms | Places each glyph's outline bounds against the cell or page clip, and walks full outlines only when the bounds don't settle it. |
+| Text encoding and shaping checks | 1.1 ms | Checks each distinct text once for characters the font can't encode and shaping it can't apply. |
+| The rest | 3.6 ms | Table cells laid out again instead of reused, the preflight before saving, and report bookkeeping. |
+
+Inspection runs before paint and also sees lines that paint later drops, so it
+can't take over the paint's encoded command, and paint can't take the
+inspection's either: the paint encoding is what marks glyphs for the font
+subset and records encoding warnings.
+
+With all four off, OfficeIMO would still take about twice as long as
+miPDFlib. The rest is layout. In a profile of the High report, preparing and
+painting the 5,200 table cells takes about 16 ms, paragraph wrapping 6.5 ms
+and headings 1.3 ms, and none of it shapes the same text twice. The per-page
+operator counts are within 1% of miPDFlib's, so the time goes to work per
+cell, not to extra output.
+
 ## Word
 
 **Libraries:** NPOI 2.8.1, Open XML SDK 3.5.1 (`Minimal` writes only the
