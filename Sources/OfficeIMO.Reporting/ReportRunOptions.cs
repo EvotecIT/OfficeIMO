@@ -62,5 +62,8 @@ public sealed class ReportRunOptions {
     /// <summary>Gets or sets the maximum pages the engine may allocate in one run.</summary>
     public int MaxPages { get; set; } = 1_000;
 
-    internal Func<ReportSubreportDataRequest, CancellationToken, DataTable>? SubreportResolver { get; set; }
+    /// <summary>Gets or sets the callback that supplies child rows for subreports without saved child data.</summary>
+    /// <remarks>Preparation calls it once per invocation and snapshots the returned rows. Return a table with the
+    /// requested <see cref="ReportSubreportRequest.Columns"/>; returning <see langword="null"/> reports the child data as missing.</remarks>
+    public Func<ReportSubreportRequest, CancellationToken, DataTable?>? SubreportResolver { get; set; }
 }

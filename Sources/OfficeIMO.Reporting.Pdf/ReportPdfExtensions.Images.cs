@@ -63,7 +63,7 @@ public static partial class ReportPdfExtensions {
         };
         bool useStandardFonts = UsesStandardFonts(report);
         if (useStandardFonts && pages.Any(page => page.Items.Any(item => item is PlacedReportText { Value.Length: > 0 }))) {
-            ConfigureStandardSans(options, report.Pages, location, token);
+            ConfigureStandardSans(options, pages, location, token);
         }
         using var pdf = CreateDocument(pages, useStandardFonts, token);
         try {

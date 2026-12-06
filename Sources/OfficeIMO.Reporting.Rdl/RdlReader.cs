@@ -12,12 +12,13 @@ internal sealed partial class RdlReader {
     private const string ComponentNamespace = NamespaceRoot + "2010/01/componentdefinition";
     private const string DefaultFontFamilyNamespace = NamespaceRoot + "2016/01/reportdefinition/defaultfontfamily";
     // Report-level declarations that cannot change the supported output: server, designer and XML-export metadata.
-    // Embedded images are reachable only through image items, which are diagnosed where they are used. Without CanGrow,
-    // ConsumeContainerWhitespace has nothing to consume. Parameters, variables and custom code stay unsupported: they
+    // Embedded images are reachable only through image items, which are diagnosed where they are used.
+    // ConsumeContainerWhitespace is read separately: a growing tablix consumes the body whitespace below it. Parameters,
+    // variables and custom code stay unsupported: they
     // change what a run needs or what expressions produce, and the profile has no binding for them.
     private static readonly string[] InertRootElements = {
         "Description", "Author", "AutoRefresh", "InitialPageName", "ReportParametersLayout",
-        "EmbeddedImages", "ConsumeContainerWhitespace", "CustomProperties", "DataTransform", "DataSchema",
+        "EmbeddedImages", "CustomProperties", "DataTransform", "DataSchema",
         "DataElementName", "DataElementStyle"
     };
     private static readonly Regex LengthPattern = new(@"^(\d+(?:\.\d+)?|\.\d+)\s*(in|cm|mm|pt|pc)$", RegexOptions.CultureInvariant);
@@ -70,8 +71,9 @@ internal sealed partial class RdlReader {
             }
 
             string? inheritedDataset = datasets.Count == 1 ? datasets[0].Name : null;
+            bool consumeWhitespace = HasTrueValue(_root, "ConsumeContainerWhitespace");
             return new ReportDefinition(Profile, datasets,
-                sections.Select(section => ReadSection(section, inheritedDataset)).ToArray(), culture) {
+                sections.Select(section => ReadSection(section, inheritedDataset, consumeWhitespace)).ToArray(), culture) {
                 SourceMetadata = metadata
             };
         } catch (ReportException exception) when (exception.Code == "RDL_UNSUPPORTED") {
@@ -101,6 +103,7 @@ internal sealed partial class RdlReader {
                 continue;
             }
             bool known = element.Name.Namespace == _ns && (name is "DataSources" or "DataSets" or "Language"
+                || name == "ConsumeContainerWhitespace"
                 || (usesSections ? name == "ReportSections" : name is "Body" or "Page" or "Width")
                 || InertRootElements.Contains(name, StringComparer.Ordinal));
             if (!known) throw Unsupported(element);
@@ -168,7 +171,7 @@ internal sealed partial class RdlReader {
         return datasets;
     }
 
-    private ReportSection ReadSection(XElement element, string? inheritedDataset) {
+    private ReportSection ReadSection(XElement element, string? inheritedDataset, bool consumeWhitespace) {
         if (element != _root) {
             Only(element, "Body", "Width", "Page");
         }
@@ -203,7 +206,8 @@ internal sealed partial class RdlReader {
             .Select(item => ReadItem(item, null, null, inheritedDataset, Array.Empty<string>(), nested: false)).ToArray()
             ?? Array.Empty<ReportItem>();
         return new ReportSection(width, height, left, top, right, bottom, bodyHeight, items) {
-            DeclaredBodyWidth = bodyWidth
+            DeclaredBodyWidth = bodyWidth,
+            ConsumeContainerWhitespace = consumeWhitespace
         };
     }
 

@@ -20,7 +20,7 @@ internal static partial class RtfDocumentWriter {
         WriteObjectTextDestination(builder, "objname", rtfObject.Name, context.UnicodeSkipCount);
         if (rtfObject.Data.Length > 0) {
             builder.Append(@"{\*\objdata ");
-            WriteHexBytes(builder, rtfObject.Data);
+            WriteHexBytes(builder, rtfObject.Data, context);
             builder.Append('}');
         }
 
@@ -42,7 +42,7 @@ internal static partial class RtfDocumentWriter {
 
         builder.Append(@"{\result ");
         if (rtfObject.ResultImage != null) {
-            WriteImage(builder, rtfObject.ResultImage);
+            WriteImage(builder, rtfObject.ResultImage, context);
         }
 
         if (rtfObject.Result.Inlines.Count > 0) {

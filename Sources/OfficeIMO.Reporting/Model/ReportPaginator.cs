@@ -80,6 +80,8 @@ internal static partial class ReportPaginator {
         double used = firstHeader.Height;
         double headerBottom = firstHeader.Height;
         double designBottom = 0;
+        // Logical height of the body bands placed so far, without page furniture or page-break remainders.
+        double flowed = 0;
 
         ReportBand MeasureHeader(IReadOnlyList<ReportItem>? entries, bool needsPageCount) {
             var headerScope = pageScope.WithRecord(headerRecord);
@@ -110,7 +112,7 @@ internal static partial class ReportPaginator {
                 Append(items, horizontalPage == 1 ? placedFooter : HorizontalFurniture(placedFooter), section, bodyBottom, scope, repeat: true);
             }
             int itemCount = items.Count;
-            pageLines?.EndPage(items, section, footer.Height > 0 ? bodyBottom : null, scope, cancellationToken);
+            pageLines?.EndPage(items, section, headerBottom, footer.Height > 0 ? bodyBottom : null, scope, cancellationToken);
             pages.Add(new ReportPage(section.Width, section.Height, items.ToArray(), section.UseStandardFontMetrics) {
                 LeadingAnchoredDrawings = items.Count - itemCount
             });
@@ -198,7 +200,8 @@ internal static partial class ReportPaginator {
         // A page that shows any furniture keeps the break: the furniture is printed output, and the band still starts
         // a new page after it.
         bool TrySkipBreakOnBlankPage(ReportBand band) {
-            if (horizontalPage != 1 || used > .001 || items.Count != 0 || footer.Height > 0 || footer.Items.Count != 0) {
+            if (horizontalPage != 1 || used > .001 || items.Count != 0 || footer.Height > 0 || footer.Items.Count != 0
+                || deferredHeader?.PaintsLater == true) {
                 return false;
             }
             if (band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering) {
@@ -247,6 +250,7 @@ internal static partial class ReportPaginator {
             pageLines?.Record(band, used);
             Append(items, band, section, used, scope);
             used += band.Height;
+            flowed += band.Height;
             restartOnNextPage |= band.RestartPageNumberAfter;
             if ((headerUsesRecord || footerUsesRecord) && band.Record is { } placedRecord) lastRecord = placedRecord;
         }
@@ -432,8 +436,10 @@ internal static partial class ReportPaginator {
             designBottom = item.Rectangle.Top + item.Rectangle.Height;
         }
 
-        if (horizontalPage == 1 && section.BodyHeight > designBottom) {
-            Place(ReportBand.Space(section.BodyHeight - designBottom));
+        double trailingSpace = section.BodyHeight - designBottom;
+        if (section.ConsumeContainerWhitespace) trailingSpace -= Math.Max(0, flowed - designBottom);
+        if (horizontalPage == 1 && trailingSpace > 0) {
+            Place(ReportBand.Space(trailingSpace));
         }
 
         EndPage(isLastPage: true);

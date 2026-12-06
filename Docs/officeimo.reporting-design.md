@@ -139,6 +139,8 @@ A supported Crystal companion column chart plots the complete cross-tab column t
 | Editable DOCX (`OfficeIMO.Reporting.Word`) and RTF (`OfficeIMO.Reporting.Rtf`) | Page model and result | Paragraphs and tables reconstructed from bands, with a loss report for positioning flow layout can't keep |
 | Data (JSON, XML) | Evaluated result | Records, group tree and summaries for downstream processing and comparison |
 
+The XML data export writes XML 1.0, which can't carry most C0 control characters (U+0000 to U+001F other than tab, line feed and carriage return), even as character references. A value, group key, summary or name that contains one fails the export with `REPORT_DATA_XML_CHARACTER` instead of being altered or escaped into a private convention. The JSON data export represents the same text exactly.
+
 Path outputs are staged and committed after the run and its export succeed. Cancellation or an export failure preserves the existing destination under the qualified file commit contract. An I/O failure can leave partial bytes in a caller-owned output stream. Several prepared outputs can be written from one run without querying data or reevaluating print-time state. Strict mode blocks any unsupported behavior that could affect the requested output. An explicit preview policy can render visible placeholders with object-level omissions and corresponding export status.
 
 ## Estate, comparison and acceptance
@@ -163,7 +165,9 @@ Loading is inert. Compilation checks the definition against the requested output
 
 ~~~csharp
 using System.Globalization;
+using OfficeIMO;
 using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Reporting.Rdl;
@@ -184,6 +188,13 @@ ReportResult result = prepared.Run(cancellationToken);
 
 OfficeConversionReport pdf = result.SaveAsPdf("Invoice.pdf", cancellationToken: cancellationToken);
 OfficeConversionReport xlsx = result.SaveAsTabularXlsx("Invoice.xlsx", cancellationToken: cancellationToken);
+~~~
+
+A subreport without saved child data takes its rows from `ReportRunOptions.SubreportResolver`. Preparation calls it once per invocation with a `ReportSubreportRequest` that carries the child identity, the invoking object, the typed link values in `Parameters`, the expected `Columns` and, for detail invocations, the parent row index. Preparation snapshots the returned table; returning `null` fails with `REPORT_SUBREPORT_DATA_MISSING`.
+
+~~~csharp
+options.SubreportResolver = (request, token) =>
+    LoadOrderLines((int)(double)request.Parameters["OrderId"], request.Columns, token);
 ~~~
 
 Every `SaveAs...` method returns an `OfficeConversionReport` with the diagnostics of that export. Exporters that can trade fidelity for completion take an `OfficeConversionLossPolicy`; the default is `Block`. Path overloads stage the output and replace the destination only after the export succeeds. Stream overloads leave the caller's stream open.

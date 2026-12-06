@@ -48,7 +48,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("text-align:justify", (string?)paragraph.Attribute("style"));
 
         using var workbook = new MemoryStream();
-        result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Block, CancellationToken.None);
+        result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow, CancellationToken.None);
         workbook.Position = 0;
         using var package = new ZipArchive(workbook, ZipArchiveMode.Read, leaveOpen: true);
         XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";

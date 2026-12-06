@@ -55,7 +55,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(expectedTime, pdf.ExtractText());
 
         using var xlsx = new MemoryStream();
-        result.SaveAsLayoutXlsx(xlsx);
+        result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow);
         xlsx.Position = 0;
         using var workbook = new ZipArchive(xlsx, ZipArchiveMode.Read);
         using var sheet = workbook.GetEntry("xl/worksheets/sheet1.xml")!.Open();

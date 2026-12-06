@@ -17,19 +17,57 @@ public sealed class PdfCanvasTextBoxTruncationTests {
         Assert.DoesNotContain("Ā", extracted);
     }
 
-    private static byte[] Render(string text, double height) =>
-        PdfDocument.Create(new PdfCreateOptions {
-            BackgroundColor = null,
-            EmbedDefaultFonts = false,
-            PageSetup = { Size = new PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(300)) }
-        }).Canvas(canvas => canvas.TextBox(new[] { new PdfTextRun(text) },
+    [Fact]
+    public void FinalLineWhosePaintFitsTheFrameIsKept() {
+        // The accent clearance plus two 12 pt advances exceed 24 pt, but both lines' ink fits inside it.
+        using var document = PdfDocument.Load(Render("É\nEnd", height: 24, lineHeight: 12).ToBytes());
+        string extracted = document.ExtractText();
+        Assert.Contains("É", extracted);
+        Assert.Contains("End", extracted);
+    }
+
+    [Fact]
+    public void HiddenParagraphSelectionFollowsRunAndFontChangesAfterAnalysis() {
+        // Analysis leaves out the hidden paragraph until a smaller run or document font makes it fit.
+        var run = new PdfTextRun("Visible line\nĀā", fontSize: OfficeLength.Points(20));
+        PdfDocument document = Render(run, height: 16, fontSize: 4);
+        Assert.False(ReportsHiddenText(document));
+        run.FontSize(OfficeLength.Points(5));
+        Assert.True(ReportsHiddenText(document));
+
+        var options = Options();
+        options.DefaultFontSize = OfficeLength.Points(20);
+        document = Render(new PdfTextRun("Visible line\nĀā"), height: 16, fontSize: null, options);
+        Assert.False(ReportsHiddenText(document));
+        document.Compose(compose => compose.Settings(settings => settings.DefaultFontSize = OfficeLength.Points(5)));
+        Assert.True(ReportsHiddenText(document));
+
+        static bool ReportsHiddenText(PdfDocument document) =>
+            document.AnalyzeTextEncoding().Any(diagnostic => diagnostic.Text.Contains('Ā'));
+    }
+
+    private static PdfCreateOptions Options() => new() {
+        BackgroundColor = null,
+        EmbedDefaultFonts = false,
+        PageSetup = { Size = new PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(300)) }
+    };
+
+    private static byte[] Render(string text, double height) => Render(new PdfTextRun(text), height).ToBytes();
+
+    private static PdfDocument Render(string text, double height, double lineHeight) =>
+        Render(new PdfTextRun(text), height, lineHeight: lineHeight);
+
+    private static PdfDocument Render(PdfTextRun run, double height, double? fontSize = 10, PdfCreateOptions? options = null,
+        double? lineHeight = null) =>
+        PdfDocument.Create(options ?? Options()).Canvas(canvas => canvas.TextBox(new[] { run },
             OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(150), OfficeLength.Points(height),
             new PdfCanvasTextBoxStyle {
                 Background = null,
                 BorderColor = null,
                 PaddingX = OfficeLength.Points(0),
                 PaddingY = OfficeLength.Points(0),
-                FontSize = OfficeLength.Points(10),
+                FontSize = fontSize is double size ? OfficeLength.Points(size) : null,
+                LineHeight = lineHeight is double leading ? OfficeLength.Points(leading) : null,
                 TruncateWrappedLines = true
-            })).ToBytes();
+            }));
 }

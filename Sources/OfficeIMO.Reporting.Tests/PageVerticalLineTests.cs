@@ -45,11 +45,17 @@ public sealed class PageVerticalLineTests {
     }
 
     [Fact]
-    public void VerticalLineWithoutADetailOrFooterReportsAMissingEndAnchor() {
-        var error = Assert.Throws<ReportException>(() => Run(CreateReport(reportFooter: false, pageFooter: false), 0, ReportOutputs.Pdf));
+    public void PagesWithoutOneOfTheRuleAnchorsStillRender() {
+        // Without a detail or footer to end it, the header-only page omits the rule and keeps its header.
+        var headerOnly = Assert.Single(Run(CreateReport(reportFooter: false, pageFooter: false), 0, ReportOutputs.Pdf).Pages);
+        Assert.Empty(headerOnly.Items.OfType<PlacedReportRule>());
 
-        Assert.Equal("REPORT_DRAWING_BOUNDS", error.Code);
-        Assert.Contains("page has no footer", error.Message);
+        // A rule that starts in the first-page report header starts at the body top on later pages.
+        var result = Run(CreateReport(reportHeaderStart: true), 5, ReportOutputs.Pdf);
+        Assert.Collection(result.Pages,
+            page => AssertRule(page, new ReportRectangle(12, 8, 0, 47)),
+            page => AssertRule(page, new ReportRectangle(12, 15, 0, 35)),
+            page => AssertRule(page, new ReportRectangle(12, 15, 0, 15)));
     }
 
     [Fact]
@@ -68,13 +74,14 @@ public sealed class PageVerticalLineTests {
     }
 
     private static ReportDefinition CreateReport(bool reportFooter = true, double left = 7, double thickness = 1,
-        bool pageFooter = true) {
+        bool pageFooter = true, bool reportHeaderStart = false) {
         var pageHeader = Band(0, 10, 1);
-        var bands = new ReportPageBands([Band(0, 5), pageHeader], [pageHeader], pageFooter ? [Band(0, 7)] : []);
+        var bands = new ReportPageBands([Band(0, 5, reportHeaderStart ? 4 : null), pageHeader], [pageHeader],
+            pageFooter ? [Band(0, 7)] : []);
         var body = new List<ReportItem> { Band(0, 20, 2, "Records") };
         if (reportFooter) body.Add(Band(20, 14, 3));
         var section = new ReportSection(80, 80, 5, 5, 5, 5, reportFooter ? 34 : 20, body, bands) {
-            PageVerticalLines = [new ReportPageVerticalLine(1, 2, 3, left, 3, 15, thickness)]
+            PageVerticalLines = [new ReportPageVerticalLine(reportHeaderStart ? 4 : 1, 2, 3, left, 3, 15, thickness)]
         };
         var dataset = new ReportDataset("Records", new Dictionary<string, string>(StringComparer.Ordinal) { ["Value"] = "Value" });
         return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section], CultureInfo.InvariantCulture);

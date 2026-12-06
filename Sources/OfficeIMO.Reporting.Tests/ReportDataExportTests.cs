@@ -63,7 +63,8 @@ public sealed class ReportDataExportTests {
             string path = Path.Combine(directory, "report.xml");
             File.WriteAllText(path, "Previous report");
 
-            Assert.ThrowsAny<ArgumentException>(() => result.SaveAsDataXml(path));
+            var failure = Assert.Throws<ReportException>(() => result.SaveAsDataXml(path));
+            Assert.Equal("REPORT_DATA_XML_CHARACTER", failure.Code);
             Assert.Equal("Previous report", File.ReadAllText(path));
             Assert.Equal(path, Assert.Single(Directory.GetFileSystemEntries(directory)));
 

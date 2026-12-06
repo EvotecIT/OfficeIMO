@@ -81,8 +81,8 @@ internal sealed partial class RdlWriter {
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_WILDCARD_LIMITS", OfficeDiagnosticSeverity.Information,
             "The RDL renderer applies its own execution limits to wildcard selection in place of the Crystal report work limit.",
             binding.Dataset.Name, lossKind: OfficeConversionLossKind.Omission));
-        // Crystal LIKE ignores letter case; VB Like compares case-sensitively, so compare lowercase text.
-        return $"If({pattern}.Length = 0, True, If(IsNothing({field}), False, LCase(CStr({field})) Like LCase{source}))";
+        // Crystal LIKE compares the invariant upper-case form of each character; VB Like compares case-sensitively.
+        return $"If({pattern}.Length = 0, True, If(IsNothing({field}), False, CStr({field}).ToUpperInvariant() Like {source}.ToUpperInvariant()))";
     }
 
     private void WritePositionedParameters(XElement root, IReadOnlyList<ReportParameter> parameters, PositionedBinding binding,
@@ -242,7 +242,8 @@ internal sealed partial class RdlWriter {
     private string PositionedOrdinalTextKey(string field) {
         _positionedGroupsText = true;
         // A big-endian ordinal key avoids collation-dependent equality and rejects malformed UTF-16.
-        return $"System.BitConverter.ToString((New System.Text.UnicodeEncoding(True, False, True)).GetBytes(CStr({field})))";
+        // Null keeps its own group, distinct from empty text.
+        return $"If(IsNothing({field}), Nothing, System.BitConverter.ToString((New System.Text.UnicodeEncoding(True, False, True)).GetBytes(CStr({field}))))";
     }
 
     private static string FieldValue(PositionedBinding binding, string name) =>

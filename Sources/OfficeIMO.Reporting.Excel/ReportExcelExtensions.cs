@@ -1,5 +1,8 @@
 using System.Data;
 using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel;
 
 namespace OfficeIMO.Reporting.Excel;
@@ -17,10 +20,15 @@ public static partial class ReportExcelExtensions {
     }
 
     /// <summary>Writes one worksheet per prepared dataset to a caller-owned stream.</summary>
+    /// <remarks>
+    /// A seekable stream receives only the completed workbook and is rewound after a successful export.
+    /// Worksheet names follow the dataset names, shortened and numbered when needed to stay unique in the workbook.
+    /// </remarks>
     public static OfficeConversionReport SaveAsTabularXlsx(this ReportResult report, Stream destination,
         CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(destination);
         var timer = Stopwatch.StartNew();
-        WriteTabularXlsx(report, destination, cancellationToken);
+        OfficeStreamWriter.Write(destination, stream => WriteTabularXlsx(report, stream, cancellationToken));
         return new OfficeConversionReport("Prepared report", "Tabular XLSX", null, report.Tables.Count(), timer.Elapsed);
     }
 
@@ -37,13 +45,47 @@ public static partial class ReportExcelExtensions {
         using var workbook = ExcelDocument.CreateWriter(destination,
             new ExcelWriterOptions { CreateTable = true, SaveOptions = new ExcelSaveOptions() }, leaveOpen: true);
         try {
+            var sheetNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (DataTable table in report.Tables) {
-                workbook.WriteTable(table.TableName, table, cancellationToken);
+                workbook.WriteTable(UniqueSheetName(table.TableName, sheetNames), table, cancellationToken);
             }
         } catch {
             workbook.Abort();
             throw;
         }
+    }
+
+    /// <summary>Applies Excel's worksheet-name rules and numbers a name that is already taken, ignoring case.</summary>
+    private static string UniqueSheetName(string name, HashSet<string> used) {
+        string sanitized = SheetName(name, MaxSheetNameLength);
+        if (used.Add(sanitized)) return sanitized;
+        for (int suffix = 2; ; suffix++) {
+            string number = " (" + suffix.ToString(CultureInfo.InvariantCulture) + ")";
+            string candidate = SheetName(name, MaxSheetNameLength - number.Length) + number;
+            if (used.Add(candidate)) return candidate;
+        }
+    }
+
+    private const int MaxSheetNameLength = 31;
+
+    private static string SheetName(string name, int maxLength) {
+        var builder = new StringBuilder(name.Length);
+        bool hasVisibleCharacter = false;
+        foreach (char ch in name.Trim().Trim('\'', ' ')) {
+            bool invalid = ch is ':' or '\\' or '/' or '?' or '*' or '[' or ']' || char.IsControl(ch);
+            builder.Append(invalid ? '_' : ch);
+            hasVisibleCharacter |= !invalid && !char.IsWhiteSpace(ch);
+        }
+        if (!hasVisibleCharacter) return "Sheet1";
+        string value = builder.ToString().Trim();
+        if (value.Length > maxLength) {
+            int length = maxLength;
+            if (char.IsHighSurrogate(value[length - 1]) && char.IsLowSurrogate(value[length])) length--;
+            value = value.Substring(0, length);
+        }
+        // Shortening can expose a boundary apostrophe or space, which Excel rejects.
+        value = value.Trim('\'', ' ');
+        return value.Length == 0 ? "Sheet1" : value;
     }
 
     private static void ValidateNumericCells(DataTable table, CancellationToken cancellationToken) {

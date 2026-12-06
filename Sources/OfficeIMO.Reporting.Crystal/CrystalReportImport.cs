@@ -129,13 +129,14 @@ public static partial class CrystalReportImport {
         CrystalSavedIndexCatalog? catalog, int decodedBytes, int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
         OfficeLegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts,
         CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null, bool embeddedPlacement = false,
-        (int Width, int Height)? defaultPaperTwips = null) {
+        (int Width, int Height)? defaultPaperTwips = null, CrystalPrintResources.PixelBudget? pixels = null) {
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
-        if (useSavedData && !CrystalDefinitionPayload.HasFormatKey(formatKey)) {
-            throw CrystalDefinitionPayload.FormatKeyRequired(prefix + "SavedRecordsStream");
-        }
+        // A report without saved records cannot be fixed by a key, so the missing data is reported first.
         if (catalog is null && useSavedData) {
             throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", prefix + "DataSourceManager", "The report has no saved records.");
+        }
+        if (useSavedData && !CrystalDefinitionPayload.HasFormatKey(formatKey)) {
+            throw CrystalDefinitionPayload.FormatKeyRequired(prefix + "SavedRecordsStream");
         }
 
         IReadOnlyList<CrystalSubreportInvocation>? rootInvocations = null;
@@ -177,7 +178,7 @@ public static partial class CrystalReportImport {
         int savedReservation = hasChildren && useSavedData
             ? CrystalSavedIndex.ReserveDecodedBytes(catalog!, decodedBytes, settings.MaxResourceBytes, cancellationToken) : 0;
         int bytesBeforePrint = decodedBytes + savedReservation;
-        var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix);
+        var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix, pixels);
         var savedChildren = new Dictionary<int, DataTable>();
         int childPrintBytes = 0;
         try {
@@ -201,13 +202,14 @@ public static partial class CrystalReportImport {
                 usePortablePrinterFonts, subreport: invocation is not null, positionedSubreports: positionedSubreports,
                 embeddedBand: embeddedPlacement ? invocation!.Site.Band : null, defaultPaperTwips: defaultPaperTwips);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
-            or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }
+            or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" or "CRYSTAL_PRINT_INVALID" or "CRYSTAL_PRINT_LIMIT" }
             or OfficeInspectionResourceLimitException { LimitName: nameof(OfficeLegacyImportLimits.MaxTextCharacters) }
             || (hasChildren && exception is OfficeInspectionResourceLimitException)) {
             DisposeSavedChildren();
             string code = exception switch {
                 InvalidDataException => "CRYSTAL_PRINT_INVALID",
                 OfficeInspectionResourceLimitException => "CRYSTAL_PRINT_LIMIT",
+                ReportException report => report.Code,
                 _ => "CRYSTAL_PRINT_UNSUPPORTED"
             };
             var printDiagnostic = new ReportException(code, prefix + "Contents", exception.Message, exception);
@@ -276,15 +278,18 @@ public static partial class CrystalReportImport {
                 var result = CompileReport(compound, childDefinition, childCatalog,
                     childDecodedBytes, inspectedRecords, formatKey, childUsesSavedData,
                     defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, child, input,
-                    embeddedPlacement: true, defaultPaperTwips: childPaper);
+                    embeddedPlacement: true, defaultPaperTwips: childPaper, pixels: resources.Pixels);
                 if (result.SavedData is { } rows) savedChildren.Add(child.Subdocument, rows);
                 childPrintBytes += childDecodedBytes - beforeChild + result.PrintResourceBytes + childSavedBytes;
+                // A child that cannot print blocks the parent's presentation; the parent keeps its tabular compile.
+                if (result.Definition.PrintDiagnostic is { } blocked) throw blocked;
                 return result.Definition;
             } catch (OfficeDecompressionSizeLimitException exception) {
                 throw new OfficeInspectionResourceLimitException("crystal-subreport-definition",
                     nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
             } catch (ReportException exception) when (exception.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
-                throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", child.Site.ObjectName, exception.Message, exception);
+                string code = exception.Code is "CRYSTAL_PRINT_INVALID" or "CRYSTAL_PRINT_LIMIT" ? exception.Code : "CRYSTAL_PRINT_UNSUPPORTED";
+                throw new ReportException(code, child.Site.ObjectName, exception.Message, exception);
             }
         }
     }
