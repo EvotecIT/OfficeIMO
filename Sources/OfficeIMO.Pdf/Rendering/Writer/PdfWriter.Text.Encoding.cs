@@ -23,7 +23,7 @@ internal static partial class PdfWriter {
         OfficeTextDirection direction = paragraphBidiLevels == null ? segment.TextDirection
             : paragraphLevel == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
         return EncodeTextShowCommand(segment.Text, segment.Font, segment.NamedFont, options, segment.FeatureSettings,
-            direction, segment.FontMetricScale, preservesPaintedGlyphs: segment.PreservesPaintedGlyphs,
+            direction, segment.FontMetricScale, segment.HorizontalTextScaling, preservesPaintedGlyphs: segment.PreservesPaintedGlyphs,
             paragraphBidiLevels: paragraphBidiLevels);
     }
 

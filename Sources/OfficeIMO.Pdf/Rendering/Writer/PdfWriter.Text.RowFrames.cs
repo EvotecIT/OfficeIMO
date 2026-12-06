@@ -113,9 +113,30 @@ internal static partial class PdfWriter {
     private sealed record RichPaintRows(List<List<RichSeg>> Lines, List<double> Heights,
         List<double> Offsets, List<double> Widths, List<double> Gaps, List<int> SourceLines);
 
-    // Fragments of one wrapped line share that line's paragraph level.
-    private static IReadOnlyList<int?>? MapBidiLevelsToPaintRows(IReadOnlyList<int?>? levels, RichPaintRows? rows) =>
-        levels == null || rows == null ? levels : rows.SourceLines.Select(index => levels[index]).ToArray();
+    private static IReadOnlyList<BidiParagraphLine?> MapBidiLevelsToPaintRows(IReadOnlyList<BidiParagraphLine?> levels,
+        RichPaintRows? rows) {
+        if (rows == null) return levels;
+        var result = new BidiParagraphLine?[rows.Lines.Count];
+        int scalarStart = 0;
+        for (int index = 0; index < result.Length; index++) {
+            int source = rows.SourceLines[index];
+            if (index == 0 || rows.SourceLines[index - 1] != source) scalarStart = 0;
+            BidiParagraphLine? line = levels[source];
+            result[index] = line;
+            if (line?.ScalarLevels is not { } full) continue;
+            var scalars = new List<int>();
+            foreach (RichSeg segment in rows.Lines[index]) {
+                if (segment.LeadingSpace) scalars.Add(' ');
+                AddRichBidiSegmentScalars(segment, scalars, stripOptionalBreaks: true);
+            }
+            if (scalarStart == 0 && scalars.Count == full.Length) continue;
+            var slice = new byte[scalars.Count];
+            Array.Copy(full, scalarStart, slice, 0, slice.Length);
+            result[index] = new BidiParagraphLine(line.Level, slice);
+            scalarStart += slice.Length;
+        }
+        return result;
+    }
 
     /// <summary>
     /// Adapts retained row plans to the ordinary painter without another layout or glyph pass.
