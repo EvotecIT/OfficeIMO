@@ -257,7 +257,11 @@ namespace OfficeIMO.Excel {
                 // Scalar literals have one row and one column. Do not turn an
                 // unresolved reference or unsupported array into a scalar value.
                 string literal = tokens[0].Trim();
-                if (literal.StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(literal)) {
+                bool hasLexicalArray = _formulaLexicalScope != null
+                    ? literal.StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(literal)
+                    : ExcelFormulaExpressionParser.TryParseFunctionCall(literal, out ExcelFormulaFunctionCallSyntax? call)
+                        && GetArrayFunctionName(call!.Name) == "LET";
+                if (hasLexicalArray) {
                     if (!TryEvaluateArrayValue(literal, 0, out FormulaArrayValue array, preserveScalarValue: true)
                         || _formulaEvaluationDepthFrames?.Count > 0
                         && _formulaEvaluationDepthFrames.Peek().UsedUnevaluatedFormulaCache) return false;
