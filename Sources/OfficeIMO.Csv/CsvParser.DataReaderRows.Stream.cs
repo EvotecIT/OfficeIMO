@@ -580,15 +580,13 @@ internal static partial class CsvParser
         {
             if (cache is null) return;
             int count = SourceColumnCount > 0 ? Math.Min(FieldCount, SourceColumnCount) : FieldCount;
-#if NET9_0_OR_GREATER
-            var lookup = cache.GetAlternateLookup<ReadOnlySpan<char>>();
-#endif
             for (int ordinal = 0; ordinal < count; ordinal++)
             {
+                if (cache.Skips(ordinal)) continue;
                 string? materialized = _materialized[ordinal];
                 if (materialized is not null)
                 {
-                    _materialized[ordinal] = ReuseFieldString(materialized, cache);
+                    _materialized[ordinal] = cache.Reuse(materialized, ordinal);
                 }
                 else if (_lengths[ordinal] <= 0)
                 {
@@ -596,11 +594,7 @@ internal static partial class CsvParser
                 }
                 else
                 {
-#if NET9_0_OR_GREATER
-                    _materialized[ordinal] = ReuseFieldSpan(_buffer.AsSpan(_starts[ordinal], _lengths[ordinal]), cache, lookup);
-#else
-                    _materialized[ordinal] = ReuseFieldSpan(_buffer.AsSpan(_starts[ordinal], _lengths[ordinal]), cache);
-#endif
+                    _materialized[ordinal] = cache.Reuse(_buffer.AsSpan(_starts[ordinal], _lengths[ordinal]), ordinal);
                 }
             }
         }
