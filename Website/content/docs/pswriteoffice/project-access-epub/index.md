@@ -46,7 +46,7 @@ Review starts on the next working day after Draft finishes, and the weekend is s
   ```
 
 - **Native MPP:** saving to `.mpp` reports anything that version of the format cannot carry. Inspect it with `-ReportVariable` and add `-AllowLoss` only after reviewing those reductions. Project XML keeps the full supported scheduling model.
-- **Rendering:** `Export-OfficeProjectReport` needs PowerShell 7.4 or newer.
+- **Rendering:** `Export-OfficeProjectReport` needs PowerShell 7.6 or newer.
 
 ## Access table databases
 
@@ -90,7 +90,7 @@ To publish an EPUB as PDF or another format, use `Convert-OfficeDocument`; the [
 
 ## Runnable example
 
-The [native document families example](https://github.com/EvotecIT/OfficeIMO/blob/bbfe6a4b32b443cf3e5cfe1a7d81cb5f892de8a1/PowerShell/PSWriteOffice/Examples/Workflows/Example-NativeDocumentFamilies.ps1) creates all three files in one run:
+The [native document families example](https://github.com/EvotecIT/OfficeIMO/blob/8e3bacd722298d74901cca6ed4e3107779c8ef38/PowerShell/PSWriteOffice/Examples/Workflows/Example-NativeDocumentFamilies.ps1) creates all three files in one run:
 
 ```powershell
 .\Example-NativeDocumentFamilies.ps1 -OutputDirectory .\out

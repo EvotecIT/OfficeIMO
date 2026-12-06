@@ -229,7 +229,9 @@ internal sealed class YamlMerge {
                 var matched = new bool[baseCount];
                 for (int i = 0; i < overlay._count; i++) {
                     YamlNode item = overlay.Items[i];
-                    int match = FindItem(target, baseCount, matched, mode.Key!, ItemKey(item, mode.Key!)!);
+                    // An earlier merge can change a scalar this key aliases; a key that no longer reads never matches a base item.
+                    string? id = ItemKey(item, mode.Key!);
+                    int match = id is null ? -1 : FindItem(target, baseCount, matched, mode.Key!, id);
                     if (match >= 0) {
                         matched[match] = true;
                         MergeMappings((YamlMapping)target.Items[match].Resolved, (YamlMapping)item.Resolved, YamlPath.AppendIndex(path, match), depth + 1);
