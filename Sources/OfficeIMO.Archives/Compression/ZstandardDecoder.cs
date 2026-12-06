@@ -1,3 +1,8 @@
+#if NET8_0_OR_GREATER
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+#endif
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Decodes Zstandard frames (RFC 8878) from a stream into a destination stream.</summary>
@@ -461,12 +466,7 @@ internal sealed class ZstandardDecoder {
         int maxBits = table.MaxBits;
         byte[] symbols = table.Symbols;
         byte[] lengths = table.Lengths;
-        byte[] literals = _literals;
-        for (int index = outputStart, end = outputStart + count; index < end; index++) {
-            uint code = _bits.Peek(maxBits);
-            literals[index] = symbols[code];
-            _bits.Skip(lengths[code]);
-        }
+        _bits.DecodeHuffman(symbols, lengths, maxBits, _literals, outputStart, outputStart + count);
         if (_bits.Remaining != 0) throw Corrupt(offset, $"a literal stream holding exactly {count} literals");
     }
 
@@ -499,7 +499,7 @@ internal sealed class ZstandardDecoder {
                 throw Corrupt(offset + position, "literal lengths within the block's literals");
             if ((long)literalLength + matchLength > limit - _position)
                 throw Corrupt(offset, $"a block that expands to at most {_blockMaximum} bytes");
-            Buffer.BlockCopy(_literals, literal, history, _position, literalLength);
+            CopyLiterals(_literals, literal, history, _position, literalLength);
             literal += literalLength;
             _position += literalLength;
 
@@ -507,7 +507,9 @@ internal sealed class ZstandardDecoder {
             long reach = produced <= _window ? produced + _dictionaryLength : _window;
             if (matchOffset <= 0 || matchOffset > reach) throw Corrupt(offset + position, $"a match offset between 1 and {reach}");
             int source = _position - (int)matchOffset;
-            if (matchOffset >= matchLength) {
+            if (TryCopyMatchWords(history, _position, (int)matchOffset, matchLength)) {
+                _position += matchLength;
+            } else if (matchOffset >= matchLength) {
                 Buffer.BlockCopy(history, source, history, _position, matchLength);
                 _position += matchLength;
             } else {
@@ -519,6 +521,37 @@ internal sealed class ZstandardDecoder {
         if (rest > limit - _position) throw Corrupt(offset, $"a block that expands to at most {_blockMaximum} bytes");
         Buffer.BlockCopy(_literals, literal, history, _position, rest);
         _position += rest;
+    }
+
+    // Sequences copy whole 16- or 8-byte words when the history has room. Bytes written past a copy's end lie beyond
+    // everything decoded so far, so later sequences overwrite them before anything reads them.
+    private static void CopyLiterals(byte[] literals, int source, byte[] history, int target, int count) {
+#if NET8_0_OR_GREATER
+        if (count <= 16 && source <= literals.Length - 16 && target <= history.Length - 16) {
+            Unsafe.WriteUnaligned(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(history), target),
+                Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(literals), source)));
+            return;
+        }
+#endif
+        Buffer.BlockCopy(literals, source, history, target, count);
+    }
+
+    // A match whose offset is at least the word size never reads a word it is still writing.
+    private static bool TryCopyMatchWords(byte[] history, int target, int distance, int count) {
+#if NET8_0_OR_GREATER
+        if (distance < 8 || count > history.Length - 16 - target) return false;
+        ref byte output = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(history), target);
+        if (distance >= 16) {
+            for (int offset = 0; offset < count; offset += 16)
+                Unsafe.WriteUnaligned(ref Unsafe.Add(ref output, offset), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref output, offset - distance)));
+        } else {
+            for (int offset = 0; offset < count; offset += 8)
+                Unsafe.WriteUnaligned(ref Unsafe.Add(ref output, offset), Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref output, offset - distance)));
+        }
+        return true;
+#else
+        return false;
+#endif
     }
 
     private long ResolveOffset(long offsetValue, int literalLength) {
