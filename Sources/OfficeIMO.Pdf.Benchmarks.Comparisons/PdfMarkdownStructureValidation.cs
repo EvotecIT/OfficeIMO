@@ -93,13 +93,14 @@ internal static partial class PdfMarkdownStructureValidation {
             expectedRows.AddRange(tableRows.Select(static row => Key(row)));
         }
 
-        // A header line is also a recovered row, so header rows count toward the row total wherever they appear.
+        // A header line stays in the row list as well, so rows are matched against that list alone: adding the header
+        // lines again would let one page's repeated header stand in for a header another page lost.
         return new PdfMarkdownStructureScore(
             scenario.PageCount,
             Matched(expectedTitles, headings),
             Contained(expectedParagraphs, string.Concat(paragraphs)),
             Matched(expectedParagraphs, paragraphs),
-            Matched(expectedRows, rows.Concat(headerLines)),
+            Matched(expectedRows, rows),
             Matched(expectedHeaders, headerLines),
             expectedParagraphs.Count,
             expectedRows.Count);
