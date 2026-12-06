@@ -23,8 +23,13 @@ internal static partial class PdfWriter {
     }
 
     // The paragraph level (P2–P3) of a rich paragraph with right-to-left text, else null.
-    private static int?[] ResolveRichParagraphBidiLevels(List<List<RichSeg>> lines) {
+    private static int?[] ResolveRichParagraphBidiLevels(List<List<RichSeg>> lines, int? explicitLevel) {
         var levels = new int?[lines.Count];
+        if (explicitLevel.HasValue) {
+            for (int index = 0; index < levels.Length; index++) levels[index] = explicitLevel;
+            return levels;
+        }
+
         for (int start = 0; start < lines.Count;) {
             int end = start;
             while (end + 1 < lines.Count && !lines[end].Any(segment => segment.EndsWithHardBreak)) end++;
@@ -38,9 +43,9 @@ internal static partial class PdfWriter {
     // Levels for rewrapped remaining lines. When the first remaining line continues a paragraph that
     // started earlier, that paragraph keeps the level it resolved to; a level-less (left-to-right only)
     // start becomes level 0 once right-to-left text appears in the remainder.
-    private static int?[] ResolveContinuedRichParagraphBidiLevels(List<List<RichSeg>> lines, int? continuedLevel, bool continues) {
-        int?[] levels = ResolveRichParagraphBidiLevels(lines);
-        if (!continues) return levels;
+    private static int?[] ResolveContinuedRichParagraphBidiLevels(List<List<RichSeg>> lines, int? continuedLevel, bool continues, int? explicitLevel) {
+        int?[] levels = ResolveRichParagraphBidiLevels(lines, explicitLevel);
+        if (!continues || explicitLevel.HasValue) return levels;
         for (int index = 0; index < lines.Count; index++) {
             levels[index] = continuedLevel ?? (levels[index].HasValue ? 0 : null);
             if (lines[index].Any(segment => segment.EndsWithHardBreak)) break;

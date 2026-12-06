@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.TestAssets;
 using Xunit;
@@ -32,6 +33,29 @@ public class PdfParagraphAutoDirectionTests {
         (Letter[] letters, double left, _) = Render(Hebrew, align);
 
         Assert.InRange(letters.Min(static letter => letter.StartBaseLine.X) - left, -Tolerance, Tolerance);
+    }
+
+    [Theory]
+    [InlineData(OfficeTextDirection.RightToLeft, "AAAA " + Hebrew)]
+    [InlineData(OfficeTextDirection.LeftToRight, Hebrew + " AAAA")]
+    public void AuthoredDirectionOverridesTheFirstStrongCharacter(OfficeTextDirection direction, string text) {
+        PdfCreateOptions options = CreateOptions();
+        PdfDocument document = PdfDocument.Create(options);
+        PdfParagraph paragraph = document.AddParagraph(text);
+        paragraph.WithBaseDirection(direction);
+        paragraph.AddLineBreak();
+        paragraph.AddText("AAAA");
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        var lines = pdf.GetPage(1).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value))
+            .GroupBy(static letter => Math.Round(letter.StartBaseLine.Y, 2)).ToArray();
+        Assert.Equal(2, lines.Length);
+        foreach (var line in lines) {
+            double gap = direction == OfficeTextDirection.RightToLeft
+                ? options.PageWidth.ToPoints() - options.MarginRight.ToPoints() - line.Max(static letter => letter.EndBaseLine.X)
+                : line.Min(static letter => letter.StartBaseLine.X) - options.MarginLeft.ToPoints();
+            Assert.InRange(gap, -Tolerance, Tolerance);
+        }
     }
 
     [Fact]

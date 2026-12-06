@@ -12,7 +12,7 @@ internal static partial class PdfWriter {
                 style?.TabStops.ToArray(), lineSpacing: style?.LineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.UseWordJustificationSpacing == true && paragraph.Align == OfficeAlignment.Justify ? style.JustificationMode : null, cancellationToken: cancellationToken);
             var captured = new RichParagraphBlock(paragraph.Runs, paragraph, style);
             // Resolved for the whole paragraph so a fragment continued on the next page keeps its direction.
-            int?[] bidiLevels = ResolveRichParagraphBidiLevels(wrapped.Lines);
+            int?[] bidiLevels = ResolveRichParagraphBidiLevels(wrapped.Lines, captured.ExplicitBidiLevel);
             for (int index = 0; index < wrapped.Lines.Count; index++) {
                 if (units.Count >= MaximumTextLayoutLines) throw new InvalidDataException("Footnote flow exceeded the 100,000-fragment limit.");
                 double advance = Math.Max(wrapped.LineHeights[index], GetRichLineFrameFitHeight(wrapped.Lines[index], wrapped.LineHeights[index]));

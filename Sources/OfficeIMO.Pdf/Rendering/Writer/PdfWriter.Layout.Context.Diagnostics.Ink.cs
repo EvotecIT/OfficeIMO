@@ -71,7 +71,7 @@ internal static partial class PdfWriter {
             inspection.Begin(transform, clipsToFrame, targetClips);
             string? unmeasuredReason = null;
             double baseline = firstBaseline;
-            IReadOnlyList<int?> lineBidiLevels = MapBidiLevelsToPaintRows(bidiLevels, paintRows) ?? ResolveRichParagraphBidiLevels(lines);
+            IReadOnlyList<int?> lineBidiLevels = MapBidiLevelsToPaintRows(bidiLevels, paintRows) ?? ResolveRichParagraphBidiLevels(lines, block.ExplicitBidiLevel);
             try {
                 // Ink inspection consumes clips synchronously; keep separate scratch builders for its prefix comparisons.
                 List<OfficeTextInkClip>? intrinsicClipBuilder = null;

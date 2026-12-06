@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 internal sealed class RichParagraphBlock : IPdfBlock {
@@ -11,12 +13,21 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     internal PdfParagraph? Source { get; }
     /// <summary>Tagged structure type of the paragraph's text; generated contents entries use Reference.</summary>
     internal string StructureType { get; private set; } = "P";
+    private readonly int? _explicitBidiLevel;
+
+    internal int? ExplicitBidiLevel => Source == null ? _explicitBidiLevel : Source.BaseDirection switch {
+        OfficeTextDirection.LeftToRight => 0,
+        OfficeTextDirection.RightToLeft => 1,
+        _ => null
+    };
+
     // Direction of the whole paragraph from its first strong character, cached for the run count it was resolved
     // from: a live paragraph can still gain runs after it was rendered or assessed.
     private bool _rightToLeft;
     private int _rightToLeftRunCount = -1;
 
     internal bool ResolveRightToLeft(System.Func<System.Collections.Generic.IReadOnlyList<PdfTextRun>, bool> resolve) {
+        if (ExplicitBidiLevel is int level) return level == 1;
         int runCount = Runs.Count;
         if (_rightToLeftRunCount != runCount) {
             _rightToLeft = resolve(Runs);
@@ -32,6 +43,7 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     /// <summary>Copies runs with the alignment of <paramref name="source"/>, including its direction-following Start or End.</summary>
     internal RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, RichParagraphBlock source, PdfParagraphStyle? style)
         : this(runs, source.Align, source.DefaultColor, style, source.LogicalAlign) {
+        _explicitBidiLevel = source.ExplicitBidiLevel;
     }
 
     private RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment align, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style, OfficeAlignment? logicalAlign) {
@@ -68,6 +80,7 @@ internal sealed class RichParagraphBlock : IPdfBlock {
 
     private RichParagraphBlock(RichParagraphBlock source, PdfParagraphStyle? style) {
         Source = source.Source;
+        _explicitBidiLevel = source._explicitBidiLevel;
         Align = source.Align; LogicalAlign = source.LogicalAlign; DefaultColor = source.DefaultColor; Style = style; Runs = source.Runs;
         StructureType = source.StructureType;
     }

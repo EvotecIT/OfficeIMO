@@ -189,7 +189,7 @@ internal static partial class PdfWriter {
         double backgroundYOffset = 0D;
         double xOrigin = xOverride ?? opts.MarginLeft.ToPoints();
         // A page or column fragment keeps the direction its whole paragraph resolved to.
-        System.Collections.Generic.IReadOnlyList<int?> bidiParagraphLevels = MapBidiLevelsToPaintRows(paragraphBidiLevels, paintRows) ?? ResolveRichParagraphBidiLevels(lines);
+        System.Collections.Generic.IReadOnlyList<int?> bidiParagraphLevels = MapBidiLevelsToPaintRows(paragraphBidiLevels, paintRows) ?? ResolveRichParagraphBidiLevels(lines, block.ExplicitBidiLevel);
         var justification = new RichLineJustification[lines.Count];
         for (int index = 0; index < lines.Count; index++) {
             justification[index] = PlanRichLineJustification(lines[index], ResolveRichLineAlignment(ResolveParagraphAlignment(block), lineAlignments, index),

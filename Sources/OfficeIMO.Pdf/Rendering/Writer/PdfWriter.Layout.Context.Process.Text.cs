@@ -171,7 +171,7 @@ internal static partial class PdfWriter {
             // Any other rewrap starts again from the paragraph's first line, so its levels resolve afresh.
             int?[] CurrentParagraphBidiLevels() {
                 if (paragraphBidiLevels == null || !ReferenceEquals(paragraphBidiLines, lines) || paragraphBidiLevels.Length != lines.Count) {
-                    paragraphBidiLevels = ResolveRichParagraphBidiLevels(lines);
+                    paragraphBidiLevels = ResolveRichParagraphBidiLevels(lines, rpb.ExplicitBidiLevel);
                     paragraphBidiLines = lines;
                     bidiContinuesParagraph = false;
                 }
@@ -184,7 +184,7 @@ internal static partial class PdfWriter {
                 return (paragraphBidiLevels![lineIndex], continues);
             }
             void ResetParagraphBidiLevels((int? Level, bool Continues) carried) {
-                paragraphBidiLevels = ResolveContinuedRichParagraphBidiLevels(lines, carried.Level, carried.Continues);
+                paragraphBidiLevels = ResolveContinuedRichParagraphBidiLevels(lines, carried.Level, carried.Continues, rpb.ExplicitBidiLevel);
                 paragraphBidiLines = lines;
                 bidiContinuesParagraph = carried.Continues;
             }
