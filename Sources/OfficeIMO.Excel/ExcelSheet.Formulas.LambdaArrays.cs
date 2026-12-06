@@ -38,23 +38,38 @@ namespace OfficeIMO.Excel {
 
         private bool TryEvaluateMap(IReadOnlyList<string> tokens, FormulaLambda lambda, int depth, out FormulaArrayValue output) {
             output = null!;
-            var inputs = new FormulaArrayValue[lambda.Parameters.Length];
+            var inputs = new FormulaLookupSource[lambda.Parameters.Length];
             int budget = MaxResolvedFormulaRangeCells;
+            int rows = 0, columns = 0, commonRows = int.MaxValue, commonColumns = int.MaxValue;
             for (int index = 0; index < inputs.Length; index++) {
-                if (!TryEvaluateArrayValue(tokens[index], depth + 1, out FormulaArrayValue array, preserveScalarValue: true)
-                    || array.Values.Length > budget) return false;
-                if (index > 0 && (array.Rows != inputs[0].Rows || array.Columns != inputs[0].Columns)) return false;
-                budget -= array.Values.Length;
-                inputs[index] = array;
+                if (!TryResolveLookupSource(tokens[index], ref budget, out FormulaLookupSource source,
+                    preserveScalarValue: true, arrayDepth: depth + 1)) return false;
+                rows = Math.Max(rows, source.Rows);
+                columns = Math.Max(columns, source.Columns);
+                commonRows = Math.Min(commonRows, source.Rows);
+                commonColumns = Math.Min(commonColumns, source.Columns);
+                inputs[index] = source;
             }
-            var values = new FormulaArgumentValue[inputs[0].Values.Length];
+            if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out int count)) return false;
+            var values = new FormulaArgumentValue[count];
             var parameters = new FormulaLexicalValue[inputs.Length];
-            for (int index = 0; index < values.Length; index++) {
-                for (int input = 0; input < inputs.Length; input++)
-                    parameters[input] = new FormulaLexicalValue(inputs[input].Values[index]);
-                if (!TryInvokeLambdaElement(lambda, parameters, out values[index])) return false;
+            FormulaArgumentValue missing = FormulaArgumentValue.Error("#N/A");
+            for (int row = 0; row < rows; row++) {
+                for (int column = 0; column < columns; column++) {
+                    int index = row * columns + column;
+                    if (row >= commonRows || column >= commonColumns) {
+                        values[index] = missing;
+                        continue;
+                    }
+                    for (int input = 0; input < inputs.Length; input++) {
+                        FormulaArgumentValue argument = inputs[input].At(row, column);
+                        if (argument.IsUnresolvedFormula) return false;
+                        parameters[input] = new FormulaLexicalValue(argument);
+                    }
+                    if (!TryInvokeLambdaElement(lambda, parameters, out values[index])) return false;
+                }
             }
-            output = new FormulaArrayValue(inputs[0].Rows, inputs[0].Columns, values);
+            output = new FormulaArrayValue(rows, columns, values);
             return true;
         }
 
@@ -95,7 +110,12 @@ namespace OfficeIMO.Excel {
                     slice[index] = input.Values[byRow ? sliceIndex * input.Columns + index : index * input.Columns + sliceIndex];
                 var selected = new FormulaArrayValue(byRow ? 1 : length, byRow ? length : 1, slice);
                 parameters[0] = new FormulaLexicalValue(length == 1 ? slice[0] : default, selected);
-                if (!TryInvokeLambdaElement(lambda, parameters, out values[sliceIndex])) return false;
+                if (!TryInvokeLambda(lambda, parameters, arrayContext: true, out FormulaLexicalValue evaluated)) return false;
+                if (evaluated.Array?.Values.Length > 1 || evaluated.Lambda != null) {
+                    output = ArrayError("#CALC!");
+                    return true;
+                }
+                values[sliceIndex] = evaluated.Scalar;
             }
             output = new FormulaArrayValue(byRow ? slices : 1, byRow ? 1 : slices, values);
             return true;
@@ -103,8 +123,8 @@ namespace OfficeIMO.Excel {
 
         private bool TryEvaluateMakeArray(IReadOnlyList<string> tokens, FormulaLambda lambda, out FormulaArrayValue output) {
             output = null!;
-            if (!TryGetLookupPositionArgument(tokens[0], out int rows, out FormulaArgumentValue rowError)
-                || !TryGetLookupPositionArgument(tokens[1], out int columns, out FormulaArgumentValue columnError)) return false;
+            if (!TryGetLookupPositionArgument(tokens[0], out int rows, out FormulaArgumentValue rowError, requireInteger: true)
+                || !TryGetLookupPositionArgument(tokens[1], out int columns, out FormulaArgumentValue columnError, requireInteger: true)) return false;
             if (rowError.IsError || columnError.IsError || rows < 1 || columns < 1) {
                 output = ArrayError(rowError.ErrorCode ?? columnError.ErrorCode ?? "#VALUE!");
                 return true;

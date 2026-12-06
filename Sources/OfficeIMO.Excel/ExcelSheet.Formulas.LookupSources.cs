@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryResolveLookupSource(string token, ref int budget, out FormulaLookupSource source,
-            bool preserveScalarValue = false) {
+            bool preserveScalarValue = false, int arrayDepth = 0) {
             source = null!;
             if (TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet,
                 out int r1, out int c1, out int r2, out int c2, out FormulaArgumentValue referenceError)) {
@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel {
                 source = FormulaLookupSource.FromConstant(referenceError, referenceError);
                 return true;
             }
-            if (!TryEvaluateArrayValue(token, 0, out FormulaArrayValue array, preserveScalarValue)
+            if (!TryEvaluateArrayValue(token, arrayDepth, out FormulaArrayValue array, preserveScalarValue)
                 || array.Values.Length > budget) return false;
             budget -= array.Values.Length;
             FormulaArgumentValue error = array.Values.Length == 1 && array.Values[0].IsError
