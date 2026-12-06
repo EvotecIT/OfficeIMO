@@ -22,7 +22,7 @@ internal sealed class PdfContentOperationReplay {
 
     internal readonly record struct Limits(int Operations, int Operands, int NestingDepth, int GraphicsStateDepth);
     internal readonly record struct Entry(string Name, int Offset, int OperandStart, int OperandCount);
-    internal sealed record Program(Limits Limits, List<Entry> Entries, PdfContentOperands Operands,
+    internal sealed record Program(Limits Limits, Entry[] Entries, PdfContentOperands Operands,
         int SourceLength, int OperationCount, int OperandCount, int PeakGraphicsDepth, bool HasOpenTrailingComment);
 
     internal Program? GetProgram(Limits limits, bool wrapped) {
@@ -41,18 +41,39 @@ internal sealed class PdfContentOperationReplay {
         : null;
 
     internal sealed class Builder {
+        // Captures grow in buffers each thread reuses; a completed program keeps exact-size copies. A capture can
+        // start while another on the same thread is open, from a visitor that interprets a nested stream, so the
+        // buffers are taken from a small per-thread stack rather than one shared slot.
+        private const int MaximumRetainedBuffers = 4;
+        // Buffers grown by an unusually large page are dropped, so a thread keeps at most a few small ones.
+        private const int MaximumRetainedEntries = 8192;
+        private const int MaximumRetainedOperands = 32768;
+        [ThreadStatic] private static Stack<(List<Entry> Entries, PdfContentOperands Operands)>? t_buffers;
+
         private readonly PdfContentOperationReplay _owner;
         private readonly Limits _limits;
-        private List<Entry>? _entries = new();
-        private PdfContentOperands? _operands = new();
+        private List<Entry>? _entries;
+        private PdfContentOperands? _operands;
         private int _peakGraphicsDepth;
 
         internal Builder(PdfContentOperationReplay owner, Limits limits) {
             _owner = owner;
             _limits = limits;
+            if (t_buffers is { Count: > 0 } buffers) (_entries, _operands) = buffers.Pop();
+            else {
+                _entries = new List<Entry>();
+                _operands = new PdfContentOperands();
+            }
         }
 
         internal void Reject() {
+            if (_entries is not null && _operands is not null) {
+                _entries.Clear();
+                _operands.Clear();
+                Stack<(List<Entry>, PdfContentOperands)> buffers = t_buffers ??= new Stack<(List<Entry>, PdfContentOperands)>();
+                if (buffers.Count < MaximumRetainedBuffers && _entries.Capacity <= MaximumRetainedEntries &&
+                    _operands.Capacity <= MaximumRetainedOperands) buffers.Push((_entries, _operands));
+            }
             _entries = null;
             _operands = null;
         }
@@ -71,10 +92,17 @@ internal sealed class PdfContentOperationReplay {
 
         internal void Complete(int operationCount, int operandCount, int graphicsDepth, int trailingOperands,
             bool invalidOperand, bool hasOpenTrailingComment) {
-            if (_entries is null || _operands is null || graphicsDepth != 0 || trailingOperands != 0 ||
-                invalidOperand) return;
+            if (_entries is null || _operands is null) return;
+            if (graphicsDepth != 0 || trailingOperands != 0 || invalidOperand) {
+                Reject();
+                return;
+            }
+            var operands = new PdfContentOperands(_operands.Count);
+            operands.CopyFrom(_operands);
+            Entry[] entries = _entries.ToArray();
+            Reject();
             Volatile.Write(ref _owner._program,
-                new Program(_limits, _entries, _operands, _owner._sourceLength, operationCount, operandCount,
+                new Program(_limits, entries, operands, _owner._sourceLength, operationCount, operandCount,
                     _peakGraphicsDepth, hasOpenTrailingComment));
         }
 
