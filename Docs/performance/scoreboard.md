@@ -33,13 +33,13 @@ XLibur 0.901.0. XLBench's own checks pass for every library.
 |---|---|---|---|---:|---:|
 | Write.CreateAndSave (50,000 x 3) | 10.5 ms / 9.57 MB | Sylvan 23.6 ms | Sylvan 13.3 MB | 0.44 | 0.72 |
 | Read.OpenAndReadAll (50,000 x 15) | 105.7 ms / 38.4 MB | Sylvan 188.0 ms | Sylvan 27.3 MB | 0.56 | 1.41 |
-| Read.OpenAmendPropertiesAndSave | 0.286 ms / 0.419 MB | Open XML SDK 0.149 ms | Open XML SDK 0.341 MB | 1.92 | 1.23 |
+| Read.OpenAmendPropertiesAndSave | 0.088 ms / 0.311 MB | Open XML SDK 0.148 ms | Open XML SDK 0.341 MB | 0.59 | 0.91 |
 | Read.OpenRecalculateAndSave | 528.0 ms / 225.5 MB | XLibur 842.4 ms | XLibur 308.2 MB | 0.63 | 0.73 |
 | Edit.EditAndRecalculate | 3.82 ms / 2.21 MB | XLibur 4.41 ms | XLibur 2.44 MB | 0.87 | 0.91 |
 | Insert.InsertColumnsAndRecalculate | 4.51 ms / 2.14 MB | XLibur 4.83 ms | XLibur 2.42 MB | 0.93 | 0.89 |
 | Calc.ChangePricesAndRecalculate | 10.9 ms / 4.54 MB | XLibur 32.4 ms | XLibur 10.8 MB | 0.34 | 0.42 |
 | Report.CreateStockReport | 3.73 ms / 2.75 MB | XLibur 4.14 ms | XLibur 3.00 MB | 0.90 | 0.92 |
-| Template.FillTemplateAndSave | 11.2 ms / 4.90 MB | XLibur 10.8 ms | XLibur 6.90 MB | 1.03 | 0.71 |
+| Template.FillTemplateAndSave | 9.36 ms / 4.86 MB | XLibur 11.2 ms | XLibur 6.90 MB | 0.83 | 0.70 |
 | Sheets.OpenAndReadAllSheets | 46.1 ms / 9.35 MB | Sylvan 64.2 ms | Sylvan 21.6 MB | 0.72 | 0.43 |
 | Mixed.WriteFormulaColumnAndSave | 91.0 ms / 31.5 MB | XLibur 175.2 ms | XLibur 94.0 MB | 0.52 | 0.33 |
 | Mixed.WriteFormulaInlineAndSave | 21.0 ms / 14.4 MB | XLibur 155.4 ms | XLibur 94.0 MB | 0.14 | 0.15 |
@@ -63,17 +63,15 @@ faster on the rest, with allocation within 1% to 3%.
 
 **Where OfficeIMO is slower or allocates more:**
 
-- **OpenAmendPropertiesAndSave (0.14 ms slower).** The SDK rewrites
-  `docProps/core.xml` in place. OfficeIMO copies the input, normalises content
-  types at load, and rebuilds the package with deferred content types on save.
 - **OpenAndReadAll allocation.** About 20 MB of the 38.4 MB is the benchmark's
   own `ToString` of every number and date, which every library pays. Of
   OfficeIMO's remaining 18.6 MB, the input copy (5.5 MB) and the boxed `object`
   values (4.5 MB) come from the editable-document API. The streaming reader
   above avoids both.
-- **CreateAndSave is faster because it uses more cores.** OfficeIMO's Deflate
-  encoder compresses regions in parallel. It spends 38.5 ms of CPU against
-  Sylvan's 28.6 ms, so on one core the write lead is not established.
+- **CreateAndSave uses more cores, but less CPU.** OfficeIMO's Deflate encoder
+  compresses regions in parallel. Measured separately with the same 50,000 x 3
+  data, it takes 34.1 ms of CPU against Sylvan's 38.0 ms on all cores, and
+  32.3 ms against 48.7 ms with `DOTNET_PROCESSOR_COUNT=1`.
 
 ## PDF reading
 
