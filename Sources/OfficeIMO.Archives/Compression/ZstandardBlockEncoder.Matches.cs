@@ -42,7 +42,7 @@ internal sealed partial class ZstandardBlockEncoder {
             int bestLength = _minimumMatch - 1;
             int bestDistance = 0;
             int candidate = Insert(index);
-            int limit = Math.Max(1, index - _window);
+            int limit = Math.Max(1, index - _window + 1);
             int maximum = _end - index;
             for (int depth = 0; candidate >= limit && depth < _searchDepth; depth++) {
                 if (_history[candidate + bestLength] == _history[index + bestLength]

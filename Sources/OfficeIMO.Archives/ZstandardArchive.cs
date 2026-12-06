@@ -65,7 +65,8 @@ public sealed class ZstandardDictionary {
 /// <summary>Reads and writes Zstandard (RFC 8878) streams in managed code.</summary>
 public static class ZstandardArchive {
     /// <summary>Creates a stream that writes one checksummed Zstandard frame. Disposing it finishes the frame.</summary>
-    /// <remarks>Blocks do not depend on the caller's write sizes. Flush forwards completed blocks to the destination.</remarks>
+    /// <remarks>The default level declares a 2 MiB window. Use Fastest for a reader limited to 64 KiB.
+    /// Blocks do not depend on the caller's write sizes. Flush forwards completed blocks to the destination.</remarks>
     public static Stream CreateWriter(Stream destination, bool leaveOpen = false) =>
         CreateWriter(destination, ArchiveCompressionLevel.Default, leaveOpen);
 

@@ -94,8 +94,18 @@ internal sealed class ZstandardWriteStream : Stream {
     private void EmitBlock(bool final) {
         _checksum.Append(_block, 0, _count);
         bool uniform = _count > 1 && IsUniform();
-        if (_count > 0) _encoder ??= new ZstandardBlockEncoder(_window, _block.Length, _level);
-        int encoded = _encoder?.Encode(_block, _count, uniform) ?? 0;
+        int encoded = 0;
+        if (_count >= 4 && !(uniform && final)) {
+            if (_encoder == null) {
+                int capacity = _block.Length;
+                if (final) {
+                    capacity = 4;
+                    while (capacity < _count) capacity <<= 1;
+                }
+                _encoder = new ZstandardBlockEncoder(_window, capacity, _level);
+            }
+            encoded = _encoder.Encode(_block, _count, uniform);
+        }
         if (uniform) {
             WriteBlockHeader(1, _count, final);
             _destination.Write(_block, 0, 1);

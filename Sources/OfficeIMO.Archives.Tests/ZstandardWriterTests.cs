@@ -41,6 +41,26 @@ public sealed class ZstandardWriterTests {
     }
 
     [Fact]
+    public void AFullWindowDistanceIsNotUsedForAMatch() {
+        const int window = 64 * 1024;
+        var input = new byte[2 * window];
+        uint state = 0x7f6a90d1;
+        for (int i = 0; i < window; i++) {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            input[i] = input[i + window] = (byte)state;
+        }
+        using var encoded = new MemoryStream();
+        ZstandardArchive.Compress(new MemoryStream(input, writable: false), encoded, ArchiveCompressionLevel.Fastest, default);
+        Assert.True(encoded.Length >= input.Length - 2048);
+        encoded.Position = 0;
+        using var decoded = new MemoryStream();
+        ZstandardArchive.Decompress(encoded, decoded, new() { MaxWindowBytes = window });
+        Assert.Equal(input, decoded.ToArray());
+    }
+
+    [Fact]
     public void SmallestMatchesAcrossRawAndRunLengthBlocks() {
         const int distance = 5 * 1024 * 1024;
         const int block = 128 * 1024;
