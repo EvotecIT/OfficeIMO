@@ -965,7 +965,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             double value = BiffRecordReader.ReadDouble(payload, 0);
-            if (value < 0d || value > 49d) {
+            // Written as a range check that NaN also fails.
+            if (!(value >= 0d && value <= 49d)) {
                 return;
             }
 
@@ -1333,7 +1334,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             int offset = 0;
-            string text = BiffStringReader.ReadUnicodeString(payload, ref offset);
+            // Header and footer text is projected into XML, which cannot carry control characters.
+            string text = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(BiffStringReader.ReadUnicodeString(payload, ref offset));
             if (text.Length == 0) {
                 return;
             }
@@ -1369,10 +1371,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             offset += 2;
 
             try {
-                string evenHeader = ReadHeaderFooterExtensionString(payload, ref offset, evenHeaderLength);
-                string evenFooter = ReadHeaderFooterExtensionString(payload, ref offset, evenFooterLength);
-                string firstHeader = ReadHeaderFooterExtensionString(payload, ref offset, firstHeaderLength);
-                string firstFooter = ReadHeaderFooterExtensionString(payload, ref offset, firstFooterLength);
+                string evenHeader = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(ReadHeaderFooterExtensionString(payload, ref offset, evenHeaderLength));
+                string evenFooter = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(ReadHeaderFooterExtensionString(payload, ref offset, evenFooterLength));
+                string firstHeader = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(ReadHeaderFooterExtensionString(payload, ref offset, firstHeaderLength));
+                string firstFooter = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(ReadHeaderFooterExtensionString(payload, ref offset, firstFooterLength));
 
                 LegacyXlsPageSetup pageSetup = sheet.GetOrCreatePageSetup();
                 pageSetup.DifferentOddEvenHeaderFooter = (flags & 0x0001) != 0;

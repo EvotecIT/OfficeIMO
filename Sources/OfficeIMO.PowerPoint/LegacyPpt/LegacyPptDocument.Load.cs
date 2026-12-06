@@ -8,6 +8,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             catch (OfficeCompoundStreamLimitExceededException exception) {
                 throw new OfficeInspectionResourceLimitException("powerpoint", exception.LimitName, exception.MaximumValue, exception);
             }
+            catch (OverflowException exception) {
+                // Record sizes and offsets are validated with checked arithmetic; an overflow means a corrupt file.
+                throw new InvalidDataException("The PPT file declares a size or offset outside the supported range.", exception);
+            }
         }
     }
 }

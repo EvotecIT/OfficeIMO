@@ -453,7 +453,8 @@ internal sealed partial class ExcelStylesheet {
         ExcelStyleColor color;
         switch (property.ColorType.Value) {
             case 0x0001:
-                string? indexed = ResolveLegacyColor(workbook, checked((ushort)value));
+                if (value > ushort.MaxValue) return default;
+                string? indexed = ResolveLegacyColor(workbook, (ushort)value);
                 if (string.IsNullOrWhiteSpace(indexed)) return default;
                 color = new ExcelStyleColor("rgb", indexed!);
                 break;

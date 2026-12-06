@@ -378,7 +378,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                     .Set("id", CreateFieldId(field))
                     .Set("type", MapFieldType(field));
                 if (!properties.IsNone) nativeField.Append(properties.Clone());
-                nativeField.AppendNew(A, "t").SetInnerText(text);
+                nativeField.AppendNew(A, "t").SetInnerText(OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(text));
                 return;
             }
             string[] segments = text.Split(new[] { '\v' },
@@ -387,7 +387,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 if (segments[index].Length > 0) {
                     OfficeXmlNode run = paragraph.AppendNew(A, "r");
                     if (!properties.IsNone) run.Append(properties.Clone());
-                    run.AppendNew(A, "t").SetInnerText(segments[index]);
+                    // Text atoms can hold controls other than the vertical-tab line break; XML cannot carry them.
+                    run.AppendNew(A, "t").SetInnerText(OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(segments[index]));
                 }
                 if (index < segments.Length - 1) {
                     OfficeXmlNode lineBreak = paragraph.AppendNew(A, "br");

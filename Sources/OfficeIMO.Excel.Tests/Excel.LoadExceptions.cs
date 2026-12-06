@@ -243,5 +243,90 @@ namespace OfficeIMO.Tests {
             return appOverride;
         }
 
+        [Fact]
+        public void Test_LoadSheetWhoseRelationshipResolvesToNoPart_RejectsAsInvalidData() {
+            byte[] package = EditBasicExcelEntry("xl/workbook.xml", xml => xml.Replace("sheetId=\"2\" r:id=\"rId2\"", "sheetId=\"2\" r:id=\"rId99\""));
+
+            Exception? exception = Record.Exception(() => {
+                using ExcelDocument document = ExcelDocument.Load(new MemoryStream(package));
+                _ = document.Sheets;
+            });
+
+            Assert.True(exception is InvalidDataException or IOException { InnerException: InvalidDataException },
+                $"Expected a malformed-package rejection, got {exception?.GetType().Name}: {exception?.Message}");
+        }
+
+        [Fact]
+        public void Test_LoadPackageWithoutWorkbookPart_RejectsAsInvalidData() {
+            // Without the workbook part and the package relationships, nothing names the workbook.
+            byte[] package = EditBasicExcelPackage(archive => {
+                archive.GetEntry("xl/workbook.xml")!.Delete();
+                archive.GetEntry("_rels/.rels")!.Delete();
+            });
+
+            var exception = Assert.Throws<IOException>(() => ExcelDocument.Load(new MemoryStream(package)));
+            Assert.IsType<InvalidDataException>(exception.InnerException);
+        }
+
+        public static IEnumerable<object[]> MalformedButReadablePackages() {
+            // A sheetId that is not a number reads as absent.
+            yield return new object[] { "non-numeric sheetId", (Action<ZipArchive>)(archive =>
+                ReplaceEntryText(archive, "xl/workbook.xml", xml => xml.Replace("sheetId=\"1\"", "sheetId=\"one\""))) };
+            // With an inherited XML content type, an entry name XML cannot carry is not declared as a part.
+            yield return new object[] { "entry name with a NUL character", (Action<ZipArchive>)(archive => {
+                ReplaceEntryText(archive, "[Content_Types].xml", xml => xml.Replace("Extension=\"xml\" ContentType=\"application/xml\"",
+                    "Extension=\"xml\" ContentType=\"application/vnd.ms-excel.custom+xml\""));
+                WriteEntryText(archive, "custom/a\0b.xml", "<a/>");
+            }) };
+        }
+
+        [Theory]
+        [MemberData(nameof(MalformedButReadablePackages))]
+        public void Test_LoadMalformedPackageMetadata_KeepsReadableSheets(string description, Action<ZipArchive> damage) {
+            byte[] package = EditBasicExcelPackage(damage);
+
+            using ExcelDocument document = ExcelDocument.Load(new MemoryStream(package));
+
+            Assert.True(document.Sheets.Count > 0, description);
+            Assert.Contains(document.Sheets, sheet => sheet.Name == "Sheet1");
+        }
+
+        [Fact]
+        public void Test_LoadPackageWithMalformedRelationshipPartNames_KeepsReadableSheets() {
+            // A package with damaged entry names in its _rels folders.
+            using var buffer = new MemoryStream();
+            using (FileStream file = File.OpenRead(Path.Combine(_directoryDocuments, "Fuzzing", "xlsx-relationship-part-name.xlsx.gz")))
+            using (var gzip = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress)) gzip.CopyTo(buffer);
+            buffer.Position = 0;
+
+            using ExcelDocument document = ExcelDocument.Load(buffer);
+
+            Assert.NotEmpty(document.Sheets);
+        }
+
+        private byte[] EditBasicExcelEntry(string entryName, Func<string, string> edit) =>
+            EditBasicExcelPackage(archive => ReplaceEntryText(archive, entryName, edit));
+
+        private byte[] EditBasicExcelPackage(Action<ZipArchive> edit) {
+            using var buffer = new MemoryStream();
+            using (FileStream source = File.OpenRead(Path.Combine(_directoryDocuments, "BasicExcel.xlsx"))) source.CopyTo(buffer);
+            using (var archive = new ZipArchive(buffer, ZipArchiveMode.Update, leaveOpen: true)) edit(archive);
+            return buffer.ToArray();
+        }
+
+        private static void ReplaceEntryText(ZipArchive archive, string entryName, Func<string, string> edit) {
+            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
+            string text;
+            using (var reader = new StreamReader(entry.Open(), Encoding.UTF8)) text = reader.ReadToEnd();
+            string edited = edit(text);
+            Assert.NotEqual(text, edited);
+            entry.Delete();
+            WriteEntryText(archive, entryName, edited);
+        }
+
+        private static void WriteEntryText(ZipArchive archive, string entryName, string text) {
+            using var writer = new StreamWriter(archive.CreateEntry(entryName).Open(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            writer.Write(text);
+        }
     }
 }

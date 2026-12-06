@@ -62,6 +62,7 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
             } catch (Exception exception) when (exception is InvalidDataException or OverflowException) {
                 throw new NotSupportedException("Native preservation requires a valid BoundSheet name.", exception);
             }
+            if (_nativeSheets.ContainsKey(name)) throw new NotSupportedException("Native preservation requires unique BoundSheet names.");
             _nativeSheets.Add(name, _nativeSheets.Count);
         }
         var recordIndexes = _records.Select((record, index) => (record.Offset, Index: index)).ToDictionary(item => item.Offset, item => item.Index);

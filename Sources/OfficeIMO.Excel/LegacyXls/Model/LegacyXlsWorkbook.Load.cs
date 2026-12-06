@@ -9,6 +9,10 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             catch (OfficeCompoundStreamLimitExceededException exception) {
                 throw new OfficeInspectionResourceLimitException("excel", exception.LimitName, exception.MaximumValue, exception);
             }
+            catch (OverflowException exception) {
+                // Record sizes and offsets are validated with checked arithmetic; an overflow means a corrupt file.
+                throw new InvalidDataException("The XLS file declares a size or offset outside the supported range.", exception);
+            }
         }
     }
 }

@@ -27,7 +27,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             if (fib.LcbStshf < 4
                 || fib.FcStshf < 0
-                || fib.FcStshf + fib.LcbStshf > tableStream.Length) {
+                || (long)fib.FcStshf + fib.LcbStshf > tableStream.Length) {
                 warning = "The FIB points outside the selected table stream for the stylesheet.";
                 return Empty;
             }
