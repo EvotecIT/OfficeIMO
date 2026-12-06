@@ -104,7 +104,13 @@ internal sealed partial class ReportRtfWriter {
         if ((long)left + right >= width || (long)top + bottom >= height) {
             throw new ReportException("REPORT_RTF_GEOMETRY", location, "The paper has no editable body area at RTF precision.");
         }
-        destination.SetPaperSize(width, height).SetMargins(left, right, top, bottom).SetLandscape(width > height);
+        destination.PaperWidthTwips = width;
+        destination.PaperHeightTwips = height;
+        destination.MarginLeftTwips = left;
+        destination.MarginRightTwips = right;
+        destination.MarginTopTwips = top;
+        destination.MarginBottomTwips = bottom;
+        destination.Landscape = width > height;
     }
 
     private void WriteItems(IReadOnlyList<PlacedReportItem> items, Func<string?, RtfParagraph> paragraph, SectionLosses losses) {
