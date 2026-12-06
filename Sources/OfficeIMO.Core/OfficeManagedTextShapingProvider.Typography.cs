@@ -10,12 +10,14 @@ public sealed partial class OfficeManagedTextShapingProvider {
     private OfficeTextShapingResult? ShapeTypography(OfficeTextShapingRequest request, out bool fontDirected, bool cacheProfile = false) {
         fontDirected = false;
         request.CancellationToken.ThrowIfCancellationRequested();
-        if (request.Direction == OfficeTextDirection.TopToBottom || request.Text.Length == 0 || request.Text.Length > MaximumNormalizationInput ||
-            !OfficeArabicTextShaper.CanShapeAllJoiningCharacters(request.Text)) return null;
+        if (request.Direction == OfficeTextDirection.TopToBottom || request.Text.Length == 0 ||
+            request.Text.Length > MaximumNormalizationInput) return null;
+        bool profileRequest = cacheProfile;
+        if (!profileRequest && !OfficeArabicTextShaper.CanShapeAllJoiningCharacters(request.Text)) return null;
         try {
             object key = request.FontProgramCacheKeyForShaping ?? request.FontDataForShaping;
             TypographyFont cached = TypographyFonts.GetValue(key, _ => new TypographyFont(request));
-            fontDirected = cached.Substitution != null && OfficeTextElements.ContainsJoiningScript(request.Text);
+            fontDirected = !profileRequest && cached.Substitution != null && OfficeTextElements.ContainsJoiningScript(request.Text);
             IOfficeFontProgram? font = cached.Font;
             OfficeOpenTypeReader? reader = cached.Reader;
             if (font == null || reader == null) return null;
@@ -35,6 +37,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
                     request.FeatureSettings, request.ResolvedDirectionalRun, request.ApplyDefaultLatinLigatures);
                 if (cached.TryGetProfileRun(profileKey, out OfficeTextShapingResult? previous)) return previous;
             }
+            if (profileRequest && !OfficeArabicTextShaper.CanShapeAllJoiningCharacters(request.Text)) return null;
             int[] scalars = OfficeUnicodeBidi.ToScalars(request.Text, out int[] starts);
             bool indic = false, southeastAsian = false;
             foreach (int scalar in scalars) {

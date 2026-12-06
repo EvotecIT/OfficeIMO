@@ -15,6 +15,12 @@ internal static class OfficeSoutheastAsianProfiles {
     internal static bool UsesManagedPositioning(string script) =>
         OfficeIndicProfiles.IsActiveTag(script) || IsActiveTag(script);
 
+    internal static string? LanguageTag(string? primary) => primary switch {
+        "th" or "tha" => "THA ",
+        "lo" or "lao" => "LAO ",
+        _ => null
+    };
+
     internal static bool IsAboveMark(int scalar) => scalar is 0x0E31 or >= 0x0E34 and <= 0x0E37
         or >= 0x0E47 and <= 0x0E4E or 0x0EB1 or >= 0x0EB4 and <= 0x0EB7 or 0x0EBB or >= 0x0EC8 and <= 0x0ECE;
 }

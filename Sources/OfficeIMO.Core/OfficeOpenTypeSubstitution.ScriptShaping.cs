@@ -157,11 +157,11 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         if (string.IsNullOrEmpty(language)) return null;
         string primary = language!.Split('-')[0].ToLowerInvariant();
         return primary switch {
-            "th" => "THA ", "lo" => "LAO ", "ar" => "ARA ", "fa" => "FAR ", "ur" => "URD ", "ps" => "PAS ",
+            "ar" => "ARA ", "fa" => "FAR ", "ur" => "URD ", "ps" => "PAS ",
             "sd" => "SND ", "ug" => "UYG ", "ku" => "KUR ", "he" => "IWR ",
             "yi" => "JII ", "tr" => "TRK ", "az" => "AZE ", "lt" => "LTH ",
             "nl" => "NLD ", "de" => "DEU ", "en" => "ENG ",
-            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => null
+            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => OfficeSoutheastAsianProfiles.LanguageTag(primary)
         };
     }
 
