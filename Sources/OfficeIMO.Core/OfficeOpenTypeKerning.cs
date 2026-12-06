@@ -172,39 +172,56 @@ internal sealed partial class OfficeOpenTypeKerning {
 
         int pairCount = glyphs.Count - 1;
         var budget = new PositioningWorkBudget(cancellationToken);
-        var pairLookups = new HashSet<ushort>[pairCount];
-        var orderedLookups = new List<ushort>();
-        var knownLookups = new HashSet<ushort>();
-        var lookupsByScript = new Dictionary<string, HashSet<ushort>>(StringComparer.Ordinal);
+        // Each pair applies the kern lookups of its script; pairs next to a synthesized space apply none.
+        KernLookups?[]? pairLookups = null;
+        IReadOnlyList<ushort> orderedLookups = Array.Empty<ushort>();
         bool hasGposLayout = TryGetGposLayoutTables(out int scriptList, out int featureList, out int lookupList);
         if (hasGposLayout) {
+            pairLookups = new KernLookups?[pairCount];
+            KernLookups? previous = null;
+            List<KernLookups>? scripts = null;
             for (int index = 0; index < pairCount; index++) {
                 if ((index & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
                 if (OfficeMissingSpaceMetrics.IsSynthesized(synthesizedSpaces, index) ||
-                    OfficeMissingSpaceMetrics.IsSynthesized(synthesizedSpaces, index + 1)) {
-                    pairLookups[index] = new HashSet<ushort>();
-                    continue;
-                }
+                    OfficeMissingSpaceMetrics.IsSynthesized(synthesizedSpaces, index + 1)) continue;
                 string scriptTag = ResolveScriptTag(scalars[index], scalars[index + 1]);
-                if (!lookupsByScript.TryGetValue(scriptTag, out HashSet<ushort>? lookups)) {
-                    lookups = new HashSet<ushort>();
-                    foreach (ushort lookupIndex in GposFeatureLookupIndexes(scriptList, featureList, "kern", scriptTag, budget)) {
-                        if (!lookups.Add(lookupIndex)) continue;
-                        if (knownLookups.Add(lookupIndex)) orderedLookups.Add(lookupIndex);
+                if (previous == null || !string.Equals(previous.ScriptTag, scriptTag, StringComparison.Ordinal)) {
+                    previous = null;
+                    if (scripts != null) {
+                        foreach (KernLookups seen in scripts) {
+                            if (string.Equals(seen.ScriptTag, scriptTag, StringComparison.Ordinal)) { previous = seen; break; }
+                        }
                     }
-                    lookupsByScript.Add(scriptTag, lookups);
+                    if (previous == null) {
+                        previous = GetKernLookups(scriptList, featureList, scriptTag, budget);
+                        (scripts ??= new List<KernLookups>(1)).Add(previous);
+                    }
                 }
-                pairLookups[index] = lookups;
+                pairLookups[index] = previous;
+            }
+            // Lookups run in the order their scripts first appear, each once.
+            if (scripts?.Count == 1) {
+                orderedLookups = scripts[0].Ordered;
+            } else if (scripts != null) {
+                var merged = new List<ushort>();
+                var known = new HashSet<ushort>();
+                foreach (KernLookups script in scripts) {
+                    foreach (ushort lookupIndex in script.Ordered) {
+                        if (known.Add(lookupIndex)) merged.Add(lookupIndex);
+                    }
+                }
+                orderedLookups = merged;
             }
         }
 
         var gposApplied = new bool[pairCount];
-        foreach (ushort lookupIndex in orderedLookups) {
+        for (int lookupPosition = 0; lookupPosition < orderedLookups.Count; lookupPosition++) {
+            ushort lookupIndex = orderedLookups[lookupPosition];
             for (int index = 0; index < pairCount;) {
                 budget.Charge();
-                HashSet<ushort> activeLookups = pairLookups[index];
-                if (activeLookups.Contains(lookupIndex) &&
-                    TryGposPairAdjustmentFromLookup(
+                KernLookups? activeLookups = pairLookups![index];
+                if (activeLookups != null && activeLookups.Contains(lookupIndex) &&
+                    TryCachedGposPairAdjustment(
                         lookupList,
                         lookupIndex,
                         (ushort)glyphs[index],
@@ -299,16 +316,96 @@ internal sealed partial class OfficeOpenTypeKerning {
         if (!TryGetGposLayoutTables(out int scriptList, out int featureList, out int lookupList)) return false;
 
         bool applied = false;
-        var seen = new HashSet<ushort>();
-        foreach (ushort lookupIndex in GposFeatureLookupIndexes(scriptList, featureList, "kern", scriptTag, budget)) {
-            if (seen.Add(lookupIndex) &&
-                TryGposPairAdjustmentFromLookup(lookupList, lookupIndex, left, right, budget,
+        foreach (ushort lookupIndex in GetKernLookups(scriptList, featureList, scriptTag, budget).Ordered) {
+            if (TryGposPairAdjustmentFromLookup(lookupList, lookupIndex, left, right, budget,
                     out OfficeOpenTypePairPositioning lookupAdjustment)) {
                 adjustment = adjustment.Add(lookupAdjustment);
                 applied = true;
             }
         }
         return applied;
+    }
+
+    private const int MaximumCachedKernScripts = 32;
+    private const int MaximumCachedPairAdjustments = 65536;
+    private System.Collections.Concurrent.ConcurrentDictionary<ulong, CachedPairAdjustment>? _pairAdjustments;
+    private int _pairAdjustmentCount;
+
+    /// <summary>
+    /// A pair's adjustment from one lookup depends only on the immutable font data, so text that repeats a
+    /// pair reads its coverage and class tables once. The cache stops growing at a fixed number of pairs.
+    /// </summary>
+    private bool TryCachedGposPairAdjustment(int lookupList, ushort lookupIndex, ushort left, ushort right,
+        PositioningWorkBudget budget, out OfficeOpenTypePairPositioning adjustment) {
+        ulong key = ((ulong)lookupIndex << 32) | ((ulong)left << 16) | right;
+        System.Collections.Concurrent.ConcurrentDictionary<ulong, CachedPairAdjustment> cache =
+            LazyInitializer.EnsureInitialized(ref _pairAdjustments)!;
+        if (cache.TryGetValue(key, out CachedPairAdjustment cached)) {
+            adjustment = cached.Adjustment;
+            return cached.Found;
+        }
+        bool found = TryGposPairAdjustmentFromLookup(lookupList, lookupIndex, left, right, budget, out adjustment);
+        if (Volatile.Read(ref _pairAdjustmentCount) < MaximumCachedPairAdjustments &&
+            cache.TryAdd(key, new CachedPairAdjustment(found, adjustment)))
+            Interlocked.Increment(ref _pairAdjustmentCount);
+        return found;
+    }
+
+    private readonly struct CachedPairAdjustment {
+        internal CachedPairAdjustment(bool found, OfficeOpenTypePairPositioning adjustment) {
+            Found = found;
+            Adjustment = adjustment;
+        }
+
+        internal bool Found { get; }
+        internal OfficeOpenTypePairPositioning Adjustment { get; }
+    }
+
+    private KernLookups[] _kernLookups = Array.Empty<KernLookups>();
+
+    /// <summary>
+    /// The default-language kern lookups of a script, deduplicated in feature order. They depend only on the
+    /// immutable font data, so each script is resolved once per font and shared by every run that uses it.
+    /// </summary>
+    private KernLookups GetKernLookups(int scriptList, int featureList, string scriptTag, PositioningWorkBudget budget) {
+        KernLookups[] cached = Volatile.Read(ref _kernLookups);
+        foreach (KernLookups entry in cached) {
+            if (string.Equals(entry.ScriptTag, scriptTag, StringComparison.Ordinal)) return entry;
+        }
+        var ordered = new List<ushort>();
+        var set = new HashSet<ushort>();
+        foreach (ushort lookupIndex in GposFeatureLookupIndexes(scriptList, featureList, "kern", scriptTag, budget)) {
+            if (set.Add(lookupIndex)) ordered.Add(lookupIndex);
+        }
+        var created = new KernLookups(scriptTag, ordered.ToArray(), set);
+        while (cached.Length < MaximumCachedKernScripts) {
+            var next = new KernLookups[cached.Length + 1];
+            Array.Copy(cached, next, cached.Length);
+            next[cached.Length] = created;
+            KernLookups[] observed = Interlocked.CompareExchange(ref _kernLookups, next, cached);
+            if (ReferenceEquals(observed, cached)) break;
+            cached = observed;
+            foreach (KernLookups entry in cached) {
+                if (string.Equals(entry.ScriptTag, scriptTag, StringComparison.Ordinal)) return entry;
+            }
+        }
+        return created;
+    }
+
+    private sealed class KernLookups {
+        private readonly HashSet<ushort> _set;
+
+        internal KernLookups(string scriptTag, ushort[] ordered, HashSet<ushort> set) {
+            ScriptTag = scriptTag;
+            Ordered = ordered;
+            _set = set;
+        }
+
+        internal string ScriptTag { get; }
+        internal ushort[] Ordered { get; }
+
+        // Never modified after construction, so concurrent reads are safe.
+        internal bool Contains(ushort lookupIndex) => Ordered.Length != 0 && _set.Contains(lookupIndex);
     }
 
     private IEnumerable<ushort> GposFeatureLookupIndexes(

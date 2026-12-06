@@ -192,6 +192,28 @@ public sealed class DrawingOpenTypeKerningTests {
     }
 
     [Fact]
+    public void RepeatedRunsKeepEachScriptsKerningOnOneFont() {
+        byte[] data = CreateKerningTables(
+            legacyAdjustment: -80,
+            gposAdjustment: -30,
+            gposRightGlyph: 2,
+            latinAdjustment: -55);
+        var kerning = new OfficeOpenTypeKerning(data, kern: 0, gpos: 64, includeExtendedGpos: true);
+        // The first pair is Latin, the last uses the default script, and the middle pair has no adjustment.
+        int[] glyphs = { 1, 2, 1, 2 };
+        int[] scalars = { '1', 'A', '1', '1' };
+
+        OfficeOpenTypeGlyphPositioning[] first = kerning.PositionRun(glyphs, scalars);
+        OfficeOpenTypeGlyphPositioning[] second = kerning.PositionRun(glyphs, scalars);
+        OfficeOpenTypeGlyphPositioning[] fresh = new OfficeOpenTypeKerning(data, kern: 0, gpos: 64, includeExtendedGpos: true)
+            .PositionRun(glyphs, scalars);
+
+        Assert.Equal(-55 + -30, first.Sum(position => position.XAdvance));
+        Assert.Equal(fresh.Select(position => position.XAdvance), first.Select(position => position.XAdvance));
+        Assert.Equal(first.Select(position => position.XAdvance), second.Select(position => position.XAdvance));
+    }
+
+    [Fact]
     public void GposRunSkipsTheSecondGlyphWhenValueRecord2IsPresent() {
         byte[] data = CreateKerningTables(
             legacyAdjustment: 0,
