@@ -412,6 +412,7 @@ namespace OfficeIMO.Excel {
                     if (function is "IPMT" or "PPMT") return TryEvaluatePaymentSplitValue(function, args, out result);
                     if (function is "RATE" or "IRR" or "XIRR" or "XNPV") return TryEvaluateCashFlowValue(function, args, out result);
                     if (function == "RANDBETWEEN") return TryEvaluateRandomBetweenValue(args, out result);
+                    if (function == "NETWORKDAYS.INTL") return TryEvaluateNetworkDaysIntl(args, out result);
                     if (function == "OFFSET") return TryEvaluateOffsetValue(args, out result);
                     if (function == "INDIRECT") return TryEvaluateIndirectValue(args, out result);
                     if (function == "LOOKUP") return TryEvaluateLookupFunctionValue(args, out result);
@@ -601,6 +602,13 @@ namespace OfficeIMO.Excel {
 
                     if (function == "COUNTIFS" || function == "SUMIFS" || function == "AVERAGEIFS" || function == "MINIFS" || function == "MAXIFS") {
                         return TryEvaluateMultiCriteriaAggregate(function, args, out result, out error);
+                    }
+
+                    if (function == "NETWORKDAYS.INTL") {
+                        if (!TryEvaluateNetworkDaysIntl(args, out FormulaArgumentValue value)) return false;
+                        if (value.IsError) { error = value; return false; }
+                        result = value.Number!.Value;
+                        return true;
                     }
 
                     if (function == "DATE" || function == "TIME" || function == "DATEVALUE" || function == "TIMEVALUE" || function == "TODAY" || function == "NOW"
