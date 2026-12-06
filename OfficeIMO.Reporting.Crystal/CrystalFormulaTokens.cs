@@ -14,8 +14,8 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "Local", "Global", "Shared", "NumberVar", "CurrencyVar", "StringVar", "BooleanVar", "DateVar", "TimeVar", "DateTimeVar",
         "If", "Then", "Else", "Select", "Case", "Default", "For", "To", "Step", "Do", "While", "Until", "Repeat", "Exit",
         "And", "Or", "Not", "Xor", "Mod", "True", "False",
-        "Length", "Sin", "Switch", "Chr", "ToText", "CDbl", "ToNumber", "Abs", "Truncate", "DateDiff", "Date", "CurrentDate", "IsNull", "Previous", "Next",
-        "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Color",
+        "Length", "Sin", "IIf", "Switch", "Chr", "ToText", "CDbl", "ToNumber", "Abs", "Truncate", "DateDiff", "Date", "CurrentDate", "IsNull", "Previous", "Next",
+        "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Count", "Color",
         "BeforeReadingRecords", "WhileReadingRecords", "WhilePrintingRecords", "EvaluateAfter"
     };
     private int _position;
@@ -60,7 +60,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
             _position++;
             return FromSource(TokenKind.Symbol, start);
         }
-        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '&' or '=' or '<' or '>' || (!basicSyntax && ch == '$')) {
+        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '/' or '&' or '=' or '<' or '>' || (!basicSyntax && ch == '$')) {
             return FromSource(TokenKind.Symbol, start);
         }
         throw Unsupported(start, "The formula contains an unsupported token.");

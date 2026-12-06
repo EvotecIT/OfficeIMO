@@ -278,17 +278,17 @@ public sealed partial class CrystalReportProgramTests {
             extraProgram: [.. Field("Amount", CrystalSavedFieldType.Number), .. Field("Identifier", CrystalSavedFieldType.Int32),
                 .. Field("Status", CrystalSavedFieldType.String),
                 .. Calculated("Adjusted amount", formula, CrystalSavedFieldType.Number, false, true, references),
-                .. Summaries(1), .. Summaries(0), .. Summary(1, "@Adjusted amount", 6, 6, 8, 1, pool: 1)]);
+                .. Summaries(1), .. Summaries(0), .. NativeRecordSummary(1, "@Adjusted amount", 6, 6, 8, 1, pool: 1)]);
 
         byte[] Summaries(int level) => [
-            .. Summary(1, SummaryAmount, 1, 6, 8, level), .. Summary(3, SummaryAmount, 1, 6, 8, level),
-            .. Summary(5, SummaryAmount, 1, 6, 8, level), .. Summary(4, SummaryAmount, 1, 6, 8, level),
-            .. Summary(6, SummaryIdentifier, 2, 4, countWidth, level), .. Summary(9, SummaryIdentifier, 2, 4, 4, level)
+            .. NativeRecordSummary(1, SummaryAmount, 1, 6, 8, level), .. NativeRecordSummary(3, SummaryAmount, 1, 6, 8, level),
+            .. NativeRecordSummary(5, SummaryAmount, 1, 6, 8, level), .. NativeRecordSummary(4, SummaryAmount, 1, 6, 8, level),
+            .. NativeRecordSummary(6, SummaryIdentifier, 2, 4, countWidth, level), .. NativeRecordSummary(9, SummaryIdentifier, 2, 4, 4, level)
         ];
-
-        static byte[] Summary(byte operation, string field, int ordinal, byte type, int width, int level, byte pool = 0) => Record(0x007f,
-            Record(0x007e, Record(0x0071, Dword(1), Word(type), Word(width), Dword(1), [0], Dword(width)),
-                [operation, 0, 0, 0], Reference(field, pool, ordinal), Reference(string.Empty, 0, 0xffff), new byte[4]),
-            Word(1), Word(level));
     }
+
+    private static byte[] NativeRecordSummary(byte operation, string field, int ordinal, byte type, int width, int level, byte pool = 0) =>
+        Record(0x007f, Record(0x007e, Record(0x0071, Dword(1), Word(type), Word(width), Dword(1), [0], Dword(width)),
+            [operation, 0, 0, 0], Reference(field, pool, ordinal), Reference(string.Empty, 0, 0xffff), new byte[4]),
+            Word(1), Word(level));
 }

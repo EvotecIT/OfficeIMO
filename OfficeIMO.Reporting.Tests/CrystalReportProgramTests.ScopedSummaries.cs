@@ -1,0 +1,117 @@
+using System.Data;
+using System.Globalization;
+using System.Xml.Linq;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Rdl;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    private const string ScopeClaims = "Accounts.Claims";
+
+    [Fact]
+    public void NativeSummaryFormulasUseSelectedGroupAndReportCountsInTheSameFooter() {
+        var report = ReadScopedSummaryReport();
+        using var rows = ScopeSummaryRows();
+        rows.Rows.Add("A", 10, 55, "Live");
+        rows.Rows.Add("A", 20, 45, "Live");
+        rows.Rows.Add("A", DBNull.Value, DBNull.Value, "Live");
+        rows.Rows.Add("B", 30, 99, "Live");
+        rows.Rows.Add("B", 40, 1000, "Skip");
+
+        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(new ReportRunOptions {
+            Data = { ["Records"] = rows },
+            Culture = CultureInfo.GetCultureInfo("en-US")
+        }).Run();
+        Assert.Equal(new[] { "66.7%", "High claims", "33.3%", "Standard claims" },
+            Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(text => text.ScalarValue));
+        using var data = new MemoryStream();
+        result.SaveAsDataXml(data);
+        data.Position = 0;
+        var groups = XDocument.Load(data).Descendants("Group").ToArray();
+        var claims = groups.Select(group => Summary(group, ScopeClaims)).ToArray();
+        Assert.Equal(new[] { 100d, 99d }, claims.Select(value => (double)value));
+        Assert.All(claims, value => Assert.Equal("double", (string?)value.Attribute("type")));
+        Assert.Equal(new[] { -25d, 48.5d }, groups.Select(group => (double)Summary(group, "@Target")));
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        var root = XDocument.Load(rdl).Root!;
+        XNamespace ns = root.Name.Namespace;
+        var group = Assert.Single(root.Descendants(ns + "Group"), group => group.Element(ns + "GroupExpressions") is not null);
+        string groupName = group.Attribute("Name")!.Value;
+        var values = root.Descendants(ns + "TextRun").Elements(ns + "Value").Select(value => value.Value).ToArray();
+        string share = Assert.Single(values, value => value.Contains("Count(Fields!Accounts_Identifier.Value"));
+        Assert.Contains($"Count(Fields!Accounts_Identifier.Value, \"{groupName}\")", share);
+        Assert.Contains("Count(Fields!Accounts_Identifier.Value, \"Records\")", share);
+        Assert.Contains("\"N1\"", share);
+        string note = Assert.Single(values, value => value.Contains("High claims"));
+        Assert.Contains("CDbl(Fields!Accounts_Claims.Value)", note);
+        Assert.Contains($", \"{groupName}\")", note);
+
+        static XElement Summary(XElement group, string field) =>
+            Assert.Single(group.Descendants("Summary"), summary => (string?)summary.Attribute("field") == field);
+    }
+
+    [Theory]
+    [InlineData(true, false, "Scoped formula group field")]
+    [InlineData(false, true, "Ambiguous scoped formula summary")]
+    public void NativeSummaryFormulasRejectConflictingSourceAndDirectoryBindings(bool wrongGroup, bool repeatedOrdinal, string reason) {
+        var failure = Assert.Throws<ReportException>(() => ReadScopedSummaryReport(wrongGroup, repeatedOrdinal));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
+        Assert.Contains(reason, failure.Message);
+    }
+
+    [Fact]
+    public void NativeIIfEvaluatesTheUnselectedArgumentBeforeReturningTheSelectedValue() {
+        var report = ReadScopedSummaryReport(eagerDivision: true);
+        using var rows = ScopeSummaryRows();
+        rows.Rows.Add("A", 10, 100, "Live");
+        var prepared = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } });
+        var failure = Assert.Throws<ReportException>(() => prepared.Run());
+        Assert.Equal("CRYSTAL_FORMULA_DIVIDE_BY_ZERO", failure.Code);
+        Assert.Equal("Note", failure.Location);
+    }
+
+    private static DataTable ScopeSummaryRows() {
+        var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Columns.Add(SummaryIdentifier, typeof(int));
+        rows.Columns.Add(ScopeClaims, typeof(int));
+        rows.Columns.Add(SummaryStatus, typeof(string));
+        return rows;
+    }
+
+    private static ReportDefinition ReadScopedSummaryReport(bool wrongGroup = false, bool repeatedOrdinal = false, bool eagerDivision = false) {
+        const string countName = "Count of " + SummaryIdentifier;
+        string identifier = "{" + SummaryIdentifier + "}";
+        string grouping = "{" + (wrongGroup ? SummaryStatus : GroupField) + "}";
+        string share = $"ToText(100 * Count({identifier}, {grouping}) / Count({identifier}), 1) & \"%\"";
+        string claims = $"Sum({{{ScopeClaims}}}, {{{GroupField}}})";
+        string note = eagerDivision
+            ? $"IIf({claims} >= 100, \"High claims\", ToText(1 / ({claims} - 100), 1))"
+            : $"IIf(({claims}) / 2 >= 50, \"High claims\", \"Standard claims\")";
+        return ReadGroupCaption(inHeader: false, producerMajor: 14,
+            footerObjects: [StandaloneGroupName("@Share", 1, 6), StandaloneGroupName("@Note", 1, 7, left: 1700)],
+            recordSelection: Formula("Record Selection", 1, "{" + SummaryStatus + "} = \"Live\"",
+                dependency: Reference(SummaryStatus, 0, 3), flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]),
+            extraProgram: [.. Field("Identifier", CrystalSavedFieldType.Int32),
+                .. Field("Claims", CrystalSavedFieldType.Int32), .. Field("Status", CrystalSavedFieldType.String),
+                .. ScopedFormula("Share", share, Reference(countName, 2, 0), Reference(countName, 2, repeatedOrdinal ? 0 : 1)),
+                .. ScopedFormula("Note", note, Reference("Sum of " + ScopeClaims, 2, 2)),
+                .. Calculated("Target", $"{{{ScopeClaims}}} * 3 / 2 - 100", CrystalSavedFieldType.Number,
+                    hasFormula: false, hasField: true, [Reference(ScopeClaims, 0, 2)]),
+                .. NativeRecordSummary(6, SummaryIdentifier, 1, 4, 4, 1),
+                .. NativeRecordSummary(6, SummaryIdentifier, 1, 4, 4, 0),
+                .. NativeRecordSummary(0, ScopeClaims, 2, 6, 8, 1),
+                .. NativeRecordSummary(1, "@Target", 8, 6, 8, 1, pool: 1)]);
+
+        static byte[] ScopedFormula(string name, string expression, params byte[][] references) =>
+            Record(0x0077, Record(0x0076,
+                Record(0x0071, Name(name), [(byte)CrystalSavedFieldType.String], Word(80), Dword(1), [0], Dword(160)),
+                Word(references.Length), references.SelectMany(reference => reference).ToArray(), FormulaSource(expression),
+                [0, 0, 0, 1, 0, 1, .. new byte[14]]), new byte[4]);
+
+    }
+}

@@ -18,7 +18,7 @@ internal sealed partial class RdlWriter {
         string formula = visibilityFallback is not null
             ? WithValue(WriteCondition(expression), "Boolean", predicate => $"CBool({predicate})", visibilityFallback)
             : datasetSummand || expression is ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
-                or ReportExpressionDefinition.NumberSwitch or ReportExpressionDefinition.NumberArithmetic
+                or ReportExpressionDefinition.NumberSwitch or ReportExpressionDefinition.NumberArithmetic or ReportExpressionDefinition.NumberProduct
                 or ReportExpressionDefinition.NumberFunction or ReportExpressionDefinition.DateDayDifference
                 or ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number }
                 ? WriteNumber(expression) : WriteText(expression);
@@ -59,6 +59,8 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.TextParameter parameter => ReadTextParameter(parameter.Name),
                 ReportExpressionDefinition.CurrentText when currentValue is not null => ReadCurrentText(),
                 ReportExpressionDefinition.TextConcatenation text => WriteConcat(text),
+                ReportExpressionDefinition.ConditionalText { EvaluateBoth: true } conditional =>
+                    WriteImmediateConditional(conditional.Test, conditional.WhenTrue, conditional.WhenFalse, WriteText, "String"),
                 ReportExpressionDefinition.ConditionalText conditional => WithValue(WriteCondition(conditional.Test), "String",
                     predicate => $"If(CBool({predicate}), {WriteText(conditional.WhenTrue)}, {WriteText(conditional.WhenFalse)})"),
                 ReportExpressionDefinition.ConditionalColor color when colorFallbackExpression is { } fallback =>
@@ -97,12 +99,14 @@ internal sealed partial class RdlWriter {
         string WriteNumberText(ReportExpressionDefinition.DefaultNumberText number) {
             _positionedCalculatesNumbers = true;
             _positionedFormatsNumbers = true;
+            string places = number.DecimalPlaces.ToString(CultureInfo.InvariantCulture);
+            string format = VbString("N" + places);
             // Use a signed sample to retain the culture's negative pattern when Framework formats rounded zero without its sign.
             return WithValue(WriteNumber(number.Input), "String", value =>
                 "(Function(number As Double, rounded As Double, culture As System.Globalization.CultureInfo) " +
-                "If(number < 0R AndAlso rounded = 0R, (-1R).ToString(\"N2\", culture).Replace((1R).ToString(\"N2\", culture), (0R).ToString(\"N2\", culture)), " +
-                "rounded.ToString(\"N2\", culture)))" +
-                $"(CDbl({value}), System.Math.Round(CDbl({value}), 2, System.MidpointRounding.AwayFromZero), System.Globalization.CultureInfo.CurrentCulture)");
+                $"If(number < 0R AndAlso rounded = 0R, (-1R).ToString({format}, culture).Replace((1R).ToString({format}, culture), (0R).ToString({format}, culture)), " +
+                $"rounded.ToString({format}, culture)))" +
+                $"(CDbl({value}), System.Math.Round(CDbl({value}), {places}, System.MidpointRounding.AwayFromZero), System.Globalization.CultureInfo.CurrentCulture)");
         }
 
         string WriteIntegerText(ReportExpressionDefinition.IntegerNumberText number) {
@@ -123,11 +127,16 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.RequiredNumberField field => ReadRequiredNumberField(field),
                 ReportExpressionDefinition.CurrentNumber when currentValue is not null => ReadCurrentNumber(),
                 ReportExpressionDefinition.CalculatedSum sum when !datasetSummand => PositionedCalculatedSum(sum, binding, location),
+                ReportExpressionDefinition.Sum sum when !datasetSummand && !IsPositionedPageScope(scope) => PositionedSum(sum, binding, scope),
+                ReportExpressionDefinition.RecordAggregate summary when !datasetSummand => PositionedRecordAggregate(summary, binding, scope, location),
+                ReportExpressionDefinition.ConditionalNumber { EvaluateBoth: true } conditional =>
+                    WriteImmediateConditional(conditional.Test, conditional.WhenTrue, conditional.WhenFalse, WriteNumber, "Object"),
                 ReportExpressionDefinition.ConditionalNumber conditional => WithValue(WriteCondition(conditional.Test), "Object",
                     predicate => $"If(CBool({predicate}), CObj({WriteNumber(conditional.WhenTrue)}), CObj({WriteNumber(conditional.WhenFalse)}))"),
                 ReportExpressionDefinition.NumberSwitch choice => WriteSwitch(choice.Cases, choice.Fallback, numeric: true),
                 ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number } choice => WriteSelectCase(choice, "Object", WriteNumber),
                 ReportExpressionDefinition.NumberArithmetic arithmetic => WriteArithmetic(arithmetic),
+                ReportExpressionDefinition.NumberProduct product => WriteProduct(product),
                 ReportExpressionDefinition.NumberFunction function => WriteNumberFunction(function),
                 ReportExpressionDefinition.DateDayDifference difference => WriteDateDayDifference(difference),
                 ReportExpressionDefinition.ScaledNumber operation when scope == PositionedScope.Detail => PositionedScale(operation, binding),
@@ -163,6 +172,24 @@ internal sealed partial class RdlWriter {
             }
             return result;
         }
+
+        string WriteProduct(ReportExpressionDefinition.NumberProduct product) {
+            _positionedCalculatesNumbers = true;
+            string result = WriteNumber(product.Factors[0].Value);
+            for (int i = 1; i < product.Factors.Count; i++) {
+                var (value, divide) = product.Factors[i];
+                result = WithValue(result, "Object", left => WithValue(WriteNumber(value), "Object", right =>
+                    divide
+                        ? $"CObj(If(CDbl({right}) = 0R, CDbl(1D / CDec({right})), CDbl({left}) / CDbl({right})))"
+                        : $"CObj(CDbl({left}) * CDbl({right}))"));
+            }
+            return result;
+        }
+
+        string WriteImmediateConditional(ReportExpressionDefinition test, ReportExpressionDefinition whenTrue,
+            ReportExpressionDefinition whenFalse, Func<ReportExpressionDefinition, string> write, string resultType) =>
+            CaptureArguments([WriteCondition(test), write(whenTrue), write(whenFalse)],
+                $"CType(If(CBool(captured(0)), captured(1), captured(2)), {resultType})", resultType);
 
         string WriteSelectCase(ReportExpressionDefinition.SelectCase choice, string resultType, Func<ReportExpressionDefinition, string> writeValue) =>
             WithValue(WriteOperand(choice.Selector, choice.Kind), resultType, selector => {
@@ -274,6 +301,9 @@ internal sealed partial class RdlWriter {
                     return $"CObj(IsNothing({NullCheckField(check.Operand)}))";
                 case ReportExpressionDefinition.LogicalNegation negation:
                     return WithValue(WriteCondition(negation.Operand), "Object", value => $"CObj(Not CBool({value}))");
+                case ReportExpressionDefinition.ConditionalBoolean { EvaluateBoth: true } conditional:
+                    return WriteImmediateConditional(conditional.Test, conditional.WhenTrue, conditional.WhenFalse,
+                        value => WriteCondition(value), "Object");
                 case ReportExpressionDefinition.ConditionalBoolean conditional:
                     return WithValue(WriteCondition(conditional.Test), "Object",
                         match => $"If(CBool({match}), {WriteCondition(conditional.WhenTrue)}, {WriteCondition(conditional.WhenFalse)})");

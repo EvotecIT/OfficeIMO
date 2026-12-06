@@ -27,7 +27,9 @@ internal sealed partial class RdlWriter {
             // Return a blank for zero or one non-null value, regardless of the renderer's default result.
             formula = $"If(Count({arguments}) < 2, Nothing, CObj({formula}))";
         } else if (summary.Operation == ReportSummaryOperation.Sum) {
-            formula = $"If(Count({arguments}) = 0, Nothing, CObj({formula}))";
+            formula = summary.SumIntegerAsNumber
+                ? $"If(Count({arguments}) = 0, CObj(0R), CObj({formula}))"
+                : $"If(Count({arguments}) = 0, Nothing, CObj({formula}))";
             _positionedCalculatedSumOrder |= binding.Dataset.Execution is { Sorts.Count: > 0 };
         }
         if (formula.Length > MaxPositionedExpressionLength) {
@@ -43,11 +45,12 @@ internal sealed partial class RdlWriter {
         if (summary.IsCalculated && summary.Operation is ReportSummaryOperation.Average or ReportSummaryOperation.Sum) {
             return WritePositionedScalarFormula(summary.Input, binding, PositionedScope.Detail, location, datasetSummand: true);
         }
-        Type type = summary.Operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount
+        Type type = summary.SumIntegerAsNumber || summary.Operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount
             ? typeof(int) : typeof(double);
         if (!summary.IsCalculated && summary.Input is ReportExpressionDefinition.Field field
             && binding.Dataset.FieldTypes?.TryGetValue(field.Name, out Type? actual) == true && actual == type) {
-            return FieldValue(binding, field.Name);
+            string value = FieldValue(binding, field.Name);
+            return summary.SumIntegerAsNumber ? $"If(IsNothing({value}), Nothing, CObj(CDbl({value})))" : value;
         }
         throw new ReportException("RDL_EXPORT_CRYSTAL_SUM", location, $"The Crystal summary requires a typed {type.Name} RDL field.");
     }

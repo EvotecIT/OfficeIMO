@@ -27,17 +27,19 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record LogicalNegation(ReportExpressionDefinition Operand) : ReportExpressionDefinition;
     internal sealed record IsNull(ReportExpressionDefinition Operand) : ReportExpressionDefinition;
     internal sealed record ConditionalNumber(ReportExpressionDefinition Test, ReportExpressionDefinition WhenTrue,
-        ReportExpressionDefinition WhenFalse) : ReportExpressionDefinition;
+        ReportExpressionDefinition WhenFalse, bool EvaluateBoth = false) : ReportExpressionDefinition;
     internal sealed record ConditionalBoolean(ReportExpressionDefinition Test, ReportExpressionDefinition WhenTrue,
-        ReportExpressionDefinition WhenFalse) : ReportExpressionDefinition;
+        ReportExpressionDefinition WhenFalse, bool EvaluateBoth = false) : ReportExpressionDefinition;
     internal sealed record NumberArithmetic(IReadOnlyList<(ReportExpressionDefinition Value, bool Subtract)> Terms)
+        : ReportExpressionDefinition;
+    internal sealed record NumberProduct(IReadOnlyList<(ReportExpressionDefinition Value, bool Divide)> Factors)
         : ReportExpressionDefinition;
     internal sealed record DateDayDifference(ReportExpressionDefinition Left, ReportExpressionDefinition Right) : ReportExpressionDefinition;
     internal sealed record NumberFunction(ReportNumberFunction Function, ReportExpressionDefinition Input) : ReportExpressionDefinition;
-    internal sealed record DefaultNumberText(ReportExpressionDefinition Input) : ReportExpressionDefinition;
+    internal sealed record DefaultNumberText(ReportExpressionDefinition Input, int DecimalPlaces = 2) : ReportExpressionDefinition;
     internal sealed record IntegerNumberText(ReportExpressionDefinition Input) : ReportExpressionDefinition;
     internal sealed record ConditionalText(ReportExpressionDefinition Test, ReportExpressionDefinition WhenTrue,
-        ReportExpressionDefinition WhenFalse) : ReportExpressionDefinition;
+        ReportExpressionDefinition WhenFalse, bool EvaluateBoth = false) : ReportExpressionDefinition;
     internal sealed record TextConcatenation(IReadOnlyList<ReportExpressionDefinition> Terms) : ReportExpressionDefinition;
     internal sealed record TextSwitch(IReadOnlyList<(ReportExpressionDefinition Test, ReportExpressionDefinition Value)> Cases,
         ReportExpressionDefinition Fallback) : ReportExpressionDefinition;
@@ -55,7 +57,8 @@ internal abstract record ReportExpressionDefinition {
         : ReportExpressionDefinition;
     internal sealed record NonNegativeIntegerField(string Name) : ReportExpressionDefinition;
     internal sealed record Sum(string FieldName, bool InGroup) : ReportExpressionDefinition;
-    internal sealed record RecordAggregate(ReportSummaryOperation Operation, ReportExpressionDefinition Input, bool InGroup, bool IsCalculated)
+    internal sealed record RecordAggregate(ReportSummaryOperation Operation, ReportExpressionDefinition Input,
+        bool InGroup, bool IsCalculated, bool SumIntegerAsNumber = false)
         : ReportExpressionDefinition;
     internal sealed record GroupPercentageOfReport(string FieldName) : ReportExpressionDefinition;
     internal sealed record CalculatedSum(string Dataset, ReportExpressionDefinition Input) : ReportExpressionDefinition;

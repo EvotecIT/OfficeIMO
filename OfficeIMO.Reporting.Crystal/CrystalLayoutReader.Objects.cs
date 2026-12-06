@@ -506,6 +506,10 @@ internal sealed partial class CrystalLayoutReader {
                     "Adjacent-record formula outside detail");
                 Require(expression is not CrystalDeclarativeFormula { UsesPrintNumberCapture: true } || bandType == 0x0095,
                     "Print number capture outside detail");
+                Require(expression is not CrystalDeclarativeFormula { UsesGroupSummary: true } || bandType is 0x0097 or 0x0099,
+                    "Scoped formula outside its group");
+                Require(expression is not CrystalDeclarativeFormula { UsesReportSummary: true } || bandType is 0x008d or 0x008f or 0x0097 or 0x0099,
+                    "Scoped formula outside report or group sections");
                 if (bandType is 0x0097 or 0x0099 && _dataset.Execution?.Group is { NumericKey: not null } group
                     && group.Field == field.Name) {
                     return (new CrystalStaticExpression(expression.Source, scope => scope.NumericGroupKey,
@@ -594,15 +598,16 @@ internal sealed partial class CrystalLayoutReader {
         }
 
         ReportExpressionDefinition? definition;
-        if (summary.Operation == ReportSummaryOperation.Sum && (summary.Calculation is null || !summary.InGroup)) {
+        if (summary.Operation == ReportSummaryOperation.Sum && !summary.SumIntegerAsNumber
+            && (summary.Calculation is null || !summary.InGroup)) {
             definition = summary.Calculation is { } input ? ReportNumericSum.DescribeDatasetSum(DatasetName, input)
                 : new ReportExpressionDefinition.Sum(summary.Field, summary.InGroup);
         } else {
             var operand = summary.Calculation is { } input ? input.Definition : new ReportExpressionDefinition.Field(summary.Field);
             definition = operand is null ? null : new ReportExpressionDefinition.RecordAggregate(summary.Operation, operand,
-                summary.InGroup, summary.Calculation is not null);
+                summary.InGroup, summary.Calculation is not null, summary.SumIntegerAsNumber);
         }
-        var type = summary.Calculation is not null ? CrystalSavedFieldType.Number
+        var type = summary.Calculation is not null || summary.SumIntegerAsNumber ? CrystalSavedFieldType.Number
             : _fields.Single(item => item.Name == summary.Field).Type;
         var expression = new CrystalStaticExpression(field.Name,
             scope => summary.InGroup ? scope.GroupSummary(field.Index) : scope.RecordSummary(DatasetName, field.Index), definition: definition);

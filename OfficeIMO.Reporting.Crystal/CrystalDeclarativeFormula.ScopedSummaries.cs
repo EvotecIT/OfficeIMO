@@ -1,0 +1,61 @@
+using OfficeIMO.Reporting.Model;
+using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+internal sealed partial class CrystalDeclarativeFormula {
+    internal bool UsesGroupSummary => (PrintUsage & PrintFields.GroupSummary) != 0;
+    internal bool UsesReportSummary => (PrintUsage & PrintFields.ReportSummary) != 0;
+
+    private sealed partial class Parser {
+        private Operand ReadScopedSummary(ReportSummaryOperation operation,
+            Func<ReportSummaryOperation, string, string?, Operand> resolve) {
+            Expect(TokenKind.Symbol, "(");
+            string field = Read(TokenKind.Field);
+            string? group = Take(TokenKind.Symbol, ",") ? Read(TokenKind.Field) : null;
+            Expect(TokenKind.Symbol, ")");
+            return resolve(operation, field, group);
+        }
+
+        private Operand ReadMultiplicative(int depth) {
+            var first = ReadPrimary(depth);
+            if (!ReadOperator(out bool divide)) return first;
+            var factors = new List<(Operand Value, bool Divide)> { (first, false) };
+            do {
+                factors.Add((ReadPrimary(depth), divide));
+            } while (ReadOperator(out divide));
+            Require(factors.All(item => item.Value.Type == CrystalSavedFieldType.Number),
+                "Multiplication and division require Number operands.");
+            string name = _name;
+            var definition = factors.All(item => item.Value.Definition is not null)
+                ? new ReportExpressionDefinition.NumberProduct(factors.Select(item => (item.Value.Definition!, item.Divide)).ToArray())
+                : null;
+            return new Operand(CrystalSavedFieldType.Number, factors.Any(item => item.Value.RequiresDetailRows), Evaluate,
+                1 + factors.Max(item => item.Value.Depth),
+                factors.Aggregate(PrintFields.None, (usage, item) => usage | item.Value.PrintUsage), Definition: definition);
+
+            bool ReadOperator(out bool divide) {
+                divide = Take(TokenKind.Symbol, "/");
+                return divide || Take(TokenKind.Symbol, "*");
+            }
+
+            object? Evaluate(ReportScope scope, CancellationToken token) {
+                if (first.Value(scope, token) is not double result) return null;
+                for (int i = 1; i < factors.Count; i++) {
+                    token.ThrowIfCancellationRequested();
+                    scope.SpendWork(1);
+                    var factor = factors[i];
+                    if (factor.Value.Value(scope, token) is not double number) return null;
+                    if (factor.Divide && number == 0) {
+                        throw new ReportException("CRYSTAL_FORMULA_DIVIDE_BY_ZERO", name, "The divisor must be nonzero.");
+                    }
+                    result = factor.Divide ? result / number : result * number;
+                    if (double.IsInfinity(result) || double.IsNaN(result)) {
+                        throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The arithmetic result must be finite.");
+                    }
+                }
+                return result;
+            }
+        }
+    }
+}

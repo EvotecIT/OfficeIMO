@@ -451,9 +451,9 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText or ReportExpressionDefinition.TextParameter or
                 ReportExpressionDefinition.MonthText or
                 ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField or ReportExpressionDefinition.NumberSwitch or
-                ReportExpressionDefinition.NumberArithmetic or ReportExpressionDefinition.NumberFunction or ReportExpressionDefinition.DateDayDifference or
+                ReportExpressionDefinition.NumberArithmetic or ReportExpressionDefinition.NumberProduct or ReportExpressionDefinition.NumberFunction or ReportExpressionDefinition.DateDayDifference or
                 ReportExpressionDefinition.SelectCase { ResultKind: ReportComparisonKind.Number or ReportComparisonKind.OrdinalText }
-                when scope is PositionedScope.Detail or PositionedScope.Report or PositionedScope.ReportLastRecord || IsPositionedPageScope(scope) =>
+                when scope is PositionedScope.Detail or PositionedScope.Report or PositionedScope.ReportLastRecord or PositionedScope.Group || IsPositionedPageScope(scope) =>
                 WritePositionedScalarFormula(definition, binding, scope, location),
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_EXPRESSION", location,
                 $"The Crystal expression '{expression.Source}' has no qualified RDL translation in this band.")

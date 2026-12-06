@@ -8,7 +8,7 @@ internal sealed partial class CrystalReportProgram {
     private sealed record DeclarativeSource(string Name, string Source, CrystalSavedFieldType Type,
         (string Name, int Pool, int Index)[] References, string? UnlistedDatabaseAlias, bool UsesPrintPhase, bool UsesCurrentDate,
         string? ReportSumInput = null, string? ReadPassVariable = null, bool CapturesPrintNumber = false, bool IsBasicSyntax = false,
-        bool RequiresDatabaseField = false);
+        bool RequiresDatabaseField = false, bool UsesScopedSummaries = false);
 
     private readonly Dictionary<int, DeclarativeSource> _declarativeFormulas = new();
     private readonly HashSet<string> _readPassVariables = new(StringComparer.OrdinalIgnoreCase);
@@ -24,6 +24,12 @@ internal sealed partial class CrystalReportProgram {
     private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
         CrystalFormulaTokens tokens, Token first, bool isVersionFourteen) {
+        if (isVersionFourteen && references.Length != 0 && references.All(reference => reference.Pool == 2)) {
+            Require(formula.Matches([0, 0, 1, 0, 1, .. new byte[14]]), "Scoped summary formula attributes");
+            _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, ReadDeclarativeType(metadata),
+                references, null, true, false, UsesScopedSummaries: true));
+            return true;
+        }
         if (IsWord(first, "Sum")) {
             Require(references.Length == 0 && ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
                 && formula.Matches([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
@@ -55,12 +61,13 @@ internal sealed partial class CrystalReportProgram {
             var following = tokens.Read();
             alias = following.Kind == TokenKind.End;
             declarativeValue = following is { Kind: TokenKind.Symbol, Text: "+" or "-" or "&" or "=" or "<>" or "<" or "<=" or ">" or ">=" }
+                || (isVersionFourteen && following is { Kind: TokenKind.Symbol, Text: "*" or "/" })
                 || IsWord(following, "And") || IsWord(following, "Or");
         }
         bool adjacentNullProbe = IsWord(first, "PreviousIsNull") || IsWord(first, "NextIsNull");
         declarativeValue |= first.Kind is TokenKind.String or TokenKind.Integer or TokenKind.Decimal
             || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" }
-            || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
+            || IsWord(first, "If") || IsWord(first, "IIf") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
             || IsWord(first, "CDbl") || IsWord(first, "ToNumber") || IsWord(first, "Abs") || IsWord(first, "Truncate")
             || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "CurrentDate")
             || IsWord(first, "Previous") || IsWord(first, "Next") || adjacentNullProbe
@@ -322,6 +329,11 @@ internal sealed partial class CrystalReportProgram {
         }
 
         CrystalComputedField BindFormula(int ordinal, DeclarativeSource pending) {
+            if (pending.UsesScopedSummaries) {
+                var scopedFormula = BindScopedSummaryFormula(pending);
+                summaryDependencies.Add(ordinal);
+                return Remember(ordinal, new CrystalComputedField(pending.Name, pending.Type, scopedFormula));
+            }
             if (pending.ReadPassVariable is not null) {
                 var reference = pending.References[0];
                 var operand = DeclarativeOperand(reference, Bind);

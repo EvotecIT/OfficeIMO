@@ -584,10 +584,14 @@ internal sealed partial class CrystalReportProgram {
         }, "Summary operand type or scope");
         Require(!asPercentage || (type == CrystalSavedFieldType.Currency && kind == 1 && level == 1),
             "Percentage summary field or scope");
-        var resultType = asPercentage ? CrystalSavedFieldType.Number : type;
+        bool sumIntegerAsNumber = isVersionFourteen && isRecordScope && operationKind == ReportSummaryOperation.Sum
+            && type == CrystalSavedFieldType.Int32 && metadata.Remaining == 17 && metadata.PeekByte(5) == (byte)CrystalSavedFieldType.Number;
+        var resultType = asPercentage || sumIntegerAsNumber ? CrystalSavedFieldType.Number : type;
         byte resultWidth = isCount ? (byte)4 : (byte)8;
         ReadSummaryType(metadata, resultType, resultWidth);
-        var definition = new ReportRecordSummary(ordinal, reference.Name, level != 0, operationKind) { AsPercentageOfReport = asPercentage };
+        var definition = new ReportRecordSummary(ordinal, reference.Name, level != 0, operationKind) {
+            AsPercentageOfReport = asPercentage, SumIntegerAsNumber = sumIntegerAsNumber
+        };
         if (field is null) {
             Require(isRecordScope && (operationKind == ReportSummaryOperation.Average || level == 0
                 || (isVersionFourteen && operationKind == ReportSummaryOperation.Sum)),

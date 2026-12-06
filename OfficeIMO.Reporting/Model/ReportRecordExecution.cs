@@ -24,6 +24,7 @@ internal abstract record ReportRecordSelection(string Field) {
 internal enum ReportSummaryOperation { Sum, Average, SampleStandardDeviation, Maximum, Minimum, Count, DistinctCount }
 
 internal sealed record ReportRecordSummary(int Index, string Field, bool InGroup, ReportSummaryOperation Operation = ReportSummaryOperation.Sum) {
+    internal bool SumIntegerAsNumber { get; init; }
     internal ReportExpression? Calculation { get; init; }
     internal bool AsPercentageOfReport { get; init; }
 }
@@ -266,7 +267,9 @@ internal sealed class ReportRecordExecution {
             } else {
                 scope.SpendWork(rows.Count + 1L);
                 value = SumValues(rows, summary.Field, columns[summary.Field]?.DataType == typeof(double), token);
-                if (summary.AsPercentageOfReport) {
+                if (summary.SumIntegerAsNumber) {
+                    value = (double)(decimal)value;
+                } else if (summary.AsPercentageOfReport) {
                     decimal total = percentageTotals![summary.Field];
                     value = total == 0 ? DBNull.Value : 100 * (double)(decimal)value / (double)total;
                 }

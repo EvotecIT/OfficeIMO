@@ -49,6 +49,7 @@ internal sealed partial class RdlWriter {
         ReportExpressionDefinition.ConditionalNumber number => [number.Test, number.WhenTrue, number.WhenFalse],
         ReportExpressionDefinition.ConditionalBoolean boolean => [boolean.Test, boolean.WhenTrue, boolean.WhenFalse],
         ReportExpressionDefinition.NumberArithmetic arithmetic => arithmetic.Terms.Select(term => term.Value),
+        ReportExpressionDefinition.NumberProduct product => product.Factors.Select(factor => factor.Value),
         ReportExpressionDefinition.NumberFunction number => [number.Input],
         ReportExpressionDefinition.DateDayDifference difference => [difference.Left, difference.Right],
         ReportExpressionDefinition.Comparison comparison => [comparison.Left, comparison.Right],
