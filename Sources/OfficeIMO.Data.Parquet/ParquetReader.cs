@@ -19,6 +19,11 @@ public sealed class ParquetReader : DbDataReader {
     private ColumnRows?[]? _loaded;
     private object?[]? _current;
     private readonly object?[] _values;
+    private readonly ColumnLane[] _lanes;
+    private readonly ColumnRows?[] _rowColumns;
+    private readonly int[] _valueIndex;
+    // Marks a flat numeric or Boolean value that stays in its typed column until GetValue asks for an object.
+    private static readonly object Unboxed = new();
     private int _groupIndex;
     private int _row;
     private int _groupRows;
@@ -33,16 +38,12 @@ public sealed class ParquetReader : DbDataReader {
         _total = new DecodeBudget(options.MaxDecompressedBytes);
         _rowTotal = new DecodeBudget(0);
         _rowBudget = new DecodeBudget(options.MaxBufferedBytes, _rowTotal);
-        var columns = footer.Roots.ToDictionary(column => column.Field.Name, StringComparer.Ordinal);
-        _columns = options.Columns is null ? footer.Roots : options.Columns.Select(name => columns.TryGetValue(name, out var column)
-            ? column : throw new ArgumentException($"Unknown Parquet column '{name}'.", nameof(options))).ToArray();
-        _groups = options.RowGroups?.ToArray() ?? Enumerable.Range(0, footer.Groups.Length).ToArray();
-        if (_groups.Any(index => index < 0 || index >= footer.Groups.Length))
-            throw new ArgumentOutOfRangeException(nameof(options), "A row-group index is outside the file.");
-        if (_groups.Distinct().Count() != _groups.Length || _columns.Distinct().Count() != _columns.Length)
-            throw new ArgumentException("Selections cannot contain duplicate entries.", nameof(options));
+        (_columns, _groups) = ParquetSelection.Resolve(footer, options);
 
         _values = new object?[_columns.Length];
+        _lanes = _columns.Select(column => ColumnLanes.For(column, options.TemporalAsInteger)).ToArray();
+        _rowColumns = new ColumnRows?[_columns.Length];
+        _valueIndex = new int[_columns.Length];
         _slices = _columns.Select(column => new CellSlice[column.Leaves.Length]).ToArray();
         Schema = Array.AsReadOnly(_columns.Select(column => column.Field).ToArray());
         RowGroupRowCounts = Array.AsReadOnly(footer.Groups.Select(group => group.Rows).ToArray());
@@ -89,6 +90,10 @@ public sealed class ParquetReader : DbDataReader {
         _rowBudget.Reset(_options.MaxBufferedBytes);
         for (int i = 0; i < _columns.Length; i++) {
             var column = _columns[i];
+            if (_lanes[i] != ColumnLane.Nested) {
+                values[i] = ReadFlat(i, column, loaded[column.LeafIndex]!, token);
+                continue;
+            }
             var leaves = column.Leaves;
             var slices = _slices[i];
             for (int leaf = 0; leaf < leaves.Length; leaf++) slices[leaf] = loaded[leaves[leaf].LeafIndex]!.Row(_row);
@@ -99,6 +104,32 @@ public sealed class ParquetReader : DbDataReader {
         _row++;
         return true;
     }
+
+    // Matches NestedRows for an unrepeated top-level leaf: the same charges and conversions, without a slice or a box.
+    private object? ReadFlat(int ordinal, SchemaNode column, ColumnRows rows, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        _rowBudget.Charge(64);
+        int index = rows.ValueIndex(_row);
+        _rowColumns[ordinal] = rows;
+        _valueIndex[ordinal] = index;
+        if (index < 0) return null;
+        switch (_lanes[ordinal]) {
+            case ColumnLane.Text:
+                _rowBudget.Charge(2L * rows.Values.Bytes(index).Length);
+                return rows.Text(index);
+            case ColumnLane.Converted:
+                return ColumnLanes.Convert(column, rows.Values.Box(index), _options.TemporalAsInteger, _rowBudget);
+            default:
+                return Unboxed;
+        }
+    }
+
+    private object? Current(int ordinal) {
+        var current = _current ?? throw new InvalidOperationException("The reader is not positioned on a row.");
+        return current[ordinal];
+    }
+
+    private bool IsTyped(int ordinal, ColumnLane lane) => _lanes[ordinal] == lane && ReferenceEquals(Current(ordinal), Unboxed);
 
     private void Load(RowGroup group, CancellationToken token) {
         int rows = Wire.Count((ulong)group.Rows, _options.MaxRowsPerGroup);
@@ -165,8 +196,9 @@ public sealed class ParquetReader : DbDataReader {
 
     /// <inheritdoc />
     public override object GetValue(int ordinal) {
-        var current = _current ?? throw new InvalidOperationException("The reader is not positioned on a row.");
-        return current[ordinal] ?? DBNull.Value;
+        object? value = Current(ordinal);
+        if (ReferenceEquals(value, Unboxed)) return _rowColumns[ordinal]!.Values.Box(_valueIndex[ordinal]);
+        return value ?? DBNull.Value;
     }
 
     /// <inheritdoc />
@@ -177,9 +209,10 @@ public sealed class ParquetReader : DbDataReader {
     }
 
     /// <inheritdoc />
-    public override bool IsDBNull(int ordinal) => GetValue(ordinal) == DBNull.Value;
+    public override bool IsDBNull(int ordinal) => Current(ordinal) is null;
     /// <inheritdoc />
-    public override bool GetBoolean(int ordinal) => (bool)GetValue(ordinal);
+    public override bool GetBoolean(int ordinal) =>
+        IsTyped(ordinal, ColumnLane.Boolean) ? _rowColumns[ordinal]!.Values.Boolean(_valueIndex[ordinal]) : (bool)GetValue(ordinal);
     /// <inheritdoc />
     public override byte GetByte(int ordinal) => (byte)GetValue(ordinal);
     /// <inheritdoc />
@@ -187,13 +220,17 @@ public sealed class ParquetReader : DbDataReader {
     /// <inheritdoc />
     public override short GetInt16(int ordinal) => (short)GetValue(ordinal);
     /// <inheritdoc />
-    public override int GetInt32(int ordinal) => (int)GetValue(ordinal);
+    public override int GetInt32(int ordinal) =>
+        IsTyped(ordinal, ColumnLane.Int32) ? _rowColumns[ordinal]!.Values.Int32(_valueIndex[ordinal]) : (int)GetValue(ordinal);
     /// <inheritdoc />
-    public override long GetInt64(int ordinal) => (long)GetValue(ordinal);
+    public override long GetInt64(int ordinal) =>
+        IsTyped(ordinal, ColumnLane.Int64) ? _rowColumns[ordinal]!.Values.Int64(_valueIndex[ordinal]) : (long)GetValue(ordinal);
     /// <inheritdoc />
-    public override float GetFloat(int ordinal) => (float)GetValue(ordinal);
+    public override float GetFloat(int ordinal) =>
+        IsTyped(ordinal, ColumnLane.Single) ? _rowColumns[ordinal]!.Values.Single(_valueIndex[ordinal]) : (float)GetValue(ordinal);
     /// <inheritdoc />
-    public override double GetDouble(int ordinal) => (double)GetValue(ordinal);
+    public override double GetDouble(int ordinal) =>
+        IsTyped(ordinal, ColumnLane.Double) ? _rowColumns[ordinal]!.Values.Double(_valueIndex[ordinal]) : (double)GetValue(ordinal);
     /// <inheritdoc />
     public override decimal GetDecimal(int ordinal) => (decimal)GetValue(ordinal);
     /// <inheritdoc />

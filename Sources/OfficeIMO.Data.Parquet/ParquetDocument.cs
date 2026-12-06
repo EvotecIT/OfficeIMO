@@ -6,6 +6,29 @@ namespace OfficeIMO.Data.Parquet;
 public static class ParquetDocument {
     /// <summary>Opens a seekable Parquet stream. The reader owns the stream unless LeaveOpen is set.</summary>
     public static ParquetReader Open(Stream source, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) {
+        var settings = Settings(source, options, cancellationToken);
+        return new ParquetReader(source, Footer.Read(source, settings, cancellationToken), settings, cancellationToken);
+    }
+
+    /// <summary>Opens a seekable Parquet stream for reading whole columns. The reader owns the stream unless LeaveOpen is set.</summary>
+    public static ParquetColumnReader OpenColumns(Stream source, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) {
+        var settings = Settings(source, options, cancellationToken);
+        return new ParquetColumnReader(source, Footer.Read(source, settings, cancellationToken), settings, cancellationToken);
+    }
+
+    /// <summary>Opens a Parquet file for reading whole columns. Disposing the reader closes its file stream.</summary>
+    public static ParquetColumnReader OpenColumns(string path, ParquetReadOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var source = File.OpenRead(path);
+        try {
+            return OpenColumns(source, options, cancellationToken).OwnFile();
+        } catch {
+            source.Dispose();
+            throw;
+        }
+    }
+
+    private static ParquetReadOptions Settings(Stream source, ParquetReadOptions? options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
         var settings = options == null ? new ParquetReadOptions() : new ParquetReadOptions {
@@ -16,7 +39,7 @@ public static class ParquetDocument {
         if (settings.MaxPageBytes <= 0 || settings.MaxFooterBytes <= 0 || settings.MaxMetadataItems <= 0 || settings.MaxRowGroups <= 0
             || settings.MaxRowsPerGroup <= 0 || settings.MaxDecompressedBytes <= 0 || settings.MaxBufferedBytes <= 0)
             throw new ArgumentOutOfRangeException(nameof(options), "Parquet read limits must be positive.");
-        return new ParquetReader(source, Footer.Read(source, settings, cancellationToken), settings, cancellationToken);
+        return settings;
     }
 
     /// <summary>Opens a Parquet file. Disposing the reader closes its file stream.</summary>

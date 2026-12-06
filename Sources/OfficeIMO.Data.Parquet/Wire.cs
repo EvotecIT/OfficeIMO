@@ -67,7 +67,21 @@ internal static class Wire {
 
     internal static MemoryStream View(byte[] data, int offset, int length) {
         if (offset < 0 || length < 0 || offset > data.Length - length) throw Invalid("A page section exceeds its bounds.");
-        return new MemoryStream(data, offset, length, false);
+        // Publicly visible, so fixed-width value runs can be decoded in place.
+        return new MemoryStream(data, offset, length, false, true);
+    }
+
+    internal static MemoryStream View(byte[] data) => View(data, 0, data.Length);
+
+    /// <summary>Returns the next bytes of a stream as an array and offset, without copying when the stream is a visible buffer.</summary>
+    internal static (byte[] Data, int Offset) Span(Stream stream, int length, CancellationToken token) {
+        if (stream is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> buffer)) {
+            if (length < 0 || length > memory.Length - memory.Position) throw Invalid("A byte range exceeds the available input.");
+            int offset = buffer.Offset + (int)memory.Position;
+            memory.Position += length;
+            return (buffer.Array!, offset);
+        }
+        return (Bytes(stream, length, token), 0);
     }
 }
 

@@ -22,7 +22,7 @@ internal static class NestedRows {
         for (int i = 0; i < slices.Length; i++) {
             CellSlice slice = slices[i];
             if (slice.Start >= slice.End) throw Wire.Invalid("A nested field is missing a level.");
-            bool here = slice.Cells[slice.Start].Definition >= node.Definition;
+            bool here = slice.Column.Definition(slice.Start) >= node.Definition;
             if (present.HasValue && here != present.Value) throw Wire.Invalid("Sibling definition levels disagree.");
             if (!here && slice.End != slice.Start + 1) throw Wire.Invalid("An absent field has more than one level.");
             present = here;
@@ -33,14 +33,9 @@ internal static class NestedRows {
     private static object? ReadPresent(SchemaNode node, CellSlice[] slices, bool temporalAsInteger, DecodeBudget budget, CancellationToken token) {
         if (node.Children.Length == 0) {
             CellSlice slice = slices[0];
-            if (slice.End != slice.Start + 1 || slice.Cells[slice.Start].Value is not object value)
+            if (slice.End != slice.Start + 1 || slice.Column.Value(slice.Start) is not object value)
                 throw Wire.Invalid("Invalid physical value count for a leaf.");
-            try {
-                if (value is byte[] bytes) budget.Charge(2L * bytes.Length);
-                return Values.FromPhysical(node.Field, value, temporalAsInteger);
-            } catch (Exception ex) when (ex is OverflowException or ArgumentOutOfRangeException) {
-                throw new InvalidDataException($"Parquet value in {string.Join(".", node.Path)} exceeds the range of {node.Field.Type}.", ex);
-            }
+            return ColumnLanes.Convert(node, value, temporalAsInteger, budget);
         }
         if (node.Field.Type == ParquetType.List) {
             var wrapper = RepeatedChild(node);
@@ -78,19 +73,19 @@ internal static class NestedRows {
         while (starts[0] < slices[0].End) {
             var result = new CellSlice[slices.Length];
             bool? more = null;
-            int repetition = slices[0].Cells[starts[0]].Repetition;
+            int repetition = slices[0].Column.Repetition(starts[0]);
             for (int i = 0; i < slices.Length; i++) {
                 CellSlice slice = slices[i];
                 int start = starts[i];
-                if (start >= slice.End || slice.Cells[start].Definition < repeated.Definition
-                    || slice.Cells[start].Repetition != repetition)
+                if (start >= slice.End || slice.Column.Definition(start) < repeated.Definition
+                    || slice.Column.Repetition(start) != repetition)
                     throw Wire.Invalid("Repeated field has inconsistent levels.");
                 int end = start + 1;
-                while (end < slice.End && slice.Cells[end].Repetition > repeated.Repetition) end++;
+                while (end < slice.End && slice.Column.Repetition(end) > repeated.Repetition) end++;
                 bool next = end < slice.End;
                 if (more.HasValue && next != more.Value) throw Wire.Invalid("Sibling repeated fields disagree on item count.");
                 more = next;
-                result[i] = new CellSlice(slice.Cells, start, end);
+                result[i] = new CellSlice(slice.Column, start, end);
                 starts[i] = end;
             }
             yield return result;
