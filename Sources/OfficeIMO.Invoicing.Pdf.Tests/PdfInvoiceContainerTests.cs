@@ -190,8 +190,8 @@ public sealed class PdfInvoiceContainerTests {
             _ => amountText + " EUR"
         };
         PdfDocument authored = PdfDocument.Create(Options().FacturX(xml, relationship: PdfAssociatedFileRelationship.Alternative));
-        authored.Content.AddParagraph(p => p.AddText(invoice.Number));
-        authored.Content.AddParagraph(p => p.AddText(printedAmount));
+        authored.Content.Paragraph(p => p.AddText(invoice.Number));
+        authored.Content.Paragraph(p => p.AddText(printedAmount));
         PdfDocument document = PdfDocument.Load(authored.ToBytes());
         var fields = new Dictionary<PdfInvoicePresentationField, PdfPageRegion> {
             [PdfInvoicePresentationField.Number] = Locate(invoice.Number),
