@@ -70,10 +70,10 @@ internal sealed class ReportExcelPageGrid {
             token.ThrowIfCancellationRequested();
             columnWidths.Add(i, ExcelColumnWidth.Length(OfficeLength.Pixels(_columns[i] - _columns[i - 1])));
         }
-        sheet.SetColumnWidths(columnWidths);
+        sheet.ColumnWidths(columnWidths);
         for (int i = 1; i < _rows.Length; i++) {
             token.ThrowIfCancellationRequested();
-            sheet.SetRowHeightExact(i, RowPoint(_rows[i] - _rows[i - 1]));
+            sheet.SetExactRowHeight(i, OfficeLength.Points(RowPoint(_rows[i] - _rows[i - 1])));
         }
     }
 

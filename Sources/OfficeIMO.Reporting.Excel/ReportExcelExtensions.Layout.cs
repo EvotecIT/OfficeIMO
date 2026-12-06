@@ -63,7 +63,7 @@ public static partial class ReportExcelExtensions {
         long work = report.WorkLimit;
         using var workbook = ExcelDocument.Create();
         var imageFormats = new Dictionary<byte[], OfficeImageInfo>();
-        var textMeasurer = OfficeTextMeasurer.Create(workbook.GetWorkbookDefaultFontInfo());
+        var textMeasurer = OfficeTextMeasurer.Create(workbook.DefaultFont);
         var verdanaFaces = new Dictionary<OfficeFontStyle, OfficeTrueTypeFont?>();
         for (int pageIndex = 0; pageIndex < report.Pages.Count; pageIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -154,7 +154,7 @@ public static partial class ReportExcelExtensions {
         bool landscape = page.Width > page.Height;
         setup.Orientation = landscape ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
         foreach (ExcelPaperSize paper in Enum.GetValues(typeof(ExcelPaperSize))) {
-            if (!ExcelPageSetupGeometry.TryResolvePageSize(paper, out var dimensions)) continue;
+            if (!ExcelSheetPageSetup.TryGetPageSize(paper, out var dimensions)) continue;
             dimensions = landscape ? dimensions.Landscape() : dimensions.Portrait();
             if (Math.Abs(dimensions.Width.ToPoints() - page.Width) < .75
                 && Math.Abs(dimensions.Height.ToPoints() - page.Height) < .75) {
@@ -163,7 +163,7 @@ public static partial class ReportExcelExtensions {
             }
         }
         var zero = OfficeLength.Zero;
-        setup.SetMargins(zero, zero, zero, zero, zero, zero);
+        setup.Margins(zero, zero, zero, zero, zero, zero);
         setup.FitToWidth = 1;
         setup.FitToHeight = 1;
         setup.PrintArea = printArea;
@@ -182,7 +182,7 @@ public static partial class ReportExcelExtensions {
             sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Right).Merge();
         }
         if (text.StyledRuns is { } styled) {
-            cell.SetRichText(styled.Where(part => part.Text.Length != 0).Select(part => new ExcelRichTextRun(
+            cell.RichText(styled.Where(part => part.Text.Length != 0).Select(part => new ExcelRichTextRun(
                 ReportExcelTextLayout.WorksheetText(part.Text, text.UsesInlineTabs)) {
                 Bold = part.Bold, Italic = text.Appearance.Italic, Underline = text.Decoration.Underline,
                 FontFamily = fit.Family, FontSize = OfficeLength.Points(fit.FontSize),
@@ -197,27 +197,27 @@ public static partial class ReportExcelExtensions {
                 Value = ReportExcelTextLayout.WorksheetText(text.Value, usesInlineTabs: true)
             } : text, culture, location);
         }
-        if (fit.Wrap || text.Alignment == ReportTextAlignment.Justify) cell.SetWrapText();
-        cell.SetFontSize(OfficeLength.Points(fit.FontSize))
-            .SetHorizontalAlignment(text.Alignment switch {
+        if (fit.Wrap || text.Alignment == ReportTextAlignment.Justify) cell.WrapText();
+        cell.FontSize(OfficeLength.Points(fit.FontSize))
+            .HorizontalAlignment(text.Alignment switch {
                 ReportTextAlignment.Right => ExcelHorizontalAlignment.Right,
                 ReportTextAlignment.Center => ExcelHorizontalAlignment.Center,
                 ReportTextAlignment.Justify => ExcelHorizontalAlignment.Justify,
                 _ => ExcelHorizontalAlignment.Left
             })
-            .SetVerticalAlignment(ExcelVerticalAlignment.Top);
-        if (text.Bold) cell.SetBold();
-        if (text.Decoration.Underline) cell.SetUnderline();
-        if (text.Appearance.Italic) cell.SetItalic();
-        if (fit.Family is { } family) cell.SetFontFamily(family);
-        if (text.Appearance.TextRgb is int color) cell.SetColor(Rgb(color));
+            .VerticalAlignment(ExcelVerticalAlignment.Top);
+        if (text.Bold) cell.Bold();
+        if (text.Decoration.Underline) cell.Underline();
+        if (text.Appearance.Italic) cell.Italic();
+        if (fit.Family is { } family) cell.FontFamily(family);
+        if (text.Appearance.TextRgb is int color) cell.Color(Rgb(color));
         if (text.Appearance.BackgroundRgb is int fill) WriteFill(sheet, cells, fill, location, ref remainingWork, token);
         OfficeColor? borderColor = text.Appearance.BorderRgb is int borderRgb ? Rgb(borderRgb) : null;
         ExcelBorderStyle? frame = null;
         if (text.Appearance.Frame) {
             frame = text.Appearance.HairlineFrame ? ExcelBorderStyle.Hair : ExcelBorderStyle.Thin;
-            sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Left).SetBorder(ExcelCellBorders.Left, frame.Value, borderColor);
-            sheet.Range(cells.Top, cells.Right, cells.Bottom, cells.Right).SetBorder(ExcelCellBorders.Right, frame.Value, borderColor);
+            sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Left).Border(ExcelCellBorders.Left, frame.Value, borderColor);
+            sheet.Range(cells.Top, cells.Right, cells.Bottom, cells.Right).Border(ExcelCellBorders.Right, frame.Value, borderColor);
         }
         WriteHorizontalBorder(sheet, cells.Top, cells, ExcelCellBorders.Top, text.Decoration.Top, frame, borderColor);
         WriteHorizontalBorder(sheet, cells.Bottom, cells, ExcelCellBorders.Bottom, text.Decoration.Bottom, frame, borderColor);
@@ -227,7 +227,8 @@ public static partial class ReportExcelExtensions {
         ref long remainingWork, CancellationToken token) {
         long cellCount = (long)(cells.Right - cells.Left + 1) * (cells.Bottom - cells.Top + 1);
         SpendLayoutWork(ref remainingWork, cellCount, location);
-        sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Right).SetFillColor(Rgb(fill), token);
+        token.ThrowIfCancellationRequested();
+        sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Right).FillColor(Rgb(fill));
     }
 
     private static void WriteBox(ExcelSheet sheet, ReportExcelPageGrid.CellRectangle cells, PlacedReportFilledBox box,
@@ -236,10 +237,10 @@ public static partial class ReportExcelExtensions {
         if (box.Stroke is not { } stroke) return;
         SpendLayoutWork(ref remainingWork, 2L * (cells.Bottom - cells.Top + cells.Right - cells.Left + 2), location);
         var color = Rgb(stroke.Rgb);
-        sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Left).SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin, color);
-        sheet.Range(cells.Top, cells.Right, cells.Bottom, cells.Right).SetBorder(ExcelCellBorders.Right, ExcelBorderStyle.Thin, color);
-        sheet.Range(cells.Top, cells.Left, cells.Top, cells.Right).SetBorder(ExcelCellBorders.Top, ExcelBorderStyle.Thin, color);
-        sheet.Range(cells.Bottom, cells.Left, cells.Bottom, cells.Right).SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Thin, color);
+        sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Left).Border(ExcelCellBorders.Left, ExcelBorderStyle.Thin, color);
+        sheet.Range(cells.Top, cells.Right, cells.Bottom, cells.Right).Border(ExcelCellBorders.Right, ExcelBorderStyle.Thin, color);
+        sheet.Range(cells.Top, cells.Left, cells.Top, cells.Right).Border(ExcelCellBorders.Top, ExcelBorderStyle.Thin, color);
+        sheet.Range(cells.Bottom, cells.Left, cells.Bottom, cells.Right).Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Thin, color);
     }
 
     private static void WriteHorizontalBorder(ExcelSheet sheet, int row, ReportExcelPageGrid.CellRectangle cells,
@@ -249,7 +250,7 @@ public static partial class ReportExcelExtensions {
             ReportLineStyle.Double => ExcelBorderStyle.Double,
             _ => ExcelBorderStyle.Thin
         };
-        if (border is { } present) sheet.Range(row, cells.Left, row, cells.Right).SetBorder(edge, present, color);
+        if (border is { } present) sheet.Range(row, cells.Left, row, cells.Right).Border(edge, present, color);
     }
 
     private static void WriteImage(ExcelSheet sheet, PlacedReportImage image, string location,
@@ -277,7 +278,7 @@ public static partial class ReportExcelExtensions {
     private static void WriteRule(ExcelSheet sheet, PlacedReportRule rule, string location) {
         var bounds = rule.Rectangle;
         try {
-            sheet.AddAbsoluteLine(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
+            sheet.AddLine(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
                 OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height), OfficeLength.Points(rule.Thickness),
                 Rgb(rule.StrokeRgb), rule.DashStyle);
         } catch (ArgumentOutOfRangeException ex) {

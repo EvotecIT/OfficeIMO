@@ -1898,3 +1898,10 @@ static OfficeIMO.Excel.ExcelDocument.Create(string! filePath, System.Action<Offi
 *REMOVED*OfficeIMO.Excel.ExcelSheet.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelSheet.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelImage.SetHyperlink(System.Uri! target, string? toolTip = null) -> OfficeIMO.Excel.ExcelImage!
+OfficeIMO.Excel.ExcelSheet.AddLine(OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.OfficeLength stroke, OfficeIMO.OfficeColor strokeColor, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle = OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid) -> void
+const OfficeIMO.Excel.ExcelCell.MaximumTextLength = 32767 -> int
+static OfficeIMO.Excel.ExcelCell.IsWideNumber(object? value) -> bool
+OfficeIMO.Excel.ExcelDocument.DefaultFont.get -> OfficeIMO.Drawing.OfficeFontInfo?
+OfficeIMO.Excel.ExcelSheet.SetExactRowHeight(int rowIndex, OfficeIMO.OfficeLength height) -> void
+static OfficeIMO.Excel.ExcelSheetPageSetup.TryGetPageSize(OfficeIMO.Excel.ExcelPaperSize paperSize, out OfficeIMO.Drawing.OfficePageSize pageSize) -> bool

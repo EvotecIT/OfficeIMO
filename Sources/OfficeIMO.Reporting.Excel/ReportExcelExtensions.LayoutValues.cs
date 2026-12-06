@@ -27,8 +27,8 @@ public static partial class ReportExcelExtensions {
                         throw LayoutError(location, "The field's separators differ from the worksheet locale. Excel uses one set of numeric separators for the workbook.");
                     }
                 }
-                cell.SetValue(text.ScalarValue);
-                if (numberFormat is not null) cell.SetNumberFormat(numberFormat);
+                cell.Value(text.ScalarValue);
+                if (numberFormat is not null) cell.NumberFormat(numberFormat);
                 VerifyScalarDisplay(cell, text, culture, location);
                 break;
             case DateTime date:
@@ -37,7 +37,7 @@ public static partial class ReportExcelExtensions {
                 }
                 string dateFormat = GetDateFormat(text.ScalarFormat, culture, location);
                 if (text.AppendTwelveHourClock) dateFormat += "  h:mm:ss AM/PM";
-                cell.SetValue(date).SetNumberFormat(dateFormat);
+                cell.Value(date).NumberFormat(dateFormat);
                 VerifyScalarDisplay(cell, text, culture, location);
                 break;
             case TimeSpan time when text.ScalarFormat is @"h\:mm" or @"hh\:mm":
@@ -45,14 +45,14 @@ public static partial class ReportExcelExtensions {
                     throw LayoutError(location, "The time of day is outside Excel's display range or has sub-millisecond precision.");
                 }
                 string timeFormat = text.ScalarFormat == @"h\:mm" ? "h\":\"mm" : "hh\":\"mm";
-                cell.SetValue(time).SetNumberFormat(timeFormat);
+                cell.Value(time).NumberFormat(timeFormat);
                 VerifyScalarDisplay(cell, text, culture, location);
                 break;
             case bool value when text.ScalarFormat is null:
-                cell.SetValue(value);
+                cell.Value(value);
                 break;
             default:
-                cell.SetValue(text.Value);
+                cell.Value(text.Value);
                 break;
         }
     }

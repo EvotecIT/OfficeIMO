@@ -7,7 +7,21 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel;
 
 public partial class ExcelSheet {
-    internal void AddAbsoluteLine(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, OfficeLength stroke,
+    /// <summary>
+    /// Draws a straight line at an absolute position on the worksheet drawing layer, independent of cell sizes.
+    /// The line runs from (<paramref name="x"/>, <paramref name="y"/>) to
+    /// (<paramref name="x"/> + <paramref name="width"/>, <paramref name="y"/> + <paramref name="height"/>).
+    /// </summary>
+    /// <param name="x">Distance of the start point from the worksheet's left edge.</param>
+    /// <param name="y">Distance of the start point from the worksheet's top edge.</param>
+    /// <param name="width">Horizontal extent; zero for a vertical line.</param>
+    /// <param name="height">Vertical extent; zero for a horizontal line.</param>
+    /// <param name="stroke">Line thickness, greater than zero and at most 1584 points.</param>
+    /// <param name="strokeColor">Line color.</param>
+    /// <param name="dashStyle">Dash pattern of the line.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A coordinate or extent is negative, both extents are zero,
+    /// or the stroke is outside the supported range.</exception>
+    public void AddLine(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, OfficeLength stroke,
         OfficeColor strokeColor, OfficeStrokeDashStyle dashStyle = OfficeStrokeDashStyle.Solid) {
         const long maximumDrawingLineWidth = 20116800;
         long startX = x.ToEmus();
@@ -15,9 +29,15 @@ public partial class ExcelSheet {
         long widthEmu = width.ToEmus();
         long heightEmu = height.ToEmus();
         long strokeEmu = stroke.ToEmus();
-        if (startX < 0 || startY < 0 || widthEmu < 0 || heightEmu < 0 || (widthEmu == 0 && heightEmu == 0)
-            || strokeEmu <= 0 || strokeEmu > maximumDrawingLineWidth) {
-            throw new ArgumentOutOfRangeException(nameof(stroke), "The coordinates or stroke fall outside the worksheet line range.");
+        if (startX < 0 || startY < 0) {
+            throw new ArgumentOutOfRangeException(startX < 0 ? nameof(x) : nameof(y), "The line must start inside the worksheet.");
+        }
+        if (widthEmu < 0 || heightEmu < 0 || (widthEmu == 0 && heightEmu == 0)) {
+            throw new ArgumentOutOfRangeException(widthEmu < 0 ? nameof(width) : nameof(height),
+                "The line extents must be non-negative and not both zero.");
+        }
+        if (strokeEmu <= 0 || strokeEmu > maximumDrawingLineWidth) {
+            throw new ArgumentOutOfRangeException(nameof(stroke), "The stroke falls outside the worksheet line range.");
         }
 
         WriteLock(() => {

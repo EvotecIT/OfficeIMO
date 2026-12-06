@@ -25,7 +25,18 @@ namespace OfficeIMO.Excel {
             set => SetHyperlinkCore(value, null, replaceToolTip: false);
         }
 
-        internal void SetHyperlink(Uri target, string? toolTip) => SetHyperlinkCore(target, toolTip, replaceToolTip: true);
+        /// <summary>
+        /// Sets the picture's external click target together with the tooltip shown for it, replacing any existing
+        /// link and tooltip. Use <see cref="HyperlinkUri"/> to change only the target or to remove the link.
+        /// </summary>
+        /// <param name="target">The external hyperlink target. It is stored in the workbook and never opened by OfficeIMO.</param>
+        /// <param name="toolTip">The tooltip text, or <see langword="null"/> for no tooltip.</param>
+        /// <returns>The same picture.</returns>
+        public ExcelImage SetHyperlink(Uri target, string? toolTip = null) {
+            ArgumentNullException.ThrowIfNull(target);
+            SetHyperlinkCore(target, toolTip, replaceToolTip: true);
+            return this;
+        }
 
         private void SetHyperlinkCore(Uri? value, string? toolTip, bool replaceToolTip) =>
             Locking.ExecuteWrite(_document.EnsureLock(), () => {

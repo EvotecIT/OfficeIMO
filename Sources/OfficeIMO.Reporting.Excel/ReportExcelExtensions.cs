@@ -48,7 +48,7 @@ public static partial class ReportExcelExtensions {
     }
 
     internal static bool CanWriteExcelNumber(object value) =>
-        !CoerceValueHelper.TryGetWideNumberText(value, out _)
+        !ExcelCell.IsWideNumber(value)
         && (value is not double d || (!double.IsInfinity(d) && !double.IsNaN(d)))
         && (value is not float f || (!float.IsInfinity(f) && !float.IsNaN(f)));
 
