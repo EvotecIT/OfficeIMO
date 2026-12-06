@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Border formatting for one side of an RTF paragraph.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfParagraphBorder {
     /// <summary>Border line style.</summary>
     public RtfParagraphBorderStyle Style { get => DirectStyle ?? RtfParagraphBorderStyle.None; set => DirectStyle = value; }

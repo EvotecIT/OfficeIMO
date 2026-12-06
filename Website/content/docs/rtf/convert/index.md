@@ -48,7 +48,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Rtf;
 
 RtfDocument rtf = RtfDocument.Create();
-rtf.AddParagraph().AddText("Service agreement").SetBold();
+rtf.AddParagraph().AddText("Service agreement").Bold();
 rtf.AddParagraph("Effective from January 1.");
 
 using WordDocument word = rtf.ToWord(new RtfWordExportOptions(), out OfficeConversionReport report);
@@ -112,7 +112,7 @@ using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Markdown;
 
 RtfDocument rtf = RtfDocument.Create();
-rtf.AddParagraph().AddText("Release notes").SetBold();
+rtf.AddParagraph().AddText("Release notes").Bold();
 rtf.AddParagraph("Fixed the export timeout.");
 
 var options = new RtfMarkdownExportOptions {

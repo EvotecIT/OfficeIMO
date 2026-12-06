@@ -46,10 +46,10 @@ public class RtfHtmlShadingTests {
         int runBackground = document.AddColor(0xFF, 0xF2, 0xCC);
         int runForeground = document.AddColor(0x00, 0xAA, 0x55);
         RtfParagraph paragraph = document.AddParagraph()
-            .SetShading(paragraphBackground, paragraphForeground, patternPercent: 6250, pattern: RtfShadingPattern.DarkForwardDiagonal);
+            .Shading(paragraphBackground, paragraphForeground, patternPercent: 6250, pattern: RtfShadingPattern.DarkForwardDiagonal);
         paragraph.AddText("Assessment ");
         paragraph.AddText("flag")
-            .SetCharacterShading(runBackground, runForeground, patternPercent: 3750, pattern: RtfShadingPattern.DarkDiagonalCross);
+            .CharacterShading(runBackground, runForeground, patternPercent: 3750, pattern: RtfShadingPattern.DarkDiagonalCross);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 

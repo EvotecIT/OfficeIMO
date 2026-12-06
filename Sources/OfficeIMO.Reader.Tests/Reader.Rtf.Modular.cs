@@ -26,16 +26,16 @@ public sealed class ReaderRtfModularTests {
         document.Properties.Title = "Rich RTF";
         document.Properties.Author = "OfficeIMO";
         RtfParagraph headerParagraph = document.AddHeader().AddParagraph("Confidential ");
-        headerParagraph.AddText("header portal").SetHyperlink(new Uri("https://example.test/header"));
+        headerParagraph.AddText("header portal").Hyperlink(new Uri("https://example.test/header"));
         RtfParagraph paragraph = document.AddParagraph("Portal ");
-        paragraph.AddText("open").SetHyperlink(new Uri("https://example.test/rtf"));
+        paragraph.AddText("open").Hyperlink(new Uri("https://example.test/rtf"));
         RtfNote sourceNote = document.AddNote(RtfNoteKind.Footnote);
         RtfParagraph noteParagraph = sourceNote.AddParagraph("Review note ");
-        noteParagraph.AddText("note portal").SetHyperlink(new Uri("https://example.test/note"));
+        noteParagraph.AddText("note portal").Hyperlink(new Uri("https://example.test/note"));
         paragraph.AddNoteReference(sourceNote, "1");
         RtfField field = paragraph.AddField("FORMTEXT");
         field.AddText("Ada");
-        field.SetFormFieldData(data => { data.Kind = RtfFormFieldKind.Text; data.Name = "Patient"; data.Protected = true; });
+        field.FormFieldData(data => { data.Kind = RtfFormFieldKind.Text; data.Name = "Patient"; data.Protected = true; });
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].Cells[0].AddParagraph("Name");
         table.Rows[0].Cells[1].AddParagraph("Qty");
@@ -149,10 +149,10 @@ public sealed class ReaderRtfModularTests {
         outerTable.Rows[0].Cells[0].AddParagraph("Outer");
         RtfTable nestedTable = outerTable.Rows[0].Cells[0].AddTable(1, 1);
         RtfParagraph cellParagraph = nestedTable.Rows[0].Cells[0].AddParagraph();
-        cellParagraph.AddText("Portal").SetHyperlink(new Uri("https://example.test/patient/1"));
+        cellParagraph.AddText("Portal").Hyperlink(new Uri("https://example.test/patient/1"));
         RtfField field = cellParagraph.AddField("FORMTEXT");
         field.AddText("Value");
-        field.SetFormFieldData(data => {
+        field.FormFieldData(data => {
             data.Kind = RtfFormFieldKind.Text;
             data.Name = "Patient";
         });

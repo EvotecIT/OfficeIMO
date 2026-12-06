@@ -9,7 +9,7 @@ public class RtfLosslessEditorPageNumberingTests {
         const string rtf = @"{\rtf1\ansi\pgnstarts1\pgnstarts2\pgnrestart\pgncont\pgnx100\pgny200\pgndec\pgnucrm{\info{\title Keep}}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetPageNumbering(
+        editor.PageNumbering(
             start: 5,
             restart: true,
             format: RtfPageNumberFormat.LowerRoman,
@@ -35,7 +35,7 @@ public class RtfLosslessEditorPageNumberingTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Keep}}\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetPageNumbering(
+        editor.PageNumbering(
             start: 3,
             restart: false,
             format: RtfPageNumberFormat.UpperLetter,
@@ -52,7 +52,7 @@ public class RtfLosslessEditorPageNumberingTests {
         Assert.Equal(480, pageSetup.PageNumberPositionYTwips);
         Assert.Equal(RtfPageNumberFormat.UpperLetter, pageSetup.PageNumberFormat);
 
-        editor.SetPageNumbering();
+        editor.PageNumbering();
 
         Assert.Equal(rtf, editor.ToRtf());
         pageSetup = editor.ToReadResult().Document.PageSetup;

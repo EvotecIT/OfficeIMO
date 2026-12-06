@@ -37,7 +37,7 @@ public class RtfHtmlListTableTests {
         RtfListLevelOverride secondOverride = listOverride.AddLevelOverride();
         secondOverride.OverrideStartAt = false;
 
-        document.AddParagraph("Item").SetList(listId: 3, level: 0, kind: RtfListKind.Decimal);
+        document.AddParagraph("Item").List(listId: 3, level: 0, kind: RtfListKind.Decimal);
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,

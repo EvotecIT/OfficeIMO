@@ -25,6 +25,7 @@ public sealed partial class RtfParagraph {
     }
 }
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfRun {
     internal RtfRun CopyFormattingView() {
         var copy = (RtfRun)MemberwiseClone();

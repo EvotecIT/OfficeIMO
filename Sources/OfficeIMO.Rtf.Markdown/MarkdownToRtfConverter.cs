@@ -91,7 +91,7 @@ internal static class MarkdownToRtfConverter {
         style.OutlineLevel = level - 1;
 
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.SetStyle(styleId);
+        paragraph.Style(styleId);
         paragraph.OutlineLevel = level - 1;
         AppendInlineSequence(paragraph, heading.Inlines, document, context, InlineStyle.Normal, footnoteDefinitions);
     }
@@ -131,7 +131,7 @@ internal static class MarkdownToRtfConverter {
                     action: RtfConversionAction.Flattened);
             }
             EnsureListLevel(document, listId, level, kind, start);
-            paragraph.SetList(listId, level, kind);
+            paragraph.List(listId, level, kind);
             paragraph.ListDefinitionId = listId;
             if (item.IsTask) {
                 paragraph.AddText(item.Checked ? "[x] " : "[ ] ");
@@ -431,7 +431,7 @@ internal static class MarkdownToRtfConverter {
         for (int column = 0; column < row.Cells.Count; column++) {
             RtfParagraph paragraph = row.Cells[column].AddParagraph();
             if (TryMapAlignment(alignments, column, out RtfTextAlignment alignment)) {
-                paragraph.SetAlignment(alignment);
+                paragraph.Alignment(alignment);
             }
 
             if (column < cells.Count) {
@@ -762,7 +762,7 @@ internal static class MarkdownToRtfConverter {
             if (uri != null) {
                 for (int i = before; i < paragraph.Inlines.Count; i++) {
                     if (paragraph.Inlines[i] is RtfRun hyperlinkRun) {
-                        hyperlinkRun.SetHyperlink(uri);
+                        hyperlinkRun.Hyperlink(uri);
                     }
                 }
             }
@@ -774,7 +774,7 @@ internal static class MarkdownToRtfConverter {
 
         RtfRun simpleRun = AddStyledText(paragraph, link.Text, style, allowMerge: false);
         if (uri != null) {
-            simpleRun.SetHyperlink(uri);
+            simpleRun.Hyperlink(uri);
         }
     }
 
@@ -859,11 +859,11 @@ internal static class MarkdownToRtfConverter {
     }
 
     private static void ApplyStyle(RtfRun run, InlineStyle style) {
-        if (style.Bold) run.SetBold();
-        if (style.Italic) run.SetItalic();
-        if (style.Strikethrough) run.SetStrikethrough();
-        if (style.Underline) run.SetUnderline(RtfUnderlineStyle.Single);
-        if (style.HighlightColorIndex.HasValue) run.SetHighlightColor(style.HighlightColorIndex.Value);
+        if (style.Bold) run.Bold();
+        if (style.Italic) run.Italic();
+        if (style.Strikethrough) run.Strikethrough();
+        if (style.Underline) run.Underline(RtfUnderlineStyle.Single);
+        if (style.HighlightColorIndex.HasValue) run.HighlightColor(style.HighlightColorIndex.Value);
         if (style.FontId.HasValue) run.FontId = style.FontId.Value;
         if (style.VerticalPosition.HasValue) run.VerticalPosition = style.VerticalPosition.Value;
     }

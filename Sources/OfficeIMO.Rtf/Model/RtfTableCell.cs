@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// RTF table cell.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfTableCell {
     private List<RtfParagraph> _paragraphs = new List<RtfParagraph>();
     private List<IRtfBlock> _blocks = new List<IRtfBlock>();
@@ -86,7 +87,8 @@ public sealed partial class RtfTableCell {
     public RtfTableCellBorder TopRightToBottomLeftBorder { get; private set; } = new RtfTableCellBorder();
 
     /// <summary>Sets cell padding in twips.</summary>
-    public RtfTableCell SetPadding(int? topTwips = null, int? leftTwips = null, int? bottomTwips = null, int? rightTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableCell SetPadding(int? topTwips = null, int? leftTwips = null, int? bottomTwips = null, int? rightTwips = null) {
         PaddingTopTwips = topTwips;
         PaddingLeftTwips = leftTwips;
         PaddingBottomTwips = bottomTwips;
@@ -95,13 +97,15 @@ public sealed partial class RtfTableCell {
     }
 
     /// <summary>Sets cell background shading to a one-based color table index.</summary>
-    public RtfTableCell SetBackgroundColor(int? colorIndex) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableCell SetBackgroundColor(int? colorIndex) {
         BackgroundColorIndex = colorIndex;
         return this;
     }
 
     /// <summary>Sets cell shading color and pattern metadata.</summary>
-    public RtfTableCell SetShading(int? backgroundColorIndex, int? foregroundColorIndex = null, int? patternPercent = null, RtfShadingPattern pattern = RtfShadingPattern.None) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableCell SetShading(int? backgroundColorIndex, int? foregroundColorIndex = null, int? patternPercent = null, RtfShadingPattern pattern = RtfShadingPattern.None) {
         BackgroundColorIndex = backgroundColorIndex;
         ShadingForegroundColorIndex = foregroundColorIndex;
         ShadingPatternPercent = patternPercent;
@@ -110,32 +114,37 @@ public sealed partial class RtfTableCell {
     }
 
     /// <summary>Sets the cell text flow.</summary>
-    public RtfTableCell SetTextFlow(RtfTableCellTextFlow? textFlow) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableCell SetTextFlow(RtfTableCellTextFlow? textFlow) {
         TextFlow = textFlow;
         return this;
     }
 
     /// <summary>Sets the preferred cell width.</summary>
-    public RtfTableCell SetPreferredWidth(int? width, RtfTableWidthUnit? unit = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableCell SetPreferredWidth(int? width, RtfTableWidthUnit? unit = null) {
         PreferredWidth = width;
         PreferredWidthUnit = unit;
         return this;
     }
 
     /// <summary>Sets whether the end-of-cell mark is hidden.</summary>
-    public RtfTableCell SetHideCellMark(bool hidden = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableCell SetHideCellMark(bool hidden = true) {
         HideCellMark = hidden;
         return this;
     }
 
     /// <summary>Sets whether text should not wrap inside the cell.</summary>
-    public RtfTableCell SetNoWrap(bool noWrap = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableCell SetNoWrap(bool noWrap = true) {
         NoWrap = noWrap;
         return this;
     }
 
     /// <summary>Sets whether text is compressed to fit within the cell width.</summary>
-    public RtfTableCell SetFitText(bool fitText = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableCell SetFitText(bool fitText = true) {
         FitText = fitText;
         return this;
     }

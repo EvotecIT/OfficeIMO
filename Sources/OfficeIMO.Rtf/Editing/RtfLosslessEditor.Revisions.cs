@@ -6,7 +6,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes the root revision save id in the root <c>rsidtbl</c> destination while preserving the rest of the RTF stream.
     /// </summary>
-    public void SetRevisionRootSaveId(int? id) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetRevisionRootSaveId(int? id) {
         if (id.HasValue && id.Value < 0) {
             throw new ArgumentOutOfRangeException(nameof(id), "Revision root save id cannot be negative.");
         }

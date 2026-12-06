@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// RTF table row.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfTableRow {
     private List<RtfTableCell> _cells = new List<RtfTableCell>();
 
@@ -133,43 +134,50 @@ public sealed partial class RtfTableRow {
     public RtfTableRowBorder VerticalBorder { get; private set; } = new RtfTableRowBorder();
 
     /// <summary>Sets the row cell gap in twips.</summary>
-    public RtfTableRow SetCellGap(int? cellGapTwips) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetCellGap(int? cellGapTwips) {
         CellGapTwips = cellGapTwips;
         return this;
     }
 
     /// <summary>Sets the row left indent in twips.</summary>
-    public RtfTableRow SetLeftIndent(int? leftIndentTwips) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetLeftIndent(int? leftIndentTwips) {
         LeftIndentTwips = leftIndentTwips;
         return this;
     }
 
     /// <summary>Sets the row alignment.</summary>
-    public RtfTableRow SetAlignment(RtfTableAlignment? alignment) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetAlignment(RtfTableAlignment? alignment) {
         Alignment = alignment;
         return this;
     }
 
     /// <summary>Sets the row AutoFit toggle.</summary>
-    public RtfTableRow SetAutoFit(bool? autoFit) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetAutoFit(bool? autoFit) {
         AutoFit = autoFit;
         return this;
     }
 
     /// <summary>Sets the row reading order.</summary>
-    public RtfTableRow SetDirection(RtfTableRowDirection? direction) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetDirection(RtfTableRowDirection? direction) {
         Direction = direction;
         return this;
     }
 
     /// <summary>Sets row background shading to a one-based color table index.</summary>
-    public RtfTableRow SetBackgroundColor(int? colorIndex) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetBackgroundColor(int? colorIndex) {
         BackgroundColorIndex = colorIndex;
         return this;
     }
 
     /// <summary>Sets row shading color and pattern metadata.</summary>
-    public RtfTableRow SetShading(
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetShading(
         int? backgroundColorIndex,
         int? foregroundColorIndex = null,
         int? patternValue = null,
@@ -184,7 +192,8 @@ public sealed partial class RtfTableRow {
     }
 
     /// <summary>Sets default row cell padding in twips.</summary>
-    public RtfTableRow SetPadding(int? topTwips = null, int? leftTwips = null, int? bottomTwips = null, int? rightTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetPadding(int? topTwips = null, int? leftTwips = null, int? bottomTwips = null, int? rightTwips = null) {
         PaddingTopTwips = topTwips;
         PaddingLeftTwips = leftTwips;
         PaddingBottomTwips = bottomTwips;
@@ -193,7 +202,8 @@ public sealed partial class RtfTableRow {
     }
 
     /// <summary>Sets default row cell spacing in twips.</summary>
-    public RtfTableRow SetSpacing(int? topTwips = null, int? leftTwips = null, int? bottomTwips = null, int? rightTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetSpacing(int? topTwips = null, int? leftTwips = null, int? bottomTwips = null, int? rightTwips = null) {
         SpacingTopTwips = topTwips;
         SpacingLeftTwips = leftTwips;
         SpacingBottomTwips = bottomTwips;
@@ -202,14 +212,16 @@ public sealed partial class RtfTableRow {
     }
 
     /// <summary>Sets the positioned table row anchors.</summary>
-    public RtfTableRow SetPositionAnchors(RtfTableHorizontalAnchor? horizontalAnchor, RtfTableVerticalAnchor? verticalAnchor) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetPositionAnchors(RtfTableHorizontalAnchor? horizontalAnchor, RtfTableVerticalAnchor? verticalAnchor) {
         HorizontalAnchor = horizontalAnchor;
         VerticalAnchor = verticalAnchor;
         return this;
     }
 
     /// <summary>Sets the positioned table row placement modes.</summary>
-    public RtfTableRow SetPosition(
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetPosition(
         RtfTableHorizontalPosition? horizontalPosition = null,
         int? horizontalTwips = null,
         RtfTableVerticalPosition? verticalPosition = null,
@@ -222,7 +234,8 @@ public sealed partial class RtfTableRow {
     }
 
     /// <summary>Sets positioned table row text wrapping distances in twips.</summary>
-    public RtfTableRow SetTextWrapDistances(int? leftTwips = null, int? rightTwips = null, int? topTwips = null, int? bottomTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTableRow SetTextWrapDistances(int? leftTwips = null, int? rightTwips = null, int? topTwips = null, int? bottomTwips = null) {
         TextWrapLeftTwips = leftTwips;
         TextWrapRightTwips = rightTwips;
         TextWrapTopTwips = topTwips;

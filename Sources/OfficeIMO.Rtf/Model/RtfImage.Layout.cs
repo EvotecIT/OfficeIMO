@@ -1,5 +1,6 @@
 namespace OfficeIMO.Rtf;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfImage {
     /// <summary>Resolves the picture's unscaled and visible sizes in twips. Pixel sizes use 96 DPI when no goal size is supplied.</summary>
     public RtfImageLayout ResolveLayout(double? fallbackWidthTwips = null, double? fallbackHeightTwips = null) {

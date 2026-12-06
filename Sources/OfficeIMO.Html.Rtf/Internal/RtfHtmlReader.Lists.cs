@@ -52,7 +52,7 @@ internal static partial class RtfHtmlReader {
 
             string? listText = GetAttribute(token, "data-officeimo-rtf-list-text");
             if (listText != null) {
-                paragraph.SetListText(listText);
+                paragraph.ListText(listText);
             }
         }
 

@@ -180,27 +180,27 @@ internal static class RealWorldWorkflowShowcase {
         RtfParagraph footer = document.AddFooter().AddParagraph("Change approval memo - CHG-2041 - page ");
         footer.AddPageNumber("1");
 
-        document.AddParagraph("Change approval memo").SetStyle(1);
+        document.AddParagraph("Change approval memo").Style(1);
         RtfParagraph subtitle = document.AddParagraph();
-        subtitle.AddText("CHG-2041 · Rotate the payment gateway TLS certificates · ").SetForegroundColor(muted);
-        subtitle.AddText("Ready for approval").SetBold().SetForegroundColor(accent);
+        subtitle.AddText("CHG-2041 · Rotate the payment gateway TLS certificates · ").ForegroundColor(muted);
+        subtitle.AddText("Ready for approval").Bold().ForegroundColor(accent);
 
         // A one-cell shaded table carries the decision.
         RtfTableCell callout = document.AddTable(1, 1).Rows[0].Cells[0];
-        callout.SetBackgroundColor(calloutFill).SetPadding(120, 160, 120, 160);
+        callout.BackgroundColor(calloutFill).Padding(120, 160, 120, 160);
         callout.AddParagraph("Decision requested: approve the certificate rotation for Saturday 02:00-04:00 UTC. " +
             "Backup and rollback are already verified; only the business approval is open.");
-        document.AddParagraph("Change details").SetStyle(2);
+        document.AddParagraph("Change details").Style(2);
         foreach ((string label, string value) in new[] {
             ("Window", "Saturday 02:00-04:00 UTC, expected downtime none"),
             ("Risk", "Low - certificates are replaced behind the load balancer"),
             ("Rollback", "Restore the previous certificate bundle, about 10 minutes") }) {
             RtfParagraph line = document.AddParagraph();
-            line.AddText(label + ": ").SetBold();
+            line.AddText(label + ": ").Bold();
             line.AddText(value);
         }
 
-        document.AddParagraph("Approval controls").SetStyle(2);
+        document.AddParagraph("Approval controls").Style(2);
         string[][] controls = {
             new[] { "Control", "Owner", "State" },
             new[] { "Backup verified", "Operations", "Complete" },
@@ -211,15 +211,15 @@ internal static class RealWorldWorkflowShowcase {
         };
         RtfTable table = document.AddTable(controls.Length, 3);
         table.Rows[0].RepeatHeader = true;
-        table.Rows[0].SetBackgroundColor(headerFill);
+        table.Rows[0].BackgroundColor(headerFill);
         for (int row = 0; row < controls.Length; row++) {
             for (int column = 0; column < 3; column++) {
                 table.Rows[row].Cells[column].AddParagraph(controls[row][column]);
             }
-            if (row > 0) table.Rows[row].Cells[2].SetBackgroundColor(controls[row][2] == "Complete" ? doneFill : pendingFill);
+            if (row > 0) table.Rows[row].Cells[2].BackgroundColor(controls[row][2] == "Complete" ? doneFill : pendingFill);
         }
 
-        document.AddParagraph("Execution checklist").SetStyle(2);
+        document.AddParagraph("Execution checklist").Style(2);
         AddRtfBullet(document, "Confirm monitoring and alert ownership.");
         AddRtfBullet(document, "Apply the change during the approved window.");
         AddRtfBullet(document, "Record validation results and close the change.");
@@ -339,7 +339,7 @@ internal static class RealWorldWorkflowShowcase {
 
     private static void AddRtfBullet(RtfDocument document, string text) {
         document.AddParagraph(text)
-            .SetList(kind: RtfListKind.Bullet)
-            .SetIndentation(leftTwips: 720, firstLineTwips: -360);
+            .List(kind: RtfListKind.Bullet)
+            .Indentation(leftTwips: 720, firstLineTwips: -360);
     }
 }

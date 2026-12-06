@@ -239,7 +239,7 @@ internal static partial class RtfHtmlReader {
                 style.PaddingLeftTwips.HasValue ||
                 style.PaddingBottomTwips.HasValue ||
                 style.PaddingRightTwips.HasValue) {
-                _row.SetPadding(style.PaddingTopTwips, style.PaddingLeftTwips, style.PaddingBottomTwips, style.PaddingRightTwips);
+                _row.Padding(style.PaddingTopTwips, style.PaddingLeftTwips, style.PaddingBottomTwips, style.PaddingRightTwips);
             }
         }
 
@@ -337,7 +337,7 @@ internal static partial class RtfHtmlReader {
                 style.PaddingLeftTwips.HasValue ||
                 style.PaddingBottomTwips.HasValue ||
                 style.PaddingRightTwips.HasValue) {
-                _cell.SetPadding(style.PaddingTopTwips, style.PaddingLeftTwips, style.PaddingBottomTwips, style.PaddingRightTwips);
+                _cell.Padding(style.PaddingTopTwips, style.PaddingLeftTwips, style.PaddingBottomTwips, style.PaddingRightTwips);
             }
 
             ApplyCellBorder(_cell.TopBorder, style.TopBorder);

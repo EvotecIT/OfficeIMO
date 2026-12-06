@@ -67,14 +67,14 @@ public sealed class RtfPdfWhitespaceRegressionTests {
     [Fact]
     public void DefaultImportKeepsAHyphenatedTokenWholeWhileExplicitCollapseUsesTheEarlierBreak() {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultFont(document.AddFont("Courier New"));
+        document.Settings.DefaultFont(document.AddFont("Courier New"));
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("PREFIX ").SetFontSize(12);
-        paragraph.AddText("END-STYLE-OVERRIDE").SetFontSize(12);
+        paragraph.AddText("PREFIX ").FontSize(12);
+        paragraph.AddText("END-STYLE-OVERRIDE").FontSize(12);
         // 140 pt fits the whole 129.6 pt token on a fresh line. Collapse may
         // instead use the earlier hyphen boundary after the 50.4 pt prefix.
-        document.PageSetup.SetPaperSize(3600, 4800);
-        document.PageSetup.SetMargins(400, 400, 400, 400);
+        document.PageSetup.PaperSize(3600, 4800);
+        document.PageSetup.Margins(400, 400, 400, 400);
 
         var collapsed = ReadLines(document, new PdfCore.PdfCreateOptions { TextWhitespaceMode = PdfCore.PdfTextWhitespaceMode.Collapse });
         Assert.Equal(PdfCore.PdfTextWhitespaceMode.Collapse, collapsed.Mode);
@@ -103,10 +103,10 @@ public sealed class RtfPdfWhitespaceRegressionTests {
 
     private static RtfDocument CreateDocument(int spaces) {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultFont(document.AddFont("Courier New"));
+        document.Settings.DefaultFont(document.AddFont("Courier New"));
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("A" + new string(' ', spaces)).SetFontSize(12);
-        paragraph.AddText("B").SetFontSize(24);
+        paragraph.AddText("A" + new string(' ', spaces)).FontSize(12);
+        paragraph.AddText("B").FontSize(24);
         return document;
     }
 }

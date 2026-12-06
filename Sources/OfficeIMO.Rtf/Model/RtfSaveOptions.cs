@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Options controlling RTF serialization.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class RtfSaveOptions {
     /// <summary>Whether to emit a generator group from document metadata or the OfficeIMO default.</summary>
     public bool IncludeGenerator { get; set; } = true;

@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Options controlling RTF parsing and semantic binding.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class RtfLoadOptions {
     /// <summary>Retains binary source slices and defers picture/object byte materialization until explicit native access or save. Default: false.</summary>
     /// <remarks>Syntax, source-size, binary declaration and semantic payload limits still apply. This does not enable embedded objects.
@@ -49,6 +50,7 @@ public sealed class RtfLoadOptions {
 /// <summary>
 /// Resource budgets for RTF reading. Limits must be positive; a nullable limit set to null is not enforced.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class RtfReadLimits {
     /// <summary>Default maximum nested group depth accepted by the parser.</summary>
     public const int DefaultMaxDepth = 128;

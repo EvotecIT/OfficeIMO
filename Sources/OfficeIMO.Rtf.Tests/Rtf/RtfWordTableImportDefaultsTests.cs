@@ -73,9 +73,9 @@ public class RtfWordTableImportDefaultsTests {
     public void Rtf_To_Word_Import_Applies_Defaults_In_Body_Section_And_Nested_Tables(bool section, bool nested) {
         RtfDocument source = RtfDocument.Create();
         RtfTable outer = section ? source.AddSection().AddTable(1, 1) : source.AddTable(1, 1);
-        outer.Rows[0].SetCellGap(0).SetLeftIndent(0);
+        outer.Rows[0].CellGap(0).LeftIndent(0);
         RtfTable inner = nested ? outer.Rows[0].Cells[0].AddTable(1, 1) : outer;
-        inner.Rows[0].SetCellGap(0).SetLeftIndent(0);
+        inner.Rows[0].CellGap(0).LeftIndent(0);
         RtfParagraph paragraph = inner.Rows[0].Cells[0].AddParagraph("Cell");
         RtfNote footnote = source.AddNote(RtfNoteKind.Footnote);
         footnote.AddParagraph("Cell footnote");
@@ -130,9 +130,9 @@ public class RtfWordTableImportDefaultsTests {
     public void Rtf_To_Word_Import_Preserves_Row_Padding_With_Cell_Overrides() {
         RtfDocument source = RtfDocument.Create();
         RtfTableRow row = source.AddTable(1, 3).Rows[0];
-        row.SetCellGap(300).SetLeftIndent(0).SetPadding(topTwips: 60, leftTwips: 90, bottomTwips: 80, rightTwips: 110);
-        row.Cells[0].SetPadding(leftTwips: 180, rightTwips: 240);
-        row.Cells[2].SetPadding(topTwips: 0, leftTwips: 0, bottomTwips: 0, rightTwips: 0);
+        row.CellGap(300).LeftIndent(0).Padding(topTwips: 60, leftTwips: 90, bottomTwips: 80, rightTwips: 110);
+        row.Cells[0].Padding(leftTwips: 180, rightTwips: 240);
+        row.Cells[2].Padding(topTwips: 0, leftTwips: 0, bottomTwips: 0, rightTwips: 0);
 
         using WordDocument mapped = source.ToWord();
         XElement table = Assert.Single(ReadPart(mapped.ToBytes(), "word/document.xml").Descendants(W + "tbl"));
@@ -168,7 +168,7 @@ public class RtfWordTableImportDefaultsTests {
     [Fact]
     public void Rtf_Import_Defaults_Do_Not_Change_Word_Authoring_Or_Caller_Style() {
         RtfDocument source = RtfDocument.Create();
-        source.AddTable(1, 1).Rows[0].SetCellGap(0);
+        source.AddTable(1, 1).Rows[0].CellGap(0);
         using WordDocument mapped = source.ToWord();
         mapped.AddTable(1, 1); // Existing public Word authoring default.
         WordTable callerStyled = mapped.AddTable(1, 1, WordTableStyle.OfficeIMOModern);

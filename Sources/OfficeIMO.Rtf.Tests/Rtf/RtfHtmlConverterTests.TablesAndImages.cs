@@ -70,14 +70,14 @@ public partial class RtfHtmlConverterTests {
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].RepeatHeader = true;
         table.Rows[0].Cells[0]
-            .SetBackgroundColor(headerBackground)
-            .SetPreferredWidth(1250, RtfTableWidthUnit.Percent);
+            .BackgroundColor(headerBackground)
+            .PreferredWidth(1250, RtfTableWidthUnit.Percent);
         table.Rows[0].Cells[0].VerticalAlignment = RtfTableCellVerticalAlignment.Center;
         table.Rows[0].Cells[0].AddParagraph("Name");
         table.Rows[0].Cells[1]
-            .SetPreferredWidth(1440, RtfTableWidthUnit.Twips)
+            .PreferredWidth(1440, RtfTableWidthUnit.Twips)
             .AddParagraph("Value");
-        table.Rows[1].Cells[0].SetBackgroundColor(bodyBackground);
+        table.Rows[1].Cells[0].BackgroundColor(bodyBackground);
         table.Rows[1].Cells[0].VerticalAlignment = RtfTableCellVerticalAlignment.Bottom;
         table.Rows[1].Cells[0].AddParagraph("Pulse");
         table.Rows[1].Cells[1].AddParagraph("72");
@@ -204,7 +204,7 @@ public partial class RtfHtmlConverterTests {
         int red = document.AddColor(255, 0, 0);
         RtfTable table = document.AddTable(1, 1);
         RtfTableCell cell = table.Rows[0].Cells[0];
-        cell.SetPadding(topTwips: 120, leftTwips: 240, bottomTwips: 60, rightTwips: 180);
+        cell.Padding(topTwips: 120, leftTwips: 240, bottomTwips: 60, rightTwips: 180);
         cell.TopBorder.Style = RtfTableCellBorderStyle.Single;
         cell.TopBorder.Width = 20;
         cell.TopBorder.ColorIndex = dark;
@@ -266,9 +266,9 @@ public partial class RtfHtmlConverterTests {
         int background = document.AddColor(255, 242, 204);
         RtfTable table = document.AddTable(1, 1);
         RtfTableCell cell = table.Rows[0].Cells[0];
-        cell.SetBackgroundColor(background)
-            .SetPreferredWidth(1500, RtfTableWidthUnit.Percent)
-            .SetNoWrap();
+        cell.BackgroundColor(background)
+            .PreferredWidth(1500, RtfTableWidthUnit.Percent)
+            .NoWrap();
         cell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
         cell.AddParagraph("Result");
 
@@ -314,9 +314,9 @@ public partial class RtfHtmlConverterTests {
         int background = document.AddColor(242, 242, 242);
         RtfTable table = document.AddTable(1, 1);
         RtfTableRow row = table.Rows[0];
-        row.SetAlignment(RtfTableAlignment.Right)
-            .SetBackgroundColor(background)
-            .SetPadding(topTwips: 60, leftTwips: 120, bottomTwips: 100, rightTwips: 80);
+        row.Alignment(RtfTableAlignment.Right)
+            .BackgroundColor(background)
+            .Padding(topTwips: 60, leftTwips: 120, bottomTwips: 100, rightTwips: 80);
         row.PreferredWidth = 4000;
         row.PreferredWidthUnit = RtfTableWidthUnit.Percent;
         row.HeightTwips = 480;

@@ -16,7 +16,7 @@ public class RtfHtmlObjectsAndShapesTests {
         rtfObject.Height = 200;
         rtfObject.ScaleX = 75;
         rtfObject.ScaleY = 80;
-        rtfObject.Result.AddText("Display").SetBold();
+        rtfObject.Result.AddText("Display").Bold();
         paragraph.AddText(" after");
 
         string html = document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());
@@ -71,7 +71,7 @@ public class RtfHtmlObjectsAndShapesTests {
         shape.AddProperty("shapeType", "202");
         shape.AddProperty("fLine", "0");
         RtfParagraph textBox = shape.AddTextBoxParagraph("Text ");
-        textBox.AddText("box").SetItalic();
+        textBox.AddText("box").Italic();
 
         string html = document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());
 

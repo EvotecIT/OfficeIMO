@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Document-level or section-level footnote and endnote numbering settings.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfNoteSettings {
     /// <summary>Beginning footnote number.</summary>
     public int? FootnoteStartNumber { get; set; }
@@ -29,7 +30,8 @@ public sealed partial class RtfNoteSettings {
     public RtfEndnotePlacement? EndnotePlacement { get; set; }
 
     /// <summary>Sets footnote numbering controls.</summary>
-    public RtfNoteSettings SetFootnoteNumbering(
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfNoteSettings SetFootnoteNumbering(
         int? start = null,
         RtfNoteNumberRestart? restart = null,
         RtfNoteNumberFormat? format = null) {
@@ -41,13 +43,15 @@ public sealed partial class RtfNoteSettings {
     }
 
     /// <summary>Sets footnote placement.</summary>
-    public RtfNoteSettings SetFootnotePlacement(RtfFootnotePlacement? placement) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfNoteSettings SetFootnotePlacement(RtfFootnotePlacement? placement) {
         FootnotePlacement = placement;
         return this;
     }
 
     /// <summary>Sets endnote numbering controls.</summary>
-    public RtfNoteSettings SetEndnoteNumbering(
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfNoteSettings SetEndnoteNumbering(
         int? start = null,
         RtfNoteNumberRestart? restart = null,
         RtfNoteNumberFormat? format = null) {
@@ -59,7 +63,8 @@ public sealed partial class RtfNoteSettings {
     }
 
     /// <summary>Sets endnote placement.</summary>
-    public RtfNoteSettings SetEndnotePlacement(RtfEndnotePlacement? placement) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfNoteSettings SetEndnotePlacement(RtfEndnotePlacement? placement) {
         EndnotePlacement = placement;
         return this;
     }

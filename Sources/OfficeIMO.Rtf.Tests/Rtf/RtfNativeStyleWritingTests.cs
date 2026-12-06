@@ -13,8 +13,8 @@ public sealed class RtfNativeStyleWritingTests {
         marker.Bold = true;
         marker.TextHidden = true;
         RtfTableCell outer = source.AddTable(1, 1).Rows[0].Cells[0];
-        outer.AddParagraph("Outer").SetListText(text => text.AddText("1.").StyleId = marker.Id);
-        if (nested) outer.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Inner").SetListText(text => text.AddText("2.").StyleId = marker.Id);
+        outer.AddParagraph("Outer").ListText(text => text.AddText("1.").StyleId = marker.Id);
+        if (nested) outer.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Inner").ListText(text => text.AddText("2.").StyleId = marker.Id);
         var result = source.ToRtfResult();
         Assert.Equal("Paragraphs=0;Runs=" + (nested ? "2" : "1"), Assert.Single(result.Report.NativeDiagnostics).Detail);
         RtfTable table = Assert.Single(RtfDocument.ParseResult(result.Value).Document.Blocks.OfType<RtfTable>());
