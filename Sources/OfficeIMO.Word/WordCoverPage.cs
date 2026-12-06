@@ -69,7 +69,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a cover page within a Word document.
     /// </summary>
-    public partial class WordCoverPage : WordElement {
+    public sealed partial class WordCoverPage : WordElement {
         private readonly WordDocument _document;
         private readonly OfficeXmlNode _control;
 

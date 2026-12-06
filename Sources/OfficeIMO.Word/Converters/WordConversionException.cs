@@ -2,7 +2,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents errors that occur during document conversion processes.
     /// </summary>
-    public class WordConversionException : Exception {
+    public sealed class WordConversionException : Exception {
         /// <summary>
         /// Initializes a new instance of the <see cref="WordConversionException"/> class.
         /// </summary>

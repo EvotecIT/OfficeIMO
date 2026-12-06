@@ -243,7 +243,7 @@ public partial class WordRtfConverterTests {
         Assert.Equal("Before" + Environment.NewLine + "Line\fPage\vColumn",
             Assert.Single(RtfDocument.ParseResult(rtf).Document.Paragraphs).ToPlainText());
 
-        List<WordBreak> breaks = roundTrip.Breaks;
+        IReadOnlyList<WordBreak> breaks = roundTrip.Breaks;
         Assert.Contains(breaks, item => item.BreakType == null);
         Assert.Contains(breaks, item => item.BreakType == WordBreakType.Page);
         Assert.Contains(breaks, item => item.BreakType == WordBreakType.Column);
@@ -260,7 +260,7 @@ public partial class WordRtfConverterTests {
 
         using WordDocument word = document.ToWord();
 
-        List<WordBreak> breaks = word.Breaks;
+        IReadOnlyList<WordBreak> breaks = word.Breaks;
         Assert.Contains(breaks, item => item.BreakType == null);
         Assert.Contains(breaks, item => item.BreakType == WordBreakType.Page);
     }

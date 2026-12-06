@@ -19,7 +19,7 @@ public sealed partial class WordPaperStyle {
     public void FitTableColumnsToHeaders(WordTable table, params int[] relativeWidths) {
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(relativeWidths);
-        List<WordTableRow> rows = table.Rows;
+        IReadOnlyList<WordTableRow> rows = table.Rows;
         int count = rows.Count == 0 ? 0 : rows[0].Cells.Count;
         if (count == 0) throw new InvalidOperationException("Header-aware sizing requires a populated header row.");
         if (rows.Any(row => row.Cells.Count != count || row.Cells.Any(cell =>

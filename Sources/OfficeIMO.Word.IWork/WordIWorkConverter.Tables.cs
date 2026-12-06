@@ -13,7 +13,7 @@ public static partial class WordIWorkConverter {
             : document.CreateTable(source.RowCount, source.ColumnCount, WordTableStyle.TableGrid);
         // Rows and Cells enumerate and rebuild wrapper lists on every access.
         // Keep row wrappers once and materialize cells only when a row needs them.
-        List<WordTableRow> rows = table.Rows;
+        IReadOnlyList<WordTableRow> rows = table.Rows;
         var mergedBorders = new Dictionary<(int Row, int Column), OfficeBorderBox>();
         var hiddenEdge = new OfficeBorderSide(default, 0);
         foreach (var merge in source.ResolveMergedBorders(cancellationToken)) {
@@ -27,7 +27,7 @@ public static partial class WordIWorkConverter {
         }
         table.Description = source.AccessibilityDescription;
         if (source.DefaultColumnWidth is > 0 || source.ColumnWidths.Count > 0) {
-            var widths = table.ColumnWidth;
+            var widths = new List<WordTableWidth?>(table.ColumnWidth);
             for (int column = 1; column <= source.ColumnCount; column++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (source.GetColumnWidth(column) is double width) widths[column - 1] = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(width));
@@ -46,7 +46,7 @@ public static partial class WordIWorkConverter {
         }
         for (int row = 1; row <= source.RowCount; row++) {
             cancellationToken.ThrowIfCancellationRequested();
-            List<WordTableCell>? targetCells = null;
+            IReadOnlyList<WordTableCell>? targetCells = null;
             for (int column = 1; column <= source.ColumnCount; column++) {
                 var fill = source.GetFill(row, column);
                 var borders = mergedBorders.TryGetValue((row, column), out var perimeter)
@@ -84,7 +84,7 @@ public static partial class WordIWorkConverter {
             }
         }
         int sourceRow = 0;
-        List<WordTableCell>? sourceRowCells = null;
+        IReadOnlyList<WordTableCell>? sourceRowCells = null;
         foreach (IWorkTableCell sourceCell in source.Cells) {
             cancellationToken.ThrowIfCancellationRequested();
             if (sourceCell.Row != sourceRow) {

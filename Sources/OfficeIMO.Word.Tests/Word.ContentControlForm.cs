@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Dictionary<string, object?> values = document.ExtractContentControlValues();
+                IReadOnlyDictionary<string, object?> values = document.ExtractContentControlValues();
 
                 Assert.Equal("Northwind", values["ClientName"]);
                 Assert.Equal("Alias fallback notes", values["Notes Alias"]);
@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Dictionary<string, object?> values = document.ExtractContentControlValues();
+                IReadOnlyDictionary<string, object?> values = document.ExtractContentControlValues();
 
                 Assert.Equal("Northwind Traders", values["ClientName"]);
                 Assert.Equal(true, values["Accepted"]);
@@ -437,7 +437,7 @@ namespace OfficeIMO.Tests {
                 });
 
                 Assert.Equal(1, updated);
-                Dictionary<string, object?> values = document.ExtractContentControlValues();
+                IReadOnlyDictionary<string, object?> values = document.ExtractContentControlValues();
                 Assert.True(Assert.IsType<bool>(values["TableAccepted"]));
                 Assert.Equal(W14.OnOffValues.One, TableXml().Descendants<W14.SdtContentCheckBox>().Single().GetFirstChild<W14.Checked>()!.Val!.Value);
                 Assert.Equal("☑", Assert.Single(TableXml().Descendants<Text>()).Text);

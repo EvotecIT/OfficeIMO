@@ -207,7 +207,7 @@ namespace OfficeIMO.Word {
         /// <returns>The number of replaced matches.</returns>
         /// <remarks>Matching follows <see cref="ReplaceAll(string, string, OfficeTextSearchOptions?)"/>, limited to <paramref name="paragraphs"/>.</remarks>
 #pragma warning disable RS0026 // Paragraph-scoped overload of the document ReplaceAll; both keep the options parameter optional.
-        public static int ReplaceAll(List<WordParagraph> paragraphs, string text, string replacement, OfficeTextSearchOptions? options = null) {
+        public static int ReplaceAll(IReadOnlyList<WordParagraph> paragraphs, string text, string replacement, OfficeTextSearchOptions? options = null) {
 #pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(paragraphs);
             int count = 0;
@@ -226,7 +226,7 @@ namespace OfficeIMO.Word {
         /// <param name="stringComparison"></param>
         /// <param name="wholeWords">Requires word boundaries and keeps each match within one paragraph.</param>
         /// <returns></returns>
-        private static List<WordParagraph> ReplaceText(List<WordParagraph> paragraphs, string oldText, string? newText, ref int count, bool replace, StringComparison stringComparison, bool wholeWords) {
+        private static List<WordParagraph> ReplaceText(IReadOnlyList<WordParagraph> paragraphs, string oldText, string? newText, ref int count, bool replace, StringComparison stringComparison, bool wholeWords) {
             OfficeTextSearch.ValidateSearchText(oldText, "text");
             newText ??= string.Empty;
             List<WordParagraph> foundParagraphs = new List<WordParagraph>();
@@ -436,7 +436,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private delegate void SearchScopeVisitor(List<WordParagraph> paragraphs, List<WordParagraph>? destination);
+        private delegate void SearchScopeVisitor(IReadOnlyList<WordParagraph> paragraphs, List<WordParagraph>? destination);
 
         private void ForEachSearchScope(SearchScopeVisitor visit, WordSearchResult? result, WordSection? section = null) {
             visit(section?.Paragraphs ?? this.Paragraphs, result?.MutableBodyParagraphs);
@@ -525,7 +525,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static bool IsSegmentValid(List<WordParagraph> paragraphs, WordTextSegment ts) {
+        private static bool IsSegmentValid(IReadOnlyList<WordParagraph> paragraphs, WordTextSegment ts) {
             if (paragraphs is null || ts is null) {
                 return false;
             }

@@ -157,7 +157,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="keyMode">Controls which metadata field is used as the map key.</param>
         /// <returns>Extracted form values.</returns>
-        public Dictionary<string, object?> ExtractContentControlValues(WordContentControlFormKey keyMode = WordContentControlFormKey.TagThenAlias) {
+        public IReadOnlyDictionary<string, object?> ExtractContentControlValues(WordContentControlFormKey keyMode = WordContentControlFormKey.TagThenAlias) {
             var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
 
             foreach (WordCheckBox checkBox in CheckBoxes) {

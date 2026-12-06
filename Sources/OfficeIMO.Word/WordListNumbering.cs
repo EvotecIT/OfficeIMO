@@ -10,13 +10,13 @@ namespace OfficeIMO.Word {
     /// numbering updated to match the Open XML specification.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordListNumbering {
+    public sealed class WordListNumbering {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
 
         /// <summary>
         /// Gets all numbering levels defined in the underlying <c>w:abstractNum</c> element.
         /// </summary>
-        public List<WordListLevel> Levels {
+        public IReadOnlyList<WordListLevel> Levels {
             get {
                 List<WordListLevel> levels = new List<WordListLevel>();
                 // Levels are children of the definition; nothing below them holds a w:lvl.

@@ -7,7 +7,7 @@ namespace OfficeIMO.Word;
 
 /// <summary>Represents a date picker content control within a paragraph.</summary>
 [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-public class WordDatePicker : WordElement {
+public sealed class WordDatePicker : WordElement {
     private readonly WordDocument _document;
     private readonly OfficeXmlNode _node;
     internal OfficeXmlNode Node => _document.ReadRetainedNode(_node);

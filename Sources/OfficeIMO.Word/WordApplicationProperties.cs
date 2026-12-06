@@ -6,7 +6,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word {
     /// <summary>Provides access to the extended application properties of a Word document.</summary>
     [PowerForge.Fluent.Fluent]
-    public class WordApplicationProperties {
+    public sealed class WordApplicationProperties {
         private const int Extended = OfficeXmlNamespaces.ExtendedProperties;
         private readonly WordDocument _document;
 

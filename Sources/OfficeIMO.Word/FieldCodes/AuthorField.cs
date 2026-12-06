@@ -3,7 +3,7 @@ namespace OfficeIMO.Word {
     /// Represents the AUTHOR field code.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordAuthorField : WordFieldCode {
+    public sealed class WordAuthorField : WordFieldCode {
         /// <summary>
         /// Optional author name to insert instead of the document property.
         /// </summary>

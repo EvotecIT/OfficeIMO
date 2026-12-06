@@ -40,8 +40,14 @@ namespace OfficeIMO.Word {
                 return 1;
             }
 
-            List<WordTableRow> rows = cell.ParentTable.Rows;
-            int rowIndex = rows.FindIndex(row => row.RowNode == cell.Parent.RowNode);
+            IReadOnlyList<WordTableRow> rows = cell.ParentTable.Rows;
+            int rowIndex = -1;
+            for (int i = 0; i < rows.Count; i++) {
+                if (rows[i].RowNode == cell.Parent.RowNode) {
+                    rowIndex = i;
+                    break;
+                }
+            }
             if (rowIndex < 0 || !TryGetLogicalColumn(cell.CellNode, out int logicalColumn)) {
                 return 1;
             }

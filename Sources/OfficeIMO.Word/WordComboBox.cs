@@ -5,7 +5,7 @@ namespace OfficeIMO.Word;
 
 /// <summary>Represents a combo box content control within a paragraph.</summary>
 [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-public class WordComboBox : WordElement {
+public sealed class WordComboBox : WordElement {
     private readonly WordDocument _document;
     private readonly OfficeXmlNode _node;
     internal OfficeXmlNode Node => _document.ReadRetainedNode(_node);

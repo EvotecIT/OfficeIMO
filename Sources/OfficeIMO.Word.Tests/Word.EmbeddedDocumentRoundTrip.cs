@@ -33,7 +33,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         byte[] bytes = document.ToBytes();
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
-        List<WordEmbeddedDocument> embeds = reopened.EmbeddedDocuments;
+        IReadOnlyList<WordEmbeddedDocument> embeds = reopened.EmbeddedDocuments;
         Assert.Equal(new[] { "text/html", "application/rtf", "text/plain" }, embeds.Select(embed => embed.ContentType));
         Assert.Contains("Existing fragment", embeds[0].GetHtml());
         Assert.Equal(retainedRtf, embeds[1].ToBytes());

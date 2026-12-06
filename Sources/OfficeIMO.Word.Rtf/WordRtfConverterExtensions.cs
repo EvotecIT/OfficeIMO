@@ -768,7 +768,7 @@ public static partial class WordRtfConverterExtensions {
         return RtfBreakKind.Line;
     }
 
-    private static RtfNote CopyNote(List<WordParagraph>? paragraphs, RtfNoteKind kind, RtfDocument rtfDocument, Dictionary<string, int> revisionAuthorIndexes) {
+    private static RtfNote CopyNote(IReadOnlyList<WordParagraph>? paragraphs, RtfNoteKind kind, RtfDocument rtfDocument, Dictionary<string, int> revisionAuthorIndexes) {
         var note = new RtfNote(kind);
         if (paragraphs == null) {
             return note;

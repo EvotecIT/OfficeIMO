@@ -9,7 +9,7 @@ namespace OfficeIMO.Word {
     /// Represents a SmartArt diagram in a <see cref="WordDocument"/>.
     /// </summary>
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-    public partial class WordSmartArt : WordElement {
+    public sealed partial class WordSmartArt : WordElement {
         private const int Wp = OfficeXmlNamespaces.WordprocessingDrawing;
         private const int A = OfficeXmlNamespaces.DrawingML;
         private const int Dgm = OfficeXmlNamespaces.Diagram;

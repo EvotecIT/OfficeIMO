@@ -15,7 +15,7 @@ namespace OfficeIMO.Word {
 
     /// <summary>Represents a watermark stored in a Word building block.</summary>
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-    public class WordWatermark : WordElement {
+    public sealed class WordWatermark : WordElement {
         private readonly WordDocument _document;
         private readonly OfficeXmlNode _block;
         internal OfficeXmlNode BlockNode => _document.ReadRetainedNode(_block);

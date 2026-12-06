@@ -6,7 +6,7 @@ namespace OfficeIMO.Word;
 
 /// <summary>Represents a repeating section content control within a paragraph.</summary>
 [PowerForge.Fluent.Fluent]
-public class WordRepeatingSection : WordElement {
+public sealed class WordRepeatingSection : WordElement {
     private readonly WordDocument _document;
     private readonly OfficeXmlNode _node;
     internal OfficeXmlNode Node => _document.ReadRetainedNode(_node);

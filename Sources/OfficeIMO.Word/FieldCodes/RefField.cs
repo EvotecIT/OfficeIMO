@@ -3,7 +3,7 @@ namespace OfficeIMO.Word {
     /// Represents the REF field code.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordRefField : WordFieldCode {
+    public sealed class WordRefField : WordFieldCode {
         /// <summary>
         /// Bookmark to reference.
         /// </summary>

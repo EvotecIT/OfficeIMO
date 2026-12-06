@@ -34,7 +34,7 @@ namespace OfficeIMO.Word {
     /// of its contents.
     /// </summary>
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-    public partial class WordFooter : WordHeaderFooter {
+    public sealed partial class WordFooter : WordHeaderFooter {
         private readonly WordSection _section;
 
         internal WordFooter(WordDocument document, WordSection section, string? ownedPartName) {

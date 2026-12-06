@@ -128,7 +128,7 @@ public partial class WordSection {
     }
 
     internal static WordSection AddOwnedSection(WordDocument document, WordPackageModel model, string breakToken) {
-        List<WordSection> sections = document.Sections;
+        List<WordSection> sections = document.SectionList;
         if (sections.Count == 0) {
             // Removing the last section leaves the body without section properties; the new section becomes them.
             WordOwnedSave.EnsureBodySectionProperties(model);
@@ -176,7 +176,7 @@ public partial class WordSection {
         if (_ownedSectionNode.IsNone) return false;
         WordPackageModel? model = _document._ownedModel ?? _document.DisposedReadModel;
         if (model == null) return false;
-        List<WordSection> sections = _document.Sections;
+        List<WordSection> sections = _document.SectionList;
         int ordinal = sections.IndexOf(this);
         if (ordinal < 0) return false;
         OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
@@ -218,7 +218,7 @@ public partial class WordSection {
         OfficeXmlNode boundary = RequireOwnedBodyBoundary(body);
         bool final = boundary.Is(W, "sectPr");
 
-        List<WordSection> sections = _document.Sections;
+        List<WordSection> sections = _document.SectionList;
         int ordinal = sections.IndexOf(this);
         if (ordinal < 0) throw new InvalidOperationException("The section is no longer part of the document.");
         OfficeXmlNode preceding = ordinal == 0 ? default : sections[ordinal - 1].RequireOwnedBodyBoundary(body);
@@ -267,7 +267,7 @@ public partial class WordSection {
         OfficeXmlNode boundary = FindOwnedBodyBoundary(body);
         if (boundary.IsNone || HasRunningStoryParts(_ownedSectionNode)) return false;
 
-        List<WordSection> sections = _document.Sections;
+        List<WordSection> sections = _document.SectionList;
         int ordinal = sections.IndexOf(this);
         if (ordinal < 0 || sections.Count == 1) return false;
         OfficeXmlNode previous = ordinal == 0 ? default : sections[ordinal - 1].FindOwnedBodyBoundary(body);

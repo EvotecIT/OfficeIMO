@@ -318,7 +318,7 @@ public partial class Word {
         Assert.Single(endnote ? shared.Elements<W.FootnoteReference>().Cast<object>() : shared.Elements<W.EndnoteReference>().Cast<object>());
         long? referenceId = endnote ? Assert.Single(document.EndNotes).ReferenceId : Assert.Single(document.FootNotes).ReferenceId;
         Assert.Equal(1L, referenceId);
-        List<WordParagraph>? paragraphs = endnote ? Assert.Single(document.EndNotes).Paragraphs : Assert.Single(document.FootNotes).Paragraphs;
+        IReadOnlyList<WordParagraph>? paragraphs = endnote ? Assert.Single(document.EndNotes).Paragraphs : Assert.Single(document.FootNotes).Paragraphs;
         Assert.NotNull(paragraphs);
         Assert.Equal("KEPTNOTEBODY", string.Concat(paragraphs!.Select(paragraph => paragraph.Text)));
         Assert.Empty(document.ValidateDocument());

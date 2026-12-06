@@ -3,7 +3,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Loads or writes the variables in a document's settings part.</summary>
-    public class WordDocumentVariables {
+    public sealed class WordDocumentVariables {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private static readonly OfficeXmlChildOrder VariableOrder = new(new[] { W }, new[] { "docVar" });
 
@@ -19,7 +19,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal static void ReadInto(OfficeXmlNode settings, Dictionary<string, string> values) {
+        internal static void ReadInto(OfficeXmlNode settings, IDictionary<string, string> values) {
             foreach (OfficeXmlNode variable in settings.WChild("docVars").Children(W, "docVar")) {
                 string? name = variable.WAttr("name");
                 if (!string.IsNullOrEmpty(name)) values[name!] = variable.WVal() ?? string.Empty;
@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
         }
 
         internal static void Write(WordDocument document, bool ensureSettings = false) {
-            Dictionary<string, string> values = document.DocumentVariables;
+            IDictionary<string, string> values = document.DocumentVariables;
             OfficeXmlNode settings = document.GetSettingsRoot();
             if (settings.IsNone) {
                 if (!ensureSettings && values.Count == 0) return;

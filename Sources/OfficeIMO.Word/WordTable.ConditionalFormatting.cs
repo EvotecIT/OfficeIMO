@@ -232,7 +232,7 @@ namespace OfficeIMO.Word {
     /// Provides a fluent API for defining and applying multiple conditional formatting rules.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordTableConditionalFormattingBuilder {
+    public sealed class WordTableConditionalFormattingBuilder {
         private readonly WordTable _table;
         private readonly System.Collections.Generic.List<System.Action> _rules = new();
 

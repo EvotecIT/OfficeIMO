@@ -11,7 +11,7 @@ namespace OfficeIMO.Word {
     /// removed individually using <see cref="Remove"/>. Use
     /// <see cref="WordDocument.RemoveMacros"/> to remove the entire VBA project.
     /// </remarks>
-    public class WordMacro {
+    public sealed class WordMacro {
         private readonly WordDocument _document;
         /// <summary>
         /// Gets the macro module name.

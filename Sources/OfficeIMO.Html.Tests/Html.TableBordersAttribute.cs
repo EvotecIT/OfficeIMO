@@ -17,8 +17,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(1.5), size);
             Assert.Equal(OfficeColor.Parse("000000"), color);
 
-            Assert.Contains("A1", string.Join(string.Empty, table.Rows[0].Cells[0].Paragraphs.ConvertAll(p => p.Text)));
-            Assert.Contains("B1", string.Join(string.Empty, table.Rows[0].Cells[1].Paragraphs.ConvertAll(p => p.Text)));
+            Assert.Contains("A1", string.Join(string.Empty, table.Rows[0].Cells[0].Paragraphs.Select(p => p.Text)));
+            Assert.Contains("B1", string.Join(string.Empty, table.Rows[0].Cells[1].Paragraphs.Select(p => p.Text)));
 
             var cell = table.Rows[0].Cells[1];
             Assert.Equal(WordBorderStyle.Single, cell.Borders.TopStyle);

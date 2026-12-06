@@ -18,7 +18,7 @@ namespace OfficeIMO.Word {
 
     /// <summary>Provides access to paragraph border properties.</summary>
     [PowerForge.Fluent.Fluent]
-    public class WordParagraphBorders {
+    public sealed class WordParagraphBorders {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
 
         // CT_PBdr also allows between and bar edges after the four exposed sides.

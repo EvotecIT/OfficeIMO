@@ -4,7 +4,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Represents a picture in a Word document.</summary>
-    public partial class WordImage : WordElement {
+    public sealed partial class WordImage : WordElement {
         private const double EnglishMetricUnitsPerInch = 914400;
         private const double PixelsPerInch = 96;
         private const int DrawingAngleUnitsPerDegree = 60000;

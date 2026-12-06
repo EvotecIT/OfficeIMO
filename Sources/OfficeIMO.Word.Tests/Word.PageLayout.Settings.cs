@@ -135,7 +135,7 @@ public partial class Word {
     [Fact]
     public void Test_DisposedOwnedDocumentKeepsItsSections() {
         using WordDocument document = WordDocument.Create();
-        List<WordSection> sections = document.Sections;
+        IReadOnlyList<WordSection> sections = document.Sections;
         WordSection second = document.AddSection(WordSectionBreakType.OddPage);
         document.Dispose();
 

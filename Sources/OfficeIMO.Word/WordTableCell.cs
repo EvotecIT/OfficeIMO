@@ -7,7 +7,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a single cell within a <see cref="WordTable"/>.
     /// </summary>
-    public partial class WordTableCell : System.IEquatable<WordTableCell> {
+    public sealed partial class WordTableCell : System.IEquatable<WordTableCell> {
         private WordTableCellBorder? _borders;
 
         /// <summary>
@@ -21,7 +21,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all <see cref="WordParagraph"/> instances contained in the cell.
         /// </summary>
-        public List<WordParagraph> Paragraphs {
+        public IReadOnlyList<WordParagraph> Paragraphs {
             get {
                 var paragraphs = new List<WordParagraph>();
                 foreach (OfficeXmlNode child in CellNode.Children(W, "p")) {
@@ -33,7 +33,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the direct child elements contained in the cell in document order.
         /// </summary>
-        public List<WordElement> Elements => GetWordElements();
+        public IReadOnlyList<WordElement> Elements => GetWordElements();
         private readonly WordTable _wordTable;
         private readonly WordTableRow _wordTableRow;
         private readonly WordDocument _document;
@@ -457,7 +457,7 @@ namespace OfficeIMO.Word {
         public bool HasNestedTables => EnumerateNestedTables().Any();
 
         /// <summary>Gets all nested tables in the cell.</summary>
-        public List<WordTable> NestedTables => EnumerateNestedTables().Select(WrapNestedTable).ToList();
+        public IReadOnlyList<WordTable> NestedTables => EnumerateNestedTables().Select(WrapNestedTable).ToList();
 
         internal List<WordTable> DirectNestedTables => EnumerateNestedTables()
             .Where(table => table.Parent.AncestorOrSelf(W, "tc") == CellNode)

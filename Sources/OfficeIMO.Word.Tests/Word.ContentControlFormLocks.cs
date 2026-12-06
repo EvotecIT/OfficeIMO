@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
 
             stream.Position = 0;
             using var loaded = WordDocument.Load(stream);
-            Dictionary<string, object?> values = loaded.ExtractContentControlValues();
+            IReadOnlyDictionary<string, object?> values = loaded.ExtractContentControlValues();
             Assert.Equal("REPLACED", values["Text"]);
             Assert.Equal("REPLACED", values["Inline"]);
             Assert.Equal(true, values["Checkbox"]);

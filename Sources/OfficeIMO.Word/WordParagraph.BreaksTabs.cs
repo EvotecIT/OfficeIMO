@@ -29,7 +29,7 @@ namespace OfficeIMO.Word {
         public bool IsTab => Tab is not null;
 
         /// <summary>Gets all tab stops defined on the paragraph.</summary>
-        public List<WordTabStop> TabStops {
+        public IReadOnlyList<WordTabStop> TabStops {
             get {
                 var result = new List<WordTabStop>();
                 OfficeXmlNode tabs = TabStopCollection;

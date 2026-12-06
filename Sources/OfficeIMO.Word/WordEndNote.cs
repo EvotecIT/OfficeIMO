@@ -6,7 +6,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Handles endnotes.
     /// </summary>
-    public partial class WordEndNote : WordElement {
+    public sealed partial class WordEndNote : WordElement {
         /// <summary>Gets the paragraph handle containing this note's reference run.</summary>
         public WordParagraph Paragraph => _note.Paragraph;
 
@@ -22,7 +22,7 @@ namespace OfficeIMO.Word {
         /// Gets the paragraphs of the referenced ordinary endnote, or null when its body cannot be resolved.
         /// A note can contain multiple paragraphs with different formatting.
         /// </summary>
-        public List<WordParagraph>? Paragraphs => _note.Paragraphs;
+        public IReadOnlyList<WordParagraph>? Paragraphs => _note.Paragraphs;
 
         /// <summary>
         /// Gets visible text for each top-level paragraph of the referenced ordinary endnote,

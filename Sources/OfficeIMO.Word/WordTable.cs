@@ -8,11 +8,11 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a table within a <see cref="WordDocument"/>.
     /// </summary>
-    public partial class WordTable : WordElement {
+    public sealed partial class WordTable : WordElement {
         /// <summary>
         /// Gets all <see cref="WordParagraph"/> instances contained in the table.
         /// </summary>
-        public List<WordParagraph> Paragraphs {
+        public IReadOnlyList<WordParagraph> Paragraphs {
             get {
                 var list = new List<WordParagraph>();
                 foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode)) {
@@ -179,7 +179,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the table's rows in document order, including rows inside content controls and custom XML.
         /// </summary>
-        public List<WordTableRow> Rows => EnumerateRows().ToList();
+        public IReadOnlyList<WordTableRow> Rows => EnumerateRows().ToList();
 
         /// <summary>
         /// Gets the first row of the table.
@@ -431,7 +431,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="rowCount">Number of rows to append.</param>
         /// <param name="cellCount">Cells per row; zero uses the existing column count.</param>
-        public List<WordTableRow> AddRows(int rowCount, int cellCount) {
+        public IReadOnlyList<WordTableRow> AddRows(int rowCount, int cellCount) {
             List<WordTableRow> rows = new List<WordTableRow>();
             for (int i = 0; i < rowCount; i++) {
                 rows.Add(AddRow(cellCount));

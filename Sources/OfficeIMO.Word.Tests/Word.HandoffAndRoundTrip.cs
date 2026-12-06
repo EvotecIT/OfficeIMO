@@ -89,7 +89,7 @@ public partial class Word {
         });
 
         long before = GC.GetAllocatedBytesForCurrentThread();
-        List<WordList> lists = document.Lists;
+        IReadOnlyList<WordList> lists = document.Lists;
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
         Assert.Equal(listCount, lists.Count);

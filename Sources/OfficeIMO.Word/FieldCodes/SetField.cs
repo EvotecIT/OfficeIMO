@@ -3,7 +3,7 @@ namespace OfficeIMO.Word {
     /// Represents the SET field code.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordSetField : WordFieldCode {
+    public sealed class WordSetField : WordFieldCode {
         /// <summary>
         /// Name of the bookmark or variable to set.
         /// </summary>

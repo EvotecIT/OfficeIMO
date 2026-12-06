@@ -10,7 +10,7 @@ namespace OfficeIMO.Word;
 /// exposes methods to manipulate the list's numbering and style.
 /// </summary>
 [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-public partial class WordList : WordElement {
+public sealed partial class WordList : WordElement {
     private readonly WordDocument _document;
     // private readonly WordSection _section;
     private int _abstractId;
@@ -47,7 +47,7 @@ public partial class WordList : WordElement {
     /// <summary>
     /// Gets all the list items associated with this WordList.
     /// </summary>
-    public List<WordParagraph> ListItems {
+    public IReadOnlyList<WordParagraph> ListItems {
         get {
             return _listItems;
         }

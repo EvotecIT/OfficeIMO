@@ -6,7 +6,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a paragraph within a Word document.
     /// </summary>
-    public partial class WordParagraph : WordElement {
+    public sealed partial class WordParagraph : WordElement {
         private OfficeXmlNode FindInlineBreak(OfficeXmlNode run) {
             if (VisibleRunSourceChildren is { } sourceChildren) {
                 foreach (OfficeXmlNode child in sourceChildren) {

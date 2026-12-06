@@ -72,8 +72,8 @@ code
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions());
 
-            var summaryIndex = doc.Paragraphs.FindIndex(p => string.Equals(p.Text.Trim(), "More info", StringComparison.Ordinal));
-            var bodyIndex = doc.Paragraphs.FindIndex(p => string.Equals(p.Text.Trim(), "Hidden text", StringComparison.Ordinal));
+            var summaryIndex = doc.Paragraphs.ToList().FindIndex(p => string.Equals(p.Text.Trim(), "More info", StringComparison.Ordinal));
+            var bodyIndex = doc.Paragraphs.ToList().FindIndex(p => string.Equals(p.Text.Trim(), "Hidden text", StringComparison.Ordinal));
             Assert.True(summaryIndex >= 0);
             Assert.True(bodyIndex >= 0);
 

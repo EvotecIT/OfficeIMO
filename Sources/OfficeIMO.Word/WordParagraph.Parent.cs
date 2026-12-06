@@ -85,7 +85,7 @@ namespace OfficeIMO.Word {
             while (!child.IsNone && !child.Parent.Is(W, "body")) child = child.Parent;
             if (child.IsNone) return null;
 
-            List<WordSection> sections = document.Sections;
+            List<WordSection> sections = document.SectionList;
             if (sections.Count == 0) return null;
             if (sections.Count == 1) return sections[0];
 

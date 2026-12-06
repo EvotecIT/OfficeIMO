@@ -6,7 +6,7 @@ namespace OfficeIMO.Word {
     /// Represents the document background settings.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordBackground {
+    public sealed class WordBackground {
 
         internal WordDocument _document;
 

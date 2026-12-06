@@ -6,7 +6,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// A wrapper for Word document comments.
     /// </summary>
-    public partial class WordComment : WordElement {
+    public sealed partial class WordComment : WordElement {
         private readonly WordDocument _document;
         private OfficeXmlNode _comment;
         private OfficeXmlNode _commentEx;
@@ -65,7 +65,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Replies for this comment.
         /// </summary>
-        public List<WordComment> Replies => _document.Comments.Where(c => c.ParentParaId == ParaId).ToList();
+        public IReadOnlyList<WordComment> Replies => _document.Comments.Where(c => c.ParentParaId == ParaId).ToList();
 
         /// <summary>
         /// Paragraph and run views for converters that need to preserve rich comment content.

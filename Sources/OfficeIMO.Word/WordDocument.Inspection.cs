@@ -432,8 +432,8 @@ namespace OfficeIMO.Word {
         private WordTableInfo BuildTableSnapshot(WordTable table, InspectionExpansionContext expansionContext, int depth = 1) {
             expansionContext.CancellationToken.ThrowIfCancellationRequested();
             // Rows and Cells build a new list on each access, so read them once.
-            List<WordTableRow> rows = table.Rows;
-            var rowCells = new List<List<WordTableCell>>(rows.Count);
+            IReadOnlyList<WordTableRow> rows = table.Rows;
+            var rowCells = new List<IReadOnlyList<WordTableCell>>(rows.Count);
             foreach (WordTableRow row in rows) {
                 rowCells.Add(row.Cells);
             }
@@ -463,7 +463,7 @@ namespace OfficeIMO.Word {
             }
 
             for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
-                List<WordTableCell> cells = rowCells[rowIndex];
+                IReadOnlyList<WordTableCell> cells = rowCells[rowIndex];
                 OfficeXmlNode row = rows[rowIndex].RowNode;
                 long logicalColumn = Math.Max(0, WordTableXml.GridBefore(row));
                 var rowSnapshot = new WordTableRowInfo {

@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
             return footers.GetFooter(WordHeaderFooterType.Even) ?? throw new InvalidOperationException("Even footer was not created for {context}.");
         }
 
-        private static WordParagraph GetParagraphAt(IList<WordParagraph> paragraphs, int index, string context) {
+        private static WordParagraph GetParagraphAt(IReadOnlyList<WordParagraph> paragraphs, int index, string context) {
             Assert.NotEmpty(paragraphs);
             Assert.True(index >= 0 && index < paragraphs.Count, $"Paragraph index {index} is out of range for {context}.");
             return paragraphs[index];

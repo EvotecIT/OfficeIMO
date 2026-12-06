@@ -4,7 +4,7 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word {
     /// <summary>Represents a picture content control within a paragraph.</summary>
     [PowerForge.Fluent.Fluent]
-    public class WordPictureControl : WordElement {
+    public sealed class WordPictureControl : WordElement {
         private readonly WordParagraph _paragraph;
         private readonly OfficeXmlNode _node;
         internal OfficeXmlNode Node => _paragraph._document.ReadRetainedNode(_node);

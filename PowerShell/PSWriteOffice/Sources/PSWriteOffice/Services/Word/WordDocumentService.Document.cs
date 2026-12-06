@@ -148,7 +148,7 @@ public static partial class WordDocumentService
         return GetAliveTrackedDocuments();
     }
 
-    internal static T RegisterDocument<T>(T document) where T : WordDocument
+    internal static WordDocument RegisterDocument(WordDocument document)
     {
         var tracked = GetAliveTrackedDocuments();
         TrackedDocuments.Value = tracked

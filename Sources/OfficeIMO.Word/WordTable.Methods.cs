@@ -360,13 +360,13 @@ namespace OfficeIMO.Word {
             SetNativeTableWidth("pct", 5000);
             WordXmlEdits.RemoveChild(this.PropertiesNode(), "tblInd");
 
-            List<WordTableRow> rows = Rows;
+            IReadOnlyList<WordTableRow> rows = Rows;
             int columns = rows.FirstOrDefault()?.CellsCount ?? 0;
             if (columns > 0) {
                 int baseWidth = 5000 / columns;
                 int remainder = 5000 % columns;
                 foreach (WordTableRow row in rows) {
-                    List<WordTableCell> cells = row.Cells;
+                    IReadOnlyList<WordTableCell> cells = row.Cells;
                     if (cells.Count != columns) continue;
                     for (int column = 0; column < columns; column++) {
                         int width = column == columns - 1 ? baseWidth + remainder : baseWidth;

@@ -3,7 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     /// <summary>Represents a page, column or text-wrapping break.</summary>
-    public class WordBreak : WordElement {
+    public sealed class WordBreak : WordElement {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private readonly WordParagraph _owner;
         private readonly OfficeXmlNode _run;

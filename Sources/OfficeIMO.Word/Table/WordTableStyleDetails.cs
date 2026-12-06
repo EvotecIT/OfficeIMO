@@ -7,7 +7,7 @@ namespace OfficeIMO.Word;
 /// <summary>
 /// Manages table style settings and borders.
 /// </summary>
-public partial class WordTableStyleDetails {
+public sealed partial class WordTableStyleDetails {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
 
     private readonly WordTable _table;

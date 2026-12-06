@@ -3881,7 +3881,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                List<WordParagraph> footerParagraphs = reloaded.Sections[0].PageSetup.Footer.Paragraphs;
+                IReadOnlyList<WordParagraph> footerParagraphs = reloaded.Sections[0].PageSetup.Footer.Paragraphs;
                 Assert.Contains(footerParagraphs, paragraph => paragraph.Text == "Page ");
                 Assert.Contains(footerParagraphs, paragraph => paragraph.Text == " of ");
                 Assert.Contains(
@@ -3927,7 +3927,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                List<WordParagraph> footerParagraphs = reloaded.Sections[0].PageSetup.Footer.Paragraphs;
+                IReadOnlyList<WordParagraph> footerParagraphs = reloaded.Sections[0].PageSetup.Footer.Paragraphs;
                 Assert.Contains(footerParagraphs, paragraph => paragraph.Text == "Page ");
                 Assert.Contains(footerParagraphs, paragraph => paragraph.Text == " of ");
                 Assert.Contains(
@@ -3976,7 +3976,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                List<WordParagraph> paragraphs = reloaded.Paragraphs;
+                IReadOnlyList<WordParagraph> paragraphs = reloaded.Paragraphs;
                 Assert.Contains(paragraphs, paragraph => paragraph.Text == "Body page ");
                 Assert.Contains(paragraphs, paragraph => paragraph.Text == " of ");
                 Assert.Contains(paragraphs, paragraph => paragraph.Text == " done");
@@ -4027,7 +4027,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
-                List<WordParagraph> paragraphs = reloadedTable.Rows[0].Cells[0].Paragraphs;
+                IReadOnlyList<WordParagraph> paragraphs = reloadedTable.Rows[0].Cells[0].Paragraphs;
                 Assert.Contains(paragraphs, paragraph => paragraph.Text == "Cell page ");
                 Assert.Contains(paragraphs, paragraph => paragraph.Text == " of ");
                 Assert.Contains(paragraphs, paragraph => paragraph.Text == " done");

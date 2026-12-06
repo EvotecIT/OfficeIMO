@@ -91,7 +91,7 @@ public sealed class WordTableBuilder {
 
         WordTable table = create(rowCount, columns, _style);
         // WordTable.Rows builds a new list on every read, so read it once.
-        List<WordTableRow> tableRows = table.Rows;
+        IReadOnlyList<WordTableRow> tableRows = table.Rows;
         int rowIndex = 0;
         if (_header != null) {
             Fill(tableRows[0], _header);
@@ -123,7 +123,7 @@ public sealed class WordTableBuilder {
     }
 
     private static void Fill(WordTableRow row, WordTableRowBuilder source) {
-        List<WordTableCell> cells = row.Cells;
+        IReadOnlyList<WordTableCell> cells = row.Cells;
         for (int i = 0; i < source.Cells.Count; i++) {
             (string text, Action<WordTableCellScope>? configure) = source.Cells[i];
             WordTableCell cell = cells[i];
