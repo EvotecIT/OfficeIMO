@@ -73,6 +73,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(i + 1, 5).Value(42d);
                     sheet.Cell(i + 1, 5).Formula(formulas[i]);
                 }
+                sheet.SetArrayFormula("E6:E6", "SEQUENCE(1,1,A3)");
                 document.Save(path);
             }
 
@@ -81,6 +82,9 @@ namespace OfficeIMO.Tests {
                 var cachedError = worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "A3");
                 cachedError.DataType = CellValues.Error;
                 cachedError.CellValue = new CellValue("#DIV/0!");
+                var sequence = worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "E6");
+                sequence.DataType = CellValues.Number;
+                sequence.CellValue = new CellValue("42");
                 worksheet.Save();
             }
 
@@ -88,7 +92,7 @@ namespace OfficeIMO.Tests {
             var active = reopened.Sheets.Single();
             active.Cell(1, 2).Value(0.2);
             Assert.Equal(0, reopened.Calculate());
-            for (int row = 1; row <= 5; row++) {
+            for (int row = 1; row <= 6; row++) {
                 Assert.True(active.TryGetCachedFormulaValue(row, 5, out string? cache));
                 Assert.Equal("42", cache);
             }

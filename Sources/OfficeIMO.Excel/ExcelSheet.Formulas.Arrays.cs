@@ -275,7 +275,11 @@ namespace OfficeIMO.Excel {
             error = default;
             if (index >= args.Count || string.IsNullOrWhiteSpace(args[index])) return true;
             if (!TryResolveFormulaValueArgument(args[index], out FormulaArgumentValue value)) return false;
-            if (value.IsError) { error = value; return true; }
+            if (value.IsError) {
+                if (value.IsUnevaluatedFormulaCache) return false;
+                error = value;
+                return true;
+            }
             if (value.Number.HasValue) number = value.Number.Value;
             else if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out number)) return false;
             return !double.IsNaN(number) && !double.IsInfinity(number);
