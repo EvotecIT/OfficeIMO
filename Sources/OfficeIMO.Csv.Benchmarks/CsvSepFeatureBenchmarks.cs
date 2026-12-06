@@ -604,23 +604,25 @@ internal sealed partial class CsvTypedMaterializationFixture {
         int owner = reader.GetOrdinal(nameof(CsvBenchmarkRow.Owner));
         int ticketCount = reader.GetOrdinal(nameof(CsvBenchmarkRow.TicketCount));
         int notes = reader.GetOrdinal(nameof(CsvBenchmarkRow.Notes));
-        var rows = new List<CsvBenchmarkRow>(RowCount);
-        while (reader.Read()) {
-            rows.Add(new CsvBenchmarkRow {
-                Id = reader.GetInt32(id),
-                Name = reader.GetString(name),
-                Department = reader.GetString(department),
-                Region = reader.GetString(region),
-                IsEnabled = reader.GetBoolean(isEnabled),
-                Created = reader.GetDateTime(created),
-                Score = reader.GetDecimal(score),
-                Owner = reader.GetString(owner),
-                TicketCount = reader.GetInt32(ticketCount),
-                Notes = reader.GetString(notes)
-            });
-        }
+        // Collected the way the Sep and RecordParser lanes collect their rows, so every lane builds one final array.
+        return Rows().ToArray();
 
-        return rows.ToArray();
+        IEnumerable<CsvBenchmarkRow> Rows() {
+            while (reader.Read()) {
+                yield return new CsvBenchmarkRow {
+                    Id = reader.GetInt32(id),
+                    Name = reader.GetString(name),
+                    Department = reader.GetString(department),
+                    Region = reader.GetString(region),
+                    IsEnabled = reader.GetBoolean(isEnabled),
+                    Created = reader.GetDateTime(created),
+                    Score = reader.GetDecimal(score),
+                    Owner = reader.GetString(owner),
+                    TicketCount = reader.GetInt32(ticketCount),
+                    Notes = reader.GetString(notes)
+                };
+            }
+        }
     }
 
     private static bool RowsEqual(CsvBenchmarkRow expected, CsvBenchmarkRow actual) =>
