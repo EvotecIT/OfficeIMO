@@ -17,7 +17,7 @@ internal sealed partial class RdlWriter {
 
         var (field, group, sorting) = CrossTabAxis(binding, chart.CrossTab.ColumnField, chart.CrossTab.ColumnGrouping);
         return WriteChart(chart, bounds, location, chart.CrossTab.Dataset, ChartFieldLabel(field), group, sorting,
-            CrossTabSum(binding, chart.CrossTab));
+            ChartPointValues(CrossTabSum(binding, chart.CrossTab)));
     }
 
     private XElement WriteGroupedChart(ReportGroupedChartItem chart, ReportRectangle bounds, PositionedBinding binding) {
@@ -50,7 +50,7 @@ internal sealed partial class RdlWriter {
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_CHART", location,
                 "The chart series, summary and grouping have no qualified editable representation.")
         };
-        return WriteChart(chart, bounds, location, chart.Dataset, label, group, sorting, value);
+        return WriteChart(chart, bounds, location, chart.Dataset, label, group, sorting, ChartPointValues(value));
 
         string GroupCategoryLabel() => chart.Group switch {
             { NumericKey: not null } => "=" + PositionedNumericGroupLabel(chart.Group, binding, "ChrW(160)"),
@@ -65,24 +65,66 @@ internal sealed partial class RdlWriter {
         }
     }
 
+    private XElement WriteNumericChart(ReportNumericChartItem chart, ReportRectangle bounds, PositionedBinding binding) {
+        var grid = chart.Grid;
+        bool bubble = chart.ChartType == OfficeChartType.Bubble;
+        if (grid.Dataset != binding.Dataset.Name || grid.Group.NumericKey is null || grid.Summaries.Count != (bubble ? 3 : 2)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CHART", chart.Title, "The chart requires its matching numeric detail value grid.");
+        }
+
+        string scope = AnonymousName("ChartGroup");
+        var (group, sorting) = WriteGroupAndSorts(grid.Group, scope, binding);
+        var groupBinding = binding with { GroupName = scope };
+        _positionedCalculatedSumOrder |= binding.Dataset.Execution is { } execution && (execution.HasGroups || execution.Sorts.Count > 0);
+        string x = Sum(grid.Summaries[0]);
+        string y = Sum(grid.Summaries[1]);
+        string? size = bubble ? Sum(grid.Summaries[2]) : null;
+        string valid = $"Not IsNothing({x}) AndAlso Not IsNothing({y})";
+        if (size is not null) valid += $" AndAlso CDbl({size}) > 0R";
+        if (valid.Length > MaxPositionedExpressionLength) {
+            throw new ReportException("RDL_EXPORT_LIMIT", chart.Title, "The chart grid filter exceeds the RDL expression limit.");
+        }
+        group.Add(new XElement(_ns + "Filters", new XElement(_ns + "Filter",
+            new XElement(_ns + "FilterExpression", "=" + valid), new XElement(_ns + "Operator", "Equal"),
+            new XElement(_ns + "FilterValues", new XElement(_ns + "FilterValue", new XAttribute("DataType", "Boolean"), "true")))));
+        string label = "=" + PositionedNumericGroupLabel(grid.Group, binding, "ChrW(160)");
+        return WriteChart(chart, bounds, chart.Title, grid.Dataset, label, group, sorting,
+            ChartPointValues("=" + y, "=" + x, size is null ? null : "=" + size));
+
+        string Sum(ReportRecordSummary summary) {
+            var operand = summary.Calculation is null ? new ReportExpressionDefinition.Field(summary.Field)
+                : summary.Calculation.Definition ?? throw new ReportException("RDL_EXPORT_CRYSTAL_CHART", summary.Field,
+                    "The calculated chart measure has no qualified RDL translation.");
+            return PositionedRecordAggregate(new ReportExpressionDefinition.RecordAggregate(ReportSummaryOperation.Sum,
+                operand, InGroup: true, IsCalculated: summary.Calculation is not null), groupBinding, PositionedScope.Group, chart.Title);
+        }
+    }
+
+    private XElement ChartPointValues(string y, string? x = null, string? size = null) =>
+        new(_ns + "ChartDataPointValues", x is null ? null : new XElement(_ns + "X", x),
+            new XElement(_ns + "Y", y), size is null ? null : new XElement(_ns + "Size", size));
+
     private static string ChartFieldLabel(string field) => $"=If(IsNothing({field}), {VbString(string.Empty)}, CStr({field}))";
 
     private XElement WriteChart(ReportSeriesChartItem chart, ReportRectangle bounds, string location, string dataset,
-        string label, XElement group, XElement sorting, string value) {
+        string label, XElement group, XElement sorting, XElement values) {
         var grouped = chart as ReportGroupedChartItem;
+        bool numeric = chart is ReportNumericChartItem;
         bool funnel = chart.ChartType == OfficeChartType.Funnel;
+        bool bubble = chart.ChartType == OfficeChartType.Bubble;
         var category = new XElement(_ns + "ChartMember", group, sorting,
             new XElement(_ns + "Label", label));
         var series = new XElement(_ns + "ChartMember", Caption("Label", chart.SeriesName));
-        var point = new XElement(_ns + "ChartDataPoint",
-            new XElement(_ns + "ChartDataPointValues", new XElement(_ns + "Y", value)),
-            grouped?.SquareMarkerSize is double markerSize ? new XElement(_ns + "ChartMarker",
+        var point = new XElement(_ns + "ChartDataPoint", values,
+            numeric ? new XElement(_ns + "ChartMarker", new XElement(_ns + "Type", "Circle"),
+                bubble ? null : Size("Size", 4, location, positive: true))
+            : grouped?.SquareMarkerSize is double markerSize ? new XElement(_ns + "ChartMarker",
                 new XElement(_ns + "Type", "Square"), Size("Size", markerSize, location, positive: true)) : null);
         var data = new XElement(_ns + "ChartData", new XElement(_ns + "ChartSeriesCollection",
             new XElement(_ns + "ChartSeries", new XAttribute("Name", AnonymousName("Series")),
                 new XElement(_ns + "ChartDataPoints", point),
-                new XElement(_ns + "Type", funnel ? "Shape" : chart.ChartType.ToString()),
-                funnel ? new XElement(_ns + "Subtype", "Funnel") : null)));
+                new XElement(_ns + "Type", funnel ? "Shape" : bubble ? "Scatter" : chart.ChartType.ToString()),
+                funnel || bubble ? new XElement(_ns + "Subtype", funnel ? "Funnel" : "Bubble") : null)));
         var plot = new XElement(_ns + "ChartArea", new XAttribute("Name", AnonymousName("Plot")),
             funnel ? null : Axis("ChartCategoryAxes", "Category", chart.CategoryTitle),
             funnel ? null : Axis("ChartValueAxes", "Value", chart.ValueTitle),
@@ -103,11 +145,16 @@ internal sealed partial class RdlWriter {
             new XElement(_ns + "ChartTitles", Title("ChartTitle", chart.Title)),
             Title("ChartNoDataMessage", string.Empty), WriteRectangle(bounds, location),
             new XElement(_ns + "DataSetName", dataset),
-            grouped is null || funnel ? null : new XElement(_ns + "Palette", "Custom"),
-            grouped is null || funnel ? null : new XElement(_ns + "ChartCustomPaletteColors",
-                new XElement(_ns + "ChartCustomPaletteColor", Color(ReportGroupedChartItem.ColumnRgb))),
+            Palette(),
             grouped?.BorderRgb is int border
                 ? new XElement(_ns + "Style", Border("Border", ReportLineStyle.Single, 1, Color(border))) : null);
+
+        IEnumerable<XElement> Palette() {
+            if (!numeric && (grouped is null || funnel)) yield break;
+            yield return new XElement(_ns + "Palette", "Custom");
+            yield return new XElement(_ns + "ChartCustomPaletteColors", new XElement(_ns + "ChartCustomPaletteColor",
+                Color(numeric ? ReportNumericChartItem.SeriesRgb : ReportGroupedChartItem.ColumnRgb)));
+        }
 
         XElement Hierarchy(string element, XElement member) =>
             new(_ns + element, new XElement(_ns + "ChartMembers", member));

@@ -10,7 +10,7 @@ internal sealed partial class RdlWriter {
                 : throw new ReportException("RDL_EXPORT_CRYSTAL_SUM", location, "The Crystal summary is outside its RDL group scope.")
             : binding.Dataset.Name;
         string function = summary.Operation switch {
-            ReportSummaryOperation.Sum when summary.IsCalculated => "Sum",
+            ReportSummaryOperation.Sum => "Sum",
             ReportSummaryOperation.Average => "Avg",
             ReportSummaryOperation.SampleStandardDeviation => "StDev",
             ReportSummaryOperation.Minimum => "Min",

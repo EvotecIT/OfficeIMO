@@ -15,6 +15,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
     private readonly IReadOnlyDictionary<int, ReportRecordSummary> _sums;
     private readonly IReadOnlyList<CrystalCrossTabBinding> _crossTabs;
+    private readonly IReadOnlyDictionary<int, ReportChartGrid> _chartGrids;
     private readonly IReadOnlyList<CrystalRunningSum> _runningSums;
     private readonly CrystalPrintResources _resources;
     private readonly OfficeLegacyImportLimits _limits;
@@ -65,6 +66,7 @@ internal sealed partial class CrystalLayoutReader {
         _printConditions = compiled.PrintConditions;
         _sums = compiled.Summaries.ToDictionary(summary => summary.Index);
         _crossTabs = compiled.CrossTabs;
+        _chartGrids = compiled.ChartGrids;
         _runningSums = compiled.RunningSums;
         _resources = resources;
         _limits = limits;

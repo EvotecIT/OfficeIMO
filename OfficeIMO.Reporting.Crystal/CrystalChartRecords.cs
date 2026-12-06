@@ -1,5 +1,7 @@
 namespace OfficeIMO.Reporting.Crystal;
 
+internal sealed record CrystalDetailValueGridRecords(CrystalRecordReader Group, IReadOnlyList<CrystalRecordReader> Summaries);
+
 /// <summary>Reads the scope and source of a classic Crystal chart.</summary>
 internal static class CrystalChartRecords {
     internal const ushort OpeningTag = 0x00b4;
@@ -8,7 +10,9 @@ internal static class CrystalChartRecords {
 
     // Locate the end without interpreting the chart source. Inventory and field discovery
     // can still describe a framed chart whose source profile the program cannot execute.
-    internal static void Skip(CrystalRecordReader records, CancellationToken token) {
+    internal static void Skip(CrystalRecordReader records, CancellationToken token, Action<CrystalRecordReader>? discoverGridField = null) {
+        int gridOptions = 0;
+        int gridSummaries = 0;
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
@@ -16,17 +20,30 @@ internal static class CrystalChartRecords {
             if (tag is 0x0001 or 0x0002 or 0x0077 or >= 0x0082 and <= 0x009d
                 or 0x009f or 0x00a3 or 0x00a5 or 0x00aa or 0x00ac or 0x00af
                 or OpeningTag or ClosingTag or CrystalCrossTabRecords.OpeningTag or CrystalCrossTabRecords.ClosingTag) break;
+            if (discoverGridField is null || schema != Schema) continue;
+            if (gridSummaries != 0 && tag == 0x007f) {
+                discoverGridField(record);
+                gridSummaries--;
+                continue;
+            }
+            gridSummaries = tag == 0x0126 && IsDetailGridDirectory(record, gridOptions) ? gridOptions + 1 : 0;
+            gridOptions = 0;
+            if (tag == 0x011c && record.Remaining == 5 && record.Consume([0, 0, 0])) {
+                gridOptions = record.ReadUInt16();
+            }
         }
         throw MissingEnd();
     }
 
-    internal static int? Read(CrystalRecordReader opening, CrystalRecordReader records) {
+    internal static (int? CrossTabKey, CrystalDetailValueGridRecords? DetailGrid) Read(CrystalRecordReader opening,
+        CrystalRecordReader records, bool allowDetailGrid = false) {
         ReadObject(opening);
         records.ReadRecord(0x00be, Schema);
         records.ReadRecord(0x00fd, Schema);
         records.ReadRecord(0x00ed, Schema);
         records.ReadRecord(0x0009, Schema);
-        return ReadSource(records, allowGroupOptionOne: true).CrossTabKey;
+        var source = ReadSource(records, allowGroupOptionOne: true, allowDetailGrid);
+        return (source.CrossTabKey, source.DetailGrid);
     }
 
     internal static CrystalRecordReader ReadObject(CrystalRecordReader opening) {
@@ -36,8 +53,8 @@ internal static class CrystalChartRecords {
         return chart;
     }
 
-    internal static (int? CrossTabKey, CrystalRecordReader? GroupSummary, int GroupOptions, CrystalRecordReader Presentation) ReadSource(
-        CrystalRecordReader records, bool allowGroupOptionOne) {
+    internal static (int? CrossTabKey, CrystalRecordReader? GroupSummary, int GroupOptions, CrystalRecordReader Presentation,
+        CrystalDetailValueGridRecords? DetailGrid) ReadSource(CrystalRecordReader records, bool allowGroupOptionOne, bool allowDetailGrid = false) {
         ReadEmpty(records, 0x0128);
 
         var source = records.ReadRecord(0x011c, Schema);
@@ -46,18 +63,11 @@ internal static class CrystalChartRecords {
         int options = source.ReadUInt16();
         int? crossTabKey = null;
         CrystalRecordReader? groupSummary = null;
+        CrystalDetailValueGridRecords? detailGrid = null;
         switch (kind, options) {
             case (0, 1):
-                // This chart declares its own summary and group, separate from report execution.
-                ReadNonempty(records, 0x0126);
-                ReadNonempty(records, 0x007f);
-                ReadNonempty(records, 0x00e5);
-                ReadEmpty(records, 0x00e6);
-                for (int i = 0; i < 2; i++) {
-                    Require(records.ReadRecord(0x013f, Schema).Remaining == 2, "Chart source grouping");
-                    ReadEmpty(records, 0x0140);
-                }
-                ReadEmpty(records, 0x0127);
+            case (0, 2) when allowDetailGrid:
+                detailGrid = ReadChartGrid(records, options, allowDetailGrid);
                 break;
             // Both grouped source options use the same record boundaries. Layout validates the
             // option against the particular chart presentation.
@@ -86,14 +96,42 @@ internal static class CrystalChartRecords {
             records.ReadRecord(out ushort end, out ushort? schema).Remaining != 0 || end != ClosingTag || schema != Schema) {
             throw MissingEnd();
         }
-        return (crossTabKey, groupSummary, groupSummary is null ? 0 : options, presentation);
+        return (crossTabKey, groupSummary, groupSummary is null ? 0 : options, presentation, detailGrid);
+    }
+
+    private static CrystalDetailValueGridRecords? ReadChartGrid(CrystalRecordReader records, int options, bool allowDetailGrid) {
+        var directory = ReadNonempty(records, 0x0126);
+        bool detail = allowDetailGrid && IsDetailGridDirectory(directory, options);
+        Require(detail || options == 1, "Detail value grid directory");
+        // These summaries and the group are local to the chart object.
+        var summaries = new CrystalRecordReader[detail ? options + 1 : 1];
+        for (int i = 0; i < summaries.Length; i++) summaries[i] = ReadNonempty(records, 0x007f);
+        var group = ReadNonempty(records, 0x00e5);
+        ReadEmpty(records, 0x00e6);
+        for (int i = 0; i < 2; i++) {
+            var marker = records.ReadRecord(0x013f, Schema);
+            Require(detail ? marker.Matches([0, 0]) : marker.Remaining == 2, "Chart source grouping");
+            ReadEmpty(records, 0x0140);
+        }
+        ReadEmpty(records, 0x0127);
+        return detail ? new CrystalDetailValueGridRecords(group, summaries) : null;
+    }
+
+    private static bool IsDetailGridDirectory(CrystalRecordReader record, int options) {
+        if (options is not (1 or 2)) return false;
+        byte count = (byte)(options + 1);
+        return record.Matches([0, 0, 0, count, 0, 0, 0, 1, 0, 0, 0, 1, 0, count,
+            .. new byte[4 * count + 4], 0, 1, 0, 0, 255, 255]);
     }
 
     private static void ReadEmpty(CrystalRecordReader records, ushort tag) =>
         Require(records.ReadRecord(tag, Schema).Remaining == 0, $"Chart boundary {tag:x4}");
 
-    private static void ReadNonempty(CrystalRecordReader records, ushort tag) =>
-        Require(records.ReadRecord(tag, Schema).Remaining != 0, $"Chart source record {tag:x4}");
+    private static CrystalRecordReader ReadNonempty(CrystalRecordReader records, ushort tag) {
+        var record = records.ReadRecord(tag, Schema);
+        Require(record.Remaining != 0, $"Chart source record {tag:x4}");
+        return record;
+    }
 
     private static InvalidDataException MissingEnd() =>
         new("A Crystal chart is missing its end record before the enclosing report boundary.");

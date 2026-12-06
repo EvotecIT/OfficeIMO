@@ -232,8 +232,10 @@ internal sealed partial class CrystalReportProgram {
         token.Kind == TokenKind.Word && string.Equals(token.Text, word, StringComparison.OrdinalIgnoreCase);
 
     private IReadOnlyList<CrystalRunningSum> BindDeclarativeFormulas(CancellationToken token) {
+        Require(_chartGridSources.Count == _chartGridNames.Count && _chartGridSources.Count == _chartGridOrder.Count,
+            "Unmatched detail value grid declarations");
         if (_declarativeFormulas.Count == 0 && _runningSumSources.Count == 0 && _calculatedSummaries.Count == 0
-            && _numericGroupSource is null) {
+            && _numericGroupSource is null && _chartGridSources.Count == 0) {
             return Array.Empty<CrystalRunningSum>();
         }
         var fields = _fields.Select((field, ordinal) => (field, ordinal))
@@ -258,6 +260,12 @@ internal sealed partial class CrystalReportProgram {
             var calculation = BindSummableFormula(summary.Field, inputOrdinal);
             _sums.Add(summary with { Calculation = calculation.Expression! });
         }
+        BindChartGrids((name, ordinal) => {
+            const string reason = "Unresolved detail value grid Number formula";
+            var input = BindSummableFormula(name, ordinal, reason);
+            Require(!readPassDependencies.Contains(ordinal), reason);
+            return input.Expression!;
+        }, token);
         _sums.Sort((left, right) => left.Index.CompareTo(right.Index));
         return Enumerable.Range(0, _runningSumSources.Count).Select(BindRunningSum).ToArray();
 

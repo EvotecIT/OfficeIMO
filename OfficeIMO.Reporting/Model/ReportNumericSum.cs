@@ -14,13 +14,19 @@ internal struct ReportNumericSum {
         input.Definition is { } operand ? new ReportExpressionDefinition.CalculatedSum(dataset, operand) : null;
 
     internal static double? CalculatedNumber(IReadOnlyList<DataRow> rows, ReportExpression input, ReportScope scope,
+        string name, CancellationToken token) => SumNumbers(rows, row => input.Evaluate(scope.WithRecord(row), token), scope, name, token);
+
+    internal static double? FieldNumber(IReadOnlyList<DataRow> rows, string field, ReportScope scope, CancellationToken token) =>
+        SumNumbers(rows, row => ReportScope.Field(row, field), scope, field, token);
+
+    private static double? SumNumbers(IReadOnlyList<DataRow> rows, Func<DataRow, object?> read, ReportScope scope,
         string name, CancellationToken token) {
         scope.SpendWork(rows.Count + 1L);
         var sum = new ReportNumericSum();
         bool hasValue = false;
         foreach (var row in rows) {
             token.ThrowIfCancellationRequested();
-            object? value = input.Evaluate(scope.WithRecord(row), token);
+            object? value = read(row);
             if (value is null) continue;
             if (value is not double number) {
                 throw new ReportException("REPORT_SUM_TYPE", name, "The summary formula must return a Number.");

@@ -157,6 +157,30 @@ internal sealed class ReportRecordExecution {
         }
     }
 
+    internal static IReadOnlyList<ReportChartPoint> EvaluateChartGrid(ReportChartGrid grid, ReportScope scope, CancellationToken token) {
+        var rows = scope.SelectedDatasetRows(grid.Dataset);
+        if (rows.Count == 0) return Array.Empty<ReportChartPoint>();
+        if (grid.Group.NumericKey is not { } key || grid.Summaries.Count is not (2 or 3)) {
+            throw new ReportException("REPORT_CHART_GRID", grid.Dataset, "The chart requires a numeric group and two or three measures.");
+        }
+
+        var points = new List<ReportChartPoint>();
+        bool bubble = grid.Summaries.Count == 3;
+        foreach (var group in OrderNumericGroups(rows, key, scope, token)) {
+            token.ThrowIfCancellationRequested();
+            var groupRows = group.Rows as IReadOnlyList<DataRow> ?? group.Rows.ToArray();
+            if (Sum(grid.Summaries[0], groupRows) is not double x || Sum(grid.Summaries[1], groupRows) is not double y) continue;
+            double? size = bubble ? Sum(grid.Summaries[2], groupRows) : null;
+            if (bubble && size is not > 0) continue;
+            points.Add(new ReportChartPoint(group.Key, x, y, size));
+        }
+        return points;
+
+        double? Sum(ReportRecordSummary summary, IReadOnlyList<DataRow> groupRows) => summary.Calculation is { } formula
+            ? ReportNumericSum.CalculatedNumber(groupRows, formula, scope, summary.Field, token)
+            : ReportNumericSum.FieldNumber(groupRows, summary.Field, scope, token);
+    }
+
     private static IEnumerable<(string Key, IEnumerable<DataRow> Rows)> OrderCalendarMonths(IReadOnlyList<DataRow> rows,
         string field, ReportScope scope, CancellationToken token) {
         var months = rows.GroupBy(row => {

@@ -123,13 +123,13 @@ internal sealed partial class CrystalReportProgram {
                     ReadSqlExpressionDeclaration(record);
                     break;
                 case 0x0079:
-                    ReadGroupName(record, ref groupName);
+                    ReadGroupName(record, ref groupName, isVersionFourteen);
                     break;
                 case CrystalCrossTabRecords.OpeningTag:
                     ReadCrossTabAxes(record, records, token, isVersionEleven);
                     break;
                 case CrystalChartRecords.OpeningTag:
-                    if (CrystalChartRecords.Read(record, records) is int crossTabKey) _crossTabChartKeys.Add(crossTabKey);
+                    ReadProgramChart(record, records, isVersionFourteen);
                     break;
                 case 0x018b:
                     Require(record.ReadInt32() == 0 && record.Remaining == 0, "Interactive sort override");
@@ -213,7 +213,7 @@ internal sealed partial class CrystalReportProgram {
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection, _sorts, _readPassNumbers);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
-            BindCrossTabs()) {
+            BindCrossTabs(), _chartGrids) {
                 VariableCount = _declaredVariables?.Count ?? 0, IsVersionTen = isLegacyTen,
                 IsVersionEleven = isVersionEleven, IsVersionFourteen = isVersionFourteen
             };
@@ -353,7 +353,8 @@ internal sealed partial class CrystalReportProgram {
             _ => string.Empty
         };
         bool crossTabOrder = kind == 5 && name != expectedName && IsCrossTabOrderName(name);
-        Require(crossTabOrder || (expectedName.Length != 0
+        bool chartGridOrder = isVersionFourteen && kind == 5 && IsChartGridOrderName(name);
+        Require(crossTabOrder || chartGridOrder || (expectedName.Length != 0
             && (name == expectedName || (kind is 1 or 2 && name == expectedName.Replace(' ', '_')))
             && _formulaSlots.Add(kind)), "Formula name or slot");
         Require(kind == 5
@@ -392,7 +393,7 @@ internal sealed partial class CrystalReportProgram {
             && validTail
             && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
         if (source.Length == 0) {
-            Require(!crossTabOrder && references == 0, "Empty formula with dependencies");
+            Require(!crossTabOrder && !chartGridOrder && references == 0, "Empty formula with dependencies");
             return;
         }
         if (kind == 1 && dependencies.Any(reference => reference.Pool == 5 && (uint)reference.Index < (uint)_parameters.Count
@@ -407,6 +408,12 @@ internal sealed partial class CrystalReportProgram {
 
         Require(references == 1, "Formula dependencies");
         var operand = dependencies[0];
+        if (chartGridOrder) {
+            Require(operand.Pool == 1 && IsAscendingNullGuard(source, operand.Name)
+                && !_chartGridOrder.ContainsKey(name), "Detail value grid order formula");
+            _chartGridOrder.Add(name, (operand, ordinal));
+            return;
+        }
         if (kind == 5 && !crossTabOrder && isVersionFourteen && operand.Pool == 1) {
             Require(IsAscendingNullGuard(source, operand.Name), "Dynamic group direction");
             _numericGroupOrderSource = operand;
@@ -547,9 +554,7 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private void ReadSummary(CrystalRecordReader wrapper, int ordinal, bool isVersionEleven, bool isVersionFourteen) {
-        var summary = wrapper.ReadRecord(0x007e, Schema);
-        var metadata = summary.ReadRecord(0x0071, Schema);
-        int operation = summary.ReadNarrow();
+        var (operation, reference, asPercentage, kind, level, metadata) = ReadSummaryRecord(wrapper);
         var operationKind = operation switch {
             0 => ReportSummaryOperation.Sum,
             1 when isVersionEleven || isVersionFourteen => ReportSummaryOperation.Average,
@@ -560,21 +565,8 @@ internal sealed partial class CrystalReportProgram {
             9 when isVersionFourteen => ReportSummaryOperation.DistinctCount,
             _ => throw Unsupported("Summary operation")
         };
-        Require(summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0, "Summary options");
-        var reference = ReadReference(summary);
         var field = reference.Pool == 1 ? null : Resolve(reference);
         var type = field?.Type ?? CrystalSavedFieldType.Number;
-        ReadUnset(summary);
-        int percentageMode = summary.ReadUInt16();
-        Require(percentageMode switch {
-            0 => summary.Matches([0, 0]),
-            1 => summary.Matches([0, 0, 0, 0]),
-            _ => false
-        }, "Conditional summary or percentage denominator");
-        int kind = wrapper.ReadUInt16();
-        int level = wrapper.ReadUInt16();
-        Require(wrapper.Remaining == 0, "Unsupported summary scope");
-        bool asPercentage = percentageMode == 1;
         bool isCrossTab = kind == 0 && level is > 0 and <= byte.MaxValue;
         bool isRecordScope = kind == 1 && level is 0 or 1;
         bool isCount = operationKind is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount;
@@ -590,8 +582,7 @@ internal sealed partial class CrystalReportProgram {
             "Percentage summary field or scope");
         var resultType = asPercentage ? CrystalSavedFieldType.Number : type;
         byte resultWidth = isCount ? (byte)4 : (byte)8;
-        Require(metadata.Matches([0, 0, 0, 1, 0, (byte)resultType, 0, resultWidth, 0, 0, 0, 1, 0, 0, 0, 0, resultWidth]),
-            "Summary type metadata");
+        ReadSummaryType(metadata, resultType, resultWidth);
         var definition = new ReportRecordSummary(ordinal, reference.Name, level != 0, operationKind) { AsPercentageOfReport = asPercentage };
         if (field is null) {
             Require(isRecordScope && (operationKind == ReportSummaryOperation.Average || level == 0
@@ -611,6 +602,29 @@ internal sealed partial class CrystalReportProgram {
             _sums.Add(definition with { Field = field.Name });
         }
     }
+
+    private (int Operation, (string Name, int Pool, int Index) Field, bool Percentage, int Kind, int Level, CrystalRecordReader Metadata)
+        ReadSummaryRecord(CrystalRecordReader wrapper) {
+        var summary = wrapper.ReadRecord(0x007e, Schema);
+        var metadata = summary.ReadRecord(0x0071, Schema);
+        int operation = summary.ReadNarrow();
+        Require(summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0, "Summary options");
+        var reference = ReadReference(summary);
+        ReadUnset(summary);
+        int percentageMode = summary.ReadUInt16();
+        Require(percentageMode switch {
+            0 => summary.Matches([0, 0]),
+            1 => summary.Matches([0, 0, 0, 0]),
+            _ => false
+        }, "Conditional summary or percentage denominator");
+        int kind = wrapper.ReadUInt16();
+        int level = wrapper.ReadUInt16();
+        Require(wrapper.Remaining == 0, "Unsupported summary scope");
+        return (operation, reference, percentageMode == 1, kind, level, metadata);
+    }
+
+    private static void ReadSummaryType(CrystalRecordReader metadata, CrystalSavedFieldType type, byte width) =>
+        Require(metadata.Matches([0, 0, 0, 1, 0, (byte)type, 0, width, 0, 0, 0, 1, 0, 0, 0, 0, width]), "Summary type metadata");
 
     private void ReadSqlExpressionDeclaration(CrystalRecordReader record) {
         // A declaration can be present without an expression reference. Only the observed direct projection is inert here.

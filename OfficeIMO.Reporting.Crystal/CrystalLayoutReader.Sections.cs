@@ -110,7 +110,8 @@ internal sealed partial class CrystalLayoutReader {
                             "In-band line section height");
                         Require(item is not ReportSubreportItem || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
                             "Linked object section height");
-                        Require(item is not (ReportGroupedChartItem or ReportGroupedGaugeItem) || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
+                        Require(item is not (ReportGroupedChartItem or ReportGroupedGaugeItem or ReportNumericChartItem)
+                            || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
                             "Grouped chart section height");
                         // Crystal paints line and box objects behind the other section contents.
                         if (item is ReportHorizontalRule or ReportFilledBox) {
@@ -148,7 +149,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(startSchema == Schema && startTag is 0x009f or 0x00a5 or 0x00aa or 0x00ac or 0x00af or CrystalChartRecords.OpeningTag,
             "Suppressed band object");
         if (startTag == CrystalChartRecords.OpeningTag) {
-            CrystalChartRecords.Read(source, records);
+            CrystalChartRecords.Read(source, records, allowDetailGrid: _isVersionFourteen);
             return;
         }
         if (startTag is 0x00aa or 0x00ac) {

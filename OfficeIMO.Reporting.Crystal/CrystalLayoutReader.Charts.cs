@@ -14,6 +14,7 @@ internal sealed partial class CrystalLayoutReader {
         0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 11, .. System.Text.Encoding.ASCII.GetBytes("Fit to box"), 0];
 
     private ReportChartItem ReadChart(CrystalRecordReader records, CrystalRecordReader opening) {
+        int offset = opening.Position;
         var chart = CrystalChartRecords.ReadObject(opening);
         var geometry = chart.ReadRecord(0x009e, Schema);
         var (width, height) = ReadObjectSize(geometry);
@@ -27,13 +28,19 @@ internal sealed partial class CrystalLayoutReader {
         var border = ReadTextBorder(records, chartObject: true);
         Require(records.ReadRecord(0x0009, Schema).Remaining == 32, "Chart default font record");
         var group = _isVersionFourteen && !_subreport ? _dataset.Execution?.Group : null;
-        var (key, groupSummary, groupOptions, presentation) = CrystalChartRecords.ReadSource(records, allowGroupOptionOne: group is not null);
+        var (key, groupSummary, groupOptions, presentation, detailGrid) = CrystalChartRecords.ReadSource(records, allowGroupOptionOne: group is not null,
+            allowDetailGrid: _isVersionFourteen);
         int groupedShape = group is { IsCalendarMonth: false } && groupSummary is not null ? presentation.PeekByte(0) : 0;
         bool isExtendedShape = groupedShape is 12 or 14;
         Require(ReadObjectFormatProperties(format, out bool grows, out _, supportsVisibility: false,
-            expectedTail: group?.IsCalendarMonth == true || isExtendedShape ? ExtendedChartFormatTail : CrossTabObjectFormatTail) == 0
+            expectedTail: group?.IsCalendarMonth == true || isExtendedShape || detailGrid is not null
+                ? ExtendedChartFormatTail : CrossTabObjectFormatTail) == 0
             && !grows, "Chart object formatting");
         var bounds = new ReportRectangle(left, top, width, height);
+        if (detailGrid is not null) {
+            Require(border == default && _chartGrids.ContainsKey(offset), "Detail value grid chart binding or frame");
+            return ReadNumericChart(bounds, _chartGrids[offset], presentation);
+        }
         if (group is { IsCalendarMonth: true }) {
             Require(groupSummary is not null && border == default, "Calendar chart source or frame");
             return ReadCalendarChart(bounds, group, groupSummary!, groupOptions, presentation);
@@ -62,6 +69,16 @@ internal sealed partial class CrystalLayoutReader {
             "Cross-tab column chart presentation");
         Require(binding.Definition.IsSimpleSum, "Grouped cross-tab chart");
         return new ReportCrossTabChartItem(bounds, binding.Definition, title, categoryTitle, valueTitle, font);
+    }
+
+    private ReportNumericChartItem ReadNumericChart(ReportRectangle rectangle, ReportChartGrid grid, CrystalRecordReader presentation) {
+        var (type, optionsHash) = (presentation.ReadUInt16(), grid.Summaries.Count) switch {
+            (0x0746, 2) => (OfficeChartType.Scatter, FirstExtendedChartStyle),
+            (0x095a, 3) => (OfficeChartType.Bubble, SecondExtendedChartStyle),
+            _ => throw Unsupported("Detail value grid chart type, subtype or measures")
+        };
+        var (title, categoryTitle, valueTitle) = ReadExtendedChartPresentation(presentation, optionsHash, type.ToString());
+        return new ReportNumericChartItem(rectangle, grid, type, title, categoryTitle, valueTitle, "Arial");
     }
 
     private ReportGroupedChartItem ReadCalendarChart(ReportRectangle rectangle, ReportRecordGroup group,

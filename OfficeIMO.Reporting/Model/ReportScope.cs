@@ -174,6 +174,14 @@ internal sealed class ReportScope {
         _state.Evaluated is not null && _state.Evaluated.TryGetValue(dataset, out var records)
             && records.PreRankRows is { } rows ? rows : Dataset(dataset);
 
+    internal IReadOnlyList<ReportChartPoint> ChartPoints(ReportChartGrid definition, CancellationToken token) {
+        if (!_state.ChartGrids.TryGetValue(definition, out var points)) {
+            points = ReportRecordExecution.EvaluateChartGrid(definition, this, token);
+            _state.ChartGrids.Add(definition, points);
+        }
+        return points;
+    }
+
     internal IReadOnlyList<ReportGroupResult> RecordGroups(string dataset) {
         if (_state.Evaluated is not null && _state.Evaluated.TryGetValue(dataset, out var records)) return records.Groups;
         throw new ReportException("REPORT_SCOPE_MISSING", dataset, "The grouped dataset was not evaluated.");
@@ -270,5 +278,6 @@ internal sealed class ReportScope {
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();
         internal Dictionary<ReportExpression, object> RunningSums { get; } = new();
         internal Dictionary<ReportCrossTab, ReportCrossTabValues> CrossTabs { get; } = new();
+        internal Dictionary<ReportChartGrid, IReadOnlyList<ReportChartPoint>> ChartGrids { get; } = new();
     }
 }

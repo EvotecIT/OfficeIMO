@@ -6,7 +6,8 @@ internal sealed record CrystalCompiledDefinition(ReportDataset Dataset, IReadOnl
     IReadOnlyList<CrystalParameterBinding> ParameterBindings, IReadOnlyDictionary<int, CrystalComputedField> ComputedFields,
     bool RecordSelectionUsesParameters,
     IReadOnlyDictionary<int, CrystalPrintCondition> PrintConditions, IReadOnlyList<ReportRecordSummary> Summaries,
-    IReadOnlyList<CrystalRunningSum> RunningSums, IReadOnlyList<CrystalCrossTabBinding> CrossTabs) {
+    IReadOnlyList<CrystalRunningSum> RunningSums, IReadOnlyList<CrystalCrossTabBinding> CrossTabs,
+    IReadOnlyDictionary<int, ReportChartGrid> ChartGrids) {
     internal bool CommandUsesParameters => ParameterBindings.Any(binding => binding.IsCommand);
     internal int VariableCount { get; init; }
     internal bool IsVersionTen { get; init; }

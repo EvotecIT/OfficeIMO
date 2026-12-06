@@ -32,7 +32,8 @@ internal sealed partial class CrystalReportProgram {
     private readonly Dictionary<(int Key, Axis Direction, int Level), int> _crossTabNames = new();
     private readonly List<int> _crossTabChartKeys = new();
 
-    private void ReadGroupName(CrystalRecordReader record, ref bool groupName) {
+    private void ReadGroupName(CrystalRecordReader record, ref bool groupName, bool isVersionFourteen) {
+        int ordinal = _groupNameOrdinal++;
         var metadata = record.ReadRecord(0x0071, Schema);
         Require(metadata.Consume([0, 0, 0, 1, 0, 11]), "Group name type");
         int length = metadata.ReadUInt16();
@@ -44,7 +45,13 @@ internal sealed partial class CrystalReportProgram {
         bool deferredWidth = storage == 1 && length == 255 && storageWidth == 0xfffe;
         Require((fixedWidth || deferredWidth) && metadata.Remaining == 0 && record.Remaining == 6, "Group name metadata");
         int level = record.ReadNarrow();
-        Require(level is 0 or 1 && record.Matches([0, 0, 0, 1, 0]), "Group name metadata");
+        Require(record.Matches([0, 0, 0, 1, 0]), "Group name metadata");
+        if (scope == 0x0300 && isVersionFourteen) {
+            Require(deferredWidth && level < byte.MaxValue, "Detail value grid group name metadata");
+            _chartGridNames.Add(ordinal, level + 1);
+            return;
+        }
+        Require(level is 0 or 1, "Group name metadata");
         if (scope == 0) {
             Require(!groupName && level == 0, "Multiple or unqualified group names");
             groupName = true;

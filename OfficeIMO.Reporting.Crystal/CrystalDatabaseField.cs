@@ -91,10 +91,7 @@ internal class CrystalDatabaseField {
                     for (int i = 0; i < count; i++) ReadBinding(formula);
                     break;
                 case 0x007f when schema == 0x0700:
-                    var summary = record.ReadRecord(0x007e, 0x0700);
-                    summary.ReadRecord(0x0071, 0x0700);
-                    summary.Skip(4); // Summary operation fields are validated by CrystalReportProgram.
-                    ReadBinding(summary);
+                    ReadSummaryBinding(record);
                     break;
                 case 0x00a3 when schema == 0x0700:
                     hasSubreport = true;
@@ -103,7 +100,7 @@ internal class CrystalDatabaseField {
                     CrystalCrossTabRecords.ReadBody(records, token);
                     break;
                 case CrystalChartRecords.OpeningTag when schema == 0x0700:
-                    CrystalChartRecords.Skip(records, token);
+                    CrystalChartRecords.Skip(records, token, ReadSummaryBinding);
                     break;
             }
         }
@@ -124,6 +121,13 @@ internal class CrystalDatabaseField {
         void ReadBinding(CrystalRecordReader record) {
             string name = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
             Bind(name, record.ReadNarrow(), record.ReadUInt16());
+        }
+
+        void ReadSummaryBinding(CrystalRecordReader record) {
+            var summary = record.ReadRecord(0x007e, 0x0700);
+            summary.ReadRecord(0x0071, 0x0700);
+            summary.Skip(4); // Summary operation fields are validated by CrystalReportProgram.
+            ReadBinding(summary);
         }
 
         void ReadEmbeddedBindings() {

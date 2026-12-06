@@ -8,7 +8,7 @@ internal sealed class ReportCrossTabChartItem(ReportRectangle rectangle, ReportC
     : ReportSeriesChartItem(rectangle, title, categoryTitle, valueTitle, fontFamily) {
     internal ReportCrossTab CrossTab { get; } = crossTab;
 
-    protected override (List<string> Labels, List<double> Values) ReadPoints(ReportScope scope, CancellationToken token) {
+    protected override (OfficeChartData Data, bool HasData) ReadData(ReportScope scope, CancellationToken token) {
         var matrix = scope.CrossTab(CrossTab, token);
         scope.SpendWork(matrix.Columns.Count + 1L);
         var labels = new List<string>(matrix.Columns.Count);
@@ -21,7 +21,7 @@ internal sealed class ReportCrossTabChartItem(ReportRectangle rectangle, ReportC
             values.Add(Convert.ToDouble(matrix.Value(matrix.Rows.Count, i), scope.Culture));
         }
 
-        return (labels, values);
+        return CategoryData(labels, values);
     }
 
     protected override OfficeChartStyle ChartStyle =>

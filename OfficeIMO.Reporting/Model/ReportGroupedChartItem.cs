@@ -17,7 +17,7 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
     internal bool ShowLegend => showLegend;
     internal double? SquareMarkerSize => ChartType is OfficeChartType.Line or OfficeChartType.Area ? 4 : null;
 
-    protected override (List<string> Labels, List<double> Values) ReadPoints(ReportScope scope, CancellationToken token) {
+    protected override (OfficeChartData Data, bool HasData) ReadData(ReportScope scope, CancellationToken token) {
         var groups = scope.RecordGroups(Dataset);
         scope.SpendWork(groups.Count + 1L);
         var labels = new List<string>(groups.Count);
@@ -36,7 +36,7 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
             labels.Add(category.Key);
             values.Add(amount);
         }
-        return (labels, values);
+        return CategoryData(labels, values);
     }
 
     protected override OfficeChartStyle ChartStyle =>
