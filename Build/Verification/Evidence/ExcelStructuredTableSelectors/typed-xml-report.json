@@ -1,0 +1,4710 @@
+{
+  "provenance": {
+    "producer": "Microsoft Excel for Windows",
+    "excelVersion": "16.0",
+    "excelBuild": "20625",
+    "executableFileVersion": "16.0.20625.20142",
+    "executableProductVersion": "16.0.20625.20142",
+    "executableSha256": "424a6a44e4f991ffc4053f61b1a6c7eded47bbc7f3ecb7f3ef0c9b238d118e52",
+    "executableAuthenticodeStatus": "Valid",
+    "executableSigner": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+    "replayPowerShellVersion": "7.6.10",
+    "replayScriptSha256": "a7001569a8a9f41f6c4e48cc5b664d22b8ceb60eb56bee05e46e34ee594fdbef",
+    "excelUiLanguageId": 1033,
+    "listSeparator": ";",
+    "entryPoint": "Range.Formula2",
+    "calculation": "Automatic, iteration disabled, CalculateFullRebuild before each save",
+    "save": "Workbook.SaveAs(path, 51)",
+    "generatedUtc": "2026-12-06T22:49:12.1880411Z",
+    "entryLogSha256": "1819fef17892e43aa2acc0015d94832599164578113b96e3e173bed30502dec3"
+  },
+  "formula2Entries": [
+    {
+      "id": "row-short-in-body",
+      "sheet": "Table Data",
+      "cell": "L5",
+      "input": "=[@Qty]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=[@Qty]"
+    },
+    {
+      "id": "row-long-in-body",
+      "sheet": "Table Data",
+      "cell": "M5",
+      "input": "=[[#This Row],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=[@Qty]"
+    },
+    {
+      "id": "row-qualified-outside-same-row",
+      "sheet": "Table Data",
+      "cell": "Q5",
+      "input": "=SelectorTable[@Qty]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[@Qty]"
+    },
+    {
+      "id": "row-short-outside-same-row",
+      "sheet": "Table Data",
+      "cell": "R5",
+      "input": "=[@Qty]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "row-long-outside-same-row",
+      "sheet": "Table Data",
+      "cell": "S5",
+      "input": "=[[#This Row],[Qty]]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "row-short-above-body",
+      "sheet": "Table Data",
+      "cell": "L3",
+      "input": "=[@Qty]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "row-long-below-body",
+      "sheet": "Table Data",
+      "cell": "M10",
+      "input": "=[[#This Row],[Qty]]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "row-qualified-above-body",
+      "sheet": "Table Data",
+      "cell": "Q3",
+      "input": "=SelectorTable[[#This Row],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[@Qty]"
+    },
+    {
+      "id": "row-qualified-below-body",
+      "sheet": "Table Data",
+      "cell": "Q10",
+      "input": "=SelectorTable[@Qty]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[@Qty]"
+    },
+    {
+      "id": "row-qualified-on-original-totals-row",
+      "sheet": "Table Data",
+      "cell": "Q8",
+      "input": "=SelectorTable[@Qty]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[@Qty]"
+    },
+    {
+      "id": "row-qualified-other-sheet",
+      "sheet": "Probes",
+      "cell": "F5",
+      "input": "=SelectorTable[@Qty]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[@Qty]"
+    },
+    {
+      "id": "row-unqualified-other-sheet",
+      "sheet": "Probes",
+      "cell": "G5",
+      "input": "=[@Qty]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "row-long-unqualified-other-sheet",
+      "sheet": "Probes",
+      "cell": "H5",
+      "input": "=[[#This Row],[Qty]]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "sheet-qualified-same-sheet",
+      "sheet": "Table Data",
+      "cell": "Q12",
+      "input": "=SUM('Table Data'!SelectorTable[Qty])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Qty])"
+    },
+    {
+      "id": "cross-sheet-direct",
+      "sheet": "Probes",
+      "cell": "B2",
+      "input": "=SUM(SelectorTable[Qty])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Qty])"
+    },
+    {
+      "id": "cross-sheet-lookup",
+      "sheet": "Probes",
+      "cell": "B3",
+      "input": "=XLOOKUP(20,SelectorTable[Qty],SelectorTable[A1])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=XLOOKUP(20,SelectorTable[Qty],SelectorTable[A1])"
+    },
+    {
+      "id": "cross-sheet-qualified",
+      "sheet": "Probes",
+      "cell": "B4",
+      "input": "=SUM('Table Data'!SelectorTable[Qty])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Qty])"
+    },
+    {
+      "id": "cross-sheet-qualified-control",
+      "sheet": "Probes",
+      "cell": "B5",
+      "input": "=SUM('Table Data'!A5:A7)",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM('Table Data'!A5:A7)"
+    },
+    {
+      "id": "bang",
+      "sheet": "Probes",
+      "cell": "B6",
+      "input": "=SUM(SelectorTable[Bang!])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Bang!])"
+    },
+    {
+      "id": "apostrophe-unescaped",
+      "sheet": "Probes",
+      "cell": "B7",
+      "input": "=SUM(SelectorTable[O'Brien])",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "apostrophe-escaped",
+      "sheet": "Probes",
+      "cell": "B8",
+      "input": "=SUM(SelectorTable[O''Brien])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[O''Brien])"
+    },
+    {
+      "id": "brackets-escaped",
+      "sheet": "Probes",
+      "cell": "B9",
+      "input": "=SUM(SelectorTable['[Box']])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable['[Box']])"
+    },
+    {
+      "id": "hash-escaped",
+      "sheet": "Probes",
+      "cell": "B10",
+      "input": "=SUM(SelectorTable['#Data])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable['#Data])"
+    },
+    {
+      "id": "hash-unescaped-selector",
+      "sheet": "Probes",
+      "cell": "B11",
+      "input": "=SUM(SelectorTable[#Data])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[#Data])"
+    },
+    {
+      "id": "at-escaped",
+      "sheet": "Probes",
+      "cell": "B12",
+      "input": "=SUM(SelectorTable['@Tag])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable['@Tag])"
+    },
+    {
+      "id": "at-unescaped",
+      "sheet": "Probes",
+      "cell": "B13",
+      "input": "=SUM(SelectorTable[@Tag])",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "comma",
+      "sheet": "Probes",
+      "cell": "B14",
+      "input": "=SUM(SelectorTable[City, State])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[City, State])"
+    },
+    {
+      "id": "colon",
+      "sheet": "Probes",
+      "cell": "B15",
+      "input": "=SUM(SelectorTable[Start:End])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Start:End])"
+    },
+    {
+      "id": "interior-space",
+      "sheet": "Probes",
+      "cell": "B16",
+      "input": "=SUM(SelectorTable[Inner  Space])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Inner  Space])"
+    },
+    {
+      "id": "interior-space-collapsed",
+      "sheet": "Probes",
+      "cell": "B17",
+      "input": "=SUM(SelectorTable[Inner Space])",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "edge-space",
+      "sheet": "Probes",
+      "cell": "B18",
+      "input": "=SUM(SelectorTable[  Edge  ])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[ [  Edge  ] ])"
+    },
+    {
+      "id": "edge-space-trimmed",
+      "sheet": "Probes",
+      "cell": "B19",
+      "input": "=SUM(SelectorTable[Edge])",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "a1-like",
+      "sheet": "Probes",
+      "cell": "B20",
+      "input": "=SUM(SelectorTable[A1])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[A1])"
+    },
+    {
+      "id": "headers-and-data-rows",
+      "sheet": "Probes",
+      "cell": "B21",
+      "input": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]])"
+    },
+    {
+      "id": "headers-and-data-header",
+      "sheet": "Probes",
+      "cell": "B22",
+      "input": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],1)",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],1)"
+    },
+    {
+      "id": "headers-and-data-first-value",
+      "sheet": "Probes",
+      "cell": "B23",
+      "input": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],2)",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],2)"
+    },
+    {
+      "id": "data-and-totals-rows",
+      "sheet": "Probes",
+      "cell": "B24",
+      "input": "=ROWS(SelectorTable[[#Data],[#Totals],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=ROWS(SelectorTable[[#Data],[#Totals],[Qty]])"
+    },
+    {
+      "id": "data-and-totals-sum",
+      "sheet": "Probes",
+      "cell": "B25",
+      "input": "=SUM(SelectorTable[[#Data],[#Totals],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[[#Data],[#Totals],[Qty]])"
+    },
+    {
+      "id": "totals-only",
+      "sheet": "Probes",
+      "cell": "B26",
+      "input": "=SUM(SelectorTable[[#Totals],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[[#Totals],[Qty]])"
+    },
+    {
+      "id": "headers-only",
+      "sheet": "Probes",
+      "cell": "B27",
+      "input": "=SelectorTable[[#Headers],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[[#Headers],[Qty]]"
+    },
+    {
+      "id": "headers-boolean",
+      "sheet": "Probes",
+      "cell": "B28",
+      "input": "=SelectorTable[[#Headers],[Qty]]=\"Qty\"",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[[#Headers],[Qty]]=\"Qty\""
+    },
+    {
+      "id": "headers-bang",
+      "sheet": "Probes",
+      "cell": "B29",
+      "input": "=SelectorTable[[#Headers],[Bang!]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[[#Headers],[Bang!]]"
+    },
+    {
+      "id": "column-span",
+      "sheet": "Probes",
+      "cell": "B30",
+      "input": "=SUM(SelectorTable[[Qty]:[O''Brien]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[[Qty]:[O''Brien]])"
+    },
+    {
+      "id": "escaped-column-span",
+      "sheet": "Probes",
+      "cell": "B31",
+      "input": "=SUM(SelectorTable[['[Box']]:['@Tag]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[['[Box']]:['@Tag]])"
+    },
+    {
+      "id": "headers-and-data-span",
+      "sheet": "Probes",
+      "cell": "B32",
+      "input": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])*COLUMNS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])*COLUMNS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])"
+    },
+    {
+      "id": "defined-name",
+      "sheet": "Probes",
+      "cell": "B33",
+      "input": "=SUM(SelectedQty)",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectedQty)"
+    },
+    {
+      "id": "let",
+      "sheet": "Probes",
+      "cell": "B34",
+      "input": "=LET(selection,SelectorTable[Qty],SUM(selection))",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=LET(selection,SelectorTable[Qty],SUM(selection))"
+    },
+    {
+      "id": "empty-implicit-sum",
+      "sheet": "Probes",
+      "cell": "B35",
+      "input": "=SUM(EmptyTable[Qty])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(EmptyTable[Qty])"
+    },
+    {
+      "id": "empty-rows",
+      "sheet": "Probes",
+      "cell": "B36",
+      "input": "=ROWS(EmptyTable[[#Data],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=ROWS(EmptyTable[[#Data],[Qty]])"
+    },
+    {
+      "id": "empty-explicit-data",
+      "sheet": "Probes",
+      "cell": "B37",
+      "input": "=EmptyTable[[#Data],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=EmptyTable[[#Data],[Qty]]"
+    },
+    {
+      "id": "empty-all-rows",
+      "sheet": "Probes",
+      "cell": "B38",
+      "input": "=ROWS(EmptyTable[[#All],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=ROWS(EmptyTable[[#All],[Qty]])"
+    },
+    {
+      "id": "empty-header",
+      "sheet": "Probes",
+      "cell": "B39",
+      "input": "=EmptyTable[[#Headers],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=EmptyTable[[#Headers],[Qty]]"
+    },
+    {
+      "id": "empty-totals",
+      "sheet": "Probes",
+      "cell": "B40",
+      "input": "=EmptyTable[[#Totals],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=EmptyTable[[#Totals],[Qty]]"
+    },
+    {
+      "id": "cross-sheet-qualified-with-probe-sheet-name",
+      "sheet": "Probes",
+      "cell": "B41",
+      "input": "=SUM(Probes!SelectorTable[Qty])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Qty])"
+    }
+  ],
+  "workbooks": [
+    {
+      "file": "01-original.xlsx",
+      "sha256": "47b45e6cb273469e57d383aa047125732376c7dd7aa77c67734eb10c5df5c8d8",
+      "change": "Three body rows, visible headers and SUM totals.",
+      "packageApplicationProperties": {
+        "Application": "Microsoft Excel",
+        "AppVersion": "16.0300"
+      },
+      "calculationProperties": {
+        "calcId": "191029"
+      },
+      "beforeFullRebuild": null,
+      "definedName": {
+        "text": "SelectorTable[Qty]",
+        "attributes": {
+          "name": "SelectedQty"
+        }
+      },
+      "tables": [
+        {
+          "part": "xl/tables/table1.xml",
+          "sheet": "Table Data",
+          "attributes": {
+            "{http://schemas.openxmlformats.org/markup-compatibility/2006}Ignorable": "xr xr3",
+            "id": "1",
+            "{http://schemas.microsoft.com/office/spreadsheetml/2014/revision}uid": "{71BE0FDC-E039-4EFB-85C6-4BE3C58033F6}",
+            "name": "SelectorTable",
+            "displayName": "SelectorTable",
+            "ref": "A4:M8",
+            "totalsRowCount": "1"
+          },
+          "listObject": {
+            "name": "SelectorTable",
+            "range": "$A$4:$M$8",
+            "showHeaders": true,
+            "showTotals": true,
+            "listRowCount": 3,
+            "dataBody": "$A$5:$M$7",
+            "columnNames": [
+              "Qty",
+              "Bang!",
+              "O'Brien",
+              "[Box]",
+              "#Data",
+              "@Tag",
+              "City, State",
+              "Start:End",
+              "Inner  Space",
+              "  Edge  ",
+              "A1",
+              "RowShort",
+              "RowLong"
+            ]
+          },
+          "columns": [
+            {
+              "attributes": {
+                "id": "1",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{A96DD00E-48A7-49C5-B7C9-8DF95A015C09}",
+                "name": "Qty",
+                "totalsRowFunction": "sum"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "2",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{0605242B-8BFC-4DB7-BF3E-E04D747F338F}",
+                "name": "Bang!"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "3",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{E2244ACC-D25B-496B-AAA4-E3B9107D20AF}",
+                "name": "O'Brien"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "4",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{5A178C89-E745-434C-8CEF-177DA7FE8B86}",
+                "name": "[Box]"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "5",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{BBD25304-CE98-40D5-846A-E3F4738CA19D}",
+                "name": "#Data"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "6",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{569BF3FE-0A94-4E61-A0ED-8070DD7F4548}",
+                "name": "@Tag"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "7",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{41942FDD-F99A-470C-ABE5-CDA615A6CE34}",
+                "name": "City, State"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "8",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{B1CE379A-22BD-421F-99DA-22C44FF76446}",
+                "name": "Start:End"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "9",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{2D433F77-AA11-4F0A-A3A0-0C8A32EE0039}",
+                "name": "Inner  Space"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "10",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{9D27D5DD-79B7-4D77-8E5D-46593E1CD447}",
+                "name": "  Edge  "
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "11",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{02366497-7A34-4DDB-B391-7604E678FCE0}",
+                "name": "A1"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "12",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{2A3F9346-AA08-4EEE-91A0-61EC195DA836}",
+                "name": "RowShort",
+                "dataDxfId": "1"
+              },
+              "calculatedColumnFormula": {
+                "text": "SelectorTable[[#This Row],[Qty]]",
+                "attributes": {}
+              },
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "13",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{77333020-710B-4E63-8429-B854BD1966AD}",
+                "name": "RowLong",
+                "totalsRowFunction": "count",
+                "dataDxfId": "0"
+              },
+              "calculatedColumnFormula": {
+                "text": "SelectorTable[[#This Row],[Qty]]",
+                "attributes": {}
+              },
+              "totalsRowFormula": null
+            }
+          ]
+        },
+        {
+          "part": "xl/tables/table2.xml",
+          "sheet": "Table Data",
+          "attributes": {
+            "{http://schemas.openxmlformats.org/markup-compatibility/2006}Ignorable": "xr xr3",
+            "id": "2",
+            "{http://schemas.microsoft.com/office/spreadsheetml/2014/revision}uid": "{2FF131A9-B9FE-4CD2-B624-1AF04C44FD07}",
+            "name": "EmptyTable",
+            "displayName": "EmptyTable",
+            "ref": "U18:V19",
+            "insertRow": "1",
+            "totalsRowShown": "0"
+          },
+          "listObject": {
+            "name": "EmptyTable",
+            "range": "$U$18:$V$19",
+            "showHeaders": true,
+            "showTotals": false,
+            "listRowCount": 0,
+            "dataBody": null,
+            "columnNames": [
+              "Qty",
+              "Description"
+            ]
+          },
+          "columns": [
+            {
+              "attributes": {
+                "id": "1",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{D62A7E0F-2465-4255-B23C-B323954B29F3}",
+                "name": "Qty"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "2",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{E473AE93-3D60-4F02-A60A-2EB23204AF2A}",
+                "name": "Description"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            }
+          ]
+        }
+      ],
+      "probes": {
+        "row-short-in-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=[@Qty]",
+          "storedFormula": {
+            "text": "SelectorTable[[#This Row],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-long-in-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=[@Qty]",
+          "storedFormula": {
+            "text": "SelectorTable[[#This Row],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-qualified-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=SelectorTable[@Qty]",
+          "storedFormula": {
+            "text": "SelectorTable[[#This Row],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-short-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-short-above-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-below-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-qualified-above-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=SelectorTable[@Qty]",
+          "storedFormula": {
+            "text": "SelectorTable[[#This Row],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#VALUE!",
+            "kind": "error",
+            "value": "#VALUE!"
+          }
+        },
+        "row-qualified-below-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=SelectorTable[@Qty]",
+          "storedFormula": {
+            "text": "SelectorTable[[#This Row],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#VALUE!",
+            "kind": "error",
+            "value": "#VALUE!"
+          }
+        },
+        "row-qualified-on-original-totals-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=SelectorTable[@Qty]",
+          "storedFormula": {
+            "text": "SelectorTable[[#This Row],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#VALUE!",
+            "kind": "error",
+            "value": "#VALUE!"
+          }
+        },
+        "row-qualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SelectorTable[@Qty]",
+          "storedFormula": {
+            "text": "SelectorTable[[#This Row],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-unqualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-unqualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "sheet-qualified-same-sheet": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=SUM(SelectorTable[Qty])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[Qty])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "60",
+            "kind": "number",
+            "value": 60
+          }
+        },
+        "cross-sheet-direct": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[Qty])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[Qty])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "60",
+            "kind": "number",
+            "value": 60
+          }
+        },
+        "cross-sheet-lookup": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=XLOOKUP(20,SelectorTable[Qty],SelectorTable[A1])",
+          "storedFormula": {
+            "text": "_xlfn.XLOOKUP(20,SelectorTable[Qty],SelectorTable[A1])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "30",
+            "kind": "number",
+            "value": 30
+          }
+        },
+        "cross-sheet-qualified": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[Qty])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[Qty])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "60",
+            "kind": "number",
+            "value": 60
+          }
+        },
+        "cross-sheet-qualified-control": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM('Table Data'!A5:A7)",
+          "storedFormula": {
+            "text": "SUM('Table Data'!A5:A7)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "60",
+            "kind": "number",
+            "value": 60
+          }
+        },
+        "bang": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[Bang!])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[Bang!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "63",
+            "kind": "number",
+            "value": 63
+          }
+        },
+        "apostrophe-unescaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "apostrophe-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[O''Brien])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[O''Brien])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "66",
+            "kind": "number",
+            "value": 66
+          }
+        },
+        "brackets-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable['[Box']])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable['[Box']])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "69",
+            "kind": "number",
+            "value": 69
+          }
+        },
+        "hash-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable['#Data])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable['#Data])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "72",
+            "kind": "number",
+            "value": 72
+          }
+        },
+        "hash-unescaped-selector": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[#Data])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[#Data])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "945",
+            "kind": "number",
+            "value": 945
+          }
+        },
+        "at-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable['@Tag])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[@Tag])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "75",
+            "kind": "number",
+            "value": 75
+          }
+        },
+        "at-unescaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "comma": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[City, State])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[City, State])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "78",
+            "kind": "number",
+            "value": 78
+          }
+        },
+        "colon": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[Start:End])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[Start:End])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "81",
+            "kind": "number",
+            "value": 81
+          }
+        },
+        "interior-space": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[Inner  Space])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[Inner  Space])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "84",
+            "kind": "number",
+            "value": 84
+          }
+        },
+        "interior-space-collapsed": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "edge-space": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[ [  Edge  ] ])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[ [  Edge  ] ])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "87",
+            "kind": "number",
+            "value": 87
+          }
+        },
+        "edge-space-trimmed": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "a1-like": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[A1])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[A1])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "90",
+            "kind": "number",
+            "value": 90
+          }
+        },
+        "headers-and-data-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]])",
+          "storedFormula": {
+            "text": "ROWS(SelectorTable[[#Headers],[#Data],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "4",
+            "kind": "number",
+            "value": 4
+          }
+        },
+        "headers-and-data-header": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],1)",
+          "storedFormula": {
+            "text": "INDEX(SelectorTable[[#Headers],[#Data],[Qty]],1)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Qty",
+            "kind": "string",
+            "value": "Qty"
+          }
+        },
+        "headers-and-data-first-value": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],2)",
+          "storedFormula": {
+            "text": "INDEX(SelectorTable[[#Headers],[#Data],[Qty]],2)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "data-and-totals-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(SelectorTable[[#Data],[#Totals],[Qty]])",
+          "storedFormula": {
+            "text": "ROWS(SelectorTable[[#Data],[#Totals],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "4",
+            "kind": "number",
+            "value": 4
+          }
+        },
+        "data-and-totals-sum": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[[#Data],[#Totals],[Qty]])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[[#Data],[#Totals],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "120",
+            "kind": "number",
+            "value": 120
+          }
+        },
+        "totals-only": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[[#Totals],[Qty]])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[[#Totals],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "60",
+            "kind": "number",
+            "value": 60
+          }
+        },
+        "headers-only": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SelectorTable[[#Headers],[Qty]]",
+          "storedFormula": {
+            "text": "SelectorTable[[#Headers],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Qty",
+            "kind": "string",
+            "value": "Qty"
+          }
+        },
+        "headers-boolean": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SelectorTable[[#Headers],[Qty]]=\"Qty\"",
+          "storedFormula": {
+            "text": "SelectorTable[[#Headers],[Qty]]=\"Qty\"",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "b",
+            "valueElementPresent": true,
+            "valueText": "1",
+            "kind": "boolean",
+            "value": true
+          }
+        },
+        "headers-bang": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SelectorTable[[#Headers],[Bang!]]",
+          "storedFormula": {
+            "text": "SelectorTable[[#Headers],[Bang!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Bang!",
+            "kind": "string",
+            "value": "Bang!"
+          }
+        },
+        "column-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[[Qty]:[O''Brien]])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[[Qty]:[O''Brien]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "189",
+            "kind": "number",
+            "value": 189
+          }
+        },
+        "escaped-column-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[['[Box']]:['@Tag]])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[['[Box']]:[@Tag]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "216",
+            "kind": "number",
+            "value": 216
+          }
+        },
+        "headers-and-data-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])*COLUMNS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])",
+          "storedFormula": {
+            "text": "ROWS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])*COLUMNS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "12",
+            "kind": "number",
+            "value": 12
+          }
+        },
+        "defined-name": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectedQty)",
+          "storedFormula": {
+            "text": "SUM(SelectedQty)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "60",
+            "kind": "number",
+            "value": 60
+          }
+        },
+        "let": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=LET(selection,SelectorTable[Qty],SUM(selection))",
+          "storedFormula": {
+            "text": "_xlfn.LET(_xlpm.selection,SelectorTable[Qty],SUM(_xlpm.selection))",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "60",
+            "kind": "number",
+            "value": 60
+          }
+        },
+        "empty-implicit-sum": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(EmptyTable[Qty])",
+          "storedFormula": {
+            "text": "SUM(EmptyTable[Qty])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "0",
+            "kind": "number",
+            "value": 0
+          }
+        },
+        "empty-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(EmptyTable[[#Data],[Qty]])",
+          "storedFormula": {
+            "text": "ROWS(EmptyTable[[#Data],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "1",
+            "kind": "number",
+            "value": 1
+          }
+        },
+        "empty-explicit-data": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Data],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Data],[Qty]]",
+            "attributes": {
+              "t": "array",
+              "ref": "B37"
+            }
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "0",
+            "kind": "number",
+            "value": 0
+          }
+        },
+        "empty-all-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(EmptyTable[[#All],[Qty]])",
+          "storedFormula": {
+            "text": "ROWS(EmptyTable[[#All],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "2",
+            "kind": "number",
+            "value": 2
+          }
+        },
+        "empty-header": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Headers],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Headers],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Qty",
+            "kind": "string",
+            "value": "Qty"
+          }
+        },
+        "empty-totals": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Totals],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Totals],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#REF!",
+            "kind": "error",
+            "value": "#REF!"
+          }
+        },
+        "cross-sheet-qualified-with-probe-sheet-name": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectorTable[Qty])",
+          "storedFormula": {
+            "text": "SUM(SelectorTable[Qty])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "60",
+            "kind": "number",
+            "value": 60
+          }
+        }
+      }
+    },
+    {
+      "file": "02-renamed-resized.xlsx",
+      "sha256": "74491c934a205b5adce0644cb9435b6e6d4f0d49a27d428f805678974ae8da26",
+      "change": "Resize to four rows, add 40 to Qty, rename table and Qty, restore SUM totals.",
+      "packageApplicationProperties": {
+        "Application": "Microsoft Excel",
+        "AppVersion": "16.0300"
+      },
+      "calculationProperties": {
+        "calcId": "191029"
+      },
+      "beforeFullRebuild": {
+        "cross-sheet-direct-after-resize-before-rename": 100.0,
+        "cross-sheet-direct": 100.0,
+        "cross-sheet-direct-formula2": "=SUM(RenamedTable[Units!])",
+        "row-short-in-body-formula2": "=[@[Units!]]",
+        "defined-name-refers-to": "=RenamedTable[Units!]"
+      },
+      "definedName": {
+        "text": "RenamedTable[Units!]",
+        "attributes": {
+          "name": "SelectedQty"
+        }
+      },
+      "tables": [
+        {
+          "part": "xl/tables/table1.xml",
+          "sheet": "Table Data",
+          "attributes": {
+            "{http://schemas.openxmlformats.org/markup-compatibility/2006}Ignorable": "xr xr3",
+            "id": "1",
+            "{http://schemas.microsoft.com/office/spreadsheetml/2014/revision}uid": "{71BE0FDC-E039-4EFB-85C6-4BE3C58033F6}",
+            "name": "RenamedTable",
+            "displayName": "RenamedTable",
+            "ref": "A4:M9",
+            "totalsRowCount": "1"
+          },
+          "listObject": {
+            "name": "RenamedTable",
+            "range": "$A$4:$M$9",
+            "showHeaders": true,
+            "showTotals": true,
+            "listRowCount": 4,
+            "dataBody": "$A$5:$M$8",
+            "columnNames": [
+              "Units!",
+              "Bang!",
+              "O'Brien",
+              "[Box]",
+              "#Data",
+              "@Tag",
+              "City, State",
+              "Start:End",
+              "Inner  Space",
+              "  Edge  ",
+              "A1",
+              "RowShort",
+              "RowLong"
+            ]
+          },
+          "columns": [
+            {
+              "attributes": {
+                "id": "1",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{A96DD00E-48A7-49C5-B7C9-8DF95A015C09}",
+                "name": "Units!",
+                "totalsRowFunction": "sum"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "2",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{0605242B-8BFC-4DB7-BF3E-E04D747F338F}",
+                "name": "Bang!"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "3",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{E2244ACC-D25B-496B-AAA4-E3B9107D20AF}",
+                "name": "O'Brien"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "4",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{5A178C89-E745-434C-8CEF-177DA7FE8B86}",
+                "name": "[Box]"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "5",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{BBD25304-CE98-40D5-846A-E3F4738CA19D}",
+                "name": "#Data"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "6",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{569BF3FE-0A94-4E61-A0ED-8070DD7F4548}",
+                "name": "@Tag"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "7",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{41942FDD-F99A-470C-ABE5-CDA615A6CE34}",
+                "name": "City, State"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "8",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{B1CE379A-22BD-421F-99DA-22C44FF76446}",
+                "name": "Start:End"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "9",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{2D433F77-AA11-4F0A-A3A0-0C8A32EE0039}",
+                "name": "Inner  Space"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "10",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{9D27D5DD-79B7-4D77-8E5D-46593E1CD447}",
+                "name": "  Edge  "
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "11",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{02366497-7A34-4DDB-B391-7604E678FCE0}",
+                "name": "A1"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "12",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{2A3F9346-AA08-4EEE-91A0-61EC195DA836}",
+                "name": "RowShort",
+                "dataDxfId": "1"
+              },
+              "calculatedColumnFormula": {
+                "text": "RenamedTable[[#This Row],[Units!]]",
+                "attributes": {}
+              },
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "13",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{77333020-710B-4E63-8429-B854BD1966AD}",
+                "name": "RowLong",
+                "totalsRowFunction": "count",
+                "dataDxfId": "0"
+              },
+              "calculatedColumnFormula": {
+                "text": "RenamedTable[[#This Row],[Units!]]",
+                "attributes": {}
+              },
+              "totalsRowFormula": null
+            }
+          ]
+        },
+        {
+          "part": "xl/tables/table2.xml",
+          "sheet": "Table Data",
+          "attributes": {
+            "{http://schemas.openxmlformats.org/markup-compatibility/2006}Ignorable": "xr xr3",
+            "id": "2",
+            "{http://schemas.microsoft.com/office/spreadsheetml/2014/revision}uid": "{2FF131A9-B9FE-4CD2-B624-1AF04C44FD07}",
+            "name": "EmptyTable",
+            "displayName": "EmptyTable",
+            "ref": "U18:V19",
+            "insertRow": "1",
+            "totalsRowShown": "0"
+          },
+          "listObject": {
+            "name": "EmptyTable",
+            "range": "$U$18:$V$19",
+            "showHeaders": true,
+            "showTotals": false,
+            "listRowCount": 0,
+            "dataBody": null,
+            "columnNames": [
+              "Qty",
+              "Description"
+            ]
+          },
+          "columns": [
+            {
+              "attributes": {
+                "id": "1",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{D62A7E0F-2465-4255-B23C-B323954B29F3}",
+                "name": "Qty"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "2",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{E473AE93-3D60-4F02-A60A-2EB23204AF2A}",
+                "name": "Description"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            }
+          ]
+        }
+      ],
+      "probes": {
+        "row-short-in-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-long-in-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-qualified-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-short-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-short-above-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-below-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-qualified-above-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#VALUE!",
+            "kind": "error",
+            "value": "#VALUE!"
+          }
+        },
+        "row-qualified-below-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#VALUE!",
+            "kind": "error",
+            "value": "#VALUE!"
+          }
+        },
+        "row-qualified-on-original-totals-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "40",
+            "kind": "number",
+            "value": 40
+          }
+        },
+        "row-qualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-unqualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-unqualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "sheet-qualified-same-sheet": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "cross-sheet-direct": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "cross-sheet-lookup": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=XLOOKUP(20,RenamedTable[Units!],RenamedTable[A1])",
+          "storedFormula": {
+            "text": "_xlfn.XLOOKUP(20,RenamedTable[Units!],RenamedTable[A1])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "30",
+            "kind": "number",
+            "value": 30
+          }
+        },
+        "cross-sheet-qualified": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "cross-sheet-qualified-control": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM('Table Data'!A5:A8)",
+          "storedFormula": {
+            "text": "SUM('Table Data'!A5:A8)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "bang": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Bang!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Bang!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "104",
+            "kind": "number",
+            "value": 104
+          }
+        },
+        "apostrophe-unescaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "apostrophe-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[O''Brien])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[O''Brien])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "108",
+            "kind": "number",
+            "value": 108
+          }
+        },
+        "brackets-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable['[Box']])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable['[Box']])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "69",
+            "kind": "number",
+            "value": 69
+          }
+        },
+        "hash-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable['#Data])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable['#Data])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "72",
+            "kind": "number",
+            "value": 72
+          }
+        },
+        "hash-unescaped-selector": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[#Data])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[#Data])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "1148",
+            "kind": "number",
+            "value": 1148
+          }
+        },
+        "at-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable['@Tag])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[@Tag])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "75",
+            "kind": "number",
+            "value": 75
+          }
+        },
+        "at-unescaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "comma": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[City, State])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[City, State])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "78",
+            "kind": "number",
+            "value": 78
+          }
+        },
+        "colon": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Start:End])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Start:End])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "81",
+            "kind": "number",
+            "value": 81
+          }
+        },
+        "interior-space": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Inner  Space])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Inner  Space])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "84",
+            "kind": "number",
+            "value": 84
+          }
+        },
+        "interior-space-collapsed": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "edge-space": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[ [  Edge  ] ])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[ [  Edge  ] ])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "87",
+            "kind": "number",
+            "value": 87
+          }
+        },
+        "edge-space-trimmed": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "a1-like": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[A1])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[A1])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "90",
+            "kind": "number",
+            "value": 90
+          }
+        },
+        "headers-and-data-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]])",
+          "storedFormula": {
+            "text": "ROWS(RenamedTable[[#Headers],[#Data],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "5",
+            "kind": "number",
+            "value": 5
+          }
+        },
+        "headers-and-data-header": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],1)",
+          "storedFormula": {
+            "text": "INDEX(RenamedTable[[#Headers],[#Data],[Units!]],1)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Units!",
+            "kind": "string",
+            "value": "Units!"
+          }
+        },
+        "headers-and-data-first-value": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],2)",
+          "storedFormula": {
+            "text": "INDEX(RenamedTable[[#Headers],[#Data],[Units!]],2)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "data-and-totals-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(RenamedTable[[#Data],[#Totals],[Units!]])",
+          "storedFormula": {
+            "text": "ROWS(RenamedTable[[#Data],[#Totals],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "5",
+            "kind": "number",
+            "value": 5
+          }
+        },
+        "data-and-totals-sum": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[[#Data],[#Totals],[Units!]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[[#Data],[#Totals],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "200",
+            "kind": "number",
+            "value": 200
+          }
+        },
+        "totals-only": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[[#Totals],[Units!]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[[#Totals],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "headers-only": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[[#Headers],[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#Headers],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Units!",
+            "kind": "string",
+            "value": "Units!"
+          }
+        },
+        "headers-boolean": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[[#Headers],[Units!]]=\"Qty\"",
+          "storedFormula": {
+            "text": "RenamedTable[[#Headers],[Units!]]=\"Qty\"",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "b",
+            "valueElementPresent": true,
+            "valueText": "0",
+            "kind": "boolean",
+            "value": false
+          }
+        },
+        "headers-bang": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[[#Headers],[Bang!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#Headers],[Bang!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Bang!",
+            "kind": "string",
+            "value": "Bang!"
+          }
+        },
+        "column-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[[Units!]:[O''Brien]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[[Units!]:[O''Brien]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "312",
+            "kind": "number",
+            "value": 312
+          }
+        },
+        "escaped-column-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[['[Box']]:['@Tag]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[['[Box']]:[@Tag]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "216",
+            "kind": "number",
+            "value": 216
+          }
+        },
+        "headers-and-data-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])*COLUMNS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])",
+          "storedFormula": {
+            "text": "ROWS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])*COLUMNS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "15",
+            "kind": "number",
+            "value": 15
+          }
+        },
+        "defined-name": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectedQty)",
+          "storedFormula": {
+            "text": "SUM(SelectedQty)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "let": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=LET(selection,RenamedTable[Units!],SUM(selection))",
+          "storedFormula": {
+            "text": "_xlfn.LET(_xlpm.selection,RenamedTable[Units!],SUM(_xlpm.selection))",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "empty-implicit-sum": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(EmptyTable[Qty])",
+          "storedFormula": {
+            "text": "SUM(EmptyTable[Qty])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "0",
+            "kind": "number",
+            "value": 0
+          }
+        },
+        "empty-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(EmptyTable[[#Data],[Qty]])",
+          "storedFormula": {
+            "text": "ROWS(EmptyTable[[#Data],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "1",
+            "kind": "number",
+            "value": 1
+          }
+        },
+        "empty-explicit-data": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Data],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Data],[Qty]]",
+            "attributes": {
+              "t": "array",
+              "ref": "B37"
+            }
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "0",
+            "kind": "number",
+            "value": 0
+          }
+        },
+        "empty-all-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(EmptyTable[[#All],[Qty]])",
+          "storedFormula": {
+            "text": "ROWS(EmptyTable[[#All],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "2",
+            "kind": "number",
+            "value": 2
+          }
+        },
+        "empty-header": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Headers],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Headers],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Qty",
+            "kind": "string",
+            "value": "Qty"
+          }
+        },
+        "empty-totals": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Totals],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Totals],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#REF!",
+            "kind": "error",
+            "value": "#REF!"
+          }
+        },
+        "cross-sheet-qualified-with-probe-sheet-name": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        }
+      }
+    },
+    {
+      "file": "03-no-totals.xlsx",
+      "sha256": "2ff71e9532b9c3b93cc397e99379a07e77b4d482ddf2d9d0034bdf39a78c0a07",
+      "change": "Hide the totals row only.",
+      "packageApplicationProperties": {
+        "Application": "Microsoft Excel",
+        "AppVersion": "16.0300"
+      },
+      "calculationProperties": {
+        "calcId": "191029"
+      },
+      "beforeFullRebuild": null,
+      "definedName": {
+        "text": "RenamedTable[Units!]",
+        "attributes": {
+          "name": "SelectedQty"
+        }
+      },
+      "tables": [
+        {
+          "part": "xl/tables/table1.xml",
+          "sheet": "Table Data",
+          "attributes": {
+            "{http://schemas.openxmlformats.org/markup-compatibility/2006}Ignorable": "xr xr3",
+            "id": "1",
+            "{http://schemas.microsoft.com/office/spreadsheetml/2014/revision}uid": "{71BE0FDC-E039-4EFB-85C6-4BE3C58033F6}",
+            "name": "RenamedTable",
+            "displayName": "RenamedTable",
+            "ref": "A4:M8"
+          },
+          "listObject": {
+            "name": "RenamedTable",
+            "range": "$A$4:$M$8",
+            "showHeaders": true,
+            "showTotals": false,
+            "listRowCount": 4,
+            "dataBody": "$A$5:$M$8",
+            "columnNames": [
+              "Units!",
+              "Bang!",
+              "O'Brien",
+              "[Box]",
+              "#Data",
+              "@Tag",
+              "City, State",
+              "Start:End",
+              "Inner  Space",
+              "  Edge  ",
+              "A1",
+              "RowShort",
+              "RowLong"
+            ]
+          },
+          "columns": [
+            {
+              "attributes": {
+                "id": "1",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{A96DD00E-48A7-49C5-B7C9-8DF95A015C09}",
+                "name": "Units!",
+                "totalsRowFunction": "sum"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "2",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{0605242B-8BFC-4DB7-BF3E-E04D747F338F}",
+                "name": "Bang!"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "3",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{E2244ACC-D25B-496B-AAA4-E3B9107D20AF}",
+                "name": "O'Brien"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "4",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{5A178C89-E745-434C-8CEF-177DA7FE8B86}",
+                "name": "[Box]"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "5",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{BBD25304-CE98-40D5-846A-E3F4738CA19D}",
+                "name": "#Data"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "6",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{569BF3FE-0A94-4E61-A0ED-8070DD7F4548}",
+                "name": "@Tag"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "7",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{41942FDD-F99A-470C-ABE5-CDA615A6CE34}",
+                "name": "City, State"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "8",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{B1CE379A-22BD-421F-99DA-22C44FF76446}",
+                "name": "Start:End"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "9",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{2D433F77-AA11-4F0A-A3A0-0C8A32EE0039}",
+                "name": "Inner  Space"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "10",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{9D27D5DD-79B7-4D77-8E5D-46593E1CD447}",
+                "name": "  Edge  "
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "11",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{02366497-7A34-4DDB-B391-7604E678FCE0}",
+                "name": "A1"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "12",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{2A3F9346-AA08-4EEE-91A0-61EC195DA836}",
+                "name": "RowShort",
+                "dataDxfId": "1"
+              },
+              "calculatedColumnFormula": {
+                "text": "RenamedTable[[#This Row],[Units!]]",
+                "attributes": {}
+              },
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "13",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{77333020-710B-4E63-8429-B854BD1966AD}",
+                "name": "RowLong",
+                "totalsRowFunction": "count",
+                "dataDxfId": "0"
+              },
+              "calculatedColumnFormula": {
+                "text": "RenamedTable[[#This Row],[Units!]]",
+                "attributes": {}
+              },
+              "totalsRowFormula": null
+            }
+          ]
+        },
+        {
+          "part": "xl/tables/table2.xml",
+          "sheet": "Table Data",
+          "attributes": {
+            "{http://schemas.openxmlformats.org/markup-compatibility/2006}Ignorable": "xr xr3",
+            "id": "2",
+            "{http://schemas.microsoft.com/office/spreadsheetml/2014/revision}uid": "{2FF131A9-B9FE-4CD2-B624-1AF04C44FD07}",
+            "name": "EmptyTable",
+            "displayName": "EmptyTable",
+            "ref": "U18:V19",
+            "insertRow": "1",
+            "totalsRowShown": "0"
+          },
+          "listObject": {
+            "name": "EmptyTable",
+            "range": "$U$18:$V$19",
+            "showHeaders": true,
+            "showTotals": false,
+            "listRowCount": 0,
+            "dataBody": null,
+            "columnNames": [
+              "Qty",
+              "Description"
+            ]
+          },
+          "columns": [
+            {
+              "attributes": {
+                "id": "1",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{D62A7E0F-2465-4255-B23C-B323954B29F3}",
+                "name": "Qty"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "2",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{E473AE93-3D60-4F02-A60A-2EB23204AF2A}",
+                "name": "Description"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            }
+          ]
+        }
+      ],
+      "probes": {
+        "row-short-in-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-long-in-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-qualified-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-short-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-short-above-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-below-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-qualified-above-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#VALUE!",
+            "kind": "error",
+            "value": "#VALUE!"
+          }
+        },
+        "row-qualified-below-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#VALUE!",
+            "kind": "error",
+            "value": "#VALUE!"
+          }
+        },
+        "row-qualified-on-original-totals-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "40",
+            "kind": "number",
+            "value": 40
+          }
+        },
+        "row-qualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-unqualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-unqualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "sheet-qualified-same-sheet": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "cross-sheet-direct": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "cross-sheet-lookup": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=XLOOKUP(20,RenamedTable[Units!],RenamedTable[A1])",
+          "storedFormula": {
+            "text": "_xlfn.XLOOKUP(20,RenamedTable[Units!],RenamedTable[A1])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "30",
+            "kind": "number",
+            "value": 30
+          }
+        },
+        "cross-sheet-qualified": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "cross-sheet-qualified-control": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM('Table Data'!A5:A8)",
+          "storedFormula": {
+            "text": "SUM('Table Data'!A5:A8)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "bang": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Bang!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Bang!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "104",
+            "kind": "number",
+            "value": 104
+          }
+        },
+        "apostrophe-unescaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "apostrophe-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[O''Brien])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[O''Brien])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "108",
+            "kind": "number",
+            "value": 108
+          }
+        },
+        "brackets-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable['[Box']])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable['[Box']])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "69",
+            "kind": "number",
+            "value": 69
+          }
+        },
+        "hash-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable['#Data])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable['#Data])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "72",
+            "kind": "number",
+            "value": 72
+          }
+        },
+        "hash-unescaped-selector": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[#Data])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[#Data])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "1148",
+            "kind": "number",
+            "value": 1148
+          }
+        },
+        "at-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable['@Tag])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[@Tag])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "75",
+            "kind": "number",
+            "value": 75
+          }
+        },
+        "at-unescaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "comma": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[City, State])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[City, State])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "78",
+            "kind": "number",
+            "value": 78
+          }
+        },
+        "colon": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Start:End])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Start:End])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "81",
+            "kind": "number",
+            "value": 81
+          }
+        },
+        "interior-space": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Inner  Space])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Inner  Space])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "84",
+            "kind": "number",
+            "value": 84
+          }
+        },
+        "interior-space-collapsed": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "edge-space": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[ [  Edge  ] ])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[ [  Edge  ] ])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "87",
+            "kind": "number",
+            "value": 87
+          }
+        },
+        "edge-space-trimmed": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "a1-like": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[A1])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[A1])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "90",
+            "kind": "number",
+            "value": 90
+          }
+        },
+        "headers-and-data-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]])",
+          "storedFormula": {
+            "text": "ROWS(RenamedTable[[#Headers],[#Data],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "5",
+            "kind": "number",
+            "value": 5
+          }
+        },
+        "headers-and-data-header": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],1)",
+          "storedFormula": {
+            "text": "INDEX(RenamedTable[[#Headers],[#Data],[Units!]],1)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Units!",
+            "kind": "string",
+            "value": "Units!"
+          }
+        },
+        "headers-and-data-first-value": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],2)",
+          "storedFormula": {
+            "text": "INDEX(RenamedTable[[#Headers],[#Data],[Units!]],2)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "data-and-totals-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(RenamedTable[[#Data],[#Totals],[Units!]])",
+          "storedFormula": {
+            "text": "ROWS(RenamedTable[[#Data],[#Totals],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "4",
+            "kind": "number",
+            "value": 4
+          }
+        },
+        "data-and-totals-sum": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[[#Data],[#Totals],[Units!]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[[#Data],[#Totals],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "totals-only": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[[#Totals],[Units!]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[[#Totals],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#REF!",
+            "kind": "error",
+            "value": "#REF!"
+          }
+        },
+        "headers-only": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[[#Headers],[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#Headers],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Units!",
+            "kind": "string",
+            "value": "Units!"
+          }
+        },
+        "headers-boolean": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[[#Headers],[Units!]]=\"Qty\"",
+          "storedFormula": {
+            "text": "RenamedTable[[#Headers],[Units!]]=\"Qty\"",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "b",
+            "valueElementPresent": true,
+            "valueText": "0",
+            "kind": "boolean",
+            "value": false
+          }
+        },
+        "headers-bang": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[[#Headers],[Bang!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#Headers],[Bang!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Bang!",
+            "kind": "string",
+            "value": "Bang!"
+          }
+        },
+        "column-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[[Units!]:[O''Brien]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[[Units!]:[O''Brien]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "312",
+            "kind": "number",
+            "value": 312
+          }
+        },
+        "escaped-column-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[['[Box']]:['@Tag]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[['[Box']]:[@Tag]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "216",
+            "kind": "number",
+            "value": 216
+          }
+        },
+        "headers-and-data-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])*COLUMNS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])",
+          "storedFormula": {
+            "text": "ROWS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])*COLUMNS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "15",
+            "kind": "number",
+            "value": 15
+          }
+        },
+        "defined-name": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectedQty)",
+          "storedFormula": {
+            "text": "SUM(SelectedQty)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "let": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=LET(selection,RenamedTable[Units!],SUM(selection))",
+          "storedFormula": {
+            "text": "_xlfn.LET(_xlpm.selection,RenamedTable[Units!],SUM(_xlpm.selection))",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "empty-implicit-sum": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(EmptyTable[Qty])",
+          "storedFormula": {
+            "text": "SUM(EmptyTable[Qty])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "0",
+            "kind": "number",
+            "value": 0
+          }
+        },
+        "empty-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(EmptyTable[[#Data],[Qty]])",
+          "storedFormula": {
+            "text": "ROWS(EmptyTable[[#Data],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "1",
+            "kind": "number",
+            "value": 1
+          }
+        },
+        "empty-explicit-data": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Data],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Data],[Qty]]",
+            "attributes": {
+              "t": "array",
+              "ref": "B37"
+            }
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "0",
+            "kind": "number",
+            "value": 0
+          }
+        },
+        "empty-all-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(EmptyTable[[#All],[Qty]])",
+          "storedFormula": {
+            "text": "ROWS(EmptyTable[[#All],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "2",
+            "kind": "number",
+            "value": 2
+          }
+        },
+        "empty-header": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Headers],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Headers],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Qty",
+            "kind": "string",
+            "value": "Qty"
+          }
+        },
+        "empty-totals": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Totals],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Totals],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#REF!",
+            "kind": "error",
+            "value": "#REF!"
+          }
+        },
+        "cross-sheet-qualified-with-probe-sheet-name": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        }
+      }
+    },
+    {
+      "file": "04-hidden-headers.xlsx",
+      "sha256": "b1b7e488a08609f3e6eaa6bdfb2a4a6715e82137a585e2c72c22d4fe2cae6fa7",
+      "change": "Hide the header row with totals still off.",
+      "packageApplicationProperties": {
+        "Application": "Microsoft Excel",
+        "AppVersion": "16.0300"
+      },
+      "calculationProperties": {
+        "calcId": "191029"
+      },
+      "beforeFullRebuild": null,
+      "definedName": {
+        "text": "RenamedTable[Units!]",
+        "attributes": {
+          "name": "SelectedQty"
+        }
+      },
+      "tables": [
+        {
+          "part": "xl/tables/table1.xml",
+          "sheet": "Table Data",
+          "attributes": {
+            "{http://schemas.openxmlformats.org/markup-compatibility/2006}Ignorable": "xr xr3",
+            "id": "1",
+            "{http://schemas.microsoft.com/office/spreadsheetml/2014/revision}uid": "{71BE0FDC-E039-4EFB-85C6-4BE3C58033F6}",
+            "name": "RenamedTable",
+            "displayName": "RenamedTable",
+            "ref": "A5:M8",
+            "headerRowCount": "0"
+          },
+          "listObject": {
+            "name": "RenamedTable",
+            "range": "$A$5:$M$8",
+            "showHeaders": false,
+            "showTotals": false,
+            "listRowCount": 4,
+            "dataBody": "$A$5:$M$8",
+            "columnNames": [
+              "Units!",
+              "Bang!",
+              "O'Brien",
+              "[Box]",
+              "#Data",
+              "@Tag",
+              "City, State",
+              "Start:End",
+              "Inner  Space",
+              "  Edge  ",
+              "A1",
+              "RowShort",
+              "RowLong"
+            ]
+          },
+          "columns": [
+            {
+              "attributes": {
+                "id": "1",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{A96DD00E-48A7-49C5-B7C9-8DF95A015C09}",
+                "name": "Units!",
+                "totalsRowFunction": "sum"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "2",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{0605242B-8BFC-4DB7-BF3E-E04D747F338F}",
+                "name": "Bang!"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "3",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{E2244ACC-D25B-496B-AAA4-E3B9107D20AF}",
+                "name": "O'Brien"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "4",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{5A178C89-E745-434C-8CEF-177DA7FE8B86}",
+                "name": "[Box]"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "5",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{BBD25304-CE98-40D5-846A-E3F4738CA19D}",
+                "name": "#Data"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "6",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{569BF3FE-0A94-4E61-A0ED-8070DD7F4548}",
+                "name": "@Tag"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "7",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{41942FDD-F99A-470C-ABE5-CDA615A6CE34}",
+                "name": "City, State"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "8",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{B1CE379A-22BD-421F-99DA-22C44FF76446}",
+                "name": "Start:End"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "9",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{2D433F77-AA11-4F0A-A3A0-0C8A32EE0039}",
+                "name": "Inner  Space"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "10",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{9D27D5DD-79B7-4D77-8E5D-46593E1CD447}",
+                "name": "  Edge  "
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "11",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{02366497-7A34-4DDB-B391-7604E678FCE0}",
+                "name": "A1"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "12",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{2A3F9346-AA08-4EEE-91A0-61EC195DA836}",
+                "name": "RowShort",
+                "dataDxfId": "1"
+              },
+              "calculatedColumnFormula": {
+                "text": "RenamedTable[[#This Row],[Units!]]",
+                "attributes": {}
+              },
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "13",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{77333020-710B-4E63-8429-B854BD1966AD}",
+                "name": "RowLong",
+                "totalsRowFunction": "count",
+                "dataDxfId": "0"
+              },
+              "calculatedColumnFormula": {
+                "text": "RenamedTable[[#This Row],[Units!]]",
+                "attributes": {}
+              },
+              "totalsRowFormula": null
+            }
+          ]
+        },
+        {
+          "part": "xl/tables/table2.xml",
+          "sheet": "Table Data",
+          "attributes": {
+            "{http://schemas.openxmlformats.org/markup-compatibility/2006}Ignorable": "xr xr3",
+            "id": "2",
+            "{http://schemas.microsoft.com/office/spreadsheetml/2014/revision}uid": "{2FF131A9-B9FE-4CD2-B624-1AF04C44FD07}",
+            "name": "EmptyTable",
+            "displayName": "EmptyTable",
+            "ref": "U18:V19",
+            "insertRow": "1",
+            "totalsRowShown": "0"
+          },
+          "listObject": {
+            "name": "EmptyTable",
+            "range": "$U$18:$V$19",
+            "showHeaders": true,
+            "showTotals": false,
+            "listRowCount": 0,
+            "dataBody": null,
+            "columnNames": [
+              "Qty",
+              "Description"
+            ]
+          },
+          "columns": [
+            {
+              "attributes": {
+                "id": "1",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{D62A7E0F-2465-4255-B23C-B323954B29F3}",
+                "name": "Qty"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            },
+            {
+              "attributes": {
+                "id": "2",
+                "{http://schemas.microsoft.com/office/spreadsheetml/2016/revision3}uid": "{E473AE93-3D60-4F02-A60A-2EB23204AF2A}",
+                "name": "Description"
+              },
+              "calculatedColumnFormula": null,
+              "totalsRowFormula": null
+            }
+          ]
+        }
+      ],
+      "probes": {
+        "row-short-in-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-long-in-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-qualified-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-short-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-outside-same-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-short-above-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-below-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-qualified-above-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#VALUE!",
+            "kind": "error",
+            "value": "#VALUE!"
+          }
+        },
+        "row-qualified-below-body": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#VALUE!",
+            "kind": "error",
+            "value": "#VALUE!"
+          }
+        },
+        "row-qualified-on-original-totals-row": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "40",
+            "kind": "number",
+            "value": 40
+          }
+        },
+        "row-qualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[@[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#This Row],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "row-unqualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "row-long-unqualified-other-sheet": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "sheet-qualified-same-sheet": {
+          "part": "xl/worksheets/sheet2.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "cross-sheet-direct": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "cross-sheet-lookup": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=XLOOKUP(20,RenamedTable[Units!],RenamedTable[A1])",
+          "storedFormula": {
+            "text": "_xlfn.XLOOKUP(20,RenamedTable[Units!],RenamedTable[A1])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "30",
+            "kind": "number",
+            "value": 30
+          }
+        },
+        "cross-sheet-qualified": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "cross-sheet-qualified-control": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM('Table Data'!A5:A8)",
+          "storedFormula": {
+            "text": "SUM('Table Data'!A5:A8)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "bang": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Bang!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Bang!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "104",
+            "kind": "number",
+            "value": 104
+          }
+        },
+        "apostrophe-unescaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "apostrophe-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[O''Brien])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[O''Brien])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "108",
+            "kind": "number",
+            "value": 108
+          }
+        },
+        "brackets-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable['[Box']])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable['[Box']])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "69",
+            "kind": "number",
+            "value": 69
+          }
+        },
+        "hash-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable['#Data])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable['#Data])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "72",
+            "kind": "number",
+            "value": 72
+          }
+        },
+        "hash-unescaped-selector": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[#Data])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[#Data])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "1148",
+            "kind": "number",
+            "value": 1148
+          }
+        },
+        "at-escaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable['@Tag])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[@Tag])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "75",
+            "kind": "number",
+            "value": 75
+          }
+        },
+        "at-unescaped": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "comma": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[City, State])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[City, State])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "78",
+            "kind": "number",
+            "value": 78
+          }
+        },
+        "colon": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Start:End])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Start:End])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "81",
+            "kind": "number",
+            "value": 81
+          }
+        },
+        "interior-space": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Inner  Space])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Inner  Space])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "84",
+            "kind": "number",
+            "value": 84
+          }
+        },
+        "interior-space-collapsed": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "edge-space": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[ [  Edge  ] ])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[ [  Edge  ] ])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "87",
+            "kind": "number",
+            "value": 87
+          }
+        },
+        "edge-space-trimmed": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": null,
+          "storedFormula": null,
+          "cache": {
+            "cellPresent": false,
+            "kind": "absent"
+          }
+        },
+        "a1-like": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[A1])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[A1])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "90",
+            "kind": "number",
+            "value": 90
+          }
+        },
+        "headers-and-data-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]])",
+          "storedFormula": {
+            "text": "ROWS(RenamedTable[[#Headers],[#Data],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "4",
+            "kind": "number",
+            "value": 4
+          }
+        },
+        "headers-and-data-header": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],1)",
+          "storedFormula": {
+            "text": "INDEX(RenamedTable[[#Headers],[#Data],[Units!]],1)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "10",
+            "kind": "number",
+            "value": 10
+          }
+        },
+        "headers-and-data-first-value": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],2)",
+          "storedFormula": {
+            "text": "INDEX(RenamedTable[[#Headers],[#Data],[Units!]],2)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "20",
+            "kind": "number",
+            "value": 20
+          }
+        },
+        "data-and-totals-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(RenamedTable[[#Data],[#Totals],[Units!]])",
+          "storedFormula": {
+            "text": "ROWS(RenamedTable[[#Data],[#Totals],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "4",
+            "kind": "number",
+            "value": 4
+          }
+        },
+        "data-and-totals-sum": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[[#Data],[#Totals],[Units!]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[[#Data],[#Totals],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "totals-only": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[[#Totals],[Units!]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[[#Totals],[Units!]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#REF!",
+            "kind": "error",
+            "value": "#REF!"
+          }
+        },
+        "headers-only": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[[#Headers],[Units!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#Headers],[Units!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#REF!",
+            "kind": "error",
+            "value": "#REF!"
+          }
+        },
+        "headers-boolean": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[[#Headers],[Units!]]=\"Qty\"",
+          "storedFormula": {
+            "text": "RenamedTable[[#Headers],[Units!]]=\"Qty\"",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#REF!",
+            "kind": "error",
+            "value": "#REF!"
+          }
+        },
+        "headers-bang": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=RenamedTable[[#Headers],[Bang!]]",
+          "storedFormula": {
+            "text": "RenamedTable[[#Headers],[Bang!]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#REF!",
+            "kind": "error",
+            "value": "#REF!"
+          }
+        },
+        "column-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[[Units!]:[O''Brien]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[[Units!]:[O''Brien]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "312",
+            "kind": "number",
+            "value": 312
+          }
+        },
+        "escaped-column-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[['[Box']]:['@Tag]])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[['[Box']]:[@Tag]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "216",
+            "kind": "number",
+            "value": 216
+          }
+        },
+        "headers-and-data-span": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])*COLUMNS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])",
+          "storedFormula": {
+            "text": "ROWS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])*COLUMNS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "12",
+            "kind": "number",
+            "value": 12
+          }
+        },
+        "defined-name": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(SelectedQty)",
+          "storedFormula": {
+            "text": "SUM(SelectedQty)",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "let": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=LET(selection,RenamedTable[Units!],SUM(selection))",
+          "storedFormula": {
+            "text": "_xlfn.LET(_xlpm.selection,RenamedTable[Units!],SUM(_xlpm.selection))",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        },
+        "empty-implicit-sum": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(EmptyTable[Qty])",
+          "storedFormula": {
+            "text": "SUM(EmptyTable[Qty])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "0",
+            "kind": "number",
+            "value": 0
+          }
+        },
+        "empty-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(EmptyTable[[#Data],[Qty]])",
+          "storedFormula": {
+            "text": "ROWS(EmptyTable[[#Data],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "1",
+            "kind": "number",
+            "value": 1
+          }
+        },
+        "empty-explicit-data": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Data],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Data],[Qty]]",
+            "attributes": {
+              "t": "array",
+              "ref": "B37"
+            }
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "0",
+            "kind": "number",
+            "value": 0
+          }
+        },
+        "empty-all-rows": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=ROWS(EmptyTable[[#All],[Qty]])",
+          "storedFormula": {
+            "text": "ROWS(EmptyTable[[#All],[Qty]])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "2",
+            "kind": "number",
+            "value": 2
+          }
+        },
+        "empty-header": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Headers],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Headers],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "str",
+            "valueElementPresent": true,
+            "valueText": "Qty",
+            "kind": "string",
+            "value": "Qty"
+          }
+        },
+        "empty-totals": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=EmptyTable[[#Totals],[Qty]]",
+          "storedFormula": {
+            "text": "EmptyTable[[#Totals],[Qty]]",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": "e",
+            "valueElementPresent": true,
+            "valueText": "#REF!",
+            "kind": "error",
+            "value": "#REF!"
+          }
+        },
+        "cross-sheet-qualified-with-probe-sheet-name": {
+          "part": "xl/worksheets/sheet1.xml",
+          "formula2": "=SUM(RenamedTable[Units!])",
+          "storedFormula": {
+            "text": "SUM(RenamedTable[Units!])",
+            "attributes": {}
+          },
+          "cache": {
+            "cellPresent": true,
+            "typeAttribute": null,
+            "valueElementPresent": true,
+            "valueText": "100",
+            "kind": "number",
+            "value": 100
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Keep the hashed capture log and replay script stable across checkouts.
+formula2-entry.json -text whitespace=cr-at-eol
+New-ExcelStructuredSelectorsOracle.ps1 text eol=lf
+typed-xml-report.json text eol=lf
+*.xlsx -text -diff

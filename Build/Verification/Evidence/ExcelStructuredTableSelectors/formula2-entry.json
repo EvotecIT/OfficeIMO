@@ -1,0 +1,940 @@
+{
+  "producer": "Microsoft Excel for Windows",
+  "excelVersion": "16.0",
+  "excelBuild": "20625",
+  "executableFileVersion": "16.0.20625.20142",
+  "executableProductVersion": "16.0.20625.20142",
+  "executableSha256": "424a6a44e4f991ffc4053f61b1a6c7eded47bbc7f3ecb7f3ef0c9b238d118e52",
+  "executableAuthenticodeStatus": "Valid",
+  "executableSigner": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+  "replayPowerShellVersion": "7.6.10",
+  "replayScriptSha256": "a7001569a8a9f41f6c4e48cc5b664d22b8ceb60eb56bee05e46e34ee594fdbef",
+  "excelUiLanguageId": 1033,
+  "listSeparator": ";",
+  "entryPoint": "Range.Formula2",
+  "calculation": "Automatic, iteration disabled, CalculateFullRebuild before each save",
+  "save": "Workbook.SaveAs(path, 51)",
+  "generatedUtc": "2026-12-06T22:49:12.1880411Z",
+  "probes": [
+    {
+      "id": "row-short-in-body",
+      "sheet": "Table Data",
+      "cell": "L5",
+      "input": "=[@Qty]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=[@Qty]"
+    },
+    {
+      "id": "row-long-in-body",
+      "sheet": "Table Data",
+      "cell": "M5",
+      "input": "=[[#This Row],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=[@Qty]"
+    },
+    {
+      "id": "row-qualified-outside-same-row",
+      "sheet": "Table Data",
+      "cell": "Q5",
+      "input": "=SelectorTable[@Qty]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[@Qty]"
+    },
+    {
+      "id": "row-short-outside-same-row",
+      "sheet": "Table Data",
+      "cell": "R5",
+      "input": "=[@Qty]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "row-long-outside-same-row",
+      "sheet": "Table Data",
+      "cell": "S5",
+      "input": "=[[#This Row],[Qty]]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "row-short-above-body",
+      "sheet": "Table Data",
+      "cell": "L3",
+      "input": "=[@Qty]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "row-long-below-body",
+      "sheet": "Table Data",
+      "cell": "M10",
+      "input": "=[[#This Row],[Qty]]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "row-qualified-above-body",
+      "sheet": "Table Data",
+      "cell": "Q3",
+      "input": "=SelectorTable[[#This Row],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[@Qty]"
+    },
+    {
+      "id": "row-qualified-below-body",
+      "sheet": "Table Data",
+      "cell": "Q10",
+      "input": "=SelectorTable[@Qty]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[@Qty]"
+    },
+    {
+      "id": "row-qualified-on-original-totals-row",
+      "sheet": "Table Data",
+      "cell": "Q8",
+      "input": "=SelectorTable[@Qty]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[@Qty]"
+    },
+    {
+      "id": "row-qualified-other-sheet",
+      "sheet": "Probes",
+      "cell": "F5",
+      "input": "=SelectorTable[@Qty]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[@Qty]"
+    },
+    {
+      "id": "row-unqualified-other-sheet",
+      "sheet": "Probes",
+      "cell": "G5",
+      "input": "=[@Qty]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "row-long-unqualified-other-sheet",
+      "sheet": "Probes",
+      "cell": "H5",
+      "input": "=[[#This Row],[Qty]]",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "sheet-qualified-same-sheet",
+      "sheet": "Table Data",
+      "cell": "Q12",
+      "input": "=SUM('Table Data'!SelectorTable[Qty])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Qty])"
+    },
+    {
+      "id": "cross-sheet-direct",
+      "sheet": "Probes",
+      "cell": "B2",
+      "input": "=SUM(SelectorTable[Qty])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Qty])"
+    },
+    {
+      "id": "cross-sheet-lookup",
+      "sheet": "Probes",
+      "cell": "B3",
+      "input": "=XLOOKUP(20,SelectorTable[Qty],SelectorTable[A1])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=XLOOKUP(20,SelectorTable[Qty],SelectorTable[A1])"
+    },
+    {
+      "id": "cross-sheet-qualified",
+      "sheet": "Probes",
+      "cell": "B4",
+      "input": "=SUM('Table Data'!SelectorTable[Qty])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Qty])"
+    },
+    {
+      "id": "cross-sheet-qualified-control",
+      "sheet": "Probes",
+      "cell": "B5",
+      "input": "=SUM('Table Data'!A5:A7)",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM('Table Data'!A5:A7)"
+    },
+    {
+      "id": "bang",
+      "sheet": "Probes",
+      "cell": "B6",
+      "input": "=SUM(SelectorTable[Bang!])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Bang!])"
+    },
+    {
+      "id": "apostrophe-unescaped",
+      "sheet": "Probes",
+      "cell": "B7",
+      "input": "=SUM(SelectorTable[O'Brien])",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "apostrophe-escaped",
+      "sheet": "Probes",
+      "cell": "B8",
+      "input": "=SUM(SelectorTable[O''Brien])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[O''Brien])"
+    },
+    {
+      "id": "brackets-escaped",
+      "sheet": "Probes",
+      "cell": "B9",
+      "input": "=SUM(SelectorTable['[Box']])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable['[Box']])"
+    },
+    {
+      "id": "hash-escaped",
+      "sheet": "Probes",
+      "cell": "B10",
+      "input": "=SUM(SelectorTable['#Data])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable['#Data])"
+    },
+    {
+      "id": "hash-unescaped-selector",
+      "sheet": "Probes",
+      "cell": "B11",
+      "input": "=SUM(SelectorTable[#Data])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[#Data])"
+    },
+    {
+      "id": "at-escaped",
+      "sheet": "Probes",
+      "cell": "B12",
+      "input": "=SUM(SelectorTable['@Tag])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable['@Tag])"
+    },
+    {
+      "id": "at-unescaped",
+      "sheet": "Probes",
+      "cell": "B13",
+      "input": "=SUM(SelectorTable[@Tag])",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "comma",
+      "sheet": "Probes",
+      "cell": "B14",
+      "input": "=SUM(SelectorTable[City, State])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[City, State])"
+    },
+    {
+      "id": "colon",
+      "sheet": "Probes",
+      "cell": "B15",
+      "input": "=SUM(SelectorTable[Start:End])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Start:End])"
+    },
+    {
+      "id": "interior-space",
+      "sheet": "Probes",
+      "cell": "B16",
+      "input": "=SUM(SelectorTable[Inner  Space])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Inner  Space])"
+    },
+    {
+      "id": "interior-space-collapsed",
+      "sheet": "Probes",
+      "cell": "B17",
+      "input": "=SUM(SelectorTable[Inner Space])",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "edge-space",
+      "sheet": "Probes",
+      "cell": "B18",
+      "input": "=SUM(SelectorTable[  Edge  ])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[ [  Edge  ] ])"
+    },
+    {
+      "id": "edge-space-trimmed",
+      "sheet": "Probes",
+      "cell": "B19",
+      "input": "=SUM(SelectorTable[Edge])",
+      "outcome": "rejected",
+      "errors": [
+        {
+          "type": "System.Runtime.InteropServices.COMException",
+          "hresult": "0x800A03EC",
+          "message": "0x800A03EC"
+        }
+      ],
+      "hasFormulaAfterEntry": false,
+      "formula2AfterEntry": null
+    },
+    {
+      "id": "a1-like",
+      "sheet": "Probes",
+      "cell": "B20",
+      "input": "=SUM(SelectorTable[A1])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[A1])"
+    },
+    {
+      "id": "headers-and-data-rows",
+      "sheet": "Probes",
+      "cell": "B21",
+      "input": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]])"
+    },
+    {
+      "id": "headers-and-data-header",
+      "sheet": "Probes",
+      "cell": "B22",
+      "input": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],1)",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],1)"
+    },
+    {
+      "id": "headers-and-data-first-value",
+      "sheet": "Probes",
+      "cell": "B23",
+      "input": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],2)",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],2)"
+    },
+    {
+      "id": "data-and-totals-rows",
+      "sheet": "Probes",
+      "cell": "B24",
+      "input": "=ROWS(SelectorTable[[#Data],[#Totals],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=ROWS(SelectorTable[[#Data],[#Totals],[Qty]])"
+    },
+    {
+      "id": "data-and-totals-sum",
+      "sheet": "Probes",
+      "cell": "B25",
+      "input": "=SUM(SelectorTable[[#Data],[#Totals],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[[#Data],[#Totals],[Qty]])"
+    },
+    {
+      "id": "totals-only",
+      "sheet": "Probes",
+      "cell": "B26",
+      "input": "=SUM(SelectorTable[[#Totals],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[[#Totals],[Qty]])"
+    },
+    {
+      "id": "headers-only",
+      "sheet": "Probes",
+      "cell": "B27",
+      "input": "=SelectorTable[[#Headers],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[[#Headers],[Qty]]"
+    },
+    {
+      "id": "headers-boolean",
+      "sheet": "Probes",
+      "cell": "B28",
+      "input": "=SelectorTable[[#Headers],[Qty]]=\"Qty\"",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[[#Headers],[Qty]]=\"Qty\""
+    },
+    {
+      "id": "headers-bang",
+      "sheet": "Probes",
+      "cell": "B29",
+      "input": "=SelectorTable[[#Headers],[Bang!]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SelectorTable[[#Headers],[Bang!]]"
+    },
+    {
+      "id": "column-span",
+      "sheet": "Probes",
+      "cell": "B30",
+      "input": "=SUM(SelectorTable[[Qty]:[O''Brien]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[[Qty]:[O''Brien]])"
+    },
+    {
+      "id": "escaped-column-span",
+      "sheet": "Probes",
+      "cell": "B31",
+      "input": "=SUM(SelectorTable[['[Box']]:['@Tag]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[['[Box']]:['@Tag]])"
+    },
+    {
+      "id": "headers-and-data-span",
+      "sheet": "Probes",
+      "cell": "B32",
+      "input": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])*COLUMNS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])*COLUMNS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])"
+    },
+    {
+      "id": "defined-name",
+      "sheet": "Probes",
+      "cell": "B33",
+      "input": "=SUM(SelectedQty)",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectedQty)"
+    },
+    {
+      "id": "let",
+      "sheet": "Probes",
+      "cell": "B34",
+      "input": "=LET(selection,SelectorTable[Qty],SUM(selection))",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=LET(selection,SelectorTable[Qty],SUM(selection))"
+    },
+    {
+      "id": "empty-implicit-sum",
+      "sheet": "Probes",
+      "cell": "B35",
+      "input": "=SUM(EmptyTable[Qty])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(EmptyTable[Qty])"
+    },
+    {
+      "id": "empty-rows",
+      "sheet": "Probes",
+      "cell": "B36",
+      "input": "=ROWS(EmptyTable[[#Data],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=ROWS(EmptyTable[[#Data],[Qty]])"
+    },
+    {
+      "id": "empty-explicit-data",
+      "sheet": "Probes",
+      "cell": "B37",
+      "input": "=EmptyTable[[#Data],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=EmptyTable[[#Data],[Qty]]"
+    },
+    {
+      "id": "empty-all-rows",
+      "sheet": "Probes",
+      "cell": "B38",
+      "input": "=ROWS(EmptyTable[[#All],[Qty]])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=ROWS(EmptyTable[[#All],[Qty]])"
+    },
+    {
+      "id": "empty-header",
+      "sheet": "Probes",
+      "cell": "B39",
+      "input": "=EmptyTable[[#Headers],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=EmptyTable[[#Headers],[Qty]]"
+    },
+    {
+      "id": "empty-totals",
+      "sheet": "Probes",
+      "cell": "B40",
+      "input": "=EmptyTable[[#Totals],[Qty]]",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=EmptyTable[[#Totals],[Qty]]"
+    },
+    {
+      "id": "cross-sheet-qualified-with-probe-sheet-name",
+      "sheet": "Probes",
+      "cell": "B41",
+      "input": "=SUM(Probes!SelectorTable[Qty])",
+      "outcome": "accepted",
+      "hasFormulaAfterEntry": true,
+      "formula2AfterEntry": "=SUM(SelectorTable[Qty])"
+    }
+  ],
+  "workbooks": [
+    {
+      "file": "01-original.xlsx",
+      "change": "Three body rows, visible headers and SUM totals.",
+      "tables": [
+        {
+          "name": "SelectorTable",
+          "range": "$A$4:$M$8",
+          "showHeaders": true,
+          "showTotals": true,
+          "listRowCount": 3,
+          "dataBody": "$A$5:$M$7",
+          "columnNames": [
+            "Qty",
+            "Bang!",
+            "O'Brien",
+            "[Box]",
+            "#Data",
+            "@Tag",
+            "City, State",
+            "Start:End",
+            "Inner  Space",
+            "  Edge  ",
+            "A1",
+            "RowShort",
+            "RowLong"
+          ]
+        },
+        {
+          "name": "EmptyTable",
+          "range": "$U$18:$V$19",
+          "showHeaders": true,
+          "showTotals": false,
+          "listRowCount": 0,
+          "dataBody": null,
+          "columnNames": [
+            "Qty",
+            "Description"
+          ]
+        }
+      ],
+      "beforeFullRebuild": null,
+      "formula2": {
+        "row-short-in-body": "=[@Qty]",
+        "row-long-in-body": "=[@Qty]",
+        "row-qualified-outside-same-row": "=SelectorTable[@Qty]",
+        "row-qualified-above-body": "=SelectorTable[@Qty]",
+        "row-qualified-below-body": "=SelectorTable[@Qty]",
+        "row-qualified-on-original-totals-row": "=SelectorTable[@Qty]",
+        "row-qualified-other-sheet": "=SelectorTable[@Qty]",
+        "sheet-qualified-same-sheet": "=SUM(SelectorTable[Qty])",
+        "cross-sheet-direct": "=SUM(SelectorTable[Qty])",
+        "cross-sheet-lookup": "=XLOOKUP(20,SelectorTable[Qty],SelectorTable[A1])",
+        "cross-sheet-qualified": "=SUM(SelectorTable[Qty])",
+        "cross-sheet-qualified-control": "=SUM('Table Data'!A5:A7)",
+        "bang": "=SUM(SelectorTable[Bang!])",
+        "apostrophe-escaped": "=SUM(SelectorTable[O''Brien])",
+        "brackets-escaped": "=SUM(SelectorTable['[Box']])",
+        "hash-escaped": "=SUM(SelectorTable['#Data])",
+        "hash-unescaped-selector": "=SUM(SelectorTable[#Data])",
+        "at-escaped": "=SUM(SelectorTable['@Tag])",
+        "comma": "=SUM(SelectorTable[City, State])",
+        "colon": "=SUM(SelectorTable[Start:End])",
+        "interior-space": "=SUM(SelectorTable[Inner  Space])",
+        "edge-space": "=SUM(SelectorTable[ [  Edge  ] ])",
+        "a1-like": "=SUM(SelectorTable[A1])",
+        "headers-and-data-rows": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]])",
+        "headers-and-data-header": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],1)",
+        "headers-and-data-first-value": "=INDEX(SelectorTable[[#Headers],[#Data],[Qty]],2)",
+        "data-and-totals-rows": "=ROWS(SelectorTable[[#Data],[#Totals],[Qty]])",
+        "data-and-totals-sum": "=SUM(SelectorTable[[#Data],[#Totals],[Qty]])",
+        "totals-only": "=SUM(SelectorTable[[#Totals],[Qty]])",
+        "headers-only": "=SelectorTable[[#Headers],[Qty]]",
+        "headers-boolean": "=SelectorTable[[#Headers],[Qty]]=\"Qty\"",
+        "headers-bang": "=SelectorTable[[#Headers],[Bang!]]",
+        "column-span": "=SUM(SelectorTable[[Qty]:[O''Brien]])",
+        "escaped-column-span": "=SUM(SelectorTable[['[Box']]:['@Tag]])",
+        "headers-and-data-span": "=ROWS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])*COLUMNS(SelectorTable[[#Headers],[#Data],[Qty]:[O''Brien]])",
+        "defined-name": "=SUM(SelectedQty)",
+        "let": "=LET(selection,SelectorTable[Qty],SUM(selection))",
+        "empty-implicit-sum": "=SUM(EmptyTable[Qty])",
+        "empty-rows": "=ROWS(EmptyTable[[#Data],[Qty]])",
+        "empty-explicit-data": "=EmptyTable[[#Data],[Qty]]",
+        "empty-all-rows": "=ROWS(EmptyTable[[#All],[Qty]])",
+        "empty-header": "=EmptyTable[[#Headers],[Qty]]",
+        "empty-totals": "=EmptyTable[[#Totals],[Qty]]",
+        "cross-sheet-qualified-with-probe-sheet-name": "=SUM(SelectorTable[Qty])"
+      },
+      "definedName": "=SelectorTable[Qty]"
+    },
+    {
+      "file": "02-renamed-resized.xlsx",
+      "change": "Resize to four rows, add 40 to Qty, rename table and Qty, restore SUM totals.",
+      "tables": [
+        {
+          "name": "RenamedTable",
+          "range": "$A$4:$M$9",
+          "showHeaders": true,
+          "showTotals": true,
+          "listRowCount": 4,
+          "dataBody": "$A$5:$M$8",
+          "columnNames": [
+            "Units!",
+            "Bang!",
+            "O'Brien",
+            "[Box]",
+            "#Data",
+            "@Tag",
+            "City, State",
+            "Start:End",
+            "Inner  Space",
+            "  Edge  ",
+            "A1",
+            "RowShort",
+            "RowLong"
+          ]
+        },
+        {
+          "name": "EmptyTable",
+          "range": "$U$18:$V$19",
+          "showHeaders": true,
+          "showTotals": false,
+          "listRowCount": 0,
+          "dataBody": null,
+          "columnNames": [
+            "Qty",
+            "Description"
+          ]
+        }
+      ],
+      "beforeFullRebuild": {
+        "cross-sheet-direct-after-resize-before-rename": 100.0,
+        "cross-sheet-direct": 100.0,
+        "cross-sheet-direct-formula2": "=SUM(RenamedTable[Units!])",
+        "row-short-in-body-formula2": "=[@[Units!]]",
+        "defined-name-refers-to": "=RenamedTable[Units!]"
+      },
+      "formula2": {
+        "row-short-in-body": "=[@[Units!]]",
+        "row-long-in-body": "=[@[Units!]]",
+        "row-qualified-outside-same-row": "=RenamedTable[@[Units!]]",
+        "row-qualified-above-body": "=RenamedTable[@[Units!]]",
+        "row-qualified-below-body": "=RenamedTable[@[Units!]]",
+        "row-qualified-on-original-totals-row": "=RenamedTable[@[Units!]]",
+        "row-qualified-other-sheet": "=RenamedTable[@[Units!]]",
+        "sheet-qualified-same-sheet": "=SUM(RenamedTable[Units!])",
+        "cross-sheet-direct": "=SUM(RenamedTable[Units!])",
+        "cross-sheet-lookup": "=XLOOKUP(20,RenamedTable[Units!],RenamedTable[A1])",
+        "cross-sheet-qualified": "=SUM(RenamedTable[Units!])",
+        "cross-sheet-qualified-control": "=SUM('Table Data'!A5:A8)",
+        "bang": "=SUM(RenamedTable[Bang!])",
+        "apostrophe-escaped": "=SUM(RenamedTable[O''Brien])",
+        "brackets-escaped": "=SUM(RenamedTable['[Box']])",
+        "hash-escaped": "=SUM(RenamedTable['#Data])",
+        "hash-unescaped-selector": "=SUM(RenamedTable[#Data])",
+        "at-escaped": "=SUM(RenamedTable['@Tag])",
+        "comma": "=SUM(RenamedTable[City, State])",
+        "colon": "=SUM(RenamedTable[Start:End])",
+        "interior-space": "=SUM(RenamedTable[Inner  Space])",
+        "edge-space": "=SUM(RenamedTable[ [  Edge  ] ])",
+        "a1-like": "=SUM(RenamedTable[A1])",
+        "headers-and-data-rows": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]])",
+        "headers-and-data-header": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],1)",
+        "headers-and-data-first-value": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],2)",
+        "data-and-totals-rows": "=ROWS(RenamedTable[[#Data],[#Totals],[Units!]])",
+        "data-and-totals-sum": "=SUM(RenamedTable[[#Data],[#Totals],[Units!]])",
+        "totals-only": "=SUM(RenamedTable[[#Totals],[Units!]])",
+        "headers-only": "=RenamedTable[[#Headers],[Units!]]",
+        "headers-boolean": "=RenamedTable[[#Headers],[Units!]]=\"Qty\"",
+        "headers-bang": "=RenamedTable[[#Headers],[Bang!]]",
+        "column-span": "=SUM(RenamedTable[[Units!]:[O''Brien]])",
+        "escaped-column-span": "=SUM(RenamedTable[['[Box']]:['@Tag]])",
+        "headers-and-data-span": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])*COLUMNS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])",
+        "defined-name": "=SUM(SelectedQty)",
+        "let": "=LET(selection,RenamedTable[Units!],SUM(selection))",
+        "empty-implicit-sum": "=SUM(EmptyTable[Qty])",
+        "empty-rows": "=ROWS(EmptyTable[[#Data],[Qty]])",
+        "empty-explicit-data": "=EmptyTable[[#Data],[Qty]]",
+        "empty-all-rows": "=ROWS(EmptyTable[[#All],[Qty]])",
+        "empty-header": "=EmptyTable[[#Headers],[Qty]]",
+        "empty-totals": "=EmptyTable[[#Totals],[Qty]]",
+        "cross-sheet-qualified-with-probe-sheet-name": "=SUM(RenamedTable[Units!])"
+      },
+      "definedName": "=RenamedTable[Units!]"
+    },
+    {
+      "file": "03-no-totals.xlsx",
+      "change": "Hide the totals row only.",
+      "tables": [
+        {
+          "name": "RenamedTable",
+          "range": "$A$4:$M$8",
+          "showHeaders": true,
+          "showTotals": false,
+          "listRowCount": 4,
+          "dataBody": "$A$5:$M$8",
+          "columnNames": [
+            "Units!",
+            "Bang!",
+            "O'Brien",
+            "[Box]",
+            "#Data",
+            "@Tag",
+            "City, State",
+            "Start:End",
+            "Inner  Space",
+            "  Edge  ",
+            "A1",
+            "RowShort",
+            "RowLong"
+          ]
+        },
+        {
+          "name": "EmptyTable",
+          "range": "$U$18:$V$19",
+          "showHeaders": true,
+          "showTotals": false,
+          "listRowCount": 0,
+          "dataBody": null,
+          "columnNames": [
+            "Qty",
+            "Description"
+          ]
+        }
+      ],
+      "beforeFullRebuild": null,
+      "formula2": {
+        "row-short-in-body": "=[@[Units!]]",
+        "row-long-in-body": "=[@[Units!]]",
+        "row-qualified-outside-same-row": "=RenamedTable[@[Units!]]",
+        "row-qualified-above-body": "=RenamedTable[@[Units!]]",
+        "row-qualified-below-body": "=RenamedTable[@[Units!]]",
+        "row-qualified-on-original-totals-row": "=RenamedTable[@[Units!]]",
+        "row-qualified-other-sheet": "=RenamedTable[@[Units!]]",
+        "sheet-qualified-same-sheet": "=SUM(RenamedTable[Units!])",
+        "cross-sheet-direct": "=SUM(RenamedTable[Units!])",
+        "cross-sheet-lookup": "=XLOOKUP(20,RenamedTable[Units!],RenamedTable[A1])",
+        "cross-sheet-qualified": "=SUM(RenamedTable[Units!])",
+        "cross-sheet-qualified-control": "=SUM('Table Data'!A5:A8)",
+        "bang": "=SUM(RenamedTable[Bang!])",
+        "apostrophe-escaped": "=SUM(RenamedTable[O''Brien])",
+        "brackets-escaped": "=SUM(RenamedTable['[Box']])",
+        "hash-escaped": "=SUM(RenamedTable['#Data])",
+        "hash-unescaped-selector": "=SUM(RenamedTable[#Data])",
+        "at-escaped": "=SUM(RenamedTable['@Tag])",
+        "comma": "=SUM(RenamedTable[City, State])",
+        "colon": "=SUM(RenamedTable[Start:End])",
+        "interior-space": "=SUM(RenamedTable[Inner  Space])",
+        "edge-space": "=SUM(RenamedTable[ [  Edge  ] ])",
+        "a1-like": "=SUM(RenamedTable[A1])",
+        "headers-and-data-rows": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]])",
+        "headers-and-data-header": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],1)",
+        "headers-and-data-first-value": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],2)",
+        "data-and-totals-rows": "=ROWS(RenamedTable[[#Data],[#Totals],[Units!]])",
+        "data-and-totals-sum": "=SUM(RenamedTable[[#Data],[#Totals],[Units!]])",
+        "totals-only": "=SUM(RenamedTable[[#Totals],[Units!]])",
+        "headers-only": "=RenamedTable[[#Headers],[Units!]]",
+        "headers-boolean": "=RenamedTable[[#Headers],[Units!]]=\"Qty\"",
+        "headers-bang": "=RenamedTable[[#Headers],[Bang!]]",
+        "column-span": "=SUM(RenamedTable[[Units!]:[O''Brien]])",
+        "escaped-column-span": "=SUM(RenamedTable[['[Box']]:['@Tag]])",
+        "headers-and-data-span": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])*COLUMNS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])",
+        "defined-name": "=SUM(SelectedQty)",
+        "let": "=LET(selection,RenamedTable[Units!],SUM(selection))",
+        "empty-implicit-sum": "=SUM(EmptyTable[Qty])",
+        "empty-rows": "=ROWS(EmptyTable[[#Data],[Qty]])",
+        "empty-explicit-data": "=EmptyTable[[#Data],[Qty]]",
+        "empty-all-rows": "=ROWS(EmptyTable[[#All],[Qty]])",
+        "empty-header": "=EmptyTable[[#Headers],[Qty]]",
+        "empty-totals": "=EmptyTable[[#Totals],[Qty]]",
+        "cross-sheet-qualified-with-probe-sheet-name": "=SUM(RenamedTable[Units!])"
+      },
+      "definedName": "=RenamedTable[Units!]"
+    },
+    {
+      "file": "04-hidden-headers.xlsx",
+      "change": "Hide the header row with totals still off.",
+      "tables": [
+        {
+          "name": "RenamedTable",
+          "range": "$A$5:$M$8",
+          "showHeaders": false,
+          "showTotals": false,
+          "listRowCount": 4,
+          "dataBody": "$A$5:$M$8",
+          "columnNames": [
+            "Units!",
+            "Bang!",
+            "O'Brien",
+            "[Box]",
+            "#Data",
+            "@Tag",
+            "City, State",
+            "Start:End",
+            "Inner  Space",
+            "  Edge  ",
+            "A1",
+            "RowShort",
+            "RowLong"
+          ]
+        },
+        {
+          "name": "EmptyTable",
+          "range": "$U$18:$V$19",
+          "showHeaders": true,
+          "showTotals": false,
+          "listRowCount": 0,
+          "dataBody": null,
+          "columnNames": [
+            "Qty",
+            "Description"
+          ]
+        }
+      ],
+      "beforeFullRebuild": null,
+      "formula2": {
+        "row-short-in-body": "=[@[Units!]]",
+        "row-long-in-body": "=[@[Units!]]",
+        "row-qualified-outside-same-row": "=RenamedTable[@[Units!]]",
+        "row-qualified-above-body": "=RenamedTable[@[Units!]]",
+        "row-qualified-below-body": "=RenamedTable[@[Units!]]",
+        "row-qualified-on-original-totals-row": "=RenamedTable[@[Units!]]",
+        "row-qualified-other-sheet": "=RenamedTable[@[Units!]]",
+        "sheet-qualified-same-sheet": "=SUM(RenamedTable[Units!])",
+        "cross-sheet-direct": "=SUM(RenamedTable[Units!])",
+        "cross-sheet-lookup": "=XLOOKUP(20,RenamedTable[Units!],RenamedTable[A1])",
+        "cross-sheet-qualified": "=SUM(RenamedTable[Units!])",
+        "cross-sheet-qualified-control": "=SUM('Table Data'!A5:A8)",
+        "bang": "=SUM(RenamedTable[Bang!])",
+        "apostrophe-escaped": "=SUM(RenamedTable[O''Brien])",
+        "brackets-escaped": "=SUM(RenamedTable['[Box']])",
+        "hash-escaped": "=SUM(RenamedTable['#Data])",
+        "hash-unescaped-selector": "=SUM(RenamedTable[#Data])",
+        "at-escaped": "=SUM(RenamedTable['@Tag])",
+        "comma": "=SUM(RenamedTable[City, State])",
+        "colon": "=SUM(RenamedTable[Start:End])",
+        "interior-space": "=SUM(RenamedTable[Inner  Space])",
+        "edge-space": "=SUM(RenamedTable[ [  Edge  ] ])",
+        "a1-like": "=SUM(RenamedTable[A1])",
+        "headers-and-data-rows": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]])",
+        "headers-and-data-header": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],1)",
+        "headers-and-data-first-value": "=INDEX(RenamedTable[[#Headers],[#Data],[Units!]],2)",
+        "data-and-totals-rows": "=ROWS(RenamedTable[[#Data],[#Totals],[Units!]])",
+        "data-and-totals-sum": "=SUM(RenamedTable[[#Data],[#Totals],[Units!]])",
+        "totals-only": "=SUM(RenamedTable[[#Totals],[Units!]])",
+        "headers-only": "=RenamedTable[[#Headers],[Units!]]",
+        "headers-boolean": "=RenamedTable[[#Headers],[Units!]]=\"Qty\"",
+        "headers-bang": "=RenamedTable[[#Headers],[Bang!]]",
+        "column-span": "=SUM(RenamedTable[[Units!]:[O''Brien]])",
+        "escaped-column-span": "=SUM(RenamedTable[['[Box']]:['@Tag]])",
+        "headers-and-data-span": "=ROWS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])*COLUMNS(RenamedTable[[#Headers],[#Data],[Units!]:[O''Brien]])",
+        "defined-name": "=SUM(SelectedQty)",
+        "let": "=LET(selection,RenamedTable[Units!],SUM(selection))",
+        "empty-implicit-sum": "=SUM(EmptyTable[Qty])",
+        "empty-rows": "=ROWS(EmptyTable[[#Data],[Qty]])",
+        "empty-explicit-data": "=EmptyTable[[#Data],[Qty]]",
+        "empty-all-rows": "=ROWS(EmptyTable[[#All],[Qty]])",
+        "empty-header": "=EmptyTable[[#Headers],[Qty]]",
+        "empty-totals": "=EmptyTable[[#Totals],[Qty]]",
+        "cross-sheet-qualified-with-probe-sheet-name": "=SUM(RenamedTable[Units!])"
+      },
+      "definedName": "=RenamedTable[Units!]"
+    }
+  ]
+}
