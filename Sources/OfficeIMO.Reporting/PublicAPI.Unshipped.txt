@@ -1,0 +1,134 @@
+#nullable enable
+OfficeIMO.Reporting.PreparedReport
+OfficeIMO.Reporting.PreparedReport.Run(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportResult!
+OfficeIMO.Reporting.ReportDataExtensions
+OfficeIMO.Reporting.ReportDefinition
+OfficeIMO.Reporting.ReportDefinition.Compile(OfficeIMO.Reporting.ReportOutputs outputs) -> OfficeIMO.Reporting.ReportPlan!
+OfficeIMO.Reporting.ReportDefinition.Compile(OfficeIMO.Reporting.ReportOutputs outputs, OfficeIMO.OfficeConversionLossPolicy lossPolicy) -> OfficeIMO.Reporting.ReportPlan!
+OfficeIMO.Reporting.ReportDefinition.DatasetNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reporting.ReportDefinition.Parameters.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportParameter!>!
+OfficeIMO.Reporting.ReportDefinition.Profile.get -> string!
+OfficeIMO.Reporting.ReportEstate
+OfficeIMO.Reporting.ReportEstateEntry
+OfficeIMO.Reporting.ReportEstateEntry.DatasetNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reporting.ReportEstateEntry.DeclaredSavedRows.get -> int?
+OfficeIMO.Reporting.ReportEstateEntry.DefinitionFingerprint.get -> string?
+OfficeIMO.Reporting.ReportEstateEntry.Features.get -> System.Collections.Generic.IReadOnlyDictionary<string!, int>!
+OfficeIMO.Reporting.ReportEstateEntry.Finding.get -> OfficeIMO.Reporting.ReportEstateFinding?
+OfficeIMO.Reporting.ReportEstateEntry.FingerprintMethod.get -> string?
+OfficeIMO.Reporting.ReportEstateEntry.Format.get -> string!
+OfficeIMO.Reporting.ReportEstateEntry.HasExternalDataBinding.get -> bool?
+OfficeIMO.Reporting.ReportEstateEntry.Parameters.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportEstateParameter!>!
+OfficeIMO.Reporting.ReportEstateEntry.Profile.get -> string?
+OfficeIMO.Reporting.ReportEstateEntry.Readiness.get -> System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Reporting.ReportOutputs, OfficeIMO.Reporting.ReportEstateFinding!>!
+OfficeIMO.Reporting.ReportEstateEntry.RelativePath.get -> string!
+OfficeIMO.Reporting.ReportEstateEntry.SavedDataFinding.get -> OfficeIMO.Reporting.ReportEstateFinding?
+OfficeIMO.Reporting.ReportEstateEntry.SourceSha256.get -> string?
+OfficeIMO.Reporting.ReportEstateFinding
+OfficeIMO.Reporting.ReportEstateFinding.<Clone>$() -> OfficeIMO.Reporting.ReportEstateFinding!
+OfficeIMO.Reporting.ReportEstateFinding.Code.get -> string!
+OfficeIMO.Reporting.ReportEstateFinding.Equals(OfficeIMO.Reporting.ReportEstateFinding? other) -> bool
+OfficeIMO.Reporting.ReportEstateFinding.Status.get -> OfficeIMO.Reporting.ReportEstateStatus
+OfficeIMO.Reporting.ReportEstateFormat
+OfficeIMO.Reporting.ReportEstateFormat.Name.get -> string!
+OfficeIMO.Reporting.ReportEstateOptions
+OfficeIMO.Reporting.ReportEstateOptions.Formats.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportEstateFormat!>!
+OfficeIMO.Reporting.ReportEstateOptions.Formats.set -> void
+OfficeIMO.Reporting.ReportEstateOptions.MaxDegreeOfParallelism.get -> int
+OfficeIMO.Reporting.ReportEstateOptions.MaxDegreeOfParallelism.set -> void
+OfficeIMO.Reporting.ReportEstateOptions.MaxEntries.get -> int
+OfficeIMO.Reporting.ReportEstateOptions.MaxEntries.set -> void
+OfficeIMO.Reporting.ReportEstateOptions.MaxFileBytes.get -> int
+OfficeIMO.Reporting.ReportEstateOptions.MaxFileBytes.set -> void
+OfficeIMO.Reporting.ReportEstateOptions.Recurse.get -> bool
+OfficeIMO.Reporting.ReportEstateOptions.Recurse.set -> void
+OfficeIMO.Reporting.ReportEstateOptions.ReportEstateOptions() -> void
+OfficeIMO.Reporting.ReportEstateParameter
+OfficeIMO.Reporting.ReportEstateParameter.<Clone>$() -> OfficeIMO.Reporting.ReportEstateParameter!
+OfficeIMO.Reporting.ReportEstateParameter.Equals(OfficeIMO.Reporting.ReportEstateParameter? other) -> bool
+OfficeIMO.Reporting.ReportEstateParameter.Name.get -> string!
+OfficeIMO.Reporting.ReportEstateParameter.ValueType.get -> System.Type?
+OfficeIMO.Reporting.ReportEstateResult
+OfficeIMO.Reporting.ReportEstateResult.BlockerTotals.get -> System.Collections.Generic.IReadOnlyDictionary<string!, int>!
+OfficeIMO.Reporting.ReportEstateResult.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportEstateEntry!>!
+OfficeIMO.Reporting.ReportEstateResult.ExternalDataBindingCount.get -> int
+OfficeIMO.Reporting.ReportEstateResult.FeatureTotals.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+OfficeIMO.Reporting.ReportEstateResult.IdenticalDefinitions.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.Reporting.ReportEstateResult.IdenticalSources.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.Reporting.ReportEstateResult.SaveAsHtml(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Reporting.ReportEstateResult.SaveAsJson(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Reporting.ReportEstateResult.UnknownDataBindingCount.get -> int
+OfficeIMO.Reporting.ReportEstateStatus
+OfficeIMO.Reporting.ReportEstateStatus.Blocked = 1 -> OfficeIMO.Reporting.ReportEstateStatus
+OfficeIMO.Reporting.ReportEstateStatus.DefinitionCompiled = 2 -> OfficeIMO.Reporting.ReportEstateStatus
+OfficeIMO.Reporting.ReportEstateStatus.Unknown = 0 -> OfficeIMO.Reporting.ReportEstateStatus
+OfficeIMO.Reporting.ReportException
+OfficeIMO.Reporting.ReportException.Code.get -> string!
+OfficeIMO.Reporting.ReportException.Location.get -> string!
+OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportOutputs.Csv = 4 -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportOutputs.DataJson = 8 -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportOutputs.DataXml = 16 -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportOutputs.Docx = 1024 -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportOutputs.FixedHtml = 128 -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportOutputs.FlowHtml = 256 -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportOutputs.LayoutXlsx = 32 -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportOutputs.Pdf = 1 -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportOutputs.Png = 64 -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportOutputs.Rtf = 512 -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportOutputs.TabularXlsx = 2 -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportParameter
+OfficeIMO.Reporting.ReportParameter.AllowsMultipleValues.get -> bool
+OfficeIMO.Reporting.ReportParameter.AllowsRange.get -> bool
+OfficeIMO.Reporting.ReportParameter.IsDateOnly.get -> bool
+OfficeIMO.Reporting.ReportParameter.IsOptional.get -> bool
+OfficeIMO.Reporting.ReportParameter.Name.get -> string!
+OfficeIMO.Reporting.ReportParameter.ValueType.get -> System.Type!
+OfficeIMO.Reporting.ReportParameterBindings
+OfficeIMO.Reporting.ReportParameterBindings.Set(string! name, object? value) -> void
+OfficeIMO.Reporting.ReportParameterBindings.SetRange(string! name, object? lowerBound, object? upperBound, bool includeLowerBound = true, bool includeUpperBound = true) -> void
+OfficeIMO.Reporting.ReportPlan
+OfficeIMO.Reporting.ReportPlan.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Reporting.ReportPlan.Outputs.get -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportPlan.Prepare(OfficeIMO.Reporting.ReportRunOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.PreparedReport!
+OfficeIMO.Reporting.ReportResult
+OfficeIMO.Reporting.ReportResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Reporting.ReportResult.Outputs.get -> OfficeIMO.Reporting.ReportOutputs
+OfficeIMO.Reporting.ReportResult.PageCount.get -> int
+OfficeIMO.Reporting.ReportRunOptions
+OfficeIMO.Reporting.ReportRunOptions.Culture.get -> System.Globalization.CultureInfo?
+OfficeIMO.Reporting.ReportRunOptions.Culture.set -> void
+OfficeIMO.Reporting.ReportRunOptions.Data.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Data.DataTable!>!
+OfficeIMO.Reporting.ReportRunOptions.DataRefreshedAt.get -> System.DateTimeOffset?
+OfficeIMO.Reporting.ReportRunOptions.DataRefreshedAt.set -> void
+OfficeIMO.Reporting.ReportRunOptions.MaxDataCells.get -> int
+OfficeIMO.Reporting.ReportRunOptions.MaxDataCells.set -> void
+OfficeIMO.Reporting.ReportRunOptions.MaxPages.get -> int
+OfficeIMO.Reporting.ReportRunOptions.MaxPages.set -> void
+OfficeIMO.Reporting.ReportRunOptions.MaxRows.get -> int
+OfficeIMO.Reporting.ReportRunOptions.MaxRows.set -> void
+OfficeIMO.Reporting.ReportRunOptions.MaxWork.get -> int
+OfficeIMO.Reporting.ReportRunOptions.MaxWork.set -> void
+OfficeIMO.Reporting.ReportRunOptions.Parameters.get -> OfficeIMO.Reporting.ReportParameterBindings!
+OfficeIMO.Reporting.ReportRunOptions.PrintDate.get -> System.DateTimeOffset?
+OfficeIMO.Reporting.ReportRunOptions.PrintDate.set -> void
+OfficeIMO.Reporting.ReportRunOptions.RemoveData(string! datasetName) -> bool
+OfficeIMO.Reporting.ReportRunOptions.ReportRunOptions() -> void
+OfficeIMO.Reporting.ReportRunOptions.SetData(string! datasetName, System.Data.DataTable! table) -> void
+OfficeIMO.Reporting.ReportRunOptions.TimeZone.get -> System.TimeZoneInfo!
+OfficeIMO.Reporting.ReportRunOptions.TimeZone.set -> void
+override OfficeIMO.Reporting.ReportEstateFinding.Equals(object? obj) -> bool
+override OfficeIMO.Reporting.ReportEstateFinding.GetHashCode() -> int
+override OfficeIMO.Reporting.ReportEstateFinding.ToString() -> string!
+override OfficeIMO.Reporting.ReportEstateParameter.Equals(object? obj) -> bool
+override OfficeIMO.Reporting.ReportEstateParameter.GetHashCode() -> int
+override OfficeIMO.Reporting.ReportEstateParameter.ToString() -> string!
+static OfficeIMO.Reporting.ReportDataExtensions.SaveAsDataJson(this OfficeIMO.Reporting.ReportResult! report, string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.ReportDataExtensions.SaveAsDataJson(this OfficeIMO.Reporting.ReportResult! report, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.ReportDataExtensions.SaveAsDataXml(this OfficeIMO.Reporting.ReportResult! report, string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.ReportDataExtensions.SaveAsDataXml(this OfficeIMO.Reporting.ReportResult! report, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Reporting.ReportEstate.Scan(string! directory, OfficeIMO.Reporting.ReportEstateOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportEstateResult!
+static OfficeIMO.Reporting.ReportEstateFinding.operator !=(OfficeIMO.Reporting.ReportEstateFinding? left, OfficeIMO.Reporting.ReportEstateFinding? right) -> bool
+static OfficeIMO.Reporting.ReportEstateFinding.operator ==(OfficeIMO.Reporting.ReportEstateFinding? left, OfficeIMO.Reporting.ReportEstateFinding? right) -> bool
+static OfficeIMO.Reporting.ReportEstateParameter.operator !=(OfficeIMO.Reporting.ReportEstateParameter? left, OfficeIMO.Reporting.ReportEstateParameter? right) -> bool
+static OfficeIMO.Reporting.ReportEstateParameter.operator ==(OfficeIMO.Reporting.ReportEstateParameter? left, OfficeIMO.Reporting.ReportEstateParameter? right) -> bool
