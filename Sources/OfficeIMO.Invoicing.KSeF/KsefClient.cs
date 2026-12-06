@@ -53,15 +53,19 @@ public sealed partial class KsefClient : IDisposable {
             // .NET Framework leaves Content null for a response without a body.
             if (response.Content is null) return Array.Empty<byte>();
             if (response.Content.Headers.ContentLength > maximum) throw new InvalidDataException("KSeF response exceeds the supported size bound.");
-            using Stream input = await OfficeRuntimeCompatibility.ReadAsStreamAsync(response.Content, deadline.Token).ConfigureAwait(false);
+            // .NET Framework ignores the token once a body read is pending; disposing the response ends a stalled read.
+            using CancellationTokenRegistration abort = deadline.Token.Register(response.Dispose);
             using var output = new MemoryStream(); byte[] buffer = new byte[8192];
             try {
+                using Stream input = await OfficeRuntimeCompatibility.ReadAsStreamAsync(response.Content, deadline.Token).ConfigureAwait(false);
                 while (true) {
                     int read = await input.ReadAsync(buffer, 0, buffer.Length, deadline.Token).ConfigureAwait(false); if (read == 0) break;
                     if (output.Length + read > maximum) throw new InvalidDataException("KSeF response exceeds the supported size bound.");
                     output.Write(buffer, 0, read);
                 }
                 return output.ToArray();
+            } catch (Exception error) when (deadline.IsCancellationRequested && error is ObjectDisposedException or IOException or HttpRequestException) {
+                throw new OperationCanceledException("The KSeF response was not read before the request deadline.", error, deadline.Token);
             } finally {
                 OfficeRuntimeCompatibility.ZeroMemory(buffer);
                 OfficeRuntimeCompatibility.ZeroMemory(output.GetBuffer());

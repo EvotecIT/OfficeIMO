@@ -51,9 +51,30 @@ namespace OfficeIMO.Internal {
             return await reader.ReadAsync(buffer.AsMemory(), token).ConfigureAwait(false);
 #else
             token.ThrowIfCancellationRequested();
-            int count = await reader.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false);
+            int count = await WaitAsync(reader.ReadAsync(buffer, 0, buffer.Length), token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             return count;
+#endif
+        }
+
+        /// <summary>
+        /// Waits for a task until it completes or the token is cancelled. Older frameworks ignore the token once a pipe
+        /// read is pending, so cancellation ends the wait here; the caller then closes the source, which ends the read.
+        /// </summary>
+        internal static async Task<T> WaitAsync<T>(Task<T> task, CancellationToken token) {
+#if NET8_0_OR_GREATER
+            return await task.WaitAsync(token).ConfigureAwait(false);
+#else
+            if (!token.CanBeCanceled || task.IsCompleted) return await task.ConfigureAwait(false);
+            var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (token.Register(() => cancelled.TrySetResult(true))) {
+                if (await Task.WhenAny(task, cancelled.Task).ConfigureAwait(false) != task) {
+                    // The abandoned read fails once the source closes; observe it so it is not reported as unobserved.
+                    _ = task.ContinueWith(static t => _ = t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+                    throw new OperationCanceledException(token);
+                }
+            }
+            return await task.ConfigureAwait(false);
 #endif
         }
     }

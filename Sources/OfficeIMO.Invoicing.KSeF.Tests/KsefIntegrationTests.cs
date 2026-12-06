@@ -48,7 +48,7 @@ public class KsefIntegrationTests {
         await client.CloseOnlineSessionAsync(credentials, session);
         Assert.True((await client.GetSessionStatusAsync(credentials, session.ReferenceNumber)).IsSuccessful);
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.SubmitAsync(credentials, session, original, Validator()));
-        Assert.DoesNotContain(harness.Requests, request => request.Contains("untrusted", StringComparison.Ordinal));
+        Assert.DoesNotContain(harness.Requests, request => request.IndexOf("untrusted", StringComparison.Ordinal) >= 0);
     }
     [Theory]
     [InlineData("network")]

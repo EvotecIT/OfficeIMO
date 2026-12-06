@@ -20,7 +20,7 @@ public class KsefReceiptTests {
         KsefReceipt receipt = KsefReceipt.Inspect(xml, new KsefContext(KsefContextKind.Nip, "5265877635"), Session, Number, Hash);
         Assert.True(receipt.IsBound); Assert.False(receipt.RetrievedThroughAuthenticatedApi);
         Assert.Equal(InvoiceValidationStatus.Invalid, receipt.SchemaStatus);
-        Assert.Contains(receipt.Diagnostics, diagnostic => diagnostic.Code == "XSD" && diagnostic.Message.Contains("NazwaPodmiotuPrzyjmujacego", StringComparison.Ordinal));
+        Assert.Contains(receipt.Diagnostics, diagnostic => diagnostic.Code == "XSD" && diagnostic.Message.IndexOf("NazwaPodmiotuPrzyjmujacego", StringComparison.Ordinal) >= 0);
         Assert.Equal(xml, receipt.GetBytes());
     }
     [Theory]

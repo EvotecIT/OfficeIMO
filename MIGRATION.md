@@ -2,7 +2,7 @@
 
 ## OfficeIMO 4.0
 
-- **.NET 8.** .NET 8 reached end of support in November 2026, and the packages no longer ship `net8.0` builds. Libraries target `netstandard2.0` and `net10.0`, plus `net472`. Move applications to .NET 10. An application that has to stay on .NET 8 for now resolves the `netstandard2.0` build of a library. Packages that never had a `netstandard2.0` build need .NET 10: `OfficeIMO.Data.Arrow`, `OfficeIMO.Drawing.ImageIO`, `OfficeIMO.Html.Pdf.Browser`, `OfficeIMO.Invoicing.KSeF`, `OfficeIMO.MarkdownRenderer.Wpf` and `OfficeIMO.Reader.DocumentExtraction`. PSWriteOffice needs PowerShell 7.6 or later, or Windows PowerShell 5.1.
+- **.NET 8.** .NET 8 reached end of support in November 2026, and the packages no longer ship `net8.0` builds. Libraries target `netstandard2.0` and `net10.0`, plus `net472`. Move applications to .NET 10. An application that has to stay on .NET 8 for now resolves the `netstandard2.0` build of a library. Packages that never had a `netstandard2.0` build need .NET 10: `OfficeIMO.Data.Arrow`, `OfficeIMO.Drawing.ImageIO`, `OfficeIMO.Html.Pdf.Browser`, `OfficeIMO.MarkdownRenderer.Wpf` and `OfficeIMO.Reader.DocumentExtraction`. PSWriteOffice needs PowerShell 7.6 or later, or Windows PowerShell 5.1.
 
 - **Merged packages.** Replace these package references with the package that now contains them. Namespaces and type names are unchanged, so code compiles once the reference is updated.
   - `OfficeIMO.Invoicing.Validation` → `OfficeIMO.Invoicing`. `InvoiceValidator`, `InvoiceRuleBundle` and the other `OfficeIMO.Invoicing.Validation` types keep their namespace and now ship for `netstandard2.0`, `net10.0` and `net472`, like the rest of the package.

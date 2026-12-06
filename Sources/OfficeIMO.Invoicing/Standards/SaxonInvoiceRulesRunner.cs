@@ -121,7 +121,7 @@ public sealed class SaxonInvoiceRulesRunner {
     private static async Task CopyResultAsync(Stream input, Stream output, CancellationToken cancellationToken) {
         const int maximumBytes = 16 * 1024 * 1024;
         byte[] buffer = new byte[8192]; int total = 0, count;
-        while ((count = await input.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false)) != 0) {
+        while ((count = await OfficeRuntimeCompatibility.WaitAsync(input.ReadAsync(buffer, 0, buffer.Length, cancellationToken), cancellationToken).ConfigureAwait(false)) != 0) {
             if (count > maximumBytes - total) throw new InvalidDataException("Schematron output exceeds 16 MiB.");
             await output.WriteAsync(buffer, 0, count, cancellationToken).ConfigureAwait(false);
             total += count;
