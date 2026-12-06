@@ -1,0 +1,8 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "version": "16.115.2",
+  "file": "lexical-values.xlsx",
+  "sha256": "d2793d7f32aa8c607154ef9bd58155f0dd9515800444e0b36201683a9d877f97",
+  "regeneration": "Build/Verification/New-ExcelLexicalValuesOracle.applescript",
+  "procedure": "Enter formulas with Excel Formula2, calculate the worksheet and save as XLSX in Excel."
+}

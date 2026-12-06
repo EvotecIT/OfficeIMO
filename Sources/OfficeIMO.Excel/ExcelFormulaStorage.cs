@@ -11,7 +11,7 @@ internal static class ExcelFormulaStorage {
         "CEILING.MATH", "FLOOR.MATH", "COVARIANCE.P", "COVARIANCE.S",
         "RANK.EQ", "RANK.AVG", "MODE.SNGL", "PERCENTILE.INC", "PERCENTILE.EXC",
         "PERCENTRANK.INC", "PERCENTRANK.EXC", "QUARTILE.INC", "QUARTILE.EXC",
-        "FORECAST.LINEAR", "FORMULATEXT", "ISFORMULA", "ISOWEEKNUM", "DAYS"
+        "FORECAST.LINEAR", "FORMULATEXT", "ISFORMULA", "ISOWEEKNUM", "DAYS", "LET"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
 
@@ -20,6 +20,9 @@ internal static class ExcelFormulaStorage {
         if (!MayContainFunction(formula, QualifiedFutureFunctions)
             && (!qualifyArrayFunctions || !MayContainFunction(formula, QualifiedArrayFunctions))) return formula;
         ExcelFormulaSyntaxTree syntax = ExcelFormulaSyntaxTree.Parse(formula);
+        IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings = formula.IndexOf("LET", StringComparison.OrdinalIgnoreCase) >= 0
+            ? ExcelSheet.GetFormulaLexicalBindings(formula)
+            : Array.Empty<ExcelSheet.FormulaLexicalBinding>();
         var result = new StringBuilder(formula.Length + 6);
         bool changed = false;
         int offset = 0;
@@ -28,6 +31,11 @@ internal static class ExcelFormulaStorage {
                 && (offset == 0 || formula[offset - 1] != '!')
                 && StoragePrefix(function.Name, qualifyArrayFunctions) is string prefix) {
                 result.Append(prefix);
+                changed = true;
+            } else if (node is ExcelFormulaNameSyntax name
+                && !name.Name.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase)
+                && bindings.Any(binding => binding.Shadows(name.Name, offset, node.Text.Length))) {
+                result.Append("_xlpm.");
                 changed = true;
             }
             result.Append(node.Text);

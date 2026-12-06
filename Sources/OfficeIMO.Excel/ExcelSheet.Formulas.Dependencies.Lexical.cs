@@ -103,8 +103,15 @@ namespace OfficeIMO.Excel {
             int arrayDepth = 0;
             int bracketDepth = 0;
             bool inQuotedQualifier = false;
+            bool inStringLiteral = false;
             for (int index = 0; index < formula.Length; index++) {
                 char character = formula[index];
+                if (!inQuotedQualifier && bracketDepth == 0 && character == '"') {
+                    if (inStringLiteral && index + 1 < formula.Length && formula[index + 1] == '"') index++;
+                    else inStringLiteral = !inStringLiteral;
+                    continue;
+                }
+                if (inStringLiteral) continue;
                 if (character == '\'' && bracketDepth == 0) {
                     if (inQuotedQualifier && index + 1 < formula.Length && formula[index + 1] == '\'') {
                         index++;

@@ -31,6 +31,14 @@ namespace OfficeIMO.Excel {
             ref int remainingCellBudget, out bool isReference) {
             values = Array.Empty<FormulaArgumentValue>();
             isReference = false;
+            if (_formulaLexicalScope != null && TryGetLexicalValue(token, out FormulaLexicalValue lexical)) {
+                if (lexical.Array == null) return false;
+                isReference = true;
+                if (lexical.Array.Values.Length > remainingCellBudget) return false;
+                remainingCellBudget -= lexical.Array.Values.Length;
+                values = lexical.Array.Values;
+                return true;
+            }
             bool resolved = TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet,
                 out int r1, out int c1, out int r2, out int c2, out FormulaArgumentValue referenceError);
             if (!resolved) {
