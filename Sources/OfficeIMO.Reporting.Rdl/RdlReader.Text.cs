@@ -158,8 +158,14 @@ internal sealed partial class RdlReader {
         }
     }
 
+    /// <summary>
+    /// Sums a field exactly where the values allow it. Integer values give a <see cref="long"/>; integer and
+    /// <see cref="decimal"/> values give a <see cref="decimal"/>; integer and <see cref="double"/> or <see cref="float"/>
+    /// values give a <see cref="double"/>. Mixing decimal with binary floating-point values is rejected, and a total
+    /// outside the result type's range fails with RDL_SUM_OVERFLOW instead of wrapping or losing precision silently.
+    /// </summary>
     private static object? Sum(IReadOnlyList<DataRow> rows, string field, CancellationToken cancellationToken) {
-        decimal decimalSum = 0;
+        decimal exactSum = 0;
         double floatingSum = 0;
         bool any = false;
         bool hasDecimal = false;
@@ -172,28 +178,42 @@ internal sealed partial class RdlReader {
             }
 
             any = true;
-            if (value is decimal number) {
-                if (hasFloating) throw MixedNumericTypes(field);
-                hasDecimal = true;
-                try {
-                    decimalSum += number;
-                } catch (OverflowException exception) {
-                    throw new ReportException("RDL_SUM_OVERFLOW", field, "An aggregate exceeds the decimal range.", exception);
-                }
-            } else if (value is double or float or byte or sbyte or short or ushort or int or uint or long or ulong) {
+            if (value is double or float) {
                 if (hasDecimal) throw MixedNumericTypes(field);
                 hasFloating = true;
                 floatingSum += Convert.ToDouble(value, CultureInfo.InvariantCulture);
-                if (double.IsInfinity(floatingSum) || double.IsNaN(floatingSum)) {
-                    throw new ReportException("RDL_SUM_OVERFLOW", field, "An aggregate has no finite value.");
-                }
-            } else {
-                throw new ReportException("RDL_SUM_TYPE", field, "Sum requires numeric field values.");
+                if (double.IsInfinity(floatingSum) || double.IsNaN(floatingSum)) throw Overflow(field);
+                continue;
+            }
+
+            decimal number = value switch {
+                decimal exact => exact,
+                byte or sbyte or short or ushort or int or uint or long or ulong => Convert.ToDecimal(value, CultureInfo.InvariantCulture),
+                _ => throw new ReportException("RDL_SUM_TYPE", field, "Sum requires numeric field values.")
+            };
+            if (value is decimal) {
+                if (hasFloating) throw MixedNumericTypes(field);
+                hasDecimal = true;
+            }
+            try {
+                exactSum += number;
+            } catch (OverflowException exception) {
+                throw Overflow(field, exception);
             }
         }
 
-        return !any ? null : hasDecimal ? (object)decimalSum : floatingSum;
+        if (!any) return null;
+        if (hasDecimal) return exactSum;
+        if (hasFloating) {
+            double total = floatingSum + (double)exactSum;
+            return double.IsInfinity(total) ? throw Overflow(field) : total;
+        }
+        return exactSum is >= long.MinValue and <= long.MaxValue ? (long)exactSum : throw Overflow(field);
     }
+
+    private static ReportException Overflow(string field, Exception? inner = null) =>
+        new("RDL_SUM_OVERFLOW", field, "An aggregate exceeds the range of its result type.", inner);
+
     private static ReportException MixedNumericTypes(string field) =>
         new("RDL_SUM_TYPE", field, "Sum requires one consistent numeric representation.");
 }

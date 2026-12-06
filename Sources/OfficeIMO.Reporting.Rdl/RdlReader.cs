@@ -9,6 +9,17 @@ namespace OfficeIMO.Reporting.Rdl;
 internal sealed partial class RdlReader {
     internal const string NamespaceRoot = "http://schemas.microsoft.com/sqlserver/reporting/";
     internal const string DesignerNamespace = "http://schemas.microsoft.com/SQLServer/reporting/reportdesigner";
+    private const string ComponentNamespace = NamespaceRoot + "2010/01/componentdefinition";
+    private const string DefaultFontFamilyNamespace = NamespaceRoot + "2016/01/reportdefinition/defaultfontfamily";
+    // Report-level declarations that cannot change the supported output: server, designer and XML-export metadata.
+    // Embedded images are reachable only through image items, which are diagnosed where they are used. Without CanGrow,
+    // ConsumeContainerWhitespace has nothing to consume. Parameters, variables and custom code stay unsupported: they
+    // change what a run needs or what expressions produce, and the profile has no binding for them.
+    private static readonly string[] InertRootElements = {
+        "Description", "Author", "AutoRefresh", "InitialPageName", "ReportParametersLayout",
+        "EmbeddedImages", "ConsumeContainerWhitespace", "CustomProperties", "DataTransform", "DataSchema",
+        "DataElementName", "DataElementStyle"
+    };
     private static readonly Regex LengthPattern = new(@"^(\d+(?:\.\d+)?|\.\d+)\s*(in|cm|mm|pt|pc)$", RegexOptions.CultureInvariant);
 
     private readonly XElement _root;
@@ -38,12 +49,8 @@ internal sealed partial class RdlReader {
         _datasets = datasets.ToDictionary(dataset => dataset.Name, StringComparer.Ordinal);
         _scopeNames.UnionWith(_datasets.Keys);
         bool usesSections = _version != "2008";
-        Only(_root, "DataSources", "DataSets", "Language", "Description", "Author",
-            usesSections ? "ReportSections" : "Body", usesSections ? "ReportSections" : "Page",
-            usesSections ? "ReportSections" : "Width");
-        if (_root.Attribute("MustUnderstand") is { Value.Length: > 0 }) {
-            throw Unsupported(_root);
-        }
+        CheckRootElements(usesSections);
+        CheckMustUnderstand();
 
         var metadata = new ReportSourceMetadata(Optional(_root, "Author")?.Value, Optional(_root, "Description")?.Value,
             HasExternalDataBinding());
@@ -71,6 +78,32 @@ internal sealed partial class RdlReader {
             return new ReportDefinition(Profile, datasets, Array.Empty<ReportSection>(), CultureInfo.InvariantCulture, exception) {
                 SourceMetadata = metadata
             };
+        }
+    }
+
+    private void CheckMustUnderstand() {
+        if (_root.Attribute("MustUnderstand")?.Value is not { } prefixes) return;
+        foreach (string prefix in prefixes.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
+            if (_version != "2016" || _root.GetNamespaceOfPrefix(prefix)?.NamespaceName != DefaultFontFamilyNamespace) {
+                throw Unsupported(_root);
+            }
+        }
+    }
+
+    private void CheckRootElements(bool usesSections) {
+        foreach (XElement element in _root.Elements()) {
+            string space = element.Name.NamespaceName;
+            string name = element.Name.LocalName;
+            if (space is DesignerNamespace or ComponentNamespace) continue;
+            if (space == DefaultFontFamilyNamespace && name == "DefaultFontFamily" && _version == "2016") {
+                // Text runs without a family use this default; the profile renders Arial only.
+                if (element.Value.Trim() != "Arial") throw Unsupported(element);
+                continue;
+            }
+            bool known = element.Name.Namespace == _ns && (name is "DataSources" or "DataSets" or "Language"
+                || (usesSections ? name == "ReportSections" : name is "Body" or "Page" or "Width")
+                || InertRootElements.Contains(name, StringComparer.Ordinal));
+            if (!known) throw Unsupported(element);
         }
     }
 
