@@ -70,8 +70,12 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         return new CrystalPrinterSettings(orientation, paperSize, form, compatible, usesDeviceFonts);
     }
 
-    internal bool MatchesPageSetupTail(CrystalRecordReader setup) {
-        if (FormName == DefaultFormName) return setup.Matches(DefaultFormPageSetupTail);
+    internal bool MatchesPageSetupTail(CrystalRecordReader setup, bool calendarMonth = false) {
+        if (FormName == DefaultFormName) {
+            bool alternateCalendarForm = calendarMonth && Orientation == 1 && PaperSize == A4
+                && setup.Remaining == DefaultFormPageSetupTail.Length && setup.PeekByte(19) == 1;
+            return setup.Matches(alternateCalendarForm ? CalendarDefaultFormPageSetupTail : DefaultFormPageSetupTail);
+        }
         if (setup.Remaining == 0) return true;
 
         // The observed portrait A4 record also occurs without its final zero word.
@@ -146,6 +150,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         ];
 
     private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
+    private static readonly byte[] CalendarDefaultFormPageSetupTail = CreateDefaultFormPageSetupTail(calendarMonth: true);
     private static readonly byte[] MailingLabelPrefix = CreateMailingLabelPrefix();
     private static readonly byte[] VersionElevenDefaultPaperPrefix = CreateVersionElevenDefaultPaperPrefix();
     private static readonly byte[] LegacyEmbeddedPaperPrefix = CreateLegacyEmbeddedPaperPrefix();
@@ -159,10 +164,10 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         return tail;
     }
 
-    private static byte[] CreateDefaultFormPageSetupTail() {
+    private static byte[] CreateDefaultFormPageSetupTail(bool calendarMonth = false) {
         var tail = (byte[])PageSetupTail.Clone();
         tail[13] = 0;
-        tail[19] = 0;
+        tail[19] = calendarMonth ? (byte)1 : (byte)0;
         tail[23] = 4;
         return tail;
     }

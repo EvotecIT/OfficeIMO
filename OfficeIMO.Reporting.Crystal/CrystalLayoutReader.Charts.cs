@@ -7,7 +7,11 @@ internal sealed partial class CrystalLayoutReader {
     // are understood, qualify only the observed column style for the approximate preview.
     private const string CrossTabColumnChartStyle = "1fe8fde5e888c9561c56578e7387fa927dd01a97d353ef8fc405856c85ae83df";
 
-    private ReportColumnChartItem ReadChart(CrystalRecordReader records, CrystalRecordReader opening) {
+    private static readonly byte[] CalendarChartFormatTail = [
+        0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 11, .. System.Text.Encoding.ASCII.GetBytes("Fit to box"), 0];
+
+    private ReportChartItem ReadChart(CrystalRecordReader records, CrystalRecordReader opening) {
         var chart = CrystalChartRecords.ReadObject(opening);
         var geometry = chart.ReadRecord(0x009e, Schema);
         var (width, height) = ReadObjectSize(geometry);
@@ -17,12 +21,19 @@ internal sealed partial class CrystalLayoutReader {
         Require(width > 0 && height > 0 && chart.ReadInt32() == 0 && chart.Remaining == 0
             && opening.ReadUInt16() == 1440 && opening.ReadUInt16() == 1440, "Chart geometry");
         var (left, top) = ReadObjectPosition(records);
-        Require(ReadObjectFormat(records, out bool grows, expectedTail: CrossTabObjectFormatTail) == 0 && !grows,
+        var calendarGroup = _dataset.Execution?.Group is { IsCalendarMonth: true } month && _isVersionFourteen && !_subreport
+            ? month : null;
+        Require(ReadObjectFormat(records, out bool grows,
+            expectedTail: calendarGroup is null ? CrossTabObjectFormatTail : CalendarChartFormatTail) == 0 && !grows,
             "Chart object formatting");
         var border = ReadTextBorder(records, chartObject: true);
         Require(records.ReadRecord(0x0009, Schema).Remaining == 32, "Chart default font record");
-        var (key, groupSummary, presentation) = CrystalChartRecords.ReadSource(records, forLayout: true);
+        var (key, groupSummary, groupOptions, presentation) = CrystalChartRecords.ReadSource(records, allowGroupOptionOne: calendarGroup is not null);
         var bounds = new ReportRectangle(left, top, width, height);
+        if (calendarGroup is not null) {
+            Require(groupSummary is not null && border == default, "Calendar chart source or frame");
+            return ReadCalendarChart(bounds, calendarGroup, groupSummary!, groupOptions, presentation);
+        }
         if (groupSummary is not null) return ReadGroupedChart(bounds, border, groupSummary, presentation);
         Require(border == default, "Cross-tab chart object formatting");
         var binding = _crossTabs.SingleOrDefault(item => item.ObjectKey == key);
@@ -36,6 +47,34 @@ internal sealed partial class CrystalLayoutReader {
             "Cross-tab column chart presentation");
         Require(binding.Definition.IsSimpleSum, "Grouped cross-tab chart");
         return new ReportCrossTabChartItem(bounds, binding.Definition, title, categoryTitle, valueTitle, font);
+    }
+
+    private ReportGroupedChartItem ReadCalendarChart(ReportRectangle rectangle, ReportRecordGroup group,
+        CrystalRecordReader source, int groupOptions, CrystalRecordReader presentation) {
+        int profile = (presentation.PeekByte(0) << 8) | presentation.PeekByte(1);
+        var (type, operation, label, valueType, expectedOptions, optionsHash) = profile switch {
+            0x010a => (OfficeChartType.Line, ReportSummaryOperation.Count, "Count of ", typeof(int), 1,
+                "1905589665cc522add62969dd0bc24ede3cbb36e0a382ce1ea1cc9c5951eb154"),
+            0x0214 => (OfficeChartType.Area, ReportSummaryOperation.Sum, "Sum of ", typeof(double), 2,
+                "810d6fdece03ba016be002833e739f8bfb263a4048b347920db06119384135ef"),
+            _ => throw Unsupported("Calendar chart type or subtype")
+        };
+        Require(groupOptions == expectedOptions, "Calendar chart source option");
+        Require(source.ReadInt32() == 0 && source.ReadUInt16() == 1, "Calendar chart series count");
+        var (name, pool, index) = ReadFieldReference(source);
+        Require(pool == 2 && source.Matches([0, 0, 0, 1]) && _sums.TryGetValue(index, out var summary) &&
+            summary is { InGroup: true, AsPercentageOfReport: false, Calculation: null } && summary.Operation == operation
+            && name == label + summary.Field && _dataset.FieldTypes?.TryGetValue(summary.Field, out Type? actualType) == true
+            && actualType == valueType, "Calendar chart summary");
+
+        var (title, categoryTitle, valueTitle) = ReadChartTitles(presentation, expectedProfile: profile);
+        for (int i = 0; i < 8; i++) Require(ReadString(presentation) == "MS Shell Dlg", "Calendar chart font");
+        // These observed presentations share the same logical fonts and axes. Keep other style
+        // profiles explicit until their flags can be mapped to the common chart renderer.
+        Require(presentation.Remaining == 278 && CrystalReportImport.GetSha256(presentation.ReadBytes(278)) == optionsHash,
+            "Calendar chart presentation");
+        return new ReportGroupedChartItem(rectangle, DatasetName, group, _sums[index], title, categoryTitle, valueTitle,
+            "Arial", borderRgb: null, chartType: type, seriesName: name, showLegend: true);
     }
 
     private ReportGroupedChartItem ReadGroupedChart(ReportRectangle rectangle, TextBorder border,

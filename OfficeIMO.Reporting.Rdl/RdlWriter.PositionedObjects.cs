@@ -512,6 +512,7 @@ internal sealed partial class RdlWriter {
         string coerce = type == typeof(double) ? "CDbl" : "CDec";
         string aggregate = $"Sum({coerce}({field}), {VbString(scopeName)})";
         _positionedCalculatesNumbers = true;
+        _positionedCalculatedSumOrder |= type == typeof(double) && binding.Dataset.Execution is { Sorts.Count: > 0 };
         return $"If(IsNothing({aggregate}), {coerce}(0), {aggregate})";
     }
 

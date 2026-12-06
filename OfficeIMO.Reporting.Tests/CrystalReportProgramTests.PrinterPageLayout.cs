@@ -7,6 +7,23 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void CrystalCalendarPrinterQualifiesOnlyTheObservedPortraitDefaultFormVariant() {
+        var printer = new CrystalPrinterSettings(1, 9, "crPaperSizeDefault", HasCompatibleDeviceOptions: true, UsesDeviceFonts: false);
+        byte[] normal = CompactPortraitPageSetup(2);
+        normal[13] = 0;
+        normal[23] = 4;
+        byte[] calendar = (byte[])normal.Clone();
+        calendar[19] = 1;
+
+        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(normal), calendarMonth: true));
+        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar), calendarMonth: true));
+        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar)));
+        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(new CrystalRecordReader(calendar), calendarMonth: true));
+        calendar[21] = 1;
+        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar), calendarMonth: true));
+    }
+
     [Theory]
     [InlineData(1, 9, "", 11904, 16836, 4)]
     [InlineData(2, 1, "Letter", 15840, 12240, 0)]

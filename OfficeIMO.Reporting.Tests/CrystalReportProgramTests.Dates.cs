@@ -9,6 +9,30 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void CrystalFourteenDateDetailUsesTheSystemShortDateFormat() {
+        byte[] dateStyle = [2, 1, 0, 0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
+            0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0];
+        using var source = BlankSectionReport([.. Record(0x0064, Word(14), new byte[3]),
+            .. DeclarativeDefinition(extraFields: Field("DisplayDate", CrystalSavedFieldType.Date)),
+            .. ConditionalDetailLayout(-1, -1, displayedField: ("Items.DisplayDate", 0, 2), dateStyle: dateStyle, dateTimeOrder: 0)]);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var table = new DataTable();
+        table.Columns.Add("Items.Code", typeof(short));
+        table.Columns.Add("Items.Label", typeof(string));
+        table.Columns.Add("Items.DisplayDate", typeof(DateTime));
+        var date = new DateTime(2026, 12, 3, 10, 15, 0);
+        table.Rows.Add((short)7, "Item", date);
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
+        var options = new ReportRunOptions { Culture = culture, Data = { ["Records"] = table } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
+        var text = Assert.Single(page.Items.OfType<PlacedReportText>());
+        Assert.Equal("03.12.2026", text.Value);
+        Assert.Equal(date, text.ScalarValue);
+    }
+
+    [Fact]
     public void CrystalDateParametersAndLocalPrintDateDriveCalendarDayBuckets() {
         byte[] formulas = [
             .. Calculated("Aging date", "If ({?Cutoff} = Date(9999,12,31)) Then CurrentDate Else {?Cutoff}",

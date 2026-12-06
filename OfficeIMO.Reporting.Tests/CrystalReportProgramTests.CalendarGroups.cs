@@ -113,19 +113,22 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("ToText date format", error.Message);
     }
 
-    private static CrystalCompiledDefinition ReadCalendarMonthProgram(int producer = 14, byte interval = 4, string? captionFormat = null) {
+    private static CrystalCompiledDefinition ReadCalendarMonthProgram(int producer = 14, byte interval = 4, string? captionFormat = null) =>
+        Compile(CalendarMonthContents(producer, interval, captionFormat));
+
+    private static byte[] CalendarMonthContents(int producer = 14, byte interval = 4, string? captionFormat = null) {
         byte[] source = Definition(Record(0x0064, Word(producer), new byte[3]),
             recordSelection: Formula("Record Selection", 1, "{" + GroupField + "} = \"A\"",
                 dependency: Reference(GroupField, 0, 0), flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]),
             groupOrder: MonthlyOrderFormula(),
             groupLayout: [.. Group(1, field: MonthDateField, fieldOrdinal: 1, interval: interval), .. Record(0x00e6)]);
-        return Compile([.. source, .. Field("Booked", CrystalSavedFieldType.Date),
+        return [.. source, .. Field("Booked", CrystalSavedFieldType.Date),
             .. Field("Identifier", CrystalSavedFieldType.Int32), .. Field("Weight", CrystalSavedFieldType.Number),
             .. Sort(MonthDateField, 1), .. MonthlySummary(6, MonthIdentifierField, 2, 4, 4, inGroup: true),
             .. MonthlySummary(0, MonthAmountField, 3, 6, 8, inGroup: true),
             .. MonthlySummary(0, MonthAmountField, 3, 6, 8, inGroup: false),
             .. (captionFormat is null ? [] : Calculated("Month caption", $"ToText({{{MonthDateField}}}, \"{captionFormat}\")",
-                CrystalSavedFieldType.String, hasFormula: false, hasField: true, [Reference(MonthDateField, 0, 1)]))]);
+                CrystalSavedFieldType.String, hasFormula: false, hasField: true, [Reference(MonthDateField, 0, 1)]))];
     }
 
     private static byte[] MonthlyOrderFormula() =>

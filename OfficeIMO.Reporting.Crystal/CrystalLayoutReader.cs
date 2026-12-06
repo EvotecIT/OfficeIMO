@@ -238,7 +238,8 @@ internal sealed partial class CrystalLayoutReader {
             "Letter page-rectangle setup");
         if (printer is { } recordedPrinter) {
             Require(pageSetupCount == 1, "Multiple or missing printer page setups");
-            Require(recordedPrinter.MatchesPageSetupTail(pageSetup!), "Printer page setup options");
+            bool calendarMonth = _isVersionFourteen && !_subreport && _dataset.Execution?.Group is { IsCalendarMonth: true };
+            Require(recordedPrinter.MatchesPageSetupTail(pageSetup!, calendarMonth), "Printer page setup options");
         }
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
             && height > Points((long)margins[2] + margins[3]), "Missing or invalid paper size");

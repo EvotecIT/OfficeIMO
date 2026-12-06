@@ -26,7 +26,7 @@ internal static class CrystalChartRecords {
         records.ReadRecord(0x00fd, Schema);
         records.ReadRecord(0x00ed, Schema);
         records.ReadRecord(0x0009, Schema);
-        return ReadSource(records, forLayout: false).CrossTabKey;
+        return ReadSource(records, allowGroupOptionOne: true).CrossTabKey;
     }
 
     internal static CrystalRecordReader ReadObject(CrystalRecordReader opening) {
@@ -36,8 +36,8 @@ internal static class CrystalChartRecords {
         return chart;
     }
 
-    internal static (int? CrossTabKey, CrystalRecordReader? GroupSummary, CrystalRecordReader Presentation) ReadSource(
-        CrystalRecordReader records, bool forLayout) {
+    internal static (int? CrossTabKey, CrystalRecordReader? GroupSummary, int GroupOptions, CrystalRecordReader Presentation) ReadSource(
+        CrystalRecordReader records, bool allowGroupOptionOne) {
         ReadEmpty(records, 0x0128);
 
         var source = records.ReadRecord(0x011c, Schema);
@@ -59,9 +59,9 @@ internal static class CrystalChartRecords {
                 }
                 ReadEmpty(records, 0x0127);
                 break;
-            // Both grouped source options use the same record boundaries. Option 1 is qualified
-            // for data execution only until its chart presentation can be rendered.
-            case (1, 1) when !forLayout:
+            // Both grouped source options use the same record boundaries. Layout validates the
+            // option against the particular chart presentation.
+            case (1, 1) when allowGroupOptionOne:
             case (1, 2):
                 groupSummary = records.ReadRecord(0x011f, Schema);
                 Require(groupSummary.Remaining != 0, "Chart source record 011f");
@@ -86,7 +86,7 @@ internal static class CrystalChartRecords {
             records.ReadRecord(out ushort end, out ushort? schema).Remaining != 0 || end != ClosingTag || schema != Schema) {
             throw MissingEnd();
         }
-        return (crossTabKey, groupSummary, presentation);
+        return (crossTabKey, groupSummary, groupSummary is null ? 0 : options, presentation);
     }
 
     private static void ReadEmpty(CrystalRecordReader records, ushort tag) =>

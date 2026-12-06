@@ -324,7 +324,8 @@ internal sealed partial class CrystalLayoutReader {
             return ("d", true, false);
         }
 
-        Require(order == 2 && type == CrystalSavedFieldType.DateTime, "Unqualified date style");
+        bool calendarShortDate = _isVersionFourteen && type == CrystalSavedFieldType.Date && month == 0 && explicitFormat is null;
+        Require(order == 2 && (type == CrystalSavedFieldType.DateTime || calendarShortDate), "Unqualified date style");
         if (month == 0 && explicitFormat is null or "d") {
             Require(format.Matches([0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
                 0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");

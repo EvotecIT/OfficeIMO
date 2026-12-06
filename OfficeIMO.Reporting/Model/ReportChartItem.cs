@@ -2,16 +2,19 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Reporting.Model;
 
-internal abstract class ReportColumnChartItem(ReportRectangle rectangle, string title, string categoryTitle,
-    string valueTitle, string fontFamily) : ReportItem(rectangle) {
+internal abstract class ReportChartItem(ReportRectangle rectangle, string title, string categoryTitle,
+    string valueTitle, string fontFamily, OfficeChartType chartType = OfficeChartType.Column, string? seriesName = null)
+    : ReportItem(rectangle) {
     internal string Title => title;
     internal string CategoryTitle => categoryTitle;
     internal string ValueTitle => valueTitle;
     internal string FontFamily => fontFamily;
+    internal OfficeChartType ChartType => chartType;
+    internal string SeriesName => seriesName ?? ValueTitle;
     internal OfficeDiagnostic Diagnostic { get; } = new("REPORT_CHART_PRESENTATION_APPROXIMATION",
         OfficeDiagnosticSeverity.Warning,
         "The chart preserves the authored bounds and uses the selected category totals. Plotting converts values to double precision. " +
-        "The shared renderer supplies chart styling, axes and label placement.",
+        "The shared renderer supplies portable fonts, chart styling, axes and label placement.",
         title, lossKind: OfficeConversionLossKind.Approximation);
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth,
@@ -32,8 +35,8 @@ internal abstract class ReportColumnChartItem(ReportRectangle rectangle, string 
             labels.Add(string.Empty);
             values.Add(double.NaN);
         }
-        var snapshot = new OfficeChartSnapshot(Title, Title, OfficeChartType.Column,
-            new OfficeChartData(labels, [new OfficeSeries(ValueTitle, values)]),
+        var snapshot = new OfficeChartSnapshot(Title, Title, ChartType,
+            new OfficeChartData(labels, [CreateSeries(values, hasData)]),
             OfficeLength.Points(Rectangle.Width), OfficeLength.Points(Rectangle.Height), ChartStyle, ChartLayout(hasData));
         var drawing = OfficeChartDrawingRenderer.Render(snapshot, useMinimumCanvas: false);
         byte[] image = OfficeDrawingRasterRenderer.ToPng(drawing, new OfficeDrawingRasterRenderOptions {
@@ -43,6 +46,7 @@ internal abstract class ReportColumnChartItem(ReportRectangle rectangle, string 
     }
 
     protected abstract (List<string> Labels, List<double> Values) ReadPoints(ReportScope scope, CancellationToken token);
+    protected virtual OfficeSeries CreateSeries(IReadOnlyList<double> values, bool hasData) => new(SeriesName, values);
     protected abstract OfficeChartStyle ChartStyle { get; }
     protected abstract OfficeChartLayout ChartLayout(bool hasData);
 }
