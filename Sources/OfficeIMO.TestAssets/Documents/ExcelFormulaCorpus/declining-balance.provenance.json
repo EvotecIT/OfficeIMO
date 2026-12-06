@@ -1,0 +1,21 @@
+{
+  "producer": {
+    "application": "Microsoft Excel for Windows",
+    "version": "16.0",
+    "build": 20625,
+    "executableFileVersion": "16.0.20625.20142",
+    "calculationVersion": 191029,
+    "formulaProperty": "Range.Formula2",
+    "calculationMethod": "Application.CalculateFullRebuild",
+    "fileFormat": 51
+  },
+  "workbook": "declining-balance.xlsx",
+  "sha256": "fde7abe332d7d808c88a4371961145d12e2859b2749461ca792fe46a97635e8d",
+  "cases": {
+    "DB": 50,
+    "VDB": 51
+  },
+  "sourceCommit": "8ef4f65fc71c3f791208ad63b226004fb67b917e",
+  "replay": "Build/Verification/New-ExcelDbVdbEvidence.ps1",
+  "procedure": "Windows desktop Excel authored the formulas through Range.Formula2, rebuilt calculation and saved the original workbook. Native Excel then reopened it and saved a second copy with all 101 typed caches unchanged."
+}
