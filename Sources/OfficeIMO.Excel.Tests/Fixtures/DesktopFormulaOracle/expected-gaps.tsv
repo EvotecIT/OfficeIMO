@@ -1,9 +1,6 @@
 Workbook	Cell	Status	OfficeIMO result	Formula
 FormulaOracle1900	Financial!D93	mismatch	D93=number:0.4634932059599491	XIRR(A1:A3,B1:B3)
-FormulaOracle1900	Financial!D101	unsupported	D101=missing:	SLN(100,10,5)
 FormulaOracle1900	Financial!D109	unsupported	D109=missing:	DB(100,10,5,2)
-FormulaOracle1900	Financial!D117	unsupported	D117=missing:	DDB(100,10,5,2)
-FormulaOracle1900	Financial!D125	unsupported	D125=missing:	SYD(100,10,5,2)
 FormulaOracle1900	Financial!D133	unsupported	D133=missing:	EFFECT(0.06,12)
 FormulaOracle1900	Financial!D141	unsupported	D141=missing:	NOMINAL(0.06,12)
 FormulaOracle1900	Financial!D165	unsupported	D165=missing:	FVSCHEDULE(100,{0.09,0.11,0.1})
