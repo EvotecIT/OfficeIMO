@@ -138,8 +138,8 @@ namespace OfficeIMO.Visio {
             List<VisioShape> memberList = ValidateMembers(page, container, members);
 
             foreach (VisioShape member in memberList) {
-                AddUnique(container.ContainerMemberIds, member.Id);
-                AddUnique(member.ContainerOwnerIds, container.Id);
+                AddUnique(container.ContainerMemberIdList, member.Id);
+                AddUnique(member.ContainerOwnerIdList, container.Id);
                 ClearRelationshipFormula(member);
             }
 
@@ -168,8 +168,8 @@ namespace OfficeIMO.Visio {
             List<VisioShape> memberList = ValidateMembers(page, container, members);
 
             foreach (VisioShape member in memberList) {
-                RemoveAll(container.ContainerMemberIds, member.Id);
-                RemoveAll(member.ContainerOwnerIds, container.Id);
+                RemoveAll(container.ContainerMemberIdList, member.Id);
+                RemoveAll(member.ContainerOwnerIdList, container.Id);
                 ClearRelationshipFormula(member);
             }
 

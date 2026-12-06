@@ -53,10 +53,10 @@ namespace OfficeIMO.Visio {
                 NativeCellMetadata = source.NativeCellMetadata?.Clone()
             };
 
-            CopyStringSet(source.LayerNames, clone.LayerNames);
+            CopyLayerNames(source.LayerNames, clone.LayerNames);
             clone.NativeLayerMembership = source.NativeLayerMembership?.Clone();
-            CopyStringList(source.ContainerMemberIds, clone.ContainerMemberIds);
-            CopyStringList(source.ContainerOwnerIds, clone.ContainerOwnerIds);
+            CopyStringList(source.ContainerMemberIds, clone.ContainerMemberIdList);
+            CopyStringList(source.ContainerOwnerIds, clone.ContainerOwnerIdList);
             CopyDictionary(source.Data, clone.Data);
             CopyConnectionPoints(source, clone, connectionPointMap);
             CopyHyperlinks(source.Hyperlinks, clone.Hyperlinks, VisioHyperlinkRowNames.Inherited(source, sourceDocument));

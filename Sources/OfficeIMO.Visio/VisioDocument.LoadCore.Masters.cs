@@ -87,11 +87,11 @@ namespace OfficeIMO.Visio {
                     }
 
                     if (relationshipType == 1) {
-                        AddUnique(shape.ContainerMemberIds, relatedShape.Id);
-                        AddUnique(relatedShape.ContainerOwnerIds, shape.Id);
+                        AddUnique(shape.ContainerMemberIdList, relatedShape.Id);
+                        AddUnique(relatedShape.ContainerOwnerIdList, shape.Id);
                     } else if (relationshipType == 4) {
-                        AddUnique(shape.ContainerOwnerIds, relatedShape.Id);
-                        AddUnique(relatedShape.ContainerMemberIds, shape.Id);
+                        AddUnique(shape.ContainerOwnerIdList, relatedShape.Id);
+                        AddUnique(relatedShape.ContainerMemberIdList, shape.Id);
                     }
                 }
             }

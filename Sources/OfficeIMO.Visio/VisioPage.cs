@@ -4,7 +4,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Represents a single page within a Visio document.
     /// </summary>
-    public partial class VisioPage {
+    public sealed partial class VisioPage {
         internal sealed class PreservedShapeChildEntry {
             public PreservedShapeChildEntry(XElement rawElement) {
                 RawElement = new XElement(rawElement);

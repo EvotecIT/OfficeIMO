@@ -8,7 +8,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Validates and optionally fixes Visio VSDX packages for common structural issues.
     /// </summary>
-    public partial class VsdxPackageValidator {
+    public sealed partial class VsdxPackageValidator {
 #if !NET8_0_OR_GREATER
         private static readonly PropertyInfo? ExternalAttributesProperty =
             typeof(ZipArchiveEntry).GetProperty("ExternalAttributes", BindingFlags.Instance | BindingFlags.Public);

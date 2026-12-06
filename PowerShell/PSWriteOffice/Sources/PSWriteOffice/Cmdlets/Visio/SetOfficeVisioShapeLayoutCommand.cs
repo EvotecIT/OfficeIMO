@@ -120,7 +120,7 @@ public sealed class SetOfficeVisioShapeLayoutCommand : PSCmdlet
             }
             else
             {
-                selection.Layer(Layer!);
+                selection.AddToLayer(Layer!);
             }
         }
 

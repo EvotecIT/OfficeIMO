@@ -37,7 +37,7 @@ internal sealed class VisioRenderLayerVisibility {
         if (!string.IsNullOrWhiteSpace(name) && !_layers.ContainsKey(name!)) _layers.Add(name!, enabled);
     }
 
-    private bool IsVisible(ISet<string> names) {
+    private bool IsVisible(VisioLayerNameCollection names) {
         if (_mode == VisioLayerRenderMode.All || names.Count == 0) return true;
         foreach (string name in names) {
             // Missing layer declarations must not silently discard otherwise renderable content.

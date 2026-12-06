@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// Semantic flowchart node kinds used by <see cref="VisioFlowchartBuilder"/>.
     /// </summary>
-    public enum VisioFlowchartNodeKind {
+    internal enum VisioFlowchartNodeKind {
         /// <summary>Start terminator.</summary>
         Start,
 

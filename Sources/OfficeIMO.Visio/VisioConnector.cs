@@ -6,7 +6,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Connects attached shapes or free page points.
     /// </summary>
-    public partial class VisioConnector {
+    public sealed partial class VisioConnector {
         internal List<VisioForeignResource> ForeignResources { get; } = new();
         internal readonly struct PreservedShapeChildEntry {
             public PreservedShapeChildEntry(XElement rawElement) {
@@ -139,7 +139,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Page layer names this connector belongs to.
         /// </summary>
-        public ISet<string> LayerNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public VisioLayerNameCollection LayerNames { get; } = new VisioLayerNameCollection();
 
         /// <summary>
         /// Hyperlinks attached to this connector.
@@ -154,7 +154,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Arbitrary data associated with the connector.
         /// </summary>
-        public Dictionary<string, string> Data { get; } = new();
+        public IDictionary<string, string> Data { get; } = new Dictionary<string, string>();
 
         /// <summary>
         /// Visio ShapeSheet protection cells controlling interactive connector editing in Visio.

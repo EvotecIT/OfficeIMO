@@ -83,7 +83,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Selects shapes whose protection state matches a predicate and configures them.
         /// </summary>
-        public VisioPage ShapesWithProtection(Func<VisioShapeProtection, bool> predicate, Action<VisioShapeSelection> configure) {
+        public VisioPage ShapesWithProtection(Func<VisioProtection, bool> predicate, Action<VisioShapeSelection> configure) {
             ConfigureShapes(this.SelectWithProtection(predicate), configure);
             return this;
         }

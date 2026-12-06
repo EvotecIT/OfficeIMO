@@ -209,7 +209,7 @@ namespace OfficeIMO.Visio {
         /// Adds every selected shape to a page layer.
         /// </summary>
         /// <param name="layerName">Layer name.</param>
-        public VisioShapeSelection Layer(string layerName) {
+        public VisioShapeSelection AddToLayer(string layerName) {
             ArgumentException.ThrowIfNullOrWhiteSpace(layerName);
 
             foreach (VisioShape shape in _shapes) {
@@ -237,7 +237,7 @@ namespace OfficeIMO.Visio {
         /// Configures protection for every selected shape.
         /// </summary>
         /// <param name="configure">Protection configuration delegate.</param>
-        public VisioShapeSelection Protect(Action<VisioShapeProtection> configure) {
+        public VisioShapeSelection Protect(Action<VisioProtection> configure) {
             ArgumentNullException.ThrowIfNull(configure);
 
             foreach (VisioShape shape in _shapes) {
