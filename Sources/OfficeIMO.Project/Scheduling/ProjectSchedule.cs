@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 namespace OfficeIMO.Project;
 
 /// <summary>Deterministic bounds for an explicit schedule calculation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ProjectScheduleOptions {
     /// <summary>Calculate independent assignment intervals, work, progress and costs. False retains the date-only profile.</summary>
     public bool CalculateAssignments { get; set; }

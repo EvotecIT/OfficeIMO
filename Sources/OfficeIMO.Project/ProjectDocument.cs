@@ -3,6 +3,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Project;
 
 /// <summary>A typed Microsoft Project document. XML editing preserves source data and never implicitly schedules tasks.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class ProjectDocument : IDisposable {
     private bool _disposed;
     internal bool Loading;

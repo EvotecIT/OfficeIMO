@@ -9,8 +9,8 @@ namespace OfficeIMO.Access.Verification {
                 using AccessDocument document = AccessDocument.Load(input);
                 var unchanged = document.ApplicationStreams.Where(x => !x.Path.StartsWith("VBA/") && x.Path != "Forms/0/PropData" && x.Path != "Reports/0/PropData")
                     .ToDictionary(x => x.Path, x => x.Payload.GetBytes());
-                document.Forms["BoundForm1"].SetCodeBehind("Option Explicit\r\nPrivate Sub Form_Open(Cancel As Integer)\r\n 'Synthetic marker 61\r\nEnd Sub\r\n");
-                document.Reports["BoundReport"].SetCodeBehind("Option Explicit\r\nPrivate Sub Report_Open(Cancel As Integer)\r\n 'Synthetic marker 62\r\nEnd Sub\r\n");
+                document.Forms["BoundForm1"].CodeBehind("Option Explicit\r\nPrivate Sub Form_Open(Cancel As Integer)\r\n 'Synthetic marker 61\r\nEnd Sub\r\n");
+                document.Reports["BoundReport"].CodeBehind("Option Explicit\r\nPrivate Sub Report_Open(Cancel As Integer)\r\n 'Synthetic marker 62\r\nEnd Sub\r\n");
                 if (name.EndsWith(".accdb", StringComparison.OrdinalIgnoreCase)) {
                     document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
                     document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"proof\")", "GroupChoice1");
@@ -37,7 +37,7 @@ namespace OfficeIMO.Access.Verification {
             empty.Save(Path.Combine(outputRoot, "event-only.accdb"));
             host.SetEventBinding(AccessEventKind.Click, null, "EventLabel");
             empty.Save(Path.Combine(outputRoot, "cleared.accdb"));
-            host.SetCodeBehind("Option Explicit\r\nPrivate Sub EventLabel_Click()\r\n 'Synthetic marker 71\r\nEnd Sub\r\n");
+            host.CodeBehind("Option Explicit\r\nPrivate Sub EventLabel_Click()\r\n 'Synthetic marker 71\r\nEnd Sub\r\n");
             host.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "EventLabel");
             string first = Path.Combine(outputRoot, "first-code-behind.accdb"); empty.Save(first);
             Expected(first + ".form.expected.txt", empty.GetVbaProject().GetModule("Form_EventForm").Source);

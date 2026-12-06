@@ -128,6 +128,7 @@ public sealed class ProjectMappedTable {
 }
 
 /// <summary>Import policy for a new document. Existing documents are never modified.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ProjectDataImportOptions {
     /// <summary>Project name.</summary>
     public string? Name { get; set; }

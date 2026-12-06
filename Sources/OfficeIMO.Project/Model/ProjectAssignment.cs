@@ -14,8 +14,10 @@ public sealed partial class ProjectAssignment : ProjectEntity {
     /// <summary>Custom values and lookup references.</summary>
     public ProjectCollection<ProjectCustomFieldValue> CustomFields { get; }
     /// <summary>The assigned task, or null for a preserved unresolved source reference.</summary>
+    [PowerForge.Fluent.NoFluent]
     public ProjectTask? Task { get; internal set; }
     /// <summary>The resource, or null for an unassigned/preserved unresolved source reference.</summary>
+    [PowerForge.Fluent.NoFluent]
     public ProjectResource? Resource { get; internal set; }
     internal int SourceTaskUid { get; set; }
     internal int SourceResourceUid { get; set; }

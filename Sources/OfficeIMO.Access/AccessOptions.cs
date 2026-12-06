@@ -26,6 +26,7 @@ namespace OfficeIMO.Access {
     }
 
     /// <summary>Options for a new in-memory database model. Creation does not produce a native file.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class AccessCreateOptions : DocumentCreateOptions {
         /// <summary>Target file family. New ACCDB models select ACE 12; MDB models select Jet 4.</summary>
         public AccessFileFormat Format { get; set; } = AccessFileFormat.Accdb;
@@ -54,6 +55,7 @@ namespace OfficeIMO.Access {
     }
 
     /// <summary>Bounded native inspection and document ownership options.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class AccessLoadOptions : DocumentLoadOptions {
         /// <summary>Decode qualified native catalogs and schema. Rows and long values remain lazy. False retains header-only inspection.</summary>
         public bool DecodeCatalog { get; set; } = true;
@@ -93,6 +95,7 @@ namespace OfficeIMO.Access {
     }
 
     /// <summary>Explicit save target and shared loss/conflict policy.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class AccessSaveOptions {
         /// <summary>Maximum complete native output size. Creation allocation and whole-file preservation reject larger output before destination I/O.</summary>
         public long MaxOutputBytes { get; set; } = 64L * 1024 * 1024;

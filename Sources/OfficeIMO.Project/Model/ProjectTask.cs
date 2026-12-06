@@ -24,6 +24,7 @@ public sealed partial class ProjectTask : ProjectNamedEntity {
     /// <summary>Immediate child tasks in outline order.</summary>
     public ProjectTaskCollection Children { get; }
     /// <summary>Parent summary, or null for a top-level task.</summary>
+    [PowerForge.Fluent.NoFluent]
     public ProjectTask? Parent { get; internal set; }
     /// <summary>True for a summary task, including an imported summary with no modeled children.</summary>
     public bool IsSummary => Children.Count != 0 || SourceSummary;

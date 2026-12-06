@@ -4,8 +4,10 @@ namespace OfficeIMO.Project;
 public sealed class ProjectDependency : ProjectObject {
     internal ProjectDependency(ProjectDocument document) : base(document) { }
     /// <summary>The predecessor task, or null for an unresolved external source relationship.</summary>
+    [PowerForge.Fluent.NoFluent]
     public ProjectTask? Predecessor { get; internal set; }
     /// <summary>The successor task.</summary>
+    [PowerForge.Fluent.NoFluent]
     public ProjectTask Successor { get; internal set; } = null!;
     internal int SourcePredecessorUid { get; set; }
     private ProjectDependencyType? _type;

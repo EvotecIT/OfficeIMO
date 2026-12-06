@@ -1,6 +1,7 @@
 namespace OfficeIMO.Project;
 
 /// <summary>A mutable part of one project; mutations obey the owning document's access and disposal policy.</summary>
+[PowerForge.Fluent.Fluent]
 public abstract class ProjectObject {
     internal ProjectObject(ProjectDocument document) { Document = document; }
     internal ProjectDocument Document { get; }

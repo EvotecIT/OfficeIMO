@@ -45,11 +45,11 @@ namespace OfficeIMO.Access.Tests {
         public void CodeBehindHonorsConfiguredReadAndWriteLimitsWithoutMutationOnRejection() {
             using AccessDocument document = AccessDocument.Load(Fixture("designer-ace12.accdb")); byte[] before = Save(document);
             AccessApplicationObject host = document.Forms["BoundForm1"];
-            Assert.Throws<ArgumentOutOfRangeException>(() => host.SetCodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumExpandedBytes = 0 }));
-            Assert.Throws<InvalidDataException>(() => host.SetCodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumExpandedBytes = 1 }));
-            Assert.Throws<InvalidDataException>(() => host.SetCodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumProjectBytes = 1 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumExpandedBytes = 0 }));
+            Assert.Throws<InvalidDataException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumExpandedBytes = 1 }));
+            Assert.Throws<InvalidDataException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumProjectBytes = 1 }));
             Assert.Equal(before, Save(document)); Assert.False(document.IsModified);
-            host.SetCodeBehind("Public Const Inert As Long = 2\r\n", new OfficeVbaWriteOptions { MaximumExpandedBytes = 128 * 1024, MaximumProjectBytes = 128 * 1024 });
+            Assert.Same(host, host.CodeBehind("Public Const Inert As Long = 2\r\n", new OfficeVbaWriteOptions { MaximumExpandedBytes = 128 * 1024, MaximumProjectBytes = 128 * 1024 }));
             Assert.Contains("Inert As Long = 2", document.GetVbaProject().GetModule("Form_BoundForm1").Source);
         }
 
@@ -60,10 +60,10 @@ namespace OfficeIMO.Access.Tests {
             using AccessDocument document = AccessDocument.Load(Fixture(file));
             var original = document.ApplicationStreams.ToDictionary(x => x.Path, x => x.Payload.GetBytes());
             int? moduleId = document.Catalog.Single(x => x.NativeType == -32761).NativeId;
-            document.Forms["BoundForm1"].SetCodeBehind("Private Sub Form_Open(Cancel As Integer)\r\n 'inert marker 61\r\nEnd Sub\r\n");
-            document.Reports["BoundReport"].SetCodeBehind("Private Sub Report_Open(Cancel As Integer)\r\n 'inert marker 62\r\nEnd Sub\r\n");
+            document.Forms["BoundForm1"].CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\n 'inert marker 61\r\nEnd Sub\r\n");
+            document.Reports["BoundReport"].CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\n 'inert marker 62\r\nEnd Sub\r\n");
             OfficeVbaProject first = document.GetVbaProject(); string identity = first.GetModule("Form_BoundForm1").Source;
-            document.Forms["BoundForm1"].SetCodeBehind("Public Const UpdatedSource As Long = 63\r\n");
+            document.Forms["BoundForm1"].CodeBehind("Public Const UpdatedSource As Long = 63\r\n");
             using AccessDocument saved = AccessDocument.Load(new MemoryStream(Save(document)));
             OfficeVbaProject project = saved.GetVbaProject();
             Assert.Equal(OfficeVbaModuleKind.Document, project.GetModule("Form_BoundForm1").Kind);
@@ -83,17 +83,17 @@ namespace OfficeIMO.Access.Tests {
         public void CodeBehindRollbackRestoresHostViewsAndExactDatabase(string file) {
             using AccessDocument document = AccessDocument.Load(Fixture(file)); byte[] before = Save(document);
             AccessApplicationObject host = document.Forms["BoundForm1"]; var streams = host.Streams; var definition = host.Definition;
-            using (document.BeginUpdate()) host.SetCodeBehind("Public Const Rollback As Long = 64\r\n");
+            using (document.BeginUpdate()) host.CodeBehind("Public Const Rollback As Long = 64\r\n");
             Assert.Same(streams, host.Streams); Assert.Same(definition, host.Definition); Assert.Equal(before, Save(document));
             Assert.Empty(document.ChangeJournal); Assert.DoesNotContain(document.GetVbaProject().Modules, x => x.Name == "Form_BoundForm1");
-            host.SetCodeBehind("Public Const Accepted As Long = 65\r\n");
+            host.CodeBehind("Public Const Accepted As Long = 65\r\n");
             Assert.Contains("Accepted As Long = 65", document.GetVbaProject().GetModule("Form_BoundForm1").Source);
         }
 
         [Fact]
         public void EventInsertReplaceAndClearPreservesOtherDesignerPropertiesAndVbaBytes() {
             using AccessDocument document = AccessDocument.Load(Fixture("designer-ace12.accdb"));
-            document.Forms["BoundForm1"].SetCodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+            document.Forms["BoundForm1"].CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n");
             var vba = document.ApplicationStreams.Where(x => x.Path.StartsWith("VBA/")).ToDictionary(x => x.Path, x => x.Payload.GetBytes());
             AccessDesignerNode original = document.Forms["BoundForm1"].Definition!;
             document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
@@ -157,13 +157,13 @@ namespace OfficeIMO.Access.Tests {
             Assert.Empty(document.VbaProject.Modules);
             Assert.Equal(originalVba.Count, document.ApplicationStreams.Count(x => x.Path.StartsWith("VBA/")));
             foreach (var stream in originalVba) Assert.Equal(stream.Value, document.ApplicationStreams.Single(x => x.Path == stream.Key).Payload.GetBytes());
-            document.Forms["EventForm"].SetCodeBehind("Private Sub EventLabel_Click()\r\n 'inert marker 71\r\nEnd Sub\r\n");
+            document.Forms["EventForm"].CodeBehind("Private Sub EventLabel_Click()\r\n 'inert marker 71\r\nEnd Sub\r\n");
             document.Forms["EventForm"].SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "EventLabel");
             using AccessDocument saved = AccessDocument.Load(new MemoryStream(Save(document)));
             Assert.Equal("Form_EventForm", Assert.Single(saved.GetVbaProject().Modules).Name);
             Assert.DoesNotContain(saved.Catalog, x => x.NativeType == -32761);
             Assert.Equal("[Event Procedure]", Assert.Single(Nodes(saved.Forms["EventForm"].Definition!).Single(x => x.Name == "EventLabel").EventBindings).Expression);
-            saved.Forms["EventForm"].SetCodeBehind("Public Const ReopenedEdit As Long = 72\r\n");
+            saved.Forms["EventForm"].CodeBehind("Public Const ReopenedEdit As Long = 72\r\n");
             Assert.Contains("ReopenedEdit", saved.GetVbaProject().GetModule("Form_EventForm").Source);
         }
     }

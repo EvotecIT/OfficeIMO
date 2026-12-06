@@ -18,6 +18,7 @@ public enum ProjectRecurrenceFrequency {
 /// Finite Gregorian recurrence input. Expansion retains local wall time, skips nonexistent month days,
 /// and never reads a native Project recurrence rule. Working calendars are applied later by scheduling.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ProjectRecurrenceRule {
     /// <summary>First eligible local date and time; its period anchors the interval.</summary>
     public DateTime Start { get; set; }
