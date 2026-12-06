@@ -6,6 +6,15 @@ internal static partial class ExcelSanitizer {
     // controls other than tab, line feed and carriage return. Surrogates and U+FFFE/U+FFFF are searched separately.
     private static readonly System.Buffers.SearchValues<char> XStringAsciiCandidates =
         System.Buffers.SearchValues.Create("\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\u0008\u000B\u000C\u000E\u000F\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001A\u001B\u001C\u001D\u001E\u001F_");
+    // BMP text from the space up to the surrogates needs no escape. The generic range search boxes its bounds until the
+    // JIT optimizes it, which costs every string cell of a short-lived process; SearchValues does not.
+    private static readonly System.Buffers.SearchValues<char> XStringPlainCharacters =
+        System.Buffers.SearchValues.Create(CharacterRange(' ', '\uD7FF'));
+
+    internal static string CharacterRange(char first, char last) =>
+        string.Create(last - first + 1, first, static (span, start) => {
+            for (int index = 0; index < span.Length; index++) span[index] = (char)(start + index);
+        });
 #endif
 
     /// <summary>Encodes semantic text as SpreadsheetML, preserving literal tokens and XML-illegal UTF-16 units.</summary>
@@ -29,7 +38,7 @@ internal static partial class ExcelSanitizer {
     private static int FindXStringEncodingStart(string value) {
 #if NET8_0_OR_GREATER
         // Most text is BMP characters from the space up with no underscore, and needs no further checks.
-        if (value.AsSpan().IndexOfAnyExceptInRange(' ', '\uD7FF') < 0 && value.IndexOf('_') < 0) return -1;
+        if (value.AsSpan().IndexOfAnyExcept(XStringPlainCharacters) < 0 && value.IndexOf('_') < 0) return -1;
         // Line breaks and other text outside the fast range must not push long strings onto a per-character scan.
         // Each kind of candidate keeps its next position until the scan passes it, so runs of valid surrogate pairs
         // do not search the rest of the string again for every pair.

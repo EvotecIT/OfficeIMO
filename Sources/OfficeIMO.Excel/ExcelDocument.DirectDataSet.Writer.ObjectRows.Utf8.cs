@@ -6,6 +6,9 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         public sealed partial class ExcelTabularRowWriter {
             private static readonly UTF8Encoding StrictCellUtf8 = new(false, true);
+            // Printable ASCII; SearchValues avoids the generic range search's boxing before the JIT optimizes it.
+            private static readonly SearchValues<char> PrintableAscii =
+                SearchValues.Create(OfficeIMO.Excel.Utilities.ExcelSanitizer.CharacterRange(' ', '~'));
             private static readonly SearchValues<byte> Utf8TextSpecialBytes = SearchValues.Create(
                 new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, (byte)'&', (byte)'<', (byte)'>' });
 
