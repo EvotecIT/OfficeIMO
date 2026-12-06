@@ -213,6 +213,23 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>Appends a text run to the end of the hyperlink.</summary>
+        /// <remarks>
+        /// The run has no formatting of its own, so its properties can be set independently of the other runs in the link.
+        /// Tabs become tab characters and line breaks become text-wrapping breaks inside the run.
+        /// </remarks>
+        /// <param name="text">The text of the new run.</param>
+        /// <returns>The run that was added, for formatting.</returns>
+        public WordParagraph AddText(string text) {
+            ArgumentNullException.ThrowIfNull(text);
+            OfficeXmlNode link = ElementNode;
+            OfficeXmlNode run = WordParagraph.InsertBeforeTerminalExtension(link, link.CreateElement(WordXml.W, "r"));
+            WordParagraph wrapper = WordParagraph.WrapHyperlink(_document, ParagraphElement, link, run);
+            wrapper.MarkInlineEdit(run);
+            if (text.Length > 0) wrapper.Text = text;
+            return wrapper;
+        }
+
         internal WordHyperLink(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode hyperlink, OfficeXmlNode activeRun = default) {
             _document = document;
             _paragraphNode = paragraph;
