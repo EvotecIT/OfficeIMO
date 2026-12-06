@@ -23,6 +23,7 @@ internal sealed class PdfLayoutDiagnosticBuffer : IDisposable {
         for (PdfLayoutDiagnosticBuffer? buffer = Active.Value; buffer != null; buffer = buffer.previous) {
             if (buffer.disposed || !ReferenceEquals(buffer.owner, owner)) continue;
             buffer.pending.Add(record);
+            owner.NoteBuffered();
             return true;
         }
         return false;

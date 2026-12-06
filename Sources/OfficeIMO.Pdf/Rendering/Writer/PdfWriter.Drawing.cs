@@ -740,6 +740,30 @@ internal static partial class PdfWriter {
         }
     }
 
+    /// <summary>
+    /// Strokes a plain row's outline and its inner column edges in one graphics-state block. Each edge keeps its own
+    /// stroke, in the order the separate helpers drew them, so the painted result is unchanged.
+    /// </summary>
+    private static void DrawPlainRowBorders(StringBuilder sb, TableBlock table, global::OfficeIMO.OfficeColor color, double widthStroke,
+        int rowIndex, int columns, IReadOnlyList<double> columnWidths, double columnGap, double x, double y, double width, double height, bool artifact) {
+        AppendArtifactBegin(sb, artifact);
+        var content = new ContentStreamBuilder(sb)
+            .SaveState()
+            .StrokeColor(color)
+            .LineWidth(widthStroke)
+            .Rectangle(x, y, width, height)
+            .StrokePath();
+        double edge = x;
+        for (int column = 0; column < columns - 1; column++) {
+            edge += columnWidths[column];
+            if (!IsTableBoundaryInsideSpannedCell(table, rowIndex, column, columns))
+                content.MoveTo(edge, y + height).LineTo(edge, y).StrokePath();
+            edge += columnGap;
+        }
+        content.RestoreState();
+        AppendArtifactEnd(sb, artifact);
+    }
+
     private static void DrawVLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double yTop, double yBottom, bool artifact = false) {
         AppendArtifactBegin(sb, artifact);
         new ContentStreamBuilder(sb)

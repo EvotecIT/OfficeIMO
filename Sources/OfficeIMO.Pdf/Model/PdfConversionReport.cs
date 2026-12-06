@@ -12,6 +12,7 @@ public sealed class PdfConversionReport : OfficeConversionReport {
     private IReadOnlyList<PdfConversionWarning>? _mergedWarnings;
     private long _mergedVersion;
     private long _version;
+    private long _recorded;
     private bool _isReadOnly;
 
     /// <summary>Creates an empty mutable report for one in-progress converter operation.</summary>
@@ -167,6 +168,7 @@ public sealed class PdfConversionReport : OfficeConversionReport {
         EnsureMutable();
         _warnings.Add(warning);
         _version++;
+        _recorded++;
         PdfOutputDiagnosticScope.Capture(this, warning);
     }
 
@@ -216,6 +218,11 @@ public sealed class PdfConversionReport : OfficeConversionReport {
         _linkedReports.Clear();
         _version++;
     }
+
+    /// <summary>Counts findings recorded or buffered for this report. It only grows, so an unchanged count means none were.</summary>
+    internal long RecordedCount => _recorded;
+
+    internal void NoteBuffered() => _recorded++;
 
     internal void LinkReport(PdfConversionReport report) {
         Guard.NotNull(report, nameof(report));
