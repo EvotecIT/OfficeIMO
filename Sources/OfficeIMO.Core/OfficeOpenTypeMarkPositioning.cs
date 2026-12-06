@@ -82,12 +82,12 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
             // CGJ is a Unicode nonspacing mark, but its retained, nonpainting
             // source token has no anchor. Normalization owns its ordering barrier.
             bool mark = !OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar)
-                && (script != "dev2" && OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar)
+                && (!OfficeIndicProfiles.IsActiveTag(script) && OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar)
                     || _filter.GetGlyphClass(token.GlyphId, token.Scalar, token.LigatureComponentTextIndexes?.Count > 1, Charge) == 3);
             hasMarks |= mark;
             result[index] = new OfficeOpenTypeMarkAttachment(-1, 0, 0, mark);
             if (script != "DFLT" && !mark) inherited = script;
-            scripts[index] = mark && script != "dev2" ? inherited : script;
+            scripts[index] = mark && !OfficeIndicProfiles.IsActiveTag(script) ? inherited : script;
         }
         // Leading inherited marks belong to the next supported script, if any.
         string following = "DFLT";
@@ -104,7 +104,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
         foreach (string feature in new[] { "mark", "mkmk" }) {
             if (!Enabled(settings, feature)) continue;
             foreach (string script in scriptSet) {
-                if (positionIndicInLookupOrder && script == "dev2") continue;
+                if (positionIndicInLookupOrder && OfficeIndicProfiles.IsActiveTag(script)) continue;
                 foreach (int lookupIndex in Lookups(script, language, feature, settings)) {
                     if (!active.TryGetValue(lookupIndex, out HashSet<string>? selected)) {
                         selected = new HashSet<string>(StringComparer.Ordinal); active.Add(lookupIndex, selected);
@@ -121,7 +121,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
             for (int index = 0; index < result.Length; index++) {
                 Charge();
                 if (!result[index].IsMark || result[index].ParentGlyphIndex >= 0 ||
-                    positionIndicInLookupOrder && scripts[index] == "dev2") continue;
+                    positionIndicInLookupOrder && OfficeIndicProfiles.IsActiveTag(scripts[index])) continue;
                 if (!interpretedMarks[index]) return false;
                 // Applying an understood font program can legitimately do nothing:
                 // Source Sans Pro covers acutecomb but not precomposed a-dotbelow
@@ -188,10 +188,9 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
     }
 
     private static bool Enabled(OfficeTextFeatureSettings settings, string tag) => !settings.TryGetValue(tag, out int value) || value != 0;
-    private static string Script(int scalar) => scalar >= 0x0900 && OfficeUnicodeTextData.IsDevanagariScalar(scalar) ? "dev2"
-        : scalar is >= 0x0590 and <= 0x05FF ? "hebr"
+    private static string Script(int scalar) => OfficeIndicProfiles.ScriptTag(scalar) ?? (scalar is >= 0x0590 and <= 0x05FF ? "hebr"
         : scalar is >= 0x0600 and <= 0x06FF or >= 0x0750 and <= 0x077F or >= 0x08A0 and <= 0x08FF ? "arab"
-        : scalar is >= 0x0041 and <= 0x024F or >= 0x1E00 and <= 0x1EFF ? "latn" : "DFLT";
+        : scalar is >= 0x0041 and <= 0x024F or >= 0x1E00 and <= 0x1EFF ? "latn" : "DFLT");
     private static string? LanguageTag(string? language) {
         string? primary = language?.Split('-')[0].ToLowerInvariant();
         return primary switch { "ar" => "ARA ", "fa" => "FAR ", "ur" => "URD ", "he" or "iw" => "IWR ",

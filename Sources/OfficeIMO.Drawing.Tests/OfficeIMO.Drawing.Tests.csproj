@@ -70,6 +70,7 @@
     <None Update="TestAssets\NotoSerifDevanagari-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestAssets\Unicode\*.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestAssets\Unicode\DevanagariShaping*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestAssets\Indic\*.ttf;TestAssets\Indic\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestAssets\NotoSansSC-BaselineSubset.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\Images\Kulek.jpg" Link="TestAssets\Kulek.jpg" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Pdf.Tests\Pdf\Fixtures\Interoperability\Scans\red-rgb.jp2" Link="TestAssets\red-rgb.jp2" CopyToOutputDirectory="PreserveNewest" />

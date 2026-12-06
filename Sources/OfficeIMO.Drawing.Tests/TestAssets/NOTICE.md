@@ -94,6 +94,18 @@ The font is redistributed under SIL Open Font License 1.1 in `OFL-1.1.txt`.
 The accompanying glyph reference records the font's SHA-256 digest and the
 command arguments used to capture glyph IDs, clusters, advances, and offsets.
 
+## Indic shaping fixtures
+
+The `NotoSans*-Regular.ttf` fonts in `Indic/` are the hinted static Regular
+builds for Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada, and
+Malayalam from the [Noto Fonts distribution at bfc31afe](https://github.com/notofonts/notofonts.github.io/tree/bfc31afe577504bc57290a92d067747a4331e3a3/fonts).
+
+Copyright 2025 The Noto Project Authors for Noto Sans Bengali.
+Copyright 2022 The Noto Project Authors for the seven other fonts.
+The font binaries are redistributed under SIL Open Font License 1.1 in
+`OFL-1.1.txt`. The glyph reference files record the SHA-256 digests and capture
+arguments.
+
 ## Unicode/WordBreakTest.txt and Unicode/GraphemeBreakTest.txt
 
 Unmodified UAX #29 conformance files from the Unicode Character Database 16.0.0,

@@ -23,7 +23,7 @@
       "files": [
         "Sources/OfficeIMO.Core/OfficeUnicodeTextData.Generated.cs",
         "Sources/OfficeIMO.Core/OfficeUnicodeTextData.Combining.Generated.cs",
-        "Sources/OfficeIMO.Core/OfficeUnicodeTextData.Devanagari.Generated.cs",
+        "Sources/OfficeIMO.Core/OfficeUnicodeTextData.Indic.Generated.cs",
         "Sources/OfficeIMO.Core/TextAnalysis/UnicodeSegmentationData.Generated.cs",
         "Sources/OfficeIMO.Core/TextAnalysis/UnicodeTextSegmenter.cs",
         "Sources/OfficeIMO.Core/OfficeBidiMirroring.cs",

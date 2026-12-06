@@ -266,7 +266,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         List<GlyphToken> glyphs,
         int subtable,
         CancellationToken cancellationToken,
-        ref int operations) {
+        ref int operations, int sourceLimit) {
         Ensure(subtable, 6);
         if (_reader.ReadUInt16(subtable) != 1) return;
         int coverage = Relative(subtable, _reader.ReadUInt16(subtable + 2), 4);
@@ -290,6 +290,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         for (int index = glyphs.Count - 1; index >= 0; index--) {
             cancellationToken.ThrowIfCancellationRequested();
             if (++operations > MaximumOperations) throw new InvalidDataException("GSUB shaping exceeded the managed operation budget.");
+            if (glyphs[index].TextIndex >= sourceLimit) continue;
             int coverageIndex = CoverageIndex(coverage, glyphs[index].GlyphId, ref operations);
             if (coverageIndex < 0 || coverageIndex >= substituteCount || index < backtrackCount || index + 1 + lookaheadCount > glyphs.Count) continue;
             bool matches = true;

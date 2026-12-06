@@ -88,7 +88,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int lookupIndex,
         int featureValue,
         System.Threading.CancellationToken cancellationToken,
-        ref int operations, LookupView? view = null) {
+        ref int operations, LookupView? view = null, int sourceLimit = int.MaxValue) {
         Ensure(_lookupList, 2);
         int lookupCount = _reader.ReadUInt16(_lookupList);
         if (lookupCount > MaximumLookupRecords || lookupIndex < 0 || lookupIndex >= lookupCount) return;
@@ -109,12 +109,13 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             firstSubtable = Relative(firstSubtable, (int)relative, 2);
         }
         if (effectiveType == 8) {
-            ApplyReverseChaining(glyphs, firstSubtable, cancellationToken, ref operations);
+            ApplyReverseChaining(glyphs, firstSubtable, cancellationToken, ref operations, sourceLimit);
             return;
         }
         for (int glyphIndex = 0; glyphIndex < glyphs.Count;) {
             cancellationToken.ThrowIfCancellationRequested();
-            int advance = ApplyLookupAt(glyphs, glyphIndex, lookupIndex, featureValue, cancellationToken, ref operations, 0, view: view);
+            int advance = glyphs[glyphIndex].TextIndex < sourceLimit
+                ? ApplyLookupAt(glyphs, glyphIndex, lookupIndex, featureValue, cancellationToken, ref operations, 0, view: view) : 1;
             glyphIndex += Math.Max(1, advance);
         }
     }
@@ -337,6 +338,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         internal object? LookupIdentity => (_componentData as GlyphAssociationData)?.LookupIdentity;
         internal GlyphToken WithGlyph(int glyphId) => new GlyphToken(glyphId, UnicodeText, TextIndex, Scalar, IsUnicodeContinuation, ClusterStart,
             _componentData);
+        internal GlyphToken WithSource(string text, bool continuation) => new GlyphToken(GlyphId, text, TextIndex, Scalar,
+            continuation, ClusterStart, _componentData);
         internal GlyphToken WithClusterStart(int clusterStart) => new GlyphToken(GlyphId, UnicodeText, TextIndex, Scalar,
             IsUnicodeContinuation, clusterStart, _componentData);
         internal GlyphToken WithLookupOrder(int order, object identity) => new GlyphToken(GlyphId, UnicodeText, TextIndex,

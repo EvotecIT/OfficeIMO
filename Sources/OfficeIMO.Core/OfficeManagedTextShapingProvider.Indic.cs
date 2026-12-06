@@ -5,21 +5,18 @@ using Category = OfficeIMO.Drawing.OfficeIndicSyllabicCategory;
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeManagedTextShapingProvider {
-    private static bool ContainsDevanagari(string text) {
+    private static bool ContainsIndic(string text) {
         for (int index = 0; index < text.Length;) {
             int scalar = ReadScalar(text, ref index);
-            if (IsDevanagariShapingScalar(scalar)) return true;
+            if (OfficeIndicProfiles.IsIndic(scalar)) return true;
         }
         return false;
     }
 
-    private static bool IsDevanagariShapingScalar(int scalar) =>
-        scalar >= 0x0900 && OfficeUnicodeTextData.IsDevanagariScalar(scalar);
-
     // A grapheme can contain two Devanagari consonants whose glyphs remain distinct.
     // Keep ownership at scalar granularity until the syllable shaper forms a substitution
     // or reorders glyphs across source boundaries.
-    private static bool TryMapDevanagariCluster(string original, int sourceStart,
+    private static bool TryMapIndicCluster(string original, int sourceStart,
         IOfficeFontProgram font, OfficeOpenTypeReader reader, OfficeTextShapingRequest request,
         Dictionary<int, bool> blankGlyphs, List<OfficeOpenTypeSubstitution.GlyphToken> tokens) {
         int first = tokens.Count;
@@ -41,8 +38,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
                     if (!OfficeManagedTextShaper.IsNonPaintingControl(scalar) ||
                         !TryMapBlankControl(font, scalar, request, blankGlyphs, out glyph)) return false;
                 }
-                Category category = OfficeUnicodeTextData.GetDevanagariSyllabicCategory(scalar);
-                if (component == 0 && !OfficeDevanagariSyllables.IsMark(category) && category != Category.Joiner)
+                Category category = OfficeUnicodeTextData.GetIndicSyllabicCategory(scalar);
+                if (component == 0 && !OfficeIndicSyllables.IsMark(category) && category != Category.Joiner)
                     clusterStart = textIndex;
                 var token = new OfficeOpenTypeSubstitution.GlyphToken(glyph, component == 0 ? source : string.Empty,
                     textIndex, scalar, isUnicodeContinuation: component != 0, clusterStart: clusterStart);
@@ -60,7 +57,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
 
     // Reordered glyphs can combine out of source order. The first painted glyph of
     // an Indic cluster owns its contiguous logical source, as required by renderers.
-    private static Dictionary<int, int> GetDevanagariSourceSpans(
+    private static Dictionary<int, int> GetIndicSourceSpans(
         IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens, int[] clusters, OfficeTextShapingRequest request) {
         var all = new SortedSet<int>();
         var spans = new Dictionary<int, int>();
@@ -68,7 +65,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             request.CancellationToken.ThrowIfCancellationRequested();
             int cluster = clusters[index];
             all.Add(cluster);
-            if (IsDevanagariShapingScalar(tokens[index].Scalar)) spans[cluster] = 0;
+            if (OfficeIndicProfiles.IsIndic(tokens[index].Scalar)) spans[cluster] = 0;
         }
         int end = request.Text.Length;
         foreach (int cluster in all.Reverse()) {

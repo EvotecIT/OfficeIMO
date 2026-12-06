@@ -61,7 +61,7 @@ internal sealed partial class OfficeOpenTypeKerning {
             "ar" => "ARA ", "fa" => "FAR ", "ur" => "URD ", "ps" => "PAS ",
             "sd" => "SND ", "ug" => "UYG ", "ku" => "KUR ", "he" or "iw" => "IWR ",
             "en" => "ENG ", "fr" => "FRA ", "de" => "DEU ", "tr" => "TRK ",
-            "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => null
+            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => null
         };
         // Preserve the original default-language route for callers without a language hint.
         if (tag != null) {
@@ -148,7 +148,7 @@ internal sealed partial class OfficeOpenTypeKerning {
                 if (_start >= 0) {
                     // Kerning, distances and cursive attachment share one GPOS stage, so
                     // their lookups run in LookupList order.
-                    bool indic = script == "dev2" && _indicMarks != null;
+                    bool indic = OfficeIndicProfiles.IsActiveTag(script) && _indicMarks != null;
                     string[] features = indic ? IndicPositioningFeatures : PositioningFeatures;
                     if (indic) ValidateIndicFeatures(script, features);
                     foreach (string feature in features) {
@@ -202,9 +202,10 @@ internal sealed partial class OfficeOpenTypeKerning {
                 OfficeOpenTypeSubstitution.GlyphToken token = _tokens[index];
                 if (OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar))
                     throw new InvalidDataException("GPOS adjustment of a non-painting control is unsupported.");
-                if (_scripts[index] != "dev2" && OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar)
-                    || _filter.GetGlyphClass(token.GlyphId, token.Scalar,
-                        token.LigatureComponentTextIndexes?.Count > 1, _budget.Charge) == 3) {
+                bool indic = OfficeIndicProfiles.IsActiveTag(_scripts[index]);
+                if (!indic && (OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar) ||
+                    _filter.GetGlyphClass(token.GlyphId, token.Scalar,
+                        token.LigatureComponentTextIndexes?.Count > 1, _budget.Charge) == 3)) {
                     if (advanceX != 0 || advanceY != 0 || _attachments == null)
                         throw new InvalidDataException("GPOS mark adjustment and attachment composition is unsupported.");
                     if (_attachments[index].AttachmentLookup > _currentLookup) return;
@@ -243,8 +244,8 @@ internal sealed partial class OfficeOpenTypeKerning {
                 if ((uint)tokens[index].GlyphId > ushort.MaxValue)
                     throw new InvalidDataException("OpenType glyph is out of range.");
                 int scalar = tokens[index].Scalar;
-                string script = modernIndic && scalar >= 0x0900 && OfficeUnicodeTextData.IsDevanagariScalar(scalar)
-                    ? "dev2" : ScriptTagForScalar(scalar);
+                string script = modernIndic && OfficeIndicProfiles.IsIndic(scalar)
+                    ? OfficeIndicProfiles.ScriptTag(scalar) ?? "DFLT" : ScriptTagForScalar(scalar);
                 if (script != "DFLT") previous = script;
                 result[index] = OfficeOpenTypeGlyphFilter.IsUnicodeMark(tokens[index].Scalar) ? previous : script;
             }

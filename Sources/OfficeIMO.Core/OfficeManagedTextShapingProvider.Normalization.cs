@@ -28,8 +28,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (original.Length > MaximumNormalizedClusterScalars * 2) return false;
             int sourceScalar = Array.BinarySearch(starts, sourceStart);
             if (sourceScalar < 0) return false;
-            if (ContainsDevanagari(original)) {
-                if (!TryMapDevanagariCluster(original, sourceStart, font, reader, request, blankGlyphs, tokens)) return false;
+            if (ContainsIndic(original)) {
+                if (!TryMapIndicCluster(original, sourceStart, font, reader, request, blankGlyphs, tokens)) return false;
                 sourceStart = checked(sourceStart + original.Length);
                 continue;
             }

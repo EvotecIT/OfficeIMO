@@ -388,7 +388,7 @@ internal static class OfficeTextElements {
         || IsInRange(scalar, 0xAA80, 0xAADF) // Tai Viet
         || IsInRange(scalar, 0xABC0, 0xABFF) // Meetei Mayek
         || IsInRange(scalar, 0x11000, 0x11FFF) // Supplementary Brahmic scripts
-        || OfficeUnicodeTextData.IsDevanagariScalar(scalar));
+        || OfficeUnicodeTextData.GetIndicScriptMask(scalar) != 0);
 
     private static bool IsStrongLeftToRightCategory(UnicodeCategory category) =>
         IsLetterCategory(category);

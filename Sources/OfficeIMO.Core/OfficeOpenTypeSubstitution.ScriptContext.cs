@@ -1,14 +1,14 @@
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeOpenTypeSubstitution {
-    private readonly record struct CachedDevanagariPlan(List<ArabicFeatureLookup> Lookups, int Operations, int Inspections);
-    private readonly Dictionary<(string? Language, OfficeTextFeatureSettings Settings), CachedDevanagariPlan> _devanagariPlans = new();
-    private const int MaximumCachedDevanagariPlans = 4;
+    private readonly record struct CachedIndicPlan(List<ArabicFeatureLookup> Lookups, int Operations, int Inspections);
+    private readonly Dictionary<(string Script, string? Language, OfficeTextFeatureSettings Settings), CachedIndicPlan> _indicPlans = new();
+    private const int MaximumCachedIndicPlans = 4;
 
-    private List<ArabicFeatureLookup>? ReadDevanagariLookups(ScriptShapingContext context) {
-        var key = (ShapingLanguageTag(context.Language), context.Settings);
-        lock (_devanagariPlans) {
-            if (_devanagariPlans.TryGetValue(key, out CachedDevanagariPlan cached)) {
+    private List<ArabicFeatureLookup>? ReadIndicLookups(string script, ScriptShapingContext context) {
+        var key = (script, ShapingLanguageTag(context.Language), context.Settings);
+        lock (_indicPlans) {
+            if (_indicPlans.TryGetValue(key, out CachedIndicPlan cached)) {
                 if (cached.Inspections > MaximumPreflightInspections - context.Inspections) return null;
                 context.Inspections += cached.Inspections;
                 ChargeOperations(ref context.Operations, cached.Operations);
@@ -16,11 +16,11 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             }
         }
         int operations = context.Operations, inspections = context.Inspections;
-        List<ArabicFeatureLookup>? lookups = ReadScriptLookups("dev2", DevanagariFeatureStages, context);
+        List<ArabicFeatureLookup>? lookups = ReadScriptLookups(script, IndicFeatureStages, context);
         if (lookups != null) {
-            var plan = new CachedDevanagariPlan(lookups, context.Operations - operations, context.Inspections - inspections);
-            lock (_devanagariPlans) {
-                if (_devanagariPlans.Count < MaximumCachedDevanagariPlans) _devanagariPlans[key] = plan;
+            var plan = new CachedIndicPlan(lookups, context.Operations - operations, context.Inspections - inspections);
+            lock (_indicPlans) {
+                if (_indicPlans.Count < MaximumCachedIndicPlans) _indicPlans[key] = plan;
             }
         }
         return lookups;
@@ -32,6 +32,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         private readonly Dictionary<string, List<ArabicFeatureLookup>?> _lookups = new(StringComparer.Ordinal);
         private string?[]? _joining;
         private bool? _hasVariationSelectors;
+        private HashSet<int>? _wordBoundaries;
         private readonly int[]? _joiningControls;
         internal int Operations, Inspections;
 
@@ -70,11 +71,19 @@ internal sealed partial class OfficeOpenTypeSubstitution {
 
         internal List<ArabicFeatureLookup>? Lookups(string script) {
             if (!_lookups.TryGetValue(script, out List<ArabicFeatureLookup>? lookups)) {
-                lookups = script == "dev2" ? _owner.ReadDevanagariLookups(this) : _owner.ReadScriptLookups(
+                lookups = OfficeIndicProfiles.IsActiveTag(script) ? _owner.ReadIndicLookups(script, this) : _owner.ReadScriptLookups(
                     script, script == "arab" ? ArabicFeatureStages : MarkScriptFeatureStages, this);
                 _lookups.Add(script, lookups);
             }
             return lookups;
+        }
+
+        internal bool IsWordStart(int offset) {
+            if (_wordBoundaries == null) {
+                ChargeOperations(ref Operations, Source.Length);
+                _wordBoundaries = new HashSet<int>(global::OfficeIMO.TextAnalysis.UnicodeTextSegmenter.GetWordBoundaries(Source));
+            }
+            return _wordBoundaries.Contains(offset);
         }
 
         internal bool HasJoiningControl(GlyphToken before, GlyphToken after) {
