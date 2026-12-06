@@ -106,7 +106,7 @@ public sealed partial class CrystalReportProgramTests {
         var xml = XDocument.Load(rdl);
         var prompt = Assert.Single(xml.Descendants(ns + "ReportParameter"), item => item.Element(ns + "Prompt")?.Value == parameter);
         Assert.Equal("true", prompt.Element(ns + "AllowBlank")?.Value);
-        Assert.Equal("=If(CStr(Parameters!Search_text.Value).Length = 0, True, If(IsNothing(Fields!Items_Label.Value), False, CStr(Fields!Items_Label.Value) Like (\"*\" & CStr(Parameters!Search_text.Value)" +
+        Assert.Equal("=If(CStr(Parameters!Search_text.Value).Length = 0, True, If(IsNothing(Fields!Items_Label.Value), False, LCase(CStr(Fields!Items_Label.Value)) Like LCase(\"*\" & CStr(Parameters!Search_text.Value)" +
             ".Replace(\"[\", \"[[]\").Replace(\"#\", \"[#]\").Replace(\"\uFF0A\", \"[\uFF0A]\").Replace(\"\uFF1F\", \"[\uFF1F]\")" +
             ".Replace(\"\uFF03\", \"[\uFF03]\").Replace(\"\uFF3B\", \"[\uFF3B]\") & \"*\")))",
             Assert.Single(xml.Descendants(ns + "FilterExpression")).Value);

@@ -81,7 +81,8 @@ internal sealed partial class RdlWriter {
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_WILDCARD_LIMITS", OfficeDiagnosticSeverity.Information,
             "The RDL renderer applies its own execution limits to wildcard selection in place of the Crystal report work limit.",
             binding.Dataset.Name, lossKind: OfficeConversionLossKind.Omission));
-        return $"If({pattern}.Length = 0, True, If(IsNothing({field}), False, CStr({field}) Like {source}))";
+        // Crystal LIKE ignores letter case; VB Like compares case-sensitively, so compare lowercase text.
+        return $"If({pattern}.Length = 0, True, If(IsNothing({field}), False, LCase(CStr({field})) Like LCase{source}))";
     }
 
     private void WritePositionedParameters(XElement root, IReadOnlyList<ReportParameter> parameters, PositionedBinding binding,
