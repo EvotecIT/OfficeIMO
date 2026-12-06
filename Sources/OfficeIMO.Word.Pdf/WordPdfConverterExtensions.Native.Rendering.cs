@@ -1506,7 +1506,8 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                if (ch == '\n') {
+                // Word shows a literal line separator as a line break, so it is laid out as one rather than drawn as a glyph.
+                if (ch == '\n' || ch == '\u2028') {
                     Flush();
                     addLineBreak();
                     resetTabs();
