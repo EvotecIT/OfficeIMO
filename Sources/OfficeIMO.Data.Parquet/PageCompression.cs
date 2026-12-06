@@ -43,30 +43,64 @@ internal static class PageCompression {
 
 internal static class Snappy {
     internal static byte[] Decode(byte[] data, int length, CancellationToken token) {
-        using var input = Wire.View(data, 0, data.Length);
-        if (Wire.VarUInt(input) != (ulong)length) throw Wire.Invalid("Snappy length does not match the page.");
+        int input;
+        using (var header = Wire.View(data, 0, data.Length)) {
+            if (Wire.VarUInt(header) != (ulong)length) throw Wire.Invalid("Snappy length does not match the page.");
+            input = (int)header.Position;
+        }
         var result = new byte[length];
+        int end = data.Length;
         int position = 0;
-        while (input.Position < input.Length) {
-            token.ThrowIfCancellationRequested();
-            int tag = Wire.Byte(input);
+        int checkpoint = 0;
+        // Every element writes at least one byte, so checking cancellation by output progress bounds the work between checks.
+        while (input < end) {
+            if (position >= checkpoint) {
+                token.ThrowIfCancellationRequested();
+                checkpoint = position + 65536;
+            }
+            int tag = data[input++];
             int kind = tag & 3;
-            int upper = tag >> 2;
             if (kind == 0) {
-                ulong literal = upper < 60 ? (ulong)upper : Wire.ReadUInt(input, upper - 59);
-                int count = 1 + Wire.Count(literal, length - position - 1);
-                if (count > length - position || count > input.Length - input.Position)
-                    throw Wire.Invalid("Snappy literal exceeds the page.");
-                Buffer.BlockCopy(data, (int)input.Position, result, position, count);
-                input.Position += count;
+                long literal = tag >> 2;
+                if (literal >= 60) {
+                    int width = (int)literal - 59;
+                    if (width > end - input) throw Wire.Invalid("Unexpected end of input.");
+                    literal = 0;
+                    for (int i = 0; i < width; i++) literal |= (long)data[input + i] << (8 * i);
+                    input += width;
+                }
+                if (literal >= length - position || literal >= end - input) throw Wire.Invalid("Snappy literal exceeds the page.");
+                int count = (int)literal + 1;
+                Buffer.BlockCopy(data, input, result, position, count);
+                input += count;
                 position += count;
             } else {
-                int count = kind == 1 ? ((tag >> 2) & 7) + 4 : upper + 1;
-                ulong offset = kind == 1 ? (uint)((tag >> 5) << 8) | Wire.ReadUInt(input, 1)
-                    : Wire.ReadUInt(input, kind == 2 ? 2 : 4);
-                if (offset == 0 || offset > (ulong)position || count > length - position)
-                    throw Wire.Invalid("Snappy copy exceeds the page.");
-                for (int i = 0; i < count; i++, position++) result[position] = result[position - (int)offset];
+                int count;
+                long offset;
+                if (kind == 1) {
+                    if (input >= end) throw Wire.Invalid("Unexpected end of input.");
+                    count = ((tag >> 2) & 7) + 4;
+                    offset = ((tag >> 5) << 8) | data[input++];
+                } else if (kind == 2) {
+                    if (end - input < 2) throw Wire.Invalid("Unexpected end of input.");
+                    count = (tag >> 2) + 1;
+                    offset = data[input] | (data[input + 1] << 8);
+                    input += 2;
+                } else {
+                    if (end - input < 4) throw Wire.Invalid("Unexpected end of input.");
+                    count = (tag >> 2) + 1;
+                    offset = (uint)(data[input] | (data[input + 1] << 8) | (data[input + 2] << 16) | (data[input + 3] << 24));
+                    input += 4;
+                }
+                if (offset == 0 || offset > position || count > length - position) throw Wire.Invalid("Snappy copy exceeds the page.");
+                int from = position - (int)offset;
+                if (offset >= count) {
+                    Buffer.BlockCopy(result, from, result, position, count);
+                    position += count;
+                } else {
+                    // An overlapping copy repeats the last offset bytes, so it must run forwards one byte at a time.
+                    for (int i = 0; i < count; i++) result[position++] = result[from + i];
+                }
             }
         }
         if (position != length) throw Wire.Invalid("Incomplete Snappy block.");

@@ -72,8 +72,25 @@ internal static partial class Encodings {
                 int byteCount = checked(length * width);
                 if (byteCount > data.Length - position) throw Wire.Invalid("A byte range exceeds the available input.");
                 int end = Math.Min(count, offset + (int)packedCount);
-                long bit = (long)position * 8;
-                while (offset < end) result[offset++] = Wire.Count(Unpack(data, ref bit, width), maximum);
+                if (width <= 8) {
+                    // Eight values fill exactly width bytes, so each group is one little-endian word of at most 8 bytes.
+                    int mask = (1 << width) - 1;
+                    bool fits = maximum >= mask;
+                    int at = position;
+                    while (offset < end) {
+                        ulong group = 0;
+                        for (int i = 0; i < width; i++) group |= (ulong)data[at + i] << (8 * i);
+                        at += width;
+                        int take = Math.Min(8, end - offset);
+                        for (int i = 0; i < take; i++) {
+                            int value = (int)(group >> (i * width)) & mask;
+                            result[offset++] = fits ? value : Wire.Count((ulong)value, maximum);
+                        }
+                    }
+                } else {
+                    long bit = (long)position * 8;
+                    while (offset < end) result[offset++] = Wire.Count(Unpack(data, ref bit, width), maximum);
+                }
                 position += byteCount;
             }
         }
