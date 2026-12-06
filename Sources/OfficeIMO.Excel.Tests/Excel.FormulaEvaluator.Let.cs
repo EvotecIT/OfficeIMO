@@ -7,6 +7,46 @@ namespace OfficeIMO.Tests;
 
 public partial class Excel {
     [Fact]
+    public void FormulaEvaluator_LetAggregateAndShapeResultsMatchExcel() {
+        string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", "let-aggregate-and-shape.xlsx");
+        string output = Path.Combine(_directoryWithFiles, "LetAggregateAndShape.xlsx");
+        using (var document = ExcelDocument.Load(source)) {
+            document.ClearCachedFormulaResults();
+            document.Calculate();
+            document.Save(output);
+        }
+
+        using var native = SpreadsheetDocument.Open(source, false);
+        using var recalculated = SpreadsheetDocument.Open(output, false);
+        int compared = 0;
+        foreach (string sheet in new[] { "LET Aggregates", "LET Shape", "LET Comparisons" }) {
+            var actualCells = ReadLetBoundaryCells(recalculated.WorkbookPart!, sheet).ToDictionary(cell => cell.CellReference!.Value!);
+            foreach (Cell expected in ReadLetBoundaryCells(native.WorkbookPart!, sheet)) {
+                string address = expected.CellReference!.Value!;
+                bool selected = expected.CellFormula?.Text.IndexOf("_xlfn.LET", StringComparison.Ordinal) >= 0;
+                if (sheet == "LET Aggregates") selected &= address[0] is 'E' or 'F' or 'G';
+                // The IF condition on row 7 is an array expression with array branches.
+                if (sheet == "LET Shape" && ExcelA1.ParseCellRef(address).Row == 7) continue;
+                if (!selected && (sheet != "LET Comparisons" || address != "C3")) continue;
+                Assert.True(actualCells.TryGetValue(address, out Cell? actual) && actual.CellValue != null,
+                    $"Missing recalculated cache for {sheet}!{address}.");
+                Assert.Equal(expected.DataType?.Value ?? CellValues.Number, actual!.DataType?.Value ?? CellValues.Number);
+                Assert.True(expected.CellValue!.Text == actual.CellValue!.Text,
+                    $"{sheet}!{address} yielded {actual.CellValue.Text}, expected {expected.CellValue.Text}.");
+                Assert.Equal(NormalizeLetSpillRange(expected.CellFormula?.Reference?.Value),
+                    NormalizeLetSpillRange(actual.CellFormula?.Reference?.Value));
+                compared++;
+            }
+        }
+        Assert.Equal(122, compared);
+    }
+
+    private static IEnumerable<Cell> ReadLetBoundaryCells(WorkbookPart part, string sheet) {
+        var metadata = part.Workbook!.Sheets!.Elements<Sheet>().Single(item => item.Name == sheet);
+        return ((WorksheetPart)part.GetPartById(metadata.Id!)).Worksheet!.GetFirstChild<SheetData>()!.Descendants<Cell>();
+    }
+
+    [Fact]
     public void FormulaEvaluator_LetMatchesExcelScalarAndSpillCaches() {
         string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", "lexical-values.xlsx");
         string output = Path.Combine(_directoryWithFiles, "LetValues.xlsx");

@@ -232,7 +232,7 @@ namespace OfficeIMO.Excel {
             // their own nesting budget and are bounded by MaximumDependencyDepth.
             int previousScalarDepth = _scalarFormulaEvaluationDepth;
             FormulaLexicalScope? previousLexicalScope = _formulaLexicalScope;
-            _formulaLexicalScope = null;
+            if (previousLexicalScope != null) _formulaLexicalScope = null;
             int previousShapeRow = _formulaShapeRow;
             int previousShapeColumn = _formulaShapeColumn;
             _formulaEvaluationCellReference = reference;
@@ -319,7 +319,7 @@ namespace OfficeIMO.Excel {
             } finally {
                 _formulaEvaluationCellReference = previousCellReference;
                 _scalarFormulaEvaluationDepth = previousScalarDepth;
-                _formulaLexicalScope = previousLexicalScope;
+                if (previousLexicalScope != null) _formulaLexicalScope = previousLexicalScope;
                 _formulaShapeRow = previousShapeRow;
                 _formulaShapeColumn = previousShapeColumn;
             }

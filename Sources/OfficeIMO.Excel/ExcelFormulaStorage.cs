@@ -27,15 +27,16 @@ internal static class ExcelFormulaStorage {
         bool changed = false;
         int offset = 0;
         foreach (ExcelFormulaSyntaxNode node in syntax.Nodes) {
-            if (node is ExcelFormulaFunctionSyntax function
+            if (bindings.Count != 0 && (node is ExcelFormulaNameSyntax || node is ExcelFormulaFunctionSyntax)
+                && (offset == 0 || formula[offset - 1] != '!')
+                && !node.Text.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase)
+                && bindings.Any(binding => binding.Shadows(node.Text, offset, node.Text.Length))) {
+                result.Append("_xlpm.");
+                changed = true;
+            } else if (node is ExcelFormulaFunctionSyntax function
                 && (offset == 0 || formula[offset - 1] != '!')
                 && StoragePrefix(function.Name, qualifyArrayFunctions) is string prefix) {
                 result.Append(prefix);
-                changed = true;
-            } else if (node is ExcelFormulaNameSyntax name
-                && !name.Name.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase)
-                && bindings.Any(binding => binding.Shadows(name.Name, offset, node.Text.Length))) {
-                result.Append("_xlpm.");
                 changed = true;
             }
             result.Append(node.Text);

@@ -229,6 +229,14 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            if (_formulaLexicalScope != null && TryGetLexicalValue(tokens[0], out FormulaLexicalValue lexical)
+                && !lexical.Reference.HasValue) {
+                if (lexical.Array != null) result = function == "ROWS" ? lexical.Array.Rows : lexical.Array.Columns;
+                else if (lexical.Scalar.IsError) _formulaReferenceError = lexical.Scalar;
+                else result = 1;
+                return true;
+            }
+
             if (!TryResolveFormulaRangeReference(
                     tokens[0],
                     out _,
@@ -249,6 +257,16 @@ namespace OfficeIMO.Excel {
                 // Scalar literals have one row and one column. Do not turn an
                 // unresolved reference or unsupported array into a scalar value.
                 string literal = tokens[0].Trim();
+                if (literal.StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(literal)) {
+                    if (!TryEvaluateArrayValue(literal, 0, out FormulaArrayValue array, preserveScalarValue: true)
+                        || _formulaEvaluationDepthFrames?.Count > 0
+                        && _formulaEvaluationDepthFrames.Peek().UsedUnevaluatedFormulaCache) return false;
+                    if (array.IsScalarArgument && array.Values[0].IsError
+                        && array.Values[0].SourceCellKind != ExcelCellDataKind.Error)
+                        _formulaReferenceError = array.Values[0];
+                    else result = function == "ROWS" ? array.Rows : array.Columns;
+                    return true;
+                }
                 if (!ExcelFormulaExpressionParser.TryParseTextLiteral(literal, out _)
                     && !(OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(literal, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
                         && !double.IsNaN(number) && !double.IsInfinity(number))

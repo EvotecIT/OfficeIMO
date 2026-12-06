@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel {
         /// returned as the same read-only array, so an aggregate over a shared column neither reads nor copies it again.
         /// </summary>
         private bool TryResolveFormulaRange(string token, out IReadOnlyList<FormulaArgumentValue> values,
-            ref int remainingCellBudget, out bool isReference) {
+            ref int remainingCellBudget, out bool isReference, bool coerceResultScalars = false) {
             values = Array.Empty<FormulaArgumentValue>();
             isReference = false;
             if (_formulaLexicalScope != null && TryGetLexicalValue(token, out FormulaLexicalValue lexical)
@@ -52,7 +52,8 @@ namespace OfficeIMO.Excel {
                     if (!TryEvaluateArrayValue(expression, 0, out FormulaArrayValue array)
                         || array.Values.Length > remainingCellBudget) return false;
                     remainingCellBudget -= array.Values.Length;
-                    values = array.Values;
+                    values = coerceResultScalars && array.IsScalarArgument
+                        ? new[] { CoerceScalarAggregateArgument(array.Values[0]) } : array.Values;
                     return true;
                 }
                 if (TryResolveDefinedNameArray(expression, 0, out FormulaArrayValue namedArray)) {

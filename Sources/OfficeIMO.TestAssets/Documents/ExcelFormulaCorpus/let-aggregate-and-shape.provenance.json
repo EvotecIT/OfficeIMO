@@ -1,0 +1,8 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "fileVersion": "16.0.20625.20142",
+  "file": "let-aggregate-and-shape.xlsx",
+  "sha256": "d92680a4bb3d01d17c9db5abe74e7f8dcbd35e33e067fbb16929ecc3bba245ec",
+  "regeneration": "https://github.com/EvotecIT/OfficeIMO/blob/63ba72d0d0e918e33b5ebbbceb03691ef54889e2/Build/Verification/ExcelFormulaReviewEvidence/New-ExcelFormulaReviewOracle.ps1",
+  "method": "Authored with Formula2, calculated with CalculateFullRebuild and saved as XLSX in desktop Excel. The comparison covers LET inside and outside SUM, AVERAGE and COUNT, reference and array dimensions, and comparisons with a true blank and with array operands."
+}

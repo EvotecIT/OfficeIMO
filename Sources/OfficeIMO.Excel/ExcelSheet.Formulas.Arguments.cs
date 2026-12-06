@@ -185,7 +185,8 @@ namespace OfficeIMO.Excel {
                     if (isSheetSpan) { values.Clear(); return false; }
                 }
 
-                if (TryResolveFormulaRange(trimmed, out var rangeValues, ref remainingCellBudget, out bool isReference)) {
+                if (TryResolveFormulaRange(trimmed, out var rangeValues, ref remainingCellBudget, out bool isReference,
+                    coerceResultScalars: coerceScalarValues)) {
                     // Integer aggregates ignore an empty direct cell argument.
                     // The same empty position inside a range remains a zero operand.
                     // Resolve and charge the reference before filtering its value.
@@ -214,15 +215,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (TryResolveFormulaArgument(trimmed, out var argumentValue)) {
-                    if (coerceScalarValues && argumentValue.SourceCellKind == null) {
-                        argumentValue = NormalizeLookupResult(argumentValue);
-                        if (!argumentValue.Number.HasValue && !argumentValue.IsError
-                            && TryParseValueFunctionNumber(argumentValue.Text ?? string.Empty, out double scalarNumber)) {
-                            argumentValue = new FormulaArgumentValue(scalarNumber, argumentValue.Text,
-                                isUnevaluatedFormulaCache: argumentValue.IsUnevaluatedFormulaCache);
-                        }
-                    }
-                    values.Add(argumentValue);
+                    values.Add(coerceScalarValues ? CoerceScalarAggregateArgument(argumentValue) : argumentValue);
                     continue;
                 }
 
@@ -231,6 +224,15 @@ namespace OfficeIMO.Excel {
             }
 
             return true;
+        }
+
+        private static FormulaArgumentValue CoerceScalarAggregateArgument(FormulaArgumentValue value) {
+            if (value.SourceCellKind != null) return value;
+            value = NormalizeLookupResult(value);
+            return !value.Number.HasValue && !value.IsError
+                && TryParseValueFunctionNumber(value.Text ?? string.Empty, out double number)
+                ? new FormulaArgumentValue(number, value.Text, isUnevaluatedFormulaCache: value.IsUnevaluatedFormulaCache)
+                : value;
         }
 
         private static IReadOnlyList<string> SplitFormulaArguments(string args, bool preserveEmpty = false) {

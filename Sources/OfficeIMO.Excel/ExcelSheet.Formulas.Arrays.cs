@@ -217,20 +217,21 @@ namespace OfficeIMO.Excel {
                     || !TryEvaluateArrayValue(comparison.Right, depth + 1, out FormulaArrayValue right)) return false;
                 bool leftScalar = left.Values.Length == 1, rightScalar = right.Values.Length == 1;
                 if (!leftScalar && !rightScalar && (left.Rows != right.Rows || left.Columns != right.Columns)) return false;
+                bool scalarComparison = left.IsScalarArgument && right.IsScalarArgument;
                 FormulaArrayValue shape = leftScalar ? right : left;
                 var compared = new FormulaArgumentValue[shape.Values.Length];
                 for (int i = 0; i < compared.Length; i++) {
                     var a = left.Values[leftScalar ? 0 : i];
                     var b = right.Values[rightScalar ? 0 : i];
                     if (a.IsError || b.IsError) compared[i] = a.IsError ? a : b;
-                    else if (!a.HasValue || !b.HasValue || a.IsBoolean != b.IsBoolean
-                        || a.Number.HasValue != b.Number.HasValue) return false;
+                    else if (!scalarComparison && (!a.HasValue || !b.HasValue || a.IsBoolean != b.IsBoolean
+                        || a.Number.HasValue != b.Number.HasValue)) return false;
                     else if (TryCompareFormulaValues(a, comparison.Operator, b, out bool matches))
                         compared[i] = new FormulaArgumentValue(matches ? 1 : 0, null, isBoolean: true);
                     else return false;
                 }
                 array = new FormulaArrayValue(shape.Rows, shape.Columns, compared,
-                    isScalarArgument: left.IsScalarArgument && right.IsScalarArgument);
+                    isScalarArgument: scalarComparison);
                 return true;
             }
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);
