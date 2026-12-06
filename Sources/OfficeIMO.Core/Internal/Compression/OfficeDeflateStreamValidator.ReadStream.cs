@@ -59,9 +59,10 @@ internal static partial class OfficeDeflateStreamValidator {
             _deflate64 = deflate64;
             _token = token;
             int historySize = InflateHistorySize(expectedLength, deflate64);
-            // Plain Deflate keeps twice its window. Everything just ahead of the write position is then older than any
-            // distance can reach (or not yet written), so a match may be copied in whole vectors past its end.
-            _history = new byte[deflate64 ? historySize : historySize * 2];
+            // Once the output can outgrow the window, plain Deflate keeps twice the window. Everything just ahead of the
+            // write position is then older than any distance can reach, so a match may be copied in whole vectors past
+            // its end. A smaller entry fits its history whole and never wraps, so nothing ahead was written yet.
+            _history = new byte[deflate64 || expectedLength <= historySize ? historySize : historySize * 2];
             _windowMask = _history.Length - 1;
         }
 
