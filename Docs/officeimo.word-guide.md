@@ -1507,3 +1507,34 @@ static OfficeProvenanceReport InspectUploadedWord(byte[] packageBytes) =>
 
 Text with automatic colour is not checked, because Word picks a readable colour for it. `FixAccessibility(new WordAccessibilityFixOptions { Title = ..., Language = ..., MarkTableHeaderRows = true })` applies only the safe fixes: a missing title, a missing default language, and a header row on data tables that do not look like layout tables. It returns a fresh report.
 
+## Forward-only DOCX writing
+
+Use `WordDocument.CreateWriter` to write a new DOCX as content arrives. It takes a path or a writable stream, including streams that cannot seek. Call `Complete` to finalize the package.
+
+```csharp
+using var writer = WordDocument.CreateWriter("inventory.docx", cancellationToken: cancellationToken);
+foreach (string line in inventoryLines) {
+    writer.WriteParagraph(line, cancellationToken: cancellationToken);
+}
+writer.Complete(cancellationToken: cancellationToken);
+```
+
+The writer supports formatted runs, rectangular text tables, inline PNG and JPEG images, sections with primary text headers and footers, paragraph styles, and single-level lists. Reuse an image handle when inserting the same asset. Paragraphs and table rows are consumed in order. Part relationships, running stories, styles, lists and image sources take memory in proportion to the number of declarations, which is bounded by the writer options.
+
+Path output is staged and published on successful completion. A caller-owned stream can contain an incomplete package after cancellation or an error. Use `WordDocument` for operations that edit earlier content or load an existing package.
+
+### Desktop Word and large-document evidence
+
+Word 16.0.20625.20142 opened the mixed-content test document with `OpenAndRepair=false`. The test checks formatted text, a table, an inline image, list numbering, two sections, and both running stories through Word COM.
+
+The table reports median write time and peak process working set across three fresh child processes per case. Both paths wrote the same text sequence to disk with default compression on Windows x64, .NET 10 and an AMD Ryzen 9 9950X3D2. Validation reread every paragraph after measuring each write.
+
+| Paragraphs | WordDocument peak (MiB) | Writer peak (MiB) | WordDocument time (ms) | Writer time (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 59.92 | 38.08 | 65.41 | 11.45 |
+| 100,000 | 125.52 | 38.32 | 305.87 | 86.42 |
+| 1,000,000 | 803.75 | 39.70 | 998.87 | 446.93 |
+
+```powershell
+dotnet run -c Release --project Sources/OfficeIMO.Word.Benchmarks -- evidence --streaming --repeat 3 --json word-streaming.json
+```

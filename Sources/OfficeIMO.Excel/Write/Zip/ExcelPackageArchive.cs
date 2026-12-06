@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel;
 
@@ -48,21 +49,14 @@ internal abstract class ExcelPackageArchive : IDisposable {
     public abstract void Dispose();
 
     private sealed class PlatformArchive : ExcelPackageArchive {
-        private readonly ZipArchive _archive;
-        private readonly DateTimeOffset? _modified;
+        private readonly OfficeOpcStreamingArchive _archive;
 
         internal PlatformArchive(Stream output, DateTime? modified) {
-            // .NET Framework's ZipArchive reads Position even when the destination is forward-only.
-            Stream destination = output.CanSeek || output is ExcelPositionReportingWriteStream ? output : new ExcelPositionReportingWriteStream(output);
-            _archive = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
-            _modified = modified.HasValue ? new DateTimeOffset(DateTime.SpecifyKind(modified.Value, DateTimeKind.Unspecified), TimeSpan.Zero) : null;
+            _archive = new OfficeOpcStreamingArchive(output, modified);
         }
 
-        internal override Stream OpenEntry(string name, CompressionLevel level, bool background = false) {
-            ZipArchiveEntry entry = _archive.CreateEntry(name, level);
-            if (_modified.HasValue) entry.LastWriteTime = _modified.Value;
-            return entry.Open();
-        }
+        internal override Stream OpenEntry(string name, CompressionLevel level, bool background = false) =>
+            _archive.OpenEntry(name, level);
 
         public override void Dispose() => _archive.Dispose();
     }
