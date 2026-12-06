@@ -37,6 +37,7 @@ internal sealed class PdfStringObj : PdfObject {
     /// <summary>Byte-constructed and parsed strings retain their payload without re-encoding the decoded view.</summary>
     internal bool PreserveRawBytes { get; }
     internal int? EncodedTokenLength { get; }
+    internal int? EncodedTokenOffset { get; }
 
     public PdfStringObj(string value, bool useTextStringEncoding = false) {
         Value = value;
@@ -62,22 +63,26 @@ internal sealed class PdfStringObj : PdfObject {
         byte[] ownedRawBytes,
         string decodedValue,
         bool useTextStringEncoding,
-        int? encodedTokenLength) => new PdfStringObj(
+        int? encodedTokenLength,
+        int? encodedTokenOffset = null) => new PdfStringObj(
             ownedRawBytes,
             decodedValue,
             useTextStringEncoding,
-            encodedTokenLength);
+            encodedTokenLength,
+            encodedTokenOffset);
 
     private PdfStringObj(
         byte[] ownedRawBytes,
         string decodedValue,
         bool useTextStringEncoding,
-        int? encodedTokenLength) {
+        int? encodedTokenLength,
+        int? encodedTokenOffset) {
         RawBytes = ownedRawBytes;
         PreserveRawBytes = true;
         Value = decodedValue;
         UseTextStringEncoding = useTextStringEncoding;
         EncodedTokenLength = encodedTokenLength;
+        EncodedTokenOffset = encodedTokenOffset;
     }
 
     public override string ToString() => Value;

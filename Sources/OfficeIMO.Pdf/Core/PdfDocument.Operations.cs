@@ -180,7 +180,7 @@ public sealed partial class PdfDocument {
     /// Validates signature structure, byte ranges, and preservation markers for this PDF.
     /// </summary>
     internal PdfSignatureValidationReport ValidateSignatures(PdfLoadOptions? options = null) {
-        return PdfSignatureValidator.Validate(GetBytesForOperation(), options ?? ReadOptions);
+        return PdfSignatureValidator.ValidateWithRevisionChanges(GetBytesForOperation(), options ?? ReadOptions);
     }
 
     /// <summary>Validates signature structure and delegates CMS, trust, timestamp, and revocation policy to an optional provider.</summary>
@@ -188,7 +188,7 @@ public sealed partial class PdfDocument {
         IPdfSignatureCryptographyProvider cryptographyProvider,
         PdfLoadOptions? options = null) {
         Guard.NotNull(cryptographyProvider, nameof(cryptographyProvider));
-        return PdfSignatureValidator.Validate(GetBytesForOperation(), cryptographyProvider, options ?? ReadOptions);
+        return PdfSignatureValidator.ValidateWithRevisionChanges(GetBytesForOperation(), options ?? ReadOptions, cryptographyProvider);
     }
 
     /// <summary>

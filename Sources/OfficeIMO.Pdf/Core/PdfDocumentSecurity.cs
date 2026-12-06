@@ -63,10 +63,10 @@ public sealed class PdfDocumentSecurity {
         System.Threading.CancellationToken cancellationToken) =>
         _document.ReencryptResult(currentOwnerPassword, newEncryption, cancellationToken);
 
-    /// <summary>Validates signature structure, byte ranges, and preservation markers.</summary>
+    /// <summary>Validates signature structure, byte ranges, and object changes since readable signed revisions.</summary>
     public PdfSignatureValidationReport ValidateSignatures(PdfLoadOptions? options = null) => _document.ValidateSignatures(options);
 
-    /// <summary>Validates signatures with caller-provided CMS, trust, timestamp, and revocation policy.</summary>
+    /// <summary>Validates signatures and revision changes with caller-provided CMS, trust, timestamp, and revocation policy.</summary>
     public PdfSignatureValidationReport ValidateSignatures(IPdfSignatureCryptographyProvider cryptographyProvider, PdfLoadOptions? options = null) =>
         _document.ValidateSignatures(cryptographyProvider, options);
 

@@ -9,7 +9,7 @@ internal static class PdfSignatureValidator {
 
     /// <summary>Validates signature structure using explicit read settings and cooperative cancellation.</summary>
     internal static PdfSignatureValidationReport Validate(byte[] pdf, PdfLoadOptions? options, CancellationToken cancellationToken) =>
-        ValidateCore(pdf, cryptographyProvider: null, options, security: null, cancellationToken);
+        ValidateCore(pdf, cryptographyProvider: null, options, security: null, cancellationToken: cancellationToken);
 
     /// <summary>Validates PDF signature structure and delegates CMS, trust, timestamp, and revocation policy to an optional provider.</summary>
     public static PdfSignatureValidationReport Validate(
@@ -19,6 +19,10 @@ internal static class PdfSignatureValidator {
         Guard.NotNull(cryptographyProvider, nameof(cryptographyProvider));
         return ValidateCore(pdf, cryptographyProvider, options, security: null);
     }
+
+    internal static PdfSignatureValidationReport ValidateWithRevisionChanges(byte[] pdf, PdfLoadOptions? options,
+        IPdfSignatureCryptographyProvider? cryptographyProvider = null) =>
+        ValidateCore(pdf, cryptographyProvider, options, security: null, includeRevisionChanges: true);
 
     internal static PdfSignatureValidationReport Validate(byte[] pdf, PdfDocumentSecurityInfo security) {
         Guard.NotNull(security, nameof(security));
@@ -30,7 +34,7 @@ internal static class PdfSignatureValidator {
         PdfDocumentSecurityInfo security,
         CancellationToken cancellationToken) {
         Guard.NotNull(security, nameof(security));
-        return ValidateCore(pdf, cryptographyProvider: null, options: null, security, cancellationToken);
+        return ValidateCore(pdf, cryptographyProvider: null, options: null, security, cancellationToken: cancellationToken);
     }
 
     private static PdfSignatureValidationReport ValidateCore(
@@ -38,6 +42,7 @@ internal static class PdfSignatureValidator {
         IPdfSignatureCryptographyProvider? cryptographyProvider,
         PdfLoadOptions? options,
         PdfDocumentSecurityInfo? security,
+        bool includeRevisionChanges = false,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(pdf, nameof(pdf));
         cancellationToken.ThrowIfCancellationRequested();
@@ -81,6 +86,9 @@ internal static class PdfSignatureValidator {
             context = CreateCryptographicContext(pdf, security, document, cryptographyProvider, options, findings, cancellationToken);
         }
 
+        var revisionComparer = includeRevisionChanges && document is not null && security.HasSignatures
+            ? new PdfSignatureRevisionComparer(pdf, document, cancellationToken)
+            : null;
         var signatureResults = new List<PdfSignatureValidationResult>(security.Signatures.Count);
         foreach (PdfSignatureInfo signature in security.Signatures) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -90,6 +98,7 @@ internal static class PdfSignatureValidator {
                 security,
                 cryptographyProvider,
                 context,
+                revisionComparer,
                 findings,
                 cancellationToken));
         }
@@ -146,6 +155,7 @@ internal static class PdfSignatureValidator {
         PdfDocumentSecurityInfo security,
         IPdfSignatureCryptographyProvider? cryptographyProvider,
         CryptographicContext context,
+        PdfSignatureRevisionComparer? revisionComparer,
         List<PdfSignatureValidationFinding> aggregateFindings,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -256,6 +266,23 @@ internal static class PdfSignatureValidator {
             }
         }
 
+        PdfSignatureRevisionChanges? revisionChanges = null;
+        if (revisionComparer is not null && !coversEndOfFile && ordered && IsContentsGapBound(signature) &&
+            TryGetRevisionEnd(signature, fileLength, out long signedEnd)) {
+            try {
+                revisionChanges = revisionComparer.Compare(signature, (int)signedEnd);
+            } catch (Exception ex) when (ex is PdfReadLimitException or PdfParseException or InvalidDataException or NotSupportedException) {
+                // The signature and its cryptographic result remain independently reportable.
+            }
+            if (revisionChanges is null) {
+                AddSignatureFinding(findings, signature, PdfDiagnosticSeverity.Warning, "signature-post-signing-changes-unavailable",
+                    "The earlier signed revision could not be compared with the current active objects.");
+            } else if (revisionChanges.Objects.Count > 0 || revisionChanges.CatalogReferenceChanged || revisionChanges.InformationReferenceChanged) {
+                AddSignatureFinding(findings, signature, PdfDiagnosticSeverity.Info, "signature-post-signing-object-changes",
+                    "The signed revision and the current PDF select different indirect object definitions or trailer references.");
+            }
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         aggregateFindings.AddRange(findings);
         return new PdfSignatureValidationResult(
@@ -270,6 +297,7 @@ internal static class PdfSignatureValidator {
             byteRangeCoverageRatio,
             cryptographicResult,
             padesLevel,
+            revisionChanges,
             findings.AsReadOnly());
     }
 

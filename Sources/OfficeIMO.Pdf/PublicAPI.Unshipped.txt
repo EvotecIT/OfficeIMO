@@ -1106,6 +1106,26 @@ OfficeIMO.Pdf.PdfPadesLevel.BaselineLTA = 4 -> OfficeIMO.Pdf.PdfPadesLevel
 OfficeIMO.Pdf.PdfPadesLevel.BaselineT = 2 -> OfficeIMO.Pdf.PdfPadesLevel
 OfficeIMO.Pdf.PdfPadesLevel.None = 0 -> OfficeIMO.Pdf.PdfPadesLevel
 OfficeIMO.Pdf.PdfSignatureValidationResult.PadesLevel.get -> OfficeIMO.Pdf.PdfPadesLevel
+OfficeIMO.Pdf.PdfSignatureRevisionChange
+OfficeIMO.Pdf.PdfSignatureRevisionChange.CurrentField.get -> string?
+OfficeIMO.Pdf.PdfSignatureRevisionChange.CurrentPages.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.Pdf.PdfSignatureRevisionChange.IsAnnotation.get -> bool
+OfficeIMO.Pdf.PdfSignatureRevisionChange.Kind.get -> OfficeIMO.Pdf.PdfSignatureRevisionChangeKind
+OfficeIMO.Pdf.PdfSignatureRevisionChange.ObjectNumber.get -> int
+OfficeIMO.Pdf.PdfSignatureRevisionChange.SignedField.get -> string?
+OfficeIMO.Pdf.PdfSignatureRevisionChange.SignedPages.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.Pdf.PdfSignatureRevisionChangeKind
+OfficeIMO.Pdf.PdfSignatureRevisionChangeKind.Added = 0 -> OfficeIMO.Pdf.PdfSignatureRevisionChangeKind
+OfficeIMO.Pdf.PdfSignatureRevisionChangeKind.Removed = 1 -> OfficeIMO.Pdf.PdfSignatureRevisionChangeKind
+OfficeIMO.Pdf.PdfSignatureRevisionChangeKind.Replaced = 2 -> OfficeIMO.Pdf.PdfSignatureRevisionChangeKind
+OfficeIMO.Pdf.PdfSignatureRevisionChanges
+OfficeIMO.Pdf.PdfSignatureRevisionChanges.CatalogReferenceChanged.get -> bool
+OfficeIMO.Pdf.PdfSignatureRevisionChanges.InformationReferenceChanged.get -> bool
+OfficeIMO.Pdf.PdfSignatureRevisionChanges.DocMdpPermissionLevel.get -> int?
+OfficeIMO.Pdf.PdfSignatureRevisionChanges.Objects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfSignatureRevisionChange!>!
+OfficeIMO.Pdf.PdfSignatureRevisionChanges.Permission.get -> OfficeIMO.Pdf.PdfSignatureMutationPermissionStatus
+OfficeIMO.Pdf.PdfSignatureRevisionChanges.SignedByteLength.get -> long
+OfficeIMO.Pdf.PdfSignatureValidationResult.RevisionChanges.get -> OfficeIMO.Pdf.PdfSignatureRevisionChanges?
 static OfficeIMO.Pdf.PdfLongTermValidationEnricher.FetchAndEnrichAsync(byte[]! pdf, int signatureObjectNumber, OfficeIMO.Pdf.PdfCmsSignatureCryptographyProvider! cryptographyProvider, OfficeIMO.Security.ICertificateRevocationFetcher! fetcher, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.PdfLongTermValidationEnrichmentResult!>!
 OfficeIMO.Pdf.PdfCmsSignatureCryptographyProvider.RevocationFetcher.get -> OfficeIMO.Security.ICertificateRevocationFetcher?
 OfficeIMO.Pdf.PdfCmsSignatureCryptographyProvider.RevocationFetcher.init -> void

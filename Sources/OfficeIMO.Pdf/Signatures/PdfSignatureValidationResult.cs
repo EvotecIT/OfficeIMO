@@ -14,8 +14,10 @@ public sealed class PdfSignatureValidationResult {
         double? byteRangeCoverageRatio,
         PdfSignatureCryptographicResult? cryptographicResult,
         PdfPadesLevel padesLevel,
+        PdfSignatureRevisionChanges? revisionChanges,
         IReadOnlyList<PdfSignatureValidationFinding> findings) {
         PadesLevel = padesLevel;
+        RevisionChanges = revisionChanges;
         Signature = signature;
         HasCompleteByteRangeShape = hasCompleteByteRangeShape;
         ByteRangeSegmentsAreOrdered = byteRangeSegmentsAreOrdered;
@@ -35,6 +37,9 @@ public sealed class PdfSignatureValidationResult {
     /// <c>pades-baseline-*-not-reached</c> finding explains why.
     /// </summary>
     public PdfPadesLevel PadesLevel { get; }
+
+    /// <summary>Verified object differences for a readable earlier revision, when requested and available.</summary>
+    public PdfSignatureRevisionChanges? RevisionChanges { get; }
 
     /// <summary>Signature metadata read from the PDF.</summary>
     public PdfSignatureInfo Signature { get; }
