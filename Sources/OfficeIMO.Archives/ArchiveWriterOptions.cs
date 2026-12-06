@@ -6,6 +6,7 @@ public abstract class ArchiveWriterOptions {
     private ArchiveCompressionLevel _compressionLevel;
 
     /// <summary>Encoder effort for compressed output. Defaults to <see cref="ArchiveCompressionLevel.Default"/>.</summary>
+    /// <remarks>Used by ZIP Deflate, TAR with gzip compression, and CAB MSZIP.</remarks>
     public ArchiveCompressionLevel CompressionLevel {
         get => _compressionLevel;
         set => _compressionLevel = ArchiveCompressionLevels.Validate(value);

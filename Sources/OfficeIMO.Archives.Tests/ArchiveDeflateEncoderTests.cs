@@ -55,9 +55,7 @@ public sealed class ArchiveDeflateEncoderTests {
 
     [Fact]
     public void SmallestSeparatesIncompressibleAndLowEntropyRegions() {
-        var input = new byte[8192];
-        new Random(1234).NextBytes(input);
-        for (int i = 4096; i < input.Length; i++) input[i] &= 31;
+        byte[] input = SplitSample();
         byte[] balanced = Encode(input, input.Length);
         byte[] smallest = Encode(input, input.Length, ArchiveCompressionLevel.Smallest);
 
@@ -67,6 +65,52 @@ public sealed class ArchiveDeflateEncoderTests {
         using var output = new MemoryStream();
         decoded.CopyTo(output);
         Assert.Equal(input, output.ToArray());
+    }
+
+    [Theory]
+    [InlineData("gzip")]
+    [InlineData("tgz")]
+    [InlineData("zip")]
+    [InlineData("zip-descriptor")]
+    [InlineData("cab")]
+    public void WritersPassTheirLevelToDeflate(string container) {
+        byte[] input = SplitSample();
+        ArchiveWriteEntry[] entries = { ArchiveWriteEntry.File("input.bin", input) };
+        Assert.True(Size(ArchiveCompressionLevel.Smallest) + 60 < Size(ArchiveCompressionLevel.Default));
+
+        long Size(ArchiveCompressionLevel level) {
+            using var output = new MemoryStream();
+            switch (container) {
+                case "gzip":
+                    using (var source = new MemoryStream(input, writable: false))
+                        GZipArchive.Compress(source, output, new() { CompressionLevel = level });
+                    break;
+                case "tgz":
+                    TarArchiveWriter.Create(output, entries, new() {
+                        Compression = ArchiveCompression.GZip,
+                        CompressionLevel = level
+                    });
+                    break;
+                case "cab":
+                    using (var writer = new CabArchiveWriter(output, new() { CompressionLevel = level }, leaveOpen: true))
+                        writer.AddFile("input.bin", input);
+                    break;
+                default:
+                    ZipArchiveWriter.Create(output, entries, new() {
+                        CompressionLevel = level,
+                        UseDataDescriptors = container == "zip-descriptor"
+                    });
+                    break;
+            }
+            return output.Length;
+        }
+    }
+
+    private static byte[] SplitSample() {
+        var input = new byte[8192];
+        new Random(1234).NextBytes(input);
+        for (int i = 4096; i < input.Length; i++) input[i] &= 31;
+        return input;
     }
 
     internal static byte[] Encode(byte[] input, int chunk, ArchiveCompressionLevel level = ArchiveCompressionLevel.Default) {
