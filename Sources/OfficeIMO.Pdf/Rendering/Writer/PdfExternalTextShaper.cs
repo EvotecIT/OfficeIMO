@@ -190,7 +190,7 @@ internal static partial class PdfExternalTextShaper {
     // A font without the required script profile can still substitute neighboring
     // Latin letters. Preserve the diagnostic for the unshaped script.
     private static bool CanUseDiagnosedLatinFallback(string text, PdfTextShapingOptions options) =>
-        options.FeatureSettings.IsDefault &&
+        options.FeatureSettings.Features.Keys.All(tag => tag is "kern" or "liga" or "clig" or "rlig") &&
         options.Direction is OfficeTextDirection.Auto or OfficeTextDirection.LeftToRight &&
         OfficeTextElements.ContainsShapingRequiredScript(text) &&
         !ContainsRightToLeftCharacter(text) && !OfficeTextElements.ContainsJoiningScript(text) &&

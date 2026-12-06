@@ -2,14 +2,12 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Modern OpenType script identifiers enabled by the managed Indic shaper.</summary>
 internal static class OfficeIndicProfiles {
-    private const int ActiveScripts = (1 << ((int)OfficeIndicScript.Devanagari - 1)) |
-        (1 << ((int)OfficeIndicScript.Bengali - 1)) | (1 << ((int)OfficeIndicScript.Gurmukhi - 1)) |
-        (1 << ((int)OfficeIndicScript.Gujarati - 1)) | (1 << ((int)OfficeIndicScript.Oriya - 1)) |
-        (1 << ((int)OfficeIndicScript.Tamil - 1)) | (1 << ((int)OfficeIndicScript.Telugu - 1)) |
-        (1 << ((int)OfficeIndicScript.Kannada - 1)) | (1 << ((int)OfficeIndicScript.Malayalam - 1));
-
     internal static bool IsIndic(int scalar) =>
-        scalar >= 0x0900 && (OfficeUnicodeTextData.GetIndicScriptMask(scalar) & ActiveScripts) != 0;
+        ScriptTag(scalar) != null;
+
+    internal static bool IsSharedIndic(int scalar) =>
+        scalar >= 0x0900 && OfficeUnicodeTextData.GetIndicScriptMask(scalar) != 0 &&
+        OfficeUnicodeTextData.GetIndicPrimaryScript(scalar) == OfficeIndicScript.None;
 
     // Script_Extensions also includes combining signs and punctuation shared by several
     // scripts. A shared character inherits a surrounding script instead of introducing one.

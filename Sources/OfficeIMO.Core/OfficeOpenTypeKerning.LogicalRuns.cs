@@ -215,8 +215,7 @@ internal sealed partial class OfficeOpenTypeKerning {
         }
 
         private void ValidateManagedFeatures(string script, string[] supported) {
-            int scriptTable = _owner.FindScript(_scriptList, script, _budget);
-            if (scriptTable < 0) scriptTable = _owner.FindScript(_scriptList, "DFLT", _budget);
+            int scriptTable = _owner.FindPositioningScript(_scriptList, script, _budget);
             if (scriptTable < 0) return;
             int language = _owner.FindPositioningLanguageSystem(scriptTable, _language, _budget);
             if (language < 0) return;
@@ -245,8 +244,8 @@ internal sealed partial class OfficeOpenTypeKerning {
                     throw new InvalidDataException("OpenType glyph is out of range.");
                 int scalar = tokens[index].Scalar;
                 string script = managedPositioning
-                    ? OfficeSoutheastAsianProfiles.ScriptTag(scalar) ?? (OfficeIndicProfiles.IsIndic(scalar)
-                        ? OfficeIndicProfiles.ScriptTag(scalar) ?? "DFLT" : ScriptTagForScalar(scalar))
+                    ? OfficeSoutheastAsianProfiles.ScriptTag(scalar) ?? (OfficeIndicProfiles.IsSharedIndic(scalar)
+                        ? "DFLT" : OfficeIndicProfiles.ScriptTag(scalar) ?? ScriptTagForScalar(scalar))
                     : ScriptTagForScalar(scalar);
                 if (script != "DFLT") previous = script;
                 result[index] = OfficeOpenTypeGlyphFilter.IsUnicodeMark(tokens[index].Scalar) ? previous : script;

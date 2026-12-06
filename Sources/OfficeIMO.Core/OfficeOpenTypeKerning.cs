@@ -415,10 +415,7 @@ internal sealed partial class OfficeOpenTypeKerning {
         string scriptTag,
         PositioningWorkBudget budget,
         string? language = null) {
-        int script = FindScript(scriptList, scriptTag, budget);
-        if (script < 0 && !string.Equals(scriptTag, "DFLT", StringComparison.Ordinal)) {
-            script = FindScript(scriptList, "DFLT", budget);
-        }
+        int script = FindPositioningScript(scriptList, scriptTag, budget);
         if (script < 0 || !InPositioningBounds(script, 4, budget)) yield break;
 
         int langSys = FindPositioningLanguageSystem(script, language, budget);
@@ -454,6 +451,13 @@ internal sealed partial class OfficeOpenTypeKerning {
                 yield return ReadUInt16(offset);
             }
         }
+    }
+
+    private int FindPositioningScript(int scriptList, string tag, PositioningWorkBudget budget) {
+        int script = FindScript(scriptList, tag, budget);
+        if (script < 0 && tag != "DFLT") script = FindScript(scriptList, "DFLT", budget);
+        // Some fonts publish modern Devanagari substitutions with legacy positioning.
+        return script < 0 && tag == "dev2" ? FindScript(scriptList, "deva", budget) : script;
     }
 
     private int FindScript(int scriptList, string scriptTag, PositioningWorkBudget budget) {

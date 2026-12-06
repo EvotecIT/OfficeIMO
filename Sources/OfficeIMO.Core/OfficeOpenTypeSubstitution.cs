@@ -109,14 +109,16 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             firstSubtable = Relative(firstSubtable, (int)relative, 2);
         }
         if (effectiveType == 8) {
-            ApplyReverseChaining(glyphs, firstSubtable, cancellationToken, ref operations, sourceLimit);
+            ApplyReverseChaining(glyphs, firstSubtable, cancellationToken, ref operations, sourceLimit, view);
             return;
         }
         for (int glyphIndex = 0; glyphIndex < glyphs.Count;) {
             cancellationToken.ThrowIfCancellationRequested();
             int advance = glyphs[glyphIndex].TextIndex < sourceLimit
-                ? ApplyLookupAt(glyphs, glyphIndex, lookupIndex, featureValue, cancellationToken, ref operations, 0, view: view) : 1;
-            glyphIndex += Math.Max(1, advance);
+                ? ApplyLookupAt(glyphs, glyphIndex, lookupIndex, featureValue, cancellationToken, ref operations, 0, view: view) : 0;
+            glyphIndex = advance > 0 && view != null
+                ? view.RefreshVisibility(Math.Min(glyphIndex + advance, glyphs.Count) - 1, after: true, cancellationToken, ref operations)
+                : glyphIndex + Math.Max(1, advance);
         }
     }
 
@@ -215,8 +217,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         GlyphToken first = glyphs[index];
         GlyphToken source = first;
         int clusterStart = first.ClusterStart;
-        List<int>? componentStarts = null;
-        for (int component = 0; component < bestComponentCount; component++) {
+        List<int>? componentStarts = view == null ? null : new List<int>();
+        for (int component = 0; componentStarts == null && component < bestComponentCount; component++) {
             GlyphToken token = glyphs[index + component];
             if (token.LigatureComponentTextIndexes != null || OfficeTextElements.IsJoiningScriptScalar(token.Scalar)
                 || OfficeTextElements.ContainsCombiningMark(token.UnicodeText)) { componentStarts = new List<int>(); break; }
@@ -242,6 +244,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             ligatureComponentTextIndexes: componentStarts?.ToArray(), ligatureIdentity: association,
             ligatureComponent: association != null && !ReferenceEquals(association, first.LigatureIdentity) ? 0 : first.LigatureComponent,
             lookupOrder: first.LookupOrder, lookupIdentity: first.LookupIdentity);
+        if (view == null) RemapUnfilteredLigatureMarks(glyphs, index, bestComponentCount, ref operations);
+        else view.AssociateSkippedMarks(index, bestComponentCount, ref operations);
         glyphs.RemoveRange(index + 1, bestComponentCount - 1);
         slots?.Replace(index, bestComponentCount, 1, ref operations);
         view?.Replace(index, bestComponentCount, 1, ref operations);
@@ -350,6 +354,9 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             continuation, ClusterStart, _componentData);
         internal GlyphToken WithClusterStart(int clusterStart) => new GlyphToken(GlyphId, UnicodeText, TextIndex, Scalar,
             IsUnicodeContinuation, clusterStart, _componentData);
+        internal GlyphToken WithLigatureAttachment(GlyphToken ligature, int component) => new GlyphToken(
+            GlyphId, UnicodeText, TextIndex, Scalar, IsUnicodeContinuation, ligature.ClusterStart,
+            LigatureComponentTextIndexes, ligature.LigatureIdentity, component, LookupOrder, LookupIdentity);
         internal GlyphToken WithLookupOrder(int order, object identity) => new GlyphToken(GlyphId, UnicodeText, TextIndex,
             Scalar, IsUnicodeContinuation, ClusterStart, LigatureComponentTextIndexes, LigatureIdentity, LigatureComponent,
             order, identity);
