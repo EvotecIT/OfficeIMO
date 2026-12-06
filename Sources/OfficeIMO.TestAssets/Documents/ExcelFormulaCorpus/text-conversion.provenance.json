@@ -1,0 +1,10 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "version": "16.115.2",
+  "generatedUtc": "2026-12-06T17:29:17Z",
+  "file": "text-conversion.xlsx",
+  "sha256": "906664a3703996d8b7d5b93be00c1714f0749f221339d9e280df845e5b652cd7",
+  "cases": 63,
+  "regeneration": "Build/Verification/New-ExcelTextConversionOracle.applescript",
+  "procedure": "Set formulas with Excel Formula2, calculate the TextConversion sheet, and save in Excel as XLSX. The file is the original Excel output."
+}
