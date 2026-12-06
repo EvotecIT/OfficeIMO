@@ -51,6 +51,12 @@ internal static partial class PdfExternalTextShaper {
             options.Direction == OfficeTextDirection.Auto ? OfficeTextElements.ResolveBaseDirection(text) : options.Direction,
             options.Language, default, fontCollectionIndex: null, variationCoordinates: null, cloneFontData: false));
 
+        if (result == null && automaticScript && CanUseDiagnosedLatinFallback(text, options) &&
+            TryShapeDefaultLatinText(text, font.FontName, font.FontDataForInspection, false, font.UnitsPerEm,
+                font.GlyphCount, font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null,
+                options, out glyphRun, options.RecordGlyphUsage ? font.RecordClusterGlyphText : null,
+                recordAsShaped: false)) return true;
+
         if (result == null && (automaticScript || automaticLatin && OfficeTextElements.ContainsCombiningMark(text) ||
             ReferenceEquals(options.ShapingProvider, OfficeManagedTextShapingProvider.Instance) &&
             (OfficeTextElements.ContainsRightToLeft(text) || OfficeTextElements.ContainsJoiningScript(text)
@@ -137,6 +143,12 @@ internal static partial class PdfExternalTextShaper {
             options.Direction == OfficeTextDirection.Auto ? OfficeTextElements.ResolveBaseDirection(text) : options.Direction,
             options.Language, default, fontCollectionIndex: null, variationCoordinates: null, cloneFontData: false));
 
+        if (result == null && automaticScript && CanUseDiagnosedLatinFallback(text, options) &&
+            TryShapeDefaultLatinText(text, font.FontName, font.FontDataForInspection, true, font.UnitsPerEm,
+                font.GlyphCount, font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null,
+                options, out glyphRun, options.RecordGlyphUsage ? font.RecordClusterGlyphText : null,
+                recordAsShaped: false)) return true;
+
         if (result == null && (automaticScript || automaticLatin && OfficeTextElements.ContainsCombiningMark(text) ||
             ReferenceEquals(options.ShapingProvider, OfficeManagedTextShapingProvider.Instance) &&
             (OfficeTextElements.ContainsRightToLeft(text) || OfficeTextElements.ContainsJoiningScript(text)
@@ -174,6 +186,15 @@ internal static partial class PdfExternalTextShaper {
         options.ProviderShapedTextRecorder?.Invoke(text, font.FontName, true, automaticLatin && !RequiresCompleteDefaultLatinShaping(text));
         return true;
     }
+
+    // A font without the required script profile can still substitute neighboring
+    // Latin letters. Preserve the diagnostic for the unshaped script.
+    private static bool CanUseDiagnosedLatinFallback(string text, PdfTextShapingOptions options) =>
+        options.FeatureSettings.IsDefault &&
+        options.Direction is OfficeTextDirection.Auto or OfficeTextDirection.LeftToRight &&
+        OfficeTextElements.ContainsShapingRequiredScript(text) &&
+        !ContainsRightToLeftCharacter(text) && !OfficeTextElements.ContainsJoiningScript(text) &&
+        !RequiresCompleteDefaultLatinShaping(text);
 
     // The token shortcut predates complete normalization, attachment and blank-control
     // admission. Keep ordinary Latin on it; these runs use the canonical public result.
