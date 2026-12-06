@@ -496,11 +496,13 @@ internal static partial class PdfTextDiagnostics {
     /// <returns>Advanced text layout diagnostics in source order, with one diagnostic per detected limitation.</returns>
     public static IReadOnlyList<PdfTextShapingDiagnostic> AnalyzeAdvancedTextLayout(string text, string source = "") {
         Guard.NotNull(text, nameof(text));
-        return AnalyzeAdvancedTextLayoutCore(text, source, indexOffset: 0);
+        return (IReadOnlyList<PdfTextShapingDiagnostic>?)AnalyzeAdvancedTextLayoutCore(text, source, indexOffset: 0)
+            ?? Array.Empty<PdfTextShapingDiagnostic>();
     }
 
-    private static List<PdfTextShapingDiagnostic> AnalyzeAdvancedTextLayoutCore(string text, string source, int indexOffset) {
-        var diagnostics = new List<PdfTextShapingDiagnostic>();
+    // Most text has no finding, so the list is created by the first one; null means none.
+    private static List<PdfTextShapingDiagnostic>? AnalyzeAdvancedTextLayoutCore(string text, string source, int indexOffset) {
+        List<PdfTextShapingDiagnostic>? diagnostics = null;
 
         for (int index = 0; index < text.Length;) {
             int scalarStart = index;
@@ -511,7 +513,7 @@ internal static partial class PdfTextDiagnostics {
 
             if (OfficeTextElements.IsRightToLeftScalar(scalar)) {
                 AddFirstDiagnostic(
-                    diagnostics,
+                    ref diagnostics,
                     source,
                     sourceIndex,
                     scalar,
@@ -522,7 +524,7 @@ internal static partial class PdfTextDiagnostics {
 
             if (TryGetComplexScriptName(scalar, out string complexScript)) {
                 AddFirstDiagnostic(
-                    diagnostics,
+                    ref diagnostics,
                     source,
                     sourceIndex,
                     scalar,
@@ -533,7 +535,7 @@ internal static partial class PdfTextDiagnostics {
 
             if (IsCombiningMarkOrJoiner(scalar)) {
                 AddFirstDiagnostic(
-                    diagnostics,
+                    ref diagnostics,
                     source,
                     sourceIndex,
                     scalar,
@@ -544,7 +546,7 @@ internal static partial class PdfTextDiagnostics {
 
             if (TryGetScriptLineBreakingName(scalar, out string lineBreakingScript)) {
                 AddFirstDiagnostic(
-                    diagnostics,
+                    ref diagnostics,
                     source,
                     sourceIndex,
                     scalar,
@@ -559,11 +561,13 @@ internal static partial class PdfTextDiagnostics {
 
     // Each code is reported once per text. The list holds exactly the codes reported so far, so it
     // serves as the duplicate check and plain text needs no set.
-    private static void AddFirstDiagnostic(List<PdfTextShapingDiagnostic> diagnostics, string source, int index, int scalar, string script, string code, string message) {
-        for (int i = 0; i < diagnostics.Count; i++) {
-            if (string.Equals(diagnostics[i].Code, code, StringComparison.Ordinal)) return;
+    private static void AddFirstDiagnostic(ref List<PdfTextShapingDiagnostic>? diagnostics, string source, int index, int scalar, string script, string code, string message) {
+        if (diagnostics != null) {
+            for (int i = 0; i < diagnostics.Count; i++) {
+                if (string.Equals(diagnostics[i].Code, code, StringComparison.Ordinal)) return;
+            }
         }
-        diagnostics.Add(new PdfTextShapingDiagnostic(source, index, scalar, script, code, message, false));
+        (diagnostics ??= new List<PdfTextShapingDiagnostic>()).Add(new PdfTextShapingDiagnostic(source, index, scalar, script, code, message, false));
     }
 
     /// <summary>
@@ -601,12 +605,11 @@ internal static partial class PdfTextDiagnostics {
         return AnalyzeAdvancedTextLayout(text, info, source, indexOffset, featureSettings);
     }
 
-    private static List<PdfTextShapingDiagnostic> AnalyzeAdvancedTextLayout(string text, PdfOpenTypeFontInfo? info, string source, int indexOffset, OfficeTextFeatureSettings? featureSettings = null) {
+    private static IReadOnlyList<PdfTextShapingDiagnostic> AnalyzeAdvancedTextLayout(string text, PdfOpenTypeFontInfo? info, string source, int indexOffset, OfficeTextFeatureSettings? featureSettings = null) {
         // The core list is created for this call, so it is extended in place rather than copied.
-        List<PdfTextShapingDiagnostic> diagnostics = AnalyzeAdvancedTextLayoutCore(text, source, indexOffset);
-        if (info == null) return diagnostics;
-        AddFontLayoutDiagnostics(text, info, diagnostics, source, indexOffset, featureSettings);
-        return diagnostics;
+        List<PdfTextShapingDiagnostic>? diagnostics = AnalyzeAdvancedTextLayoutCore(text, source, indexOffset);
+        if (info != null) AddFontLayoutDiagnostics(text, info, ref diagnostics, source, indexOffset, featureSettings);
+        return (IReadOnlyList<PdfTextShapingDiagnostic>?)diagnostics ?? Array.Empty<PdfTextShapingDiagnostic>();
     }
 
     /// <summary>
@@ -662,7 +665,8 @@ internal static partial class PdfTextDiagnostics {
             }
 
             if (info != null) {
-                AddFontLayoutDiagnostics(run.Text, info, diagnostics, source, indexOffset: 0, featureSettings: run.FeatureSettings);
+                List<PdfTextShapingDiagnostic>? target = diagnostics;
+                AddFontLayoutDiagnostics(run.Text, info, ref target, source, indexOffset: 0, featureSettings: run.FeatureSettings);
             }
         }
 
@@ -1278,14 +1282,16 @@ internal static partial class PdfTextDiagnostics {
     }
 
     // Every code in the list was reported once, so the list itself is the duplicate check.
-    private static void AddDiagnostic(List<PdfTextShapingDiagnostic> diagnostics, string source, int index, int scalar, string script, string code, string message, bool isCoveredByBuiltInShaping = false) {
-        for (int i = 0; i < diagnostics.Count; i++) {
-            if (string.Equals(diagnostics[i].Code, code, StringComparison.Ordinal)) return;
+    private static void AddDiagnostic(ref List<PdfTextShapingDiagnostic>? diagnostics, string source, int index, int scalar, string script, string code, string message, bool isCoveredByBuiltInShaping = false) {
+        if (diagnostics != null) {
+            for (int i = 0; i < diagnostics.Count; i++) {
+                if (string.Equals(diagnostics[i].Code, code, StringComparison.Ordinal)) return;
+            }
         }
-        diagnostics.Add(new PdfTextShapingDiagnostic(source, index, scalar, script, code, message, isCoveredByBuiltInShaping));
+        (diagnostics ??= new List<PdfTextShapingDiagnostic>()).Add(new PdfTextShapingDiagnostic(source, index, scalar, script, code, message, isCoveredByBuiltInShaping));
     }
 
-    private static void AddFontLayoutDiagnostics(string text, PdfOpenTypeFontInfo info, List<PdfTextShapingDiagnostic> diagnostics, string source, int indexOffset, OfficeTextFeatureSettings? featureSettings = null) {
+    private static void AddFontLayoutDiagnostics(string text, PdfOpenTypeFontInfo info, ref List<PdfTextShapingDiagnostic>? diagnostics, string source, int indexOffset, OfficeTextFeatureSettings? featureSettings = null) {
         // Preflight the same selected language-system lookups used by the shared shaper.
         // A rejected required feature or custom ligature need not contain ff/fi/fl, but it
         // only simplifies this run when it could start on one of the run's glyphs.
@@ -1297,7 +1303,7 @@ internal static partial class PdfTextDiagnostics {
             if (usesCachedDefaultLookups) latinInputIndex = OfficeOpenTypeSubstitution.FindLatinDefaultInputIndex(text);
             if (latinInputIndex >= 0 && info.LatinSubstitution.DeclinedLatinDefaultLookupMayApply(
                     MapRunGlyphs(text, info), effectiveSettings, default)) {
-                AddDiagnostic(diagnostics, source, indexOffset + latinInputIndex, char.ConvertToUtf32(text, latinInputIndex),
+                AddDiagnostic(ref diagnostics, source, indexOffset + latinInputIndex, char.ConvertToUtf32(text, latinInputIndex),
                     "OpenType GSUB", "unsupported-font-ligature-substitution",
                     "Embedded font '" + info.FontName + "' selects an OpenType GSUB feature outside the managed shaping subset. Generated output may be visually simplified.");
             }
@@ -1313,7 +1319,7 @@ internal static partial class PdfTextDiagnostics {
                     OfficeTextLigatures.TryGetLatinPresentationForm(text, ligatureIndex, out int ligatureScalar, out _) &&
                     info.ContainsUnicodeScalar(ligatureScalar);
                 AddDiagnostic(
-                    diagnostics,
+                    ref diagnostics,
                     source,
                     sourceIndex,
                     scalar,
@@ -1334,7 +1340,7 @@ internal static partial class PdfTextDiagnostics {
                 }
 
                 AddDiagnostic(
-                    diagnostics,
+                    ref diagnostics,
                     source,
                     sourceIndex,
                     scalar,
