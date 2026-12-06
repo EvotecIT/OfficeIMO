@@ -7,6 +7,7 @@ namespace OfficeIMO.Excel;
 public partial class ExcelSheet {
     /// <summary>Adds an editable native table from typed properties, fields, or string-keyed dictionary columns.</summary>
     /// <remarks>Excel tables have no visible caption, so a non-null <see cref="OfficeTableOptions.Caption"/> throws <see cref="NotSupportedException"/>.</remarks>
+    [PowerForge.Fluent.FluentScope]
     public ExcelTable AddTable<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(
         IEnumerable<T> rows, OfficeTableOptions? options = null, int row = 1, int column = 1) {
         ValidateTypedTableOrigin(row, column);
@@ -36,6 +37,7 @@ public partial class ExcelSheet {
 
     /// <summary>Adds an editable native table from a data table, preserving its typed cell values.</summary>
     /// <remarks>Excel tables have no visible caption, so a non-null <see cref="OfficeTableOptions.Caption"/> throws <see cref="NotSupportedException"/>.</remarks>
+    [PowerForge.Fluent.FluentScope]
     public ExcelTable AddTable(DataTable data, OfficeTableOptions? options = null, int row = 1, int column = 1) {
         ArgumentNullException.ThrowIfNull(data);
         ValidateTypedTableOrigin(row, column);

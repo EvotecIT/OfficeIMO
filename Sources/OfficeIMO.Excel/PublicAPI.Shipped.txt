@@ -4765,3 +4765,5 @@ virtual OfficeIMO.Excel.ExcelCustomFormulaFunction.Invoke(OfficeIMO.Excel.ExcelC
 virtual OfficeIMO.Excel.ExcelTemplateValueFormatter.Invoke(object? value, System.IFormatProvider? provider) -> string!
 static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, System.DateOnly value) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, System.TimeOnly value) -> OfficeIMO.Excel.ExcelCell
+OfficeIMO.Excel.ExcelCellScope.Value(System.DateOnly value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(System.TimeOnly value) -> OfficeIMO.Excel.ExcelCellScope!

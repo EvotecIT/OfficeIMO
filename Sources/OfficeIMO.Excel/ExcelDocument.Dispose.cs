@@ -8,6 +8,12 @@ namespace OfficeIMO.Excel {
 
         private bool _disposed;
 
+        /// <summary>Releases the document without the save that <see cref="DocumentPersistenceMode.SaveOnDispose"/> would make.</summary>
+        internal void DiscardWithoutSaving() {
+            _persistenceMode = DocumentPersistenceMode.Explicit;
+            Dispose();
+        }
+
         /// <summary>
         /// Releases resources used by the document.
         /// </summary>

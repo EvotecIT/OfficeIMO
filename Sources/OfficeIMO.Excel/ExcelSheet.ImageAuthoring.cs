@@ -1,18 +1,21 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Embeds native image bytes at a one-based cell and returns the attached image.</summary>
+        [PowerForge.Fluent.FluentScope]
         public ExcelImage AddImage(int row, int column, byte[] imageBytes, ExcelImageOptions? options = null) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
             return AddImageSource(row, column, CreateByteImageSource(imageBytes, settings), settings);
         }
 
         /// <summary>Loads an image from a file at a one-based cell and returns the attached image.</summary>
+        [PowerForge.Fluent.FluentScope]
         public ExcelImage AddImage(int row, int column, string path, ExcelImageOptions? options = null) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
             return AddImageSource(row, column, LoadImageSource(path), settings);
         }
 
         /// <summary>Loads an image from a stream at a one-based cell and returns the attached image.</summary>
+        [PowerForge.Fluent.FluentScope]
         public ExcelImage AddImage(int row, int column, Stream stream, ExcelImageOptions? options = null) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
             return AddImageSource(row, column, LoadImageSource(stream, settings.LeaveOpen), settings);
@@ -43,18 +46,21 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Embeds native image bytes at an A1 cell or two-cell range and returns the attached image.</summary>
+        [PowerForge.Fluent.FluentScope]
         public ExcelImage AddImage(string cellOrRange, byte[] imageBytes, ExcelImageOptions? options = null) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
             return AddImageSource(cellOrRange, CreateByteImageSource(imageBytes, settings), settings);
         }
 
         /// <summary>Loads an image from a file at an A1 cell or two-cell range and returns the attached image.</summary>
+        [PowerForge.Fluent.FluentScope]
         public ExcelImage AddImage(string cellOrRange, string path, ExcelImageOptions? options = null) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
             return AddImageSource(cellOrRange, LoadImageSource(path), settings);
         }
 
         /// <summary>Loads an image from a stream at an A1 cell or two-cell range and returns the attached image.</summary>
+        [PowerForge.Fluent.FluentScope]
         public ExcelImage AddImage(string cellOrRange, Stream stream, ExcelImageOptions? options = null) {
             var settings = (options ?? new ExcelImageOptions()).Snapshot();
             return AddImageSource(cellOrRange, LoadImageSource(stream, settings.LeaveOpen), settings);

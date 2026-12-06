@@ -25,6 +25,7 @@ namespace OfficeIMO.Excel {
         /// <param name="lowColor">Optional literal color or theme role.</param>
         /// <param name="firstColor">Optional literal color or theme role.</param>
         /// <param name="lastColor">Optional literal color or theme role.</param>
+        [PowerForge.Fluent.FluentScope]
         public ExcelSparklineGroup AddSparklines(
             string dataRange,
             string locationRange,
@@ -104,6 +105,7 @@ namespace OfficeIMO.Excel {
         /// <param name="lowColor">Optional literal color or theme role.</param>
         /// <param name="firstColor">Optional literal color or theme role.</param>
         /// <param name="lastColor">Optional literal color or theme role.</param>
+        [PowerForge.Fluent.FluentScope]
         public ExcelSparklineGroup AddSparklines(
             string dataRange,
             string locationRange,
