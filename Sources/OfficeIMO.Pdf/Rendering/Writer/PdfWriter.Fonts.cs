@@ -159,20 +159,23 @@ internal static partial class PdfWriter {
             options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? fontProgram) &&
             fontProgram != null) {
             string value = text ?? string.Empty;
-            if (options.HasDiagnosticsReport) {
+            // Only run the allocating diagnostic scans when a diagnostics report needs them; MeasureTextWidth
+            // already throws on a missing glyph. Layout measures the same words many times, and text this
+            // font has already proved clean adds nothing to the report, so it is analysed once.
+            if (options.HasDiagnosticsReport &&
+                !options.IsCleanDiagnosedText(value, fontProgram, featureSettings, OfficeTextDirection.Auto, preservesPaintedGlyphs: false, measuring: true)) {
+                IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = PdfTextDiagnostics.AnalyzeAdvancedTextLayout(value, fontProgram);
                 options.AddTextShapingDiagnostics(
-                    PdfTextDiagnostics.AnalyzeAdvancedTextLayout(value, fontProgram),
+                    shapingDiagnostics,
                     value,
                     deferProviderCoverable: options.TextShapingProviderSnapshot != null || options.TextShapingModeFor(text) == PdfTextShapingMode.OpenTypeLigatures);
-            }
-
-            // Only run the allocating embedded-font diagnostic scan when a diagnostics report needs it;
-            // MeasureTextWidth already throws on a missing glyph, so validation is preserved regardless.
-            if (options.HasDiagnosticsReport) {
                 IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, fontProgram, shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, fontProgram.FontName, featureSettings: featureSettings));
                 options.AddTextDiagnostics(diagnostics);
                 if (diagnostics.Count > 0) {
                     throw CreateTextEncodingException(diagnostics[0], nameof(text));
+                }
+                if (shapingDiagnostics.Count == 0) {
+                    options.RecordCleanDiagnosedText(value, fontProgram, featureSettings, OfficeTextDirection.Auto, preservesPaintedGlyphs: false, measuring: true);
                 }
             }
 
@@ -183,20 +186,23 @@ internal static partial class PdfWriter {
             options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out PdfOpenTypeCffFontProgram? cffFontProgram) &&
             cffFontProgram != null) {
             string value = text ?? string.Empty;
-            if (options.HasDiagnosticsReport) {
+            // Only run the allocating diagnostic scans when a diagnostics report needs them; MeasureTextWidth
+            // already throws on a missing glyph. Layout measures the same words many times, and text this
+            // font has already proved clean adds nothing to the report, so it is analysed once.
+            if (options.HasDiagnosticsReport &&
+                !options.IsCleanDiagnosedText(value, cffFontProgram, featureSettings, OfficeTextDirection.Auto, preservesPaintedGlyphs: false, measuring: true)) {
+                IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = PdfTextDiagnostics.AnalyzeAdvancedTextLayout(value, cffFontProgram);
                 options.AddTextShapingDiagnostics(
-                    PdfTextDiagnostics.AnalyzeAdvancedTextLayout(value, cffFontProgram),
+                    shapingDiagnostics,
                     value,
                     deferProviderCoverable: options.TextShapingProviderSnapshot != null || options.TextShapingModeFor(text) == PdfTextShapingMode.OpenTypeLigatures);
-            }
-
-            // Only run the allocating embedded-font diagnostic scan when a diagnostics report needs it;
-            // MeasureTextWidth already throws on a missing glyph, so validation is preserved regardless.
-            if (options.HasDiagnosticsReport) {
                 IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, cffFontProgram, shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, cffFontProgram.FontName, featureSettings: featureSettings));
                 options.AddTextDiagnostics(diagnostics);
                 if (diagnostics.Count > 0) {
                     throw CreateTextEncodingException(diagnostics[0], nameof(text));
+                }
+                if (shapingDiagnostics.Count == 0) {
+                    options.RecordCleanDiagnosedText(value, cffFontProgram, featureSettings, OfficeTextDirection.Auto, preservesPaintedGlyphs: false, measuring: true);
                 }
             }
 
@@ -235,20 +241,23 @@ internal static partial class PdfWriter {
             options.TryGetNamedFontProgram(namedFont.Value, out PdfTrueTypeFontProgram? fontProgram) &&
             fontProgram != null) {
             string value = text ?? string.Empty;
-            if (options.HasDiagnosticsReport) {
+            // Only run the allocating diagnostic scans when a diagnostics report needs them; MeasureTextWidth
+            // already throws on a missing glyph. Layout measures the same words many times, and text this
+            // font has already proved clean adds nothing to the report, so it is analysed once.
+            if (options.HasDiagnosticsReport &&
+                !options.IsCleanDiagnosedText(value, fontProgram, featureSettings, OfficeTextDirection.Auto, preservesPaintedGlyphs: false, measuring: true)) {
+                IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = PdfTextDiagnostics.AnalyzeAdvancedTextLayout(value, fontProgram);
                 options.AddTextShapingDiagnostics(
-                    PdfTextDiagnostics.AnalyzeAdvancedTextLayout(value, fontProgram),
+                    shapingDiagnostics,
                     value,
                     deferProviderCoverable: options.TextShapingProviderSnapshot != null || options.TextShapingModeFor(text) == PdfTextShapingMode.OpenTypeLigatures);
-            }
-
-            // Only run the allocating embedded-font diagnostic scan when a diagnostics report needs it;
-            // MeasureTextWidth already throws on a missing glyph, so validation is preserved regardless.
-            if (options.HasDiagnosticsReport) {
                 IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, fontProgram, shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, fontProgram.FontName, featureSettings: featureSettings));
                 options.AddTextDiagnostics(diagnostics);
                 if (diagnostics.Count > 0) {
                     throw CreateTextEncodingException(diagnostics[0], nameof(text));
+                }
+                if (shapingDiagnostics.Count == 0) {
+                    options.RecordCleanDiagnosedText(value, fontProgram, featureSettings, OfficeTextDirection.Auto, preservesPaintedGlyphs: false, measuring: true);
                 }
             }
 
@@ -260,20 +269,23 @@ internal static partial class PdfWriter {
             options.TryGetNamedOpenTypeCffFontProgram(namedFont.Value, out PdfOpenTypeCffFontProgram? cffFontProgram) &&
             cffFontProgram != null) {
             string value = text ?? string.Empty;
-            if (options.HasDiagnosticsReport) {
+            // Only run the allocating diagnostic scans when a diagnostics report needs them; MeasureTextWidth
+            // already throws on a missing glyph. Layout measures the same words many times, and text this
+            // font has already proved clean adds nothing to the report, so it is analysed once.
+            if (options.HasDiagnosticsReport &&
+                !options.IsCleanDiagnosedText(value, cffFontProgram, featureSettings, OfficeTextDirection.Auto, preservesPaintedGlyphs: false, measuring: true)) {
+                IReadOnlyList<PdfTextShapingDiagnostic> shapingDiagnostics = PdfTextDiagnostics.AnalyzeAdvancedTextLayout(value, cffFontProgram);
                 options.AddTextShapingDiagnostics(
-                    PdfTextDiagnostics.AnalyzeAdvancedTextLayout(value, cffFontProgram),
+                    shapingDiagnostics,
                     value,
                     deferProviderCoverable: options.TextShapingProviderSnapshot != null || options.TextShapingModeFor(text) == PdfTextShapingMode.OpenTypeLigatures);
-            }
-
-            // Only run the allocating embedded-font diagnostic scan when a diagnostics report needs it;
-            // MeasureTextWidth already throws on a missing glyph, so validation is preserved regardless.
-            if (options.HasDiagnosticsReport) {
                 IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, cffFontProgram, shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, cffFontProgram.FontName, featureSettings: featureSettings));
                 options.AddTextDiagnostics(diagnostics);
                 if (diagnostics.Count > 0) {
                     throw CreateTextEncodingException(diagnostics[0], nameof(text));
+                }
+                if (shapingDiagnostics.Count == 0) {
+                    options.RecordCleanDiagnosedText(value, cffFontProgram, featureSettings, OfficeTextDirection.Auto, preservesPaintedGlyphs: false, measuring: true);
                 }
             }
 
