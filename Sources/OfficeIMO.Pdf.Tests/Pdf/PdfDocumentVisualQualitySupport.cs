@@ -306,23 +306,41 @@ public partial class PdfDocumentVisualQualityTests {
         return rectangles;
     }
 
+    // Follows the stroke colour through q/Q, so a segment counts whichever earlier operator in its block set the colour.
     private static List<(double X1, double Y1, double X2, double Y2)> ExtractStrokedLineSegments(string content, string colorOperator) {
         var segments = new List<(double X1, double Y1, double X2, double Y2)>();
-        const string number = @"-?\d+(?:\.\d+)?";
-        string pattern = Regex.Escape(colorOperator) +
-            @"\s+(?:" + number + @" w\s+)?" +
-            @"(?<x1>" + number + @") (?<y1>" + number + @") m\s+" +
-            @"(?<x2>" + number + @") (?<y2>" + number + @") l\s+S";
-        var matches = Regex.Matches(content, pattern);
-        foreach (Match match in matches) {
-            segments.Add((
-                double.Parse(match.Groups["x1"].Value, CultureInfo.InvariantCulture),
-                double.Parse(match.Groups["y1"].Value, CultureInfo.InvariantCulture),
-                double.Parse(match.Groups["x2"].Value, CultureInfo.InvariantCulture),
-                double.Parse(match.Groups["y2"].Value, CultureInfo.InvariantCulture)));
+        var saved = new Stack<string?>();
+        var operands = new List<string>();
+        string? stroke = null;
+        (double X, double Y)? start = null, end = null;
+        foreach (string token in content.Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries)) {
+            if (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out _)) {
+                operands.Add(token);
+                continue;
+            }
+            switch (token) {
+                case "q": saved.Push(stroke); break;
+                case "Q": stroke = saved.Count > 0 ? saved.Pop() : null; break;
+                case "RG": stroke = string.Join(" ", operands) + " RG"; break;
+                case "m" when operands.Count == 2: start = (Parse(operands[0]), Parse(operands[1])); end = null; break;
+                case "l" when operands.Count == 2:
+                    // Only a single straight segment counts; a polyline is not one border line.
+                    if (start.HasValue && !end.HasValue) end = (Parse(operands[0]), Parse(operands[1]));
+                    else start = end = null;
+                    break;
+                case "S":
+                    if (stroke == colorOperator && start.HasValue && end.HasValue) segments.Add((start.Value.X, start.Value.Y, end.Value.X, end.Value.Y));
+                    start = end = null;
+                    break;
+                case "w": case "J": case "j": case "M": case "d": case "gs": case "cm": case "rg": case "g": case "G": case "k": case "K": break;
+                default: start = end = null; break;
+            }
+            operands.Clear();
         }
 
         return segments;
+
+        static double Parse(string value) => double.Parse(value, CultureInfo.InvariantCulture);
     }
 
     private static byte[] CreateParagraphSpacingProbe(PdfCreateOptions options, PdfParagraphStyle? style) {

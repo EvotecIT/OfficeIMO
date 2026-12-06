@@ -125,7 +125,12 @@ internal static partial class PdfWriter {
                 bool[] topBorderSkips = GetRowSpanBoundarySkipColumns(tb, rowIndex - 1, cols);
                 bool[] bottomBorderSkips = GetRowSpanBoundarySkipColumns(tb, rowIndex, cols);
                 bool segmentBorderRows = HasSkippedColumns(topBorderSkips, cols) || HasSkippedColumns(bottomBorderSkips, cols);
-                if (roundedRow) {
+                bool plainRow = !roundedRow && !segmentBorderRows && (cornerRadius <= 0D || !(roundTop || roundBottom))
+                    && currentOpts.Debug?.ShowTableColumnGuides != true;
+                if (plainRow) {
+                    DrawPlainRowBorders(sb, tb, style.BorderColor.Value, style.BorderWidth.ToPoints(), rowIndex, cols, colPixel, colGapPx,
+                        xOrigin, yRect, rowWidth, hRect, emitGeneratedStructure);
+                } else if (roundedRow) {
                     if (roundTop) {
                         DrawRoundedSideStroke(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), style.BorderWidth.ToPoints(), RoundedRectSide.Top, xOrigin, yRect, rowWidth, hRect, cornerRadius, roundTop, roundTop, roundBottom, roundBottom, emitGeneratedStructure);
                     } else {
@@ -150,7 +155,7 @@ internal static partial class PdfWriter {
                 double xi2 = xOrigin;
                 double yTop = yRect + hRect;
                 double yBottom = yRect;
-                for (int c = 0; c < cols - 1; c++) {
+                for (int c = 0; !plainRow && c < cols - 1; c++) {
                     xi2 += colPixel[c];
                     if (IsTableBoundaryInsideSpannedCell(tb, rowIndex, c, cols)) {
                         xi2 += colGapPx;

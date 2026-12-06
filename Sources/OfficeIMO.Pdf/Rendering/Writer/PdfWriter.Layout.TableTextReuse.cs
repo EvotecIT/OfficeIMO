@@ -5,7 +5,8 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     // One table's preparation pass owns these plans. Rendering only reads the
     // line lists, and every retained plan has already recorded its font usage.
-    // Rich runs, callbacks and diagnostic reports still take the ordinary path.
+    // Rich runs and callbacks still take the ordinary path. With a diagnostics report, a plan is kept only when
+    // creating it recorded no finding, so text that reports one is laid out, and reported, at every occurrence.
     private sealed class TableTextLayoutReuse {
         private const int MaximumEntries = 64;
         private const int MaximumTextLength = 256;
@@ -31,7 +32,10 @@ internal static partial class PdfWriter {
                 return node.Value.Layout;
             }
 
+            long recorded = options.RecordedDiagnosticCount;
             TableCellTextLayout layout = CreateTableCellTextLayout(cell, innerWidth, baseFont, fontSize, leading, options, runFontSizeScale, minimumShrinkFontSize, wrapOversizedNoWrap, cancellationToken: cancellationToken);
+            // A plan whose creation recorded a finding is created again each time, so every occurrence reports it.
+            if (options.RecordedDiagnosticCount != recorded) return layout;
             node = recent.AddFirst(new Entry(key, layout));
             entries.Add(key, node);
             if (entries.Count > MaximumEntries) {
@@ -44,7 +48,7 @@ internal static partial class PdfWriter {
 
         private bool CanReuse(TableCellLayout cell, double runFontSizeScale) {
             if (cell.Blocks.Count != 0 || cell.TextRotation != 0 || cell.ShrinkTextToFit || runFontSizeScale < 0.999D || cell.Paragraphs.Count != 0 || cell.Runs.Count != 1 ||
-                options.HasDiagnosticsReport || options.TextShapingProviderSnapshot != null ||
+                options.TextShapingProviderSnapshot != null ||
                 options.TextHyphenationCallbackSnapshot != null || options.TextLineBreakCallbackSnapshot != null) {
                 return false;
             }

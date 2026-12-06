@@ -5,6 +5,9 @@ public sealed partial class PdfCreateOptions {
     private PdfConversionReport? DiagnosticsReport => _suppressDiagnostics
         ? null : _diagnosticsReport ?? PdfOutputDiagnosticScope.CurrentReport;
 
+    /// <summary>Counts findings recorded so far for the current report; an unchanged count means an operation recorded none.</summary>
+    internal long RecordedDiagnosticCount => DiagnosticsReport?.RecordedCount ?? 0;
+
 
     /// <summary>
     /// When set, clipped-cell findings of tables that name their source cells are collected here and reported once
