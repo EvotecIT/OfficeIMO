@@ -5,6 +5,7 @@ public sealed class ProjectCreateOptions : DocumentCreateOptions {
 }
 
 /// <summary>Bounded XML input and common document lifecycle policy.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ProjectLoadOptions : DocumentLoadOptions {
     /// <summary>Maximum input bytes, including buffering of non-seekable sources.</summary>
     public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
@@ -88,6 +89,7 @@ public enum ProjectMpxEncoding {
 }
 
 /// <summary>Serialization format, fidelity, output bounds, and file conflict policy.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ProjectSaveOptions {
     /// <summary>Target format. Explicit values must agree with a path's extension.</summary>
     public ProjectFileFormat Format { get; set; } = ProjectFileFormat.Automatic;

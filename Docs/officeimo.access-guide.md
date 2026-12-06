@@ -161,11 +161,11 @@ database.Save("edited.accdb");
 
 The executable public workflow is `dotnet run --project Sources/OfficeIMO.Access.Verification -- --edit-vba Sources/OfficeIMO.Access.Tests/Fixtures <new-output-folder>`. On a Windows machine with Access installed, `Sources/OfficeIMO.Access.Verification/Test-NativeVbaEditing.ps1 -OutputRoot <output-folder>` independently reopens and compiles those synthetic outputs with macros disabled.
 
-Existing form/report code-behind is available through its native module name, such as `Form_Orders` or `Report_Invoices`, with `OfficeVbaModuleKind.Document`. Replace its source with `SetModuleSource`; its native `VB_Base` and host binding are preserved. `SetCodeBehind` creates or replaces code-behind on an existing native form or report, including its first class module. A new class requires an ASCII VBA identifier of at most 31 characters including `Form_` or `Report_`; other object names reject creation. Host module rename/removal remains unqualified. Its `OfficeVbaWriteOptions` limits apply to both the existing project load and the staged output.
+Existing form/report code-behind is available through its native module name, such as `Form_Orders` or `Report_Invoices`, with `OfficeVbaModuleKind.Document`. Replace its source with `SetModuleSource`; its native `VB_Base` and host binding are preserved. `CodeBehind` creates or replaces code-behind on an existing native form or report, including its first class module. A new class requires an ASCII VBA identifier of at most 31 characters including `Form_` or `Report_`; other object names reject creation. Host module rename/removal remains unqualified. Its `OfficeVbaWriteOptions` limits apply to both the existing project load and the staged output.
 
 ```csharp
 AccessApplicationObject form = database.Forms["Orders"];
-form.SetCodeBehind("Option Explicit\r\nPrivate Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+form.CodeBehind("Option Explicit\r\nPrivate Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n");
 form.SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
 form.SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"inert\")", "CustomerChoice");
 database.Save("orders-edited.accdb");

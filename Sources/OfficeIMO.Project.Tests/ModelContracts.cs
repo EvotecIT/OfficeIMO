@@ -32,10 +32,10 @@ public class ModelContracts {
 
         using var fluent = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         fluent.Name = "Delivery";
-        fluent.Resources.AddWork("Engineer").SetAlias("engineer").SetStandardRate(125);
-        var phase = fluent.Tasks.AddSummary("Delivery").SetAlias("delivery");
-        phase.Children.Add("Design").SetAlias("design").SetDuration(ProjectDuration.WorkingDays(3));
-        phase.Children.Add("Build").SetAlias("build").SetDuration(ProjectDuration.WorkingDays(5)).After("design").Assign("engineer", ProjectUnits.Percent(50));
+        fluent.Resources.AddWork("Engineer").Alias("engineer").StandardRate(125);
+        var phase = fluent.Tasks.AddSummary("Delivery").Alias("delivery");
+        phase.Children.Add("Design").Alias("design").Duration(ProjectDuration.WorkingDays(3));
+        phase.Children.Add("Build").Alias("build").Duration(ProjectDuration.WorkingDays(5)).After("design").Assign("engineer", ProjectUnits.Percent(50));
         fluent.End();
         var allowXml = new ProjectSaveOptions { AllowLoss = true };
         Assert.Equal(normal.ToXml(allowXml), fluent.ToXml(allowXml));
@@ -43,6 +43,44 @@ public class ModelContracts {
         using var copy = ProjectDocument.Parse(fluent.ToXml(allowXml));
         Assert.Equal("Mixed normal/fluent edit", copy.Tasks.GetByUid(build.Uid).Notes);
         Assert.Equal(0.5m, copy.Assignments.Single().Units!.Value.Value);
+    }
+
+    [Fact]
+    public void TaskAndResourceVerbsWriteTheSameProjectAsProperties() {
+        var start = new DateTime(2026, 10, 5, 8, 0, 0);
+        var finish = new DateTime(2026, 10, 9, 17, 0, 0);
+
+        using var normal = ProjectDocument.Create();
+        var normalCalendar = normal.Calendars.AddStandardWorkingWeek("Shifts");
+        var task = normal.Tasks.Add("Draft");
+        task.Name = "Build";
+        task.Work = ProjectWork.Hours(40);
+        task.Start = start;
+        task.Finish = finish;
+        task.IsManual = true;
+        task.Notes = "Manual estimate";
+        task.Calendar = normalCalendar;
+        var gate = normal.Tasks.Add("Gate");
+        gate.IsMilestone = true;
+        gate.Duration = ProjectDuration.WorkingMinutes(0);
+        var steel = normal.Resources.AddWork("Draft");
+        steel.Name = "Steel";
+        steel.Type = ProjectResourceType.Material;
+        steel.MaterialLabel = "t";
+        var engineer = normal.Resources.AddWork("Engineer");
+        engineer.MaxUnits = ProjectUnits.Percent(50);
+        engineer.Calendar = normalCalendar;
+
+        using var fluent = ProjectDocument.Create();
+        var fluentCalendar = fluent.Calendars.AddStandardWorkingWeek("Shifts");
+        fluent.Tasks.Add("Draft").Name("Build").Work(ProjectWork.Hours(40)).Dates(start, finish).Manual().Notes("Manual estimate").Calendar(fluentCalendar);
+        fluent.Tasks.Add("Gate").Milestone();
+        fluent.Resources.AddWork("Draft").Name("Steel").Material("t");
+        fluent.Resources.AddWork("Engineer").MaxUnits(ProjectUnits.Percent(50)).Calendar(fluentCalendar);
+
+        var allowXml = new ProjectSaveOptions { AllowLoss = true };
+        Assert.Equal(normal.ToXml(allowXml), fluent.ToXml(allowXml));
+        Assert.Same(fluentCalendar, fluent.Tasks.Single(t => t.Name == "Build").Calendar);
     }
 
     [Fact]
@@ -112,11 +150,11 @@ public class ModelContracts {
     [Fact]
     public void ForwardReferencesResolveTogetherAndMissingAliasesDoNotAddPartialLinks() {
         using var document = ProjectDocument.Create();
-        document.Tasks.Add("First").SetAlias("first").After("second");
-        document.Tasks.Add("Second").SetAlias("second").After("missing");
+        document.Tasks.Add("First").Alias("first").After("second");
+        document.Tasks.Add("Second").Alias("second").After("missing");
         Assert.Throws<InvalidOperationException>(() => document.End());
         Assert.Empty(document.Dependencies);
-        document.Tasks.Add("Third").SetAlias("missing");
+        document.Tasks.Add("Third").Alias("missing");
         document.End();
         Assert.Equal(2, document.Dependencies.Count);
         Assert.Same(document.Tasks[1], document.Dependencies[0].Predecessor);
@@ -125,12 +163,12 @@ public class ModelContracts {
     [Fact]
     public void DeferredAssignmentsValidateBeforeAnyPendingRelationshipIsAdded() {
         using var document = ProjectDocument.Create();
-        document.Tasks.Add("Predecessor").SetAlias("before");
+        document.Tasks.Add("Predecessor").Alias("before");
         var task = document.Tasks.Add("Successor").After("before").Assign("engineer");
         Assert.Throws<InvalidOperationException>(() => document.End());
         Assert.Empty(document.Dependencies);
         Assert.Empty(document.Assignments);
-        var resource = document.Resources.AddWork("Engineer").SetAlias("engineer");
+        var resource = document.Resources.AddWork("Engineer").Alias("engineer");
         Assert.Same(document, document.End());
         Assert.Same(resource, Assert.Single(document.Assignments).Resource);
         Assert.Single(document.Dependencies);

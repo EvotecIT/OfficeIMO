@@ -11,6 +11,7 @@ public enum ProjectCustomFieldEntityKind {
 }
 
 /// <summary>Bounds for explicit calculation of the supported Project custom-field expression profile.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ProjectCustomFieldCalculationOptions {
     /// <summary>Culture for text conversions, comparisons, and case mapping. Empty means invariant; expression syntax and numeric literals always use invariant XML notation.</summary>
     public string CultureName { get; set; } = "";

@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 namespace OfficeIMO.Project;
 
 /// <summary>Bounds and ordering for explicit resource leveling. Ordinary schedule calculation never invokes leveling.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ProjectLevelingOptions {
     /// <summary>Maximum recalculation attempts; exhaustion returns an error without changing the document.</summary>
     public int MaxIterations { get; set; } = 1000;

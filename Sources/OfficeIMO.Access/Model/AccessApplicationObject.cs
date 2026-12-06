@@ -1,5 +1,6 @@
 namespace OfficeIMO.Access {
     /// <summary>Inert native form, report or action-macro definition. Unknown properties and designer bytes remain preserve-only.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed partial class AccessApplicationObject : AccessNamedObject {
         internal AccessApplicationObject(AccessDocument document, string name, AccessCatalogEntry catalog, string? storagePath) : base(document, name) {
             CatalogEntry = catalog; StoragePath = storagePath;

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Portable native Access MDB/ACCDB reading, application inspection, VBA editing, unchanged preservation and seed-free table database creation with explicit operation assessment.</Description>
     <PackageTags>access;mdb;accdb;database;vba;jet;officeimo</PackageTags>
     <VersionPrefix>3.6.2</VersionPrefix>

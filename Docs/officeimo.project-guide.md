@@ -16,19 +16,21 @@ using var project = ProjectDocument.Create()
     .StartsOn(new DateTime(2026, 10, 5, 8, 0, 0))
     .StandardWorkingWeek();
 project.Name = "Delivery";
-project.Resources.AddWork("Engineer").SetAlias("engineer").SetStandardRate(125);
+project.Resources.AddWork("Engineer").Alias("engineer").StandardRate(125);
 var phase = project.Tasks.AddSummary("Delivery");
-phase.Children.Add("Build").SetAlias("build")
-    .SetDuration(ProjectDuration.WorkingDays(5))
+phase.Children.Add("Build").Alias("build")
+    .Duration(ProjectDuration.WorkingDays(5))
     .After("design").Assign("engineer", ProjectUnits.Percent(50));
-phase.Children.Add("Design").SetAlias("design")
-    .SetDuration(ProjectDuration.WorkingDays(3));
+phase.Children.Add("Design").Alias("design")
+    .Duration(ProjectDuration.WorkingDays(3));
 project.End();
 project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
 project.Save("delivery.xml");
 ```
 
 Aliases identify native tasks and resources independently of their display names. Scalar edits take effect immediately. `End()` validates all pending aliases, duplicate relationships and membership before adding any pending relationship. A failed validation leaves the batch available for correction and retry. It returns the same document and never saves or calculates a schedule.
+
+Every settable property of tasks, resources, assignments, calendars, settings and the option types has a method of the same name that sets it and returns the same object, such as `task.Notes("Signed off")` or `resource.MaxUnits(ProjectUnits.Percent(50))`. `Dates(start, finish)` sets both stored dates, `Milestone()` also sets a zero duration, and `Material(label)` makes a resource a material resource with that label.
 
 ## Inspect and edit
 

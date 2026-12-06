@@ -170,19 +170,19 @@ namespace OfficeIMO.Access.Tests {
 
         private static void AssertUnrelatedApplicationEdits(AccessDocument document, byte[] original, bool events) {
             var forms = document.Forms.ToArray(); var directory = document.ApplicationStreams.Single(x => x.Path == "Forms/\u0003DirData").Payload.GetBytes();
-            Assert.Throws<NotSupportedException>(() => forms[0].SetCodeBehind("Public Const Rejected As Long = 1\r\n"));
+            Assert.Throws<NotSupportedException>(() => forms[0].CodeBehind("Public Const Rejected As Long = 1\r\n"));
             using (MemoryStream unchanged = new MemoryStream()) { document.Save(unchanged); Assert.Equal(original, unchanged.ToArray()); }
             OfficeVbaProject project = document.GetVbaProject(); project.AddModule("PreservedEdit", "Public Const Inert As Long = 77\r\n");
             var report = document.Reports["BoundReport"]; var reportStreams = report.Streams; var reportDefinition = report.Definition;
             using (document.BeginUpdate()) {
-                document.SetVbaProject(project); report.SetCodeBehind("Public Const RolledBack As Long = 1\r\n");
+                document.SetVbaProject(project); report.CodeBehind("Public Const RolledBack As Long = 1\r\n");
                 if (events) report.SetEventBinding(AccessEventKind.Open, "=Len(\"rollback\")");
             }
             using (MemoryStream unchanged = new MemoryStream()) { document.Save(unchanged); Assert.Equal(original, unchanged.ToArray()); }
             Assert.Same(reportStreams, report.Streams); Assert.Same(reportDefinition, report.Definition); Assert.False(document.IsModified);
             document.SetVbaProject(project);
             project.SetModuleSource("PreservedEdit", "Public Const Inert As Long = 78\r\n"); document.SetVbaProject(project);
-            document.Reports["BoundReport"].SetCodeBehind("Public Const InertReport As Long = 79\r\n");
+            document.Reports["BoundReport"].CodeBehind("Public Const InertReport As Long = 79\r\n");
             if (events) document.Reports["BoundReport"].SetEventBinding(AccessEventKind.Open, "=Len(\"inert\")");
             Assert.Equal(forms, document.Forms.ToArray());
             Assert.All(forms, form => { Assert.Null(form.StoragePath); Assert.Null(form.Definition); Assert.Empty(form.Streams); Assert.All(form.Diagnostics, x => Assert.Equal(form.Id, x.ObjectId)); });

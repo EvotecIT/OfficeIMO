@@ -8,7 +8,11 @@ public sealed class ProjectSettings : ProjectObject {
     /// <summary>MSPDI external-edit marker. False is emitted after explicit schedule application so Microsoft Project imports calculated assignment progress and contours; it may still refresh derived task percentages.</summary>
     public bool? ExternallyEdited { get => _externallyEdited; set => Set(ref _externallyEdited, value); }
     private ProjectCalendar? _calendar;
+    /// <summary>Assigns the shared calendar reference; the referenced calendar itself is not edited.</summary>
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetCalendar(ProjectCalendar? calendar) { Calendar = calendar; }
     /// <summary>Explicit calendar reference; null means no explicit calendar on this object.</summary>
+    [PowerForge.Fluent.NoFluent]
     public ProjectCalendar? Calendar { get => _calendar; set => SetCalendarReference(ref _calendar, value, ref SourceCalendarUid); }
     internal int? SourceCalendarUid;
 

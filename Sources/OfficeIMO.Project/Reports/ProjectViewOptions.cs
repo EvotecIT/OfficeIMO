@@ -61,6 +61,7 @@ public enum ProjectNetworkLayout {
 }
 
 /// <summary>Selection and bounded layout settings captured when a report is created.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ProjectViewOptions {
     /// <summary>Network diagram arrangement. Dependency stages are the default.</summary>
     public ProjectNetworkLayout NetworkLayout { get; set; }
