@@ -1,5 +1,4 @@
 Workbook	Cell	Status	OfficeIMO result	Formula
-FormulaOracle1904	Dates!D149	unsupported	D149=missing:	NETWORKDAYS.INTL(DATE(2024,1,1),DATE(2024,1,10),7)
 FormulaOracle1900	Financial!D77	unsupported	D77=missing:	MIRR({-100,30,40,50},0.1,0.08)
 FormulaOracle1900	Financial!D93	mismatch	D93=number:0.4634932059599491	XIRR(A1:A3,B1:B3)
 FormulaOracle1900	Financial!D101	unsupported	D101=missing:	SLN(100,10,5)
@@ -71,4 +70,3 @@ FormulaOracle1900	Arrays!D77	unsupported	D77=missing:	SUM(_xlfn.ANCHORARRAY(D69)
 FormulaOracle1900	EdgeCases!D29	unsupported	D29=missing:	VALUE("oak")
 FormulaOracle1900	EdgeCases!D133	mismatch	D133=boolean:1	"12"=12
 FormulaOracle1900	EdgeCases!D149	unsupported	D149=missing:	ERROR.TYPE(1/0)
-FormulaOracle1900	Dates!D149	unsupported	D149=missing:	NETWORKDAYS.INTL(DATE(2024,1,1),DATE(2024,1,10),7)

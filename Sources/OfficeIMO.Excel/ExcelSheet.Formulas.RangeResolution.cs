@@ -56,7 +56,12 @@ namespace OfficeIMO.Excel {
                 return false;
             }
             isReference = true;
+            return TryReadFormulaRangeValues(sheet, r1, c1, r2, c2, out values, ref remainingCellBudget);
+        }
 
+        private bool TryReadFormulaRangeValues(ExcelSheet sheet, int r1, int c1, int r2, int c2,
+            out IReadOnlyList<FormulaArgumentValue> values, ref int remainingCellBudget) {
+            values = Array.Empty<FormulaArgumentValue>();
             if (!TryGetFormulaRangeCellCount(r1, c1, r2, c2, out int cellCount) || cellCount > remainingCellBudget) {
                 return false;
             }

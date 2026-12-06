@@ -692,7 +692,8 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateRankedAggregate(function, args, out result);
                     }
 
-                    if (!TryResolveFormulaArguments(args, out var values)) {
+                    if (!TryResolveFormulaArguments(args, out var values,
+                        allowThreeDimensionalRanges: AcceptsThreeDimensionalFormulaArguments(function))) {
                         return false;
                     }
                     foreach (FormulaArgumentValue value in values) {
