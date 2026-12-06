@@ -22,13 +22,20 @@ public static partial class RdlReport {
     private static bool SupportsExchangeProfile(string profile) => profile is "RDL-2008" or "RDL-2010" or "RDL-2016";
 
     /// <summary>Loads an RDL or RDLC definition from a file without executing queries or expressions.</summary>
-    public static ReportDefinition Load(string path) {
+    /// <exception cref="ReportException">The file is not a supported, well-formed RDL or RDLC definition.</exception>
+    public static ReportDefinition Load(string path, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var source = File.OpenRead(path);
-        return Load(source);
+        return Load(source, cancellationToken);
     }
 
     /// <summary>Loads a definition from the current stream position and leaves the caller's stream open.</summary>
-    public static ReportDefinition Load(Stream source) => new RdlReader(ReadDocument(source)).Read();
+    /// <exception cref="ReportException">The stream is not a supported, well-formed RDL or RDLC definition.</exception>
+    public static ReportDefinition Load(Stream source, CancellationToken cancellationToken = default) {
+        XDocument document = ReadDocument(source, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return new RdlReader(document).Read();
+    }
 
     private static XDocument ReadDocument(Stream source, CancellationToken token = default) {
         ArgumentNullException.ThrowIfNull(source);

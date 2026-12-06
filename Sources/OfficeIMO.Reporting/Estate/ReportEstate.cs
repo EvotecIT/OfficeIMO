@@ -11,7 +11,7 @@ public static class ReportEstate {
     /// symbolic links and reparse points and check opened files against the physical root. A traversal error
     /// or detected directory replacement fails the scan.
     /// </remarks>
-    public static Task<ReportEstateResult> ScanAsync(string directory, ReportEstateOptions options,
+    public static ReportEstateResult Scan(string directory, ReportEstateOptions options,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         ArgumentNullException.ThrowIfNull(options);
@@ -35,10 +35,10 @@ public static class ReportEstate {
         }
         if (formats.Count == 0) throw new ArgumentException("Register at least one report format.", nameof(options));
         var registrations = formats.OrderByDescending(pair => pair.Key.Length).ToArray();
-        return Task.Run(() => Scan(root, limits, registrations, cancellationToken), cancellationToken);
+        return ScanCore(root, limits, registrations, cancellationToken);
     }
 
-    private static ReportEstateResult Scan(string root, ScanLimits limits,
+    private static ReportEstateResult ScanCore(string root, ScanLimits limits,
         KeyValuePair<string, ReportEstateFormat>[] formats, CancellationToken token) {
         if (OfficeFileSystemLinks.IsLinkOrReparsePoint(new DirectoryInfo(root))) {
             throw new ReportException("REPORT_ESTATE_LINK", ".", "The selected report estate directory is a symbolic link or reparse point.");

@@ -1,6 +1,10 @@
 namespace OfficeIMO.Reporting;
 
 /// <summary>Identifies a report format and its inert inspection implementation.</summary>
+/// <remarks>
+/// The set of formats is closed: instances come from the format packages, for example <c>RdlReport.EstateFormat</c>,
+/// <c>RdlReport.ExchangeEstateFormat</c> and <c>CrystalReportImport.EstateFormat</c>. Applications choose which formats a scan uses.
+/// </remarks>
 public sealed class ReportEstateFormat {
     private readonly string[] _suffixes;
     private readonly Func<Stream, CancellationToken, ReportEstateInspection> _inspect;

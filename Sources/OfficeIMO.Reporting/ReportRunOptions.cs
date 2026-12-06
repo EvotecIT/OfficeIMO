@@ -6,8 +6,26 @@ namespace OfficeIMO.Reporting;
 
 /// <summary>Application-supplied data and environment for a report run.</summary>
 public sealed class ReportRunOptions {
+    private readonly Dictionary<string, DataTable> _data = new(StringComparer.Ordinal);
+
     /// <summary>Gets the application tables by report dataset name. Preparation snapshots the data.</summary>
-    public IDictionary<string, DataTable> Data { get; } = new Dictionary<string, DataTable>(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, DataTable> Data => _data;
+
+    /// <summary>Binds an application table to the report dataset with the specified name, replacing any earlier table.</summary>
+    /// <param name="datasetName">The dataset name declared by the report definition.</param>
+    /// <param name="table">The rows to bind. Preparation snapshots them.</param>
+    public void SetData(string datasetName, DataTable table) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(datasetName);
+        ArgumentNullException.ThrowIfNull(table);
+        _data[datasetName] = table;
+    }
+
+    /// <summary>Removes the table bound to the specified dataset name.</summary>
+    /// <returns><see langword="true"/> when a table was bound to the name.</returns>
+    public bool RemoveData(string datasetName) {
+        ArgumentNullException.ThrowIfNull(datasetName);
+        return _data.Remove(datasetName);
+    }
 
     /// <summary>Gets caller-supplied parameter values. Preparation validates and snapshots them.</summary>
     public ReportParameterBindings Parameters { get; } = new();

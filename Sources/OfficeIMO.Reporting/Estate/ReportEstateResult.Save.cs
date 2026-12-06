@@ -7,15 +7,19 @@ namespace OfficeIMO.Reporting;
 
 public sealed partial class ReportEstateResult {
     /// <summary>Writes the inventory and duplicate groups as UTF-8 JSON using an atomic file commit.</summary>
-    public void SaveAsJson(string path, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeFileCommit.WriteAtomically(Path.GetFullPath(path), destination => WriteJson(destination, cancellationToken), cancellationToken);
-    }
+    public OfficeConversionReport SaveAsJson(string path, CancellationToken cancellationToken = default) =>
+        Save(path, "Estate JSON", WriteJson, cancellationToken);
 
     /// <summary>Writes a standalone UTF-8 HTML inventory using an atomic file commit.</summary>
-    public void SaveAsHtml(string path, CancellationToken cancellationToken = default) {
+    public OfficeConversionReport SaveAsHtml(string path, CancellationToken cancellationToken = default) =>
+        Save(path, "Estate HTML", WriteHtml, cancellationToken);
+
+    private OfficeConversionReport Save(string path, string target, Action<Stream, CancellationToken> write, CancellationToken token) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeFileCommit.WriteAtomically(Path.GetFullPath(path), destination => WriteHtml(destination, cancellationToken), cancellationToken);
+        string destination = Path.GetFullPath(path);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        OfficeFileCommit.WriteAtomically(destination, stream => write(stream, token), token);
+        return new OfficeConversionReport("Report estate", target, destination, Entries.Count, timer.Elapsed);
     }
 
     private void WriteJson(Stream destination, CancellationToken token) {

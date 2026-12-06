@@ -14,6 +14,14 @@ public sealed class ReportEstateOptions {
     /// <summary>Gets or sets the largest source snapshot accepted per report file, in bytes.</summary>
     public int MaxFileBytes { get; set; } = 64 * 1024 * 1024;
 
-    /// <summary>Gets the report format implementations to use. The scan snapshots this list before reading files.</summary>
-    public IList<ReportEstateFormat> Formats { get; } = new List<ReportEstateFormat>();
+    private IReadOnlyList<ReportEstateFormat> _formats = Array.Empty<ReportEstateFormat>();
+
+    /// <summary>Gets or sets the report formats to inspect, such as <c>RdlReport.EstateFormat</c>. Setting the list copies it.</summary>
+    public IReadOnlyList<ReportEstateFormat> Formats {
+        get => _formats;
+        set {
+            ArgumentNullException.ThrowIfNull(value);
+            _formats = value.ToArray();
+        }
+    }
 }
