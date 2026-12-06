@@ -98,7 +98,6 @@ public sealed class YamlScalar : YamlNode {
 
     /// <summary>Sets a boolean value, keeping the source text when it already equals it (<c>TRUE</c>, or <c>yes</c> under YAML 1.1).</summary>
     /// <returns>This scalar.</returns>
-    [PowerForge.Fluent.FluentMutator]
     internal YamlScalar SetValue(bool value) {
         YamlEdit.AssignScalar(this, YamlScalarFormat.Format(value), YamlScalarKind.Boolean, YamlStyle.Plain);
         return this;

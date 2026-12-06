@@ -3,7 +3,7 @@
   <PropertyGroup>
     <!-- Generate the fluent methods of the [Fluent] models (Directory.Build.targets). -->
     <OfficeIMOFluent>true</OfficeIMOFluent>
-    <!-- The generated YamlScalar.Value(...) overloads mirror the SetValue overloads, two of which take optional parameters. -->
+    <!-- The generated YamlScalar.Value(...) overloads mirror the SetValue overloads, and Value(string, style) takes an optional parameter. -->
     <NoWarn>$(NoWarn);RS0026</NoWarn>
     <Description>A dependency-free YAML 1.2 engine for OfficeIMO: a lossless document model that saves unchanged input byte for byte, a low-allocation pull reader with schema-aware scalar resolution, and an object serializer with a NativeAOT source generator.</Description>
 

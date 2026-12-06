@@ -396,7 +396,7 @@ override sealed OfficeIMO.Yaml.YamlConverter<T>.Type.get -> System.Type!
 *REMOVED*OfficeIMO.Yaml.YamlScalar.SetValue(double value) -> OfficeIMO.Yaml.YamlScalar!
 *REMOVED*OfficeIMO.Yaml.YamlScalar.SetValue(long value) -> OfficeIMO.Yaml.YamlScalar!
 *REMOVED*OfficeIMO.Yaml.YamlScalar.SetValue(string? value, OfficeIMO.Yaml.YamlStyle style = OfficeIMO.Yaml.YamlStyle.None) -> OfficeIMO.Yaml.YamlScalar!
-static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, bool value = true) -> OfficeIMO.Yaml.YamlScalar!
+static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, bool value) -> OfficeIMO.Yaml.YamlScalar!
 static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, double value) -> OfficeIMO.Yaml.YamlScalar!
 static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, long value) -> OfficeIMO.Yaml.YamlScalar!
 static OfficeIMO.Yaml.YamlScalarFluent.Value(this OfficeIMO.Yaml.YamlScalar! yamlScalar, string? value, OfficeIMO.Yaml.YamlStyle style = OfficeIMO.Yaml.YamlStyle.None) -> OfficeIMO.Yaml.YamlScalar!
