@@ -3,9 +3,32 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using Xunit;
+using Chart = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Fact]
+        public void FormulaEvaluator_TextConversionEscapesCalculatedChartCategories() {
+            string path = Path.Combine(_directoryWithFiles, "TextConversionChart.xlsx");
+            using (var document = ExcelDocument.Create()) {
+                var sheet = document.AddSheet("Data");
+                sheet.Cell(1, 1).Formula("UNICHAR(1)");
+                sheet.Cell(2, 1).Formula("T(\"_x0041_\")");
+                sheet.Cell(1, 2).Value(1d);
+                sheet.Cell(2, 2).Value(2d);
+                document.Calculate();
+                sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions {
+                    Row = 1, Column = 4, HasHeaders = false, IncludeCachedData = true
+                });
+                document.Save(path);
+            }
+
+            using var package = SpreadsheetDocument.Open(path, false);
+            var chart = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!;
+            var categories = chart.Descendants<Chart.CategoryAxisData>().Single().Descendants<Chart.StringPoint>();
+            Assert.Equal(new[] { "_x0001_", "_x005F_x0041_" }, categories.Select(point => point.GetFirstChild<Chart.NumericValue>()!.Text));
+        }
+
         [Fact]
         public void FormulaEvaluator_TextConversionMatchesExcelTypedCaches() {
             string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", "text-conversion.xlsx");

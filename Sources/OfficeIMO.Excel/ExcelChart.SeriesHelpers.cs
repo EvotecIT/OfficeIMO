@@ -231,7 +231,7 @@ namespace OfficeIMO.Excel {
         // The c:v text of the first c:pt under the element, or null.
         private static string? FirstPointText(OfficeXmlNode points) {
             OfficeXmlNode value = points.Child(C, "pt").Child(C, "v");
-            return value.IsNone ? null : value.InnerText;
+            return value.IsNone ? null : Utilities.ExcelSanitizer.DecodeXString(value.InnerText);
         }
 
         private static string? GetSeriesName(OfficeXmlNode series) {

@@ -552,7 +552,8 @@ namespace OfficeIMO.Excel {
                 if (!selected || index < selectedIndex) {
                     selected = true;
                     selectedIndex = index;
-                    value = point.ChildText(C, "v");
+                    string? text = point.ChildText(C, "v");
+                    value = text == null ? null : Utilities.ExcelSanitizer.DecodeXString(text);
                 }
             }
 
@@ -774,7 +775,7 @@ namespace OfficeIMO.Excel {
             if (actualPointCount > MaxChartDataPoints || !pointBudget.TryCharge(actualPointCount)) return false;
             string[] cachedValues = cache.Children(C, "pt").ToList()
                 .OrderBy(point => point.UInt32Attribute("idx") ?? uint.MaxValue)
-                .Select(point => point.ChildText(C, "v") ?? string.Empty)
+                .Select(point => Utilities.ExcelSanitizer.DecodeXString(point.ChildText(C, "v") ?? string.Empty))
                 .ToArray();
             values = cachedValues;
             return values.Count > 0;
