@@ -239,6 +239,7 @@ namespace OfficeIMO.Excel {
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
             if (function == "LET") return TryEvaluateLetArray(call!.Arguments, depth, out array, preserveScalarValue);
+            if (IsLambdaArrayFunction(function)) return TryEvaluateLambdaArrayFunction(function, call!.Arguments, depth, out array);
             if (function == "LAMBDA") {
                 array = ArrayError("#CALC!");
                 return true;

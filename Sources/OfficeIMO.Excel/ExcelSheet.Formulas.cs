@@ -424,6 +424,12 @@ namespace OfficeIMO.Excel {
                         result = FormulaArgumentValue.Error("#CALC!");
                         return true;
                     }
+                    if (function == "REDUCE") {
+                        if (!TryEvaluateLambdaArrayFunction(function, args, 0, out FormulaArrayValue reduced)
+                            || reduced.Values.Length != 1) return false;
+                        result = reduced.Values[0];
+                        return true;
+                    }
                     if (function == "NETWORKDAYS.INTL") return TryEvaluateNetworkDaysIntl(args, out result);
                     if (function == "OFFSET") return TryEvaluateOffsetValue(args, out result);
                     if (function == "INDIRECT") return TryEvaluateIndirectValue(args, out result);
