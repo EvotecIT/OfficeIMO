@@ -167,6 +167,59 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return false;
     }
 
+    /// <summary>
+    /// Records every live part with its tree version and replacement content, so a caller holding a save's bytes can tell
+    /// whether anything has changed since. Edits only raise a tree's version, so equal state means nothing was written to.
+    /// </summary>
+    internal EditState CaptureEditState() {
+        var entries = new EditState.Entry[_parts.Count];
+        int count = 0;
+        foreach (Part part in _parts) {
+            if (part.Deleted) continue;
+            entries[count++] = new EditState.Entry(part, part.Tree, part.Tree?.Version ?? 0,
+                (object?)part.Content ?? (object?)part.Writer ?? part.StagedContent);
+        }
+        return new EditState(entries, count);
+    }
+
+    /// <summary>Whether the package is as it was when <paramref name="state"/> was captured.</summary>
+    internal bool MatchesEditState(EditState state) {
+        int index = 0;
+        foreach (Part part in _parts) {
+            if (part.Deleted) continue;
+            if (index == state.Count) return false;
+            EditState.Entry entry = state.Entries[index++];
+            if (!ReferenceEquals(entry.Part, part) || !ReferenceEquals(entry.Tree, part.Tree) ||
+                entry.Version != (part.Tree?.Version ?? 0) ||
+                !ReferenceEquals(entry.Content, (object?)part.Content ?? (object?)part.Writer ?? part.StagedContent)) return false;
+        }
+        return index == state.Count;
+    }
+
+    internal sealed class EditState {
+        internal EditState(Entry[] entries, int count) {
+            Entries = entries;
+            Count = count;
+        }
+
+        internal Entry[] Entries { get; }
+        internal int Count { get; }
+
+        internal readonly struct Entry {
+            internal Entry(Part part, OfficeXmlTree? tree, int version, object? content) {
+                Part = part;
+                Tree = tree;
+                Version = version;
+                Content = content;
+            }
+
+            internal Part Part { get; }
+            internal OfficeXmlTree? Tree { get; }
+            internal int Version { get; }
+            internal object? Content { get; }
+        }
+    }
+
     /// <summary>Whether this part has XML edits after its initial read projection.</summary>
     internal bool HasPartXmlEdits(string partName) => Find(partName)?.HasXmlEdits == true;
 

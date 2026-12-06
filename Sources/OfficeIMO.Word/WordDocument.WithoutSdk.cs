@@ -186,8 +186,7 @@ namespace OfficeIMO.Word {
                 using var buffer = new MemoryStream(model.SaveCapacity);
                 model.Save(buffer);
                 bytes = buffer.ToArray();
-                model.LastSavedBytes = bytes;
-                model.LastSavedVersion = model.Document.Version;
+                model.RecordSavedBytes(bytes);
             }
             return changeType || removeMacros ? WordOwnedSave.CopyWithMainContentType(bytes, model.MainPartName, outputContentType!, removeMacros) : bytes;
         }
