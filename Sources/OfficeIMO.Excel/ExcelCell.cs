@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
     /// A worksheet cell handle: the sheet plus a 1-based row and column. It stores no cell state, so creating one
     /// in a loop allocates nothing; every member reads or writes the worksheet directly.
     /// </summary>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public readonly partial struct ExcelCell : IEquatable<ExcelCell> {
         private readonly ExcelSheet? _sheet;
 
@@ -396,7 +396,7 @@ namespace OfficeIMO.Excel {
     /// validation as one rule. Operations that need one rectangle, such as merging, copying, sorting, tables, values
     /// and AutoFilter, throw for it.
     /// </remarks>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public sealed partial class ExcelRange {
         private readonly (int r1, int c1, int r2, int c2)[]? _areas;
 
@@ -810,7 +810,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Lightweight object model wrapper for an Excel table.
     /// </summary>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public sealed partial class ExcelTable {
         internal ExcelTable(ExcelSheet sheet, string nameOrRange) {
             Sheet = sheet ?? throw new ArgumentNullException(nameof(sheet));

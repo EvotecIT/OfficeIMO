@@ -7,6 +7,7 @@ public partial class ExcelSheet {
     /// <summary>Adds an attached native table using explicit AOT-safe column selectors and the ordinary table options.</summary>
     /// <remarks>Table column names must be nonblank and unique. Use WriteData when duplicate or blank display headers are needed.
     /// Excel tables have no visible caption, so a non-null <see cref="OfficeTableOptions.Caption"/> throws <see cref="NotSupportedException"/>.</remarks>
+    [PowerForge.Fluent.FluentScope]
     public ExcelTable AddTable<T>(IEnumerable<T> rows,
         (string Header, Func<T, object?> Selector)[] columns,
         OfficeTableOptions? options = null, int row = 1, int column = 1) {
