@@ -93,8 +93,25 @@ internal static partial class Encodings {
         throw Wire.Invalid("Invalid variable-length integer.");
     }
 
+    private static void UnpackRun(byte[] bytes, long bit, int width, ulong[] output, int count) {
+        if (width == 0) {
+            Array.Clear(output, 0, count);
+            return;
+        }
+        for (int i = 0; i < count; i++) output[i] = Unpack(bytes, ref bit, width);
+    }
+
     // Least-significant bits first, shared by hybrid runs and delta miniblocks.
     private static ulong Unpack(byte[] bytes, ref long bit, int width) {
+        long first = bit >> 3;
+        // One unaligned little-endian word holds the value whenever it spans at most eight bytes inside the buffer.
+        if (width <= 56 && first + 8 <= bytes.Length) {
+            ulong word = (ulong)bytes[first] | ((ulong)bytes[first + 1] << 8) | ((ulong)bytes[first + 2] << 16) | ((ulong)bytes[first + 3] << 24)
+                | ((ulong)bytes[first + 4] << 32) | ((ulong)bytes[first + 5] << 40) | ((ulong)bytes[first + 6] << 48) | ((ulong)bytes[first + 7] << 56);
+            ulong result = (word >> (int)(bit & 7)) & ((1UL << width) - 1);
+            bit += width;
+            return result;
+        }
         ulong value = 0;
         for (int shift = 0; shift < width;) {
             int inByte = (int)(bit & 7);

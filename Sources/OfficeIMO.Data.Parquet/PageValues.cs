@@ -24,14 +24,7 @@ internal static partial class Encodings {
                 values = new BooleanValues(booleans);
                 break;
             case 5 when field.Physical is 1 or 2:
-                var numbers = Delta(input, count, field.Physical == 1 ? 32 : 64, token);
-                if (field.Physical == 2) {
-                    values = new Int64Values(numbers.Length == count ? numbers : new long[count]);
-                } else {
-                    var narrow = new int[count];
-                    for (int i = 0; i < count; i++) narrow[i] = (int)numbers[i];
-                    values = new Int32Values(narrow);
-                }
+                values = field.Physical == 2 ? new Int64Values(Delta(input, count, 64, token)) : new Int32Values(DeltaInt32(input, count, token));
                 break;
             case 6 when field.Physical == 6:
             case 7 when field.Physical is 6 or 7:
@@ -112,6 +105,20 @@ internal static partial class Encodings {
 
     private static long[] Delta(Stream input, int count, int maxWidth, CancellationToken token) {
         if (count == 0 && input.Position == input.Length) return Array.Empty<long>();
+        var values = new long[count];
+        Delta(input, count, maxWidth, values, null, token);
+        return values;
+    }
+
+    private static int[] DeltaInt32(Stream input, int count, CancellationToken token) {
+        if (count == 0 && input.Position == input.Length) return Array.Empty<int>();
+        var values = new int[count];
+        Delta(input, count, 32, null, values, token);
+        return values;
+    }
+
+    // Fills either the 64-bit or the 32-bit output. Values wrap at the physical width, as the writer's deltas do.
+    private static void Delta(Stream input, int count, int maxWidth, long[]? wide, int[]? narrow, CancellationToken token) {
         int block = Wire.Count(Wire.VarUInt(input), 1 << 20);
         int miniCount = Wire.Count(Wire.VarUInt(input), block);
         ulong declared = Wire.VarUInt(input);
@@ -119,27 +126,35 @@ internal static partial class Encodings {
             || block / miniCount % 32 != 0 || declared != (ulong)count) throw Wire.Invalid("Invalid delta encoding header.");
         int miniSize = block / miniCount;
         long first = Wire.ZigZag(input);
-        var values = new long[count];
-        if (count == 0) return values;
-        values[0] = maxWidth == 32 ? unchecked((int)first) : first;
+        if (count == 0) return;
+        long previous = maxWidth == 32 ? unchecked((int)first) : first;
+        if (narrow != null) narrow[0] = (int)previous;
+        else wide![0] = previous;
+        var deltas = new ulong[miniSize];
         int offset = 1;
         while (offset < count) {
             token.ThrowIfCancellationRequested();
             long minimum = Wire.ZigZag(input);
-            var widths = Wire.Bytes(input, miniCount);
+            var (widths, widthsAt) = Wire.Span(input, miniCount, token);
             for (int i = 0; i < miniCount && offset < count; i++) {
-                int width = widths[i];
+                int width = widths[widthsAt + i];
                 if (width > maxWidth) throw Wire.Invalid("Delta miniblock width exceeds its physical type.");
-                var packed = Wire.Bytes(input, miniSize / 8 * width);
-                long bit = 0;
-                int end = offset + Math.Min(miniSize, count - offset);
-                for (; offset < end; offset++) {
-                    long next = unchecked(values[offset - 1] + minimum + (long)Unpack(packed, ref bit, width));
-                    values[offset] = maxWidth == 32 ? unchecked((int)next) : next;
+                var (packed, packedAt) = Wire.Span(input, miniSize / 8 * width, token);
+                int take = Math.Min(miniSize, count - offset);
+                UnpackRun(packed, (long)packedAt * 8, width, deltas, take);
+                if (narrow != null) {
+                    int current = (int)previous;
+                    for (int k = 0; k < take; k++) narrow[offset + k] = current = unchecked(current + (int)minimum + (int)deltas[k]);
+                    previous = current;
+                } else {
+                    for (int k = 0; k < take; k++) {
+                        long next = unchecked(previous + minimum + (long)deltas[k]);
+                        wide![offset + k] = previous = maxWidth == 32 ? unchecked((int)next) : next;
+                    }
                 }
+                offset += take;
             }
         }
-        return values;
     }
 
     private static void ReadDeltaBytes(Stream input, ParquetField field, bool prefixEncoded, byte[][] values,
