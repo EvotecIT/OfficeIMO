@@ -1,0 +1,59 @@
+namespace OfficeIMO.Data.Parquet;
+
+/// <summary>Compression codecs that the Parquet writer can emit.</summary>
+public enum ParquetCompression {
+    /// <summary>Store page values without compression.</summary>
+    Uncompressed = 0,
+    /// <summary>Compress pages using raw Snappy blocks.</summary>
+    Snappy = 1,
+    /// <summary>Compress pages using GZIP.</summary>
+    Gzip = 2,
+    /// <summary>Compress pages using Zstandard.</summary>
+    Zstandard = 6
+}
+
+/// <summary>Controls projection, row-group selection and read limits.</summary>
+public sealed class ParquetReadOptions {
+    /// <summary>Gets or sets the top-level column names to read, in output order. Null selects all columns.</summary>
+    public IReadOnlyList<string>? Columns { get; set; }
+    /// <summary>Gets or sets the zero-based row groups to read, in output order. Null selects all groups.</summary>
+    public IReadOnlyList<int>? RowGroups { get; set; }
+    /// <summary>Gets or sets the maximum number of row groups in the file.</summary>
+    public int MaxRowGroups { get; set; } = 16384;
+    /// <summary>Gets or sets the maximum footer length in bytes.</summary>
+    public int MaxFooterBytes { get; set; } = 16 * 1024 * 1024;
+    /// <summary>Gets or sets the maximum number of fields and collection elements in the footer.</summary>
+    public int MaxMetadataItems { get; set; } = 1_000_000;
+    /// <summary>Gets or sets the maximum compressed or uncompressed page length in bytes.</summary>
+    public int MaxPageBytes { get; set; } = 32 * 1024 * 1024;
+    /// <summary>Gets or sets the maximum number of rows in a row group.</summary>
+    public int MaxRowsPerGroup { get; set; } = 1_000_000;
+    /// <summary>Gets or sets the cumulative limit for decoded pages and expanded values that the reader visits.</summary>
+    public long MaxDecompressedBytes { get; set; } = 8L * 1024 * 1024 * 1024;
+    /// <summary>Gets or sets the budget for decoded page data, levels and values retained per row group.</summary>
+    public long MaxBufferedBytes { get; set; } = 256L * 1024 * 1024;
+    /// <summary>Returns dates and times as their stored integer counts, preserving values outside the .NET temporal range.</summary>
+    public bool TemporalAsInteger { get; set; }
+    /// <summary>Indicates whether disposal leaves the source stream open.</summary>
+    public bool LeaveOpen { get; set; }
+}
+
+/// <summary>Controls row grouping, encoding and output limits.</summary>
+public sealed class ParquetWriteOptions {
+    /// <summary>Gets or sets the maximum rows in each row group.</summary>
+    public int RowsPerGroup { get; set; } = 8192;
+    /// <summary>Gets or sets the compression codec.</summary>
+    public ParquetCompression Compression { get; set; } = ParquetCompression.Snappy;
+    /// <summary>Indicates whether to use dictionary encoding when it reduces the encoded size.</summary>
+    public bool UseDictionary { get; set; } = true;
+    /// <summary>Gets or sets the maximum uncompressed page size in bytes.</summary>
+    public int MaxPageBytes { get; set; } = 16 * 1024 * 1024;
+    /// <summary>Gets or sets the budget for values buffered in one row group.</summary>
+    public long MaxBufferedBytes { get; set; } = 64L * 1024 * 1024;
+    /// <summary>Gets or sets the maximum footer length in bytes.</summary>
+    public int MaxFooterBytes { get; set; } = 16 * 1024 * 1024;
+    /// <summary>Gets or sets the maximum number of fields and collection elements in the footer.</summary>
+    public int MaxMetadataItems { get; set; } = 1_000_000;
+    /// <summary>Gets or sets the maximum row group count.</summary>
+    public int MaxRowGroups { get; set; } = 16384;
+}

@@ -315,6 +315,8 @@
       "OfficeIMO.ChartForgeX.Tests",
       "OfficeIMO.Confluence.Tests",
       "OfficeIMO.Data.Conversions.Tests",
+      "OfficeIMO.Data.Parquet.Oracle.Tests",
+      "OfficeIMO.Data.Parquet.Tests",
       "OfficeIMO.DjVu.Tests",
       "OfficeIMO.DocBook.Tests",
       "OfficeIMO.CodeGlyphX.Tests",
@@ -404,6 +406,10 @@
     {
       "name": "Data-Conversions",
       "project": "Sources/OfficeIMO.Data.Conversions.Tests/OfficeIMO.Data.Conversions.Tests.csproj"
+    },
+    {
+      "name": "Data-Parquet",
+      "project": "Sources/OfficeIMO.Data.Parquet.Tests/OfficeIMO.Data.Parquet.Tests.csproj"
     },
     {
       "name": "Drawing",

@@ -1,0 +1,138 @@
+namespace OfficeIMO.Data.Parquet;
+
+internal static partial class Encodings {
+    internal static int Width(int largest) {
+        int width = 0;
+        for (; largest > 0; largest >>= 1) width++;
+        return width;
+    }
+
+    internal static int[] Levels(Stream stream, int maximum, int count, int encoding, int? length) {
+        if (maximum == 0) {
+            if (length.GetValueOrDefault() != 0) throw Wire.Invalid("Unexpected levels on a required column.");
+            return new int[count];
+        }
+        int width = Width(maximum);
+        if (encoding == 4) {
+            var bytes = Wire.Bytes(stream, checked((int)(((long)width * count + 7) / 8)));
+            var levels = new int[count];
+            long bit = 0;
+            for (int i = 0; i < levels.Length; i++) {
+                int value = 0;
+                for (int j = 0; j < width; j++, bit++)
+                    value = (value << 1) | ((bytes[bit / 8] >> (7 - (int)(bit % 8))) & 1);
+                if (value > maximum) throw Wire.Invalid("Invalid level.");
+                levels[i] = value;
+            }
+            return levels;
+        }
+        if (encoding != 3) throw new NotSupportedException($"Parquet level encoding {encoding} is unsupported.");
+        return ReadSizedHybrid(stream, width, count, maximum, length);
+    }
+
+    internal static int[] ReadSizedHybrid(Stream stream, int width, int count, int maximum, int? length = null) {
+        int size = length ?? Wire.Count(Wire.ReadUInt(stream, 4), int.MaxValue);
+        long end = stream.Position + size;
+        if (size < 0 || end > stream.Length) throw Wire.Invalid("Invalid RLE section length.");
+        using var section = new HeaderWindow(stream, size, default);
+        var values = Hybrid(section, width, count, maximum);
+        if (stream.Position != end) throw Wire.Invalid("Trailing bytes in an RLE section.");
+        return values;
+    }
+
+    internal static int[] Hybrid(Stream stream, int width, int count, int maximum) {
+        if (width < 0 || width > 32) throw Wire.Invalid("Invalid RLE bit width.");
+        var result = new int[count];
+        int offset = 0;
+        while (offset < count) {
+            ulong header = Wire.VarUInt(stream);
+            int length = Wire.Count(header >> 1, int.MaxValue);
+            if (length == 0) throw Wire.Invalid("Empty RLE run.");
+            if ((header & 1) == 0) {
+                if (length > count - offset) throw Wire.Invalid("RLE run exceeds its value count.");
+                int value = Wire.Count(Wire.ReadUInt(stream, (width + 7) / 8), maximum);
+                int end = offset + length;
+                while (offset < end) result[offset++] = value;
+            } else {
+                long packedCount = (long)length * 8;
+                if (packedCount > count - offset + 7L) throw Wire.Invalid("Excess padding in a bit-packed run.");
+                byte[] bytes = Wire.Bytes(stream, checked(length * width));
+                int end = Math.Min(count, offset + (int)packedCount);
+                long bit = 0;
+                while (offset < end) result[offset++] = Wire.Count(Unpack(bytes, ref bit, width), maximum);
+            }
+        }
+        return result;
+    }
+
+    // Least-significant bits first, shared by hybrid runs and delta miniblocks.
+    private static ulong Unpack(byte[] bytes, ref long bit, int width) {
+        ulong value = 0;
+        for (int shift = 0; shift < width;) {
+            int inByte = (int)(bit & 7);
+            int take = Math.Min(8 - inByte, width - shift);
+            value |= (ulong)((bytes[bit >> 3] >> inByte) & ((1 << take) - 1)) << shift;
+            bit += take;
+            shift += take;
+        }
+        return value;
+    }
+
+    internal static void WriteLevels(MemoryStream output, IReadOnlyList<int> values, int maximum) {
+        if (maximum == 0) return;
+        long start = output.Position;
+        Wire.WriteUInt(output, 0, 4);
+        WriteHybrid(output, values, Width(maximum));
+        long end = output.Position;
+        output.Position = start;
+        Wire.WriteUInt(output, (ulong)(end - start - 4), 4);
+        output.Position = end;
+    }
+
+    internal static void WriteHybrid(Stream output, IReadOnlyList<int> values, int width) {
+        int offset = 0;
+        while (offset < values.Count) {
+            int value = values[offset];
+            int end = offset + 1;
+            while (end < values.Count && values[end] == value) end++;
+            Wire.VarUInt(output, (ulong)(end - offset) << 1);
+            Wire.WriteUInt(output, (ulong)value, (width + 7) / 8);
+            offset = end;
+        }
+    }
+
+    internal static int FixedWidth(ParquetField field) => field.Physical switch {
+        1 or 4 => 4, 2 or 5 => 8, 3 => 12, 7 => field.Length, _ => 0
+    };
+
+    internal static object ReadPlain(Stream stream, ParquetField field) => field.Physical switch {
+        1 => (object)unchecked((int)Wire.ReadUInt(stream, 4)),
+        2 => unchecked((long)Wire.ReadUInt(stream, 8)),
+        4 => ReadSingle((uint)Wire.ReadUInt(stream, 4)),
+        5 => BitConverter.Int64BitsToDouble(unchecked((long)Wire.ReadUInt(stream, 8))),
+        6 => Wire.Bytes(stream, Wire.Count(Wire.ReadUInt(stream, 4), int.MaxValue)),
+        3 or 7 => Wire.Bytes(stream, FixedWidth(field)),
+        _ => throw Wire.Invalid("Unsupported PLAIN value.")
+    };
+
+    internal static void WritePlain(Stream stream, ParquetField field, object value, bool statistic = false) {
+        switch (field.Physical) {
+            case 0: stream.WriteByte((bool)value ? (byte)1 : (byte)0); break;
+            case 1: Wire.WriteUInt(stream, unchecked((uint)(int)value), 4); break;
+            case 2: Wire.WriteUInt(stream, unchecked((ulong)(long)value), 8); break;
+            case 4: Wire.WriteUInt(stream, WriteSingle((float)value), 4); break;
+            case 5: Wire.WriteUInt(stream, unchecked((ulong)BitConverter.DoubleToInt64Bits((double)value)), 8); break;
+            case 6:
+            case 7:
+                byte[] bytes = (byte[])value;
+                if (field.Physical == 7 && field.Length != bytes.Length) throw new ArgumentException("Fixed-length value has the wrong width.");
+                if (field.Physical == 6 && !statistic) Wire.WriteUInt(stream, (uint)bytes.Length, 4);
+                stream.Write(bytes, 0, bytes.Length);
+                break;
+            default: throw new NotSupportedException("Unsupported PLAIN value.");
+        }
+    }
+
+    private static float ReadSingle(uint bits) => BitConverter.ToSingle(BitConverter.GetBytes(bits), 0);
+    private static uint WriteSingle(float value) => BitConverter.ToUInt32(BitConverter.GetBytes(value), 0);
+}

@@ -154,6 +154,10 @@
   <Project Path="Sources/OfficeIMO.Data.Conversions/OfficeIMO.Data.Conversions.csproj" />
   <Project Path="Sources/OfficeIMO.Data.Conversions.Excel/OfficeIMO.Data.Conversions.Excel.csproj" />
   <Project Path="Sources/OfficeIMO.Data.Conversions.Tests/OfficeIMO.Data.Conversions.Tests.csproj" />
+  <Project Path="Sources/OfficeIMO.Data.Parquet/OfficeIMO.Data.Parquet.csproj" />
+  <Project Path="Sources/OfficeIMO.Data.Parquet.AotSmoke/OfficeIMO.Data.Parquet.AotSmoke.csproj" />
+  <Project Path="Sources/OfficeIMO.Data.Parquet.Benchmarks/OfficeIMO.Data.Parquet.Benchmarks.csproj" />
+  <Project Path="Sources/OfficeIMO.Data.Parquet.Tests/OfficeIMO.Data.Parquet.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Data.Generators/OfficeIMO.Data.Generators.csproj" />
   <Project Path="Sources/OfficeIMO.DjVu.Pdf/OfficeIMO.DjVu.Pdf.csproj" />
   <Project Path="Sources/OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj" />

@@ -1,0 +1,54 @@
+# OfficeIMO.Data.Parquet
+
+Read and write Apache Parquet with a forward-only ADO.NET reader. Select
+columns and row groups before decoding, or send an existing `DbDataReader`
+directly to the writer. Compression runs in managed code through OfficeIMO.
+
+```sh
+dotnet add package OfficeIMO.Data.Parquet
+```
+
+## Read a file
+
+```csharp
+using OfficeIMO.Data.Parquet;
+
+using var reader = ParquetDocument.Open("sales.parquet", new ParquetReadOptions
+{
+    Columns = new[] { "customer", "amount" },
+    RowGroups = new[] { 0 }
+});
+
+while (reader.Read())
+{
+    Console.WriteLine($"{reader["customer"]}: {reader["amount"]}");
+}
+```
+
+Use Core's `RowsAs<T>(mapper => ...)` for typed row mapping. The reader
+also exposes schema, file metadata and row counts. A seekable input stream is
+required and is owned by the reader unless `LeaveOpen` is set.
+
+## Write a file
+
+```csharp
+using var destination = File.Create("sales.parquet");
+ParquetDocument.Write(destination, sourceReader, options: new ParquetWriteOptions
+{
+    RowsPerGroup = 8_192,
+    Compression = ParquetCompression.Snappy
+});
+```
+
+The writer reads from the source's next row, leaves both streams and readers
+open, and writes the footer on completion. Give it an empty destination and
+discard partial output if writing fails. Use the overload taking an
+`IEnumerable<T>`, schema and row projection for explicitly typed or nested rows.
+
+Use `ExcelDocument.OpenReader` or `CsvDocument.OpenReader` to supply rows.
+To export a Parquet reader, use `ExcelWorkbookWriter.WriteTable` or
+`CsvDocument.WriteDataReader`. These tabular formats work with scalar columns.
+Supply an explicit schema when a source exposes columns as `object`.
+
+See the [support matrix](SUPPORT.md) for value representations, limits and
+format compatibility.

@@ -1,0 +1,250 @@
+using System.Collections;
+using System.Data;
+using System.Data.Common;
+
+namespace OfficeIMO.Data.Parquet;
+
+/// <summary>Reads selected Parquet columns and row groups as forward-only ADO.NET records.</summary>
+public sealed class ParquetReader : DbDataReader {
+    private readonly Stream _source;
+    private readonly Footer _footer;
+    private readonly ParquetReadOptions _options;
+    private readonly SchemaNode[] _columns;
+    private readonly int[] _groups;
+    private DecodeBudget _total;
+    private readonly CancellationToken _token;
+    private ColumnRows?[]? _loaded;
+    private object?[]? _current;
+    private int _groupIndex;
+    private int _row;
+    private int _groupRows;
+    private bool _closed;
+    internal ParquetReader OwnFile() { _options.LeaveOpen = false; return this; }
+
+    internal ParquetReader(Stream source, Footer footer, ParquetReadOptions options, CancellationToken token) {
+        _source = source;
+        _footer = footer;
+        _options = options;
+        _token = token;
+        _total = new DecodeBudget(options.MaxDecompressedBytes);
+        var columns = footer.Roots.ToDictionary(column => column.Field.Name, StringComparer.Ordinal);
+        _columns = options.Columns is null ? footer.Roots : options.Columns.Select(name => columns.TryGetValue(name, out var column)
+            ? column : throw new ArgumentException($"Unknown Parquet column '{name}'.", nameof(options))).ToArray();
+        _groups = options.RowGroups?.ToArray() ?? Enumerable.Range(0, footer.Groups.Length).ToArray();
+        if (_groups.Any(index => index < 0 || index >= footer.Groups.Length))
+            throw new ArgumentOutOfRangeException(nameof(options), "A row-group index is outside the file.");
+        if (_groups.Distinct().Count() != _groups.Length || _columns.Distinct().Count() != _columns.Length)
+            throw new ArgumentException("Selections cannot contain duplicate entries.", nameof(options));
+
+        Schema = Array.AsReadOnly(_columns.Select(column => column.Field).ToArray());
+        RowGroupRowCounts = Array.AsReadOnly(footer.Groups.Select(group => group.Rows).ToArray());
+        HasRows = _groups.Any(index => footer.Groups[index].Rows > 0);
+    }
+
+    /// <summary>Gets the schema for the selected columns.</summary>
+    public IReadOnlyList<ParquetField> Schema { get; }
+    /// <summary>Gets each row group's row count in file order.</summary>
+    public IReadOnlyList<long> RowGroupRowCounts { get; }
+    /// <summary>Gets the row count of the complete file.</summary>
+    public long FileRowCount => _footer.Rows;
+    /// <summary>Gets the format version declared in the file metadata.</summary>
+    public int FileVersion => _footer.Version;
+    /// <summary>Gets the producer identifier, when present.</summary>
+    public string? CreatedBy => _footer.CreatedBy;
+    /// <summary>Gets the file's key/value metadata.</summary>
+    public IReadOnlyDictionary<string, string?> Metadata => _footer.Properties;
+
+    /// <inheritdoc />
+    public override bool Read() => Read(_token);
+
+    /// <summary>Moves to the next row and checks cancellation while reading and decoding pages.</summary>
+    public bool Read(CancellationToken cancellationToken) {
+        if (_closed) throw new InvalidOperationException("The Parquet reader is closed.");
+        using var linked = _token.CanBeCanceled && cancellationToken.CanBeCanceled && cancellationToken != _token
+            ? CancellationTokenSource.CreateLinkedTokenSource(_token, cancellationToken) : null;
+        var token = linked?.Token ?? (cancellationToken.CanBeCanceled ? cancellationToken : _token);
+        token.ThrowIfCancellationRequested();
+        _current = null;
+        while (_row == _groupRows) {
+            _loaded = null;
+            if (_groupIndex == _groups.Length) return false;
+            Load(_footer.Groups[_groups[_groupIndex]], token);
+            _groupIndex++;
+            _row = 0;
+        }
+
+        var values = new object?[_columns.Length];
+        var remaining = _total.Copy();
+        var rowBudget = new DecodeBudget(_options.MaxBufferedBytes, remaining);
+        for (int i = 0; i < _columns.Length; i++) {
+            var column = _columns[i];
+            var slices = column.Leaves.Select(leaf => _loaded![leaf.LeafIndex]!.Row(_row)).ToArray();
+            values[i] = NestedRows.Read(column, slices, _options.TemporalAsInteger, rowBudget, token);
+        }
+        _total = remaining;
+        _current = values;
+        _row++;
+        return true;
+    }
+
+    private void Load(RowGroup group, CancellationToken token) {
+        int rows = Wire.Count((ulong)group.Rows, _options.MaxRowsPerGroup);
+        var budget = new DecodeBudget(_options.MaxBufferedBytes);
+        var remaining = _total.Copy();
+        var loaded = new ColumnRows?[group.Columns.Length];
+        foreach (var column in _columns) {
+            foreach (var leaf in column.Leaves) {
+                int i = leaf.LeafIndex;
+                loaded[i] = ColumnPages.Read(_source, group.Columns[i], leaf, rows, _options, remaining, budget, token);
+            }
+        }
+        _total = remaining;
+        _loaded = loaded;
+        _groupRows = rows;
+    }
+
+    /// <inheritdoc />
+    public override Task<bool> ReadAsync(CancellationToken cancellationToken) {
+        try {
+            return Task.FromResult(Read(cancellationToken));
+        } catch (OperationCanceledException ex) when (ex.CancellationToken.IsCancellationRequested) {
+            return Task.FromCanceled<bool>(ex.CancellationToken);
+        } catch (Exception ex) {
+            return Task.FromException<bool>(ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public override bool NextResult() => false;
+    /// <inheritdoc />
+    public override int Depth => 0;
+    /// <inheritdoc />
+    public override int RecordsAffected => -1;
+    /// <inheritdoc />
+    public override bool IsClosed => _closed;
+    /// <inheritdoc />
+    public override bool HasRows { get; }
+    /// <inheritdoc />
+    public override int FieldCount => _columns.Length;
+    /// <inheritdoc />
+    public override object this[int ordinal] => GetValue(ordinal);
+    /// <inheritdoc />
+    public override object this[string name] => GetValue(GetOrdinal(name));
+    /// <inheritdoc />
+    public override string GetName(int ordinal) => Schema[ordinal].Name;
+    /// <inheritdoc />
+#if NET10_0_OR_GREATER
+    [return: System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties |
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields)]
+#endif
+    public override Type GetFieldType(int ordinal) => Values.ClrType(Schema[ordinal], _options.TemporalAsInteger);
+    /// <inheritdoc />
+    public override string GetDataTypeName(int ordinal) => Schema[ordinal].Type.ToString();
+    /// <inheritdoc />
+    public override int GetOrdinal(string name) {
+        for (int i = 0; i < FieldCount; i++)
+            if (string.Equals(name, GetName(i), StringComparison.Ordinal)) return i;
+        for (int i = 0; i < FieldCount; i++)
+            if (string.Equals(name, GetName(i), StringComparison.OrdinalIgnoreCase)) return i;
+        throw new IndexOutOfRangeException(name);
+    }
+
+    /// <inheritdoc />
+    public override object GetValue(int ordinal) {
+        var current = _current ?? throw new InvalidOperationException("The reader is not positioned on a row.");
+        return current[ordinal] ?? DBNull.Value;
+    }
+
+    /// <inheritdoc />
+    public override int GetValues(object[] values) {
+        int count = Math.Min(values.Length, FieldCount);
+        for (int i = 0; i < count; i++) values[i] = GetValue(i);
+        return count;
+    }
+
+    /// <inheritdoc />
+    public override bool IsDBNull(int ordinal) => GetValue(ordinal) == DBNull.Value;
+    /// <inheritdoc />
+    public override bool GetBoolean(int ordinal) => (bool)GetValue(ordinal);
+    /// <inheritdoc />
+    public override byte GetByte(int ordinal) => (byte)GetValue(ordinal);
+    /// <inheritdoc />
+    public override char GetChar(int ordinal) => (char)GetValue(ordinal);
+    /// <inheritdoc />
+    public override short GetInt16(int ordinal) => (short)GetValue(ordinal);
+    /// <inheritdoc />
+    public override int GetInt32(int ordinal) => (int)GetValue(ordinal);
+    /// <inheritdoc />
+    public override long GetInt64(int ordinal) => (long)GetValue(ordinal);
+    /// <inheritdoc />
+    public override float GetFloat(int ordinal) => (float)GetValue(ordinal);
+    /// <inheritdoc />
+    public override double GetDouble(int ordinal) => (double)GetValue(ordinal);
+    /// <inheritdoc />
+    public override decimal GetDecimal(int ordinal) => (decimal)GetValue(ordinal);
+    /// <inheritdoc />
+    public override string GetString(int ordinal) => (string)GetValue(ordinal);
+    /// <inheritdoc />
+    public override Guid GetGuid(int ordinal) => (Guid)GetValue(ordinal);
+    /// <inheritdoc />
+    public override DateTime GetDateTime(int ordinal) => (DateTime)GetValue(ordinal);
+
+    /// <inheritdoc />
+    public override long GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) {
+        var value = (byte[])GetValue(ordinal);
+        if (buffer == null) return value.Length;
+        int count = CopyLength(value.Length, dataOffset, buffer.Length, bufferOffset, length);
+        if (count > 0) Buffer.BlockCopy(value, (int)dataOffset, buffer, bufferOffset, count);
+        return count;
+    }
+
+    /// <inheritdoc />
+    public override long GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length) {
+        string value = GetString(ordinal);
+        if (buffer == null) return value.Length;
+        int count = CopyLength(value.Length, dataOffset, buffer.Length, bufferOffset, length);
+        if (count > 0) value.CopyTo((int)dataOffset, buffer, bufferOffset, count);
+        return count;
+    }
+
+    private static int CopyLength(int available, long offset, int bufferSize, int bufferOffset, int requested) {
+        if (offset < 0 || bufferOffset < 0 || bufferOffset > bufferSize || requested < 0 || requested > bufferSize - bufferOffset)
+            throw new ArgumentOutOfRangeException(nameof(requested));
+        return offset >= available ? 0 : Math.Min(requested, available - (int)offset);
+    }
+
+    /// <inheritdoc />
+#if NET10_0_OR_GREATER
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2111",
+        Justification = "The schema table stores Type values as data and does not reflect over Type members.")]
+#endif
+    public override DataTable GetSchemaTable() {
+        var table = new DataTable("SchemaTable") { Locale = System.Globalization.CultureInfo.InvariantCulture };
+        table.Columns.Add(SchemaTableColumn.ColumnName, typeof(string));
+        table.Columns.Add(SchemaTableColumn.ColumnOrdinal, typeof(int));
+        table.Columns.Add(SchemaTableColumn.DataType, typeof(Type));
+        table.Columns.Add(SchemaTableColumn.AllowDBNull, typeof(bool));
+        for (int i = 0; i < FieldCount; i++)
+            table.Rows.Add(GetName(i), i, GetFieldType(i), Schema[i].IsNullable);
+        return table;
+    }
+
+    /// <inheritdoc />
+    public override IEnumerator GetEnumerator() => new DbEnumerator(this, false);
+
+    /// <inheritdoc />
+    public override void Close() {
+        if (_closed) return;
+        _closed = true;
+        _current = null;
+        _loaded = null;
+        if (!_options.LeaveOpen) _source.Dispose();
+    }
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing) {
+        if (disposing) Close();
+        base.Dispose(disposing);
+    }
+}
