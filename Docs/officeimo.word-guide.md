@@ -1527,13 +1527,13 @@ Path output is staged and published on successful completion. A caller-owned str
 
 Word 16.0.20625.20142 opened the mixed-content test document with `OpenAndRepair=false`. The test checks formatted text including complex-script emphasis, two consecutive tables, inline images, list numbering, two sections, and both running stories through Word COM.
 
-The table reports median write time and peak process working set across three fresh child processes per case. Both paths wrote the same text sequence to disk with default compression on Windows x64, .NET 10 and an AMD Ryzen 9 9950X3D2. Validation reread every paragraph after measuring each write.
+The table reports median write time and peak process working set across three fresh child processes per case. Both paths wrote the same text sequence to disk with default compression on Windows x64 build 26300, .NET 10.0.15 and an AMD Ryzen 9 9950X3D2. Validation reread every paragraph after measuring each write.
 
 | Paragraphs | WordDocument peak (MiB) | Writer peak (MiB) | WordDocument time (ms) | Writer time (ms) |
 | ---: | ---: | ---: | ---: | ---: |
-| 10,000 | 59.92 | 38.08 | 65.41 | 11.45 |
-| 100,000 | 125.52 | 38.32 | 305.87 | 86.42 |
-| 1,000,000 | 803.75 | 39.70 | 998.87 | 446.93 |
+| 10,000 | 60.45 | 38.62 | 63.54 | 10.44 |
+| 100,000 | 128.69 | 38.81 | 305.74 | 77.49 |
+| 1,000,000 | 808.78 | 40.00 | 1326.61 | 470.38 |
 
 ```powershell
 dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Word.Benchmarks -- evidence --streaming --repeat 3 --json word-streaming.json
