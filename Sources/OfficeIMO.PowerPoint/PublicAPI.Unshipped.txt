@@ -213,8 +213,6 @@
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.SignPackageSignature(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options = null) -> OfficeIMO.Security.OfficePackageSigningResult!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.TrySignPackageSignature(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options = null) -> OfficeIMO.Security.OfficePackageSigningResult!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointDocument.ValidatePackageSignatures(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, OfficeIMO.Security.OfficePackageSignatureValidationOptions? options = null) -> OfficeIMO.Security.OfficePackageSignatureValidationReport!
-OfficeIMO.PowerPoint.PowerPointAutoShape.Fill(OfficeIMO.OfficeColor color) -> OfficeIMO.PowerPoint.PowerPointAutoShape!
-OfficeIMO.PowerPoint.PowerPointAutoShape.Stroke(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? width = null) -> OfficeIMO.PowerPoint.PowerPointAutoShape!
 OfficeIMO.PowerPoint.PowerPointCardContent.ImagePath.get -> string?
 OfficeIMO.PowerPoint.PowerPointCardContent.ImagePath.set -> void
 OfficeIMO.PowerPoint.PowerPointCardContent.Text.get -> string?
@@ -1951,8 +1949,6 @@ OfficeIMO.PowerPoint.PowerPointSlideScope.BackgroundGradient(OfficeIMO.OfficeCol
 OfficeIMO.PowerPoint.PowerPointSlideScope.BackgroundImage(System.IO.Stream! image, OfficeIMO.Drawing.OfficeImageFormat imageType) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
 OfficeIMO.PowerPoint.PowerPointSlideScope.BackgroundImage(string! imagePath) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
 OfficeIMO.PowerPoint.PowerPointSlideScope.BackgroundNoFill() -> OfficeIMO.PowerPoint.PowerPointSlideScope!
-OfficeIMO.PowerPoint.PowerPointSlideScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options, System.Action<OfficeIMO.PowerPoint.PowerPointChartScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
-OfficeIMO.PowerPoint.PowerPointSlideScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, System.Action<OfficeIMO.PowerPoint.PowerPointChartScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
 OfficeIMO.PowerPoint.PowerPointSlideScope.ClassicAnimationSound(OfficeIMO.PowerPoint.PowerPointShape! shape, System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav", bool stopExistingSounds = false) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
 OfficeIMO.PowerPoint.PowerPointSlideScope.ClassicAnimationSound(OfficeIMO.PowerPoint.PowerPointShape! shape, string! audioPath, bool stopExistingSounds = false) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
 OfficeIMO.PowerPoint.PowerPointSlideScope.ClassicAnimationStopsSound(OfficeIMO.PowerPoint.PowerPointShape! shape, bool value) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
@@ -2183,3 +2179,12 @@ OfficeIMO.PowerPoint.PowerPointTextRunScope.Text(string! value) -> OfficeIMO.Pow
 OfficeIMO.PowerPoint.PowerPointTextRunScope.Underline(bool underline = true) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
 OfficeIMO.PowerPoint.PowerPointTextRunScope.UnderlineStyle(OfficeIMO.PowerPoint.PowerPointUnderlineStyle? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
 static OfficeIMO.PowerPoint.PowerPointDocument.Create(string! filePath, System.Action<OfficeIMO.PowerPoint.PowerPointDocumentScope!>! compose, OfficeIMO.PowerPoint.PowerPointCreateOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data) -> OfficeIMO.PowerPoint.PowerPointChart!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options) -> OfficeIMO.PowerPoint.PowerPointChart!
+OfficeIMO.PowerPoint.PowerPointAutoShapeFluent
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Fill(OfficeIMO.OfficeColor color) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Stroke(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? width = null) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointSlide.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointChart!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.PowerPoint.PowerPointChartScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+static OfficeIMO.PowerPoint.PowerPointAutoShapeFluent.Fill<TSelf>(this TSelf! powerPointAutoShape, OfficeIMO.OfficeColor color) -> TSelf!
+static OfficeIMO.PowerPoint.PowerPointAutoShapeFluent.Stroke<TSelf>(this TSelf! powerPointAutoShape, OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? width = null) -> TSelf!

@@ -53,6 +53,7 @@
     <Compile Include="..\OfficeIMO.TestAssets\ChartImageThemeFixture.cs" Link="Shared\ChartImageThemeFixture.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\TestStreams\**\*.cs" Link="TestStreams\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\TestSupport\Zip\PackageEntries.cs" Link="Shared\PackageEntries.cs" />
+    <Compile Include="..\TestSupport\OpenXml\OpenXmlComparableParts.cs" Link="Shared\OpenXmlComparableParts.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\OpenXmlValidationFormatting.cs" Link="Shared\OpenXmlValidationFormatting.cs" />
     <Compile Include="..\OfficeIMO.Pdf.Tests\Pdf\PdfPngTestImages.cs" Link="Pdf\PdfPngTestImages.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\OfficeInteroperabilityCorpusManifest.cs" Link="OfficeInteroperabilityCorpusManifest.cs" />

@@ -1,6 +1,3 @@
-using System.IO.Compression;
-using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -76,34 +73,57 @@ public partial class PowerPoint {
         }
     }
 
-    private static string ScopeTempPath() => Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pptx");
+    [Fact]
+    public void Scope_ShapeFillStrokeAndChartWithNullOptions_MatchPlainCalls() {
+        var data = new OfficeChartData(new[] { "North", "West" }, new[] { new OfficeSeries("Revenue", new[] { 12d, 9d }) });
+        OfficeColor teal = OfficeColor.Parse("#0F766E");
 
-    private static readonly Regex ScopeRandomRelationshipId = new("\"R[0-9a-f]{16}\"");
+        using PowerPointDocument plain = PowerPointDocument.Create(ScopeTempPath());
+        PowerPointSlide slide = plain.AddSlide();
+        slide.AddRectangle(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(4), OfficeLength.Centimeters(2))
+            .Fill(teal).Stroke(OfficeColor.Black, OfficeLength.Points(2));
+        slide.AddChart(OfficeChartType.ColumnClustered, data, null);
 
-    private static void AssertSamePresentation(PowerPointDocument expected, PowerPointDocument actual) {
-        Dictionary<string, string> left = ReadPresentationParts(expected.ToBytes());
-        Dictionary<string, string> right = ReadPresentationParts(actual.ToBytes());
-        Assert.Equal(left.Keys.OrderBy(k => k, StringComparer.Ordinal), right.Keys.OrderBy(k => k, StringComparer.Ordinal));
-        foreach (KeyValuePair<string, string> part in left) {
-            Assert.True(part.Value == right[part.Key], $"Part {part.Key} differs.\nPlain: {part.Value}\nScoped: {right[part.Key]}");
-        }
+        using PowerPointDocument scoped = PowerPointDocument.Create(ScopeTempPath(), p => p.Slide(s => s
+            .Rectangle(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(4), OfficeLength.Centimeters(2),
+                configure: shape => shape.Fill(teal).Stroke(OfficeColor.Black, OfficeLength.Points(2)))
+            .Chart(OfficeChartType.ColumnClustered, data, null)));
+
+        AssertSamePresentation(plain, scoped);
     }
 
-    // XML parts of the presentation, without docProps (timestamps), with random relationship ids masked and
-    // relationships compared by target, since their order carries no meaning.
-    private static Dictionary<string, string> ReadPresentationParts(byte[] package) {
-        var parts = new Dictionary<string, string>(StringComparer.Ordinal);
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        foreach (ZipArchiveEntry entry in archive.Entries) {
-            if (!entry.FullName.EndsWith(".xml", StringComparison.Ordinal) && !entry.FullName.EndsWith(".rels", StringComparison.Ordinal)) continue;
-            if (entry.FullName.StartsWith("docProps/", StringComparison.Ordinal)) continue;
-            using Stream stream = entry.Open();
-            XDocument xml = XDocument.Load(stream);
-            if (xml.Root is { } relationships && relationships.Name.LocalName == "Relationships") {
-                relationships.ReplaceNodes(relationships.Elements().OrderBy(e => (string?)e.Attribute("Target"), StringComparer.Ordinal).ToList());
-            }
-            parts[entry.FullName] = ScopeRandomRelationshipId.Replace(xml.ToString(SaveOptions.DisableFormatting), "\"R\"");
+    [Fact]
+    public void Scope_TableBuilder_RejectsCellsAddedFromACellCallback() {
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => PowerPointDocument.Create(ScopeTempPath(), p => p
+            .Slide(s => s.Table(t => t.Row(r => r.Cell("A", _ => r.Cell("B")))))));
+
+        Assert.Contains("final size", error.Message);
+    }
+
+    [Fact]
+    public void Scope_ComposeFailure_ReleasesThePresentationWithoutSavingIt() {
+        string filePath = ScopeTempPath();
+        PowerPointDocument? captured = null;
+
+        Assert.Throws<FormatException>(() => PowerPointDocument.Create(filePath, p => {
+            captured = p.Model;
+            p.Slide(s => s.Title("Partial"));
+            throw new FormatException("compose failed");
+        }, new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose }));
+
+        Assert.Throws<ObjectDisposedException>(() => captured!.Save());
+        Assert.False(File.Exists(filePath));
+    }
+
+    private static string ScopeTempPath() => Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pptx");
+
+    private static void AssertSamePresentation(PowerPointDocument expected, PowerPointDocument actual) =>
+        OpenXmlComparableParts.AssertSame(expected.ToBytes(), actual.ToBytes(), RemoveChartAxisIds);
+
+    // Chart axis ids are random per write; the axes still pair up through their order.
+    private static void RemoveChartAxisIds(System.Xml.Linq.XDocument xml) {
+        foreach (System.Xml.Linq.XElement element in xml.Descendants().Where(e => e.Name.LocalName is "axId" or "crossAx")) {
+            element.SetAttributeValue("val", "axis");
         }
-        return parts;
     }
 }

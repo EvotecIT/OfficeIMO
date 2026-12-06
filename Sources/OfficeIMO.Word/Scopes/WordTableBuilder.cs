@@ -14,8 +14,8 @@ public sealed class WordTableBuilder {
     internal WordTableBuilder() {
     }
 
-    /// <summary>Sets the number of columns. Without it, the widest row decides.</summary>
-    /// <param name="count">Number of columns, at least one.</param>
+    /// <summary>Sets the minimum number of columns. The table is as wide as this or its widest row, whichever is more.</summary>
+    /// <param name="count">Minimum number of columns, at least one.</param>
     /// <returns>The same builder.</returns>
     public WordTableBuilder Columns(int count) {
         if (count < 1) throw new ArgumentOutOfRangeException(nameof(count), count, "A table needs at least one column.");
@@ -86,16 +86,20 @@ public sealed class WordTableBuilder {
         foreach (WordTableRowBuilder row in _rows) columns = Math.Max(columns, row.Cells.Count);
         int rowCount = _rows.Count + (_header != null ? 1 : 0);
         if (rowCount == 0 || columns == 0) throw new InvalidOperationException("Add a header or at least one row with a cell before the table is created.");
+        _header?.Seal();
+        foreach (WordTableRowBuilder row in _rows) row.Seal();
 
         WordTable table = create(rowCount, columns, _style);
+        // WordTable.Rows builds a new list on every read, so read it once.
+        List<WordTableRow> tableRows = table.Rows;
         int rowIndex = 0;
         if (_header != null) {
-            Fill(table.Rows[0], _header);
-            table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
+            Fill(tableRows[0], _header);
+            tableRows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
             rowIndex = 1;
         }
         table.ConditionalFormattingFirstRow = _header != null;
-        foreach (WordTableRowBuilder row in _rows) Fill(table.Rows[rowIndex++], row);
+        foreach (WordTableRowBuilder row in _rows) Fill(tableRows[rowIndex++], row);
 
         if (_configure.Count > 0) {
             var scope = new WordTableScope(table);
@@ -132,8 +136,16 @@ public sealed class WordTableBuilder {
 /// <summary>Collects the cells of one row for <see cref="WordTableBuilder"/>.</summary>
 public sealed class WordTableRowBuilder {
     internal List<(string Text, Action<WordTableCellScope>? Configure)> Cells { get; } = new();
+    private bool _sealed;
 
     internal WordTableRowBuilder() {
+    }
+
+    // Rows are sealed before the table is created, so a cell callback that captured a row builder can't widen a filled row.
+    internal void Seal() => _sealed = true;
+
+    private void EnsureOpen() {
+        if (_sealed) throw new InvalidOperationException("The table is already being filled at its final size. Add every cell before the table is created, not from a cell callback.");
     }
 
     /// <summary>Adds a cell with text, optionally configured through its scope once the table exists.</summary>
@@ -142,6 +154,7 @@ public sealed class WordTableRowBuilder {
     /// <returns>The same row builder.</returns>
     public WordTableRowBuilder Cell(string text, Action<WordTableCellScope>? configure = null) {
         ArgumentNullException.ThrowIfNull(text);
+        EnsureOpen();
         Cells.Add((text, configure));
         return this;
     }
@@ -151,6 +164,7 @@ public sealed class WordTableRowBuilder {
     /// <returns>The same row builder.</returns>
     public WordTableRowBuilder Cell(Action<WordTableCellScope> configure) {
         ArgumentNullException.ThrowIfNull(configure);
+        EnsureOpen();
         Cells.Add((string.Empty, configure));
         return this;
     }

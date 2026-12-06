@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Word;
 using Xunit;
@@ -119,41 +118,72 @@ namespace OfficeIMO.Tests {
             Assert.Equal("plain", string.Concat(document.Paragraphs.Select(p => p.Text)));
         }
 
-        private static void AssertSamePackage(WordDocument expected, WordDocument actual) {
-            Dictionary<string, string> left = ReadXmlParts(expected.ToBytes());
-            Dictionary<string, string> right = ReadXmlParts(actual.ToBytes());
-            Assert.Equal(left.Keys.OrderBy(k => k, StringComparer.Ordinal), right.Keys.OrderBy(k => k, StringComparer.Ordinal));
-            foreach (KeyValuePair<string, string> part in left) {
-                Assert.True(part.Value == right[part.Key], $"Part {part.Key} differs.\nPlain: {part.Value}\nScoped: {right[part.Key]}");
-            }
+        [Fact]
+        public void Scope_ComposeFailure_ReleasesTheDocumentWithoutSavingIt() {
+            string filePath = Path.Combine(_directoryWithFiles, "ScopeComposeFailure.docx");
+            File.Delete(filePath);
+            WordDocument? captured = null;
+
+            Assert.Throws<FormatException>(() => WordDocument.Create(filePath, d => {
+                captured = d.Model;
+                d.Paragraph("Partial");
+                throw new FormatException("compose failed");
+            }, new WordCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose }));
+
+            Assert.True(captured!.IsDisposed);
+            Assert.False(File.Exists(filePath));
         }
 
-        private static readonly System.Text.RegularExpressions.Regex RandomRelationshipId = new("^R[0-9a-f]{16}$");
+        [Fact]
+        public void Scope_TableBuilder_RejectsCellsAddedFromACellCallback() {
+            string filePath = Path.Combine(_directoryWithFiles, "ScopeLateCell.docx");
 
-        // XML parts of the package, without docProps (timestamps) and with the per-run revision ids removed.
-        private static Dictionary<string, string> ReadXmlParts(byte[] package) {
-            var parts = new Dictionary<string, string>(StringComparer.Ordinal);
-            using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-            foreach (ZipArchiveEntry entry in archive.Entries) {
-                if (!entry.FullName.EndsWith(".xml", StringComparison.Ordinal) && !entry.FullName.EndsWith(".rels", StringComparison.Ordinal)) continue;
-                if (entry.FullName.StartsWith("docProps/", StringComparison.Ordinal)) continue;
-                using Stream stream = entry.Open();
-                XDocument xml = XDocument.Load(stream);
-                foreach (XElement element in xml.Descendants()) {
-                    element.Attributes().Where(a => a.Name.LocalName.StartsWith("rsid", StringComparison.Ordinal)
-                        || a.Name.LocalName is "paraId" or "textId").Remove();
-                    // Relationship ids are random per part; the targets they point to are compared through the .rels parts.
-                    foreach (XAttribute attribute in element.Attributes().Where(a => RandomRelationshipId.IsMatch(a.Value))) attribute.Value = "R";
-                    // A list's numbering id is random too.
-                    if (element.Name.LocalName == "nsid") element.Attributes().Remove();
+            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => WordDocument.Create(filePath, d => d
+                .Table(t => t.Row(r => r.Cell("A", _ => r.Cell("B"))))));
+
+            Assert.Contains("final size", error.Message);
+        }
+
+        [Fact]
+        public void Scope_PackageComparison_KeepsWhichRelationshipEachReferenceUses() {
+            byte[] bound = RelationshipPackage(("Rhead00000000000a", "header1.xml"), ("Rfoot00000000000b", "footer1.xml"));
+            byte[] sameBindingsOtherIds = RelationshipPackage(("Rfoot00000000000b", "header1.xml"), ("Rhead00000000000a", "footer1.xml"));
+            byte[] swapped = RelationshipPackage(("Rhead00000000000a", "footer1.xml"), ("Rfoot00000000000b", "header1.xml"));
+
+            Assert.Equal(OpenXmlComparableParts.Read(bound), OpenXmlComparableParts.Read(sameBindingsOtherIds));
+            Assert.NotEqual(OpenXmlComparableParts.Read(bound)["word/document.xml"], OpenXmlComparableParts.Read(swapped)["word/document.xml"]);
+        }
+
+        // A document whose header reference uses the first relationship and whose footer reference uses the second.
+        private static byte[] RelationshipPackage((string Id, string Target) header, (string Id, string Target) footer) {
+            const string w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+            const string r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+            using var stream = new MemoryStream();
+            using (var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true)) {
+                void Write(string path, string xml) {
+                    using var writer = new StreamWriter(archive.CreateEntry(path).Open());
+                    writer.Write(xml);
                 }
-                // Relationship order carries no meaning, so compare relationships by target.
-                if (xml.Root is { } root && root.Name.LocalName == "Relationships") {
-                    root.ReplaceNodes(root.Elements().OrderBy(e => (string?)e.Attribute("Target"), StringComparer.Ordinal).ToList());
-                }
-                parts[entry.FullName] = xml.ToString(SaveOptions.DisableFormatting);
+                Write("word/document.xml", $"<w:document xmlns:w=\"{w}\" xmlns:r=\"{r}\"><w:body><w:sectPr>" +
+                    $"<w:headerReference w:type=\"default\" r:id=\"{header.Id}\"/><w:footerReference w:type=\"default\" r:id=\"{footer.Id}\"/>" +
+                    "</w:sectPr></w:body></w:document>");
+                Write("word/_rels/document.xml.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                    $"<Relationship Id=\"{header.Id}\" Type=\"{r}/header\" Target=\"{header.Target}\"/>" +
+                    $"<Relationship Id=\"{footer.Id}\" Type=\"{r}/header\" Target=\"{footer.Target}\"/></Relationships>");
             }
-            return parts;
+            return stream.ToArray();
+        }
+
+        private static void AssertSamePackage(WordDocument expected, WordDocument actual) =>
+            OpenXmlComparableParts.AssertSame(expected.ToBytes(), actual.ToBytes(), RemoveRevisionIds);
+
+        // Revision, paragraph and numbering ids are random per write.
+        private static void RemoveRevisionIds(XDocument xml) {
+            foreach (XElement element in xml.Descendants()) {
+                element.Attributes().Where(a => a.Name.LocalName.StartsWith("rsid", StringComparison.Ordinal)
+                    || a.Name.LocalName is "paraId" or "textId").Remove();
+                if (element.Name.LocalName == "nsid") element.Attributes().Remove();
+            }
         }
     }
 }
