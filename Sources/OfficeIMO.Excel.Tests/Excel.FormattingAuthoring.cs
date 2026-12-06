@@ -60,7 +60,7 @@ public sealed class ExcelFormattingAuthoringTests {
         sheet.Range("B1:B2").Color(translucent).FillColor(OfficeColor.Success)
             .Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Double, OfficeColor.Accent5)
             .GradientFill(OfficeColor.Accent6, translucent);
-        sheet.SetRowLayout(3, new ExcelRowLayoutOptions { FirstColumn = 1, LastColumn = 1, FontFamily = "Courier New", BackgroundColor = OfficeColor.Accent5 });
+        sheet.RowLayout(3, new ExcelRowLayoutOptions { FirstColumn = 1, LastColumn = 1, FontFamily = "Courier New", BackgroundColor = OfficeColor.Accent5 });
         document.DefineNamedStyle("Themed", new ExcelStyleDefinition { FontFamily = "Arial", Color = OfficeColor.Accent6, BackgroundColor = OfficeColor.Success });
         sheet.Cell(4, 1).Value("Named");
         sheet.ApplyNamedStyle("Themed", "A4:A4");

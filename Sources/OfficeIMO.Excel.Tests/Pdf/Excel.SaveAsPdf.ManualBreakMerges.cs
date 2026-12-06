@@ -68,8 +68,8 @@ public partial class Excel {
     public void SaveAsPdf_ConditionalMergeDecorationsRetainTheirFullGeometryAcrossBreaks(ExcelPdfWorksheetLayoutMode layout, bool bar) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
-        for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
+        for (int row = 1; row <= 4; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
+        for (int column = 1; column <= 4; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(15));
         sheet.Cell(1, 1).Value(0); sheet.Cell(2, 2).Value(50); sheet.Cell(4, 4).Value(100);
         sheet.Range("B2:C3").Merge();
         if (bar) sheet.Range("A1:D4").ConditionalFormat().DataBar(global::OfficeIMO.OfficeColor.FromRgba(0x5B, 0x9B, 0xD5, 0xFF));
@@ -94,8 +94,8 @@ public partial class Excel {
     public void SaveAsPdf_MergedDiagonalBordersRemainOnTheFragmentContainingTheSourceAnchor(ExcelPdfWorksheetLayoutMode layout) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
-        for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
+        for (int row = 1; row <= 4; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
+        for (int column = 1; column <= 4; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(15));
         sheet.Cell(1, 1).Value("Start"); sheet.Cell(2, 2).Value("End");
         sheet.Range("B2:C3").Merge();
         sheet.Cell(2, 2).DiagonalBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("B91C1C"), diagonalUp: true, diagonalDown: true);
@@ -116,8 +116,8 @@ public partial class Excel {
     public void SaveAsPdf_MergedCenteredWrappedTextPreservesFullyVisibleLinesOnBothSidesOfTheBreak(ExcelPdfWorksheetLayoutMode layout) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(50)));
-        for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
+        for (int row = 1; row <= 4; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(50)));
+        for (int column = 1; column <= 4; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(15));
         sheet.Cell(1, 1).Value("Start"); sheet.Cell(4, 4).Value("End");
         sheet.Range("A2:B3").Merge();
         sheet.Cell(2, 1).Value("WrapOne\nWrapTwo\nWrapThree\nWrapFour");
@@ -143,8 +143,8 @@ public partial class Excel {
     public void SaveAsPdf_MergeCrossingBothBreakAxesKeepsRightBottomTextOnTheLastPage(ExcelPdfWorksheetLayoutMode layout) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
-        for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
+        for (int row = 1; row <= 4; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
+        for (int column = 1; column <= 4; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(15));
         sheet.Cell(1, 1).Value("Start");
         sheet.Cell(2, 2).Value("End");
         sheet.Cell(2, 2).HorizontalAlignment(ExcelHorizontalAlignment.Right);
@@ -173,8 +173,8 @@ public partial class Excel {
     public void SaveAsPdf_ManualBreakAcrossMergeRetainsTheFullCellTextGeometry(ExcelPdfWorksheetLayoutMode layout, bool rowBreak, bool explicitAlignment) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
-        for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
+        for (int row = 1; row <= 4; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
+        for (int column = 1; column <= 4; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(15));
         sheet.Cell(1, 1).Value("FirstPage");
         sheet.Cell(4, 4).Value("LastPage");
         sheet.Cell(rowBreak ? 2 : 1, rowBreak ? 1 : 2).Value("Merged");

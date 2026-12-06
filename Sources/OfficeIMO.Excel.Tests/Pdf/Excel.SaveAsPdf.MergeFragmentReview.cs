@@ -14,7 +14,7 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
         sheet.Cell(1, 1).Value("Start"); sheet.Cell(2, 1).Value("Merged"); sheet.Cell(4, 4).Value("End");
-        sheet.Range("A2:A3").Merge(); sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15.1))); sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15.2)));
+        sheet.Range("A2:A3").Merge(); sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15.1))); sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15.2)));
         sheet.PageSetup.PrintArea = "A1:D4"; sheet.AddManualRowPageBreak(2);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout,
@@ -33,8 +33,8 @@ public partial class Excel {
     public void SaveAsPdf_ImageBearingMergeRetainsItsImageAcrossPageBreaks(ExcelPdfWorksheetLayoutMode layout, bool horizontal) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
-        for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
+        for (int row = 1; row <= 4; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
+        for (int column = 1; column <= 4; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(15));
         sheet.Cell(1, 1).Value("Start"); sheet.Cell(2, 1).Value("Merged"); sheet.Cell(4, 4).Value("End");
         sheet.Range(horizontal ? "A2:B2" : "A2:A3").Merge();
         sheet.AddImage(2, 1, CreateMinimalRgbPng(), new OfficeIMO.Excel.ExcelImageOptions {

@@ -114,11 +114,11 @@ public partial class HtmlOfficeAdapters {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet first = workbook.AddSheet("One");
         first.Cell(1, 1).Value("Shared label");
-        first.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
+        first.ColumnWidth(1, ExcelColumnWidth.Characters(14));
 
         ExcelSheet second = workbook.AddSheet("Two");
         second.Cell(1, 1).Value("Shared label");
-        second.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
+        second.ColumnWidth(1, ExcelColumnWidth.Characters(14));
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.ExcelVisualReview

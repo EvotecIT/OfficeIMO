@@ -12,9 +12,9 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="cells">Collection of cell coordinates and values.</param>
         /// <param name="mode">Optional execution mode override.</param>
-        /// <param name="ct">Cancellation token.</param>
-        public void SetValues(IEnumerable<(int Row, int Column, object Value)> cells, ExcelExecutionMode? mode = null, CancellationToken ct = default) =>
-            CellValuesCore(cells, mode, ct, preserveMissingValues: false);
+        /// <param name="cancellationToken">Cancellation token.</param>
+        public void SetValues(IEnumerable<(int Row, int Column, object Value)> cells, ExcelExecutionMode? mode = null, CancellationToken cancellationToken = default) =>
+            CellValuesCore(cells, mode, cancellationToken, preserveMissingValues: false);
 
         /// <summary>
         /// Writes a row-major batch on an empty sheet into the pending cell buffer, the same route single

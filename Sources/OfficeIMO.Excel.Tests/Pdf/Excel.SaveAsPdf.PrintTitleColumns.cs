@@ -59,7 +59,7 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
         sheet.Cell(1, 1).Value("DefaultBottom"); sheet.Cell(1, 2).Value("ExplicitTop");
-        sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(40D)));
+        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(40D)));
         sheet.Cell(1, 2).VerticalAlignment(ExcelVerticalAlignment.Top);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions { HeaderRowCount = 0 }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var words = pdf.GetPage(1).GetWords().ToArray();
@@ -77,7 +77,7 @@ public partial class Excel {
         for (int row = 1; row <= 80; row++) {
             sheet.Cell(row, 1).Value("Row" + row.ToString("D3") + (multiline ? "\nDetail" + row.ToString("D3") : ""));
             sheet.Cell(row, 1).FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
-            sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20D)));
+            sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20D)));
         }
         sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 2;
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
@@ -100,7 +100,7 @@ public partial class Excel {
         sheet.Range("A1:B1").Merge();
         sheet.Cell(1, 1).Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF")).Color(global::OfficeIMO.OfficeColor.Parse("112233"));
         sheet.Cell(1, 3).Value("First page"); sheet.Cell(1, 5).Value("Second page");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(10)); sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(20));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(10)); sheet.ColumnWidth(2, ExcelColumnWidth.Characters(20));
         sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 2);
         sheet.PageSetup.PrintArea = "A1:F2";
         sheet.AddManualColumnPageBreak(3);
@@ -130,8 +130,8 @@ public partial class Excel {
         ExcelSheet sheet = document.Sheets[0];
         sheet.Cell(1, 1).Value("TopLeft"); sheet.Cell(1, 3).Value("TopRight");
         sheet.Cell(3, 1).Value("BottomLeft"); sheet.Cell(3, 3).Value("BottomRight");
-        for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(20));
-        for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+        for (int column = 1; column <= 4; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(20));
+        for (int row = 1; row <= 4; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
         sheet.PageSetup.PageOrder = order; sheet.PageSetup.FitToWidth = fit ? 2U : null; sheet.PageSetup.FitToHeight = fit ? 2U : null;
         sheet.PageSetup.PrintArea = "A1:D4";
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {

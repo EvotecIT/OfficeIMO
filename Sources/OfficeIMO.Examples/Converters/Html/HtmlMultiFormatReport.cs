@@ -46,7 +46,7 @@ internal static partial class Html {
             sheet.AutoFitColumns();
             var (firstRow, firstColumn, lastRow, lastColumn) = ExcelA1.ParseRange(sheet.UsedRange.Address);
             if (firstColumn == lastColumn) {
-                sheet.Range(firstRow, firstColumn, lastRow, firstColumn).WrapText(); sheet.SetColumnWidth(firstColumn, ExcelColumnWidth.Characters(80D));
+                sheet.Range(firstRow, firstColumn, lastRow, firstColumn).WrapText(); sheet.ColumnWidth(firstColumn, ExcelColumnWidth.Characters(80D));
                 for (int row = firstRow; row <= lastRow; row++) sheet.Cell(row, firstColumn).VerticalAlignment(ExcelVerticalAlignment.Top);
             }
             sheet.AutoFitRows();

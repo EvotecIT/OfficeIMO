@@ -28,27 +28,27 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Case-insensitive set of header names that should use <see cref="ShortWidth"/>.
         /// </summary>
-        public HashSet<string> ShortHeaders { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public ISet<string> ShortHeaders { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Case-insensitive set of header names that should use <see cref="NumericWidth"/>.
         /// </summary>
-        public HashSet<string> NumericHeaders { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public ISet<string> NumericHeaders { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Case-insensitive set of header names that should use <see cref="MediumWidth"/>.
         /// </summary>
-        public HashSet<string> MediumHeaders { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public ISet<string> MediumHeaders { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Case-insensitive set of header names that should use <see cref="LongWidth"/>.
         /// </summary>
-        public HashSet<string> LongHeaders { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public ISet<string> LongHeaders { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Case-insensitive set of header names that should be wrapped regardless of width.
         /// </summary>
-        public HashSet<string> WrapHeaders { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public ISet<string> WrapHeaders { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Default character or physical width used for headers registered in <see cref="WrapHeaders"/>.
@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Headers that should be auto-fit instead of using the preset widths.
         /// </summary>
-        public HashSet<string> AutoFitHeaders { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public ISet<string> AutoFitHeaders { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// When true, headers that do not have an explicit width/preset will be auto-fit.
@@ -68,6 +68,6 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Explicit column width overrides keyed by header name. Values are character or physical dimensions.
         /// </summary>
-        public Dictionary<string, ExcelColumnWidth> WidthByHeader { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, ExcelColumnWidth> WidthByHeader { get; } = new Dictionary<string, ExcelColumnWidth>(StringComparer.OrdinalIgnoreCase);
     }
 }

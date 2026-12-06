@@ -223,13 +223,13 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(seed);
             document.SheetCachingEnabled = false;
             ExcelSheet held = document.Sheets.Single();
-            Dictionary<string, int> originalSnapshot = held.GetHeaderMap();
+            IReadOnlyDictionary<string, int> originalSnapshot = held.GetHeaderMap();
             Assert.Equal(1, originalSnapshot["Old"]);
             Assert.Equal("A1", held.FindFirst("Old"));
             ExcelSheet alias = document.Sheets.Single();
             if (replaceAll) Assert.Equal(1, alias.ReplaceAll("Old", "New"));
             else alias.Cell(1, 1).Value("New");
-            Dictionary<string, int> updated = held.GetHeaderMap();
+            IReadOnlyDictionary<string, int> updated = held.GetHeaderMap();
             Assert.False(updated.ContainsKey("Old"));
             Assert.Equal(1, updated["New"]);
             Assert.Null(held.FindFirst("Old"));
@@ -316,7 +316,7 @@ namespace OfficeIMO.Tests {
                 case "apply": sheet.ApplyNamedStyle("Header", "A1:A1"); break;
                 case "redefine": source.DefineNamedStyle("Header", 1, 1); break;
             }
-            Dictionary<string, int> changed = sheet.GetHeaderMap();
+            IReadOnlyDictionary<string, int> changed = sheet.GetHeaderMap();
             Assert.False(changed.ContainsKey("45292"));
             Assert.Single(changed);
             Assert.Equal(1, changed.Values.Single());

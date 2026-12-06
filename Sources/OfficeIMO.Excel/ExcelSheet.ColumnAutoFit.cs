@@ -12,30 +12,30 @@ namespace OfficeIMO.Excel {
         /// Automatically fits all columns based on their content.
         /// </summary>
         /// <param name="mode">Overrides how the auto-fit work is scheduled across columns.</param>
-        /// <param name="ct">Cancels the auto-fit pass while widths are being measured or applied.</param>
-        public void AutoFitColumns(ExcelExecutionMode? mode = null, CancellationToken ct = default) {
-            ct.ThrowIfCancellationRequested();
-            if (_excelDocument.TryEnableDirectTabularSaveCandidateAutoFit(this, ct)
-                || TryAutoFitPendingCells(null, mode, ct)
-                || TryAutoFitRecordedCells(null, mode, ct)) {
+        /// <param name="cancellationToken">Cancels the auto-fit pass while widths are being measured or applied.</param>
+        public void AutoFitColumns(ExcelExecutionMode? mode = null, CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (_excelDocument.TryEnableDirectTabularSaveCandidateAutoFit(this, cancellationToken)
+                || TryAutoFitPendingCells(null, mode, cancellationToken)
+                || TryAutoFitRecordedCells(null, mode, cancellationToken)) {
                 return;
             }
 
-            _excelDocument.MaterializeDeferredDataSetImport(ct);
-            if (CanSkipStableAutoFitColumns(null, ct)) {
-                ct.ThrowIfCancellationRequested();
+            _excelDocument.MaterializeDeferredDataSetImport(cancellationToken);
+            if (CanSkipStableAutoFitColumns(null, cancellationToken)) {
+                cancellationToken.ThrowIfCancellationRequested();
                 return;
             }
 
             var planWatch = EffectiveExecution.OnTiming == null ? null : System.Diagnostics.Stopwatch.StartNew();
-            var measurementPlan = BuildAutoFitMeasurementPlanForAllColumns(ct);
+            var measurementPlan = BuildAutoFitMeasurementPlanForAllColumns(cancellationToken);
             if (planWatch != null) {
                 planWatch.Stop();
                 EffectiveExecution.ReportTiming("AutoFitColumns.BuildPlan", planWatch.Elapsed);
             }
-            ct.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             if (measurementPlan.Columns.Count == 0) return;
-            AutoFitColumnsInternal(measurementPlan, mode, ct);
+            AutoFitColumnsInternal(measurementPlan, mode, cancellationToken);
             RefreshTablePrintDefaults();
         }
 
@@ -44,25 +44,25 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="columnIndexes">1-based column indexes that should be resized to fit their content.</param>
         /// <param name="mode">Overrides how the auto-fit work is scheduled across the selected columns.</param>
-        /// <param name="ct">Cancels the auto-fit pass for the selected columns.</param>
-        public void AutoFitColumnsFor(IEnumerable<int> columnIndexes, ExcelExecutionMode? mode = null, CancellationToken ct = default) {
-            ct.ThrowIfCancellationRequested();
+        /// <param name="cancellationToken">Cancels the auto-fit pass for the selected columns.</param>
+        public void AutoFitColumnsFor(IEnumerable<int> columnIndexes, ExcelExecutionMode? mode = null, CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
             if (columnIndexes == null) return;
             var list = columnIndexes.Where(i => i > 0).Distinct().OrderBy(i => i).ToList();
-            ct.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             if (list.Count == 0) return;
-            if (_excelDocument.TryEnableDirectTabularSaveCandidateAutoFit(this, list, ct)
-                || TryAutoFitPendingCells(list, mode, ct)) {
+            if (_excelDocument.TryEnableDirectTabularSaveCandidateAutoFit(this, list, cancellationToken)
+                || TryAutoFitPendingCells(list, mode, cancellationToken)) {
                 return;
             }
 
-            _excelDocument.MaterializeDeferredDataSetImport(ct);
-            if (CanSkipStableAutoFitColumns(list, ct)) {
-                ct.ThrowIfCancellationRequested();
+            _excelDocument.MaterializeDeferredDataSetImport(cancellationToken);
+            if (CanSkipStableAutoFitColumns(list, cancellationToken)) {
+                cancellationToken.ThrowIfCancellationRequested();
                 return;
             }
 
-            AutoFitColumnsInternal(list, mode, ct);
+            AutoFitColumnsInternal(list, mode, cancellationToken);
         }
 
         private void AutoFitContiguousColumns(int startColumn, int columnCount, ExcelExecutionMode? mode = null, CancellationToken ct = default) {
@@ -99,29 +99,29 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="columnsToSkip">1-based column indexes that should not be resized.</param>
         /// <param name="mode">Overrides how the auto-fit work is scheduled for the remaining columns.</param>
-        /// <param name="ct">Cancels the auto-fit pass before it completes.</param>
-        public void AutoFitColumnsExcept(IEnumerable<int> columnsToSkip, ExcelExecutionMode? mode = null, CancellationToken ct = default) {
-            ct.ThrowIfCancellationRequested();
+        /// <param name="cancellationToken">Cancels the auto-fit pass before it completes.</param>
+        public void AutoFitColumnsExcept(IEnumerable<int> columnsToSkip, ExcelExecutionMode? mode = null, CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
             var skip = new HashSet<int>(columnsToSkip ?? Array.Empty<int>());
-            ct.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             if (_excelDocument.TryGetDirectTabularSaveCandidateColumnCount(this, out int directColumnCount)) {
                 var directRemaining = Enumerable.Range(1, directColumnCount).Where(i => !skip.Contains(i)).ToList();
-                ct.ThrowIfCancellationRequested();
-                if (directRemaining.Count == 0 || _excelDocument.TryEnableDirectTabularSaveCandidateAutoFit(this, directRemaining, ct)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (directRemaining.Count == 0 || _excelDocument.TryEnableDirectTabularSaveCandidateAutoFit(this, directRemaining, cancellationToken)) {
                     return;
                 }
             }
 
-            _excelDocument.MaterializeDeferredDataSetImport(ct);
+            _excelDocument.MaterializeDeferredDataSetImport(cancellationToken);
             var remaining = GetAllColumnIndices().Where(i => i > 0 && !skip.Contains(i)).OrderBy(i => i).ToList();
-            ct.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             if (remaining.Count == 0) return;
-            if (CanSkipStableAutoFitColumns(remaining, ct)) {
-                ct.ThrowIfCancellationRequested();
+            if (CanSkipStableAutoFitColumns(remaining, cancellationToken)) {
+                cancellationToken.ThrowIfCancellationRequested();
                 return;
             }
 
-            AutoFitColumnsInternal(remaining, mode, ct);
+            AutoFitColumnsInternal(remaining, mode, cancellationToken);
         }
 
 

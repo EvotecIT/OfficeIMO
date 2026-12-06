@@ -24,12 +24,12 @@ public partial class Excel {
                 nativeFont.FontSize!.Val = 11D;
             });
             ExcelSheet sheet = workbook.Sheets[0];
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(50));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(80));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(40));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(50));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(80));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(40));
             for (int row = 1; row <= 24; row++) {
                 for (int column = 1; column <= 3; column++) sheet.Cell(row, column).Value("Cell");
-                sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             }
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.A4;
             workbook.Save(path);

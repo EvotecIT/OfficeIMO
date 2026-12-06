@@ -47,10 +47,10 @@ namespace OfficeIMO.Excel.Benchmarks {
                 sheet.Range("A1:L" + (RowCount + 1)).CreateTable("Report", hasHeader: true, ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 sheet.View.Freeze(1, 0);
                 for (int column = 1; column <= Columns; column++) {
-                    sheet.SetColumnWidth(column, OfficeIMO.Excel.ExcelColumnWidth.Characters(18 + column));
+                    sheet.ColumnWidth(column, OfficeIMO.Excel.ExcelColumnWidth.Characters(18 + column));
                     sheet.Range(1, column, RowCount + 1, column).WrapText();
                 }
-                for (int row = 2; row <= RowCount + 1; row++) sheet.SetRowHeight(row, OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+                for (int row = 2; row <= RowCount + 1; row++) sheet.RowHeight(row, OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
                 sheet.View.ShowGridlines = false;
                 sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
                 sheet.PageSetup.Margins(ExcelMarginPreset.Narrow);

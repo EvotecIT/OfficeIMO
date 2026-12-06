@@ -37,7 +37,7 @@ namespace OfficeIMO.Excel {
         public int ParallelThreshold { get; set; } = 10_000;
 
         /// <summary>Per-operation thresholds (names: "CellValues", "InsertObjects", "InsertObjects.PowerShellProjection", "AutoFitColumns", ...).</summary>
-        public Dictionary<string, int> OperationThresholds { get; private set; } = new(StringComparer.Ordinal);
+        public IDictionary<string, int> OperationThresholds { get; private set; } = new Dictionary<string, int>(StringComparer.Ordinal);
 
         /// <summary>Optional cap for parallel compute phase.</summary>
         public int? MaxDegreeOfParallelism { get; set; }

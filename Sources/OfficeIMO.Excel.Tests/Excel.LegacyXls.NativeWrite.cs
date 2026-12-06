@@ -274,12 +274,12 @@ namespace OfficeIMO.Tests {
                     sheet.Range("A1:C1").Merge();
                     sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(11d));
                     sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18.5d)),hidden: true);
-                    sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12.5d));
-                    sheet.SetColumnOutline(2, 2, collapsed: true);
-                    sheet.SetColumnHidden(3, true);
-                    sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)));
-                    sheet.SetRowOutline(2, 1, collapsed: true);
-                    sheet.SetRowHidden(3, true);
+                    sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12.5d));
+                    sheet.ColumnOutline(2, 2, collapsed: true);
+                    sheet.ColumnHidden(3, true);
+                    sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)));
+                    sheet.RowOutline(2, 1, collapsed: true);
+                    sheet.RowHidden(3, true);
                     sheet.View.Freeze(2, 1);
                     sheet.View.ShowGridlines = false;
                     sheet.View.ShowRowColumnHeadings = false;

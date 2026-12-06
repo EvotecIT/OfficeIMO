@@ -146,9 +146,9 @@ namespace OfficeIMO.Tests
                     sheet11.Cell(nextRow12, 1).Value("Name");
                     sheet11.Cell(nextRow12, 2).Value("Score");
                     nextRow12++;
-                    sheet11.SetColumnWidth(1, ExcelColumnWidth.Characters(25));
-                    sheet11.SetColumnHidden(1, true);
-                    sheet11.SetColumnWidth(2, ExcelColumnWidth.Characters(30));
+                    sheet11.ColumnWidth(1, ExcelColumnWidth.Characters(25));
+                    sheet11.ColumnHidden(1, true);
+                    sheet11.ColumnWidth(2, ExcelColumnWidth.Characters(30));
                     document.Save();
                 }
             }

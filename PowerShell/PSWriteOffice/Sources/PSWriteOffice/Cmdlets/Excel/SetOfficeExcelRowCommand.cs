@@ -150,7 +150,7 @@ public sealed class SetOfficeExcelRowCommand : PSWriteOffice.Cmdlets.OfficeMutat
         }
 
         if (hasLayout) {
-            sheet.SetRowLayout(Row, new ExcelRowLayoutOptions {
+            sheet.RowLayout(Row, new ExcelRowLayoutOptions {
                 Height = Height,
                 ClearHeight = ClearHeight.IsPresent,
                 AutoFit = AutoFit.IsPresent,

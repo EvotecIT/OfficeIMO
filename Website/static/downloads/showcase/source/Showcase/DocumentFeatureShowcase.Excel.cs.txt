@@ -23,7 +23,7 @@ internal static partial class DocumentFeatureShowcase {
         sheet.Cell(2, 1).Value(subtitle);
         sheet.Cell(2, 1).Color(OfficeColor.Parse("526179"));
         for (int column = 1; column <= 6; column++) {
-            sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(column == 1 ? 24 : 17));
+            sheet.ColumnWidth(column, ExcelColumnWidth.Characters(column == 1 ? 24 : 17));
         }
         return sheet;
     }

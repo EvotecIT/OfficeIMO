@@ -626,8 +626,8 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Outlines");
                 sheet.Cell(1, 1).Value("Grouped");
-                sheet.SetRowOutline(3, 2, collapsed: true);
-                sheet.SetColumnOutline(2, 1, collapsed: true);
+                sheet.RowOutline(3, 2, collapsed: true);
+                sheet.ColumnOutline(2, 1, collapsed: true);
                 document.Save();
             }
 

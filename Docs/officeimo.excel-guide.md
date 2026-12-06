@@ -2262,7 +2262,7 @@ sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> {
     [2] = ExcelColumnWidth.Length(OfficeLength.Centimeters(3)),
     [3] = ExcelColumnWidth.Characters(18)
 });
-sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24)));
+sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24)));
 
 ExcelColumnWidth? columnWidth = sheet.GetColumnDefinitions()[0].Width;
 ExcelColumnWidth? rowHeight = sheet.GetRowDefinitions()[0].Height;

@@ -14,8 +14,8 @@ public partial class Excel {
         byte[] bytes = File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Images");
-        sheet.SetColumnWidth(5, ExcelColumnWidth.Characters(40));
-        sheet.SetColumnWidth(6, ExcelColumnWidth.Characters(40));
+        sheet.ColumnWidth(5, ExcelColumnWidth.Characters(40));
+        sheet.ColumnWidth(6, ExcelColumnWidth.Characters(40));
         ExcelImage image = sheet.AddImage("A1:C10", bytes, new OfficeIMO.Excel.ExcelImageOptions {
             OffsetX = OfficeLength.Pixels(30), EndOffsetX = OfficeLength.Pixels(10)
         });

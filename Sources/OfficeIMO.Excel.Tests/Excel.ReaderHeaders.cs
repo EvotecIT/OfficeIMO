@@ -1212,7 +1212,7 @@ namespace OfficeIMO.Tests {
                 using var loadedDocument = ExcelDocument.Load(filePath);
                 var loadedSheet = loadedDocument.GetSheet("Data");
 
-                var map = loadedSheet.GetHeaderMap();
+                var map = Assert.IsAssignableFrom<IDictionary<string, int>>(loadedSheet.GetHeaderMap());
                 map["Status"] = 99;
                 map["Injected"] = 3;
 

@@ -2,7 +2,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Controls how workbook calculation metadata is handled when stale calculation chains are removed.
     /// </summary>
-    public enum ExcelCalculationCleanupPolicy {
+    internal enum ExcelCalculationCleanupPolicy {
         /// <summary>
         /// Removes stale calculation-chain parts while preserving existing workbook calculation properties.
         /// </summary>

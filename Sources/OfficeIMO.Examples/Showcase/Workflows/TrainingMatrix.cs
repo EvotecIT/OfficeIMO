@@ -8,8 +8,8 @@ internal static class TrainingMatrix {
     internal static void Create(string folder) {
         using ExcelDocument document = ExcelDocument.Create(Path.Combine(folder, "example.xlsx"));
         var sheet = document.AddSheet("Training");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(26));
-        for (int column = 2; column <= 5; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(21));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(26));
+        for (int column = 2; column <= 5; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(21));
         sheet.Range("A1:E1").Merge(); sheet.Cell(1, 1).Value("Team training coverage");
         sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(20)); sheet.Cell(1, 1).Bold(true); sheet.Cell(1, 1).Color(OfficeColor.Parse("17365D"));
         sheet.Range("A2:E2").Merge(); sheet.Cell(2, 1).Value("Three required modules / sample completion record");

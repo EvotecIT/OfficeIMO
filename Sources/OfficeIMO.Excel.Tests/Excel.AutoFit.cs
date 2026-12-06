@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
                     (2, 2, (object)"Long line that should wrap")
                 });
 
-                sheet.SetRowLayout(2, new ExcelRowLayoutOptions {
+                sheet.RowLayout(2, new ExcelRowLayoutOptions {
                     Height = ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)),
                     Hidden = true,
                     Bold = true,
@@ -136,13 +136,13 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Line 1\nLine 2");
-                sheet.SetRowLayout(1, new ExcelRowLayoutOptions {
+                sheet.RowLayout(1, new ExcelRowLayoutOptions {
                     Height = ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)),
                     WrapText = true,
                     FirstColumn = 1,
                     LastColumn = 1
                 });
-                sheet.SetRowLayout(1, new ExcelRowLayoutOptions {
+                sheet.RowLayout(1, new ExcelRowLayoutOptions {
                     ClearHeight = true,
                     WrapText = false,
                     FirstColumn = 1,

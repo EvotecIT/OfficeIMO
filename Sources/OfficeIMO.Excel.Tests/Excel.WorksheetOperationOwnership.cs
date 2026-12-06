@@ -26,10 +26,10 @@ namespace OfficeIMO.Tests {
             ExcelSheet replacement = document.AddSheet("Data");
             replacement.Cell(1, 1).Value("Region");
             replacement.Cell(2, 1).Value("Replacement");
-            string[] names = document.GetSheetNames().ToArray();
+            string[] names = document.SheetNames.ToArray();
             destination = 0;
             Assert.Throws<ArgumentException>(() => Apply(original));
-            Assert.Equal(names, document.GetSheetNames());
+            Assert.Equal(names, document.SheetNames);
             Assert.Equal("Replacement", replacement.Cell(2, 1).GetValue<string>());
             Assert.Null(replacement.Cell(3, 1).GetValue<string>());
             Assert.Equal("Keep", other.Cell(2, 1).GetValue<string>());

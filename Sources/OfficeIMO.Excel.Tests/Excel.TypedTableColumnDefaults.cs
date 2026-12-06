@@ -36,8 +36,8 @@ public sealed class ExcelTypedTableColumnDefaultsTests {
     public void TypedTablesFitProjectedColumnsAndKeepExplicitWorksheetWidths(bool dataTable) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
-        sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(6));
-        sheet.SetColumnWidth(6, ExcelColumnWidth.Characters(9));
+        sheet.ColumnWidth(3, ExcelColumnWidth.Characters(6));
+        sheet.ColumnWidth(6, ExcelColumnWidth.Characters(9));
         var options = new OfficeTableOptions { Include = { "Name", "Amount" }, Order = { "Amount", "Name" } };
         options.Alignments.Add(OfficeAlignment.Center);
         ExcelTable table;

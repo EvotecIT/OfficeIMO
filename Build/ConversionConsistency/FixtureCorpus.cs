@@ -36,9 +36,9 @@ internal static partial class FixtureCorpus {
                 sheet.Cell(3, 1).Value("Completed"); sheet.Cell(3, 2).Value(9);
                 // The pinned Open Sans font has an 8px maximum digit advance at 11pt.
                 // Stored widths include padding: retain the 196px + 108px authored canvas.
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(196D / 8D)); sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(108D / 8D));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(196D / 8D)); sheet.ColumnWidth(2, ExcelColumnWidth.Characters(108D / 8D));
                 for (int row = 1; row <= 3; row++) {
-                    sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                    sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                     for (int column = 1; column <= 2; column++) sheet.Cell(row, column).FontFamily(family);
                 }
             }

@@ -5,7 +5,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="rowIndex">The 1-based row index to update.</param>
         /// <param name="options">The layout options to apply.</param>
-        public void SetRowLayout(int rowIndex, ExcelRowLayoutOptions options) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetRowLayout(int rowIndex, ExcelRowLayoutOptions options) {
             if (rowIndex <= 0 || rowIndex > ExcelA1.MaxRows) {
                 throw new ArgumentOutOfRangeException(nameof(rowIndex), "Row index must be between 1 and the Excel row limit.");
             }
@@ -39,7 +40,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="rowIndexes">The 1-based row indexes to update.</param>
         /// <param name="options">The layout options to apply.</param>
-        public void SetRowsLayout(IEnumerable<int> rowIndexes, ExcelRowLayoutOptions options) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetRowsLayout(IEnumerable<int> rowIndexes, ExcelRowLayoutOptions options) {
             ArgumentNullException.ThrowIfNull(rowIndexes);
 
             foreach (int rowIndex in rowIndexes) {

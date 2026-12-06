@@ -13,8 +13,8 @@ namespace OfficeIMO.Tests {
                 data.Cell(1, 5).Value("Kept");
                 data.SetComment(1, 1, "Check the totals.", "Private Author");
                 data.AddThreadedComment("A2", "Is this final?", "Private Reviewer");
-                data.SetRowHidden(3, true);
-                data.SetColumnHidden(4, true);
+                data.RowHidden(3, true);
+                data.ColumnHidden(4, true);
                 ExcelSheet secret = document.AddSheet("Secret");
                 secret.Cell(1, 1).Value("Salary");
                 secret.Hidden(true);

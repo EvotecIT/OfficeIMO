@@ -2432,11 +2432,11 @@ public sealed class PdfConversionScenarioManifestTests {
             sheet.Cell(7, 4).Value("High");
             sheet.Cell(9, 1).Value("Dashboard note");
             sheet.Cell(9, 2).Value("Charts, image anchors, print area, and conditional formats stay reviewable.");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(5, ExcelColumnWidth.Characters(16));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(4, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(5, ExcelColumnWidth.Characters(16));
             sheet.Range("B4:B7").ConditionalFormat().ColorScale(OfficeColor.Parse("FFF2CC"), OfficeColor.Parse("70AD47"));
             sheet.Range("C4:C7").ConditionalFormat().DataBar(OfficeColor.Parse("5B9BD5"));
             sheet.AddImage(10, 1, PdfPngTestImages.CreateRgbPng(2, 2), new OfficeIMO.Excel.ExcelImageOptions {

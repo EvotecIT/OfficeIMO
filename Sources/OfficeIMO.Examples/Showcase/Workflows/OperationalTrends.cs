@@ -8,7 +8,7 @@ internal static class OperationalTrends {
     internal static void Create(string folder) {
         using ExcelDocument document = ExcelDocument.Create(Path.Combine(folder, "example.xlsx"));
         var sheet = document.AddSheet("Weekly trend");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(26)); sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24)); sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(24)); sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(22));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(26)); sheet.ColumnWidth(2, ExcelColumnWidth.Characters(24)); sheet.ColumnWidth(3, ExcelColumnWidth.Characters(24)); sheet.ColumnWidth(4, ExcelColumnWidth.Characters(22));
         sheet.Range("A1:D1").Merge(); sheet.Cell(1, 1).Value("Support workload over six weeks");
         sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(20)); sheet.Cell(1, 1).Bold(true); sheet.Cell(1, 1).Color(OfficeColor.Parse("17365D"));
         string[] headers = { "Week", "Received", "Resolved", "Net change" };

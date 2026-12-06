@@ -44,9 +44,9 @@ public sealed class ExcelAutoFitCancellationTests {
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() => {
-            if (route == "all") sheet.AutoFitColumns(ct: cancellation.Token);
-            else if (route == "selected") sheet.AutoFitColumnsFor(Array.Empty<int>(), ct: cancellation.Token);
-            else sheet.AutoFitColumnsExcept(Array.Empty<int>(), ct: cancellation.Token);
+            if (route == "all") sheet.AutoFitColumns(cancellationToken: cancellation.Token);
+            else if (route == "selected") sheet.AutoFitColumnsFor(Array.Empty<int>(), cancellationToken: cancellation.Token);
+            else sheet.AutoFitColumnsExcept(Array.Empty<int>(), cancellationToken: cancellation.Token);
         });
 
         Assert.Empty(sheet.GetColumnDefinitions());
@@ -78,8 +78,8 @@ public sealed class ExcelAutoFitCancellationTests {
         }
 
         Assert.Throws<OperationCanceledException>(() => {
-            if (except) sheet.AutoFitColumnsExcept(Columns(), ct: cancellation.Token);
-            else sheet.AutoFitColumnsFor(Columns(), ct: cancellation.Token);
+            if (except) sheet.AutoFitColumnsExcept(Columns(), cancellationToken: cancellation.Token);
+            else sheet.AutoFitColumnsFor(Columns(), cancellationToken: cancellation.Token);
         });
 
         AssertSavedValuesAndWidths(document, widths);
@@ -156,10 +156,10 @@ public sealed class ExcelAutoFitCancellationTests {
     }
 
     private static void FitColumns(ExcelSheet sheet, string route, CancellationToken cancellationToken) {
-        if (route == "all") sheet.AutoFitColumns(ct: cancellationToken);
-        else if (route == "selected") sheet.AutoFitColumnsFor(new[] { 2 }, ct: cancellationToken);
-        else if (route == "selectedAll") sheet.AutoFitColumnsFor(new[] { 1, 2 }, ct: cancellationToken);
-        else sheet.AutoFitColumnsExcept(new[] { 1 }, ct: cancellationToken);
+        if (route == "all") sheet.AutoFitColumns(cancellationToken: cancellationToken);
+        else if (route == "selected") sheet.AutoFitColumnsFor(new[] { 2 }, cancellationToken: cancellationToken);
+        else if (route == "selectedAll") sheet.AutoFitColumnsFor(new[] { 1, 2 }, cancellationToken: cancellationToken);
+        else sheet.AutoFitColumnsExcept(new[] { 1 }, cancellationToken: cancellationToken);
     }
 
     private static DataTable CreateTable() {

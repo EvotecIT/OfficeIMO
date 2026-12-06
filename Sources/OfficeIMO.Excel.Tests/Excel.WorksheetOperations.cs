@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
 
                 document.ReorderWorksheet("Gamma", 0);
 
-                Assert.Equal(new[] { "Gamma", "Alpha", "Beta" }, document.GetSheetNames());
+                Assert.Equal(new[] { "Gamma", "Alpha", "Beta" }, document.SheetNames);
                 document.Save();
             }
 
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Equal(new[] { "Source", "Copy_Source" }, document.GetSheetNames());
+                Assert.Equal(new[] { "Source", "Copy_Source" }, document.SheetNames);
                 using var reader = document.CreateReader();
                 object?[,] values = reader.GetSheet("Copy_Source").ReadRange("A1:B2");
                 Assert.Equal("Name", values[0, 0]);

@@ -12,10 +12,10 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Borders");
             for (int column = 1; column <= 5; column++) {
                 sheet.Cell(1, column).Value("B" + column.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(11));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(11));
             }
 
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
             sheet.Cell(1, 1).Border(ExcelBorderStyle.Dashed, global::OfficeIMO.OfficeColor.Parse("C00000"));
             sheet.Cell(1, 2).Border(ExcelBorderStyle.Dotted, global::OfficeIMO.OfficeColor.Parse("00A000"));
             sheet.Cell(1, 3).Border(ExcelBorderStyle.MediumDashDotDot, global::OfficeIMO.OfficeColor.Parse("004C99"));

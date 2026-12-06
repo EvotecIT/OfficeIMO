@@ -125,7 +125,7 @@ namespace OfficeIMO.Pdf.Excel {
                     options.CancellationToken);
 
                 if (options.AutoFitColumns) {
-                    sheet.AutoFitColumns(ct: options.CancellationToken);
+                    sheet.AutoFitColumns(cancellationToken: options.CancellationToken);
                 }
                 bool columnProportionsApplied = ApplyColumnProportions(sheet, extraction.Table.Columns, columns.Count, options);
 

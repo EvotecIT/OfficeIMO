@@ -37,7 +37,7 @@ public sealed class SpreadsheetDefaultFontConversionTests {
             var sheet = created.AddSheet("Metrics");
             sheet.Cell(1, 1).Value("Visible cell");
             sheet.Cell(1, 1).FontFamily("Cell Face");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(24));
             byte[] saved = created.ToBytes();
             package.Write(saved, 0, saved.Length);
         }

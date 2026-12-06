@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.NativeWrapped." + width.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(width));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(width));
                 sheet.Cell(1, 1).Value(text);
                 sheet.Cell(1, 1).Bold(bold);
                 sheet.Cell(1, 2).Value("Neighbor");

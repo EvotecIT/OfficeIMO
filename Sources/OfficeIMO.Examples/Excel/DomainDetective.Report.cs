@@ -268,8 +268,8 @@ namespace OfficeIMO.Examples.Excel
         /// </summary>
         internal static void SizeSummaryColumns(ExcelSheet sheet, string summaryRange) {
             if (!ExcelA1.TryParseRange(summaryRange, out _, out int firstColumn, out _, out int lastColumn)) return;
-            sheet.SetColumnWidth(firstColumn, ExcelColumnWidth.Characters(22));
-            for (int column = firstColumn + 1; column <= lastColumn; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
+            sheet.ColumnWidth(firstColumn, ExcelColumnWidth.Characters(22));
+            for (int column = firstColumn + 1; column <= lastColumn; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(15));
             sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
         }
     }

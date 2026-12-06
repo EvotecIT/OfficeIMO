@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
             using MemoryStream output = SaveWorkbook(document => {
                 ExcelSheet sheet = document.AddSheet("Data");
                 WriteBufferedRows(sheet, firstRow: 1, rows: 100);
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(30));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30));
                 sheet.Range("E1:F2").Merge();
                 sheet.SetComment(1, 1, "note");
                 sheet.SetHyperlink(90, 1, "https://example.org", "Home");
@@ -304,8 +304,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 2).Value("Amount");
                 sheet.Cell(1, 3).Value("When");
                 WriteBufferedRows(sheet, firstRow: 2, rows: 200);
-                sheet.SetRowHeight(150, ExcelColumnWidth.Characters(30));
-                sheet.SetRowHidden(151, true);
+                sheet.RowHeight(150, ExcelColumnWidth.Characters(30));
+                sheet.RowHidden(151, true);
                 sheet.AddTable("A1:C201", true, "Sales", ExcelTableStyle.TableStyleMedium2);
                 sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
                     Range = "B2:B201",

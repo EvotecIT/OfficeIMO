@@ -33,7 +33,7 @@ public partial class Excel {
         using (ExcelDocument document = ExcelDocument.Create()) {
             ExcelSheet sheet = document.AddSheet("Report");
             sheet.Cell(1, 1).Value("Explicit height");
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24D)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24D)));
             if (unfreeze) { sheet.View.Freeze(1, 1); sheet.View.Freeze(); }
             document.Save(stream, new ExcelSaveOptions { ValidateOpenXml = validate });
         }

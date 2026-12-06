@@ -17,11 +17,11 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 2).Value(new DateTime(2026, 6, 18));
             sheet.Cell(3, 2).Value(new DateTime(2026, 6, 17));
             sheet.Range("A1:B3").NumberFormat("yyyy-mm-dd");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
             sheet.Range("A1:A3").ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Today, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             sheet.Range("B1:B3").ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Last7Days, fillColor: global::OfficeIMO.OfficeColor.Parse("DBEAFE"));
 

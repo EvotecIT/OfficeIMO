@@ -80,8 +80,8 @@ namespace OfficeIMO.Tests {
             chart = Assert.Single(sheet.Charts);
 
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo before));
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(30D));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45D)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30D));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45D)));
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo after));
 
             Assert.True(after.Width.ToPixels() > before.Width.ToPixels());

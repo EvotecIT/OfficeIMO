@@ -62,13 +62,13 @@ public static partial class ProjectReportWorkflow {
             sheet.TryGetCellText(1, c, out string? header);
             if (header == "Name" || header == "Group") {
                 sheet.Range(1, c, rows, c).WrapText();
-                sheet.SetColumnWidth(c, ExcelColumnWidth.Characters(header == "Name" ? 40 : 24));
+                sheet.ColumnWidth(c, ExcelColumnWidth.Characters(header == "Name" ? 40 : 24));
             }
-            else if (header == "Cost" || header == "Critical") sheet.SetColumnWidth(c, ExcelColumnWidth.Characters(12));
-            else if (repeatedColumns > 0 && c > repeatedColumns) sheet.SetColumnWidth(c, ExcelColumnWidth.Characters(14));
+            else if (header == "Cost" || header == "Critical") sheet.ColumnWidth(c, ExcelColumnWidth.Characters(12));
+            else if (repeatedColumns > 0 && c > repeatedColumns) sheet.ColumnWidth(c, ExcelColumnWidth.Characters(14));
         }
-        sheet.SetRowLayout(1, new ExcelRowLayoutOptions { WrapText = true, FirstColumn = 1, LastColumn = columns });
-        if (rows > 1) sheet.SetRowsLayout(Enumerable.Range(2, rows - 1).Where(row => row % 2 == 0),
+        sheet.RowLayout(1, new ExcelRowLayoutOptions { WrapText = true, FirstColumn = 1, LastColumn = columns });
+        if (rows > 1) sheet.RowsLayout(Enumerable.Range(2, rows - 1).Where(row => row % 2 == 0),
             new ExcelRowLayoutOptions { BackgroundColor = OfficeColor.Parse("F4F7FA"), FirstColumn = 1, LastColumn = columns });
         sheet.AutoFitRows(ct: token);
         sheet.PageSetup.ApplyLayout(new ExcelPrintLayoutOptions {

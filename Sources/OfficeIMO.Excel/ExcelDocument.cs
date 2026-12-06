@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
     /// Represents an Excel document and provides methods for creating,
     /// loading and saving spreadsheets.
     /// </summary>
-    public partial class ExcelDocument : IDisposable, IAsyncDisposable {
+    public sealed partial class ExcelDocument : IDisposable, IAsyncDisposable {
         private const int StreamBufferSize = 4096;
         private OfficeCopyOnWriteStream? _packageCopyOnWriteStream;
 

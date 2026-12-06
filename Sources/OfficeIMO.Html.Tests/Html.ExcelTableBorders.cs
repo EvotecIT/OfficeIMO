@@ -44,10 +44,10 @@ public class HtmlExcelTableBorders {
         ExcelSheet sheet = workbook.AddSheet("Merged");
         sheet.Cell(1, 1).Value(42.5).NumberFormat("0.00").Bold().FillColor(OfficeColor.Parse("EEDDCC"));
         sheet.Range("A1:B2").Merge();
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Length(OfficeLength.Pixels(60)));
-        sheet.SetColumnWidth(2, ExcelColumnWidth.Length(OfficeLength.Pixels(60)));
-        sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(15)));
-        sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeLength.Points(15)));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Length(OfficeLength.Pixels(60)));
+        sheet.ColumnWidth(2, ExcelColumnWidth.Length(OfficeLength.Pixels(60)));
+        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(15)));
+        sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeLength.Points(15)));
         sheet.Range("B1:B2").Border(ExcelCellBorders.Right, ExcelBorderStyle.Medium, OfficeColor.Parse("CC1122"));
         sheet.Range("A2:B2").Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, OfficeColor.Parse("2244CC"));
 
@@ -96,8 +96,8 @@ public class HtmlExcelTableBorders {
         sheet.Range("A1:B2").Merge();
         sheet.Range("B1:B2").Border(ExcelCellBorders.Right, ExcelBorderStyle.Medium, OfficeColor.Parse("CC1122"));
         sheet.Range("A2:B2").Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, OfficeColor.Parse("2244CC"));
-        sheet.SetRowHidden(2, hideLastRow);
-        sheet.SetColumnHidden(2, hideLastColumn);
+        sheet.RowHidden(2, hideLastRow);
+        sheet.ColumnHidden(2, hideLastColumn);
 
         string svg = Encoding.UTF8.GetString(sheet.Range(range).ToImage(OfficeImageExportFormat.Svg,
             new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
