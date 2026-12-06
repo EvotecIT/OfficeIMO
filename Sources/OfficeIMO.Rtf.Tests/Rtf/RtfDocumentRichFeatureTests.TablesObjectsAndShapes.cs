@@ -6,6 +6,20 @@ namespace OfficeIMO.Tests.Rtf;
 
 public partial class RtfDocumentRichFeatureTests {
     [Fact]
+    public void Cell_PreferredWidthWithoutUnit_ClearsTheEarlierUnit() {
+        RtfDocument document = RtfDocument.Create();
+        RtfTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
+        cell.AddParagraph("Cell");
+
+        cell.PreferredWidth(50, RtfTableWidthUnit.Percent).PreferredWidth(2400);
+
+        Assert.Null(cell.PreferredWidthUnit);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        Assert.Contains(@"\clwWidth2400", rtf, StringComparison.Ordinal);
+        Assert.DoesNotContain(@"\clftsWidth", rtf, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Write_And_Read_Table_Block_With_Cell_Paragraphs() {
         RtfDocument document = RtfDocument.Create();
         RtfTable table = document.AddTable(2, 2);

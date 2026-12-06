@@ -42,6 +42,7 @@ public sealed partial class RtfTableCell {
     public RtfTableCellTextFlow? TextFlow { get; set; }
 
     /// <summary>Preferred cell width value carried by <c>\clwWidth</c>.</summary>
+    [PowerForge.Fluent.NoFluent]
     public int? PreferredWidth { get; set; }
 
     /// <summary>Preferred cell width unit carried by <c>\clftsWidth</c>.</summary>
