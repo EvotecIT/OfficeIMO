@@ -150,6 +150,20 @@ public sealed partial class CsvRowWriter
         writer._propertyFormattedRanges![ordinal] = (start, writer._rowBuffer.Length - start);
     }
 
+    /// <summary>
+    /// The text a Boolean or nullable Boolean value formats to, <see cref="bool.TrueString"/> or
+    /// <see cref="bool.FalseString"/> and null for a missing value; null when the value isn't a Boolean.
+    /// </summary>
+    [RequiresUnreferencedCode("Reads nullable Boolean members through expressions.")]
+    private static Expression? BooleanText(ParameterExpression value, Type scalarType)
+    {
+        if (scalarType != typeof(bool)) return null;
+        Expression scalar = scalarType == value.Type ? value : Expression.Property(value, "Value");
+        Expression text = Expression.Condition(scalar, Expression.Constant(bool.TrueString), Expression.Constant(bool.FalseString));
+        return scalarType == value.Type ? text
+            : Expression.Condition(Expression.Property(value, "HasValue"), text, Expression.Constant(null, typeof(string)));
+    }
+
     /// <summary>Roots the concrete scalar staging method for the selected row representation.</summary>
     internal static MethodInfo GetPropertyScalarStageMethod<T>(ProjectedStaging staging) where T : ISpanFormattable, IUtf8SpanFormattable
     {
@@ -193,10 +207,17 @@ public sealed partial class CsvRowWriter
             _ => nameof(StageProjectedText),
         };
         MethodInfo textMethod = typeof(CsvRowWriter).GetMethod(textMethodName, BindingFlags.NonPublic | BindingFlags.Instance)!;
-        // A string formats to itself, so it is staged without the formatting call.
-        Expression text = Expression.Call(writer, textMethod, Expression.Constant(ordinal),
-            value.Type == typeof(string) ? value : formattedText);
         Type scalarType = Nullable.GetUnderlyingType(value.Type) ?? value.Type;
+        // A string formats to itself and a Boolean to its fixed text in every culture, so neither is boxed for the
+        // formatting call.
+        Expression? boolean = BooleanText(value, scalarType);
+        Expression text = Expression.Call(writer, textMethod, Expression.Constant(ordinal),
+            value.Type == typeof(string) ? value : boolean ?? formattedText);
+        if (boolean != null)
+        {
+            usesTypedValue = true;
+            return text;
+        }
         MethodInfo? scalarMethod = CsvWriter.GetPropertyScalarStageMethod(scalarType, staging);
         // UTF-8 staging also beats the text projector for rows of text, whose characters it would transcode.
         usesTypedValue = scalarMethod != null || staging == ProjectedStaging.Utf8;

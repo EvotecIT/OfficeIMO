@@ -175,6 +175,8 @@ public class CsvDataReaderWriterRegressionTests
         public object? Any { get; set; }
         public double Amount { get; set; }
         public int? Count { get; set; }
+        public bool Enabled { get; set; }
+        public bool? Approved { get; set; }
     }
 
     [Theory]
@@ -184,6 +186,8 @@ public class CsvDataReaderWriterRegressionTests
     [InlineData(null, false, "\"none\"", "", true)]
     [InlineData("dd.MM.yyyy", false, null, "de-DE", true)]
     [InlineData("dddd dddd dddd dddd dddd dddd dddd dddd dddd dddd dddd dddd dddd yyyy", false, null, "", false)]
+    [InlineData(null, false, null, "", false)]
+    [InlineData(null, false, null, "de-DE", true)]
     public void WriteObjects_FormattedValuesMatchRowWriting(string? format, bool useUtc, string? nullValue, string cultureName, bool utf8)
     {
         var rows = new List<FormattedObjectRow>();
@@ -198,7 +202,9 @@ public class CsvDataReaderWriterRegressionTests
                 Offset = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.FromHours(2)).AddDays(index),
                 Any = empty ? null : index % 2 == 0 ? new DateTime(2025, 12, 31, 23, 59, 59, DateTimeKind.Utc) : "text",
                 Amount = index * 1.25,
-                Count = empty ? null : index
+                Count = empty ? null : index,
+                Enabled = index % 3 == 0,
+                Approved = empty ? null : index % 2 == 0
             });
         }
         var options = new CsvSaveOptions {
@@ -224,12 +230,19 @@ public class CsvDataReaderWriterRegressionTests
         using var expected = new StringWriter(CultureInfo.InvariantCulture);
         using (var writer = new CsvRowWriter(expected, options, leaveOpen: true))
         {
-            string[] columns = { "Id", "Name", "Created", "Due", "Offset", "Any", "Amount", "Count" };
+            string[] columns = { "Id", "Name", "Created", "Due", "Offset", "Any", "Amount", "Count", "Enabled", "Approved" };
             foreach (var row in rows)
-                writer.WriteRow(columns, new object?[] { row.Id, row.Name, row.Created, row.Due, row.Offset, row.Any, row.Amount, row.Count });
+                writer.WriteRow(columns, new object?[] { row.Id, row.Name, row.Created, row.Due, row.Offset, row.Any, row.Amount, row.Count, row.Enabled, row.Approved });
         }
 
         Assert.Equal(expected.ToString(), projected);
+        if (utf8)
+        {
+            using var stream = new MemoryStream();
+            using (var rowWriter = CsvRowWriter.CreateStream(stream, options, leaveOpen: true))
+                foreach (var row in rows) rowWriter.WriteObject(row);
+            Assert.Equal(expected.ToString(), Encoding.UTF8.GetString(stream.ToArray()));
+        }
     }
 
     [Theory]
