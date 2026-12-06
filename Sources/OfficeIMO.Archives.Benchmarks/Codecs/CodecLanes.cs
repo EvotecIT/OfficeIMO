@@ -25,9 +25,8 @@ internal sealed record EncodeLane(string Codec, string Library, string Level, Fu
 internal sealed record DecodeLane(string Codec, string Library, Func<byte[], int, byte[]> Decode);
 
 /// <summary>
-/// The encoders and decoders compared for each single-stream codec. OfficeIMO's encoders have one fixed setting each, so
-/// they appear once as "fixed"; every other library is run at its default level and, where it has them, its fastest
-/// and best levels. Zstandard's best is level 19, the highest level without the long-window "ultra" mode.
+/// The encoders and decoders compared for each single-stream codec. OfficeIMO's encoders run at each of their five levels;
+/// every other library is run at its default level and, where it has them, its fastest and best levels. Zstandard's best is level 19, the highest level without the long-window "ultra" mode.
 /// </summary>
 internal static class CodecLanes {
     internal static readonly string[] Codecs = { "gzip", "zstd", "xz", "lz4", "bzip2" };
@@ -43,8 +42,7 @@ internal static class CodecLanes {
         MaxExpandedBytes = 512L * 1024 * 1024
     };
 
-    internal static IReadOnlyList<EncodeLane> Encoders() => new EncodeLane[] {
-        new("gzip", "OfficeIMO", "fixed", static data => Officeimo(data, static (s, d) => GZipArchive.Compress(s, d))),
+    internal static IReadOnlyList<EncodeLane> Encoders() => OfficeimoEncoders().Concat(new EncodeLane[] {
         new("gzip", "System.IO.Compression", "default", static data => SioGzip(data, CompressionLevel.Optimal)),
         new("gzip", "System.IO.Compression", "fastest", static data => SioGzip(data, CompressionLevel.Fastest)),
         new("gzip", "System.IO.Compression", "best", static data => SioGzip(data, CompressionLevel.SmallestSize)),
@@ -58,7 +56,6 @@ internal static class CodecLanes {
         new("gzip", "OneCompress", "fastest", static data => OneDeflate.GZip.Compress(data, new OneDeflate.DeflateOptions { Level = 1 })),
         new("gzip", "OneCompress", "best", static data => OneDeflate.GZip.Compress(data, new OneDeflate.DeflateOptions { Level = 9 })),
 
-        new("zstd", "OfficeIMO", "fixed", static data => Officeimo(data, static (s, d) => ZstandardArchive.Compress(s, d))),
         new("zstd", "ZstdSharp", "default", static data => ZstdSharpEncode(data, 3)),
         new("zstd", "ZstdSharp", "fastest", static data => ZstdSharpEncode(data, 1)),
         new("zstd", "ZstdSharp", "best", static data => ZstdSharpEncode(data, 19)),
@@ -66,25 +63,38 @@ internal static class CodecLanes {
         new("zstd", "OneCompress", "fastest", static data => OneZstd.Zstd.Compress(data, new OneZstd.ZstdCompressionOptions { Level = 1 })),
         new("zstd", "OneCompress", "best", static data => OneZstd.Zstd.Compress(data, new OneZstd.ZstdCompressionOptions { Level = 19 })),
 
-        new("xz", "OfficeIMO", "fixed", static data => Officeimo(data, static (s, d) => XzArchive.Compress(s, d))),
         new("xz", "OneCompress", "default", static data => OneXz.Xz.Compress(data, new OneXz.XzCompressionOptions())),
         new("xz", "OneCompress", "fastest", static data => OneXz.Xz.Compress(data, new OneXz.XzCompressionOptions { Lzma = new() { Preset = 0 } })),
         new("xz", "OneCompress", "best", static data => OneXz.Xz.Compress(data, new OneXz.XzCompressionOptions { Lzma = new() { Preset = 9 } })),
 
-        new("lz4", "OfficeIMO", "fixed", static data => Officeimo(data, static (s, d) => Lz4Archive.Compress(s, d))),
         new("lz4", "K4os.Compression.LZ4", "default", static data => K4osEncode(data, LZ4Level.L00_FAST)),
         new("lz4", "K4os.Compression.LZ4", "high", static data => K4osEncode(data, LZ4Level.L09_HC)),
         new("lz4", "K4os.Compression.LZ4", "best", static data => K4osEncode(data, LZ4Level.L12_MAX)),
         new("lz4", "OneCompress", "default", static data => OneLz4.Lz4.Compress(data, new OneLz4.Lz4CompressionOptions())),
         new("lz4", "OneCompress", "best", static data => OneLz4.Lz4.Compress(data, new OneLz4.Lz4CompressionOptions { Level = 12 })),
 
-        new("bzip2", "OfficeIMO", "fixed", static data => Officeimo(data, static (s, d) => BZip2Archive.Compress(s, d))),
         new("bzip2", "SharpCompress", "default", static data => ScBzip2(data)),
         new("bzip2", "SharpZipLib", "default", static data => SzlBzip2(data, 9)),
         new("bzip2", "SharpZipLib", "fastest", static data => SzlBzip2(data, 1)),
         new("bzip2", "OneCompress", "default", static data => OneBZip2.BZip2.Compress(data, new OneBZip2.BZip2Options())),
         new("bzip2", "OneCompress", "fastest", static data => OneBZip2.BZip2.Compress(data, new OneBZip2.BZip2Options { Level = 1 }))
+    }).ToArray();
+
+    private static readonly ArchiveCompressionLevel[] OfficeimoLevels = {
+        ArchiveCompressionLevel.Fastest, ArchiveCompressionLevel.Fast, ArchiveCompressionLevel.Default,
+        ArchiveCompressionLevel.Best, ArchiveCompressionLevel.Smallest
     };
+
+    private static IEnumerable<EncodeLane> OfficeimoEncoders() {
+        foreach (ArchiveCompressionLevel level in OfficeimoLevels) {
+            string name = level.ToString().ToLowerInvariant();
+            yield return new("gzip", "OfficeIMO", name, data => Officeimo(data, (s, d) => GZipArchive.Compress(s, d, new GZipWriterOptions { CompressionLevel = level })));
+            yield return new("zstd", "OfficeIMO", name, data => Officeimo(data, (s, d) => ZstandardArchive.Compress(s, d, level, default)));
+            yield return new("xz", "OfficeIMO", name, data => Officeimo(data, (s, d) => XzArchive.Compress(s, d, level, default)));
+            yield return new("lz4", "OfficeIMO", name, data => Officeimo(data, (s, d) => Lz4Archive.Compress(s, d, level, default)));
+            yield return new("bzip2", "OfficeIMO", name, data => Officeimo(data, (s, d) => BZip2Archive.Compress(s, d, level, default)));
+        }
+    }
 
     internal static IReadOnlyList<DecodeLane> Decoders() => new DecodeLane[] {
         new("gzip", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => GZipArchive.Decompress(s, d, OfficeReadOptions))),
