@@ -1,4 +1,8 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+#if NET8_0_OR_GREATER
+using System.Runtime.Intrinsics;
+#endif
 
 namespace OfficeIMO.Csv;
 
@@ -15,7 +19,8 @@ namespace OfficeIMO.Csv;
 /// </remarks>
 internal sealed class CsvStringCache
 {
-    private const int SlotCount = 4096;
+    private const int SlotBits = 11;
+    private const int SlotCount = 2 << SlotBits;
     private const int ColumnSample = 512;
     private readonly string?[] _slots = new string?[SlotCount];
     // Per column: lookups so far, then hits, until the sample decides; -1 once the column is skipped.
@@ -116,13 +121,18 @@ internal sealed class CsvStringCache
     /// <summary>The same slot <see cref="FirstSlot(ReadOnlySpan{char})"/> gives the characters these ASCII bytes encode.</summary>
     private static int FirstSlot(ReadOnlySpan<byte> value)
     {
-        uint hash = (uint)value.Length * 0x9E3779B1u;
-        int pairs = value.Length >> 1;
-        for (int i = 0; i < pairs; i++)
-            hash = (RotateLeft(hash, 5) ^ (value[2 * i] | (uint)value[2 * i + 1] << 16)) * 0x27D4EB2Fu;
-        if ((value.Length & 1) != 0) hash = (RotateLeft(hash, 5) ^ value[value.Length - 1]) * 0x27D4EB2Fu;
-        hash ^= hash >> 15;
-        return (int)(hash & (SlotCount - 2));
+        ref byte first = ref MemoryMarshal.GetReference(value);
+        int length = value.Length;
+        ulong hash = (ulong)length * 0x9E3779B97F4A7C15UL;
+        if (length < 8)
+        {
+            ulong word = 0;
+            for (int i = 0; i < length; i++) word |= (ulong)Unsafe.Add(ref first, i) << (8 * i);
+            return Slot(Mix(hash, word));
+        }
+        for (int offset = 0; offset < length - 8; offset += 8)
+            hash = Mix(hash, Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref first, offset)));
+        return Slot(Mix(hash, Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref first, length - 8))));
     }
 #endif
 
@@ -148,18 +158,46 @@ internal sealed class CsvStringCache
         return value;
     }
 
-    /// <summary>The even index of the slot pair for <paramref name="value"/>.</summary>
+    /// <summary>
+    /// The even index of the slot pair for <paramref name="value"/>. It hashes the low byte of each character eight at
+    /// a time, so ASCII text gives the slot its UTF-8 bytes give; other text only needs a consistent slot.
+    /// </summary>
     private static int FirstSlot(ReadOnlySpan<char> value)
     {
-        uint hash = (uint)value.Length * 0x9E3779B1u;
-        ReadOnlySpan<uint> pairs = MemoryMarshal.Cast<char, uint>(value);
-        for (int i = 0; i < pairs.Length; i++) hash = (RotateLeft(hash, 5) ^ pairs[i]) * 0x27D4EB2Fu;
-        if ((value.Length & 1) != 0) hash = (RotateLeft(hash, 5) ^ value[value.Length - 1]) * 0x27D4EB2Fu;
-        hash ^= hash >> 15;
-        return (int)(hash & (SlotCount - 2));
+        int length = value.Length;
+        ulong hash = (ulong)length * 0x9E3779B97F4A7C15UL;
+        if (length < 8)
+        {
+            ulong word = 0;
+            for (int i = 0; i < length; i++) word |= (ulong)(byte)value[i] << (8 * i);
+            return Slot(Mix(hash, word));
+        }
+        for (int offset = 0; offset < length - 8; offset += 8) hash = Mix(hash, LowBytes(value, offset));
+        return Slot(Mix(hash, LowBytes(value, length - 8)));
     }
 
-    private static uint RotateLeft(uint value, int count) => (value << count) | (value >> (32 - count));
+    /// <summary>The low bytes of the eight characters at <paramref name="offset"/>, first character lowest.</summary>
+    private static ulong LowBytes(ReadOnlySpan<char> value, int offset)
+    {
+#if NET8_0_OR_GREATER
+        if (Vector128.IsHardwareAccelerated && BitConverter.IsLittleEndian)
+        {
+            Vector128<ushort> characters = Vector128.LoadUnsafe(
+                ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(value)), (nuint)offset);
+            return Vector128.Narrow(characters, characters).AsUInt64().ToScalar();
+        }
+#endif
+        ulong word = 0;
+        for (int i = 0; i < 8; i++) word |= (ulong)(byte)value[offset + i] << (8 * i);
+        return word;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ulong Mix(ulong hash, ulong word) => (hash ^ word) * 0xFF51AFD7ED558CCDUL;
+
+    /// <summary>The top bits of the hash pick a pair of slots.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int Slot(ulong hash) => (int)(hash >> (64 - SlotBits)) << 1;
 }
 
 internal static partial class CsvParser
