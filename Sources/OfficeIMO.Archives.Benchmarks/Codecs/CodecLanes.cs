@@ -1,0 +1,208 @@
+using System.Buffers;
+using System.IO.Compression;
+using ICSharpCode.SharpZipLib.BZip2;
+using K4os.Compression.LZ4;
+using K4os.Compression.LZ4.Streams;
+using OneBZip2 = RecursiveAI.OneCompress.BZip2;
+using OneDeflate = RecursiveAI.OneCompress.Deflate;
+using OneLz4 = RecursiveAI.OneCompress.Lz4;
+using OneXz = RecursiveAI.OneCompress.Xz;
+using OneZstd = RecursiveAI.OneCompress.Zstd;
+using ScBZip2Stream = SharpCompress.Compressors.BZip2.BZip2Stream;
+using ScCompressionMode = SharpCompress.Compressors.CompressionMode;
+using ScGZipStream = SharpCompress.Compressors.Deflate.GZipStream;
+using ScLevel = SharpCompress.Compressors.Deflate.CompressionLevel;
+using ScXzStream = SharpCompress.Compressors.Xz.XZStream;
+using SzlGZipInput = ICSharpCode.SharpZipLib.GZip.GZipInputStream;
+using SzlGZipOutput = ICSharpCode.SharpZipLib.GZip.GZipOutputStream;
+
+namespace OfficeIMO.Archives.Benchmarks.Codecs;
+
+/// <summary>One library's encoder for a codec at one of its levels.</summary>
+internal sealed record EncodeLane(string Codec, string Library, string Level, Func<byte[], byte[]> Encode);
+
+/// <summary>One library's decoder for a codec. The expected length lets a block decoder size its output.</summary>
+internal sealed record DecodeLane(string Codec, string Library, Func<byte[], int, byte[]> Decode);
+
+/// <summary>
+/// The encoders and decoders compared for each single-stream codec. OfficeIMO's encoders have one fixed setting each, so
+/// they appear once as "fixed"; every other library is run at its default level and, where it has them, its fastest
+/// and best levels. Zstandard's best is level 19, the highest level without the long-window "ultra" mode.
+/// </summary>
+internal static class CodecLanes {
+    internal static readonly string[] Codecs = { "gzip", "zstd", "xz", "lz4", "bzip2" };
+
+    /// <summary>Libraries that call native code for a codec, so readers know which rows compare managed against native.</summary>
+    internal static readonly IReadOnlyDictionary<string, string> NativeLibraries = new Dictionary<string, string>(StringComparer.Ordinal) {
+        ["System.IO.Compression"] = "native zlib-ng in the .NET runtime"
+    };
+
+    private static ArchiveReadOptions OfficeReadOptions => new() {
+        MaxInputBytes = 512L * 1024 * 1024,
+        MaxEntryBytes = 512L * 1024 * 1024,
+        MaxExpandedBytes = 512L * 1024 * 1024
+    };
+
+    internal static IReadOnlyList<EncodeLane> Encoders() => new EncodeLane[] {
+        new("gzip", "OfficeIMO", "fixed", static data => Officeimo(data, static (s, d) => GZipArchive.Compress(s, d))),
+        new("gzip", "System.IO.Compression", "default", static data => SioGzip(data, CompressionLevel.Optimal)),
+        new("gzip", "System.IO.Compression", "fastest", static data => SioGzip(data, CompressionLevel.Fastest)),
+        new("gzip", "System.IO.Compression", "best", static data => SioGzip(data, CompressionLevel.SmallestSize)),
+        new("gzip", "SharpCompress", "default", static data => ScGzip(data, ScLevel.Default)),
+        new("gzip", "SharpCompress", "fastest", static data => ScGzip(data, ScLevel.BestSpeed)),
+        new("gzip", "SharpCompress", "best", static data => ScGzip(data, ScLevel.BestCompression)),
+        new("gzip", "SharpZipLib", "default", static data => SzlGzip(data, 6)),
+        new("gzip", "SharpZipLib", "fastest", static data => SzlGzip(data, 1)),
+        new("gzip", "SharpZipLib", "best", static data => SzlGzip(data, 9)),
+        new("gzip", "OneCompress", "default", static data => OneDeflate.GZip.Compress(data, new OneDeflate.DeflateOptions())),
+        new("gzip", "OneCompress", "fastest", static data => OneDeflate.GZip.Compress(data, new OneDeflate.DeflateOptions { Level = 1 })),
+        new("gzip", "OneCompress", "best", static data => OneDeflate.GZip.Compress(data, new OneDeflate.DeflateOptions { Level = 9 })),
+
+        new("zstd", "OfficeIMO", "fixed", static data => Officeimo(data, static (s, d) => ZstandardArchive.Compress(s, d))),
+        new("zstd", "ZstdSharp", "default", static data => ZstdSharpEncode(data, 3)),
+        new("zstd", "ZstdSharp", "fastest", static data => ZstdSharpEncode(data, 1)),
+        new("zstd", "ZstdSharp", "best", static data => ZstdSharpEncode(data, 19)),
+        new("zstd", "OneCompress", "default", static data => OneZstd.Zstd.Compress(data, new OneZstd.ZstdCompressionOptions())),
+        new("zstd", "OneCompress", "fastest", static data => OneZstd.Zstd.Compress(data, new OneZstd.ZstdCompressionOptions { Level = 1 })),
+        new("zstd", "OneCompress", "best", static data => OneZstd.Zstd.Compress(data, new OneZstd.ZstdCompressionOptions { Level = 19 })),
+
+        new("xz", "OfficeIMO", "fixed", static data => Officeimo(data, static (s, d) => XzArchive.Compress(s, d))),
+        new("xz", "OneCompress", "default", static data => OneXz.Xz.Compress(data, new OneXz.XzCompressionOptions())),
+        new("xz", "OneCompress", "fastest", static data => OneXz.Xz.Compress(data, new OneXz.XzCompressionOptions { Lzma = new() { Preset = 0 } })),
+        new("xz", "OneCompress", "best", static data => OneXz.Xz.Compress(data, new OneXz.XzCompressionOptions { Lzma = new() { Preset = 9 } })),
+
+        new("lz4", "OfficeIMO", "fixed", static data => Officeimo(data, static (s, d) => Lz4Archive.Compress(s, d))),
+        new("lz4", "K4os.Compression.LZ4", "default", static data => K4osEncode(data, LZ4Level.L00_FAST)),
+        new("lz4", "K4os.Compression.LZ4", "high", static data => K4osEncode(data, LZ4Level.L09_HC)),
+        new("lz4", "K4os.Compression.LZ4", "best", static data => K4osEncode(data, LZ4Level.L12_MAX)),
+        new("lz4", "OneCompress", "default", static data => OneLz4.Lz4.Compress(data, new OneLz4.Lz4CompressionOptions())),
+        new("lz4", "OneCompress", "best", static data => OneLz4.Lz4.Compress(data, new OneLz4.Lz4CompressionOptions { Level = 12 })),
+
+        new("bzip2", "OfficeIMO", "fixed", static data => Officeimo(data, static (s, d) => BZip2Archive.Compress(s, d))),
+        new("bzip2", "SharpCompress", "default", static data => ScBzip2(data)),
+        new("bzip2", "SharpZipLib", "default", static data => SzlBzip2(data, 9)),
+        new("bzip2", "SharpZipLib", "fastest", static data => SzlBzip2(data, 1)),
+        new("bzip2", "OneCompress", "default", static data => OneBZip2.BZip2.Compress(data, new OneBZip2.BZip2Options())),
+        new("bzip2", "OneCompress", "fastest", static data => OneBZip2.BZip2.Compress(data, new OneBZip2.BZip2Options { Level = 1 }))
+    };
+
+    internal static IReadOnlyList<DecodeLane> Decoders() => new DecodeLane[] {
+        new("gzip", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => GZipArchive.Decompress(s, d, OfficeReadOptions))),
+        new("gzip", "System.IO.Compression", static (data, length) => ReadAll(new GZipStream(new MemoryStream(data), CompressionMode.Decompress), length)),
+        new("gzip", "SharpCompress", static (data, length) => ReadAll(new ScGZipStream(new MemoryStream(data), ScCompressionMode.Decompress), length)),
+        new("gzip", "SharpZipLib", static (data, length) => ReadAll(new SzlGZipInput(new MemoryStream(data)), length)),
+        new("gzip", "OneCompress", static (data, _) => OneDeflate.GZip.Decompress(data, new OneDeflate.DeflateDecompressionOptions { MaxOutputSize = long.MaxValue })),
+
+        new("zstd", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ZstandardArchive.Decompress(s, d, OfficeReadOptions))),
+        new("zstd", "ZstdSharp", static (data, length) => ZstdSharpDecode(data, length)),
+        new("zstd", "OneCompress", static (data, _) => OneZstd.Zstd.Decompress(data, new OneZstd.ZstdDecompressionOptions { MaxOutputSize = long.MaxValue })),
+
+        new("xz", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => XzArchive.Decompress(s, d, OfficeReadOptions))),
+        new("xz", "SharpCompress", static (data, length) => ReadAll(new ScXzStream(new MemoryStream(data)), length)),
+        new("xz", "OneCompress", static (data, _) => OneXz.Xz.Decompress(data, new OneXz.XzDecompressionOptions { MaxOutputSize = long.MaxValue })),
+
+        new("lz4", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => Lz4Archive.Decompress(s, d, OfficeReadOptions))),
+        new("lz4", "K4os.Compression.LZ4", static (data, length) => {
+            var writer = new ArrayBufferWriter<byte>(length);
+            LZ4Frame.Decode(data.AsSpan(), writer, 0);
+            return writer.WrittenSpan.ToArray();
+        }),
+        new("lz4", "OneCompress", static (data, _) => OneLz4.Lz4.Decompress(data, new OneLz4.Lz4DecompressionOptions { MaxOutputSize = long.MaxValue })),
+
+        new("bzip2", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => BZip2Archive.Decompress(s, d, OfficeReadOptions))),
+        new("bzip2", "SharpCompress", static (data, length) => ReadAll(new ScBZip2Stream(new MemoryStream(data), ScCompressionMode.Decompress, false), length)),
+        new("bzip2", "SharpZipLib", static (data, length) => ReadAll(new BZip2InputStream(new MemoryStream(data)), length)),
+        new("bzip2", "OneCompress", static (data, _) => OneBZip2.BZip2.Decompress(data, new OneBZip2.BZip2DecompressionOptions { MaxOutputSize = long.MaxValue }))
+    };
+
+    /// <summary>
+    /// The encoder whose default output every decoder of a codec reads in the decompression lanes, so all decoders see
+    /// the same bytes: the codec's most widely used managed encoder at its default level.
+    /// </summary>
+    internal static string ReferenceEncoder(string codec) => codec switch {
+        "gzip" => "System.IO.Compression",
+        "zstd" => "ZstdSharp",
+        "xz" => "OneCompress",
+        "lz4" => "K4os.Compression.LZ4",
+        "bzip2" => "SharpZipLib",
+        _ => throw new ArgumentOutOfRangeException(nameof(codec))
+    };
+
+    private static byte[] Officeimo(byte[] data, Action<Stream, Stream> compress) {
+        using var output = new MemoryStream(data.Length / 2 + 64);
+        compress(new MemoryStream(data, writable: false), output);
+        return output.ToArray();
+    }
+
+    private static byte[] Officeimo<T>(byte[] data, int length, Func<Stream, Stream, T> decompress) {
+        var output = new MemoryStream(length);
+        decompress(new MemoryStream(data, writable: false), output);
+        return output.Length == output.Capacity ? output.GetBuffer() : output.ToArray();
+    }
+
+    private static byte[] ReadAll(Stream stream, int length) {
+        using (stream) {
+            var output = new byte[length];
+            int read = 0;
+            while (read < length) {
+                int count = stream.Read(output, read, length - read);
+                if (count == 0) break;
+                read += count;
+            }
+            if (read != length || stream.ReadByte() != -1) throw new InvalidDataException($"Decoded {read} bytes, expected {length}.");
+            return output;
+        }
+    }
+
+    private static byte[] SioGzip(byte[] data, CompressionLevel level) {
+        using var output = new MemoryStream(data.Length / 2 + 64);
+        using (var gzip = new GZipStream(output, level, leaveOpen: true)) gzip.Write(data);
+        return output.ToArray();
+    }
+
+    private static byte[] ScGzip(byte[] data, ScLevel level) {
+        using var output = new MemoryStream(data.Length / 2 + 64);
+        using (var gzip = new ScGZipStream(output, ScCompressionMode.Compress, level)) gzip.Write(data, 0, data.Length);
+        return output.ToArray();
+    }
+
+    private static byte[] SzlGzip(byte[] data, int level) {
+        using var output = new MemoryStream(data.Length / 2 + 64);
+        using (var gzip = new SzlGZipOutput(output) { IsStreamOwner = false }) {
+            gzip.SetLevel(level);
+            gzip.Write(data, 0, data.Length);
+        }
+        return output.ToArray();
+    }
+
+    private static byte[] ScBzip2(byte[] data) {
+        using var output = new MemoryStream(data.Length / 2 + 64);
+        using (var bzip2 = new ScBZip2Stream(output, ScCompressionMode.Compress, false)) bzip2.Write(data, 0, data.Length);
+        return output.ToArray();
+    }
+
+    private static byte[] SzlBzip2(byte[] data, int blockSize) {
+        using var output = new MemoryStream(data.Length / 2 + 64);
+        using (var bzip2 = new BZip2OutputStream(output, blockSize) { IsStreamOwner = false }) bzip2.Write(data, 0, data.Length);
+        return output.ToArray();
+    }
+
+    private static byte[] ZstdSharpEncode(byte[] data, int level) {
+        using var compressor = new ZstdSharp.Compressor(level);
+        return compressor.Wrap(data).ToArray();
+    }
+
+    private static byte[] ZstdSharpDecode(byte[] data, int length) {
+        using var decompressor = new ZstdSharp.Decompressor();
+        var output = new byte[length];
+        int written = decompressor.Unwrap(data, output);
+        if (written != length) throw new InvalidDataException($"Decoded {written} bytes, expected {length}.");
+        return output;
+    }
+
+    private static byte[] K4osEncode(byte[] data, LZ4Level level) {
+        var writer = new ArrayBufferWriter<byte>(data.Length / 2 + 64);
+        LZ4Frame.Encode(data.AsSpan(), writer, level, 0);
+        return writer.WrittenSpan.ToArray();
+    }
+}
