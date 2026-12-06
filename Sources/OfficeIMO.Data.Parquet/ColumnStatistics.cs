@@ -61,6 +61,8 @@ internal static class ColumnStatistics {
 internal static class PlainValues {
     internal static void Write(Stream output, ColumnBuffer chunk, int start, int count, CancellationToken token) {
         token.ThrowIfCancellationRequested();
+        // A page of nulls has no values, and a chunk that has only seen nulls has no value array yet.
+        if (count == 0) return;
         switch (chunk.Physical) {
             case 0:
                 int packed = 0, bit = 0;

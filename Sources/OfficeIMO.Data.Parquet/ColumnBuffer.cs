@@ -36,6 +36,14 @@ internal sealed class ColumnBuffer {
         PlainBytes = 0;
     }
 
+    /// <summary>Drops the slots and values added after a <see cref="Slots"/>, <see cref="Count"/> and <see cref="PlainBytes"/> mark.</summary>
+    internal void Truncate(int slots, int count, long plainBytes) {
+        if (Bytes != null && Count > count) Array.Clear(Bytes, count, Count - count);
+        Slots = slots;
+        Count = count;
+        PlainBytes = plainBytes;
+    }
+
     /// <summary>Converts a source value to the column's physical type and adds it, unboxing the common types directly.</summary>
     internal void AddValue(object value, int repetition = 0) {
         ParquetField field = Leaf.Field;
