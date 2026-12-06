@@ -11,8 +11,13 @@ internal sealed class RowWriter {
     private readonly ColumnBuffer[] _chunks;
     private readonly List<Cell>[]? _cells;
     private readonly ColumnBuffer?[] _flat;
+    // Which chunks belong to top-level primitive columns, which hold exactly one slot per row.
+    private readonly bool[] _flatChunk;
     private readonly long _groupBytes;
-    private DecodeBudget _budget;
+    // Each row's nested values are converted against the whole buffer limit, so a row that only overflows the
+    // current group still converts and can move to the next one; _nested sums what the group's rows took.
+    private readonly DecodeBudget _rowBudget;
+    private long _nested;
     private int _rows;
     private long _buffered;
     // Where each chunk and cell list stood before the current row, so a row that overflows the group can move on.
@@ -23,9 +28,10 @@ internal sealed class RowWriter {
         _file = file;
         _chunks = file.Leaves.Select(leaf => new ColumnBuffer(leaf)).ToArray();
         _flat = file.Roots.Select(root => root.Children.Length == 0 && !root.Field.IsRepeated ? _chunks[root.LeafIndex] : null).ToArray();
+        _flatChunk = _chunks.Select(chunk => _flat.Contains(chunk)).ToArray();
         if (_flat.Any(chunk => chunk == null)) _cells = file.Leaves.Select(_ => new List<Cell>()).ToArray();
         _groupBytes = Math.Min(file.Options.RowGroupBytes, file.Options.MaxBufferedBytes);
-        _budget = new DecodeBudget(file.Options.MaxBufferedBytes);
+        _rowBudget = new DecodeBudget(file.Options.MaxBufferedBytes);
         _marks = new (int, int, long)[_chunks.Length];
         if (_cells != null) _cellMarks = new int[_cells.Length];
     }
@@ -34,15 +40,16 @@ internal sealed class RowWriter {
         if (row.Count != _flat.Length) throw new ArgumentException("A row does not match the schema width.", nameof(row));
         Mark();
         AddValues(row);
-        if (Overflows()) AddValues(row);
+        MoveIfOverflowing();
         EndRow();
     }
 
     private void AddValues(IReadOnlyList<object?> row) {
+        _rowBudget.Reset(_file.Options.MaxBufferedBytes);
         for (int i = 0; i < row.Count; i++) {
             ColumnBuffer? chunk = _flat[i];
             object? value = row[i];
-            if (chunk == null) NestedRows.Write(_file.Roots[i], value, 0, _cells!, _budget, _file.Token);
+            if (chunk == null) NestedRows.Write(_file.Roots[i], value, 0, _cells!, _rowBudget, _file.Token);
             else if (value is null || value == DBNull.Value) AddNull(chunk);
             else chunk.AddValue(value);
         }
@@ -59,16 +66,17 @@ internal sealed class RowWriter {
             if (source.FieldCount != _flat.Length) throw new InvalidDataException("A row does not match the source column count.");
             Mark();
             AddValues(source, getters);
-            if (Overflows()) AddValues(source, getters);
+            MoveIfOverflowing();
             EndRow();
         }
     }
 
     private void AddValues(DbDataReader source, Getter[] getters) {
+        _rowBudget.Reset(_file.Options.MaxBufferedBytes);
         for (int i = 0; i < _flat.Length; i++) {
             ColumnBuffer? chunk = _flat[i];
             if (chunk == null) {
-                NestedRows.Write(_file.Roots[i], source.IsDBNull(i) ? null : source.GetValue(i), 0, _cells!, _budget, _file.Token);
+                NestedRows.Write(_file.Roots[i], source.IsDBNull(i) ? null : source.GetValue(i), 0, _cells!, _rowBudget, _file.Token);
                 continue;
             }
             if (source.IsDBNull(i)) {
@@ -97,14 +105,29 @@ internal sealed class RowWriter {
         chunk.AddNull();
     }
 
-    // After a row's values are added: a row that takes the group past the buffer limit is taken back out and the
-    // rows before it are written as a group, so the caller adds the row again to start the next one.
-    private bool Overflows() {
+    // After a row's values are added: a row that takes the group past the buffer limit is taken out with the values
+    // it was converted to, the rows before it are written as a group, and the row starts the next group. The source
+    // is read once, so single-pass sequences and sequential-access readers keep their values.
+    private void MoveIfOverflowing() {
+        long rowNested = _file.Options.MaxBufferedBytes - _rowBudget.Remaining;
+        _nested += rowNested;
         _buffered = Buffered();
-        if (_rows == 0 || _buffered <= _file.Options.MaxBufferedBytes) return false;
+        if (_rows == 0 || _buffered <= _file.Options.MaxBufferedBytes) return;
+        var flat = new object?[_chunks.Length];
+        for (int i = 0; i < _chunks.Length; i++) {
+            if (_flatChunk[i] && _chunks[i].Count > _marks[i].Count) flat[i] = _chunks[i].Box(_marks[i].Count);
+        }
+        List<Cell>[]? cells = _cells?.Select((list, i) => list.GetRange(_cellMarks![i], list.Count - _cellMarks[i])).ToArray();
         Rewind();
         Flush();
-        return true;
+        for (int i = 0; i < _chunks.Length; i++) {
+            if (!_flatChunk[i]) continue;
+            if (flat[i] is object value) _chunks[i].AddPhysical(value);
+            else _chunks[i].AddNull();
+        }
+        if (cells != null) for (int i = 0; i < cells.Length; i++) _cells![i].AddRange(cells[i]);
+        _nested = rowNested;
+        _buffered = Buffered();
     }
 
     // Only a row too large for an empty group can still be over the limit here.
@@ -116,7 +139,7 @@ internal sealed class RowWriter {
     }
 
     private long Buffered() {
-        long buffered = _file.Options.MaxBufferedBytes - _budget.Remaining;
+        long buffered = _nested;
         foreach (ColumnBuffer chunk in _chunks) buffered += chunk.PlainBytes + chunk.Slots;
         return buffered;
     }
@@ -145,7 +168,7 @@ internal sealed class RowWriter {
         }
         _file.EndGroup(_rows);
         _rows = 0;
-        _budget = new DecodeBudget(_file.Options.MaxBufferedBytes);
+        _nested = 0;
     }
 
     private enum Getter { Object, Boolean, Int32, Int64, Single, Double, String }
