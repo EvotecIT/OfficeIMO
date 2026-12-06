@@ -1,0 +1,764 @@
+{
+    "producer":  "Microsoft Excel for Windows desktop",
+    "version":  "16.0",
+    "build":  "20625",
+    "fileVersion":  "16.0.20625.20142",
+    "generatedUtc":  "2026-12-06T18:55:14Z",
+    "regeneration":  "Build/Verification/New-ExcelFormulaOracles.ps1",
+    "procedure":  "Set formulas through Excel COM Formula2 and defined names through invariant RefersTo. Run CalculateFullRebuild, save as XLSX, close, then read the native XML caches and hash the ZIP.",
+    "file":  "comparison-indices-and-underflow.xlsx",
+    "sha256":  "78604d8dbe044d1bc64491f432b9c2693c684531e62318ccca170eaf1391fff7",
+    "definedNames":  {
+
+                     },
+    "sheets":  {
+                   "Comparison Indices":  {
+                                              "A1":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "1"
+                                                     },
+                                              "B1":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "2"
+                                                     },
+                                              "C1":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "3"
+                                                     },
+                                              "E1":  {
+                                                         "formula":  "_xlfn.CHOOSECOLS(A1:C3,1=1)",
+                                                         "formulaType":  "array",
+                                                         "formulaRef":  "E1:E3",
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "1"
+                                                     },
+                                              "G1":  {
+                                                         "formula":  "_xlfn.CHOOSEROWS(A1:C3,1=1)",
+                                                         "formulaType":  "array",
+                                                         "formulaRef":  "G1:I1",
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "1"
+                                                     },
+                                              "H1":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "2"
+                                                     },
+                                              "I1":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "3"
+                                                     },
+                                              "A2":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "4"
+                                                     },
+                                              "B2":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "5"
+                                                     },
+                                              "C2":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "6"
+                                                     },
+                                              "E2":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "4"
+                                                     },
+                                              "A3":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "7"
+                                                     },
+                                              "B3":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "8"
+                                                     },
+                                              "C3":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "9"
+                                                     },
+                                              "E3":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "7"
+                                                     },
+                                              "E5":  {
+                                                         "formula":  "_xlfn.CHOOSECOLS(A1:C3,2\u003e1)",
+                                                         "formulaType":  "array",
+                                                         "formulaRef":  "E5:E7",
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "1"
+                                                     },
+                                              "G5":  {
+                                                         "formula":  "_xlfn.CHOOSEROWS(A1:C3,2\u003e1)",
+                                                         "formulaType":  "array",
+                                                         "formulaRef":  "G5:I5",
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "1"
+                                                     },
+                                              "H5":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "2"
+                                                     },
+                                              "I5":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "3"
+                                                     },
+                                              "E6":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "4"
+                                                     },
+                                              "E7":  {
+                                                         "formula":  {
+
+                                                                     },
+                                                         "formulaType":  {
+
+                                                                         },
+                                                         "formulaRef":  {
+
+                                                                        },
+                                                         "xmlType":  {
+
+                                                                     },
+                                                         "cacheType":  "n",
+                                                         "value":  "7"
+                                                     },
+                                              "E9":  {
+                                                         "formula":  "_xlfn.CHOOSECOLS(A1:C3,_xlfn.HSTACK(1)=1)",
+                                                         "formulaType":  "array",
+                                                         "formulaRef":  "E9",
+                                                         "xmlType":  "e",
+                                                         "cacheType":  "e",
+                                                         "value":  "#VALUE!"
+                                                     },
+                                              "G9":  {
+                                                         "formula":  "_xlfn.CHOOSEROWS(A1:C3,_xlfn.HSTACK(1)=1)",
+                                                         "formulaType":  "array",
+                                                         "formulaRef":  "G9",
+                                                         "xmlType":  "e",
+                                                         "cacheType":  "e",
+                                                         "value":  "#VALUE!"
+                                                     },
+                                              "E13":  {
+                                                          "formula":  "_xlfn.CHOOSECOLS(A1:C3,_xlfn.HSTACK(2)\u003e1)",
+                                                          "formulaType":  "array",
+                                                          "formulaRef":  "E13",
+                                                          "xmlType":  "e",
+                                                          "cacheType":  "e",
+                                                          "value":  "#VALUE!"
+                                                      },
+                                              "G13":  {
+                                                          "formula":  "_xlfn.CHOOSEROWS(A1:C3,_xlfn.HSTACK(2)\u003e1)",
+                                                          "formulaType":  "array",
+                                                          "formulaRef":  "G13",
+                                                          "xmlType":  "e",
+                                                          "cacheType":  "e",
+                                                          "value":  "#VALUE!"
+                                                      }
+                                          },
+                   "Statistical Underflow":  {
+                                                 "A1":  {
+                                                            "formula":  "STDEV(1E-170,2E-170)",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "B1":  {
+                                                            "formula":  "STDEV({1E-170,2E-170})",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "A2":  {
+                                                            "formula":  "STDEVP(1E-170,2E-170)",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "B2":  {
+                                                            "formula":  "STDEVP({1E-170,2E-170})",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "A3":  {
+                                                            "formula":  "VAR(1E-170,2E-170)",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "B3":  {
+                                                            "formula":  "VAR({1E-170,2E-170})",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "A4":  {
+                                                            "formula":  "VARP(1E-170,2E-170)",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "B4":  {
+                                                            "formula":  "VARP({1E-170,2E-170})",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "A5":  {
+                                                            "formula":  "STDEV(1E-161,2E-161)",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "B5":  {
+                                                            "formula":  "STDEV({1E-161,2E-161})",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "A6":  {
+                                                            "formula":  "STDEVP(1E-161,2E-161)",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "B6":  {
+                                                            "formula":  "STDEVP({1E-161,2E-161})",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "A7":  {
+                                                            "formula":  "VAR(1E-161,2E-161)",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "B7":  {
+                                                            "formula":  "VAR({1E-161,2E-161})",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "A8":  {
+                                                            "formula":  "VARP(1E-161,2E-161)",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "B8":  {
+                                                            "formula":  "VARP({1E-161,2E-161})",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "A9":  {
+                                                            "formula":  "STDEV(1E-160,2E-160)",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "B9":  {
+                                                            "formula":  "STDEV({1E-160,2E-160})",
+                                                            "formulaType":  "",
+                                                            "formulaRef":  "",
+                                                            "xmlType":  {
+
+                                                                        },
+                                                            "cacheType":  "n",
+                                                            "value":  "0"
+                                                        },
+                                                 "A10":  {
+                                                             "formula":  "STDEVP(1E-160,2E-160)",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "B10":  {
+                                                             "formula":  "STDEVP({1E-160,2E-160})",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "A11":  {
+                                                             "formula":  "VAR(1E-160,2E-160)",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "B11":  {
+                                                             "formula":  "VAR({1E-160,2E-160})",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "A12":  {
+                                                             "formula":  "VARP(1E-160,2E-160)",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "B12":  {
+                                                             "formula":  "VARP({1E-160,2E-160})",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "A13":  {
+                                                             "formula":  "STDEV(1E-159,2E-159)",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "B13":  {
+                                                             "formula":  "STDEV({1E-159,2E-159})",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "A14":  {
+                                                             "formula":  "STDEVP(1E-159,2E-159)",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "B14":  {
+                                                             "formula":  "STDEVP({1E-159,2E-159})",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "A15":  {
+                                                             "formula":  "VAR(1E-159,2E-159)",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "B15":  {
+                                                             "formula":  "VAR({1E-159,2E-159})",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "A16":  {
+                                                             "formula":  "VARP(1E-159,2E-159)",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "B16":  {
+                                                             "formula":  "VARP({1E-159,2E-159})",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "0"
+                                                         },
+                                                 "A17":  {
+                                                             "formula":  "STDEV(1E-153,2E-153)",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "7.0710678118654754E-154"
+                                                         },
+                                                 "B17":  {
+                                                             "formula":  "STDEV({1E-153,2E-153})",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "7.0710678118654754E-154"
+                                                         },
+                                                 "A18":  {
+                                                             "formula":  "STDEVP(1E-153,2E-153)",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "5.0000000000000002E-154"
+                                                         },
+                                                 "B18":  {
+                                                             "formula":  "STDEVP({1E-153,2E-153})",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "5.0000000000000002E-154"
+                                                         },
+                                                 "A19":  {
+                                                             "formula":  "VAR(1E-153,2E-153)",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "5.0000000000000009E-307"
+                                                         },
+                                                 "B19":  {
+                                                             "formula":  "VAR({1E-153,2E-153})",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "5.0000000000000009E-307"
+                                                         },
+                                                 "A20":  {
+                                                             "formula":  "VARP(1E-153,2E-153)",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "2.5000000000000005E-307"
+                                                         },
+                                                 "B20":  {
+                                                             "formula":  "VARP({1E-153,2E-153})",
+                                                             "formulaType":  "",
+                                                             "formulaRef":  "",
+                                                             "xmlType":  {
+
+                                                                         },
+                                                             "cacheType":  "n",
+                                                             "value":  "2.5000000000000005E-307"
+                                                         }
+                                             }
+               }
+}
