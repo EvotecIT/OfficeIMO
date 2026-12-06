@@ -91,20 +91,22 @@ namespace OfficeIMO.Excel {
 
         // Array-valued scalar expressions require a separate qualified contract.
         private sealed class FormulaArrayValue {
-            internal FormulaArrayValue(int rows, int columns, FormulaArgumentValue[] values) {
+            internal FormulaArrayValue(int rows, int columns, FormulaArgumentValue[] values, bool isScalarArgument = false) {
                 Rows = rows;
                 Columns = columns;
                 Values = values;
+                IsScalarArgument = isScalarArgument;
             }
             internal int Rows { get; }
             internal int Columns { get; }
             internal FormulaArgumentValue[] Values { get; }
+            internal bool IsScalarArgument { get; }
 
             internal FormulaArrayValue WithUnevaluatedFormulaCache() {
                 var values = new FormulaArgumentValue[Values.Length];
                 for (int index = 0; index < values.Length; index++)
                     values[index] = Values[index].WithUnevaluatedFormulaCache();
-                return new FormulaArrayValue(Rows, Columns, values);
+                return new FormulaArrayValue(Rows, Columns, values, IsScalarArgument);
             }
         }
 
@@ -199,19 +201,28 @@ namespace OfficeIMO.Excel {
             bool preserveScalarValue = false) {
             array = null!;
             if (!HasSufficientFormulaExecutionStack() || depth >= 32 || expression.Length > MaxSupportedFormulaLength) return false;
-            if (_formulaLexicalScope != null && TryGetLexicalValue(expression, out FormulaLexicalValue lexical)) {
+            if (_formulaLexicalScope != null && TryGetLexicalValue(expression, out FormulaLexicalValue lexical)
+                && !lexical.Reference.HasValue) {
                 array = lexical.Array ?? new FormulaArrayValue(1, 1, new[] {
                     lexical.Scalar.HasValue || preserveScalarValue ? lexical.Scalar : FormulaArgumentValue.FromNumber(0)
-                });
+                }, isScalarArgument: true);
                 return true;
             }
             if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal)) {
                 int budget = MaxResolvedFormulaRangeCells;
-                return TryResolveFormulaArrayConstant(expression, ref budget, out array);
+                if (TryResolveFormulaArrayConstant(expression, ref budget, out array)) return true;
             }
             if (ExcelFormulaExpressionParser.TryParseComparison(expression, out ExcelFormulaBinaryExpressionSyntax? comparison)) {
                 if (!TryEvaluateArrayValue(comparison!.Left, depth + 1, out FormulaArrayValue left)
                     || !TryEvaluateArrayValue(comparison.Right, depth + 1, out FormulaArrayValue right)) return false;
+                if (left.IsScalarArgument && right.IsScalarArgument) {
+                    bool added = false;
+                    double lastLeft = 0, lastRight = 0;
+                    if (!ScalarFormulaParser.ApplyOperator(left.Values[0], comparison.Operator, right.Values[0],
+                        out FormulaArgumentValue result, ref added, ref lastLeft, ref lastRight)) return false;
+                    array = new FormulaArrayValue(1, 1, new[] { result }, isScalarArgument: true);
+                    return true;
+                }
                 bool leftScalar = left.Values.Length == 1, rightScalar = right.Values.Length == 1;
                 if (!leftScalar && !rightScalar && (left.Rows != right.Rows || left.Columns != right.Columns)) return false;
                 FormulaArrayValue shape = leftScalar ? right : left;
@@ -252,7 +263,7 @@ namespace OfficeIMO.Excel {
                         values[index++] = value;
                     }
                 }
-                array = new FormulaArrayValue(r2 - r1 + 1, c2 - c1 + 1, values);
+                array = new FormulaArrayValue(r2 - r1 + 1, c2 - c1 + 1, values, isScalarArgument: count == 1);
                 return true;
             }
             if (call == null || !ExcelFormulaCapabilities.IsArrayFunction(function)) {
@@ -260,7 +271,8 @@ namespace OfficeIMO.Excel {
                 if (!TryResolveFormulaArgument(expression, out FormulaArgumentValue scalar) || scalar.IsUnresolvedFormula) return false;
                 // SUMPRODUCT retains blank scalar arguments, including named expressions.
                 // Array-producing calls still apply their ordinary element conversion.
-                array = new FormulaArrayValue(1, 1, new[] { scalar.HasValue || preserveScalarValue ? scalar : new FormulaArgumentValue(0, null) });
+                array = new FormulaArrayValue(1, 1, new[] { scalar.HasValue || preserveScalarValue ? scalar : new FormulaArgumentValue(0, null) },
+                    isScalarArgument: true);
                 return true;
             }
             if (IsArrayShapingFunction(function)) return TryEvaluateArrayShaping(function, call!.Arguments, depth, out array);

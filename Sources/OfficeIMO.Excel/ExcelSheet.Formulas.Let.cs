@@ -69,7 +69,8 @@ namespace OfficeIMO.Excel {
             _formulaLexicalScope = scope;
             for (int index = 0; index < tokens.Count - 1; index += 2) {
                 string name = FormulaParameterName(tokens[index].Trim());
-                if (!IsFormulaDefinedNameToken(name) || ExcelA1.TryParseCellReferenceFast(name, out _, out _)
+                if (!IsFormulaDefinedNameToken(name) || scope.Bindings.ContainsKey(name)
+                    || ExcelA1.TryParseCellReferenceFast(name, out _, out _)
                     || name.Equals("R", StringComparison.OrdinalIgnoreCase)
                     || name.Equals("C", StringComparison.OrdinalIgnoreCase)
                     || !TryEvaluateLexicalBinding(tokens[index + 1], depth, out FormulaLexicalValue value)) return false;
@@ -93,32 +94,25 @@ namespace OfficeIMO.Excel {
             if (TryGetLexicalValue(expression, out binding)) return true;
             if (TryResolveFormulaRangeReferenceWithError(expression, out ExcelSheet sheet,
                 out int top, out int left, out int bottom, out int right, out FormulaArgumentValue error)) {
-                if (!TryGetFormulaRangeCellCount(top, left, bottom, right, out int count)) return false;
-                var values = new FormulaArgumentValue[count];
-                int index = 0;
-                for (int row = top; row <= bottom; row++)
-                    for (int column = left; column <= right; column++) {
-                        FormulaArgumentValue value = ResolveFormulaDependency(sheet, row, column);
-                        if (value.IsUnresolvedFormula) return false;
-                        values[index++] = value;
-                    }
-                var range = new FormulaArrayValue(bottom - top + 1, right - left + 1, values);
-                binding = new FormulaLexicalValue(count == 1 ? values[0] : default, range, (sheet, top, left, bottom, right));
+                binding = new FormulaLexicalValue(default, reference: (sheet, top, left, bottom, right));
                 return true;
             }
             if (error.IsError) {
                 binding = new FormulaLexicalValue(error);
                 return true;
             }
-            if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(expression)) {
+            if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(expression)
+                || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)) {
                 if (!TryEvaluateArrayValue(expression, depth + 1, out FormulaArrayValue array, preserveScalarValue: true)) return false;
-                binding = new FormulaLexicalValue(array.Values.Length == 1 ? array.Values[0] : default, array);
+                binding = array.IsScalarArgument
+                    ? new FormulaLexicalValue(array.Values[0])
+                    : new FormulaLexicalValue(array.Values.Length == 1 ? array.Values[0] : default, array);
                 return true;
             }
             if (TryResolveDefinedNameArray(expression, depth, out FormulaArrayValue named, preserveScalarValue: true)) {
-                binding = named.Values.Length == 1
+                binding = named.IsScalarArgument
                     ? new FormulaLexicalValue(named.Values[0])
-                    : new FormulaLexicalValue(default, named);
+                    : new FormulaLexicalValue(named.Values.Length == 1 ? named.Values[0] : default, named);
                 return true;
             }
             if (!TryResolveFormulaArgument(expression, out FormulaArgumentValue scalar) || scalar.IsUnresolvedFormula) {

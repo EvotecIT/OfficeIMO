@@ -28,7 +28,8 @@ public partial class Excel {
             Assert.NotNull(expected.CellValue);
             Assert.Equal(expected.CellValue!.Text, actual.CellValue?.Text);
             Assert.Equal(expected.DataType?.Value ?? CellValues.Number, actual.DataType?.Value ?? CellValues.Number);
-            Assert.Equal(expected.CellFormula?.Reference?.Value, actual.CellFormula?.Reference?.Value);
+            Assert.Equal(NormalizeLetSpillRange(expected.CellFormula?.Reference?.Value),
+                NormalizeLetSpillRange(actual.CellFormula?.Reference?.Value));
         }
     }
 
@@ -46,4 +47,45 @@ public partial class Excel {
         Assert.Contains("_xlfn.LET(_xlpm.price,2,B1+_xlpm.price)",
             sheet.GetFormulaCells().Select(cell => cell.Formula));
     }
+
+    [Fact]
+    public void FormulaEvaluator_LetKeepsNamedIndirectAndBoundReferenceSemantics() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Sheet");
+        sheet.Cell(1, 1).Value(7);
+        sheet.Cell(1, 2).Value(99);
+        sheet.Cell(2, 1).Formula("UNKNOWN()");
+        document.SetNamedFormula("Target", "Sheet!$A$1", save: false);
+        document.SetNamedFormula("LocalTarget", "Sheet!$A$1", scope: sheet, save: false);
+        sheet.Cell(1, 5).Formula("LET(Target,B1,INDIRECT(\"Target\"))");
+        sheet.Cell(2, 5).Formula("LET(LocalTarget,B1,INDIRECT(\"LocalTarget\"))");
+        sheet.Cell(3, 5).Formula("LET(data,A1:A100001,ROWS(data))");
+        sheet.Cell(4, 5).Formula("LET(data,A1:A2,INDEX(data,1))");
+        sheet.Cell(5, 5).Formula("LET(label,\"red,blue\",label)");
+
+        Assert.Equal(5, document.Calculate());
+        var actual = sheet.GetFormulaCells().Where(cell => cell.CellReference!.StartsWith("E", StringComparison.Ordinal))
+            .OrderBy(cell => cell.CellReference).ToArray();
+        Assert.Equal(new[] { "7", "7", "100001", "7", "red,blue" }, actual.Select(cell => cell.CachedValue));
+        Assert.Equal("_xlfn.LET(_xlpm.label,\"red,blue\",_xlpm.label)", actual[4].Formula);
+    }
+
+    [Fact]
+    public void FormulaEvaluator_LetBindsArrayComparisonForFilter() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Sheet");
+        sheet.Cell(1, 1).Value(-1);
+        sheet.Cell(2, 1).Value(2);
+        sheet.Cell(3, 1).Value(3);
+        sheet.SetDynamicArrayFormula("E1", "LET(mask,A1:A3>0,FILTER(A1:A3,mask))");
+
+        Assert.Equal(1, document.Calculate());
+        string output = Path.Combine(_directoryWithFiles, "LetFilter.xlsx");
+        document.Save(output);
+        using var saved = ExcelDocumentReader.Open(output);
+        Assert.Equal(new object[] { 2d, 3d }, saved.GetSheet("Sheet").ReadRange("E1:E2").Cast<object?>().ToArray());
+    }
+
+    private static string? NormalizeLetSpillRange(string? range) =>
+        range != null && range.IndexOf(':') < 0 ? range + ":" + range : range;
 }

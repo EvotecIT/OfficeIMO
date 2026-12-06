@@ -141,9 +141,9 @@ namespace OfficeIMO.Tests {
             sheet.RenameTable("Input", "Ledger");
 
             string[] formulas = sheet.GetFormulaCells().OrderBy(item => item.CellReference).Select(item => item.Formula).ToArray();
-            Assert.Equal("LET(Input,1,Input)", formulas[0]);
-            Assert.Equal("Ledger+LET(Input,1,Input)", formulas[1]);
-            Assert.Equal("LET(Input,1,SUM(Ledger[Amount])+Input)", formulas[2]);
+            Assert.Equal("_xlfn.LET(_xlpm.Input,1,_xlpm.Input)", formulas[0]);
+            Assert.Equal("Ledger+_xlfn.LET(_xlpm.Input,1,_xlpm.Input)", formulas[1]);
+            Assert.Equal("_xlfn.LET(_xlpm.Input,1,SUM(Ledger[Amount])+_xlpm.Input)", formulas[2]);
             Assert.Equal("LAMBDA(Input,Input)(1)", formulas[3]);
         }
 
