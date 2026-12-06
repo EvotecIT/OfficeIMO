@@ -17,7 +17,11 @@ public partial class WordTable {
     /// <returns>The current table for fluent use.</returns>
     public WordTable SetCellText(int rowIndex, int columnIndex, string? text, bool bold = false) {
         ArgumentOutOfRangeException.ThrowIfNegative(columnIndex);
-        OfficeXmlNode row = GetIndexedRowNode(rowIndex);
+        ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
+        OfficeXmlNode table = TableNode;
+        OfficeXmlNode[] rows = GetRowIndex(table);
+        if (rowIndex >= rows.Length) throw new ArgumentOutOfRangeException(nameof(rowIndex));
+        OfficeXmlNode row = rows[rowIndex];
         OfficeXmlNode cell = WordTableXml.CellAtIndex(row, columnIndex);
         if (cell.IsNone) throw new ArgumentOutOfRangeException(nameof(columnIndex));
 
@@ -36,6 +40,24 @@ public partial class WordTable {
         OfficeXmlNode runText = WordTableXml.AppendContent(run, "t");
         runText.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
         runText.SetInnerText(text ?? string.Empty);
+        // The edit stays inside one cell, so the table's rows are unchanged and the index stays valid.
+        _rowIndexVersion = table.Tree!.Version;
         return this;
+    }
+
+    private OfficeXmlNode[]? _rowIndex;
+    private OfficeXmlNode _rowIndexTable;
+    private int _rowIndexVersion;
+
+    /// <summary>
+    /// Filling a report cell by cell would otherwise walk the table's rows on every call. The index is rebuilt after
+    /// any edit made outside <see cref="SetCellText"/>, because the tree's version then no longer matches.
+    /// </summary>
+    private OfficeXmlNode[] GetRowIndex(OfficeXmlNode table) {
+        if (_rowIndex != null && _rowIndexTable == table && table.Tree!.Version == _rowIndexVersion) return _rowIndex;
+        _rowIndex = WordTableXml.Rows(table).ToArray();
+        _rowIndexTable = table;
+        _rowIndexVersion = table.Tree!.Version;
+        return _rowIndex;
     }
 }
