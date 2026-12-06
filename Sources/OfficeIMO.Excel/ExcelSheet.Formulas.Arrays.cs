@@ -38,6 +38,7 @@ namespace OfficeIMO.Excel {
             internal ExcelFormulaCell Cell;
             internal int Top, Left, Bottom, Right;
             internal bool Dynamic;
+            internal ScalarExpressionNode? OperatorPlan;
         }
 
         private bool TryResolveFixedArrayChild(int row, int column, out FormulaArgumentValue result) {
@@ -73,12 +74,16 @@ namespace OfficeIMO.Excel {
             foreach (ExcelFormulaCell candidate in formulaCells ?? EnumerateFormulaCells()) {
                 if (formulaCells == null) index.FormulaCells.Add(candidate);
                 if (candidate.FormulaKind == ExcelFormulaKind.Array
-                    && IsSupportedArrayExpression(candidate.FormulaText ?? string.Empty)
                     && TryFixedArrayBounds(candidate.FormulaReference ?? "",
                         out int top, out int left, out int bottom, out int right)) {
+                    string formula = candidate.FormulaText ?? string.Empty;
                     bool dynamic = candidate.HasCellMetaIndex && IsDynamicArrayFormula(candidate, ref metadata);
+                    bool supported = IsSupportedArrayExpression(formula);
+                    ScalarExpressionNode? operatorPlan = dynamic && (!supported || formula.TrimStart().StartsWith("{", StringComparison.Ordinal))
+                        ? GetArrayOperatorPlan(formula) : null;
+                    if (!supported && operatorPlan == null) continue;
                     var owner = new FixedArrayOwner { Cell = candidate, Top = top, Left = left,
-                        Bottom = bottom, Right = right, Dynamic = dynamic };
+                        Bottom = bottom, Right = right, Dynamic = dynamic, OperatorPlan = operatorPlan };
                     (dynamic ? index.DynamicOwners : index.Owners).Add(owner);
                     if (dynamic) index.DynamicByCell.Add(candidate, owner);
                 }
@@ -114,26 +119,38 @@ namespace OfficeIMO.Excel {
             result = default;
             if (cell.FormulaKind != ExcelFormulaKind.Array)
                 return TryEvaluateFormulaValue(formula, out result);
-            if (!IsSupportedArrayExpression(formula)) return TryEvaluateFormulaValue(formula, out result);
+            FixedArrayOwner? dynamicOwner = null;
+            if (cell.HasCellMetaIndex && _formulaEvaluationCache != null)
+                GetFixedArraySheetIndex().DynamicByCell.TryGetValue(cell, out dynamicOwner);
+            if (dynamicOwner == null && !IsSupportedArrayExpression(formula)) return TryEvaluateFormulaValue(formula, out result);
             FormulaArgumentValue previousError = _formulaReferenceError;
             _formulaReferenceError = default;
             try {
-                return TryEvaluateAuthoredArrayFormulaCell(cell, formula, out result);
+                return TryEvaluateAuthoredArrayFormulaCell(cell, formula, dynamicOwner, out result);
             } finally {
                 _formulaReferenceError = previousError;
             }
         }
 
-        private bool TryEvaluateAuthoredArrayFormulaCell(ExcelFormulaCell cell, string formula, out FormulaArgumentValue result) {
+        private bool TryEvaluateAuthoredArrayFormulaCell(ExcelFormulaCell cell, string formula, FixedArrayOwner? dynamicOwner,
+            out FormulaArgumentValue result) {
             result = default;
             string? reference = cell.FormulaReference;
             if (reference == null || !TryFixedArrayBounds(reference,
                 out int r1, out int c1, out int r2, out int c2)
                 || !TryParseCellReference(cell.Reference ?? "", out int row, out int column)
                 || row != r1 || column != c1
-                || !TryGetFormulaRangeCellCount(r1, c1, r2, c2, out _)
-                || !TryEvaluateArrayValue(formula, 0, out FormulaArrayValue array))
+                || !TryGetFormulaRangeCellCount(r1, c1, r2, c2, out _)) return false;
+            FormulaArrayValue array;
+            if (dynamicOwner?.OperatorPlan is ScalarExpressionNode operators) {
+                // Charge inputs and each intermediate vector against the same finite budget.
+                int budget = MaxResolvedFormulaRangeCells * 4;
+                int textBudget = ArrayOperatorTextBudget;
+                if (!TryEvaluateArrayOperatorPlan(operators, ref budget, ref textBudget, out array,
+                    collapseAdditionNoise: true)) return false;
+            } else if (!TryEvaluateArrayValue(formula, 0, out array)) {
                 return false;
+            }
             if (_formulaEvaluationDepthFrames?.Count > 0
                 && _formulaEvaluationDepthFrames.Peek().UsedUnevaluatedFormulaCache)
                 array = array.WithUnevaluatedFormulaCache();
@@ -143,9 +160,7 @@ namespace OfficeIMO.Excel {
                 array.Values[index] = NormalizeLookupResult(array.Values[index]);
                 if (!TryNormalizeFormulaResult(ref array.Values[index])) return false;
             }
-            if (_formulaEvaluationCache != null
-                && GetFixedArraySheetIndex().DynamicByCell.TryGetValue(cell, out FixedArrayOwner? dynamicOwner))
-                return TryPlanDynamicArray(dynamicOwner, array, out result);
+            if (dynamicOwner != null) return TryPlanDynamicArray(dynamicOwner, array, out result);
             if (array.Rows != r2 - r1 + 1 || array.Columns != c2 - c1 + 1) return false;
             // Imported or subsequently edited ranges can contain another formula.
             // Never replace that formula with an array cache.
