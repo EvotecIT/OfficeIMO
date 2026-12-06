@@ -1,21 +1,21 @@
 # OfficeIMO paginated reporting and Crystal Reports design
 
-This is the pre-implementation design for OfficeIMO.Reporting, the shared first-party engine for paginated reports. The first Crystal milestone reads the original .rpt directly and runs a qualified report end to end. RDL/RDLC and Access use the same reporting foundations and retain their own execution semantics. The [reporting roadmap](ROADMAP.md#paginated-reports-and-crystal-reports) owns open milestones. Delivered contracts belong in each package README and support matrix.
+This is the design for OfficeIMO.Reporting, the shared first-party engine for paginated reports. It reads RDL/RDLC definitions and unprotected native Crystal .rpt definitions, binds application data, paginates once and writes PDF, page images, HTML, Excel, CSV, Word, RTF and data outputs from the same prepared result. RDL/RDLC and Access use the same reporting foundations and retain their own execution semantics. The [reporting roadmap](ROADMAP.md#paginated-reports-and-crystal-reports) owns open milestones. Delivered contracts belong in each package README and support matrix.
 
 ## Product contract
 
 Run an estate of existing Crystal reports from the same authoritative .rpt files authors continue to edit in Crystal Designer. An application supplies data and parameters, or explicitly resolves approved data sources. Operators inventory an estate, compare outputs against Crystal, move reports in batches, and reevaluate reports when templates change.
 
-1. **Run Crystal reports directly.** Open a native .rpt, bind app-supplied data or explicitly select embedded saved records, and generate output on OfficeIMO’s first-party engine. Retain the report’s formula language and evaluation rules.
+1. **Run Crystal reports directly.** Open a native .rpt, bind application-supplied data, and generate output on OfficeIMO’s first-party engine. Retain the report’s formula language and evaluation rules. Protected (encrypted) definitions and saved data aren't supported; OfficeIMO never decrypts them.
 2. **Run RDL, RDLC and Access reports.** Load a qualified definition, bind data from the application or an approved provider, and use the shared engine for the supported output profiles.
 3. **Inventory the estate.** Discover data sources, tables and commands, parameters, formulas, subreports, objects and feature usage. Grade readiness by operation, find duplicates, and map database dependencies.
 4. **Compare before switching.** Compare values and structure using independent semantic evidence and compare the visible output against native producer exports using the same data and run inputs. Record tolerances and acceptance per report.
-5. **Convert when the estate needs an editable replacement.** Save the supported definition as open OfficeIMO JSON or export RDL with a conversion report. RptToXml and owner-authored JSON are optional inputs for this workflow.
+5. **Convert when the estate needs an editable replacement.** Save the supported definition as open OfficeIMO JSON or export RDL with a conversion report. Owner-authored OfficeIMO JSON is an optional input for this workflow.
 
 ### Boundary
 
 - Implement parsing, evaluation, layout and rendering in first-party C# on .NET platform APIs and dependency-qualified OfficeIMO components. The program adds no third-party runtime dependencies, vendored code, external renderer, bundled fonts or new third-party license obligations. Keep vendor software and reference implementations outside shipped packages and ordinary builds and tests.
-- Use permitted original files, controlled Crystal-authored variations, public documentation and independently observable results to define behavior. Treat Majorsilence and rpt-rs as isolated comparison tools. Keep their source, format tables, assets and model types out of the product. Review applicable SAP terms and fixture rights for the proposed work and any redistributed evidence.
+- Use permitted original files, controlled Crystal-authored variations, public documentation and independently observable results to define behavior. Never port, adapt or reference other implementations of these formats. Review applicable SAP terms and fixture rights for the proposed work and any redistributed evidence.
 - Preserve the original report as the canonical input. A native resave changes its file fingerprint and triggers reevaluation. Report owners may separately move to open OfficeIMO JSON or RDL where the intended projection is qualified.
 
 ### What the contract covers
@@ -43,10 +43,10 @@ Running an estate unchanged needs more than a reader and a basic band renderer. 
 | Capability | Owner | Boundary |
 | --- | --- | --- |
 | Shared definition and execution model, exchange format, typed values, data binding, grouping and sorting primitives, expression host, pagination, page model and estate inventory | `OfficeIMO.Reporting` | Shared first-party engine over Core. Fonts, text measurement, images, chart primitives and JSON Schema validation use existing Core owners. Format-specific evaluation rules stay with their owning format packages. |
-| Native `.rpt` reader, optional XML and exchange-format import, Crystal and Basic formula languages and evaluation timing | `OfficeIMO.Reporting.Crystal` | Owns Crystal producer profiles, binary codecs, saved-record decoding, report provenance and behavior. RptToXml is an optional input-file dialect. |
+| Native `.rpt` reader for unprotected definitions, exchange-format import, Crystal and Basic formula languages and evaluation timing | `OfficeIMO.Reporting.Crystal` | Owns Crystal producer profiles, binary codecs, report provenance and behavior. Protected definitions and saved data are reported as unsupported and never decrypted. |
 | RDL/RDLC read and write, RDL expression language | `OfficeIMO.Reporting.Rdl` | Qualify named 2008, 2010 and 2016 profiles individually. Preserve tablix and aggregate scope semantics. Write supported RDL with a conversion report. |
 | PDF rendering and PDF comparison | `OfficeIMO.Reporting.Pdf` | Thin adapter over `OfficeIMO.Pdf`. Shares the page model and gives it an outline and optional tags. The PDF comparison adapter extracts visible page facts for the shared comparison result. |
-| Spreadsheet, document and HTML output | `OfficeIMO.Reporting.Excel`, `.Word`, `.Html`. Image output uses the Core drawing owner. | Use dependency-qualified destination owners. Qualify a first-party WordprocessingML authoring path in the Word owner with existing OPC infrastructure before shipping DOCX. The current Word assembly has an OpenXml SDK dependency. |
+| Spreadsheet, CSV, document and HTML output | `OfficeIMO.Reporting.Excel`, `.Csv`, `.Word`, `.Rtf`, `.Html` | Thin adapters over `OfficeIMO.Excel`, `OfficeIMO.Csv`, `OfficeIMO.Word`, `OfficeIMO.Rtf` and the HTML writer. Each output package pulls in only its own engine: HTML doesn't depend on the PDF engine and DOCX doesn't depend on RTF. |
 | Database execution of stored commands and table links | Optional `OfficeIMO.Reporting.DbaClientX` bridge | Separate dependency decision; core packages never load a database driver |
 | Access report rendering | `OfficeIMO.Access` adapter | Access decodes its report objects and expressions; the shared engine paginates and renders (Access roadmap A08) |
 | Text extraction for search and ingestion | `OfficeIMO.Reader.Reporting` | Thin Reader adapter over inspection of any supported definition |
@@ -78,11 +78,13 @@ Round-trip the supported OfficeIMO model data, stable identities, original formu
 
 ## Crystal import
 
-Native .rpt is the primary input. Detect the wire and producer profile, validate the compound-file structure, and use the shared OfficeIMO compound-file owner for bounded read access. First-party generation-specific codecs decode the definition, sections, object identities, parameters, formulas, data descriptors, saved records, nested reports, assets and source locations. Keep producer-specific wire details internal. The inspection result identifies unrecognized or missing content and its impact on requested operations. A caller explicitly enables saved data or supplies bindings. Retain source-byte identity separately from the normalized definition and semantic fingerprint.
+Native .rpt is the primary input. Detect the wire and producer profile, validate the compound-file structure, and use the shared OfficeIMO compound-file owner for bounded read access. First-party generation-specific codecs decode the definition, sections, object identities, parameters, formulas, data descriptors, nested reports, assets and source locations. Keep producer-specific wire details internal. The inspection result identifies unrecognized or missing content and its impact on requested operations. The caller supplies the data for every scope. Retain source-byte identity separately from the normalized definition and semantic fingerprint.
+
+Protected content isn't supported. A definition stream whose header marks it as encrypted fails with `ReportException` code `CRYSTAL_PROTECTED_CONTENT`, and estate inspection reports it as a blocked `CRYSTAL_ESTATE_PROTECTED_DEFINITION` finding. Saved records are stored encrypted, so OfficeIMO doesn't read them either. The record-frame byte mask is plain obfuscation and is read as part of the wire format.
 
 Start with identifiable Classic Crystal Reports profiles represented in the evidence corpus. Qualify versions based on actual files and producer output, including an independently verified edit and resave. Detect RPTR, Enterprise and other unqualified variants and report their status. A later Crystal version’s ability to open an older file establishes that producer’s behavior.
 
-Optional migration inputs are the OfficeIMO exchange format with a Crystal profile and RptToXml XML supplied by the report’s owner. The RptToXml utility requires the Crystal runtime where the owner runs it. OfficeIMO reads the resulting XML with a first-party importer. Qualify individual exporter variants from actual files and record omitted fields and objects as blockers or scoped approximations. Capture exporter provenance when present. Comparison of two routes into the reporting model requires evidence of equivalent inputs, resources and behavior. Equal model fingerprints alone cannot establish that an export carried every feature of the native file.
+The optional migration input is the OfficeIMO exchange format with a Crystal profile. Comparison of two routes into the reporting model requires evidence of equivalent inputs, resources and behavior. Equal model fingerprints alone cannot establish that an export carried every feature of the native file.
 
 ### Further input formats
 
@@ -108,7 +110,7 @@ The engine executes selection, joins between linked tables, grouping, sorting an
 - **A resolver** for subreport scopes receives the child definition identity, its invocation path, typed parent link values and the expected schema. Separate invocations of the same child can resolve different rows.
 - **An approved provider** through the optional bridge. A host-supplied data source map maps each descriptor in the definition to an approved connection and command identity. Stored command text runs only when the map approves it; table-linked reports fetch and join in the engine or, when the caller opts in, push selection down as generated SQL. Connection details in a definition are never used to connect.
 
-Saved records, application rows and a resolver are explicit source choices per scope. An absent binding raises a diagnostic with the table, column or report location. Document join ordering, duplicate key and null behavior by producer profile. External function calls resolve only through opt-in host-registered names, typed signatures and managed delegates. Large runs stream rows and spill sorting and grouping to bounded temporary storage. Cancellation disposes provider enumerators and removes engine-owned spills and uncommitted output.
+Application rows and a resolver are explicit source choices per scope. An absent binding raises a diagnostic with the table, column or report location. Document join ordering, duplicate key and null behavior by producer profile. External function calls resolve only through opt-in host-registered names, typed signatures and managed delegates. Large runs stream rows and spill sorting and grouping to bounded temporary storage. Cancellation disposes provider enumerators and removes engine-owned spills and uncommitted output.
 
 ## Layout and pagination
 
@@ -141,7 +143,7 @@ Path outputs are staged and committed after the run and its export succeed. Canc
 
 ## Estate, comparison and acceptance
 
-**Estate inventory.** `ReportEstate.ScanAsync` walks a folder using registered format inspectors and bounded entry count, file size and parallelism. Crystal inspects native `.rpt` files, and RDL inspects RDL, RDLC and candidate RDL-definition exchange files. The inventory records known profiles, original-byte hashes, qualified definition fingerprints, feature counts, available dataset and parameter declarations, external binding status, and compile readiness by output. When a Crystal saved-record catalog uses an unsupported layout, `SavedDataFinding` records the cached-data blocker alongside the definition's readiness with application data. Definition fingerprints describe the qualified model and exact source duplicates use the original-byte hash. JSON and HTML include duplicate groups, feature counts, external binding totals and blockers. The scanner leaves data connections, queries and formulas inert.
+**Estate inventory.** `ReportEstate.Scan` walks a folder using registered format inspectors and bounded entry count, file size and parallelism. Crystal inspects native `.rpt` files, and RDL inspects RDL, RDLC and candidate RDL-definition exchange files. The inventory records known profiles, original-byte hashes, qualified definition fingerprints, feature counts, available dataset and parameter declarations, external binding status, and compile readiness by output. Protected Crystal definitions are listed with a blocked finding. Definition fingerprints describe the qualified model and exact source duplicates use the original-byte hash. JSON and HTML include duplicate groups, feature counts, external binding totals and blockers. The scanner leaves data connections, queries and formulas inert.
 
 The Crystal inventory counts each chart and cross-tab as an object. Chart-local and cross-tab-local groups and summaries stay out of the report-level counts. Chart inventory, tabular execution readiness and chart rendering readiness are independent.
 
@@ -155,63 +157,58 @@ The Crystal inventory counts each chart and cross-tab as an object. Chart-local 
 
 Save supported OfficeIMO model data to the exchange format with a defined round-trip contract. Report source features that were omitted or retained opaquely during import. Saving as RDL translates formulas only for proven functions and constructs and reports unsupported expressions, section behavior and objects. Strict conversion blocks on output-affecting loss. Explicit-loss conversion completes with the list of differences. A conversion that rewrites Crystal formulas into OfficeIMO expressions requires same-input behavioral proof.
 
-## Public API direction
+## Public API
 
-The examples describe the candidate contract. Freeze public names, API shapes and schemas after representative installed-package callers qualify the supported paths. Load throws a typed exception carrying diagnostics. LoadWithReport returns the same information as a typed outcome. Assess checks inert metadata for readiness. Compilation and preparation are the authoritative gates on the execution path.
+Loading is inert. Compilation checks the definition against the requested outputs, preparation snapshots the run inputs, and a run evaluates data and pages once. Every exporter writes from that one prepared result.
 
 ~~~csharp
 using System.Globalization;
 using OfficeIMO.Reporting;
-using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
 
-ReportDefinition report = CrystalReportImport.Load("Invoice.rpt");
+ReportDefinition report = RdlReport.Load("Invoice.rdl", cancellationToken);
 
-var inputs = new ReportRunOptions
-{
+var options = new ReportRunOptions {
     Culture = CultureInfo.GetCultureInfo("en-GB"),
     TimeZone = TimeZoneInfo.Utc,
     PrintDate = generatedAt
 };
-inputs.Parameters.Set("InvoiceId", 12345);
-inputs.Data.Bind("Invoices", invoices);
-inputs.Data.BindSubreport(
-    linesDefinitionId,
-    (request, ct) => LoadLines(request.LinkValues["InvoiceId"], ct));
+options.Parameters.Set("InvoiceId", 12345);
+options.SetData("Invoices", invoices); // DataTable named after the report dataset
 
-var plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
-var prepared = plan.Prepare(inputs);
-using ReportResult result = await prepared.RunAsync(cancellationToken);
-await result.SaveAsPdfAsync("Invoice.pdf", cancellationToken);
-await result.SaveAsXlsxAsync("Invoice.xlsx", ReportXlsxLayout.Tabular, cancellationToken);
+ReportPlan plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
+PreparedReport prepared = plan.Prepare(options, cancellationToken);
+ReportResult result = prepared.Run(cancellationToken);
+
+OfficeConversionReport pdf = result.SaveAsPdf("Invoice.pdf", cancellationToken: cancellationToken);
+OfficeConversionReport xlsx = result.SaveAsTabularXlsx("Invoice.xlsx", cancellationToken: cancellationToken);
 ~~~
 
-Inventory, comparison and conversion use the same definitions and output profiles.
+Every `SaveAs...` method returns an `OfficeConversionReport` with the diagnostics of that export. Exporters that can trade fidelity for completion take an `OfficeConversionLossPolicy`; the default is `Block`. Path overloads stage the output and replace the destination only after the export succeeds. Stream overloads leave the caller's stream open.
+
+Estate inventory and conversion use the same definitions:
 
 ~~~csharp
-var estate = await ReportEstate.ScanAsync("ReportEstate", new ReportEstateOptions
-{
+ReportEstateResult estate = ReportEstate.Scan("ReportEstate", new ReportEstateOptions {
     Recurse = true,
     MaxDegreeOfParallelism = 4,
-    Formats = { CrystalReportImport.EstateFormat, RdlReport.EstateFormat, RdlReport.ExchangeEstateFormat }
+    Formats = [CrystalReportImport.EstateFormat, RdlReport.EstateFormat, RdlReport.ExchangeEstateFormat]
 }, cancellationToken);
 estate.SaveAsHtml("estate.html");
 estate.SaveAsJson("estate.json");
 
-var pageDiff = ReportComparison.ComparePdf(
-    "owner/Invoice.pdf", "officeimo/Invoice.pdf", ReportComparisonOptions.Default);
-
-report.Save("Invoice.report.json");
-RdlReport.Save(report, "Invoice.rdl", ReportConversionPolicy.Strict);
+RdlReport.Save(report, "Invoice.rdl", OfficeConversionLossPolicy.Block);
 ~~~
 
-- Load reads from the stream’s current position and leaves the caller’s stream open. Non-seekable input uses bounded buffering. The materialized definition is immutable and independent of the source stream. Load and inspection are inert.
-- Compile validates definition support against the exact output profiles and yields an immutable reusable plan. Prepare validates and snapshots binding registrations, parameters, environment and output-relevant settings before invoking any provider. A tabular-only request can omit a print-only feature when it cannot affect those results. Exporting an unprepared profile returns a typed failure before writing.
-- ReportRunOptions distinguishes missing parameters, explicit null, scalar values, multiple values and ranges. Declared defaults apply when a value is missing and the report allows it. A native report with usable saved records can explicitly select them per report scope.
-- Each prepared run owns an independent state. Capture the logical clock once, dispose provider enumerators on completion or cancellation, and build pages once when requested. A completed result owns its spill storage. Sequential exports of its prepared profiles reuse that result. Concurrent work uses independent runs.
-- Diagnostics have stable codes and report locations for invalid input, unknown variants, unsupported features or functions, unresolved bindings, invalid run input and limits. Track inspected, prepared, rendered and accepted as distinct states. Check every output operation’s outcome before counting a report as ready.
-- A code-first builder produces an immutable definition and uses the same exchange schema. Keep evaluation and layout internals out of the public object graph.
+- `RdlReport.Load` reads from the stream's current position and leaves the stream open. The definition is immutable and independent of the source stream. Loading and estate inspection never run queries, formulas or custom code.
+- `ReportDefinition.Compile` validates support for the exact output set and returns an immutable, reusable `ReportPlan`. `ReportPlan.Prepare` validates and snapshots parameters, data and environment. Exporting an output the plan did not compile fails before writing.
+- `ReportRunOptions.Parameters` distinguishes missing parameters, explicit null, scalar values and ranges. Declared defaults apply when a value is missing and the report allows it.
+- Each prepared run owns its state and builds pages once. Sequential exports reuse the result; concurrent work uses independent runs.
+- `ReportEstateFormat` instances come from the format packages (`RdlReport.EstateFormat`, `RdlReport.ExchangeEstateFormat`, `CrystalReportImport.EstateFormat`). Applications choose which formats a scan uses but don't define new ones.
+- Failures raise `ReportException` with a stable `Code` and a `Location` in the report. Argument errors, cancellation and the shared `OfficeInspectionResourceLimitException` for input limits keep their standard .NET and OfficeIMO types.
+- Running a native Crystal definition is internal for now. Crystal support is public through container inspection and estate inventory until the run API is qualified.
 
 ### RDL packages with subreports
 
@@ -231,7 +228,7 @@ A root print date or data-refresh parameter marked optional is required only whe
 
 - **OfficeIMO.Tool CLI**: `report inspect`, `report scan`, `report render`, `report compare`, `report convert`, with JSON output and exit codes that separate blocked reports from failures.
 - **OfficeIMO.Tool MCP** exposes the qualified operations plus `report_explain` and `report_formula_explain` through inert inspection. It can inventory native `.rpt` files, render with supplied data, compare with owner output and report blockers. Authoring writes a supported exchange definition, validates it and renders a preview. Update the agent integrations matrix and plugin skills when those tools land.
-- **Workflows** exposes the qualified routes from native `.rpt`, RDL, RDLC, exchange JSON and RptToXml XML. Callers supply run inputs and profiles. Keep dependency-qualified reporting integration isolated from unrelated existing host dependencies.
+- **Workflows** exposes the qualified routes from native `.rpt`, RDL, RDLC and exchange JSON. Callers supply run inputs and profiles. Keep dependency-qualified reporting integration isolated from unrelated existing host dependencies.
 - **PSWriteOffice** wraps inspection, scan, render with pipeline or `DataTable` data, comparison and conversion. Qualify Windows PowerShell 5.1 through its `net472` payload and PowerShell 7 through the OfficeIMO 4.0 `net10.0` payload on a compatible host.
 - **Studio**: open supported definitions; inspection tree, render with a sample data file, export, and side-by-side comparison of two PDFs. Studio text ships in every shipped language in the same change, and `Website/data/studio_features.json` records where each capability works.
 - **Reader**: `OfficeIMO.Reader.Reporting` exposes report text and structure to search and ingestion pipelines.
@@ -244,15 +241,13 @@ Checked arithmetic and configurable limits apply to container streams and decomp
 
 ## Tests and evidence
 
-- **Native Crystal.** Use permitted independently authored .rpt files and controlled variants. Record original hashes, producer and build, saved data or supplied inputs, parameters, fonts, printer and page settings, and the native output for the exact run. Include a resave in Crystal, corrupt and unsupported inputs, a linked subreport, multiple output profiles, and a cross-tab that continues horizontally.
+- **Native Crystal.** Use permitted independently authored .rpt files and controlled variants. Record original hashes, producer and build, supplied inputs, parameters, fonts, printer and page settings, and the native output for the exact run. Include a resave in Crystal, corrupt and unsupported inputs, a linked subreport, multiple output profiles, and a cross-tab that continues horizontally.
 - **RDL, RDLC and Access.** Pair original project fixtures and expected results with independent producer output for advertised compatibility. Include nested tablix and aggregate scope for the first RDL profile. Access A08 keeps its own expression and report acceptance criteria and uses the shared engine when the contract is qualified.
 - **Exchange format and code-first authoring.** Use hand-authored and builder-produced definitions to exercise the supported model. Compare normalized structure, preserved formula and resource data, and behavior after round-trip. Test unknown extensions and loss policy explicitly.
 - **Formula semantics.** Test each supported function family and language construct with public reference behavior or owner-produced cases. Verify exact selected records, grouping and sort, typed values, calculations and print-phase behavior. Freeze the clock, locale and data.
-- **Optional import and conversion.** Qualify permitted RptToXml and owner JSON fixtures by producer or exporter variant. Record omissions and prove strict conversion diagnoses loss. Unknown inputs remain distinguishable from known unsupported features.
+- **Optional import and conversion.** Qualify owner JSON fixtures by producer variant. Record omissions and prove strict conversion diagnoses loss. Unknown inputs remain distinguishable from known unsupported features.
 - **Independent visual references.** Compare Crystal, SSRS/RDLC and Access output for advertised profiles, with the same data, parameters, fonts and paper settings. Keep rights-constrained inputs and references outside the repository and pin them by hash. Keep the vendor-free build and ordinary correctness suite separate from optional producer qualification.
 - **Runtime and packages.** Exercise cancellation, resource limits, concurrent independent runs, file commit and stream failure contracts. Inspect the resolved dependency and notice graph for every shipped target. Prove normal installation and end-to-end rendering in a clean .NET 10 Linux container and on Windows, with the Windows Framework and host payload checks for their advertised operations.
-
-The initial comparison opened six actual .rpt files through Majorsilence.Crystal and rpt-rs outside the product. Four reports had published Crystal output. The cross-tab and linked-subreport cases exposed concrete clipping, pagination and omitted-content differences. They are early behavioral probes. Fresh producer evidence, additional wire profiles and a real owner estate remain required for production claims. The native comparison tools remain outside the product and ordinary correctness suite.
 
 Closure records identify producer and wire profile, feature, operation, output, shipped surface, target, fixture and input hashes, independent oracle, exact semantic assertions, and the expected rejection or failure behavior. Geometry tolerances are named per fixture class. Host-dependent resource measurements stay in explicit opt-in runs. Missing evidence keeps the affected support row open.
 
@@ -263,13 +258,11 @@ Closure records identify producer and wire profile, feature, operation, output, 
 3. **Viewer component**: whether an embeddable web or desktop viewer with parameter prompts and drill-down is product scope, and on which UI stack.
 4. **DbaClientX bridge**: approval for the optional provider package and its dependency graph.
 5. **Producer qualification and owner estates**. Identify licensed Crystal producer setups, allowed fixture and output use, the wire profiles present in pilot estates, and where templates, snapshots and reference output are held.
-6. **Owner-run exporter**. Consider a separate exporter only if customers choosing exported definitions need capabilities beyond the qualified XML and exchange routes.
 
 ## References
 
 - [SAP Crystal Reports help](https://help.sap.com/docs/SAP_CRYSTAL_REPORTS): formula language references (Crystal and Basic syntax), functions, evaluation time, sections and exports.
 - [Report Definition Language specification](https://learn.microsoft.com/en-us/openspecs/sql_server_protocols/ms-rdl/53287204-7cd0-4bc9-a5cd-d42a5925dca1): RDL schema and expression model.
-- [RptToXml](https://github.com/ajryan/RptToXml): the owner-run export tool whose XML output the importer reads.
 - [Access design](officeimo.access-design.md): ownership, qualification states and evidence rules this design follows.
 - [JSON Schema validation design](officeimo.json-schema-design.md): validation of the exchange format.
 
