@@ -4,6 +4,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal static class CrystalLike {
     /// <summary>Matches a Crystal LIKE pattern with an implicit wildcard at either end.</summary>
+    /// <remarks>Crystal LIKE ignores letter case, so characters compare by their invariant upper-case form.</remarks>
     internal static bool ContainsMatch(string value, string pattern, ReportScope scope, CancellationToken token) {
         int position = 0;
         int offset = 0;
@@ -17,7 +18,7 @@ internal static class CrystalLike {
             if (current == '*') {
                 afterWildcard = ++offset;
                 restart = position;
-            } else if (current == '?' || current == value[position]) {
+            } else if (current == '?' || char.ToUpperInvariant(current) == char.ToUpperInvariant(value[position])) {
                 offset++;
                 position++;
             } else {

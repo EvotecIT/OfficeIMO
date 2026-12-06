@@ -499,8 +499,17 @@ internal sealed partial class CrystalReportProgram {
         return string.Equals(value, expected, StringComparison.Ordinal);
     }
 
-    private static bool SelectionMatches(string source, string expression) =>
-        Regex.IsMatch(source, @"\A" + expression + @"\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    private static readonly TimeSpan SelectionMatchTimeout = TimeSpan.FromSeconds(1);
+
+    private static bool SelectionMatches(string source, string expression) {
+        try {
+            return Regex.IsMatch(source, @"\A" + expression + @"\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+                SelectionMatchTimeout);
+        } catch (RegexMatchTimeoutException exception) {
+            throw new ReportException("CRYSTAL_SELECTION_TIMEOUT", "Record Selection",
+                "The record selection formula is too complex to recognise within the time limit.", exception);
+        }
+    }
 
     private void ReadCalculatedField(int ordinal, string name, string originalSource, string source,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata,

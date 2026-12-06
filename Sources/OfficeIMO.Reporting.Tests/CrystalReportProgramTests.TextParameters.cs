@@ -89,7 +89,7 @@ public sealed partial class CrystalReportProgramTests {
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.DataJson);
         foreach (var (pattern, expected) in new (string Pattern, short[] Rows)[] {
-            ("", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), ("ab", [1]),
+            ("", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), ("ab", [1, 2]), ("aB", [1, 2]),
             ("a?b", [3, 4, 7, 8, 9, 10, 11, 12]), ("a??b", [6]), ("#", [3]), ("[", [7]),
             ("a\uFF0Ab", [9]), ("a\uFF1Fb", [10]), ("\uFF03", [11]), ("\uFF3B", [12])
         }) {
