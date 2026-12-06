@@ -1,0 +1,15 @@
+{
+    "Word":  {
+                 "Version":  "16.0",
+                 "Build":  "16.0.20625.20142",
+                 "Title":  "Workshop inventory",
+                 "Table":  [
+                               "Material",
+                               "Quantity",
+                               "Birch",
+                               "17"
+                           ],
+                 "Pictures":  1,
+                 "FooterField":  "PAGE  \\* MERGEFORMAT"
+             }
+}

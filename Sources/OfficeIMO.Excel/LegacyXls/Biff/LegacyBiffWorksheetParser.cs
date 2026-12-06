@@ -97,6 +97,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         return;
                     }
                 } else if (type == (ushort)BiffRecordType.Bof) {
+                    if (nestedSubstreamDepth == 0) {
+                        ReportUnprojectedEmbeddedChart(payload, sheet.Name, offset, unsupportedFeatures, diagnostics, options);
+                    }
                     nestedSubstreamDepth++;
                 }
 
