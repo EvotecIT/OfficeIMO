@@ -129,14 +129,14 @@ namespace OfficeIMO.Excel {
             if (context.DynamicCells.TryGetValue(key, out result)) return true;
             // Occupied cells outside the original spill bounds can only block
             // an expanding spill. Reading one must not evaluate unrelated owners.
+            FixedArrayOwner? originalOwner = null;
             if (context.Cells.TryGetValue(key, out ExcelFormulaCell existing) && existing.HasContent) {
-                bool wasSpillCell = false;
                 foreach (FixedArrayOwner owner in context.DynamicOwners) {
                     if (row < owner.Top || row > owner.Bottom || column < owner.Left || column > owner.Right) continue;
-                    wasSpillCell = true;
+                    originalOwner = owner;
                     break;
                 }
-                if (!wasSpillCell) return false;
+                if (originalOwner == null) return false;
             }
             if (!context.DynamicOwnersPlanned && !context.PlanningDynamicOwners) {
                 bool ownerAlreadyEvaluating = false;
@@ -147,20 +147,34 @@ namespace OfficeIMO.Excel {
                 }
                 if (!ownerAlreadyEvaluating) PlanDynamicArrayOwners();
             }
+            bool pendingPrecedent = false;
             if (!context.DynamicOwnersPlanned) {
                 for (int i = context.DynamicOwners.Count - 1; i >= 0; i--) {
                     FixedArrayOwner owner = context.DynamicOwners[i];
                     if (row < owner.Top || column < owner.Left
-                        || (long)(row - owner.Top + 1) * (column - owner.Left + 1) > MaxResolvedFormulaRangeCells
-                        || _formulaEvaluationStack?.Contains(GetFormulaEvaluationCacheKey(owner.Cell.Reference!)) == true)
+                        || (long)(row - owner.Top + 1) * (column - owner.Left + 1) > MaxResolvedFormulaRangeCells)
                         continue;
+                    string anchor = owner.Cell.Reference!;
+                    if (_formulaEvaluationStack?.Contains(GetFormulaEvaluationCacheKey(anchor)) == true) {
+                        // A nested owner cannot use a blank until the earlier owner
+                        // has finished and published its shape for this pass.
+                        pendingPrecedent |= !string.Equals(anchor, _formulaEvaluationCellReference, StringComparison.OrdinalIgnoreCase);
+                        continue;
+                    }
                     TryEvaluateFormulaCellValue(owner.Cell, out _);
                     if (context.DynamicCells.TryGetValue(key, out result)) return true;
                 }
             }
             if (context.DynamicCells.TryGetValue(key, out result)) return true;
-            if (context.DynamicRetiredCells.Contains(key)) {
-                result = new FormulaArgumentValue(0, null);
+            if (context.DynamicRetiredCells.Contains(key)) return true;
+            if (originalOwner != null && !TryGetDynamicArrayPlan(originalOwner.Cell, out _)) {
+                TryCaptureOriginalDynamicSpillCaches(context);
+                if (!IsOwnedDynamicSpillCachedCell(existing, key)) return false;
+                result = FormulaArgumentValue.UnresolvedFormula();
+                return true;
+            }
+            if (pendingPrecedent) {
+                result = FormulaArgumentValue.UnresolvedFormula();
                 return true;
             }
             return false;

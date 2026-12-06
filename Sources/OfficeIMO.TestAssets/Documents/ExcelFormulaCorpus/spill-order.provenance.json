@@ -1,0 +1,8 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "fileVersion": "16.0.20625.20142",
+  "file": "spill-order.xlsx",
+  "sha256": "a14d48f13b99d82ca8cb096dfc4e49d6d1bc12454a3acd1fbe18f7ae606d0b66",
+  "regeneration": "https://github.com/EvotecIT/OfficeIMO/blob/63ba72d0d0e918e33b5ebbbceb03691ef54889e2/Build/Verification/ExcelFormulaReviewEvidence/New-ExcelFormulaReviewOracle.ps1",
+  "method": "Authored with Formula2, calculated with CalculateFullRebuild, and saved in desktop Excel with Dependents before Source and Source!D1 absent from the worksheet XML."
+}

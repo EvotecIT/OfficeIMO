@@ -102,6 +102,35 @@ namespace OfficeIMO.Tests {
                 && dependency.Replace("$", string.Empty).EndsWith("!A1", StringComparison.Ordinal));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void FormulaEvaluator_SpillReferencesWaitForAnActivePrecedent(bool imported) {
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", "spill-order.xlsx");
+            string output = Path.Combine(_directoryWithFiles, $"SpillOrder-{imported}.xlsx");
+            using (var document = imported ? ExcelDocument.Load(path) : ExcelDocument.Create()) {
+                if (imported) {
+                    document.ClearCachedFormulaResults();
+                } else {
+                    var dependents = document.AddSheet("Dependents");
+                    var source = document.AddSheet("Source");
+                    source.SetDynamicArrayFormula("A1", "SEQUENCE(2,1,B2+10)");
+                    source.SetDynamicArrayFormula("B1", "SEQUENCE(2,1,D1+1)");
+                    dependents.Cell(1, 1).Formula("SUM(_xlfn.ANCHORARRAY (Source!B1))");
+                }
+
+                Assert.Equal(3, document.Calculate());
+                document.Save(output);
+            }
+
+            using var expected = ExcelDocumentReader.Open(path);
+            using var actual = ExcelDocumentReader.Open(output);
+            Assert.Equal(expected.GetSheet("Source").ReadRange("A1:B2").Cast<object?>().ToArray(),
+                actual.GetSheet("Source").ReadRange("A1:B2").Cast<object?>().ToArray());
+            Assert.Equal(expected.GetSheet("Dependents").ReadRange("A1:A1")[0, 0],
+                actual.GetSheet("Dependents").ReadRange("A1:A1")[0, 0]);
+        }
+
         private static void AssertSpillReferenceSubsetMatchesExcel(string expected, string actual) {
             using var excelReader = ExcelDocumentReader.Open(expected);
             using var actualReader = ExcelDocumentReader.Open(actual);

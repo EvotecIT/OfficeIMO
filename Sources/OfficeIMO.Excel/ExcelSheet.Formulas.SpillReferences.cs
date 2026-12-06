@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
                 anchor = expression.Substring(0, expression.Length - 1);
                 return true;
             }
-            if (expression[0] != '_' || !expression.StartsWith("_xlfn.ANCHORARRAY(", StringComparison.OrdinalIgnoreCase)
+            if (expression[0] != '_' || !expression.StartsWith("_xlfn.ANCHORARRAY", StringComparison.OrdinalIgnoreCase)
                 || !ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)
                 || !call!.Name.Equals("_xlfn.ANCHORARRAY", StringComparison.OrdinalIgnoreCase)) return false;
             anchor = call.Arguments;
