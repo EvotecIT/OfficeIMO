@@ -348,6 +348,79 @@ public sealed class ReportExcelLayoutTests {
     }
 
     [Theory]
+    [InlineData(82, 0, false, true)]
+    [InlineData(82, 16, false, true)]
+    [InlineData(82, 0, true, false)]
+    [InlineData(4, 0, false, false)]
+    public void AllowedLayoutSeparatesTextAnchoredAtOppositeEndsOfOverlappingBoxes(double width, double amountLeft, bool frame, bool accepted) {
+        var amount = new ReportTextItem(new ReportRectangle(amountLeft, 0, width - amountLeft, 15), new[] { new Literal(72.5m) }, 9,
+            ReportTextAlignment.Right, numberFormat: "F2", appearance: new ReportTextAppearance { FontFamily = "Arial", Frame = frame });
+        var label = Text(0, 0, width, 15, "Freight", family: "Arial");
+        var result = Prepare(Section(amount, label));
+        using var output = new MemoryStream();
+        var strict = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output));
+        Assert.Contains("Overlapping textboxes", strict.Message);
+        Assert.Empty(output.ToArray());
+        if (!accepted) {
+            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            Assert.Contains("Overlapping textboxes", failure.Message);
+            Assert.Empty(output.ToArray());
+            return;
+        }
+
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Equal(2, conversion.Diagnostics.Count(item => item.Code == "REPORT_XLSX_TEXT_REGION"));
+        Assert.DoesNotContain(conversion.Diagnostics, item => item.Code is "REPORT_XLSX_TEXT_SIZE" or "REPORT_XLSX_TEXT_FONT");
+        Assert.Equal(width - amountLeft, result.Pages[0].Items[0].Rectangle.Width);
+        Assert.Equal(width, result.Pages[0].Items[1].Rectangle.Width);
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        var page = Read(workbook, "xl/worksheets/sheet1.xml");
+        var styles = Read(workbook, "xl/styles.xml");
+        var left = Cell(page, "B2");
+        var right = Cell(page, "C2");
+        int textIndex = (int)left.Element(Xlsx + "v")!;
+        Assert.Equal("Freight", Read(workbook, "xl/sharedStrings.xml").Elements(Xlsx + "si").ElementAt(textIndex).Value);
+        AssertNumber(right, 72.5m, styles, "0.00");
+        int styleIndex = (int)right.Attribute("s")!;
+        Assert.Equal("right", (string?)styles.Element(Xlsx + "cellXfs")!.Elements().ElementAt(styleIndex)
+            .Element(Xlsx + "alignment")?.Attribute("horizontal"));
+    }
+
+    [Fact]
+    public void AllowedLayoutDoesNotTreatAnEmptyHyperlinkAsUnpaintedSpace() {
+        var link = new ReportTextItem(new ReportRectangle(0, 0, 82, 15), new[] { new Literal(string.Empty) }, 9,
+            ReportTextAlignment.Right, appearance: new ReportTextAppearance { FontFamily = "Arial" }) {
+            Hyperlink = "https://example.com/shipments"
+        };
+        var result = Prepare(Section(link, Text(0, 0, 82, 15, "Freight", family: "Arial")));
+        using var output = new MemoryStream();
+        output.WriteByte(42);
+        var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+        Assert.Contains("Overlapping textboxes", failure.Message);
+        Assert.Equal(new byte[] { 42 }, output.ToArray());
+    }
+
+    [Fact]
+    public void AllowedLayoutMeasuresThePreparedWrappingOfRightAnchoredText() {
+        var wrapped = new ReportTextItem(new ReportRectangle(0, 0, 82, 12), new[] { new Literal("MMMMMM MMMMMM") }, 9,
+            ReportTextAlignment.Right, appearance: new ReportTextAppearance { FontFamily = "Arial" }) { Grows = true };
+        var result = Prepare(Section(wrapped, Text(0, 0, 82, 12, "Qty", family: "Arial")));
+        var placed = Assert.IsType<PlacedReportText>(result.Pages[0].Items[0]);
+        Assert.Equal("MMMMMM\nMMMMMM", placed.WrappedText);
+
+        using var output = new MemoryStream();
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "REPORT_XLSX_TEXT_WRAP");
+        Assert.DoesNotContain(conversion.Diagnostics, item => item.Code == "REPORT_XLSX_TEXT_SIZE");
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        var page = Read(workbook, "xl/worksheets/sheet1.xml");
+        int textIndex = (int)Cell(page, "C2").Element(Xlsx + "v")!;
+        Assert.Equal(placed.WrappedText, Read(workbook, "xl/sharedStrings.xml").Elements(Xlsx + "si").ElementAt(textIndex).Value);
+    }
+
+    [Theory]
     [InlineData(0, false)]
     [InlineData(8, true)]
     public void LayoutProtectsTheOutlineFromAnEditableTextboxStyle(double left, bool fitsInside) {

@@ -41,8 +41,10 @@ internal sealed partial class ReportExcelTextLayout {
             }
             if (box.Item.FontSize != original.FontSize) RecordSmallerFont(original.FontSize, box.Item.FontSize, ItemLocation(box.Index));
             items[box.Index] = box.Item;
-            Approximation("REPORT_XLSX_TEXT_REGION", ItemLocation(box.Index),
-                "The text box uses a smaller cell range to keep neighboring values separately editable.");
+            if (box.Item.Rectangle != original.Rectangle) {
+                Approximation("REPORT_XLSX_TEXT_REGION", ItemLocation(box.Index),
+                    "The text box uses a smaller cell range to keep neighboring values separately editable.");
+            }
         }
 
         var adjusted = new List<PlacedReportItem>(items.Length);
@@ -74,14 +76,88 @@ internal sealed partial class ReportExcelTextLayout {
                 }
                 var left = previous.Edges.Left < box.Edges.Left ? previous : box;
                 var right = ReferenceEquals(left, previous) ? box : previous;
+                if (TrySeparateOpposingAnchors(previous, box, allowSmallerFont: false, ref remainingWork)) continue;
                 TryTrimEmptyRightEdge(left, right.Edges.Left, ref remainingWork);
                 if (left.Edges.Right > right.Edges.Left) {
                     TryTrimEmptyBottomEdge(previous, box.Edges.Top, ref remainingWork);
+                }
+                if (previous.Edges.Bottom > box.Edges.Top && left.Edges.Right > right.Edges.Left) {
+                    TrySeparateOpposingAnchors(previous, box, allowSmallerFont: true, ref remainingWork);
                 }
             }
             active.Add(box);
         }
     }
+
+    private bool TrySeparateOpposingAnchors(TextBox first, TextBox second, bool allowSmallerFont, ref long remainingWork) {
+        var (left, right) = first.Item.Alignment == ReportTextAlignment.Left && HasRightAnchor(second.Item)
+            ? (first, second) : (second, first);
+        if (left.Item.Alignment != ReportTextAlignment.Left || !HasRightAnchor(right.Item)
+            || HasPaintedBoundary(left.Item) || HasPaintedBoundary(right.Item)
+            || left.Edges.Right <= right.Edges.Left || right.Edges.Right <= left.Edges.Left) return false;
+
+        if (MeasureOpposingAnchor(left, ref remainingWork) is not { } leftFont
+            || MeasureOpposingAnchor(right, ref remainingWork) is not { } rightFont) return false;
+
+        int leftNeeded = Math.Max(1, ReportExcelPageGrid.ColumnPixelsRequired(leftFont.Fit.Width));
+        int rightNeeded = Math.Max(1, ReportExcelPageGrid.ColumnPixelsRequired(rightFont.Fit.Width));
+        int limit = right.Edges.Right - rightNeeded;
+        if (limit <= left.Edges.Left || limit < right.Edges.Left) return false;
+
+        // Keep the left and right text anchors where they were authored. Only their inner edges can move.
+        int split = Math.Min(limit, Math.Max(right.Edges.Left, left.Edges.Left + leftNeeded));
+        var leftEdges = left.Edges with { Right = Math.Min(left.Edges.Right, split) };
+        var rightEdges = right.Edges with { Left = split };
+        var leftBounds = ReportExcelPageGrid.Snap(left.Item.Rectangle) with {
+            Width = ReportExcelPageGrid.ColumnPoint(leftEdges.Right - leftEdges.Left)
+        };
+        var rightBounds = ReportExcelPageGrid.Snap(right.Item.Rectangle) with {
+            Width = ReportExcelPageGrid.ColumnPoint(rightEdges.Right - rightEdges.Left)
+        };
+        if (!rightFont.Fit.Fits(rightBounds)) return false;
+        var leading = left.Item with { Appearance = left.Item.Appearance with { FontFamily = leftFont.Family } };
+        double fontSize = leading.FontSize;
+        if (!leftFont.Fit.Fits(leftBounds)) {
+            if (!allowSmallerFont || !TryFitSmaller(WithPreparedWrap(leading), leftBounds, ItemLocation(left.Index),
+                ref remainingWork, out fontSize, leftFont.InstalledFace)) return false;
+        }
+
+        var trailing = right.Item;
+        double newLeft = ReportExcelPageGrid.ColumnPoint(rightEdges.Left);
+        left.Item = leading with {
+            FontSize = fontSize,
+            Rectangle = leftEdges.Right == left.Edges.Right ? leading.Rectangle
+                : leading.Rectangle with { Width = ReportExcelPageGrid.ColumnPoint(leftEdges.Right) - leading.Rectangle.Left }
+        };
+        right.Item = trailing with {
+            Appearance = trailing.Appearance with { FontFamily = rightFont.Family },
+            Rectangle = rightEdges.Left == right.Edges.Left ? trailing.Rectangle
+                : trailing.Rectangle with { Left = newLeft, Width = trailing.Rectangle.Left + trailing.Rectangle.Width - newLeft }
+        };
+        left.Edges = leftEdges;
+        right.Edges = rightEdges;
+        left.FitChecked = false;
+        right.FitChecked = false;
+        return true;
+
+        static bool HasRightAnchor(PlacedReportText item) =>
+            item.Alignment == ReportTextAlignment.Right || item.Value.Length == 0;
+    }
+
+    private TrimFont? MeasureOpposingAnchor(TextBox box, ref long remainingWork) {
+        var item = box.Item;
+        if (item.Value.Length == 0) {
+            // Excel writes the URL as the displayed cell value when hyperlink text is empty.
+            return item.Hyperlink is null ? new TrimFont(item.Appearance.FontFamily, default, null) : null;
+        }
+        if (_page.UseStandardFontMetrics && item.Appearance.FontFamily is "Tahoma" or "MS Shell Dlg") {
+            item = item with { Appearance = item.Appearance with { FontFamily = "Arial" } };
+        }
+        return MeasureTrimCandidate(WithPreparedWrap(item), ItemLocation(box.Index), ref remainingWork);
+    }
+
+    private static PlacedReportText WithPreparedWrap(PlacedReportText item) =>
+        item.WrappedText is { } wrapped ? item with { Value = wrapped } : item;
 
     private void TryTrimEmptyRightEdge(TextBox box, int nextLeft, ref long remainingWork) {
         var edges = box.Edges;
@@ -113,7 +189,7 @@ internal sealed partial class ReportExcelTextLayout {
 
         double height = ReportExcelPageGrid.RowPoint(nextTop - edges.Top);
         if (item.Value.Length != 0) {
-            var displayed = item.WrappedText is { } wrapped ? item with { Value = wrapped } : item;
+            var displayed = WithPreparedWrap(item);
             if (MeasureTrimCandidate(displayed, ItemLocation(box.Index), ref remainingWork, useWorksheetLineHeight: true) is not { } font ||
                 font.Fit.Height > height + FitTolerance) return;
             // FitCell validates the unchanged width before writing.

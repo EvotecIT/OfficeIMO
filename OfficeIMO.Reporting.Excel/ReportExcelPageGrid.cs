@@ -134,6 +134,7 @@ internal sealed class ReportExcelPageGrid {
     private static int ToGrid(double points, double scale) => (int)Math.Round(points * scale, MidpointRounding.AwayFromZero);
 
     internal static double ColumnPoint(int coordinate) => coordinate / PixelsPerPoint;
+    internal static int ColumnPixelsRequired(double width) => (int)Math.Ceiling(width * PixelsPerPoint);
     internal static double RowPoint(int coordinate) => coordinate / (double)HundredthsPerPoint;
 
     internal readonly record struct CellRectangle(int Left, int Top, int Right, int Bottom);
