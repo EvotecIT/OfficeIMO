@@ -1,0 +1,10 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "version": "16.115.2",
+  "generatedUtc": "2026-12-06T18:02:35Z",
+  "file": "array-index-coercion.xlsx",
+  "sha256": "366f026e67be44319a244f4ea030318c7040b359599909291a9965539a1f7a2e",
+  "cases": 16,
+  "regeneration": "Build/Verification/New-ExcelArrayIndexCoercionOracle.applescript",
+  "procedure": "Define names and formulas in Excel, recalculate and save. The XLSX file is the original Excel output."
+}

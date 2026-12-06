@@ -7,16 +7,12 @@ namespace OfficeIMO.Excel {
             array = null!;
             if (args.Count < 2 || args.Count > 3 || string.IsNullOrWhiteSpace(args[0])
                 || !TryEvaluateArrayValue(args[0], depth + 1, out FormulaArrayValue input)) return false;
-            if (input.Values.Length == 1 && input.Values[0].IsError) {
-                array = input;
-                return true;
-            }
             if (!TryReadSliceCount(args[1], out double? rows, out string? rowError)
                 || !TryReadSliceCount(args.Count == 3 ? args[2] : null, out double? columns, out string? columnError)) {
                 return false;
             }
 
-            string? error = rowError ?? columnError;
+            string? error = GetSingleValueArrayError(input) ?? rowError ?? columnError;
             if (error != null) {
                 array = ArrayError(error);
                 return true;
@@ -64,49 +60,47 @@ namespace OfficeIMO.Excel {
             if (args.Count < 2 || args.Count > 255 || string.IsNullOrWhiteSpace(args[0])
                 || !TryEvaluateArrayValue(args[0], depth + 1, out FormulaArrayValue input)) return false;
 
-            if (input.Values.Length == 1 && input.Values[0].IsError) {
-                array = input;
-                return true;
-            }
 
             int vectorCount = byColumns ? input.Columns : input.Rows;
             int vectorLength = byColumns ? input.Rows : input.Columns;
             var selected = new List<int>(args.Count - 1);
+            string? error = GetSingleValueArrayError(input);
             for (int i = 1; i < args.Count; i++) {
                 if (string.IsNullOrWhiteSpace(args[i])) {
-                    array = ArrayError("#VALUE!");
-                    return true;
+                    error ??= "#VALUE!";
+                    continue;
                 }
                 if (!TryEvaluateArrayValue(args[i], depth + 1, out FormulaArrayValue indices)) return false;
-                if (indices.Rows > 1 && indices.Columns > 1) {
-                    array = ArrayError("#VALUE!");
-                    return true;
-                }
-                bool literalArray = args[i].TrimStart().StartsWith("{", StringComparison.Ordinal);
+                if (indices.Rows > 1 && indices.Columns > 1) error ??= "#VALUE!";
                 foreach (FormulaArgumentValue value in indices.Values) {
                     if (value.IsUnresolvedFormula || value.IsUnevaluatedFormulaCache) return false;
-                    if (value.IsError) {
-                        array = ArrayError(value.ErrorCode!);
-                        return true;
-                    }
-                    if ((literalArray && (!value.Number.HasValue || value.IsBoolean))
+                    error ??= value.ErrorCode;
+                    if (error != null) continue;
+                    if ((!indices.IsScalarArgument && (!value.IsNumericAggregateValue || value.IsBoolean))
                         || !TryCoerceArraySelectionNumber(value, out double number)) {
-                        array = ArrayError("#VALUE!");
-                        return true;
+                        error = "#VALUE!";
+                        continue;
                     }
                     number = Math.Truncate(number);
                     if (number == 0 || Math.Abs(number) > vectorCount) {
-                        array = ArrayError("#VALUE!");
-                        return true;
+                        error = "#VALUE!";
+                        continue;
                     }
                     if ((long)(selected.Count + 1) * vectorLength > MaxResolvedFormulaRangeCells) return false;
                     selected.Add(number < 0 ? vectorCount + (int)number : (int)number - 1);
                 }
             }
 
+            if (error != null) {
+                array = ArrayError(error);
+                return true;
+            }
             array = SelectArrayVectors(input, selected, byColumns);
             return true;
         }
+
+        private static string? GetSingleValueArrayError(FormulaArrayValue input) =>
+            input.Values.Length == 1 ? input.Values[0].ErrorCode : null;
 
         private static bool TryCoerceArraySelectionNumber(FormulaArgumentValue value, out double number) {
             number = value.Number.GetValueOrDefault();
