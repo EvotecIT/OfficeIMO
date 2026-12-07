@@ -199,7 +199,8 @@ namespace OfficeIMO.Excel {
             string name = GetArrayFunctionName(call!.Name);
             return ExcelFormulaCapabilities.IsArrayFunction(name) || name is "INDEX" or "XLOOKUP" or "REPLACE"
                 || IsInformationProjection(name)
-                || IsLegacyCharacterFunction(name);
+                || IsLegacyCharacterFunction(name)
+                || IsTrimRangeFunction(name);
         }
 
         private bool IsSupportedArrayExpression(string expression) {
@@ -219,7 +220,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryEvaluateArrayValue(string expression, int depth, out FormulaArrayValue array,
-            bool preserveScalarValue = false) {
+            bool preserveScalarValue = false, bool preserveTransposeBlanks = false) {
             array = null!;
             if (!HasSufficientFormulaExecutionStack() || depth >= 32 || expression.Length > MaxSupportedFormulaLength) return false;
             if (TryGetSpillAnchorOperand(expression, out string anchor)) {
@@ -280,6 +281,7 @@ namespace OfficeIMO.Excel {
             if (function == "REPLACE") return TryEvaluateArrayReplaceText(call!.Arguments, depth, out array);
             if (IsInformationProjection(function)) return TryEvaluateInformationArray(function, call!.Arguments, depth, out array);
             if (IsLegacyCharacterFunction(function)) return TryEvaluateLegacyCharacterArray(function, call!.Arguments, depth, out array);
+            if (IsTrimRangeFunction(function)) return TryEvaluateTrimRange(call!, depth, out array);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);
@@ -312,7 +314,7 @@ namespace OfficeIMO.Excel {
                     new[] { scalar.HasValue || preserveScalarValue ? scalar : new FormulaArgumentValue(0, null) }, isScalarArgument: true);
                 return true;
             }
-            if (IsArrayShapingFunction(function)) return TryEvaluateArrayShaping(function, call!.Arguments, depth, out array);
+            if (IsArrayShapingFunction(function)) return TryEvaluateArrayShaping(function, call!.Arguments, depth, out array, preserveTransposeBlanks);
             if (function == "RANDARRAY")
                 return TryEvaluateRandomArray(SplitFormulaArguments(call!.Arguments, preserveEmpty: true), out array);
             if (function == "FREQUENCY") return TryEvaluateFrequency(call!.Arguments, out array);

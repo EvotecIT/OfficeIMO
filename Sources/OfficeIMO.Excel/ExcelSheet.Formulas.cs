@@ -464,6 +464,12 @@ namespace OfficeIMO.Excel {
                         result = array.Values[0];
                         return true;
                     }
+                    if (function == "ISREF") return TryEvaluateIsReference(args, out result);
+                    if (function == "TRIMRANGE") {
+                        if (!TryEvaluateTrimRange(functionCall, 0, out FormulaArrayValue range)) return false;
+                        result = range.Values[0];
+                        return true;
+                    }
                     if (function is "IPMT" or "PPMT") return TryEvaluatePaymentSplitValue(function, args, out result);
                     if (IsDepreciationFunction(function)) return TryEvaluateDepreciationFunction(function, args, out result);
                     if (function is "RATE" or "IRR" or "XIRR" or "XNPV") return TryEvaluateCashFlowValue(function, args, out result);
