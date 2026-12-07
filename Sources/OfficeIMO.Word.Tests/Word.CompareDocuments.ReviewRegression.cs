@@ -307,8 +307,8 @@ namespace OfficeIMO.Tests {
             Assert.True(paragraphs[0].Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             Assert.Empty(paragraphs[0].Descendants<InsertedRun>());
             Assert.Empty(paragraphs[0].Descendants<DeletedRun>());
-            Assert.Contains(paragraphs[1].Descendants<DeletedRun>(), run => run.InnerText == "Stable text");
-            Assert.Contains(paragraphs[1].Descendants<InsertedRun>(), run => run.InnerText == "Changed text");
+            Assert.Contains(paragraphs[1].Descendants<DeletedRun>(), run => run.InnerText == "Stable");
+            Assert.Contains(paragraphs[1].Descendants<InsertedRun>(), run => run.InnerText == "Changed");
         }
 
         [Fact]
@@ -1168,7 +1168,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             Assert.True(redline.InspectSignatures().HasSignatures);
-            Assert.Contains(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText.Contains("Changed text", StringComparison.Ordinal));
+            Assert.Contains(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "Changed");
         }
 
         [Fact]

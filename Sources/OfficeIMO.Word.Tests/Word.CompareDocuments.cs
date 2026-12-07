@@ -668,15 +668,94 @@ namespace OfficeIMO.Tests {
         }
 
         // Accepting every tracked change must give the target text and rejecting them the source text, as in Word.
+        [Fact]
+        public void CompareMarksOnlyChangedWordsAndKeepsRunFormatting() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_words.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = doc.AddParagraph("The quick ");
+                paragraph.AddText("brown").Bold = true;
+                paragraph.AddText(" fox jumps.");
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_words.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                WordParagraph paragraph = doc.AddParagraph("The slow ");
+                paragraph.AddText("brown").Italic = true;
+                paragraph.AddText(" fox jumps high.");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument result = WordDocument.Load(outputPath)) {
+                Body body = WordPartXml.Body(result);
+                Assert.Equal(new[] { "quick" }, body.Descendants<DeletedRun>().Select(deleted => deleted.InnerText).ToArray());
+                Assert.Equal(new[] { "slow", " high" }, body.Descendants<InsertedRun>().Select(inserted => inserted.InnerText).ToArray());
+                Run brown = body.Descendants<Run>().Single(run => run.InnerText == "brown");
+                Assert.NotNull(brown.RunProperties!.Italic);
+                Assert.NotNull(brown.RunProperties.RunPropertiesChange!.Descendants<Bold>().SingleOrDefault());
+            }
+
+            AssertTrackedChangesRoundTrip(outputPath, "The quick brown fox jumps.", "The slow brown fox jumps high.");
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                WordParagraph brown = rejected.Paragraphs.Single(paragraph => paragraph.Text == "brown");
+                Assert.True(brown.Bold);
+                Assert.False(brown.Italic);
+            }
+        }
+
+        [Fact]
+        public void CompareTracksWholeParagraphsAndRewordedParagraphsLikeWord() {
+            string[] source = { "Intro", "The committee approved the annual budget for the next fiscal year.", "This clause is removed.", "End" };
+            string[] target = { "Intro", "The board approved the revised budget for the next fiscal year.", "End", "A closing paragraph is added." };
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_paragraphs.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                foreach (string text in source) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_paragraphs.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                foreach (string text in target) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument result = WordDocument.Load(outputPath)) {
+                Body body = WordPartXml.Body(result);
+                string[] deleted = body.Descendants<DeletedRun>().Select(run => run.InnerText).ToArray();
+                Assert.Contains("committee", deleted);
+                Assert.Contains("annual", deleted);
+                Assert.DoesNotContain(deleted, text => text.Contains("approved", StringComparison.Ordinal));
+            }
+
+            // Whole inserted and deleted paragraphs carry their paragraph marks, so neither side keeps an empty paragraph.
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(target, WordPartXml.Body(accepted).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(source, WordPartXml.Body(rejected).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+        }
+
+        /// <summary>Accepting every change gives the target's paragraph text and rejecting every change the source's.</summary>
         private static void AssertTrackedChangesRoundTrip(string comparedPath, string sourceText, string targetText) {
             using (WordDocument accepted = WordDocument.Load(comparedPath)) {
                 accepted.AcceptRevisions();
-                Assert.Equal(targetText, accepted.Paragraphs[0].Text);
+                Assert.Equal(targetText, WordPartXml.Body(accepted).Elements<Paragraph>().First().InnerText);
             }
 
             using (WordDocument rejected = WordDocument.Load(comparedPath)) {
                 rejected.RejectRevisions();
-                Assert.Equal(sourceText, rejected.Paragraphs[0].Text);
+                Assert.Equal(sourceText, WordPartXml.Body(rejected).Elements<Paragraph>().First().InnerText);
             }
         }
     }

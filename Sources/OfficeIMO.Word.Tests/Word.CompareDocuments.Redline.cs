@@ -603,8 +603,8 @@ namespace OfficeIMO.Tests {
             Body body = WordPartXml.Body(redline);
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
             Assert.Contains(redline.Paragraphs, paragraph => paragraph.Text.Contains("Quarterly report", StringComparison.Ordinal));
-            Assert.Contains(body.Descendants<DeletedRun>(), run => run.InnerText == "Status: Draft" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.Contains(body.Descendants<InsertedRun>(), run => run.InnerText == "Status: Approved" && run.Author?.Value == "OfficeIMO Tests");
+            Assert.Contains(body.Descendants<DeletedRun>(), run => run.InnerText == "Draft" && run.Author?.Value == "OfficeIMO Tests");
+            Assert.Contains(body.Descendants<InsertedRun>(), run => run.InnerText == "Approved" && run.Author?.Value == "OfficeIMO Tests");
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, FormatValidationErrors(errors));
@@ -691,10 +691,10 @@ namespace OfficeIMO.Tests {
             Header header = WordPartXml.Headers(redline).Single();
             Footer footer = WordPartXml.Footers(redline).Single();
 
-            Assert.Contains(header.Descendants<DeletedRun>(), run => run.InnerText == "Classification: Draft" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.Contains(header.Descendants<InsertedRun>(), run => run.InnerText == "Classification: Final" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.Contains(footer.Descendants<DeletedRun>(), run => run.InnerText == "Footer note: Internal" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.Contains(footer.Descendants<InsertedRun>(), run => run.InnerText == "Footer note: Published" && run.Author?.Value == "OfficeIMO Tests");
+            Assert.Contains(header.Descendants<DeletedRun>(), run => run.InnerText == "Draft" && run.Author?.Value == "OfficeIMO Tests");
+            Assert.Contains(header.Descendants<InsertedRun>(), run => run.InnerText == "Final" && run.Author?.Value == "OfficeIMO Tests");
+            Assert.Contains(footer.Descendants<DeletedRun>(), run => run.InnerText == "Internal" && run.Author?.Value == "OfficeIMO Tests");
+            Assert.Contains(footer.Descendants<InsertedRun>(), run => run.InnerText == "Published" && run.Author?.Value == "OfficeIMO Tests");
             Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText.Contains("Classification", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
@@ -892,10 +892,10 @@ namespace OfficeIMO.Tests {
             Footnotes footnotes = WordPartXml.Footnotes(redline)!;
             Endnotes endnotes = WordPartXml.Endnotes(redline)!;
 
-            Assert.Contains(footnotes.Descendants<DeletedRun>(), run => run.InnerText == "Source footnote text" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.Contains(footnotes.Descendants<InsertedRun>(), run => run.InnerText == "Target footnote text" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.Contains(endnotes.Descendants<DeletedRun>(), run => run.InnerText == "Source endnote text" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.Contains(endnotes.Descendants<InsertedRun>(), run => run.InnerText == "Target endnote text" && run.Author?.Value == "OfficeIMO Tests");
+            Assert.Contains(footnotes.Descendants<DeletedRun>(), run => run.InnerText == "Source" && run.Author?.Value == "OfficeIMO Tests");
+            Assert.Contains(footnotes.Descendants<InsertedRun>(), run => run.InnerText == "Target" && run.Author?.Value == "OfficeIMO Tests");
+            Assert.Contains(endnotes.Descendants<DeletedRun>(), run => run.InnerText == "Source" && run.Author?.Value == "OfficeIMO Tests");
+            Assert.Contains(endnotes.Descendants<InsertedRun>(), run => run.InnerText == "Target" && run.Author?.Value == "OfficeIMO Tests");
             Assert.DoesNotContain(body.Descendants<DeletedRun>(), run => run.InnerText.Contains("footnote", StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.InnerText.Contains("endnote", StringComparison.OrdinalIgnoreCase));
             Assert.NotEmpty(body.Descendants<FootnoteReference>());
@@ -1513,8 +1513,8 @@ namespace OfficeIMO.Tests {
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             Body body = WordPartXml.Body(redline);
             Paragraph paragraph = Assert.Single(body.Elements<Paragraph>());
-            Assert.Contains(paragraph.Descendants<DeletedRun>(), run => run.InnerText == "Status: Draft");
-            Assert.Contains(paragraph.Descendants<InsertedRun>(), run => run.InnerText == "Status: Approved");
+            Assert.Contains(paragraph.Descendants<DeletedRun>(), run => run.InnerText == "Draft");
+            Assert.Contains(paragraph.Descendants<InsertedRun>(), run => run.InnerText == "Approved");
             Assert.Single(paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
         }
 
