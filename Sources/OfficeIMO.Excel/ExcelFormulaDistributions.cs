@@ -5,6 +5,34 @@ namespace OfficeIMO.Excel {
     /// shrinking bracket, so every inverse agrees with its own cumulative function to double precision.
     /// </summary>
     internal static class ExcelFormulaDistributions {
+        internal const double MinimumNormalNumber = 2.2250738585072014e-308;
+
+        internal static double ErrorFunction(double x) {
+            double magnitude = Math.Abs(x);
+            if (magnitude < 1e-8) return x * 1.1283791670955126;
+            if (magnitude >= 27) return x < 0 ? -1 : 1;
+            double value = RegularizedGammaLower(0.5, x * x);
+            return x < 0 ? -value : value;
+        }
+
+        internal static double ComplementaryErrorFunction(double x) {
+            double magnitude = Math.Abs(x);
+            if (magnitude < 1e-8) return 1 - ErrorFunction(x);
+            double value;
+            if (magnitude >= 27) {
+                value = 0;
+            } else if (magnitude >= 8) {
+                // Split x² into an exact binary square and a small remainder. Combining
+                // them before exponentiation would lose significant digits in the tail.
+                double high = Math.Truncate(magnitude * 16) / 16;
+                double remainder = (magnitude - high) * (magnitude + high);
+                double exponential = Math.Exp(-(high * high)) * Math.Exp(-remainder);
+                value = exponential * (magnitude * 0.5641895835477563 * GammaContinuedFractionFactor(0.5, magnitude * magnitude));
+            } else {
+                value = RegularizedGammaUpper(0.5, x * x);
+            }
+            return x < 0 ? 2 - value : value;
+        }
         private const double Epsilon = 1e-16;
         private const double Tiny = 1e-300;
         private const int MinimumIterations = 1000;
@@ -288,8 +316,11 @@ namespace OfficeIMO.Excel {
             return sum * GammaPrefix(a, x);
         }
 
-        // Q(a, x) = xᵃ e⁻ˣ / Γ(a) · 1/(x+1−a− 1(1−a)/(x+3−a− 2(2−a)/(x+5−a− …))), by the modified Lentz method.
-        private static double GammaContinuedFraction(double a, double x) {
+        private static double GammaContinuedFraction(double a, double x) =>
+            GammaContinuedFractionFactor(a, x) * GammaPrefix(a, x);
+
+        // The continued fraction in Q(a, x), evaluated by the modified Lentz method.
+        private static double GammaContinuedFractionFactor(double a, double x) {
             double b = x + 1 - a;
             double c = 1 / Tiny;
             double d = 1 / b;
@@ -308,7 +339,7 @@ namespace OfficeIMO.Excel {
                 result *= delta;
                 if (Math.Abs(delta - 1) < Epsilon) break;
             }
-            return result * GammaPrefix(a, x);
+            return result;
         }
 
         /// <summary>The regularized incomplete beta function I_x(a, b).</summary>
