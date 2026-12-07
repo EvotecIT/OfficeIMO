@@ -120,14 +120,18 @@ internal sealed class Mutator {
     private byte[]? MutateZipPart(byte[] input, IReadOnlyList<byte[]> corpus) {
         try {
             var parts = new List<(string Name, byte[] Data)>();
+            // The rewritten package stores every part uncompressed and must fit in _maxLength,
+            // so the parts together never need more than that: stop decompressing past it.
+            long remaining = _maxLength;
             using (var zip = new ZipArchive(new MemoryStream(input), ZipArchiveMode.Read)) {
                 if (zip.Entries.Count == 0 || zip.Entries.Count > 512) return null;
                 foreach (ZipArchiveEntry entry in zip.Entries) {
-                    if (entry.Length > _maxLength) return null;
+                    if (entry.Length > remaining) return null;
                     using Stream stream = entry.Open();
-                    var buffer = new MemoryStream();
-                    stream.CopyTo(buffer);
-                    parts.Add((entry.FullName, buffer.ToArray()));
+                    byte[]? data = ReadBounded(stream, remaining);
+                    if (data == null) return null;
+                    remaining -= data.Length;
+                    parts.Add((entry.FullName, data));
                 }
             }
             int index = _random.Next(parts.Count);
@@ -161,6 +165,17 @@ internal sealed class Mutator {
         } catch (ArgumentException) {
             return null;
         }
+    }
+
+    private static byte[]? ReadBounded(Stream stream, long limit) {
+        var buffer = new MemoryStream();
+        byte[] chunk = new byte[81920];
+        int read;
+        while ((read = stream.Read(chunk, 0, chunk.Length)) > 0) {
+            if (buffer.Length + read > limit) return null;
+            buffer.Write(chunk, 0, read);
+        }
+        return buffer.ToArray();
     }
 
     private string MutateName(string name) {
