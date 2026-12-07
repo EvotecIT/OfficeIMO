@@ -1,6 +1,7 @@
 using System.Globalization;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
@@ -58,7 +59,14 @@ public sealed partial class ExcelChart {
 
     private void ApplyLegacyChartAnchor(LegacyXlsDrawingAnchor anchor) {
         if (anchor.StartDx == 0 && anchor.StartDy == 0) return;
-        var geometry = ExcelPartRef.CreateGeometryIndex(DrawingsPartRef.ParentWorksheet);
+        ExcelPartRef worksheet = DrawingsPartRef.ParentWorksheet;
+        OfficeXmlNode styles = ExcelDocument.ReadWorkbookStyles(worksheet.PackageWorkbook);
+        double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(styles, out bool measured);
+        // The XLS projection uses 11-point Aptos for its grid. Its maximum digit width
+        // is eight pixels at 96 DPI, including on hosts that lack the Office font.
+        if (!measured && ExcelDocument.ReadDefaultFont(styles) is { FamilyName: "Aptos", Size: 11D })
+            digitWidth = 8D;
+        var geometry = ExcelPartRef.CreateGeometryIndex(worksheet, digitWidth);
         OfficeXmlNode marker = GetFromMarker();
         double x = geometry.GetSimpleColumnWidthPixels(anchor.StartColumn + 1) * (anchor.StartDx / 1024d);
         double y = geometry.GetRowHeightPixels(anchor.StartRow + 1) * (anchor.StartDy / 256d);
