@@ -3,6 +3,10 @@ namespace OfficeIMO.Excel {
         // One context per workbook calculation, or per standalone sheet calculation.
         // Referenced sheets already borrow these objects when resolving dependencies.
         internal sealed class FormulaCalculationContext : IDisposable {
+            internal FormulaCalculationContext(bool workbookPass = false) => IsWorkbookPass = workbookPass;
+
+            internal bool IsWorkbookPass { get; }
+
             internal FormulaEvaluationResults Cache { get; } = new();
             internal Dictionary<long, int> DepthCache { get; } = new();
             internal HashSet<long> Stack { get; } = new();
@@ -20,6 +24,12 @@ namespace OfficeIMO.Excel {
             private FormulaDefinedNameResolutionCatalog? _definedNames;
             private long _definedNameMutationVersion;
             internal bool? UsesUnicodeTextPositions { get; set; }
+            internal bool CircularGroupCandidate { get; set; }
+            internal bool CircularGroupsAttempted { get; set; }
+            internal HashSet<long>? CircularSweepInputs { get; set; }
+            internal HashSet<long>? CircularGroupCells { get; set; }
+
+
             private FormulaIterationOptions? _iterationOptions;
             private bool _readIterationOptions;
             private ExcelFormulaDependencyGraph? _iterationGraph;
