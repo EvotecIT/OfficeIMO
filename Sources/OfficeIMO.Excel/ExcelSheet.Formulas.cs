@@ -410,8 +410,7 @@ namespace OfficeIMO.Excel {
                     if (function == "PROB") return TryEvaluateProbabilityValue(args, out result);
                     if (function == "SUMPRODUCT") return TryEvaluateSumProductValue(args, out result);
                     if (function is "IPMT" or "PPMT") return TryEvaluatePaymentSplitValue(function, args, out result);
-                    if (function is "SLN" or "SYD" or "DDB") return TryEvaluateDepreciationValue(function, args, out result);
-                    if (function is "DB" or "VDB") return TryEvaluateDecliningBalanceValue(function, args, out result);
+                    if (IsDepreciationFunction(function)) return TryEvaluateDepreciationFunction(function, args, out result);
                     if (function is "RATE" or "IRR" or "XIRR" or "XNPV") return TryEvaluateCashFlowValue(function, args, out result);
                     if (function == "RANDBETWEEN") return TryEvaluateRandomBetweenValue(args, out result);
                     if (function is "MIRR" or "CUMIPMT" or "CUMPRINC")
@@ -647,11 +646,8 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateFinancialFunction(function, args, out result);
                     }
 
-                    if (function is "SLN" or "SYD" or "DDB" or "DB" or "VDB") {
-                        bool evaluated = function is "DB" or "VDB"
-                            ? TryEvaluateDecliningBalanceValue(function, args, out FormulaArgumentValue value)
-                            : TryEvaluateDepreciationValue(function, args, out value);
-                        if (!evaluated) return false;
+                    if (IsDepreciationFunction(function)) {
+                        if (!TryEvaluateDepreciationFunction(function, args, out FormulaArgumentValue value)) return false;
                         if (value.IsError) { error = value; return false; }
                         result = value.Number!.Value;
                         return true;

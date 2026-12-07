@@ -1,5 +1,15 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private static bool IsDepreciationFunction(string function) => function.Length switch {
+            2 => function == "DB",
+            3 => function is "SLN" or "SYD" or "DDB" or "VDB",
+            _ => false
+        };
+
+        private bool TryEvaluateDepreciationFunction(string function, string arguments, out FormulaArgumentValue result) =>
+            function is "DB" or "VDB" ? TryEvaluateDecliningBalanceValue(function, arguments, out result)
+                : TryEvaluateDepreciationValue(function, arguments, out result);
+
         private bool TryEvaluateDecliningBalanceValue(string function, string arguments, out FormulaArgumentValue result) {
             result = default;
             var tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
