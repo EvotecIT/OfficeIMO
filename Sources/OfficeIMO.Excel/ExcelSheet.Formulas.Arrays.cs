@@ -310,6 +310,8 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (IsArrayShapingFunction(function)) return TryEvaluateArrayShaping(function, call!.Arguments, depth, out array);
+            if (function == "RANDARRAY")
+                return TryEvaluateRandomArray(SplitFormulaArguments(call!.Arguments, preserveEmpty: true), out array);
             var args = SplitFormulaArguments(call!.Arguments);
             if (function == "SEQUENCE") return TryEvaluateSequence(args, out array);
             if (args.Count < 1 || !TryEvaluateArrayValue(args[0], depth + 1, out FormulaArrayValue input)) return false;

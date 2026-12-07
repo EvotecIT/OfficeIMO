@@ -845,6 +845,8 @@ namespace OfficeIMO.Excel {
                 if (TryEvaluateFormulaCellValue(cell, out FormulaArgumentValue formulaResult, dependencyCaller: dependencyCaller)) {
                     return formulaResult.AsReferencedValue();
                 }
+                if (IsNativeVolatileSpillCacheMarker(cell)
+                    && TryResolveFixedArrayChild(row, column, out FormulaArgumentValue spillChild)) return spillChild.AsReferencedValue();
 
                 if (_formulaEvaluationDepthFrames != null
                     && _formulaEvaluationDepthFrames.Count > 0

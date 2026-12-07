@@ -1,0 +1,95 @@
+D2		1	1	0.0	1.0	Exclusive
+D16		1	1	0.0	1.0	Exclusive
+D30		1	1	0.0	1.0	Exclusive
+D44		1	1	0.0	1.0	Exclusive
+D58		3	1	0.0	1.0	Exclusive
+D72		1	4	0.0	1.0	Exclusive
+D86		1	4	2.0	7.0	Decimal
+D100		3	1	2.0	7.0	Decimal
+D114		2	3	0.0	7.0	Decimal
+D128		2	3	-4.0	1.0	Decimal
+D142		2	3	-4.0	7.0	Decimal
+D156		3	5	0.0	1.0	Exclusive
+D170		1	1	2.0	3.0	Whole
+D184		12	8	0.0	1.0	Whole
+D198		12	8	-3.0	3.0	Decimal
+D212		12	8	-3.0	3.0	Whole
+D226		12	8	1.2	2.2	Decimal
+D240	#VALUE!	0	0	0	0	Decimal
+D268		12	8	-2.2	-1.2	Decimal
+D282	#VALUE!	0	0	0	0	Decimal
+D310		12	8	1.2	1.8	Decimal
+D324	#VALUE!	0	0	0	0	Decimal
+D352		12	8	-1.8	-1.2	Decimal
+D366	#VALUE!	0	0	0	0	Decimal
+D394		12	8	-0.8	0.8	Decimal
+D408	#VALUE!	0	0	0	0	Decimal
+D436		12	8	1.8	2.8	Decimal
+D450	#VALUE!	0	0	0	0	Decimal
+D478		12	8	-2.8	-1.8	Decimal
+D492	#VALUE!	0	0	0	0	Decimal
+D520		3	4	3.0	3.0	Decimal
+D534		3	4	3.0	3.0	Whole
+D562		3	4	1.2	1.2	Decimal
+D576	#VALUE!	0	0	0	0	Decimal
+D604		3	4	-1.2	-1.2	Decimal
+D618	#VALUE!	0	0	0	0	Decimal
+D646		3	4	0.0	0.0	Decimal
+D660		3	4	0.0	0.0	Whole
+D688	#VALUE!	0	0	0	0	Decimal
+D702	#VALUE!	0	0	0	0	Decimal
+D730	#VALUE!	0	0	0	0	Decimal
+D744	#VALUE!	0	0	0	0	Decimal
+D772	#VALUE!	0	0	0	0	Decimal
+D786	#VALUE!	0	0	0	0	Decimal
+D814		12	8	2147483646.0	2147483647.0	Whole
+D842		12	8	2147483647.0	2147483649.0	Whole
+D870		12	8	-2147483649.0	-2147483647.0	Whole
+D898		12	8	4294967295.0	4294967297.0	Whole
+D926		12	8	9007199254740990.0	9007199254740994.0	Whole
+D954		12	8	-9007199254740994.0	-9007199254740990.0	Whole
+D982		12	8	9007199254740992.0	9007199254741000.0	Whole
+D1010		12	8	9.223372036854772e+18	9.22337203685478e+18	Whole
+D1038	#CALC!	0	0	0	0	Decimal
+D1052	#CALC!	0	0	0	0	Decimal
+D1066	#VALUE!	0	0	0	0	Decimal
+D1080	#VALUE!	0	0	0	0	Decimal
+D1094		2	3	0.0	1.0	Exclusive
+D1108		3	2	0.0	1.0	Exclusive
+D1122	#CALC!	0	0	0	0	Decimal
+D1136	#CALC!	0	0	0	0	Decimal
+D1150	#VALUE!	0	0	0	0	Decimal
+D1164	#VALUE!	0	0	0	0	Decimal
+D1178	#CALC!	0	0	0	0	Decimal
+D1192	#CALC!	0	0	0	0	Decimal
+D1206		2	3	0.0	4.0	Decimal
+D1220		2	3	-4.0	0.0	Decimal
+D1234		2	3	-4.0	4.0	Decimal
+D1248	#VALUE!	0	0	0	0	Decimal
+D1262	#VALUE!	0	0	0	0	Decimal
+D1276	#VALUE!	0	0	0	0	Decimal
+D1290		12	8	-4.0	4.0	Whole
+D1304		12	8	-4.0	4.0	Decimal
+D1318		12	8	-4.0	4.0	Whole
+D1332	#VALUE!	0	0	0	0	Decimal
+D1346	#VALUE!	0	0	0	0	Decimal
+D1360		12	8	-4.0	4.0	Decimal
+D1374		12	8	-4.0	4.0	Whole
+D1388		12	8	-4.0	4.0	Whole
+D1402		12	8	-4.0	4.0	Whole
+D1416		2	3	0.0	1.0	Exclusive
+D1430		3	2	0.0	1.0	Exclusive
+D1444		2	3	2.0	4.0	Decimal
+D1458	#VALUE!	0	0	0	0	Decimal
+D1472	#N/A	0	0	0	0	Decimal
+D1486	#N/A	0	0	0	0	Decimal
+D1500	#SPILL!	0	0	0	0	Decimal
+D1514		2	3	0.0	1.0	Exclusive
+D1528	#VALUE!	0	0	0	0	Decimal
+D1542	#VALUE!	0	0	0	0	Decimal
+D1584		12	8	0.125	0.875	Decimal
+D1598		12	8	0.125	0.875	Decimal
+D1612		12	8	0.125	0.875	Decimal
+D1626		12	8	0.125	0.875	Decimal
+D1640		12	8	0.125	0.875	Decimal
+D1654		12	8	9007199254740992.0	9007199254740992.0	Whole
