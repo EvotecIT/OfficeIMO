@@ -289,6 +289,21 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             return IsInstruction(instruction.Trim(), "EQ");
         }
 
+        // A TOC can contain nested fields and span several body paragraphs.
+        internal static bool TryReadTableOfContents(IReadOnlyList<LegacyDocTextCharacter> characters,
+            int start, out string instruction, out int resultStart, out int end) {
+            instruction = "";
+            resultStart = end = -1;
+            if (characters[start].Character != Begin) return false;
+            int codeEnd = start + 1;
+            while (codeEnd < characters.Count && characters[codeEnd].Character is not (Begin or End or Separator)
+                && !IsBodyBoundary(characters[codeEnd].Character)) codeEnd++;
+            if (codeEnd >= characters.Count || characters[codeEnd].Character != Separator) return false;
+            instruction = new string(characters.Skip(start + 1).Take(codeEnd - start - 1).Select(value => value.Character).ToArray());
+            return IsInstruction(instruction.Trim(), "TOC")
+                && TryReadNestedFieldResult(characters, start, characters.Count, out resultStart, out _, out end);
+        }
+
         internal static bool TryReadDisplayField(
             IReadOnlyList<LegacyDocTextCharacter> characters,
             int startIndex,

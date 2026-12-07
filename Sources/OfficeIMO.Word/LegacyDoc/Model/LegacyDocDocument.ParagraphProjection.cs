@@ -48,9 +48,28 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             int? currentTableStartCharacter = null;
             int? currentTableRowStartCharacter = null;
             IReadOnlyList<LegacyDocBookmark>? currentTableRowBoundaryBookmarks = null;
+            int tocEnd = -1;
 
             for (int characterIndex = 0; characterIndex < characters.Count; characterIndex++) {
                 LegacyDocTextCharacter textCharacter = characters[characterIndex];
+                if (characterIndex == tocEnd) {
+                    FlushRun();
+                    currentRuns.Add(LegacyDocTextRunFactory.CreateFieldRun("", LegacyDocFieldKind.TableOfContentsEnd,
+                        LegacyDocCharacterFormat.Default, Array.Empty<int>()));
+                    tocEnd = -1;
+                    continue;
+                }
+                if (tocEnd < 0 && textCharacter.Character == LegacyDocField.Begin
+                    && LegacyDocField.TryReadTableOfContents(characters, characterIndex, out string tocInstruction,
+                        out int tocResult, out int tocClosingIndex)) {
+                    FlushRun();
+                    currentRuns.Add(LegacyDocTextRunFactory.CreateFieldRun("", LegacyDocFieldKind.TableOfContentsStart,
+                        tocInstruction, LegacyDocCharacterFormat.Default, Array.Empty<int>(),
+                        fieldLocked: fieldMetadata?.ReadLock(characters[tocClosingIndex].CharacterPosition)));
+                    tocEnd = tocClosingIndex;
+                    characterIndex = tocResult - 1;
+                    continue;
+                }
                 if (LegacyDocPictureReader.TryCreatePictureRun(
                     textCharacter,
                     picturesByCharacterPosition,
