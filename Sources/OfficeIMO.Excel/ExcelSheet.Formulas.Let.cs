@@ -67,6 +67,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
             calculation = string.Empty;
             if (tokens.Count < 3 || tokens.Count > 253 || (tokens.Count & 1) == 0) return false;
+            _formulaLexicalScope ??= new FormulaLexicalScope(null);
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < tokens.Count - 1; index += 2) {
                 string name = FormulaParameterName(tokens[index].Trim());
