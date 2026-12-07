@@ -32,13 +32,13 @@ namespace OfficeIMO.Excel {
             }
 
             string text = (value.Text ?? string.Empty).Trim();
-            if (TryParseValueFunctionNumber(text, out double number)
+            if (TryParseValueFormattedNumber(text, out double number)
                 || TryParseValueCalendarText(text, out number)
                 || TryParseValueTimeText(text, out number)) return FormulaArgumentValue.FromNumber(number);
             return FormulaArgumentValue.Error("#VALUE!");
         }
 
-        private static bool TryParseValueFunctionNumber(string text, out double number) {
+        private static bool TryParseValueFormattedNumber(string text, out double number) {
             number = 0;
             if (text.Length == 0) return false;
             bool parentheses = text[0] == '(' && text[text.Length - 1] == ')';
@@ -46,9 +46,7 @@ namespace OfficeIMO.Excel {
             int last = text.Length - 1;
             bool percent = last >= 0 && text[last] == '%';
             if (percent) text = text.Substring(0, last).TrimEnd();
-            text = text.Replace(",", string.Empty);
-            if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)
-                || !IsFinite(number)) return false;
+            if (!TryParseValueFunctionNumber(text, out number) || !IsFinite(number)) return false;
 
             // Excel rejects scientific notation that underflows its numeric range, while an explicit zero is valid.
             if (number == 0) {
@@ -61,6 +59,16 @@ namespace OfficeIMO.Excel {
             if (percent) number /= 100;
             if (parentheses) number = -number;
             return true;
+        }
+
+        private static bool TryParseValueFunctionNumber(string text, out double number) {
+            string normalized = text.Trim();
+            if (normalized.Length == 0) {
+                number = 0;
+                return false;
+            }
+            normalized = normalized.Replace(",", string.Empty);
+            return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out number);
         }
 
         private bool TryParseValueCalendarText(string text, out double number) {
