@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> tokens = SplitFormulaArguments(args, preserveEmpty: true);
             bool directional = function is "TRUNC" or "ROUNDUP" or "ROUNDDOWN";
             bool multiple = function is "CEILING" or "FLOOR";
-            int minimum = multiple || function is "COMBIN" or "MOD" or "ROUNDUP" or "ROUNDDOWN" ? 2 : 1;
+            int minimum = multiple || function is "COMBIN" or "ROUNDUP" or "ROUNDDOWN" ? 2 : 1;
             int maximum = function is "TRUNC" or "LOG" ? 2 : minimum;
             int count = tokens.Count;
             if (count < minimum || count > maximum || (!multiple && tokens.Any(string.IsNullOrWhiteSpace))) return false;
@@ -61,10 +61,6 @@ namespace OfficeIMO.Excel {
                 result = FormulaArgumentValue.Error("#NUM!");
                 return true;
             }
-            if (function == "MOD" && numbers[1] == 0) {
-                result = FormulaArgumentValue.Error("#DIV/0!");
-                return true;
-            }
             if (multiple) {
                 if (numbers[0] == 0 || (function == "CEILING" && numbers[1] == 0)) {
                     result = new FormulaArgumentValue(0, "0");
@@ -93,8 +89,7 @@ namespace OfficeIMO.Excel {
                 : function == "LOG" ? Math.Log(numbers[0], logarithmBase)
                 : function == "SIGN" ? Math.Sign(numbers[0])
                 : function == "INT" ? Math.Floor(numbers[0])
-                : function == "SQRT" ? Math.Sqrt(numbers[0])
-                : numbers[0] - numbers[1] * Math.Floor(numbers[0] / numbers[1]);
+                : Math.Sqrt(numbers[0]);
             result = double.IsNaN(number) || double.IsInfinity(number) ? FormulaArgumentValue.Error("#NUM!")
                 : new FormulaArgumentValue(number, InvariantNumberText.Get(number));
             return true;

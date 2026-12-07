@@ -451,7 +451,8 @@ namespace OfficeIMO.Excel {
                     string function = functionCall.UpperName;
                     string args = functionCall.Arguments;
                     if (function == "MATCH" || function == "XMATCH") return TryEvaluateMatchValue(function, args, out result);
-                    if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN") return TryEvaluateScalarMathValue(function, args, out result);
+                    if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN")
+                        return function == "MOD" ? TryEvaluateScalarMod(args, out result) : TryEvaluateScalarMathValue(function, args, out result);
                     if (function is "GCD" or "LCM") return TryEvaluateIntegerAggregateValue(function, args, out result);
                     if (function == "PROB") return TryEvaluateProbabilityValue(args, out result);
                     if (function == "SUMPRODUCT") return TryEvaluateSumProductValue(args, out result);
@@ -586,7 +587,9 @@ namespace OfficeIMO.Excel {
                         if (handled) return aggregated;
                     }
                     if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN") {
-                        if (!TryEvaluateScalarMathValue(function, args, out FormulaArgumentValue value)) return false;
+                        bool success = function == "MOD" ? TryEvaluateScalarMod(args, out FormulaArgumentValue value)
+                            : TryEvaluateScalarMathValue(function, args, out value);
+                        if (!success) return false;
                         if (value.IsError) { error = value; return false; }
                         result = value.Number!.Value;
                         return true;
