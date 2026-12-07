@@ -11,6 +11,7 @@ internal static class ExcelFormulaStorage {
         "CEILING.MATH", "FLOOR.MATH", "COVARIANCE.P", "COVARIANCE.S",
         "RANK.EQ", "RANK.AVG", "MODE.SNGL", "PERCENTILE.INC", "PERCENTILE.EXC",
         "PERCENTRANK.INC", "PERCENTRANK.EXC", "QUARTILE.INC", "QUARTILE.EXC",
+        "ACOT", "ACOTH", "COT", "COTH", "CSC", "CSCH", "SEC", "SECH",
         "FORECAST.LINEAR", "FORMULATEXT", "ISFORMULA", "ISOWEEKNUM", "DAYS"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
