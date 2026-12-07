@@ -288,6 +288,7 @@ internal static partial class PdfWriter {
             if (!hasOddLevel || !authoredDirection && !hasEvenLevel) continue;
             var slice = new byte[end - start];
             Array.Copy(levels, start, slice, 0, slice.Length);
+            if (!authoredDirection && MatchesStandaloneBidiLevels(segment.Text, slice)) continue;
             commands ??= new PdfTextShowCommand?[segments.Count];
             commands[index] = EncodeRichSegmentText(segment, options, slice, line.Level);
         }
@@ -318,4 +319,16 @@ internal static partial class PdfWriter {
         return new BidiLineLayout(visualX, gapX, widths, commands, widthAdjustment);
     }
 
+    // Keep the normal scalar emission path when the paragraph adds no directional context.
+    private static bool MatchesStandaloneBidiLevels(string text, byte[] levels) {
+        int[] scalars = OfficeUnicodeBidi.ToScalars(WithoutOptionalBreaks(text), out _);
+        byte[] standalone = OfficeUnicodeBidi.Resolve(scalars, paragraphLevel: null).GetLineLevels(0, scalars.Length);
+        if (!levels.AsSpan().SequenceEqual(standalone)) return false;
+        for (int index = 0; index < scalars.Length; index++) {
+            int scalar = scalars[index];
+            if (PdfUnicodeScalarTextShaper.GetPaintedScalar(scalar, levels, index) != scalar)
+                return false;
+        }
+        return true;
+    }
 }
