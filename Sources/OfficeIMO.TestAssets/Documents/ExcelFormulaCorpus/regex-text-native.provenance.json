@@ -7,5 +7,13 @@
   "acceptedCases": 210,
   "qualifiedForThisTest": 196,
   "originalSha256": "b60e3286954c5ba4fb71058dcc2f6ae22c3f3cd2c978ba9dd4720c95ecf72ea3",
-  "evidenceCommit": "7c6818138cc1259b4d4b0ebdcbe9f262dbbc2b01"
+  "evidenceCommit": "7c6818138cc1259b4d4b0ebdcbe9f262dbbc2b01",
+  "groupOrderWorkbook": {
+    "file": "regex-group-order-native.xlsx",
+    "originalSha256": "2f300e5ca0083adc1c1dc9e67fdf63d7179f5e87b10c78097003b093cc448cc5",
+    "evidenceCommit": "5f2260b1029cdca7f5661860853a4632b261db6d",
+    "acceptedCases": 70,
+    "qualifiedForThisTest": 68,
+    "excluded": "Two probes require the separate CHAR calculation support."
+  }
 }

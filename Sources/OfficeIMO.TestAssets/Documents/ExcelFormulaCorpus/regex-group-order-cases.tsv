@@ -1,0 +1,68 @@
+Backreferences	D3	named-first-ref1-aba
+Backreferences	D11	named-first-ref1-abb
+Backreferences	D19	named-first-ref2-aba
+Backreferences	D27	named-first-ref2-abb
+Backreferences	D35	named-last-ref1-aba
+Backreferences	D43	named-last-ref1-abb
+Backreferences	D51	named-last-ref2-aba
+Backreferences	D59	named-last-ref2-abb
+Backreferences	D67	named-first-k-aba
+Backreferences	D75	named-first-k-abb
+Backreferences	D83	named-last-k-aba
+Backreferences	D91	named-last-k-abb
+Backreferences	D99	captured-text-swap-bab
+Backreferences	D107	captured-text-swap-baa
+Backreferences	D115	both-references-abba
+Backreferences	D123	both-references-abab
+Extract and Replace	D3	extract-named-first
+Extract and Replace	D11	extract-named-last
+Extract and Replace	D19	extract-named-first-with-ref
+Extract and Replace	D27	extract-named-first-with-ref-miss
+Extract and Replace	D35	replace-ordered
+Extract and Replace	D43	replace-swap
+Extract and Replace	D51	replace-swap-named-last
+Extract and Replace	D59	replace-named-and-numbered
+Extract and Replace	D67	replace-named-last-and-numbered
+Extract and Replace	D75	replace-name-bare
+Extract and Replace	D83	replace-name-angle
+Extract and Replace	D91	replace-name-backslash
+Extract and Replace	D99	replace-match-by-ref
+Extract and Replace	D107	replace-miss-by-ref
+Group Structure	D3	non-capture-before-groups
+Group Structure	D11	lookarounds-no-captures
+Group Structure	D19	lookahead-retains-capture
+Group Structure	D27	lookbehind-retains-capture
+Group Structure	D35	class-literal-parens
+Group Structure	D43	class-leading-close-bracket
+Group Structure	D51	class-escaped-close-bracket
+Group Structure	D59	escaped-parens
+Group Structure	D67	escaped-forward-slash
+Group Structure	D75	escaped-backslash
+Group Structure	D83	nested-named-outer
+Group Structure	D91	nested-named-inner
+Group Structure	D99	nested-mixed-pairs
+Group Structure	D107	nested-mixed-backrefs
+Group Structure	D115	nested-replace
+Flags and Invalid	D3	no-auto-capture-name-stays
+Flags and Invalid	D11	no-auto-capture-name-matches
+Flags and Invalid	D19	no-auto-capture-group-count
+Flags and Invalid	D27	no-auto-capture-scoped
+Flags and Invalid	D35	no-auto-capture-cleared
+Flags and Invalid	D43	no-auto-capture-replace
+Flags and Invalid	D51	invalid-name-leading-digit
+Flags and Invalid	D59	invalid-name-numeric-only
+Flags and Invalid	D67	invalid-name-hyphen
+Flags and Invalid	D75	invalid-name-empty
+Flags and Invalid	D83	invalid-name-duplicate
+Flags and Invalid	D91	unknown-named-backreference
+Flags and Invalid	D99	unknown-numbered-backreference
+Flags and Invalid	D107	unknown-named-replacement
+Ten Captures	D3	ref10-named-first-hit
+Ten Captures	D11	ref10-named-first-miss
+Ten Captures	D19	ref10-named-last-hit
+Ten Captures	D27	ref10-braced-number
+Ten Captures	D51	ref1-followed-by-digit
+Ten Captures	D59	ref10-extract-all
+Ten Captures	D67	replace-ten
+Lookup	D3	xlookup-mixed-order
+Lookup	D11	xmatch-mixed-order

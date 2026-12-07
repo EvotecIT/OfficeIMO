@@ -7,10 +7,17 @@ using Xunit;
 namespace OfficeIMO.Tests;
 public partial class Excel {
     [Fact]
-    public void FormulaEvaluator_RegexTextMatchesDesktopExcelCaches() {
+    public void FormulaEvaluator_RegexTextMatchesDesktopExcelCaches() =>
+        AssertRegexTextWorkbook("regex-text", 196, 2);
+
+    [Fact]
+    public void FormulaEvaluator_RegexCaptureOrderMatchesDesktopExcelCaches() =>
+        AssertRegexTextWorkbook("regex-group-order", 68, 0);
+
+    private void AssertRegexTextWorkbook(string name, int expectedCases, int expectedBlockedSpills) {
         string fixtures = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus");
-        string source = Path.Combine(fixtures, "regex-text-native.xlsx");
-        string output = Path.Combine(_directoryWithFiles, "RegexText.xlsx");
+        string source = Path.Combine(fixtures, name + "-native.xlsx");
+        string output = Path.Combine(_directoryWithFiles, name + ".xlsx");
         using (var workbook = ExcelDocument.Load(source)) {
             workbook.ClearCachedFormulaResults();
             workbook.Calculate();
@@ -22,9 +29,9 @@ public partial class Excel {
         using var nativeValues = ExcelDocumentReader.Open(source);
         using var recalculatedValues = ExcelDocumentReader.Open(output);
         int checkedSpills = 0;
-        var cases = File.ReadAllLines(Path.Combine(fixtures, "regex-text-cases.tsv"))
+        var cases = File.ReadAllLines(Path.Combine(fixtures, name + "-cases.tsv"))
             .Select(line => line.Split('\t')).ToArray();
-        Assert.Equal(196, cases.Length);
+        Assert.Equal(expectedCases, cases.Length);
         foreach (var group in cases.GroupBy(fields => fields[0])) {
             string sheetName = group.Key;
             var expected = ReadRegexTextOracleCells(native, sheetName);
@@ -59,7 +66,7 @@ public partial class Excel {
                 }
             }
         }
-        Assert.Equal(2, checkedSpills);
+        Assert.Equal(expectedBlockedSpills, checkedSpills);
     }
 
     private static void AssertRegexTextCache(Cell expected, Cell actual, string location) {
