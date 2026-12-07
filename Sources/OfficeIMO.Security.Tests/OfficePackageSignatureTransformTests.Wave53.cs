@@ -68,7 +68,7 @@ public sealed class OfficePackageSignatureTransformTestsWave53 {
                     new XElement(opc + "RelationshipReference", new XAttribute("SourceId", "rId1"))),
                 new XElement(ds + "Transform", new XAttribute("Algorithm", OfficePackageSignatureArchive.CanonicalXmlAlgorithm))),
             new XElement(ds + "DigestMethod", new XAttribute("Algorithm", XmlDigitalSignatureAlgorithms.Sha256)),
-            new XElement(ds + "DigestValue", Convert.ToBase64String(SHA256.HashData(Array.Empty<byte>()))));
+            new XElement(ds + "DigestValue", Convert.ToBase64String(TestBytes.Sha256(Array.Empty<byte>()))));
     }
 
     private static byte[] CreatePackage(string contentType, byte[] payload) {

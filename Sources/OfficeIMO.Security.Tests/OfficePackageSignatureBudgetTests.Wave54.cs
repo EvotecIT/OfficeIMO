@@ -22,7 +22,7 @@ public sealed class OfficePackageSignatureBudgetTestsWave54 {
         var reference = new XElement(ds + "Reference",
             new XAttribute("URI", "/payload.bin?ContentType=application%2Foctet-stream"),
             new XElement(ds + "DigestMethod", new XAttribute("Algorithm", XmlDigitalSignatureAlgorithms.Sha256)),
-            new XElement(ds + "DigestValue", Convert.ToBase64String(SHA256.HashData(payload))));
+            new XElement(ds + "DigestValue", Convert.ToBase64String(TestBytes.Sha256(payload))));
 
         Assert.Throws<OfficePackageSignatureResourceLimitException>(() =>
             archive.VerifyReference(reference, maxPartBytes: payload.Length, maxDigestBytes: payload.Length - 1));

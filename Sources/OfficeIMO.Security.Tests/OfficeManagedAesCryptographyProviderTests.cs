@@ -14,14 +14,14 @@ public sealed class OfficeManagedAesCryptographyProviderTests {
         "603DEB1015CA71BE2B73AEF0857D77811F352C073B6108D72D9810A30914DFF4",
         "F58C4C04D6E5F1BA779EABFB5F7BFBD69CFC4E967EDB808D679F777BC6702C7D39F23369A9D9BACFA530E26304231461B2EB05E2C39BE9FCDA6C19078C6A9D1B")]
     public void AesCbcNoPadding_MatchesNistSp80038aVectors(string keyHex, string expectedHex) {
-        byte[] key = Convert.FromHexString(keyHex);
-        byte[] iv = Convert.FromHexString("000102030405060708090A0B0C0D0E0F");
-        byte[] plaintext = Convert.FromHexString(
+        byte[] key = TestBytes.FromHex(keyHex);
+        byte[] iv = TestBytes.FromHex("000102030405060708090A0B0C0D0E0F");
+        byte[] plaintext = TestBytes.FromHex(
             "6BC1BEE22E409F96E93D7E117393172A" +
             "AE2D8A571E03AC9C9EB76FAC45AF8E51" +
             "30C81C46A35CE411E5FBC1191A0A52EF" +
             "F69F2445DF4F9B17AD2B417BE66C3710");
-        byte[] expected = Convert.FromHexString(expectedHex);
+        byte[] expected = TestBytes.FromHex(expectedHex);
 
         byte[] encrypted = OfficeManagedAesCryptographyProvider.Default.EncryptCbc(
             key,
@@ -40,9 +40,9 @@ public sealed class OfficeManagedAesCryptographyProviderTests {
 
     [Fact]
     public void AesCbcPkcs7_RoundTripsNonBlockAlignedPayloadWithoutMutatingInputs() {
-        byte[] key = Convert.FromHexString("603DEB1015CA71BE2B73AEF0857D7781" +
+        byte[] key = TestBytes.FromHex("603DEB1015CA71BE2B73AEF0857D7781" +
                                            "1F352C073B6108D72D9810A30914DFF4");
-        byte[] iv = Convert.FromHexString("000102030405060708090A0B0C0D0E0F");
+        byte[] iv = TestBytes.FromHex("000102030405060708090A0B0C0D0E0F");
         byte[] plaintext = System.Text.Encoding.UTF8.GetBytes("OfficeIMO browser AES-256");
         byte[] keySnapshot = (byte[])key.Clone();
         byte[] ivSnapshot = (byte[])iv.Clone();

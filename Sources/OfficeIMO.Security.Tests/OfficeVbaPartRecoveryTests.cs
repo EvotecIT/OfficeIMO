@@ -34,7 +34,8 @@ public sealed class OfficeVbaPartRecoveryTests {
         internal bool FailWrites = true;
         internal FailingPackage() : base(FileAccess.ReadWrite) => _storage = Open(new MemoryStream(), FileMode.Create, FileAccess.ReadWrite);
         protected override PackagePart CreatePartCore(Uri uri, string contentType, CompressionOption compression) => Wrap(_storage.CreatePart(uri, contentType, compression));
-        protected override PackagePart GetPartCore(Uri uri) => Wrap(_storage.GetPart(uri));
+        // Package.PartExists relies on this returning null for a missing part.
+        protected override PackagePart? GetPartCore(Uri uri) => _storage.PartExists(uri) ? Wrap(_storage.GetPart(uri)) : null;
         protected override PackagePart[] GetPartsCore() => _storage.GetParts().Select(Wrap).ToArray();
         protected override void DeletePartCore(Uri uri) => _storage.DeletePart(uri);
         protected override void FlushCore() => _storage.Flush();
