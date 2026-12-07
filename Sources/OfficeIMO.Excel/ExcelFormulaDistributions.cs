@@ -73,7 +73,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>ln(1 + v), accurate for small v.</summary>
-        private static double LogOnePlus(double v) {
+        internal static double LogOnePlus(double v) {
             double u = 1 + v;
             return u == 1 ? v : Math.Log(u) * v / (u - 1);
         }

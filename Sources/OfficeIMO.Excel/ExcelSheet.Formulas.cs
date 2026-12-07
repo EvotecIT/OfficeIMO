@@ -454,6 +454,7 @@ namespace OfficeIMO.Excel {
                     if (IsRegexTextFunction(function)) return TryEvaluateRegexTextScalar(function, args, out result);
                     if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN")
                         return function == "MOD" ? TryEvaluateScalarMod(args, out result) : TryEvaluateScalarMathValue(function, args, out result);
+                    if (IsTrigonometryFunction(function)) return TryEvaluateTrigonometry(function, args, out result);
                     if (function is "GCD" or "LCM") return TryEvaluateIntegerAggregateValue(function, args, out result);
                     if (IsIntegerRadixFunction(function)) return TryEvaluateIntegerRadixFunction(function, args, out result);
                     if (IsBitwiseFunction(function)) return TryEvaluateBitwiseFunction(function, args, out result);
