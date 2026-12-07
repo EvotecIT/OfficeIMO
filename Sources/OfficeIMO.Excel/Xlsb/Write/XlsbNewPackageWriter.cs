@@ -244,7 +244,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbDocumentPropertyParts documentProperties = XlsbDocumentPropertyParts.Capture(document);
             using var positionReportingDestination = destination.CanSeek
                 ? null
-                : new ExcelPositionReportingWriteStream(destination);
+                : new OfficePositionReportingWriteStream(destination);
             Stream packageDestination = positionReportingDestination ?? destination;
             using (var archive = new ZipArchive(packageDestination, ZipArchiveMode.Create, leaveOpen: true)) {
                 WriteEntry(archive, "[Content_Types].xml", CreateContentTypes(sheets.Count, stylesPart != null, sharedStringsPart.HasValue, theme.Exists, documentProperties,
