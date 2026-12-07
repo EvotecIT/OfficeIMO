@@ -2,12 +2,17 @@ using System.Globalization;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private static bool IsDistributionFunction(string function) => function is
-            "NORM.DIST" or "NORM.INV" or "NORM.S.DIST" or "NORM.S.INV"
-            or "T.DIST" or "T.DIST.2T" or "T.DIST.RT" or "T.INV" or "T.INV.2T"
-            or "CHISQ.DIST" or "CHISQ.DIST.RT" or "CHISQ.INV" or "CHISQ.INV.RT"
-            or "NORMDIST" or "NORMINV" or "NORMSDIST" or "NORMSINV" or "TDIST" or "TINV" or "CHIDIST" or "CHIINV"
-            or "FISHER" or "FISHERINV" or "PHI" or "GAUSS" or "STANDARDIZE";
+        private static bool IsDistributionFunction(string function) => function[0] switch {
+            'N' => function is "NORM.DIST" or "NORM.INV" or "NORM.S.DIST" or "NORM.S.INV"
+                or "NORMDIST" or "NORMINV" or "NORMSDIST" or "NORMSINV",
+            'T' => function is "T.DIST" or "T.DIST.2T" or "T.DIST.RT" or "T.INV" or "T.INV.2T" or "TDIST" or "TINV",
+            'C' => function is "CHISQ.DIST" or "CHISQ.DIST.RT" or "CHISQ.INV" or "CHISQ.INV.RT" or "CHIDIST" or "CHIINV",
+            'F' => function is "FISHER" or "FISHERINV",
+            'P' => function == "PHI",
+            'G' => function == "GAUSS",
+            'S' => function == "STANDARDIZE",
+            _ => false
+        };
 
         private static int DistributionArgumentCount(string function) => function switch {
             "NORM.DIST" or "NORMDIST" => 4,
