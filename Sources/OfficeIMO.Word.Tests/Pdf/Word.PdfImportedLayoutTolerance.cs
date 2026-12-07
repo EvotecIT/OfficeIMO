@@ -164,6 +164,7 @@ public partial class Word {
     [InlineData("36pt", 720)]
     [InlineData("0.5in", 720)]
     [InlineData("3pc", 720)]
+    [InlineData("3.03pc", 727)]
     [InlineData("99999999", 0)]
     [InlineData("wide", 0)]
     public void DefaultTabStop_ReadsUnitValuesAsTwips(string value, int expected) {
