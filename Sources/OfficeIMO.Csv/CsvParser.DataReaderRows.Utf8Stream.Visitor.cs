@@ -47,6 +47,13 @@ internal static partial class CsvParser
         /// <summary>The current record is indexed and all of its batch is ASCII: the field fast path's one test.</summary>
         private bool _indexedAscii;
         private bool _mayHaveEscapedQuotes;
+#if NET8_0_OR_GREATER
+        /// <summary>
+        /// The read's string cache while the current record is indexed ASCII text: such records share each field when
+        /// it is read, so their fields keep the index fast path and unread fields cost nothing.
+        /// </summary>
+        private CsvStringCache? _lazyCache;
+#endif
         // Quote-free dialects store every field as plain text, including one that starts with a quote.
         private readonly bool _quotesAreData;
         private char[]? _spanScratch;
@@ -97,6 +104,9 @@ internal static partial class CsvParser
             FieldCount = 0;
             _indexed = false;
             _indexedAscii = false;
+#if NET8_0_OR_GREATER
+            _lazyCache = null;
+#endif
         }
 
         /// <summary>Sets the batch index that indexed records read; it is kept for the reader's lifetime.</summary>
@@ -382,7 +392,11 @@ internal static partial class CsvParser
                         first = Unsafe.Add(ref data, fieldStart);
                     }
 
-                    return fieldLength == 1 ? SingleCharacterStrings[first] : CreateAsciiString(_buffer, fieldStart, fieldLength);
+                    if (fieldLength == 1) return SingleCharacterStrings[first];
+                    if (_lazyCache is { } cache &&
+                        cache.ShareAscii(MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref data, fieldStart), fieldLength), ordinal) is { } shared)
+                        return shared;
+                    return CreateAsciiString(_buffer, fieldStart, fieldLength);
                 }
             }
 #endif
@@ -636,6 +650,14 @@ internal static partial class CsvParser
         internal void InternFields(CsvStringCache? cache)
         {
             if (cache is null) return;
+#if NET8_0_OR_GREATER
+            _lazyCache = null;
+            if (_indexedAscii && BitConverter.IsLittleEndian && Vector128.IsHardwareAccelerated)
+            {
+                _lazyCache = cache;
+                return;
+            }
+#endif
             if (_indexed) MaterializeIndexedFields();
             int count = SourceColumnCount > 0 ? Math.Min(FieldCount, SourceColumnCount) : FieldCount;
             for (int ordinal = 0; ordinal < count; ordinal++)
@@ -647,7 +669,7 @@ internal static partial class CsvParser
                     ReadOnlySpan<byte> bytes = _buffer.AsSpan(start, length);
                     if (_allFieldsAscii || Ascii.IsValid(bytes))
                     {
-                        _fields[ordinal].Materialized = cache.ReuseAscii(bytes, ordinal);
+                        _fields[ordinal].Materialized = cache.ShareAscii(bytes, ordinal);
                         continue;
                     }
                 }
