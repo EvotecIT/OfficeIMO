@@ -125,13 +125,13 @@ Accept wildcard characters: False
 ```
 
 ### -LocationKind
-Word part or container location kind.
+Word part or container location kind: the body, a header, footer, footnote or endnote, the comments, the style definitions or the numbering definitions.
 
 ```yaml
 Type: WordReviewLocationKind
 Parameter Sets: Default
 Aliases: None
-Possible values: Body, Header, Footer, Footnote, Endnote
+Possible values: Body, Header, Footer, Footnote, Endnote, Comment, Styles, Numbering
 
 Required: False
 Position: named

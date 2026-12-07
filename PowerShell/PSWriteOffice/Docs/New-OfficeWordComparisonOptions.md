@@ -11,7 +11,7 @@ Creates discoverable structural comparison settings for Compare-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordComparisonOptions [-IgnoreWhitespace] [-IgnoreCase] [-NoRunFormatting] [-NoEffectiveFormatting] [-NoParagraphStyleIds] [-NoRunStyleIds] [-IncludeScope <WordComparisonScope[]>] [-ExcludeScope <WordComparisonScope[]>] [-NoFields] [-NoContentControls] [-NoBookmarks] [-NoHyperlinks] [-NoLists] [-NoComments] [-NoCommentAuthors] [-NoCommentText] [-NoCommentResolvedState] [-NoCommentTargets] [-NoCommentReplies] [-NoRevisions] [-NoRevisionAuthors] [-NoRevisionText] [-NoRevisionLocations] [-NoImages] [-NoShapes] [-NoBlockOrder] [-NoGeneratedIds] [-NoVolatileMetadata] [-OutputMode <WordComparisonOutputMode>] [-RevisionAuthor <string>] [<CommonParameters>]
+New-OfficeWordComparisonOptions [-IgnoreWhitespace] [-IgnoreCase] [-NoRunFormatting] [-NoEffectiveFormatting] [-NoParagraphStyleIds] [-NoRunStyleIds] [-IncludeScope <WordComparisonScope[]>] [-ExcludeScope <WordComparisonScope[]>] [-NoFields] [-NoContentControls] [-NoBookmarks] [-NoHyperlinks] [-NoLists] [-NoComments] [-NoCommentAuthors] [-NoCommentText] [-NoCommentResolvedState] [-NoCommentTargets] [-NoCommentReplies] [-NoRevisions] [-NoRevisionAuthors] [-NoRevisionText] [-NoRevisionLocations] [-NoImages] [-NoShapes] [-NoBlockOrder] [-NoGeneratedIds] [-NoVolatileMetadata] [-NoMoves] [-OutputMode <WordComparisonOutputMode>] [-RevisionAuthor <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -318,6 +318,22 @@ Accept wildcard characters: False
 
 ### -NoLists
 Compare lists.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoMoves
+Write moved paragraphs as a deletion and an insertion instead of a tracked move.
 
 ```yaml
 Type: SwitchParameter

@@ -38,7 +38,7 @@ namespace OfficeIMO.Word {
                 AddShapeLimitation(
                     result,
                     "move-semantics-revision-metadata-only",
-                    "Existing move-from and move-to markup is compared as review metadata; generated redlines use insert/delete revisions and do not synthesize Word move-range semantics.",
+                    "Move-from and move-to markup already in the documents is compared as review metadata, not as moved content.",
                     ContainsMoveMarkup(sourcePart, comparisonWorkBudget),
                     ContainsMoveMarkup(targetPart, comparisonWorkBudget));
             }

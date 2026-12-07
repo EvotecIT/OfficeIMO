@@ -8,8 +8,8 @@ namespace OfficeIMO.Word {
             if (options.OutputMode == WordComparisonOutputMode.TrackedChanges &&
                 result.Findings.Any(finding => finding.Scope == WordComparisonScope.Shape)) {
                 result.AddLimitation(new WordComparisonLimitation(
-                    "redline-shape-in-place-text-fallback",
-                    "DrawingML shape findings are represented by tracked textual evidence in in-place redlines; native drawing move or replacement revision markup is not synthesized.",
+                    OfficeDiagnosticCodes.RedlineShapeInPlaceTextFallback,
+                    "DrawingML shape findings are reported in the comparison result only; the tracked-changes document has no revisions for shape moves or replacements.",
                     result.Findings.Any(finding => finding.Scope == WordComparisonScope.Shape && finding.ChangeKind != WordComparisonChangeKind.Inserted),
                     result.Findings.Any(finding => finding.Scope == WordComparisonScope.Shape && finding.ChangeKind != WordComparisonChangeKind.Deleted)));
             }
@@ -68,6 +68,11 @@ namespace OfficeIMO.Word {
             }
             WordPackageView source = WordPackageView.For(sourceDocument);
             WordPackageView target = WordPackageView.For(document);
+            // Read before any rewrite, so hyperlinks are numbered as the comparison numbered them.
+            List<OfficeXmlNode> sourceHyperlinks = GetRedlineHyperlinks(source);
+            List<OfficeXmlNode> targetHyperlinks = GetRedlineHyperlinks(target);
+            HashSet<OfficeXmlNode> targetMoveSources = GetRedlineMoveSources(target);
+            HashSet<OfficeXmlNode> targetOwnControls = new(GetRedlineContentControlEntries(target).Select(entry => entry.ContentControl));
             HashSet<int> rewrittenParagraphs = ApplyParagraphFindings(
                 source,
                 target,
@@ -76,13 +81,14 @@ namespace OfficeIMO.Word {
                 out IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
                 out IReadOnlyList<RedlineParagraphEntry> targetParagraphs);
             ApplyRunFindings(sourceParagraphs, targetParagraphs, result, options, rewrittenParagraphs);
-            ApplyContentControlFindings(source, target, result, options);
-            ApplyImageFindings(source, target, result, options);
+            ApplyContentControlFindings(source, target, result, options, targetOwnControls);
+            ApplyImageFindings(source, target, result, options, targetMoveSources);
 
             ApplyTableCellFindings(source, target, result, options);
             ApplyTableRowFindings(source, target, result, options);
             ApplyTableFindings(source, target, result, options);
-            AppendInPlaceFeatureAndReviewFindings(document, result, options);
+            HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
+            AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
 
             document.Save(outputPath,
                 new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
@@ -746,35 +752,29 @@ namespace OfficeIMO.Word {
         private static void AppendRedlineSummary(WordDocument document, WordComparisonResult result) {
             document.AddParagraph("Summary").SetStyle(WordParagraphStyles.Heading2);
             WordTable table = document.AddTable(4, 2);
-            SetCellText(table, 0, 0, "Metric");
-            SetCellText(table, 0, 1, "Value");
-            SetCellText(table, 1, 0, "Source");
-            SetCellText(table, 1, 1, result.SourcePath);
-            SetCellText(table, 2, 0, "Target");
-            SetCellText(table, 2, 1, result.TargetPath);
-            SetCellText(table, 3, 0, "Findings");
-            SetCellText(table, 3, 1, result.Findings.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            IReadOnlyList<WordTableRow> rows = table.Rows;
+            SetRowText(rows[0], "Metric", "Value");
+            SetRowText(rows[1], "Source", result.SourcePath);
+            SetRowText(rows[2], "Target", result.TargetPath);
+            SetRowText(rows[3], "Findings", result.Findings.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         private static void AppendRedlineFindingsTable(WordDocument document, WordComparisonResult result) {
             document.AddParagraph("Findings").SetStyle(WordParagraphStyles.Heading2);
             WordTable table = document.AddTable(result.Findings.Count + 1, 6);
-            SetCellText(table, 0, 0, "#");
-            SetCellText(table, 0, 1, "Scope");
-            SetCellText(table, 0, 2, "Change");
-            SetCellText(table, 0, 3, "Location");
-            SetCellText(table, 0, 4, "Source");
-            SetCellText(table, 0, 5, "Target");
+            // The row list is read once: each read of WordTable.Rows walks the whole table.
+            IReadOnlyList<WordTableRow> rows = table.Rows;
+            SetRowText(rows[0], "#", "Scope", "Change", "Location", "Source", "Target");
 
             for (int i = 0; i < result.Findings.Count; i++) {
                 WordComparisonFinding finding = result.Findings[i];
-                int row = i + 1;
-                SetCellText(table, row, 0, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                SetCellText(table, row, 1, finding.Scope.ToString());
-                SetCellText(table, row, 2, finding.ChangeKind.ToString());
-                SetCellText(table, row, 3, finding.Location);
-                SetCellText(table, row, 4, finding.SourceText ?? string.Empty);
-                SetCellText(table, row, 5, finding.TargetText ?? string.Empty);
+                SetRowText(rows[i + 1],
+                    i.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    finding.Scope.ToString(),
+                    finding.ChangeKind.ToString(),
+                    finding.Location,
+                    finding.SourceText ?? string.Empty,
+                    finding.TargetText ?? string.Empty);
             }
         }
 
@@ -810,36 +810,6 @@ namespace OfficeIMO.Word {
 
             if (!wroteAnyRevision) {
                 document.AddParagraph("No tracked changes were generated because the selected redline policy kept all findings report-only.");
-            }
-        }
-
-        private static void AppendInPlaceFeatureAndReviewFindings(WordDocument document, WordComparisonResult result, WordComparisonOptions options) {
-            WordComparisonFinding[] fallbackFindings = result.Findings
-                .Where(finding => (IsInPlaceFallbackFeatureFinding(finding) || IsReviewFinding(finding)) && ShouldTrackFinding(finding, options))
-                .ToArray();
-            if (fallbackFindings.Length == 0) {
-                return;
-            }
-
-            document.AddParagraph("Tracked Review Changes").SetStyle(WordParagraphStyles.Heading2);
-            foreach (WordComparisonFinding finding in fallbackFindings) {
-                document.AddParagraph(finding.Location + " - " + finding.Scope + " " + finding.ChangeKind);
-                WordParagraph paragraph = document.AddParagraph();
-                bool wroteRevision = false;
-
-                if (ShouldEmitDeletedText(finding)) {
-                    paragraph.AddDeletedText(finding.SourceText!, options.RevisionAuthor, options.RevisionDate);
-                    wroteRevision = true;
-                }
-
-                if (ShouldEmitInsertedText(finding)) {
-                    paragraph.AddInsertedText(finding.TargetText!, options.RevisionAuthor, options.RevisionDate);
-                    wroteRevision = true;
-                }
-
-                if (!wroteRevision) {
-                    paragraph.SetText(finding.Message);
-                }
             }
         }
 
@@ -880,14 +850,6 @@ namespace OfficeIMO.Word {
                 or WordComparisonScope.Shape;
         }
 
-        private static bool IsInPlaceFallbackFeatureFinding(WordComparisonFinding finding) {
-            return finding.Scope is WordComparisonScope.Field
-                or WordComparisonScope.Bookmark
-                or WordComparisonScope.Hyperlink
-                or WordComparisonScope.List
-                or WordComparisonScope.Shape;
-        }
-
         private static bool IsReviewFinding(WordComparisonFinding finding) {
             return finding.Scope is WordComparisonScope.Comment or WordComparisonScope.Revision;
         }
@@ -921,8 +883,11 @@ namespace OfficeIMO.Word {
             return finding.ChangeKind != WordComparisonChangeKind.Deleted && !string.IsNullOrEmpty(finding.TargetText);
         }
 
-        private static void SetCellText(WordTable table, int row, int column, string text) {
-            table.Rows[row].Cells[column].Paragraphs[0].SetText(text);
+        private static void SetRowText(WordTableRow row, params string[] texts) {
+            IReadOnlyList<WordTableCell> cells = row.Cells;
+            for (int column = 0; column < texts.Length; column++) {
+                cells[column].Paragraphs[0].SetText(texts[column]);
+            }
         }
     }
 }
