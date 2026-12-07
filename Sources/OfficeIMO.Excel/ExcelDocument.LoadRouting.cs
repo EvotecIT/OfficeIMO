@@ -64,12 +64,23 @@ namespace OfficeIMO.Excel {
                 seekableStream, seekableStream.Length - position, entryLimit, cancellationToken), entryLimit);
         }
 
+        private static readonly bool IsNetFramework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription
+            .StartsWith(".NET Framework", StringComparison.Ordinal);
+
         private static void ValidateZipDirectory(OfficeArchiveSafety.ZipCentralDirectoryScanResult directory, int entryLimit) {
             // An ambiguous or malformed directory may be read differently by the loader, for example with a ZIP64 entry
             // count that the scan could not confirm, so it is rejected like the package security inspector does.
             if (!directory.IsValid) {
                 throw new OfficePackageSecurityException(OfficePackageSecurityRule.MalformedPackage,
                     directory.Error ?? "The ZIP central directory is malformed.");
+            }
+
+            // Several Excel readers open the package with ZipArchive. On .NET Framework it throws ArgumentException for an
+            // entry name with a control character or one of " < > | before any part is read, so there such a package is
+            // rejected as malformed. On .NET it opens, and the readers skip parts they cannot use.
+            if (directory.HasNamesNetFrameworkZipRejects && IsNetFramework) {
+                throw new OfficePackageSecurityException(OfficePackageSecurityRule.MalformedPackage,
+                    "The ZIP package has an entry name with a control character or one of \" < > |, which .NET Framework cannot open.");
             }
 
             // Reject an oversized directory here: either loader would otherwise open the archive

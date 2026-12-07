@@ -151,8 +151,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             LegacyXlsDrawingBlipStoreEntry image) {
             int startRow = anchor.StartRow + 1;
             int startColumn = anchor.StartColumn + 1;
-            int endRow = Math.Max(startRow, anchor.EndRow + 1);
-            int endColumn = Math.Max(startColumn, anchor.EndColumn + 1);
+            // The two-cell end marker needs the boundary after the last cell, so an anchor must stay before the final
+            // row and column; one that starts past them cannot be placed.
+            if (startRow >= ExcelA1.MaxRows || startColumn >= ExcelA1.MaxColumns) return;
+            int endRow = Math.Min(Math.Max(startRow, anchor.EndRow + 1), ExcelA1.MaxRows - 1);
+            int endColumn = Math.Min(Math.Max(startColumn, anchor.EndColumn + 1), ExcelA1.MaxColumns - 1);
             string name = $"Legacy XLS Picture {drawing.RecordOffset}";
 
             if (endRow > startRow || endColumn > startColumn) {

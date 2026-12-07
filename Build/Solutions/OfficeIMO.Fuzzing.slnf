@@ -1,0 +1,28 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.Archives\\OfficeIMO.Archives.csproj",
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Email\\OfficeIMO.Email.csproj",
+      "Sources\\OfficeIMO.Epub\\OfficeIMO.Epub.csproj",
+      "Sources\\OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
+      "Sources\\OfficeIMO.Fuzzing\\OfficeIMO.Fuzzing.csproj",
+      "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",
+      "Sources\\OfficeIMO.Html.Core\\OfficeIMO.Html.Core.csproj",
+      "Sources\\OfficeIMO.Html\\OfficeIMO.Html.csproj",
+      "Sources\\OfficeIMO.Markdown\\OfficeIMO.Markdown.csproj",
+      "Sources\\OfficeIMO.OneNote\\OfficeIMO.OneNote.csproj",
+      "Sources\\OfficeIMO.OpenDocument\\OfficeIMO.OpenDocument.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.PowerPoint\\OfficeIMO.PowerPoint.csproj",
+      "Sources\\OfficeIMO.Rtf\\OfficeIMO.Rtf.csproj",
+      "Sources\\OfficeIMO.Toml.SourceGeneration\\OfficeIMO.Toml.SourceGeneration.csproj",
+      "Sources\\OfficeIMO.Toml\\OfficeIMO.Toml.csproj",
+      "Sources\\OfficeIMO.Visio\\OfficeIMO.Visio.csproj",
+      "Sources\\OfficeIMO.Word\\OfficeIMO.Word.csproj",
+      "Sources\\OfficeIMO.Yaml.SourceGeneration\\OfficeIMO.Yaml.SourceGeneration.csproj",
+      "Sources\\OfficeIMO.Yaml\\OfficeIMO.Yaml.csproj"
+    ]
+  }
+}

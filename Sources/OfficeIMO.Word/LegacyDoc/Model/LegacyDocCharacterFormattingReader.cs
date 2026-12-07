@@ -48,7 +48,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             if (fib.FcPlcfBteChpx < 0
                 || fib.LcbPlcfBteChpx < 4
-                || fib.FcPlcfBteChpx + fib.LcbPlcfBteChpx > tableStream.Length
+                || (long)fib.FcPlcfBteChpx + fib.LcbPlcfBteChpx > tableStream.Length
                 || (fib.LcbPlcfBteChpx - 4) % 8 != 0) {
                 warning = "The FIB points outside the selected table stream for the character-format bin table.";
                 return Array.Empty<LegacyDocCharacterFormatRange>();

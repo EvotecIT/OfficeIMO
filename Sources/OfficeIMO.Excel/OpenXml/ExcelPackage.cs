@@ -515,7 +515,10 @@ namespace OfficeIMO.Excel.OpenXml {
                     continue;
                 }
                 int segment = name.LastIndexOf("/_rels/", StringComparison.OrdinalIgnoreCase);
+                if (segment < 0) continue;
                 string file = name.Substring(segment + 7);
+                // A part in a _rels folder that is not named <source>.rels relates nothing.
+                if (file.Length <= ".rels".Length || !file.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)) continue;
                 string source = name.Substring(0, segment) + "/" + file.Substring(0, file.Length - ".rels".Length);
                 if (_package.PartExists(source)) yield return source;
             }

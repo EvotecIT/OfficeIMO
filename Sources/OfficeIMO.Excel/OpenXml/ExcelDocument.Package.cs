@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel {
                     return new ExcelPartRef(part);
                 }
             }
-            throw new InvalidOperationException("WorkbookPart is null");
+            throw new InvalidDataException("The package has no workbook part.");
         }
 
         internal ExcelSheet GetWorksheetForPart(ExcelPartRef part) {

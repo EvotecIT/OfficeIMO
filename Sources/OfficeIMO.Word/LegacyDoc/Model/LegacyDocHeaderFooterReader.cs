@@ -19,7 +19,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 return Array.Empty<LegacyDocHeaderFooterStory>();
             }
 
-            if (fib.FcPlcfHdd < 0 || fib.LcbPlcfHdd < 8 || fib.FcPlcfHdd + fib.LcbPlcfHdd > tableStream.Length) {
+            if (fib.FcPlcfHdd < 0 || fib.LcbPlcfHdd < 8 || (long)fib.FcPlcfHdd + fib.LcbPlcfHdd > tableStream.Length) {
                 warning = "The FIB points outside the selected table stream for the header/footer story PLC.";
                 return Array.Empty<LegacyDocHeaderFooterStory>();
             }

@@ -339,6 +339,7 @@ internal static partial class OfficeArchiveSafety {
             long actualEntries = 0;
             bool foundDigitalSignature = false;
             bool hasEncryptedEntries = false;
+            bool hasNamesNetFrameworkZipRejects = false;
             var header = new byte[46];
             while (cursor < end) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -381,9 +382,10 @@ internal static partial class OfficeArchiveSafety {
                         return ZipCentralDirectoryScanResult.Exceeded(actualEntries);
                     }
                     hasEncryptedEntries |= (ReadZipUInt16(header, 8) & ZipEncryptionFlags) != 0;
+                    var name = new byte[ReadZipUInt16(header, 28)];
+                    ReadExactlyAt(source, originalPosition + cursor + 46, name, name.Length);
+                    hasNamesNetFrameworkZipRejects |= IsNameNetFrameworkZipRejects(name);
                     if (records != null) {
-                        var name = new byte[ReadZipUInt16(header, 28)];
-                        ReadExactlyAt(source, originalPosition + cursor + 46, name, name.Length);
                         records.Add(CreateZipCentralRecord(header, coordinates, name, extra,
                             checked(originalPosition + (long)coordinates.Offset), checked(originalPosition + (long)centralDirectoryOffset),
                             originalPosition + cursor, (int)recordLength));
@@ -425,13 +427,24 @@ internal static partial class OfficeArchiveSafety {
                 }
             }
             return ZipCentralDirectoryScanResult.Valid(actualEntries, hasEncryptedEntries,
-                originalPosition + endOfCentralDirectoryOffset + 22, ReadZipUInt16(tail, endOfCentralDirectory + 20), foundDigitalSignature);
+                originalPosition + endOfCentralDirectoryOffset + 22, ReadZipUInt16(tail, endOfCentralDirectory + 20), foundDigitalSignature,
+                hasNamesNetFrameworkZipRejects);
         } finally {
 #if NET8_0_OR_GREATER
             if (tail != null) System.Buffers.ArrayPool<byte>.Shared.Return(tail, clearArray: true);
 #endif
             source.Position = originalPosition;
         }
+    }
+
+    // On .NET Framework, ZipArchive validates every entry name as a path while it reads the central directory and throws
+    // ArgumentException for a control character or one of " < > |. All of them are ASCII, and UTF-8 and code page 437
+    // encode ASCII the same, so the raw name bytes are enough.
+    private static bool IsNameNetFrameworkZipRejects(byte[] name) {
+        foreach (byte value in name) {
+            if (value < 0x20 || value is (byte)'"' or (byte)'<' or (byte)'>' or (byte)'|') return true;
+        }
+        return false;
     }
 
     // Any signature overlapping the comment counts, including a prefix in the last three header bytes.
@@ -663,7 +676,8 @@ internal static partial class OfficeArchiveSafety {
     internal readonly struct ZipCentralDirectoryScanResult {
         private ZipCentralDirectoryScanResult(bool isValid,
             bool limitExceeded, long entryCount, string? error, bool hasEncryptedEntries = false,
-            long commentOffset = 0, ushort commentLength = 0, bool hasDirectorySignature = false) {
+            long commentOffset = 0, ushort commentLength = 0, bool hasDirectorySignature = false,
+            bool hasNamesNetFrameworkZipRejects = false) {
             IsValid = isValid;
             LimitExceeded = limitExceeded;
             EntryCount = entryCount;
@@ -672,6 +686,7 @@ internal static partial class OfficeArchiveSafety {
             CommentOffset = commentOffset;
             CommentLength = commentLength;
             HasDirectorySignature = hasDirectorySignature;
+            HasNamesNetFrameworkZipRejects = hasNamesNetFrameworkZipRejects;
         }
 
         internal bool IsValid { get; }
@@ -683,10 +698,17 @@ internal static partial class OfficeArchiveSafety {
         internal long CommentOffset { get; }
         internal ushort CommentLength { get; }
         internal bool HasDirectorySignature { get; }
+        /// <summary>
+        /// An entry name contains a control character or one of <c>" &lt; &gt; |</c>, which ZipArchive on .NET Framework
+        /// rejects while it reads the central directory.
+        /// </summary>
+        internal bool HasNamesNetFrameworkZipRejects { get; }
 
         internal static ZipCentralDirectoryScanResult Valid(
-            long entryCount, bool hasEncryptedEntries, long commentOffset, ushort commentLength, bool hasDirectorySignature) =>
-            new(true, false, entryCount, null, hasEncryptedEntries, commentOffset, commentLength, hasDirectorySignature);
+            long entryCount, bool hasEncryptedEntries, long commentOffset, ushort commentLength, bool hasDirectorySignature,
+            bool hasNamesNetFrameworkZipRejects = false) =>
+            new(true, false, entryCount, null, hasEncryptedEntries, commentOffset, commentLength, hasDirectorySignature,
+                hasNamesNetFrameworkZipRejects);
 
         internal static ZipCentralDirectoryScanResult Exceeded(
             long entryCount) => new(true, true, entryCount, null);

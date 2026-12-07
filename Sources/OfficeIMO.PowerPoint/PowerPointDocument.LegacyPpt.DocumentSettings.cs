@@ -6,13 +6,17 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
+        // ST_SlideSizeCoordinate allows 1 to 56 inches; a damaged DocumentAtom can declare any 32-bit size.
+        private static long ToSlideSizeEmus(int masterUnits) => Math.Min(Math.Max(ToEmus(masterUnits), 914400L), 51206400L);
+
         private static void ApplyLegacyDocumentSettings(PowerPointDocument target,
             LegacyPptImportParts parts, LegacyPptDocument source) {
             LegacyPptDocumentSettings? settings = source.DocumentSettings;
             PowerPointSlideSizeType sizeType = settings?.SlideSizeType is LegacyPptSlideSizeType type
                 ? MapLegacySlideSizeType(type, source.SlideWidth, source.SlideHeight)
                 : PowerPointSlideSizeType.Custom;
-            target.SlideSize.SetSize(OfficeIMO.OfficeLength.Emus(ToEmus(source.SlideWidth)),                OfficeIMO.OfficeLength.Emus(ToEmus(source.SlideHeight)),sizeType);
+            target.SlideSize.SetSize(OfficeIMO.OfficeLength.Emus(ToSlideSizeEmus(source.SlideWidth)),
+                OfficeIMO.OfficeLength.Emus(ToSlideSizeEmus(source.SlideHeight)), sizeType);
             if (settings == null) return;
 
             PowerPointPartRef presentationPart = parts.PresentationPart;
@@ -25,8 +29,8 @@ namespace OfficeIMO.PowerPoint {
             }
             if (settings.NotesWidth > 0 && settings.NotesHeight > 0) {
                 root.SetChild(LegacyPptXml.P, "notesSz", PPresentationView.Order)
-                    .Set("cx", checked((int)ToEmus(settings.NotesWidth)))
-                    .Set("cy", checked((int)ToEmus(settings.NotesHeight)));
+                    .Set("cx", (int)Math.Min(int.MaxValue, ToEmus(settings.NotesWidth)))
+                    .Set("cy", (int)Math.Min(int.MaxValue, ToEmus(settings.NotesHeight)));
             }
             root.Set("firstSlideNum", settings.FirstSlideNumber);
             root.Set("showSpecialPlsOnTitleSld", !settings.OmitTitlePlaceholders);

@@ -10,6 +10,10 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             catch (OfficeCompoundStreamLimitExceededException exception) {
                 throw new OfficeInspectionResourceLimitException("word", exception.LimitName, exception.MaximumValue, exception);
             }
+            catch (OverflowException exception) {
+                // Record sizes and offsets are validated with checked arithmetic; an overflow means a corrupt file.
+                throw new InvalidDataException("The DOC file declares a size or offset outside the supported range.", exception);
+            }
         }
     }
 }
