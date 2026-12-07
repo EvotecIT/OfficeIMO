@@ -160,8 +160,12 @@ internal static class OpenXmlSaveRoundTripLane {
 
         // A Strict package is saved in its Transitional form, so namespaces compare in their Transitional spelling.
         private static string TransitionalNamespace(string uri) =>
+#if OFFICEIMO_OWNED_OPENXML
             OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.TryGetKnownId(uri, out int id) &&
             OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.KnownUri(id) is { } transitional ? transitional : uri;
+#else
+            uri;
+#endif
 
         private void Add(string part, string key) {
             string full = part + "\n" + key;
