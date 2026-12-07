@@ -1229,24 +1229,24 @@
     {
       "id": "markdown-technical-guide-technical-guide.md",
       "path": "/downloads/showcase/features/markdown-technical-guide/technical-guide.md",
-      "bytes": 759,
-      "sha256": "ed6d9eb2b9400ac7736f632632b7c10fc1e1957cc74adb6fcd5c893358968389",
+      "bytes": 767,
+      "sha256": "60e8f725dd43050beb9789fdfda3b24ffeeaa109e061f69c3bd9005178367f34",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-features --showcase-group markdown",
       "evidence": "Generated Markdown example output."
     },
     {
       "id": "markdown-technical-guide-technical-guide.pdf",
       "path": "/downloads/showcase/features/markdown-technical-guide/technical-guide.pdf",
-      "bytes": 4234,
-      "sha256": "5aedddd872b96ea77dfcd7f5fe9f1f3e2446c8218b998176ed0a56b64ff368a9",
+      "bytes": 26310,
+      "sha256": "fee108e7e1e6f2783ffc0c3e0014348bc554c09e3025d4cb67c2ae24dd40d697",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-features --showcase-group markdown",
       "evidence": "Generated Markdown example output."
     },
     {
       "id": "markdown-technical-guide-preview",
       "path": "/downloads/showcase/features/markdown-technical-guide/preview.png",
-      "bytes": 89978,
-      "sha256": "3a3fc764ca89d9e5be06884cccef574ce8062fb365dbc9206136b54a2a40ef94",
+      "bytes": 82283,
+      "sha256": "7dddffdf43e5f1926f587657be45a03f0f801a06d1dc3d40924c0f9f1666af81",
       "generator": "Poppler pdftocairo page-one render",
       "evidence": "Independent page-one PDF render. Open the PDF for the complete document."
     },
