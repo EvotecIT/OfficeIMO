@@ -81,7 +81,15 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (error.IsError) return true;
-            if (arrayForm && TryEvaluateArrayValue(token, 0, out FormulaArrayValue array)) {
+            if (TryParseFormulaErrorLiteral(token.Trim(), out string errorCode)) {
+                error = FormulaArgumentValue.Error(errorCode);
+                return true;
+            }
+            if (!arrayForm && token.TrimStart().StartsWith("{", StringComparison.Ordinal)) {
+                error = FormulaArgumentValue.Error("#VALUE!");
+                return true;
+            }
+            if (arrayForm && TryEvaluateAggregateArray(token, budget, out FormulaArrayValue array)) {
                 if (array.Values.Length > budget) return false;
                 budget -= array.Values.Length;
                 values.AddRange(array.Values);
@@ -90,6 +98,14 @@ namespace OfficeIMO.Excel {
             if (!TryResolveFormulaArgument(token, out FormulaArgumentValue scalar) || scalar.IsUnresolvedFormula) return false;
             error = scalar.IsError ? scalar : FormulaArgumentValue.Error("#VALUE!");
             return true;
+        }
+
+        private bool TryEvaluateAggregateArray(string token, int resultBudget, out FormulaArrayValue array) {
+            if (GetArrayOperatorPlan(token) is not ScalarExpressionNode operators)
+                return TryEvaluateArrayValue(token, 0, out array);
+            int budget = resultBudget * 4;
+            int textBudget = ArrayOperatorTextBudget;
+            return TryEvaluateArrayOperatorPlan(operators, ref budget, ref textBudget, out array, collapseAdditionNoise: true);
         }
 
         private bool IsNestedAggregate(ExcelSheet sheet, int row, int column) {
