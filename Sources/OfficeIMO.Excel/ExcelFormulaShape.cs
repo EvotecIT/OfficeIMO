@@ -173,7 +173,8 @@ namespace OfficeIMO.Excel {
                         return false;
                 }
             }
-            if (!relative) return false;
+            // A shape longer than the evaluator accepts would stop a formula it calculates as written, so it keeps its A1 text.
+            if (!relative || writer.Length > 8192) return false;
             buffer = writer.Buffer;
             length = writer.Length;
             return true;
