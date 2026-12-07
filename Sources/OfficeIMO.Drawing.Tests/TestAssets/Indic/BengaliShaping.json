@@ -115,6 +115,9 @@
     {"category":"nukta-vowel","text":"ক়া","glyphs":[{"g":25,"cl":0,"dx":0,"dy":0,"ax":807,"ay":0},{"g":57,"cl":0,"dx":-612,"dy":134,"ax":0,"ay":0},{"g":59,"cl":0,"dx":0,"dy":0,"ax":266,"ay":0}]},
     {"category":"nukta-vowel","text":"ক়ি","glyphs":[{"g":60,"cl":0,"dx":0,"dy":0,"ax":266,"ay":0},{"g":25,"cl":0,"dx":0,"dy":0,"ax":807,"ay":0},{"g":57,"cl":0,"dx":-612,"dy":134,"ax":0,"ay":0}]},
     {"category":"nukta-vowel","text":"ক়ী","glyphs":[{"g":25,"cl":0,"dx":0,"dy":0,"ax":807,"ay":0},{"g":57,"cl":0,"dx":-612,"dy":134,"ax":0,"ay":0},{"g":61,"cl":0,"dx":0,"dy":0,"ax":266,"ay":0}]},
-    {"category":"nukta-vowel","text":"ক়ু","glyphs":[{"g":25,"cl":0,"dx":0,"dy":0,"ax":807,"ay":0},{"g":57,"cl":0,"dx":-612,"dy":134,"ax":0,"ay":0},{"g":62,"cl":0,"dx":-393,"dy":0,"ax":0,"ay":0}]}
+    {"category":"nukta-vowel","text":"ক়ু","glyphs":[{"g":25,"cl":0,"dx":0,"dy":0,"ax":807,"ay":0},{"g":57,"cl":0,"dx":-612,"dy":134,"ax":0,"ay":0},{"g":62,"cl":0,"dx":-393,"dy":0,"ax":0,"ay":0}]},
+    {"category":"words","text":"১কে","glyphs":[{"g":81,"cl":0,"dx":0,"dy":0,"ax":592,"ay":0},{"g":398,"cl":1,"dx":0,"dy":0,"ax":361,"ay":0},{"g":25,"cl":1,"dx":0,"dy":0,"ax":807,"ay":0}]},
+    {"category":"initial-ra","text":"ৰ্ক","glyphs":[{"g":25,"cl":0,"dx":0,"dy":0,"ax":807,"ay":0},{"g":132,"cl":0,"dx":-361,"dy":0,"ax":0,"ay":0}]},
+    {"category":"words","text":"ধৰ্ম","glyphs":[{"g":43,"cl":0,"dx":0,"dy":0,"ax":596,"ay":0},{"g":49,"cl":1,"dx":0,"dy":0,"ax":612,"ay":0},{"g":132,"cl":1,"dx":-128,"dy":0,"ax":0,"ay":0}]}
   ]
 }
