@@ -25,7 +25,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             }
             int totalCharacterCount = (int)totalCharacterCountLong;
 
-            if (fib.FcClx < 0 || fib.LcbClx <= 0 || fib.FcClx + fib.LcbClx > tableStream.Length) {
+            if (fib.FcClx < 0 || fib.LcbClx <= 0 || (long)fib.FcClx + fib.LcbClx > tableStream.Length) {
                 error = "The FIB points outside the selected table stream for the CLX piece table.";
                 return false;
             }

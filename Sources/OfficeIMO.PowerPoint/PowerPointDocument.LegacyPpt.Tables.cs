@@ -130,8 +130,12 @@ namespace OfficeIMO.PowerPoint {
                 return;
             }
             LegacyPptTableBorder value = border.Value;
-            cell.SetBorders(side, OfficeColor.Parse(value.Color), global::OfficeIMO.OfficeLength.Points(value.WidthPoints));
+            cell.SetBorders(side, OfficeColor.Parse(value.Color), global::OfficeIMO.OfficeLength.Points(ToDrawingBorderPoints(value.WidthPoints)));
         }
+
+        // DrawingML line widths run from 0 to 1584 points; a damaged record's width is kept inside that range.
+        private static double ToDrawingBorderPoints(double widthPoints) =>
+            double.IsNaN(widthPoints) || widthPoints < 0D ? 0D : Math.Min(widthPoints, 1584D);
 
         private static void ApplyInvisibleLegacyTableBorder(PowerPointTableCell cell, PowerPointTableCellBorders side) {
             const int a = LegacyPptXml.A;

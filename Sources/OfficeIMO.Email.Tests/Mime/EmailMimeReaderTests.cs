@@ -220,6 +220,17 @@ public sealed class EmailMimeReaderTests {
     }
 
     [Fact]
+    public void IgnoresHeaderLineWhoseFieldNameIsOnlyWhitespace() {
+        byte[] message = Encoding.ASCII.GetBytes(" : stray\r\nSubject: After the stray line\r\n\r\nbody");
+
+        EmailReadResult result = new EmailDocumentReader().ReadDocument(message);
+
+        Assert.Equal("After the stray line", result.Document.Subject);
+        Assert.DoesNotContain(result.Document.Headers, header => string.IsNullOrWhiteSpace(header.Name));
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_HEADER_MALFORMED");
+    }
+
+    [Fact]
     public void SplitsRawAddressListsBeforeDecodingDisplayNames() {
         const string eml = "To: =?utf-8?B?RG9lLCBKb2hu?= <john@example.com>, Jane <jane@example.com>\r\n\r\nbody";
 

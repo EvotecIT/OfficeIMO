@@ -124,9 +124,15 @@ namespace OfficeIMO.Visio {
             cancellationToken.ThrowIfCancellationRequested();
             ValidatePackageSecurity(bytes, options);
             cancellationToken.ThrowIfCancellationRequested();
+            long maxPackageXmlCharacters = (options.Limits ?? throw new ArgumentNullException(nameof(options.Limits))).MaxPackageXmlCharacters;
             using var buffer = new MemoryStream(bytes, writable: false);
-            using Package package = Package.Open(buffer, FileMode.Open, FileAccess.Read);
-            VisioDocument document = LoadCore(package, filePath, cancellationToken, (options.Limits ?? throw new ArgumentNullException(nameof(options.Limits))).MaxPackageXmlCharacters);
+            VisioDocument document;
+            try {
+                using Package package = Package.Open(buffer, FileMode.Open, FileAccess.Read);
+                document = LoadCore(package, filePath, cancellationToken, maxPackageXmlCharacters);
+            } catch (Exception exception) when (IsMalformedPackage(exception)) {
+                throw MalformedPackage(exception);
+            }
             document._loadedSignatureInfo = InspectPackageSignatures(bytes);
             document._sourceStream = sourceStream;
             cancellationToken.ThrowIfCancellationRequested();
@@ -162,9 +168,13 @@ namespace OfficeIMO.Visio {
             try {
                 using OfficePackageSourceView view = OfficePackageLoadSource.OpenInPlace(stream);
                 OfficePackageLoadSource.InspectInPlace(view, options.PackageSecurity, capture: false, cancellationToken);
+                long maxPackageXmlCharacters = (options.Limits ?? throw new ArgumentNullException(nameof(options.Limits))).MaxPackageXmlCharacters;
                 VisioDocument document;
-                using (Package package = Package.Open(view, FileMode.Open, FileAccess.Read)) {
-                    document = LoadCore(package, filePath, cancellationToken, (options.Limits ?? throw new ArgumentNullException(nameof(options.Limits))).MaxPackageXmlCharacters);
+                try {
+                    using Package package = Package.Open(view, FileMode.Open, FileAccess.Read);
+                    document = LoadCore(package, filePath, cancellationToken, maxPackageXmlCharacters);
+                } catch (Exception exception) when (IsMalformedPackage(exception)) {
+                    throw MalformedPackage(exception);
                 }
                 document._loadedSignatureInfo = InspectPackageSignatures(view);
                 document._sourceStream = sourceStream;
@@ -174,6 +184,26 @@ namespace OfficeIMO.Visio {
                 stream.Position = originalPosition;
             }
         }
+
+        // System.IO.Packaging reports a malformed package (bad ZIP, content types, relationships or core properties)
+        // with FileFormatException, ArgumentException or InvalidOperationException. Those describe the input rather
+        // than the call, so a load reports them as InvalidDataException like the other OfficeIMO readers. The exception
+        // counts as a packaging error when it was raised inside the packaging code, before any OfficeIMO frame; on .NET
+        // Framework that code is WindowsBase, which validates through MS.Internal helpers.
+        private static bool IsMalformedPackage(Exception exception) {
+            if (exception is FileFormatException) return true;
+            if (exception is not (ArgumentException or InvalidOperationException)) return false;
+            string? trace = exception.StackTrace;
+            if (trace is null) return false;
+            foreach (string frame in trace.Split('\n')) {
+                if (frame.IndexOf(" OfficeIMO.", StringComparison.Ordinal) >= 0) return false;
+                if (frame.IndexOf(" System.IO.Packaging.", StringComparison.Ordinal) >= 0) return true;
+            }
+            return false;
+        }
+
+        private static InvalidDataException MalformedPackage(Exception exception) =>
+            new("The Visio package is malformed: " + exception.Message, exception);
 
         private static long? ResolveInputLimit(VisioLoadOptions options) {
             long? configured = (options.Limits ?? throw new ArgumentNullException(nameof(options.Limits))).MaxInputBytes;

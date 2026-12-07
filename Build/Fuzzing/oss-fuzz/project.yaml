@@ -1,0 +1,10 @@
+homepage: "https://officeimo.com"
+main_repo: "https://github.com/EvotecIT/OfficeIMO"
+# The .NET harness runs under libfuzzer-dotnet, a small libFuzzer driver, so the project builds as C++.
+# The driver is not compiled with sanitizer flags; the managed code reports defects as unhandled exceptions.
+language: c++
+fuzzing_engines:
+  - libfuzzer
+sanitizers:
+  - address
+# primary_contact and auto_ccs are required when the project is submitted.

@@ -212,6 +212,8 @@ namespace OfficeIMO.Excel.Utilities {
                 if (part.FullName == ContentTypesEntry
                     || !part.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)) continue;
                 string partName = "/" + part.FullName;
+                // An entry name XML cannot carry is not a part name the content types can declare.
+                if (!OfficeIMO.Core.Internal.OfficeXmlCharacters.IsValid(partName)) continue;
                 if (!overriddenParts.Add(partName)) continue;
 
                 var declaration = new XElement(ns + "Override",

@@ -37,11 +37,9 @@ namespace OfficeIMO.Visio {
                     _ => Color.Black
                 };
             }
-            if (value.StartsWith("#") && value.Length == 7) {
-                var r = System.Convert.ToByte(value.Substring(1, 2), 16);
-                var g = System.Convert.ToByte(value.Substring(3, 2), 16);
-                var b = System.Convert.ToByte(value.Substring(5, 2), 16);
-                return Color.FromRgb(r, g, b);
+            if (value.StartsWith("#") && value.Length == 7
+                && int.TryParse(value.Substring(1), System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out int rgb)) {
+                return Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
             }
             if (value.StartsWith("RGB(", StringComparison.OrdinalIgnoreCase) && value.EndsWith(")")) {
                 var inner = value.Substring(4, value.Length - 5);

@@ -95,6 +95,10 @@ namespace OfficeIMO.Visio {
                     cancellationToken.ThrowIfCancellationRequested();
                     string masterId = masterElement.Attribute("ID")?.Value ?? string.Empty;
                     string masterNameU = masterElement.Attribute("NameU")?.Value ?? string.Empty;
+                    // Masters are registered by universal name; one stored without it falls back to its local name
+                    // or its ID so the master can still be referenced.
+                    if (string.IsNullOrWhiteSpace(masterNameU)) masterNameU = masterElement.Attribute("Name")?.Value ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(masterNameU)) masterNameU = "Master." + masterId;
                     string? mRelIdValue = masterElement.Element(ns + "Rel")?.Attribute(rNs + "id")?.Value;
                     if (string.IsNullOrEmpty(mRelIdValue)) {
                         continue;
@@ -570,7 +574,12 @@ namespace OfficeIMO.Visio {
                     ApplyMasterReferences(shape, shapeElement, vNs, masters);
                     ApplyLayerNamesFromIndexes(page, shape);
 
-                    page.Shapes.Add(shape);
+                    try {
+                        page.Shapes.Add(shape);
+                    } catch (InvalidOperationException exception) {
+                        // Adding a shape checks that every ID in its tree is present and unique on the page.
+                        throw new InvalidDataException("The Visio page '" + page.Name + "' has shapes with missing or duplicate IDs.", exception);
+                    }
                     RegisterShapeHierarchy(shape, shapeMap);
                     loadedShapesByElement[shapeElement] = shape;
                 }

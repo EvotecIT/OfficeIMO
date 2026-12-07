@@ -118,6 +118,20 @@ public sealed class CorruptionSafetyTests {
         Assert.Equal("ONENOTE_TEXT_RUN_BOUNDARY", exception.Code);
     }
 
+    [Fact]
+    public void RootReferenceLargerThanItsLimitIsAFormatError() {
+        // A damaged section whose root object reference declares more data than a reference can hold.
+        using FileStream file = File.OpenRead(FixturePath(Path.Combine("Fuzzing", "root-reference-size.one.gz")));
+        using var gzip = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
+        var section = new MemoryStream();
+        gzip.CopyTo(section);
+        section.Position = 0;
+
+        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() => OneNoteSection.Load(section));
+
+        Assert.Equal("ONENOTE_FILE_NODE_SIZE", exception.Code);
+    }
+
     private static OneNoteLoadOptions TightOptions(int inputLength) => new OneNoteLoadOptions {
         MaxInputBytes = Math.Max(1, inputLength),
         MaxFileNodeListFragments = 1024,

@@ -38,7 +38,7 @@ namespace OfficeIMO.Excel {
                 if (splicer == null) return null;
                 edit(splicer);
                 return splicer.Build();
-            } catch (Exception exception) when (exception is InvalidDataException or XmlException or ArgumentException or InvalidOperationException or IndexOutOfRangeException) {
+            } catch (Exception exception) when (exception is InvalidDataException or XmlException or ArgumentException or InvalidOperationException or IndexOutOfRangeException or OverflowException) {
                 return null;
             }
         }

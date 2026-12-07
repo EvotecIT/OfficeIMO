@@ -52,6 +52,8 @@ internal sealed class PstHeader {
             header.BbtRootBid = PstBinary.UInt32(bytes, 192);
             header.BbtRootOffset = PstBinary.UInt32(bytes, 196);
             header.CryptMethod = bytes[461];
+        } else if ((version == 21 || version == 23 || version == 36) && bytes.Length < 514) {
+            throw new InvalidDataException("The Unicode PST/OST header is truncated.");
         } else if (version == 21 || version == 23) {
             header.Variant = PstVariant.Unicode;
             header.PageSize = 512;
@@ -60,9 +62,9 @@ internal sealed class PstHeader {
             header.BlockAlignment = 64;
             header.BTreeMetadataSize = 8;
             header.NbtRootBid = PstBinary.UInt64(bytes, 216);
-            header.NbtRootOffset = checked((long)PstBinary.UInt64(bytes, 224));
+            header.NbtRootOffset = ReadOffset(bytes, 224);
             header.BbtRootBid = PstBinary.UInt64(bytes, 232);
-            header.BbtRootOffset = checked((long)PstBinary.UInt64(bytes, 240));
+            header.BbtRootOffset = ReadOffset(bytes, 240);
             header.CryptMethod = bytes[513];
             if (isPst) header.DeclaredUnicodePstLength = PstBinary.UInt64(bytes, 184);
         } else if (version == 36) {
@@ -73,9 +75,9 @@ internal sealed class PstHeader {
             header.BlockAlignment = 512;
             header.BTreeMetadataSize = 16;
             header.NbtRootBid = PstBinary.UInt64(bytes, 216);
-            header.NbtRootOffset = checked((long)PstBinary.UInt64(bytes, 224));
+            header.NbtRootOffset = ReadOffset(bytes, 224);
             header.BbtRootBid = PstBinary.UInt64(bytes, 232);
-            header.BbtRootOffset = checked((long)PstBinary.UInt64(bytes, 240));
+            header.BbtRootOffset = ReadOffset(bytes, 240);
             header.CryptMethod = bytes[513];
         } else {
             throw new NotSupportedException(string.Concat("Unsupported PST/OST NDB version ",
@@ -92,5 +94,11 @@ internal sealed class PstHeader {
                 header.CryptMethod.ToString(CultureInfo.InvariantCulture), "."));
         }
         return header;
+    }
+
+    private static long ReadOffset(byte[] bytes, int offset) {
+        ulong value = PstBinary.UInt64(bytes, offset);
+        if (value > long.MaxValue) throw new InvalidDataException("A PST/OST root B-tree offset is out of range.");
+        return (long)value;
     }
 }

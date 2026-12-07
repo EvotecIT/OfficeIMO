@@ -196,6 +196,8 @@ internal sealed partial class PstStoreReader {
         var descriptors = new List<PstFolderDescriptor>(folderNodes.Count);
         foreach (PstNodeReference node in folderNodes) {
             _cancellationToken.ThrowIfCancellationRequested();
+            // A corrupt node B-tree can list the same NID twice; the first entry wins.
+            if (_folderNodes.ContainsKey(node.Nid)) continue;
             string location = string.Concat("folder/0x", node.Nid.ToString("X", CultureInfo.InvariantCulture));
             IReadOnlyList<MapiProperty> properties = ReadProperties(
                 node.DataBid, node.SubnodeBid, location,

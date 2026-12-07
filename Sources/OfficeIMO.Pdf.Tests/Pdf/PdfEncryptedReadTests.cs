@@ -16,6 +16,16 @@ public class PdfEncryptedReadTests {
     }
 
     [Fact]
+    public void EncryptedPdf_MalformedHexStringInTrailerIsRejectedAsUnsupportedEncryption() {
+        // The cross-reference stream names an empty encryption dictionary, and the trailer holds a malformed hex string
+        // where the file identifier is read from.
+        byte[] pdf = System.Text.Encoding.ASCII.GetBytes(
+            "2 0 obj<</Encrypt 66 0 R/Type/XRef>>stream\r\rendstream66 0 obj<<>>trailer<</<]>>");
+
+        Assert.Throws<PdfUnsupportedEncryptionException>(() => PdfDocument.Load(pdf).Pages.Count);
+    }
+
+    [Fact]
     public void StandardPasswordEncryptedPdf_ReadsTextWithPassword() {
         byte[] pdf = EncryptedPdfFixture.CreateRevision2("open", "owner", "Secret PDF Text");
         var options = new PdfLoadOptions { Password = "open" };

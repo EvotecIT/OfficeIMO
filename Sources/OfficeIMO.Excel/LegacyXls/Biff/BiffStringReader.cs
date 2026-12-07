@@ -480,7 +480,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             internal byte ReadByteRaw() {
                 AdvancePastEmptySegments();
-                if (_segmentIndex >= _segments.Count) {
+                if (_segmentIndex >= _segments.Count || _offset >= _segments[_segmentIndex].Length) {
                     throw new InvalidDataException("Unexpected end of BIFF string data.");
                 }
 

@@ -82,7 +82,10 @@ internal static partial class LegacyXlsWorkbookProjector {
                     projectedTabByNativeIndex.Add(nativeIndex, index);
             }
             int active = MapNativeTab(projectedTabByNativeIndex, window.ActiveSheetIndex);
-            if (active < ordered.Count && ordered[active].Worksheet is { Visibility: 0 } activeSheet) document.SetActiveWorksheet(activeSheet.Name);
+            // A damaged workbook can name a sheet the projection did not create under that name.
+            if (active < ordered.Count && ordered[active].Worksheet is { Visibility: 0, Name: string activeName }
+                && document.Sheets.Any(sheet => string.Equals(sheet.Name, activeName, StringComparison.Ordinal)))
+                document.SetActiveWorksheet(activeName);
 
             OfficeXmlNode root = ExcelPartRef.Workbook(document).Root;
             OfficeXmlNode workbookViews = root.Child(Main, "bookViews");

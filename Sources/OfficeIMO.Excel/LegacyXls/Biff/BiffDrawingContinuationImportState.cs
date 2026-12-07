@@ -193,7 +193,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 RecordType = recordType;
                 RecordOffset = recordOffset;
                 RequiredLength = requiredLength;
-                _payload = new MemoryStream(requiredLength);
+                // The declared length comes from the file; the buffer grows with the continuation records that
+                // actually arrive instead of reserving it up front.
+                _payload = new MemoryStream(Math.Max(0, Math.Min(requiredLength, 64 * 1024)));
                 Append(initialPayload);
             }
 

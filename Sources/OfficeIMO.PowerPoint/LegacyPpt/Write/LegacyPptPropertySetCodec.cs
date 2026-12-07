@@ -250,7 +250,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         out string? variant, out string? text)) {
                     continue;
                 }
-                values.Add(new CustomPropertyValue(name.Value, id,
+                values.Add(new CustomPropertyValue(OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(name.Value), id,
                     variant!, text!));
             }
             return values;
@@ -260,7 +260,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static bool TryCreateCustomProperty(OfficeOlePropertyValue source,
             out string? variant, out string? text) {
             (variant, text) = source.Value switch {
-                string value => ("lpwstr", value),
+                string value => ("lpwstr", OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(value)),
                 bool value => ("bool", value ? "true" : "false"),
                 DateTime value => ("filetime", value.ToUniversalTime()
                     .ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)),
@@ -381,7 +381,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         private static string? ReadString(OfficeOlePropertySection section,
             uint id) => section.Properties.TryGetValue(id,
-            out OfficeOlePropertyValue? value) ? value.Value as string : null;
+            out OfficeOlePropertyValue? value) ? value.AsXmlText() : null;
 
         private static DateTime? ReadDate(OfficeOlePropertySection section,
             uint id) => section.Properties.TryGetValue(id,

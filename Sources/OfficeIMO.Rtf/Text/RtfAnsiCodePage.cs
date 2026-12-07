@@ -52,7 +52,7 @@ internal static partial class RtfAnsiCodePage {
         };
     }
 
-    private static readonly ConcurrentDictionary<int, Encoding> Encodings = new();
+    private static readonly ConcurrentDictionary<int, Encoding?> Encodings = new();
 
     /// <summary>Appends the decoded form of a run of source characters without materializing the run.</summary>
     public static void AppendDecodedText(StringBuilder builder, int codePage, string text, int start, int length) {
@@ -145,9 +145,22 @@ internal static partial class RtfAnsiCodePage {
     public static string DecodeBytes(int codePage, byte[] bytes) {
         ArgumentNullException.ThrowIfNull(bytes);
         // GetEncoding with explicit fallbacks clones the encoding on every call; decoding is thread-safe, so share one.
-        return Encodings.GetOrAdd(codePage, static _ => Encoding.GetEncoding(
-            _,
-            EncoderFallback.ReplacementFallback,
-            DecoderFallback.ReplacementFallback)).GetString(bytes);
+        Encoding? encoding = Encodings.GetOrAdd(codePage, static value => TryCreateEncoding(value));
+        if (encoding != null) return encoding.GetString(bytes);
+
+        // A code page the platform does not provide decodes like the single-byte default, Windows-1252.
+        var builder = new StringBuilder(bytes.Length);
+        foreach (byte value in bytes) builder.Append((char)DecodeWindows1252(value));
+        return builder.ToString();
+    }
+
+    private static Encoding? TryCreateEncoding(int codePage) {
+        try {
+            return Encoding.GetEncoding(codePage, EncoderFallback.ReplacementFallback, DecoderFallback.ReplacementFallback);
+        } catch (ArgumentException) {
+            return null;
+        } catch (NotSupportedException) {
+            return null;
+        }
     }
 }
