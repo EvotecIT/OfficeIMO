@@ -183,7 +183,8 @@ namespace OfficeIMO.Excel {
         }
 
         private bool IsSupportedArrayExpression(string expression) {
-            if (IsSupportedArrayCall(expression) || expression.TrimStart().StartsWith("{", StringComparison.Ordinal)
+            if (IsSupportedArrayCall(expression) || IsConditionalArrayCall(expression)
+                || expression.TrimStart().StartsWith("{", StringComparison.Ordinal)
                 || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)) return true;
             if (TryParseQualifiedFormulaRange(expression, out _, out _, out _, out _, out _)
                 || TryParseQualifiedFormulaCellReference(expression, out _, out _, out _)) return true;
@@ -238,6 +239,7 @@ namespace OfficeIMO.Excel {
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
             if (function == "LET") return TryEvaluateLetArray(call!.Arguments, depth, out array, preserveScalarValue);
+            if (function == "IF") return TryEvaluateIfArray(call!.Arguments, depth, out array);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);

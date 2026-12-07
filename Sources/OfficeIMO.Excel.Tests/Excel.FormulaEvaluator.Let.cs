@@ -25,8 +25,7 @@ public partial class Excel {
                 string address = expected.CellReference!.Value!;
                 bool selected = expected.CellFormula?.Text.IndexOf("_xlfn.LET", StringComparison.Ordinal) >= 0;
                 if (sheet == "LET Aggregates") selected &= address[0] is 'E' or 'F' or 'G';
-                // The IF condition on row 7 is an array expression with array branches.
-                if (sheet == "LET Shape" && ExcelA1.ParseCellRef(address).Row == 7) continue;
+                if (sheet == "LET Shape" && ExcelA1.ParseCellRef(address).Row == 7) selected = expected.CellFormula != null;
                 if (!selected && (sheet != "LET Comparisons" || address != "C3")) continue;
                 Assert.True(actualCells.TryGetValue(address, out Cell? actual) && actual.CellValue != null,
                     $"Missing recalculated cache for {sheet}!{address}.");
@@ -38,7 +37,7 @@ public partial class Excel {
                 compared++;
             }
         }
-        Assert.Equal(122, compared);
+        Assert.Equal(128, compared);
     }
 
     private static IEnumerable<Cell> ReadLetBoundaryCells(WorkbookPart part, string sheet) {
