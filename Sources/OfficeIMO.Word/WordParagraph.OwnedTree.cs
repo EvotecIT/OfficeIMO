@@ -6,7 +6,8 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word {
     /// <summary>
     /// A paragraph points at its elements in its document's tree, where its text and basic run formatting are read and
-    /// written. A paragraph of a disposed document reads the copy of the package its document keeps.
+    /// written. A paragraph in a disposed document reads the copy of the package its document keeps; a paragraph that
+    /// was never added to the document isn't in that copy, so it reads as empty.
     /// </summary>
     public partial class WordParagraph {
         private const int W = OfficeXmlNamespaces.WordprocessingML;

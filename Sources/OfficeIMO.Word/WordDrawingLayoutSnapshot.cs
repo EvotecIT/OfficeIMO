@@ -116,8 +116,8 @@ namespace OfficeIMO.Word {
 
     internal static partial class WordDrawingLayoutReader {
         /// <summary>
-        /// Reads the persisted frame of a <c>w:drawing</c>. Values are read strictly, so a malformed number throws
-        /// <see cref="FormatException"/>.
+        /// Reads the persisted frame of a <c>w:drawing</c>. A malformed number in an attribute throws
+        /// <see cref="FormatException"/>; a malformed <c>wp:posOffset</c> reads as unknown.
         /// </summary>
         internal static bool TryRead(OfficeXmlNode drawing, out WordDrawingLayoutInfo snapshot) {
             OfficeXmlNode inline = WordAlternateContentResolver.EffectiveChild(drawing, Wp, "inline");

@@ -81,7 +81,7 @@ internal static class ExcelBinaryMarkup {
             if (leafDepth >= 0 && reader.Depth <= leafDepth) leafDepth = -1;
             if (reader.NodeType != XmlNodeType.Element) continue;
             if (leafDepth >= 0 || textOnly && reader.Depth > 0) return true;
-            // Leaf elements hold only text, so element children in their serialized XML are skipped as content.
+            // Leaf elements hold only text, so an element child inside one is reported as content the caller doesn't support.
             if (allowsChildren != null && !reader.IsEmptyElement && !allowsChildren(reader.LocalName)) leafDepth = reader.Depth;
         }
         return false;

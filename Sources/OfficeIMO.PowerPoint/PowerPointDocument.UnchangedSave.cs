@@ -6,7 +6,8 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Saving a presentation writes the loaded package again: every part is kept as it was, apart from pending edits,
-    /// and docProps/app.xml and docProps/core.xml get the values a save refreshes in them.
+    /// the normalizations a save applies (such as moving legacy slide visibility onto the slides), and the values a
+    /// save refreshes in docProps/app.xml and docProps/core.xml.
     /// </summary>
     public sealed partial class PowerPointDocument {
         private const string NotesSlideContentType = "application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml";

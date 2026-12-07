@@ -4,8 +4,8 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
         //     Represents a chart on a slide.
         public partial class PowerPointChart : PowerPointShape {
-        // The single settings of c:dLbls and c:dLbl in the order they are written. Their c:extLst counts as one of these
-        // settings, so it stays among the other children rather than going last.
+        // The single settings of c:dLbls and c:dLbl in the order they are written. c:extLst is not one of them: it is
+        // written with the other children, after these settings.
         private static readonly string[] DataLabelsSettings = {
             "delete", "numFmt", "spPr", "txPr", "dLblPos", "showLegendKey", "showVal", "showCatName", "showSerName", "showPercent",
             "showBubbleSize", "separator", "showLeaderLines", "leaderLines"

@@ -7,7 +7,8 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word {
     /// <summary>
     /// How the comparer reads WordprocessingML: elements are <see cref="OfficeXmlNode"/>s from <see cref="WordPartView"/>
-    /// parts, with values read strictly: a malformed number or token is a format error.
+    /// parts. Numbers and most tokens are read strictly, so a malformed one is a format error; on/off flags such as a
+    /// style's <c>w:default</c> are read permissively.
     /// </summary>
     public static partial class WordDocumentComparer {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
