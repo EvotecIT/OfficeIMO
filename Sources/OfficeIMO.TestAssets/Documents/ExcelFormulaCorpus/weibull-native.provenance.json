@@ -1,0 +1,12 @@
+{
+  "producer": "Microsoft 365 Excel Desktop for Windows x64, version 16.0.20625.20142",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX).",
+  "originalWorkbook": "f-weibull-confidence-native.xlsx",
+  "sha256": "fb43be916283fe29c96aae42f6f7a29bddd3dcc7d96f7cd4631dec72ced26bbe",
+  "evidenceCommit": "1ff679e965cae54fe7048c6aebfffac51b40cbf0",
+  "coverage": "142 of 146 Formula2 caches on the Weibull worksheet, including the compatibility name and saved comparison controls. B49, B53, B114 and B118 exercise regional decimal text. Numeric relative tolerance is 2e-14, or 3e-14 for the two copies of the published density example.",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/functions/weibull-dist-function"
+  ]
+}
