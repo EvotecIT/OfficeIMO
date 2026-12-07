@@ -362,6 +362,15 @@ namespace OfficeIMO.Word.Pdf {
             RegisterNativePageFootnoteFonts(document, pdfOptions, registeredFamilies, registeredFontSlots,
                 allowSystemFontEmbedding, nativeFontMap);
 
+            // Comment balloons in the markup pane use the comments' own fonts.
+            if (CurrentNativeReviewMarkup is { } reviewMarkup) {
+                var balloonParagraphs = new HashSet<OfficeXmlNode>();
+                foreach (WordParagraph paragraph in reviewMarkup.BalloonParagraphs) {
+                    if (!balloonParagraphs.Add(paragraph.ParagraphNode)) continue;
+                    RegisterNativeElementFonts(paragraph, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
+                }
+            }
+
             return registeredFontSlots;
         }
 

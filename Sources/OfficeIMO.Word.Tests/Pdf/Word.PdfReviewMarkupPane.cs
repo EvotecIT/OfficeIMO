@@ -68,6 +68,54 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_NumbersRepliesToRepliesInTheirThread() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("Reviewed text with a comment.")
+            .AddComment("Anna Smith", "AS", "Check the figure.")
+            .AddReply("Bob Jones", "BJ", "Which one?")
+            .AddReply("Carol King", "CK", "The second.");
+        document.AddParagraph("Another reviewed line.").AddComment("Anna Smith", "AS", "Rephrase.");
+
+        using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        var labels = read.GetPage(1).GetWords().Where(word => word.Text.StartsWith("[", StringComparison.Ordinal) && word.Text.EndsWith("]:", StringComparison.Ordinal))
+            .OrderByDescending(word => word.BoundingBox.Top).Select(word => word.Text).ToList();
+
+        Assert.Equal(new[] { "[AS1]:", "[BJ1R2]:", "[CK1R3]:", "[AS4]:" }, labels);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ShrinksBalloonsThatWouldOverflowThePane() {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph("One line with many long comments.");
+        string sentences = string.Concat(Enumerable.Repeat("This comment explains the change in some detail. ", 40));
+        for (int index = 1; index <= 5; index++) paragraph.AddComment("Anna Smith", "AS", sentences + "End" + index);
+
+        using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        var page = read.GetPage(1);
+        var words = page.GetWords().ToList();
+
+        // Down the pane each balloon's label is followed by the end of its own text before the next balloon starts.
+        var markers = words.Where(word => word.Text.StartsWith("[AS", StringComparison.Ordinal) || word.Text.StartsWith("End", StringComparison.Ordinal))
+            .OrderByDescending(word => word.BoundingBox.Top).ToList();
+        Assert.Equal(10, markers.Count);
+        Assert.All(markers, word => Assert.InRange(word.BoundingBox.Bottom, 0D, page.Height));
+        for (int index = 0; index < markers.Count; index++)
+            Assert.Equal(index % 2 == 0, markers[index].Text.StartsWith("[AS", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsCommentsThePaneDoesNotShow() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("Reviewed body text.").AddComment("Anna Smith", "AS", "Shown in the pane.");
+        document.PageSetup.Header.AddParagraph("Header text").AddComment("Anna Smith", "AS", "Left out.");
+
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions(), out OfficeConversionReport report);
+
+        var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
+        Assert.StartsWith("1 comment(s)", omitted.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void LoadsRepliesToCommentsWithSeveralParagraphs() {
         using WordDocument document = LoadCommentThreadDocument();
 

@@ -115,8 +115,13 @@ namespace OfficeIMO.Word.Pdf {
 
             private bool ShowsPane => _view == WordPdfMarkupView.AllMarkup && _comments.Count > 0;
 
-            /// <summary>True when the comments are drawn in the markup pane.</summary>
-            internal bool ShowsCommentPane => ShowsPane;
+            /// <summary>The number of comments, replies included, drawn in the markup pane.</summary>
+            internal int ShownCommentCount => ShowsPane ? _comments.Count : 0;
+
+            /// <summary>The paragraphs the markup pane lays out, so their fonts can be registered with the document's.</summary>
+            internal IEnumerable<WordParagraph> BalloonParagraphs => ShowsPane
+                ? _comments.Values.SelectMany(comment => comment.Source.Paragraphs)
+                : Enumerable.Empty<WordParagraph>();
 
             internal string GetAuthorColor(string? author) {
                 if (string.IsNullOrEmpty(author)) return UnknownAuthorColor;
@@ -132,6 +137,16 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             private void Scan(WordDocument document) {
+                // Change bars mark revisions in every rendered story: the body, active headers and footers, and notes.
+                foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
+                    foreach (OfficeXmlNode element in root.DescendantElements()) {
+                        if (element.NamespaceId != WordXml.W || element.LocalName is not ("ins" or "del" or "moveFrom" or "moveTo") ||
+                            !element.IsTrackedChangeContainer()) continue;
+                        GetAuthorColor(element.WAttr("author"));
+                        _hasRevisions = true;
+                    }
+                }
+                // Comments are drawn for the body; comments in other stories stay reported as omitted.
                 OfficeXmlNode body = document.BodyNode();
                 if (body.IsNone) return;
                 bool pane = _view == WordPdfMarkupView.AllMarkup;
@@ -146,12 +161,6 @@ namespace OfficeIMO.Word.Pdf {
                 foreach (OfficeXmlNode element in body.DescendantElements()) {
                     if (element.NamespaceId != WordXml.W) continue;
                     switch (element.LocalName) {
-                        case "ins" or "del" or "moveFrom" or "moveTo":
-                            if (element.IsTrackedChangeContainer()) {
-                                GetAuthorColor(element.WAttr("author"));
-                                _hasRevisions = true;
-                            }
-                            break;
                         case "commentRangeStart":
                             if (element.WAttr("id") is string startId && commentsById.ContainsKey(startId)) {
                                 Register(startId, commentsById);
@@ -199,11 +208,16 @@ namespace OfficeIMO.Word.Pdf {
                 foreach (WordComment comment in commentsById.Values)
                     if (comment.ParentParaId is string parentParaId && byParagraph.TryGetValue(parentParaId, out string? parentId) && parentId != comment.Id)
                         _parentIds[comment.Id!] = parentId;
-                foreach (WordComment reply in commentsById.Values) {
-                    if (_comments.ContainsKey(reply.Id!)) continue;
-                    if (_parentIds.TryGetValue(reply.Id!, out string? parentId) && _comments.ContainsKey(parentId)) {
-                        Register(reply.Id!, commentsById);
-                        _borrowedAnchors[reply.Id!] = parentId;
+                // Replies can answer replies, so repeat until every reply whose thread is shown has joined it.
+                for (bool added = true; added;) {
+                    added = false;
+                    foreach (WordComment reply in commentsById.Values) {
+                        if (_comments.ContainsKey(reply.Id!)) continue;
+                        if (_parentIds.TryGetValue(reply.Id!, out string? parentId) && _comments.ContainsKey(parentId)) {
+                            Register(reply.Id!, commentsById);
+                            _borrowedAnchors[reply.Id!] = _borrowedAnchors.TryGetValue(parentId, out string? rootId) ? rootId : parentId;
+                            added = true;
+                        }
                     }
                 }
                 NumberComments();
@@ -228,27 +242,31 @@ namespace OfficeIMO.Word.Pdf {
                 _runAnchors[run] = CommentAnchorPrefix + string.Join(",", ids);
             }
 
-            // Word numbers comments in text order, each comment's replies straight after it.
+            // Word numbers comments in text order, each thread's replies straight after the comment that starts it.
             private void NumberComments() {
-                var parents = new Dictionary<NativeComment, NativeComment>();
+                var roots = new Dictionary<NativeComment, NativeComment>();
                 foreach (NativeComment comment in _comments.Values) {
-                    if (_parentIds.TryGetValue(comment.Id, out string? parentId) && _comments.TryGetValue(parentId, out NativeComment? found)) parents[comment] = found;
+                    NativeComment root = comment;
+                    var visited = new HashSet<string>(StringComparer.Ordinal) { comment.Id };
+                    while (_parentIds.TryGetValue(root.Id, out string? parentId) && _comments.TryGetValue(parentId, out NativeComment? parent) && visited.Add(parentId))
+                        root = parent;
+                    if (root != comment) roots[comment] = root;
                 }
                 var sequence = new List<NativeComment>();
-                foreach (NativeComment comment in _comments.Values.Where(comment => !parents.ContainsKey(comment)).OrderBy(comment => comment.Order)) {
+                foreach (NativeComment comment in _comments.Values.Where(comment => !roots.ContainsKey(comment)).OrderBy(comment => comment.Order)) {
                     sequence.Add(comment);
-                    sequence.AddRange(parents.Where(pair => pair.Value == comment).Select(pair => pair.Key).OrderBy(reply => reply.Order));
+                    sequence.AddRange(roots.Where(pair => pair.Value == comment).Select(pair => pair.Key).OrderBy(reply => reply.Order));
                 }
                 for (int index = 0; index < sequence.Count; index++) {
                     NativeComment comment = sequence[index];
                     comment.Sequence = index + 1;
                     string initials = comment.Source.Initials ?? string.Empty;
                     string number = comment.Sequence.ToString(CultureInfo.InvariantCulture);
-                    parents.TryGetValue(comment, out NativeComment? parentComment);
-                    comment.Label = parentComment == null
+                    roots.TryGetValue(comment, out NativeComment? root);
+                    comment.Label = root == null
                         ? initials + number
-                        : initials + parentComment.Sequence.ToString(CultureInfo.InvariantCulture) + "R" + number;
-                    comment.Resolved = (parentComment?.Source.IsResolved ?? comment.Source.IsResolved) == true;
+                        : initials + root.Sequence.ToString(CultureInfo.InvariantCulture) + "R" + number;
+                    comment.Resolved = (root?.Source.IsResolved ?? comment.Source.IsResolved) == true;
                 }
             }
 
@@ -395,29 +413,15 @@ namespace OfficeIMO.Word.Pdf {
                 double balloonLeft = paneLeft + scale * BalloonInset;
                 double balloonWidth = scale * BalloonWidth;
                 double textScale = scale * BalloonTextScale;
-                var placed = new List<(NativeComment Comment, double Top, double Height, PdfCore.PdfCanvasTextBoxStyle Style, List<PdfCore.PdfTextRun> Runs)>();
-                foreach (var (comment, anchor) in balloons) {
-                    OfficeColor author = AuthorColorOf(comment);
-                    List<PdfCore.PdfTextRun> runs = comment.Runs!.Select(run => {
-                        PdfCore.PdfTextRun scaled = run.WithLayoutAnchor(null).WithScaledFontSize(textScale, comment.FallbackFontSize);
-                        if (comment.Resolved) scaled.SetColor(ResolvedTextColor);
-                        return scaled;
-                    }).ToList();
-                    var style = new PdfCore.PdfCanvasTextBoxStyle {
-                        Background = comment.Resolved ? ResolvedFill(author) : Tint(author),
-                        BorderColor = comment.Resolved ? Tint(author) : author,
-                        BorderWidth = OfficeLength.Points(scale * BalloonBorderWidth),
-                        CornerRadius = OfficeLength.Points(scale * BalloonCornerRadius),
-                        PaddingLeft = OfficeLength.Points(scale * BalloonPaddingX),
-                        PaddingRight = OfficeLength.Points(scale * BalloonPaddingX),
-                        PaddingTop = OfficeLength.Points(scale * BalloonPaddingY),
-                        PaddingBottom = OfficeLength.Points(scale * BalloonPaddingY),
-                        FontSize = OfficeLength.Points(comment.FallbackFontSize.ToPoints() * textScale)
-                    };
-                    double height = Math.Max(scale * 8D, page.MeasureTextBoxHeight(runs, balloonWidth, style));
-                    double desired = top + scale * (anchor.Bottom - (anchor.FirstBottom - anchor.Top));
-                    double previousBottom = placed.Count == 0 ? paneTop : placed[placed.Count - 1].Top + placed[placed.Count - 1].Height + scale * BalloonGap;
-                    placed.Add((comment, Math.Max(desired, previousBottom), height, style, runs));
+                // Balloons that together are taller than the pane are drawn with smaller text until they fit, so they never overlap.
+                double paneHeight = paneBottom - paneTop;
+                double fit = 1D;
+                List<(NativeComment Comment, double Top, double Height, PdfCore.PdfCanvasTextBoxStyle Style, List<PdfCore.PdfTextRun> Runs)> placed;
+                for (int attempt = 0; ; attempt++) {
+                    placed = PlaceBalloons(balloons, page, scale, textScale * fit, fit, top, paneTop, balloonWidth);
+                    double total = placed.Sum(balloon => balloon.Height) + scale * BalloonGap * (placed.Count - 1);
+                    if (total <= paneHeight || attempt == 8) break;
+                    fit *= Math.Max(0.5D, paneHeight / total * 0.98D);
                 }
                 // Balloons that run past the pane move up, never above it.
                 double limit = paneBottom;
@@ -449,6 +453,36 @@ namespace OfficeIMO.Word.Pdf {
                         OfficeLength.Points(balloonWidth), OfficeLength.Points(balloon.Height), balloon.Style);
                 }
                 return true;
+            }
+
+            private List<(NativeComment Comment, double Top, double Height, PdfCore.PdfCanvasTextBoxStyle Style, List<PdfCore.PdfTextRun> Runs)> PlaceBalloons(
+                List<(NativeComment Comment, (double Top, double Left, double FirstBottom, double Right, double Bottom) Anchor)> balloons,
+                PdfCore.PdfPageOverlayContext page, double scale, double textScale, double fit, double top, double paneTop, double balloonWidth) {
+                var placed = new List<(NativeComment Comment, double Top, double Height, PdfCore.PdfCanvasTextBoxStyle Style, List<PdfCore.PdfTextRun> Runs)>();
+                foreach (var (comment, anchor) in balloons) {
+                    OfficeColor author = AuthorColorOf(comment);
+                    List<PdfCore.PdfTextRun> runs = comment.Runs!.Select(run => {
+                        PdfCore.PdfTextRun scaled = run.WithLayoutAnchor(null).WithScaledFontSize(textScale, comment.FallbackFontSize);
+                        if (comment.Resolved) scaled.SetColor(ResolvedTextColor);
+                        return scaled;
+                    }).ToList();
+                    var style = new PdfCore.PdfCanvasTextBoxStyle {
+                        Background = comment.Resolved ? ResolvedFill(author) : Tint(author),
+                        BorderColor = comment.Resolved ? Tint(author) : author,
+                        BorderWidth = OfficeLength.Points(scale * BalloonBorderWidth),
+                        CornerRadius = OfficeLength.Points(scale * BalloonCornerRadius),
+                        PaddingLeft = OfficeLength.Points(scale * BalloonPaddingX),
+                        PaddingRight = OfficeLength.Points(scale * BalloonPaddingX),
+                        PaddingTop = OfficeLength.Points(scale * fit * BalloonPaddingY),
+                        PaddingBottom = OfficeLength.Points(scale * fit * BalloonPaddingY),
+                        FontSize = OfficeLength.Points(comment.FallbackFontSize.ToPoints() * textScale)
+                    };
+                    double height = Math.Max(scale * fit * 8D, page.MeasureTextBoxHeight(runs, balloonWidth, style));
+                    double desired = top + scale * (anchor.Bottom - (anchor.FirstBottom - anchor.Top));
+                    double previousBottom = placed.Count == 0 ? paneTop : placed[placed.Count - 1].Top + placed[placed.Count - 1].Height + scale * BalloonGap;
+                    placed.Add((comment, Math.Max(desired, previousBottom), height, style, runs));
+                }
+                return placed;
             }
 
             private static void Bracket(PdfCore.PdfPageCanvas canvas, double x, double top, double bottom, OfficeColor color, double scale) {

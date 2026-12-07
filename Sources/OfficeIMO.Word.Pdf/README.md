@@ -79,8 +79,11 @@ The conversion report includes `tracked-revisions-projected` only when Final
 omits revisions from a document that has tracked changes, with the number of
 insertions, deletions and formatting changes. The other views draw tracked
 formatting changes with their new formatting and report them as
-`tracked-formatting-changes-not-shown`. When comments are left out, the report
-includes `comments-omitted` with the number of comments.
+`tracked-formatting-changes-not-shown`. The pane shows comments on body text;
+comments in headers, footers and notes, and all comments in the other views,
+are left out and reported as `comments-omitted` with their number. When the
+balloons on a page are taller than the pane, their text is drawn smaller so
+they all fit.
 
 Equations are written as linear text, such as
 `x=(-b±sqrt(b^(2)-4ac))/(2a)`, and reported as `native-equation-linear-text`

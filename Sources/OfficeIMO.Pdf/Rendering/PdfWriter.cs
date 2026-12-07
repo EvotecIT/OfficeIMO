@@ -987,10 +987,10 @@ internal static partial class PdfWriter {
                     scaled.Append(contentStr);
                     if (contentStr.Length > 0 && contentStr[contentStr.Length - 1] != '\n') scaled.Append('\n');
                     ContentStreamBuilder.AppendGraphicsRestore(scaled);
-                    scaled.Append(page.OverlayContent);
+                    if (page.OverlayContent != null) scaled.Append(ReplaceInlineImageDrawTokens(page.OverlayContent, page.Images));
                     contentStr = scaled.ToString();
                 } else if (page.OverlayContent != null) {
-                    contentStr += page.OverlayContent;
+                    contentStr += ReplaceInlineImageDrawTokens(page.OverlayContent, page.Images);
                 }
                 if (flattenVisualAnnotations) {
                     contentStr += BuildFlattenedVisualAnnotationContent(
