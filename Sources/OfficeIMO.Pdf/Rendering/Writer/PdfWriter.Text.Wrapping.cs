@@ -118,16 +118,16 @@ internal static partial class PdfWriter {
         double CurrentLineOriginOffset() => currentFrame?.Origin ?? (lines.Count == 1 ? firstLineOriginOffsetPts ?? 0D : 0D);
         double MinimumLineWidth(IReadOnlyList<RichSeg> candidate, double naturalWidth) => compressWordSpaces
             ? MeasureWordCompressionMinimumWidth(candidate, naturalWidth) : naturalWidth;
-        List<RichSeg> CompressionCandidate(RichSeg probe, IReadOnlyList<RichSeg>? continuation) {
+        double CompressionCandidateCapacity(RichSeg probe, IReadOnlyList<RichSeg>? continuation) {
             bool includeLeading = lines[lines.Count - 1].Count > 0 || preserveWhitespace || pendingLeadingIsTab;
-            return WordCompressionCandidate(lines[lines.Count - 1],
+            return MeasureWordCompressionCandidateCapacity(lines[lines.Count - 1],
                 includeLeading ? pendingSpaceFragments : Array.Empty<PendingSpaceFragment>(),
                 includeLeading ? pendingLeadingAdvance : 0D, includeLeading ? pendingLeadingSpaceCount : 0,
                 pendingLeadingIsTab, pendingLeadingIsExpandable, includeLeading && pendingLeadingIsOrdinarySpace,
                 pendingLeadingTabAlignment, probe, continuation);
         }
         double MinimumCandidateWidth(RichSeg? probe, IReadOnlyList<RichSeg>? continuation, double naturalWidth) =>
-            compressWordSpaces ? MeasureWordCompressionMinimumWidth(CompressionCandidate(probe!, continuation), naturalWidth) : naturalWidth;
+            compressWordSpaces ? naturalWidth - CompressionCandidateCapacity(probe!, continuation) : naturalWidth;
 
         void RegisterLineHeight(double runFontSize) {
             currentLineHeight = Math.Max(currentLineHeight, RunLineHeight(runFontSize) + (currentFrame?.Gap ?? 0));
@@ -905,17 +905,17 @@ internal static partial class PdfWriter {
                 double candidateBoundary = !pendingLeadingSeparator && lines[lines.Count - 1].Count > 0
                     ? runKerning.MeasureBoundary(lines[lines.Count - 1], tokenProbe) : 0D;
                 var trialLine = lines[lines.Count - 1];
-                var completeWordCandidate = compressWordSpaces && token.Length > 0
-                    ? CompressionCandidate(tokenProbe!, continuation.Parts) : null;
+                double? completeWordCapacity = compressWordSpaces && token.Length > 0
+                    ? CompressionCandidateCapacity(tokenProbe!, continuation.Parts) : null;
                 double completeWordNaturalWidth = lineWidth + candidateLeading + wordWidth + candidateBoundary;
-                bool completeWordFits = completeWordCandidate != null &&
-                    MeasureWordCompressionMinimumWidth(completeWordCandidate, completeWordNaturalWidth) <= CurrentMaxWidth() + RichTextWidthTolerance;
+                bool completeWordFits = completeWordCapacity.HasValue &&
+                    completeWordNaturalWidth - completeWordCapacity.Value <= CurrentMaxWidth() + RichTextWidthTolerance;
                 // Stateful frame callbacks cannot be replayed to compare alternatives. In a
                 // fixed frame, keep selection separate from feasibility and source consumption.
                 bool preferEarlierWordBreak = wordJustificationMode == PdfJustificationMode.Words && lineLayout == null &&
                     completeWordFits && pendingLeadingSeparator && pendingLeadingIsOrdinarySpace && !pendingLeadingIsTab &&
                     wordWidth <= maxWidthPts + RichTextWidthTolerance &&
-                    PreferWordExpansionBreak(trialLine, completeWordCandidate!, lineWidth, completeWordNaturalWidth, CurrentMaxWidth());
+                    PreferWordExpansionBreak(trialLine, completeWordCapacity!.Value, lineWidth, completeWordNaturalWidth, CurrentMaxWidth());
                 if (completeWordFits && !preferEarlierWordBreak && preserveWhitespace && !pendingLeadingIsTab && pendingSpaceFragments.Count > 0) {
                     // Trial the complete word before natural-width clipping can discard
                     // its authored separators. Commit their full natural advances only.
