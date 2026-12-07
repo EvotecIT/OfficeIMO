@@ -4,6 +4,8 @@ namespace OfficeIMO.Excel {
         private static bool TryFindLookupPosition(FormulaArgumentValue lookupValue,
             IReadOnlyList<FormulaArgumentValue> values, int matchMode, int searchMode,
             out int position, out FormulaArgumentValue failure, bool sortedApproximate = false) {
+            if (matchMode == 3)
+                return TryFindRegexLookupPosition(lookupValue, values, searchMode, out position, out failure);
             position = 0;
             failure = default;
             if (Math.Abs(searchMode) == 2 && matchMode == 2) {
