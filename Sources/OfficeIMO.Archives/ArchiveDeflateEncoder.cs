@@ -1,11 +1,13 @@
+using System.Buffers.Binary;
+
 namespace OfficeIMO.Archives;
 
 /// <summary>Raw Deflate (RFC 1951) encoder whose output depends only on the input bytes.</summary>
 /// <remarks>The runtime DeflateStream links whichever zlib the platform ships, so its bytes differ between .NET
-/// versions and operating systems. This encoder uses fixed parameters and pure managed arithmetic: hash chains with
+/// versions and operating systems. This encoder uses deterministic search settings and pure managed arithmetic: hash chains with
 /// lazy matching, and for every block the smallest of dynamic Huffman, fixed Huffman and stored encodings.
 /// The result is identical for every target framework, platform and write chunking.</remarks>
-internal sealed class ArchiveDeflateEncoder {
+internal sealed partial class ArchiveDeflateEncoder {
     private const int WindowSize = 32768;
     private const int WindowMask = WindowSize - 1;
     private const int HashBits = 15;
@@ -15,10 +17,6 @@ internal sealed class ArchiveDeflateEncoder {
     private const int MaxMatch = 258;
     private const int MinLookahead = MaxMatch + MinMatch + 1;
     private const int MaxDistance = WindowSize - MinLookahead;
-    private const int MaxChain = 128;
-    private const int GoodLength = 8;
-    private const int NiceLength = 128;
-    private const int MaxLazy = 16;
     private const int TooFar = 4096;
     private const int SymbolCapacity = 16384;
     private const int RawCapacity = 256 * 1024;
@@ -42,7 +40,11 @@ internal sealed class ArchiveDeflateEncoder {
     private static readonly byte[] FixedLiteralLengths = CreateFixedLiteralLengths();
     private static readonly byte[] FixedDistanceLengths = Enumerable.Repeat((byte)5, 30).ToArray();
 
+    private static readonly ushort[] FixedLiteralCodes = Codes(FixedLiteralLengths);
+    private static readonly ushort[] FixedDistanceCodes = Codes(FixedDistanceLengths);
+
     private readonly Stream _destination;
+    private readonly (int Chain, int Good, int Nice, int Lazy, int SplitIntervals) _effort;
     private readonly byte[] _window = new byte[2 * WindowSize + MaxMatch];
     private readonly int[] _head = new int[HashSize];
     private readonly int[] _previous = new int[WindowSize];
@@ -66,8 +68,15 @@ internal sealed class ArchiveDeflateEncoder {
     private bool _matchAvailable;
     private bool _finished;
 
-    internal ArchiveDeflateEncoder(Stream destination) {
+    internal ArchiveDeflateEncoder(Stream destination, ArchiveCompressionLevel level = ArchiveCompressionLevel.Default) {
         _destination = destination;
+        _effort = ArchiveCompressionLevels.Validate(level) switch {
+            ArchiveCompressionLevel.Fastest => (4, 4, 24, 3, 1),
+            ArchiveCompressionLevel.Fast => (24, 8, 48, 8, 1),
+            ArchiveCompressionLevel.Best => (384, 24, 192, 48, 4),
+            ArchiveCompressionLevel.Smallest => (1024, 40, 258, 96, 8),
+            _ => (128, 8, 128, 16, 1)
+        };
         // Position 0 doubles as "no match"; the first window byte is still emitted, it just never starts a match.
         _start = 1;
     }
@@ -116,7 +125,7 @@ internal sealed class ArchiveDeflateEncoder {
             int hashHead = 0;
             if (_lookahead >= MinMatch) hashHead = Insert(_start);
             _previousLength = _matchLength; _previousMatch = _matchStart; _matchLength = MinMatch - 1;
-            if (hashHead != 0 && _previousLength < MaxLazy && _start - hashHead <= MaxDistance) {
+            if (hashHead != 0 && _previousLength < _effort.Lazy && _start - hashHead <= MaxDistance) {
                 _matchLength = LongestMatch(hashHead);
                 if (_matchLength == MinMatch && _start - _matchStart > TooFar) _matchLength = MinMatch - 1;
             }
@@ -145,12 +154,12 @@ internal sealed class ArchiveDeflateEncoder {
     }
 
     private int LongestMatch(int current) {
-        int chain = MaxChain;
+        int chain = _effort.Chain;
         int best = _previousLength;
-        int nice = Math.Min(NiceLength, _lookahead);
+        int nice = Math.Min(_effort.Nice, _lookahead);
         int limit = _start > MaxDistance ? _start - MaxDistance : 0;
         int maximum = Math.Min(MaxMatch, _lookahead);
-        if (_previousLength >= GoodLength) chain >>= 2;
+        if (_previousLength >= _effort.Good) chain >>= 2;
         byte[] window = _window;
         int scan = _start;
         do {
@@ -159,6 +168,11 @@ internal sealed class ArchiveDeflateEncoder {
             if (window[match + best] != window[scan + best] || window[match + best - 1] != window[scan + best - 1]
                 || window[match] != window[scan] || window[match + 1] != window[scan + 1]) continue;
             int length = 2;
+            while (length <= maximum - sizeof(ulong)
+                && BinaryPrimitives.ReadUInt64LittleEndian(window.AsSpan(match + length, sizeof(ulong)))
+                    == BinaryPrimitives.ReadUInt64LittleEndian(window.AsSpan(scan + length, sizeof(ulong)))) {
+                length += sizeof(ulong);
+            }
             while (length < maximum && window[match + length] == window[scan + length]) length++;
             if (length > best) {
                 _matchStart = current; best = length;
@@ -191,70 +205,9 @@ internal sealed class ArchiveDeflateEncoder {
         if (_symbols == SymbolCapacity || _rawCount >= RawCapacity) FlushBlock(final: false);
     }
 
-    private void FlushBlock(bool final) {
-        _literalFrequencies[256]++;
-        var literalLengths = new byte[286];
-        var distanceLengths = new byte[30];
-        BuildLengths(_literalFrequencies, literalLengths, 15);
-        BuildLengths(_distanceFrequencies, distanceLengths, 15);
-        int literalCount = 286; while (literalCount > 257 && literalLengths[literalCount - 1] == 0) literalCount--;
-        int distanceCount = 30; while (distanceCount > 1 && distanceLengths[distanceCount - 1] == 0) distanceCount--;
-        var runs = new List<int>();
-        AppendCodeLengthRuns(literalLengths, literalCount, runs);
-        AppendCodeLengthRuns(distanceLengths, distanceCount, runs);
-        var codeLengthFrequencies = new int[19];
-        foreach (int run in runs) codeLengthFrequencies[run & 0xff]++;
-        var codeLengthLengths = new byte[19];
-        BuildLengths(codeLengthFrequencies, codeLengthLengths, 7);
-        int codeLengthCount = 19; while (codeLengthCount > 4 && codeLengthLengths[CodeLengthOrder[codeLengthCount - 1]] == 0) codeLengthCount--;
-
-        long dynamicBits = 3 + 5 + 5 + 4 + 3L * codeLengthCount + DataBits(literalLengths, distanceLengths);
-        foreach (int run in runs) {
-            int symbol = run & 0xff;
-            dynamicBits += codeLengthLengths[symbol] + (symbol == 16 ? 2 : symbol == 17 ? 3 : symbol == 18 ? 7 : 0);
-        }
-        long fixedBits = 3 + DataBits(FixedLiteralLengths, FixedDistanceLengths);
-        long storedBits = StoredBits();
-        if (storedBits <= dynamicBits && storedBits <= fixedBits) WriteStored(final);
-        else if (fixedBits <= dynamicBits) {
-            WriteBits(final ? 1 : 0, 1); WriteBits(1, 2);
-            WriteData(Codes(FixedLiteralLengths), FixedLiteralLengths, Codes(FixedDistanceLengths), FixedDistanceLengths);
-        } else {
-            WriteBits(final ? 1 : 0, 1); WriteBits(2, 2);
-            WriteBits(literalCount - 257, 5); WriteBits(distanceCount - 1, 5); WriteBits(codeLengthCount - 4, 4);
-            for (int index = 0; index < codeLengthCount; index++) WriteBits(codeLengthLengths[CodeLengthOrder[index]], 3);
-            ushort[] codeLengthCodes = Codes(codeLengthLengths);
-            foreach (int run in runs) {
-                int symbol = run & 0xff;
-                WriteBits(codeLengthCodes[symbol], codeLengthLengths[symbol]);
-                if (symbol == 16) WriteBits(run >> 8, 2);
-                else if (symbol == 17) WriteBits(run >> 8, 3);
-                else if (symbol == 18) WriteBits(run >> 8, 7);
-            }
-            WriteData(Codes(literalLengths), literalLengths, Codes(distanceLengths), distanceLengths);
-        }
-        _symbols = 0; _rawCount = 0;
-        Array.Clear(_literalFrequencies, 0, _literalFrequencies.Length);
-        Array.Clear(_distanceFrequencies, 0, _distanceFrequencies.Length);
-        DrainOutput();
-    }
-
-    private long DataBits(byte[] literalLengths, byte[] distanceLengths) {
+    private static long StoredBits(int rawCount, int bitPosition) {
         long bits = 0;
-        for (int symbol = 0; symbol < 286; symbol++) {
-            int frequency = _literalFrequencies[symbol];
-            if (frequency == 0) continue;
-            bits += (long)frequency * (literalLengths[symbol] + (symbol > 256 ? LengthExtraBits[symbol - 257] : 0));
-        }
-        for (int symbol = 0; symbol < 30; symbol++)
-            bits += (long)_distanceFrequencies[symbol] * (distanceLengths[symbol] + DistanceExtraBits[symbol]);
-        return bits;
-    }
-
-    private long StoredBits() {
-        long bits = 0;
-        int remaining = _rawCount;
-        int bitPosition = _bitCount & 7;
+        int remaining = rawCount;
         do {
             int chunk = Math.Min(remaining, 65535);
             bits += 3 + (8 - (bitPosition + 3) % 8) % 8 + 32 + 8L * chunk;
@@ -263,25 +216,24 @@ internal sealed class ArchiveDeflateEncoder {
         return bits;
     }
 
-    private void WriteStored(bool final) {
-        int offset = 0;
+    private void WriteStored(bool final, int start, int count) {
+        int offset = start;
+        int end = start + count;
         do {
-            int chunk = Math.Min(_rawCount - offset, 65535);
-            bool last = offset + chunk == _rawCount;
+            int chunk = Math.Min(end - offset, 65535);
+            bool last = offset + chunk == end;
             WriteBits(final && last ? 1 : 0, 1); WriteBits(0, 2);
             if (_bitCount > 0) WriteBits(0, 8 - _bitCount % 8 == 8 ? 0 : 8 - _bitCount % 8);
             WriteBits(chunk, 16); WriteBits(~chunk & 0xffff, 16);
             FlushBitBytes();
-            for (int index = 0; index < chunk; index++) {
-                if (_outputCount == _output.Length) DrainOutput();
-                _output[_outputCount++] = _raw[offset + index];
-            }
+            DrainOutput();
+            _destination.Write(_raw, offset, chunk);
             offset += chunk;
-        } while (offset < _rawCount);
+        } while (offset < end);
     }
 
-    private void WriteData(ushort[] literalCodes, byte[] literalLengths, ushort[] distanceCodes, byte[] distanceLengths) {
-        for (int index = 0; index < _symbols; index++) {
+    private void WriteData(ushort[] literalCodes, byte[] literalLengths, ushort[] distanceCodes, byte[] distanceLengths, int start, int end) {
+        for (int index = start; index < end; index++) {
             int distance = _symbolDistances[index];
             int value = _symbolLengths[index];
             if (distance == 0) { WriteBits(literalCodes[value], literalLengths[value]); continue; }

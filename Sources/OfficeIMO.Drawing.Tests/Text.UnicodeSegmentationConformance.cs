@@ -4,27 +4,27 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>The full Unicode 16.0.0 UAX #29 conformance files for word and grapheme cluster boundaries.</summary>
+/// <summary>The full Unicode 17.0.0 UAX #29 conformance files for word and grapheme cluster boundaries.</summary>
 public class TextUnicodeSegmentationConformanceTests {
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "TestAssets", "Unicode", name);
 
     [Fact]
     public void WordBoundariesMatchWordBreakTest() {
         int cases = RunConformance("WordBreakTest.txt", UnicodeTextSegmenter.GetWordBoundaries);
-        Assert.Equal(1826, cases);
+        Assert.Equal(1944, cases);
     }
 
     [Fact]
     public void GraphemeClusterBoundariesMatchGraphemeBreakTest() {
         int cases = RunConformance("GraphemeBreakTest.txt", UnicodeTextSegmenter.GetGraphemeClusterBoundaries);
-        Assert.Equal(1093, cases);
+        Assert.Equal(766, cases);
     }
 
     [Fact]
     public void TablesComeFromThePinnedUnicodeVersion() {
-        Assert.Equal("16.0.0", UnicodeTextSegmenter.UnicodeVersion);
-        Assert.StartsWith("# WordBreakTest-16.0.0.txt", File.ReadLines(Fixture("WordBreakTest.txt")).First());
-        Assert.StartsWith("# GraphemeBreakTest-16.0.0.txt", File.ReadLines(Fixture("GraphemeBreakTest.txt")).First());
+        Assert.Equal("17.0.0", UnicodeTextSegmenter.UnicodeVersion);
+        Assert.StartsWith("# WordBreakTest-17.0.0.txt", File.ReadLines(Fixture("WordBreakTest.txt")).First());
+        Assert.StartsWith("# GraphemeBreakTest-17.0.0.txt", File.ReadLines(Fixture("GraphemeBreakTest.txt")).First());
     }
 
     [Theory]

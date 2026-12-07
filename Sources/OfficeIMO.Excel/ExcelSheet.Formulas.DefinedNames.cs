@@ -100,6 +100,8 @@ namespace OfficeIMO.Excel {
                 }
             }
 
+            internal IReadOnlyList<ExcelFormulaSheetEntry> Sheets => _sheets;
+
             internal bool TryGetSheet(string name, out int index, out ExcelFormulaSheetEntry sheet) {
                 if (_sheetIndexes.TryGetValue(name, out index)) {
                     sheet = _sheets[index];

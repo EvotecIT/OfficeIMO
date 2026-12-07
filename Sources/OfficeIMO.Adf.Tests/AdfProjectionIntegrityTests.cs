@@ -152,7 +152,7 @@ public sealed class AdfProjectionIntegrityTests {
 
     private static AdfDocument Paragraph(params AdfNode[] nodes) {
         var paragraph = new AdfNode("paragraph");
-        paragraph.Content.AddRange(nodes);
+        foreach (AdfNode node in nodes) paragraph.Content.Add(node);
         return new AdfDocument(new[] { paragraph });
     }
 }

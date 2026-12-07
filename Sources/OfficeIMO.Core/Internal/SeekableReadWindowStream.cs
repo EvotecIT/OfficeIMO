@@ -7,6 +7,7 @@ namespace OfficeIMO.Core.Internal {
         private readonly bool _preserveSourcePosition;
         private readonly CancellationToken _cancellationToken;
         private long _position;
+        private readonly byte[] _single = new byte[1];
 
         internal SeekableReadWindowStream(Stream source, long offset, long length, bool preserveSourcePosition = false,
             CancellationToken cancellationToken = default) {
@@ -51,6 +52,9 @@ namespace OfficeIMO.Core.Internal {
                 if (_preserveSourcePosition) _source.Position = originalPosition;
             }
         }
+
+        // Stream.ReadByte would allocate a one-byte array per call; byte-at-a-time decoders read through this.
+        public override int ReadByte() => Read(_single, 0, 1) == 1 ? _single[0] : -1;
 
         public override long Seek(long offset, SeekOrigin origin) {
             long target = origin switch {

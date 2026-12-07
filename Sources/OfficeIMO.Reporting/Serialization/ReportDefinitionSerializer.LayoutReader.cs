@@ -29,7 +29,8 @@ internal static partial class ReportDefinitionSerializer {
                 System.Array.Empty<string>(), AllowField: false, AllowAggregate: true);
             return new ReportSection(width, height, left, top, right, bottom, Measure(value, "bodyHeight"),
                 Property(value, "items").Items.Select(item => ReadItem(item, scope, nested: false)).ToArray()) {
-                DeclaredBodyWidth = value.TryGetProperty("bodyWidth", out _) ? OptionalNumber(value, "bodyWidth") : null
+                DeclaredBodyWidth = value.TryGetProperty("bodyWidth", out _) ? OptionalNumber(value, "bodyWidth") : null,
+                ConsumeContainerWhitespace = value.TryGetProperty("consumeContainerWhitespace", out var consume) && consume.GetBoolean()
             };
         }
 

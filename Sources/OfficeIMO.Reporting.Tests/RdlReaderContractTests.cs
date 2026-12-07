@@ -60,11 +60,44 @@ public sealed class RdlReaderContractTests {
         Assert.Equal("RDL_UNSUPPORTED", failure.Code);
     }
 
-    private static ReportResult Run(string definition, params object[] values) {
+    [Fact]
+    public void AStaticFieldCellOverAnEmptyDatasetRendersBlank() {
+        var cells = Run(Definition(items: Table))
+            .Pages.Single().Items.OfType<PlacedReportText>().ToArray();
+
+        Assert.Equal("", Assert.Single(cells).Value);
+    }
+
+    [Theory]
+    [InlineData("<ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>", 1)]
+    [InlineData("<ConsumeContainerWhitespace>false</ConsumeContainerWhitespace>", 2)]
+    [InlineData("", 2)]
+    public void AGrowingTableConsumesTrailingBodyWhitespaceOnlyWhenRequested(string setting, int pages) {
+        // The table is designed 0.5in tall with 9.5in of body whitespace below it, then grows by 9.75in.
+        var result = Run(Definition(setting, Table, bodyHeight: "10in"), Enumerable.Range(1, 40).Cast<object>().ToArray());
+
+        Assert.Equal(pages, result.PageCount);
+    }
+
+    [Fact]
+    public void ConsumingTrailingBodyWhitespaceSurvivesSavingAndTheExchangeDocument() {
+        var definition = Load(Definition("<ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>", Table, bodyHeight: "10in"));
+        using var saved = new MemoryStream();
+        RdlReport.Save(definition, saved);
+        saved.Position = 0;
+
+        foreach (var restored in new[] { RdlReport.Load(saved), RdlReport.ReadExchange(RdlReport.WriteExchange(definition)) }) {
+            Assert.Equal(1, Run(restored, Enumerable.Range(1, 40).Cast<object>().ToArray()).PageCount);
+        }
+    }
+
+    private static ReportResult Run(string definition, params object[] values) => Run(Load(definition), values);
+
+    private static ReportResult Run(ReportDefinition definition, params object[] values) {
         var data = new DataTable();
         data.Columns.Add("Amount", typeof(object));
         foreach (object value in values) data.Rows.Add(value);
-        return Load(definition).Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
+        return definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
             Culture = CultureInfo.InvariantCulture,
             Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Data"] = data },
         }).Run();
@@ -75,7 +108,34 @@ public sealed class RdlReaderContractTests {
         return RdlReport.Load(source);
     }
 
-    private static string Definition(string metadata = "") => $$"""
+    private const string Table = """
+        <Tablix Name="Amounts">
+          <TablixBody>
+            <TablixColumns><TablixColumn><Width>3in</Width></TablixColumn></TablixColumns>
+            <TablixRows>
+              <TablixRow><Height>0.25in</Height><TablixCells><TablixCell><CellContents>
+                <Textbox Name="FirstAmount"><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Amount.Value</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox>
+              </CellContents></TablixCell></TablixCells></TablixRow>
+              <TablixRow><Height>0.25in</Height><TablixCells><TablixCell><CellContents>
+                <Textbox Name="Amount"><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Amount.Value</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox>
+              </CellContents></TablixCell></TablixCells></TablixRow>
+            </TablixRows>
+          </TablixBody>
+          <TablixColumnHierarchy><TablixMembers><TablixMember /></TablixMembers></TablixColumnHierarchy>
+          <TablixRowHierarchy><TablixMembers><TablixMember /><TablixMember><Group Name="Details" /></TablixMember></TablixMembers></TablixRowHierarchy>
+          <DataSetName>Data</DataSetName>
+          <Top>0in</Top><Left>0in</Left><Height>0.5in</Height><Width>3in</Width>
+        </Tablix>
+        """;
+
+    private const string TotalTextbox = """
+        <Textbox Name="Total">
+          <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Sum(Fields!Amount.Value)</Value></TextRun></TextRuns></Paragraph></Paragraphs>
+          <Top>0in</Top><Left>0in</Left><Height>0.25in</Height><Width>3in</Width>
+        </Textbox>
+        """;
+
+    private static string Definition(string metadata = "", string items = TotalTextbox, string bodyHeight = "0.5in") => $$"""
         <?xml version="1.0" encoding="utf-8"?>
         <Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition"
                 xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner"
@@ -91,12 +151,9 @@ public sealed class RdlReaderContractTests {
             <ReportSection>
               <Body>
                 <ReportItems>
-                  <Textbox Name="Total">
-                    <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Sum(Fields!Amount.Value)</Value></TextRun></TextRuns></Paragraph></Paragraphs>
-                    <Top>0in</Top><Left>0in</Left><Height>0.25in</Height><Width>3in</Width>
-                  </Textbox>
+                  {{items}}
                 </ReportItems>
-                <Height>0.5in</Height>
+                <Height>{{bodyHeight}}</Height>
               </Body>
               <Width>6in</Width>
               <Page><PageHeight>11in</PageHeight><PageWidth>8.5in</PageWidth></Page>

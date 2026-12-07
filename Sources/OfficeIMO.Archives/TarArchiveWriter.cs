@@ -43,7 +43,7 @@ public sealed class TarArchiveWriter : ArchiveWriter {
         _paths = _options.CreatePaths();
         _output = _options.Compression switch {
             ArchiveCompression.Stored => destination,
-            ArchiveCompression.GZip => new GZipWriteStream(destination, new GZipWriterOptions(), leaveOpen: true),
+            ArchiveCompression.GZip => new GZipWriteStream(destination, new GZipWriterOptions { CompressionLevel = _options.CompressionLevel }, leaveOpen: true),
             ArchiveCompression.Zstandard => ZstandardArchive.CreateWriter(destination, leaveOpen: true),
             ArchiveCompression.Lz4 => Lz4Archive.CreateWriter(destination, leaveOpen: true),
             ArchiveCompression.BZip2 => BZip2Archive.CreateWriter(destination, leaveOpen: true),

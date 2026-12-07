@@ -22,26 +22,27 @@ internal static partial class PdfWriter {
             return Array.Empty<int>();
         }
 
+        int[]? boundaries = GetEmergencyWrapBoundaries(token)?.ToArray();
         return points
-            .Where(point => IsValidTokenBreakIndex(token, point))
+            .Where(point => IsValidTokenBreakIndex(token, point, boundaries))
             .Distinct()
             .OrderBy(point => point)
             .ToArray();
     }
 
-    private static bool IsValidTokenBreakIndex(string token, int index) =>
+    private static bool IsValidTokenBreakIndex(string token, int index, int[]? boundaries) =>
         index > 0 &&
         index < token.Length &&
-        !(index > 0 && index < token.Length && char.IsHighSurrogate(token[index - 1]) && char.IsLowSurrogate(token[index]));
+        (boundaries == null || Array.BinarySearch(boundaries, index) >= 0);
 
-    private static int[] GetValidLongTokenDelimiterBreakpoints(string token) {
+    private static int[] GetValidLongTokenDelimiterBreakpoints(string token, int[]? boundaries) {
         if (string.IsNullOrEmpty(token)) {
             return Array.Empty<int>();
         }
 
         return token
             .Select((ch, index) => IsLongTokenDelimiterBreakChar(ch) ? index + 1 : -1)
-            .Where(point => IsValidTokenBreakIndex(token, point))
+            .Where(point => IsValidTokenBreakIndex(token, point, boundaries))
             .Distinct()
             .OrderBy(point => point)
             .ToArray();

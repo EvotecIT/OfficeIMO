@@ -101,8 +101,8 @@ public sealed partial class CrystalReportProgramTests {
         childRows.Columns.Add("Amount", typeof(double));
         childRows.Columns.Add("Code", typeof(short));
         childRows.Rows.Add(32.25d, (short)-7);
-        var requests = new List<ReportSubreportDataRequest>();
-        DataTable Resolve(ReportSubreportDataRequest request, CancellationToken token) {
+        var requests = new List<ReportSubreportRequest>();
+        DataTable Resolve(ReportSubreportRequest request, CancellationToken token) {
             requests.Add(request);
             return childRows;
         }
@@ -169,14 +169,21 @@ public sealed partial class CrystalReportProgramTests {
         child.Columns.Add("Label", typeof(string));
         child.Rows.Add((short)7, "Native child row");
         string? linkedSite = null;
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, SubreportResolver = (request, _) => {
-            linkedSite = request.Site.ObjectName;
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 9);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
+        var missing = Assert.Throws<ReportException>(() => plan.Prepare(options));
+        Assert.Equal("REPORT_SUBREPORT_DATA_MISSING", missing.Code);
+        Assert.Equal("Subdocument 1", missing.Location);
+
+        // The public resolver is the application's input for a linked child without saved rows.
+        options.SubreportResolver = (request, _) => {
+            linkedSite = request.ObjectName;
+            Assert.Equal("Subdocument 1", request.ChildId);
+            Assert.Equal(typeof(short), request.Columns["Code"]);
             Assert.Equal(9d, request.Parameters["LanguageCode"]);
             return child;
-        } };
-        options.Parameters.Set("LanguageCode", 9);
-
-        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
+        };
         var result = plan.Prepare(options).Run();
 
         Assert.Equal("RegisterTotalsChild", linkedSite);
@@ -234,6 +241,12 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("crystal-print-resources", Assert.IsType<OfficeInspectionResourceLimitException>(printError.InnerException).Owner);
 
         report.Position = 0;
+        var (pixelLimited, _) = CrystalReportImport.LoadReport(report, [], false, 240, new OfficeLegacyImportLimits { MaxImagePixels = 1 });
+        var pixelError = Assert.Throws<ReportException>(() => pixelLimited.Compile(ReportOutputs.Pdf));
+        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxImagePixels),
+            Assert.IsType<OfficeInspectionResourceLimitException>(pixelError.InnerException).LimitName);
+
+        report.Position = 0;
         var (qualified, _) = CrystalReportImport.LoadReport(report, [], false, 240);
         using var child = new DataTable();
         child.Columns.Add("Code", typeof(short));
@@ -259,6 +272,17 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void LinkedNativeParentAcceptsARootNumericPromptWithAFieldLookup() {
+        byte[] prompt = LanguageParameter("Region", 1, lookup: ("Items.Code", 0));
+        using var source = CreateLinkedParentReport("LanguageCode", rootParameter: prompt).Report;
+
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 240);
+
+        Assert.Contains(definition.Parameters, parameter => parameter.Name == "Region");
+        Assert.Null(definition.PrintDiagnostic);
+    }
+
+    [Fact]
     public void LinkedNativeParentRejectsACompoundNameContainingAStorageSeparator() {
         using var report = LinkedParentReport("LanguageCode", invalidChildName: true);
         Assert.Throws<InvalidDataException>(() => CrystalReportImport.LoadReport(report, [], false, 240));
@@ -272,8 +296,8 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (MemoryStream Report, int DefinitionBytes) CreateLinkedParentReport(string childAlias, bool invalidChildName = false,
         int width = 5400, byte stroke = 0, bool includeChildPicture = false, byte[]? childPaperOptions = null,
-        bool includeChildPrintDate = false, byte[]? childLayout = null) {
-        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number,
+        bool includeChildPrintDate = false, byte[]? childLayout = null, byte[]? rootParameter = null) {
+        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, additionalParameter: rootParameter,
             extraFormulas: FooterVisibilityFormula("Code", 0, table: "Items")),
             .. RecordScopedPageLayout(includePageHeader: false, nativeReportFooter: LinkedFooterSection("RegisterTotals", 1, 0, 7,
                 parentParameter: "LanguageCode", placement: (width, stroke)))];

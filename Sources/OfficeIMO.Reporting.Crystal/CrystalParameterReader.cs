@@ -23,7 +23,7 @@ internal static class CrystalParameterReader {
     internal static (int Identifier, ReportParameter Parameter, string? RetainedAlias) ReadDeclaration(CrystalRecordReader record,
         IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters,
         ref int remainingItems, out bool usesCommandBinding, bool allowLinkedProfile, ReportBandKind? childBand, bool isChild,
-        bool allowModernOptional = false) {
+        bool allowModernOptional = false, bool lookupByDeclaration = false) {
         var metadata = record.ReadRecord(0x0071, 0x0700);
         string name = metadata.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int type = metadata.ReadNarrow();
@@ -41,8 +41,11 @@ internal static class CrystalParameterReader {
         string lookup = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int lookupPool = record.ReadNarrow();
         int lookupIndex = record.ReadUInt16();
+        // Declarations carry the unqualified column name; the lookup carries the table-qualified binding.
         Require(lookupPool == 0 && (lookup.Length == 0 ? lookupIndex == 0xffff
-            : lookupIndex < fields.Count && lookup == fields[lookupIndex].Name), "Parameter lookup reference");
+            : lookupIndex < fields.Count && (lookupByDeclaration
+                ? lookup.EndsWith("." + fields[lookupIndex].Name, StringComparison.Ordinal)
+                : lookup == fields[lookupIndex].Name)), "Parameter lookup reference");
         Require(record.ReadNarrow() == type, "Parameter kind");
         int choiceCount = record.ReadUInt16();
         Require(choiceCount == 0 || type is 6 or 11, "Parameter choices");

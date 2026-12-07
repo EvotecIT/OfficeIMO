@@ -160,7 +160,7 @@ internal static partial class TableDetector {
             (cells[cell] ??= new List<PdfTextSpan>()).Add(span);
         }
         var table = new PdfStructuredTable { Kind = "closed-ruling-cells", YTop = y[0], YBottom = y[y.Length - 1] };
-        for (int column = 0; column < columnCount; column++) table.Columns.Add(new PdfStructuredTableColumn { From = x[column], To = x[column + 1] });
+        for (int column = 0; column < columnCount; column++) table.MutableColumns.Add(new PdfStructuredTableColumn { From = x[column], To = x[column + 1] });
         var sourceLines = new List<TextLayoutEngine.TextLine>();
         var sourceRuns = new List<PdfTextSpan>();
         var baselines = new List<(double Y, int Column)>();
@@ -197,7 +197,7 @@ internal static partial class TableDetector {
             // The header row's cells may all wrap to the same lines; only body rows can be folded data, and not
             // those whose every multi-line cell wraps (see RecoverRulingLatticeTables).
             if (table.Rows.Count > 0 && !wrapped && IsFoldedRow(baselines, filled)) foldedRows++;
-            table.Rows.Add(values);
+            table.MutableRows.Add(values);
             sourceLines.Add(new TextLayoutEngine.TextLine((y[row] + y[row + 1]) / 2D, x[0], x[x.Length - 1],
                 string.Join(" ", values), rowRuns));
             sourceRuns.AddRange(rowRuns);

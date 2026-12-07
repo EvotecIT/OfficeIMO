@@ -32,6 +32,27 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void ParagraphRun_KeepsALiteralLineSeparatorAndTheComplexScriptSize() {
+            using var document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph();
+            paragraph.Text = "Before" + NonTextBreakPlaceholder + "After";
+            paragraph.FontSizeComplexScript = OfficeIMO.OfficeLength.Points(18);
+
+            using var saved = new MemoryStream(document.ToBytes());
+            using (var reloaded = WordDocument.Load(new MemoryStream(saved.ToArray()))) {
+                WordParagraph loaded = reloaded.Paragraphs.Single(item => item.Text.Length != 0);
+                Assert.Equal("Before" + NonTextBreakPlaceholder + "After", loaded.Text);
+                Assert.Equal(18d, loaded.FontSizeComplexScript?.ToPoints());
+                Assert.Null(loaded.FontSize);
+            }
+            using var package = WordprocessingDocument.Open(saved, false);
+            var run = package.MainDocumentPart!.Document.Body!.Descendants<Run>().Single();
+            Assert.Empty(run.Elements<Break>());
+            Assert.Equal("Before" + NonTextBreakPlaceholder + "After", run.GetFirstChild<Text>()!.Text);
+            Assert.Equal("36", run.RunProperties!.GetFirstChild<FontSizeComplexScript>()!.Val!.Value);
+        }
+
         [Theory]
         [InlineData("Page")]
         [InlineData("Column")]

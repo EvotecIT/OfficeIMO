@@ -25,11 +25,15 @@ internal static partial class PdfWriter {
                 // Recheck the whole prefix in case font fallback for multiple paragraphs
                 // selects differently than fallback for each paragraph independently.
                 if (!CanEncode(prefix)) return run;
-                var prepared = PrepareCanvasTextBoxText(new[] { prefix }, width, style, options,
-                    cancellationToken: cancellationToken);
+                // Stand an encodable glyph in for the paragraph's first line and let the box's own truncation decide
+                // whether that line would be shown.
+                var probe = new[] { run.WithText(prefix.Text + "X") };
                 double available = height - style.EffectivePaddingTop - style.EffectivePaddingBottom;
-                return prepared.ContentHeight + prepared.TextTopInset + prepared.Leading > available + .01D
-                    ? prefix : run;
+                int allLines = PrepareCanvasTextBoxText(probe, width, style, options,
+                    cancellationToken: cancellationToken).Lines.Count;
+                int shownLines = PrepareCanvasTextBoxText(probe, width, style, options, available,
+                    cancellationToken).Lines.Count;
+                return shownLines < allLines ? prefix : run;
             }
             if (end < 0) break;
             start = end + 1;

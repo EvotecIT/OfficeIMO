@@ -134,7 +134,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 sourceLines.Select(static line => line.Text));
             if (direction == PdfReadingDirection.RightToLeft && !string.Equals(table.Kind, "leaders", StringComparison.Ordinal)) {
                 context.ConsumeWork(table.Columns.Count + table.Rows.Sum(static row => (long)row.Length));
-                table.Columns.Reverse();
+                table.MutableColumns.Reverse();
                 foreach (string[] row in table.Rows) Array.Reverse(row);
             }
 
@@ -281,7 +281,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
 
     private static bool IsDisjointLineInGridColumn(PdfStructuredTable table, TextLayoutEngine.TextLine line,
         HashSet<PdfTextSpan> latticeRuns, PdfUnderstandingPageContext context, ref bool[]? columnsWithGridText) {
-        List<PdfStructuredTableColumn> columns = table.Columns;
+        List<PdfStructuredTableColumn> columns = table.MutableColumns;
         int column = FindColumnStartingAtOrBefore(columns, line.XStart);
         if (column + 1 < columns.Count && columns[column + 1].From < line.XEnd) return false;
 

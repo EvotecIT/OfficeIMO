@@ -9,10 +9,7 @@ internal enum ReportLinkValueKind { Parameter, Field, Formula }
 internal sealed record ReportSubreportLink(string SourceName, string ChildParameter, string SourceLanguage, string SourceText,
     ReportLinkValueKind SourceKind = ReportLinkValueKind.Parameter, ReportExpression? Formula = null);
 
-internal sealed record ReportSubreportDataRequest(ReportSubreportSite Site, string ChildId, string ChildName, int? PageNumber,
-    IReadOnlyDictionary<string, object> Parameters, IReadOnlyDictionary<string, Type> Columns, int? DetailRowIndex);
-
-internal sealed record ReportSubreportData(ReportSubreportDataRequest Request, DataTable Rows) : IDisposable {
+internal sealed record ReportSubreportData(ReportSubreportRequest Request, DataTable Rows) : IDisposable {
     public void Dispose() => Rows.Dispose();
 }
 
@@ -75,7 +72,7 @@ internal sealed class ReportLinkedDataPlan {
     internal ReportBandKind Band { get; }
 
     internal IReadOnlyList<ReportSubreportData> ResolvePageHeaders(ReportRunOptions options, int pageNumber,
-        Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
+        Func<ReportSubreportRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(resolver);
         token.ThrowIfCancellationRequested();
@@ -85,7 +82,7 @@ internal sealed class ReportLinkedDataPlan {
     }
 
     internal IReadOnlyList<ReportSubreportData> ResolveDetailRows(ReportRunOptions options,
-        Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
+        Func<ReportSubreportRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(resolver);
         token.ThrowIfCancellationRequested();
@@ -95,7 +92,7 @@ internal sealed class ReportLinkedDataPlan {
 
     /// <summary>Resolves each visible report-footer child once using the last row in the supplied report order.</summary>
     internal IReadOnlyList<ReportSubreportData> ResolveReportFooters(ReportRunOptions options,
-        Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
+        Func<ReportSubreportRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(resolver);
         token.ThrowIfCancellationRequested();
@@ -105,14 +102,14 @@ internal sealed class ReportLinkedDataPlan {
 
     internal IReadOnlyList<ReportSubreportData> ResolveEvaluated(ReportRunOptions options, ReportScope scope,
         IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)> placements,
-        Action<ReportSubreportSite> validateLayout, Func<ReportSubreportDataRequest, CancellationToken, DataTable?> resolver,
+        Action<ReportSubreportSite> validateLayout, Func<ReportSubreportRequest, CancellationToken, DataTable?> resolver,
         long rowCount, long cellCount,
         CancellationToken token) {
         bool independentPageHeader = Band == ReportBandKind.PageHeader && Children.All(child => child.IsIndependentReportBand);
         if ((!independentPageHeader && Band is not (ReportBandKind.Detail or ReportBandKind.ReportHeader or ReportBandKind.ReportFooter))
             || (Band == ReportBandKind.Detail && ParentDataset is null)) throw ScopeMismatch("Report");
         var rows = ParentDataset is { } dataset ? scope.Dataset(dataset.Name) : Array.Empty<DataRow>();
-        var requests = new List<(ReportSubreportDataRequest Request, ReportDataset Dataset)>();
+        var requests = new List<(ReportSubreportRequest Request, ReportDataset Dataset)>();
         if (Band != ReportBandKind.Detail) {
             var row = rows.LastOrDefault();
             CollectRequests(scope.WithRecord(row), null, null, row, requests, token, placements);
@@ -140,7 +137,7 @@ internal sealed class ReportLinkedDataPlan {
     }
 
     private IReadOnlyList<ReportSubreportData> Resolve(ReportRunOptions options,
-        Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token,
+        Func<ReportSubreportRequest, CancellationToken, DataTable> resolver, CancellationToken token,
         int? pageNumber, DataTable? parentInput) {
         int maxRows = options.MaxRows;
         int maxCells = options.MaxDataCells;
@@ -159,7 +156,7 @@ internal sealed class ReportLinkedDataPlan {
         using var snapshot = parentInput is null ? null : ParentDataset!.Snapshot(parentInput, token);
         var parent = ReportScope.Root(new Dictionary<string, DataTable>(), options.Culture ?? CultureInfo.InvariantCulture,
             maxWork - (int)parentCost, parameters: parameters);
-        var requests = new List<(ReportSubreportDataRequest Request, ReportDataset Dataset)>();
+        var requests = new List<(ReportSubreportRequest Request, ReportDataset Dataset)>();
         if (Band == ReportBandKind.ReportFooter) {
             DataRow? row = snapshot is not null && snapshot.Rows.Count > 0 ? snapshot.Rows[snapshot.Rows.Count - 1] : null;
             CollectRequests(parent.WithRecord(row), null, null, row, requests, token);
@@ -175,7 +172,7 @@ internal sealed class ReportLinkedDataPlan {
     }
 
     private void CollectRequests(ReportScope scope, int? pageNumber, int? rowIndex, DataRow? row,
-        List<(ReportSubreportDataRequest Request, ReportDataset Dataset)> requests, CancellationToken token,
+        List<(ReportSubreportRequest Request, ReportDataset Dataset)> requests, CancellationToken token,
         IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)>? placements = null) {
         foreach (var child in Children) {
             token.ThrowIfCancellationRequested();
@@ -198,14 +195,14 @@ internal sealed class ReportLinkedDataPlan {
             }
             var arguments = new ReadOnlyDictionary<string, object>(bindings.Snapshot(child.Definition.Parameters, token));
             var dataset = placement?.Dataset ?? child.Definition.Dataset;
-            requests.Add((new ReportSubreportDataRequest(child.Site, child.Definition.Id, child.Definition.Name, pageNumber,
+            requests.Add((new ReportSubreportRequest(child.Site, child.Definition.Id, child.Definition.Name, pageNumber,
                 arguments, child.Definition.SourceColumns, rowIndex), dataset));
         }
     }
 
     private static IReadOnlyList<ReportSubreportData> ResolveRequests(
-        List<(ReportSubreportDataRequest Request, ReportDataset Dataset)> requests,
-        Func<ReportSubreportDataRequest, CancellationToken, DataTable?> resolver, CancellationToken token,
+        List<(ReportSubreportRequest Request, ReportDataset Dataset)> requests,
+        Func<ReportSubreportRequest, CancellationToken, DataTable?> resolver, CancellationToken token,
         ReportScope parent, int maxRows, int maxCells, long rowCount, long cellCount) {
         var results = new List<ReportSubreportData>();
         try {
@@ -213,7 +210,7 @@ internal sealed class ReportLinkedDataPlan {
                 token.ThrowIfCancellationRequested();
                 var table = resolver(request, token)
                     ?? throw new ReportException("REPORT_SUBREPORT_DATA_MISSING", request.ChildId,
-                        "The application did not supply the child dataset.");
+                        "Supply the child rows through ReportRunOptions.SubreportResolver.");
                 token.ThrowIfCancellationRequested();
                 rowCount += table.Rows.Count;
                 long childCells = (long)table.Rows.Count * dataset.Fields.Count;

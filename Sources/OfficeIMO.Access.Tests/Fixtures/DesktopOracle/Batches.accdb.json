@@ -1,0 +1,20 @@
+{
+    "Version":  "16.0",
+    "Build":  "16.0.20625.20142",
+    "Sha256":  "210e538bc58dc745c58dc4734e4a81368b44009f9311b1a2ccb39e76f448fdc4",
+    "Sql":  "SELECT BatchId, Item, Units, UnitPrice\r\nFROM Batches\r\nORDER BY BatchId;",
+    "Rows":  [
+                 {
+                     "Id":  1,
+                     "Item":  "Birch",
+                     "Units":  17,
+                     "UnitPrice":  12.3456
+                 },
+                 {
+                     "Id":  2,
+                     "Item":  "Maple",
+                     "Units":  null,
+                     "UnitPrice":  -2.5
+                 }
+             ]
+}

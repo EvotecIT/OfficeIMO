@@ -1,7 +1,8 @@
 namespace OfficeIMO.Rtf.Writing;
 
 internal static partial class RtfDocumentWriter {
-    private static void WriteFontTable(StringBuilder builder, RtfDocument document, RtfSaveOptions options, int unicodeSkipCount) {
+    private static void WriteFontTable(StringBuilder builder, RtfDocument document, RtfSaveOptions options, RtfWriteContext context) {
+        int unicodeSkipCount = context.UnicodeSkipCount;
         IReadOnlyList<RtfFont> fonts = document.Fonts.Count == 0
             ? new[] { new RtfFont(0, options.DefaultFontName) }
             : document.Fonts;
@@ -17,7 +18,7 @@ internal static partial class RtfDocumentWriter {
             AppendOptionalTwips(builder, @"\fbias", font.Bias);
             WriteFontDestination(builder, "panose", font.Panose, unicodeSkipCount);
             WriteFontDestination(builder, "fname", font.NonTaggedName, unicodeSkipCount);
-            WriteFontEmbedding(builder, font.Embedding, unicodeSkipCount);
+            WriteFontEmbedding(builder, font.Embedding, context);
             builder.Append(' ');
             builder.Append(EscapeText(font.Name, unicodeSkipCount));
             WriteFontDestination(builder, "falt", font.AlternateName, unicodeSkipCount);
@@ -55,7 +56,8 @@ internal static partial class RtfDocumentWriter {
         builder.Append('}');
     }
 
-    private static void WriteFontEmbedding(StringBuilder builder, RtfFontEmbedding? embedding, int unicodeSkipCount) {
+    private static void WriteFontEmbedding(StringBuilder builder, RtfFontEmbedding? embedding, RtfWriteContext context) {
+        int unicodeSkipCount = context.UnicodeSkipCount;
         if (embedding == null) return;
 
         builder.Append(@"{\*\fontemb");
@@ -73,7 +75,7 @@ internal static partial class RtfDocumentWriter {
 
         if (embedding.Data.Length > 0) {
             builder.Append(' ');
-            WriteHexBytes(builder, embedding.Data);
+            WriteHexBytes(builder, embedding.Data, context);
         }
 
         builder.Append('}');

@@ -6,6 +6,14 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Settings for writing a gzip (RFC 1952) member.</summary>
 public sealed class GZipWriterOptions {
+    private ArchiveCompressionLevel _compressionLevel;
+
+    /// <summary>Encoder effort for compressed output. Defaults to <see cref="ArchiveCompressionLevel.Default"/>.</summary>
+    public ArchiveCompressionLevel CompressionLevel {
+        get => _compressionLevel;
+        set => _compressionLevel = ArchiveCompressionLevels.Validate(value);
+    }
+
     /// <summary>Optional original file name (FNAME), stored as ISO-8859-1. Omitted by default.</summary>
     public string? FileName { get; set; }
     /// <summary>Optional modification time (MTIME). Defaults to zero, which RFC 1952 defines as "no time stamp",
@@ -216,7 +224,7 @@ internal sealed class GZipWriteStream : Stream {
         header.Bytes(new byte[] { 0x1f, 0x8b, 8, name == null ? (byte)0 : (byte)0x08 }).UInt32((uint)seconds).Bytes(new byte[] { 0, 255 });
         if (name != null) header.Bytes(name).Bytes(new byte[] { 0 });
         header.WriteTo(destination);
-        _encoder = new ArchiveDeflateEncoder(destination);
+        _encoder = new ArchiveDeflateEncoder(destination, options.CompressionLevel);
     }
 
     public override bool CanRead => false;

@@ -15,6 +15,8 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     internal double PrintableWidth => Width - LeftMargin - RightMargin;
     internal double MeasurementWidth => PrintableWidth + RightMarginOverlap;
     internal IReadOnlyList<ReportPageVerticalLine>? PageVerticalLines { get; init; }
+    /// <summary>Body content that grows past its designed bottom consumes the trailing body whitespace (RDL).</summary>
+    internal bool ConsumeContainerWhitespace { get; init; }
     internal bool HasAnchoredDrawings => SpanningBoxes is { Count: > 0 } || PageVerticalLines is { Count: > 0 };
     internal bool HasDetailColumns => Items.Any(item => item is ReportPositionedDetails { Columns: not null });
     internal OfficeDiagnostic? PaginationDiagnostic { get; init; }

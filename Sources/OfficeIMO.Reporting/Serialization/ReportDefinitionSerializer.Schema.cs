@@ -56,6 +56,7 @@ internal static partial class ReportDefinitionSerializer {
                 "bottomMargin": { "$ref": "#/$defs/length" },
                 "bodyHeight": { "$ref": "#/$defs/length" },
                 "bodyWidth": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/length" }] },
+                "consumeContainerWhitespace": { "type": "boolean" },
                 "items": { "type": "array", "items": { "$ref": "#/$defs/item" } }
               }
             },
