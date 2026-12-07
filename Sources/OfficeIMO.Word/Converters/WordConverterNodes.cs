@@ -515,6 +515,48 @@ internal static partial class WordConverterNodes {
     internal static bool HasMarkupBefore(OfficeXmlNode element) =>
         element.Tree is { } tree && tree.MarkupGap(element.Node, leading: true) is { } gap && Array.IndexOf(gap, (byte)'<') >= 0;
 
+    /// <summary>
+    /// Whether an XML comment or processing instruction sits between the children of <paramref name="element"/> or before
+    /// its end tag. The owned tree keeps that markup beside the nodes, so <see cref="FirstChildIncludingMarkup"/> doesn't
+    /// see an element that holds nothing else.
+    /// </summary>
+    internal static bool HasMarkupInside(OfficeXmlNode element) =>
+        element.Exists && element.Tree!.HasFragmentAnnotations(element.Node);
+
+    /// <summary>
+    /// How many XML comments and processing instructions sit before <paramref name="element"/> (when
+    /// <paramref name="leading"/>) and before its end tag, for budgets that count that markup as nodes.
+    /// </summary>
+    internal static int MarkupCount(OfficeXmlNode element, bool leading) {
+        if (!element.Exists) return 0;
+        OfficeXmlTree tree = element.Tree!;
+        return (leading ? Count(tree.MarkupGap(element.Node, leading: true)) : 0) + Count(tree.MarkupGap(element.Node, leading: false));
+
+        static int Count(byte[]? gap) {
+            if (gap == null) return 0;
+            int count = 0;
+            for (int index = 0; index + 1 < gap.Length; index++) {
+                if (gap[index] != (byte)'<') continue;
+                if (gap[index + 1] == (byte)'?') {
+                    count++;
+                } else if (gap[index + 1] == (byte)'!' && index + 3 < gap.Length && gap[index + 2] == (byte)'-' && gap[index + 3] == (byte)'-') {
+                    count++;
+                    int end = IndexOf(gap, index + 4, (byte)'-', (byte)'-', (byte)'>');
+                    if (end < 0) break;
+                    index = end + 2;
+                }
+            }
+            return count;
+        }
+
+        static int IndexOf(byte[] bytes, int start, byte first, byte second, byte third) {
+            for (int index = start; index + 2 < bytes.Length; index++) {
+                if (bytes[index] == first && bytes[index + 1] == second && bytes[index + 2] == third) return index;
+            }
+            return -1;
+        }
+    }
+
     /// <summary>The first <c>w:</c> child with this name that is a model element, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode ModelChild(this OfficeXmlNode element, string localName) =>
         element.Elements(OpenXml.WordXml.W, localName).FirstOrDefault(IsModelElement);

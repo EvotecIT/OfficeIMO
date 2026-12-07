@@ -84,6 +84,21 @@ public sealed class WordMarkdownModelMarkupTests {
         Assert.Contains("Control text", markdown, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void CellBordersHoldingOnlyAnXmlCommentRaiseTheBorderWarning() {
+        using var source = WordDocument.Create();
+        source.AddTable(1, 1, WordTableStyle.TableNormal);
+        Assert.DoesNotContain(Warnings(source), warning => warning.Contains("borders", StringComparison.Ordinal));
+
+        using WordDocument document = WordPackageXml.EditSavedAndLoad(source, package => {
+            W.TableCell cell = package.MainDocumentPart!.Document!.Body!.Descendants<W.TableCell>().Single();
+            (cell.TableCellProperties ??= new W.TableCellProperties())
+                .AppendChild(new W.TableCellBorders(new OpenXmlMiscNode(XmlNodeType.Comment, "<!-- note -->")));
+        });
+
+        Assert.Contains(Warnings(document), warning => warning.Contains("borders", StringComparison.Ordinal));
+    }
+
     private static void Import(WordDocument document, string markdown, MarkdownWordExportOptions options) {
         options.Template = document;
         OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, options.CreateReaderOptions()).ToWord(options);

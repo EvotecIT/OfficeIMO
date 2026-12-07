@@ -46,7 +46,8 @@ namespace OfficeIMO.Word.Html {
                              root.Root,
                              options.TrackedChangePolicy)) {
                     OfficeXmlNode element = inspected.Element;
-                    elements++;
+                    // XML comments and processing instructions count as nodes, as a DOM reader would see them.
+                    elements = SaturatingAdd(elements, 1 + WordConverterNodes.MarkupCount(element, leading: !element.Equals(root.Root)));
                     if (elements > options.MaxDocumentElements) {
                         ThrowExportLimitExceeded(options, "word-element-limit-exceeded", "The Word document exceeds the configured HTML export element limit.", root.PartUri, elements, options.MaxDocumentElements);
                     }
