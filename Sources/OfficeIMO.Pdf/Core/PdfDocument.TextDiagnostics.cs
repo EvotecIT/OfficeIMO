@@ -112,6 +112,7 @@ public sealed partial class PdfDocument {
     }
 
     private static bool IsSubstitutableTextDiagnostic(PdfTextEncodingDiagnostic diagnostic) =>
+        !diagnostic.IsUnpaintableColorGlyph &&
         diagnostic.Code is "missing-embedded-font-glyph" or "missing-embedded-font-fallback-glyph" or "unsupported-text-glyph";
 
     private static void AnalyzeBlocks(
