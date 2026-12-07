@@ -1,6 +1,7 @@
 on run argv
     set inputPath to item 1 of argv
     set outputPath to item 2 of argv
+    set savedName to do shell script ("/usr/bin/basename " & quoted form of outputPath)
     tell application "Microsoft Excel"
         set oracle to open workbook workbook file name inputPath add to mru false
         set originalName to name of oracle
@@ -13,7 +14,6 @@ on run argv
         set formula2 of range "Q6" of samples to "=LET(offsetValue,10,MAP({1,2,3},LAMBDA(v,v+offsetValue)))"
         calculate samples
         save workbook as workbook originalName filename outputPath file format Excel XML file format
-        set savedName to do shell script ("/usr/bin/basename " & quoted form of outputPath)
         close workbook savedName saving no
         return version
     end tell

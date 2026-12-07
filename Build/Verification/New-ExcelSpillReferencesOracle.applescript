@@ -1,5 +1,6 @@
 on run argv
     set outputPath to item 1 of argv
+    set savedName to do shell script ("/usr/bin/basename " & quoted form of outputPath)
     set spillRows to (item 2 of argv) as integer
     tell application "Microsoft Excel"
         set oracle to make new workbook
@@ -41,7 +42,6 @@ on run argv
             calculate worksheet "Spill Dependents" of workbook originalName
         end if
         save workbook as workbook originalName filename outputPath file format Excel XML file format
-        set savedName to do shell script ("/usr/bin/basename " & quoted form of outputPath)
         close workbook savedName saving no
         return version
     end tell
