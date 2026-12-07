@@ -140,6 +140,33 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void DynamicArrays_ClearedImportedSpillCanYieldItsFormerChildToAnotherSpill() {
+            using var source = ExcelDocument.Create();
+            var original = source.AddSheet("Data");
+            original.Cell("A1").Value(1);
+            original.Cell("A2").Value(2);
+            original.SetDynamicArrayFormula("H1", "SEQUENCE(A1,1,10)");
+            original.SetDynamicArrayFormula("G2", "SEQUENCE(1,A2,20)");
+            original.Cell("E1").Formula("H2+1");
+            source.RecalculateSupportedFormulas();
+            Assert.True(original.TryGetCellText(2, 8, out var oldChild));
+            Assert.Equal("21", oldChild);
+
+            using var package = new MemoryStream(source.ToBytes());
+            using var workbook = ExcelDocument.Load(package);
+            var sheet = workbook["Data"];
+            workbook.ClearCachedFormulaResults();
+            sheet.Cell("A1").Value(2);
+            sheet.Cell("A2").Value(1);
+            workbook.RecalculateSupportedFormulas();
+
+            Assert.True(sheet.TryGetCachedFormulaValue(1, 5, out var dependent));
+            Assert.Equal("12", dependent);
+            Assert.True(sheet.TryGetCellText(2, 8, out var newChild));
+            Assert.Equal("11", newChild);
+        }
+
+        [Fact]
         public void DynamicArrays_RichTextAndImagesCannotReplaceOwnedCells() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");

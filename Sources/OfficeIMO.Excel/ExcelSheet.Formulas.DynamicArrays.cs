@@ -116,9 +116,10 @@ namespace OfficeIMO.Excel {
                     if (row == owner.Top && column == owner.Left) continue;
                     if (plan.Array != null && row <= plan.Bottom && column <= plan.Right) continue;
                     long key = DynamicCellKey(row, column);
+                    // This owner's new range was skipped, so any planned value here belongs to another spill.
+                    if (index.DynamicCells.ContainsKey(key)) continue;
                     if (index.Cells.TryGetValue(key, out ExcelFormulaCell oldCell)
                         && !IsOwnedDynamicSpillCachedCell(oldCell, key)) continue;
-                    index.DynamicCells.Remove(key);
                     index.DynamicRetiredCells.Add(key);
                 }
         }
