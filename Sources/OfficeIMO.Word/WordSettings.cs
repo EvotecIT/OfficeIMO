@@ -112,7 +112,8 @@ namespace OfficeIMO.Word {
             }
             if (measure.Length == 0 || !char.IsLetter(measure[measure.Length - 1]) ||
                 !OfficeLength.TryParse(measure, out OfficeLength length)) return 0;
-            long result = length.ToTwips() * scale;
+            // Scale before rounding to twips, so a fractional pica keeps its precision.
+            long result = scale == 1L ? length.ToTwips() : OfficeLength.Points(length.ToPoints() * scale).ToTwips();
             return result is >= short.MinValue and <= short.MaxValue ? (int)result : 0;
         }
 
