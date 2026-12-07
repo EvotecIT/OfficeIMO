@@ -33,9 +33,20 @@ namespace OfficeIMO.Word {
         /// This allocates the candidate DOC bytes so the assessment cannot drift from the writer used by <see cref="Save(Stream, WordFileFormat, WordSaveOptions?)"/>.
         /// </summary>
         public LegacyDocWriteAssessment AssessLegacyDocWrite(WordSaveOptions? options = null) {
+            // A package without a main part or body can't be copied for the trial write; report it instead of throwing.
+            if (!HasDocumentBody(Model)) {
+                return new LegacyDocWriteAssessment(false, null, "legacy-doc-write-unsupported", "The document body is missing.");
+            }
             using WordDocument writableClone = CreateWritableSnapshot();
             CopyLegacyDocAssessmentStateTo(writableClone);
             return writableClone.AssessLegacyDocWriteCore(options);
+        }
+
+        private static bool HasDocumentBody(OpenXml.WordPackageModel model) {
+            if (!model.Package.PartExists(model.MainPartName)) return false;
+            OfficeIMO.Core.Internal.OpenXml.OfficeXmlTree document = model.Document;
+            return document.FindChild(document.Root, OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.WordprocessingML, "body")
+                != OfficeIMO.Core.Internal.OpenXml.OfficeXmlTree.NoNode;
         }
 
         private void CopyLegacyDocAssessmentStateTo(WordDocument clone) {

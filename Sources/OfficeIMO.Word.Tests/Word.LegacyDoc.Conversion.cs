@@ -103,6 +103,26 @@ namespace OfficeIMO.Tests {
             Assert.Contains("SignatureMutationPolicy", assessment.Message, StringComparison.Ordinal);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void LegacyDoc_WriteAssessment_ReportsMissingDocumentStructureWithoutThrowing(bool removeMainPart) {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Body removed from the package");
+            if (removeMainPart) {
+                WordPackageXml.DeletePart(document, WordPackageXml.Main(document));
+            } else {
+                WordPartXml.EditDocument(document, markup => markup.Body!.Remove());
+            }
+
+            LegacyDocWriteAssessment assessment = document.AssessLegacyDocWrite();
+
+            Assert.False(assessment.IsSupported);
+            Assert.Equal("legacy-doc-write-unsupported", assessment.DiagnosticCode);
+            Assert.Null(assessment.EncodedByteCount);
+            Assert.Contains("body is missing", assessment.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
         [Fact]
         public void LegacyDoc_Convert_DocxToDocAndBack_RoundTripsSupportedContent() {
             string docxPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");
