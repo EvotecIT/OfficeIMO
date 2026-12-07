@@ -249,9 +249,9 @@ internal static partial class TableDetector {
         }
         if (rows.Count == 0) return null;
         var t = new PdfStructuredTable { YTop = band[0].Y, YBottom = band[band.Count - 1].Y, Kind = "leaders" };
-        t.Columns.Add(new PdfStructuredTableColumn { From = leftMin, To = leftMax });
-        t.Columns.Add(new PdfStructuredTableColumn { From = rightMin, To = rightMax });
-        t.Rows.AddRange(rows);
+        t.MutableColumns.Add(new PdfStructuredTableColumn { From = leftMin, To = leftMax });
+        t.MutableColumns.Add(new PdfStructuredTableColumn { From = rightMin, To = rightMax });
+        t.MutableRows.AddRange(rows);
         t.SourceRuns = sourceRuns.Distinct().ToArray();
         return t;
     }
@@ -279,7 +279,7 @@ internal static partial class TableDetector {
         double prev = minX;
         for (int i = 0; i <= splits.Count; i++) {
             double next = (i < splits.Count) ? splits[i] : maxX;
-            table.Columns.Add(new PdfStructuredTableColumn { From = prev, To = next });
+            table.MutableColumns.Add(new PdfStructuredTableColumn { From = prev, To = next });
             prev = next;
         }
         int cols = table.Columns.Count;
@@ -294,7 +294,7 @@ internal static partial class TableDetector {
             if (cells.Length != cols) continue;
             bool anyContent = false; for (int i = 0; i < cells.Length; i++) if (!string.IsNullOrWhiteSpace(cells[i])) { anyContent = true; break; }
             if (!anyContent) continue;
-            table.Rows.Add(cells);
+            table.MutableRows.Add(cells);
             sourceRuns.AddRange(ln.Spans);
             sourceLines.Add(ln);
         }
@@ -337,9 +337,9 @@ internal static partial class TableDetector {
             YBottom = candidates[candidates.Count - 1].Y,
             Kind = "leaders"
         };
-        table.Columns.Add(new PdfStructuredTableColumn { From = leftMin, To = leftMax });
-        table.Columns.Add(new PdfStructuredTableColumn { From = rightMin, To = rightMax });
-        table.Rows.AddRange(rows);
+        table.MutableColumns.Add(new PdfStructuredTableColumn { From = leftMin, To = leftMax });
+        table.MutableColumns.Add(new PdfStructuredTableColumn { From = rightMin, To = rightMax });
+        table.MutableRows.AddRange(rows);
         table.SourceRuns = sourceRuns.Distinct().ToArray();
         return table;
     }

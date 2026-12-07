@@ -106,7 +106,7 @@ public sealed class HtmlUrlPolicy {
     /// <summary>
     /// URL schemes allowed when <see cref="RestrictUrlSchemes"/> is enabled.
     /// </summary>
-    public HashSet<string> AllowedUrlSchemes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+    public ISet<string> AllowedUrlSchemes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         Uri.UriSchemeHttp,
         Uri.UriSchemeHttps,
         Uri.UriSchemeMailto

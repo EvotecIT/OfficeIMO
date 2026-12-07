@@ -378,10 +378,10 @@ public sealed class Markdown_Golden_Fixture_Tests {
                 AppendBlockList(sb, quote.ChildBlocks, indent + 1);
                 break;
             case UnorderedListBlock unordered:
-                AppendListItems(sb, unordered.Items, indent + 1);
+                AppendListItems(sb, unordered.Items.AsReadOnlyList(), indent + 1);
                 break;
             case OrderedListBlock ordered:
-                AppendListItems(sb, ordered.Items, indent + 1);
+                AppendListItems(sb, ordered.Items.AsReadOnlyList(), indent + 1);
                 break;
             case DefinitionListBlock definitionList:
                 AppendDefinitionEntries(sb, definitionList, indent + 1);
@@ -416,7 +416,7 @@ public sealed class Markdown_Golden_Fixture_Tests {
                 .Append(EscapeSingleLine(item.Content.RenderMarkdown()))
                 .AppendLine("\"");
 
-            AppendBlockList(sb, item.NestedBlocks, indent + 1);
+            AppendBlockList(sb, item.NestedBlocks.AsReadOnlyList(), indent + 1);
         }
     }
 
@@ -431,7 +431,7 @@ public sealed class Markdown_Golden_Fixture_Tests {
                 .Append(EscapeSingleLine(entry.TermMarkdown))
                 .AppendLine("\"");
 
-            AppendBlockList(sb, entry.DefinitionBlocks, indent + 1);
+            AppendBlockList(sb, entry.DefinitionBlocks.AsReadOnlyList(), indent + 1);
         }
     }
 

@@ -109,6 +109,7 @@ internal sealed partial class RdlWriter {
         if (_version == "2008") root.Add(WriteSection(definition.Sections[0], "Report"));
         else root.Add(new XElement(_ns + "ReportSections", definition.Sections.Select((section, index) =>
             new XElement(_ns + "ReportSection", WriteSection(section, "Section " + (index + 1).ToString(CultureInfo.InvariantCulture))))));
+        if (definition.Sections.Any(section => section.ConsumeContainerWhitespace)) root.Add(new XElement(_ns + "ConsumeContainerWhitespace", true));
         return root;
     }
 

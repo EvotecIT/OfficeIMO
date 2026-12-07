@@ -304,7 +304,7 @@ public sealed class PdfTableDetectionValidationTests {
     [Fact]
     public void DetectedTableNormalization_DoesNotRewriteCellPunctuation() {
         var table = new PdfStructuredTable();
-        table.Rows.Add(new[] { " Release  1.2.3.4 ", "Wait... what?", "3 . 14" });
+        table.MutableRows.Add(new[] { " Release  1.2.3.4 ", "Wait... what?", "3 . 14" });
 
         ContentStructureExtractor.NormalizeDetectedTable(table);
 
@@ -607,8 +607,8 @@ public sealed class PdfTableDetectionValidationTests {
     [Fact]
     public void TableOwnership_RequiresHorizontalAsWellAsVerticalOverlap() {
         var table = new PdfStructuredTable { YTop = 500D, YBottom = 450D };
-        table.Columns.Add(new PdfStructuredTableColumn { From = 50D, To = 150D });
-        table.Columns.Add(new PdfStructuredTableColumn { From = 150D, To = 250D });
+        table.MutableColumns.Add(new PdfStructuredTableColumn { From = 50D, To = 150D });
+        table.MutableColumns.Add(new PdfStructuredTableColumn { From = 150D, To = 250D });
         TextLayoutEngine.TextLine adjacent = CreateLine(475D, ("Adjacent prose", 400D, 90D, "Helvetica"));
         TextLayoutEngine.TextLine overlapping = CreateLine(475D, ("Table prose", 100D, 90D, "Helvetica"));
 
@@ -622,7 +622,7 @@ public sealed class PdfTableDetectionValidationTests {
             .Select(index => {
                 var table = new PdfStructuredTable { YTop = 500D, YBottom = 450D };
                 for (int column = 0; column < 8; column++) {
-                    table.Columns.Add(new PdfStructuredTableColumn {
+                    table.MutableColumns.Add(new PdfStructuredTableColumn {
                         From = 50D + column * 25D,
                         To = 75D + column * 25D
                     });
@@ -649,7 +649,7 @@ public sealed class PdfTableDetectionValidationTests {
     public void TableOwnership_ObservesCancellationDuringTableTraversal() {
         var table = new PdfStructuredTable { YTop = 500D, YBottom = 450D };
         for (int column = 0; column < 100; column++) {
-            table.Columns.Add(new PdfStructuredTableColumn { From = column, To = column + 1D });
+            table.MutableColumns.Add(new PdfStructuredTableColumn { From = column, To = column + 1D });
         }
         TextLayoutEngine.TextLine line = CreateLine(475D, ("Outside table", 500D, 100D, "Helvetica"));
         using var cancellation = new CancellationTokenSource();

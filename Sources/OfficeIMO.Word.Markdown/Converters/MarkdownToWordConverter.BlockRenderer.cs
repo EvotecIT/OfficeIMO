@@ -211,10 +211,10 @@ namespace OfficeIMO.Word.Markdown {
                 _converter.RenderSharedTableBlockOmd(block, _host, _options, _document, _pageContentWidthPixels);
 
             protected override void VisitUnorderedListBlock(Omd.UnorderedListBlock block) =>
-                RenderListBlock(block.Items, WordListStyle.Bulleted, startNumber: null);
+                RenderListBlock(Omd.MarkdownListExtensions.AsReadOnlyList(block.Items), WordListStyle.Bulleted, startNumber: null);
 
             protected override void VisitOrderedListBlock(Omd.OrderedListBlock block) =>
-                RenderListBlock(block.Items, WordListStyle.Numbered, block.Start);
+                RenderListBlock(Omd.MarkdownListExtensions.AsReadOnlyList(block.Items), WordListStyle.Numbered, block.Start);
 
             protected override void VisitTocBlock(Omd.TocBlock block) {
                 if (block.Scope != Omd.MarkdownTocScope.Document) {

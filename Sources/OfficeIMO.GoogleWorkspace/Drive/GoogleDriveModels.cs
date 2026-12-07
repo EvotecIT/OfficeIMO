@@ -39,7 +39,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
 
         /// <summary>Gets or sets parent-folder identifiers.</summary>
         [JsonPropertyName("parents")]
-        public List<string> Parents { get; set; } = new List<string>();
+        public IReadOnlyList<string> Parents { get; set; } = new List<string>();
 
         /// <summary>Gets or sets the browser URL for viewing the file.</summary>
         [JsonPropertyName("webViewLink")]
@@ -111,7 +111,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
     public sealed class GoogleDriveFileList {
         /// <summary>Gets or sets files returned on this page.</summary>
         [JsonPropertyName("files")]
-        public List<GoogleDriveFile> Files { get; set; } = new List<GoogleDriveFile>();
+        public IReadOnlyList<GoogleDriveFile> Files { get; set; } = new List<GoogleDriveFile>();
 
         /// <summary>Gets or sets the token used to request the next page.</summary>
         [JsonPropertyName("nextPageToken")]
@@ -164,11 +164,11 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
     public sealed class GoogleDriveAboutFormats {
         /// <summary>Gets or sets source MIME types and the Google formats into which Drive can import them.</summary>
         [JsonPropertyName("importFormats")]
-        public Dictionary<string, List<string>> ImportFormats { get; set; } = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> ImportFormats { get; set; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Gets or sets Google MIME types and the external formats to which Drive can export them.</summary>
         [JsonPropertyName("exportFormats")]
-        public Dictionary<string, List<string>> ExportFormats { get; set; } = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> ExportFormats { get; set; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>A permission granted on a Drive file or shared drive.</summary>
@@ -206,7 +206,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
     public sealed class GoogleDrivePermissionList {
         /// <summary>Gets or sets permissions returned on this page.</summary>
         [JsonPropertyName("permissions")]
-        public List<GoogleDrivePermission> Permissions { get; set; } = new List<GoogleDrivePermission>();
+        public IReadOnlyList<GoogleDrivePermission> Permissions { get; set; } = new List<GoogleDrivePermission>();
 
         /// <summary>Gets or sets the token used to request the next page.</summary>
         [JsonPropertyName("nextPageToken")]
@@ -245,14 +245,14 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
 
         /// <summary>Gets or sets replies in the comment thread.</summary>
         [JsonPropertyName("replies")]
-        public List<GoogleDriveReply> Replies { get; set; } = new List<GoogleDriveReply>();
+        public IReadOnlyList<GoogleDriveReply> Replies { get; set; } = new List<GoogleDriveReply>();
     }
 
     /// <summary>One page of comments for a Drive file.</summary>
     public sealed class GoogleDriveCommentList {
         /// <summary>Gets or sets comments returned on this page.</summary>
         [JsonPropertyName("comments")]
-        public List<GoogleDriveComment> Comments { get; set; } = new List<GoogleDriveComment>();
+        public IReadOnlyList<GoogleDriveComment> Comments { get; set; } = new List<GoogleDriveComment>();
 
         /// <summary>Gets or sets the token used to request the next page.</summary>
         [JsonPropertyName("nextPageToken")]
@@ -310,7 +310,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
     public sealed class GoogleDriveRevisionList {
         /// <summary>Gets or sets revisions returned on this page.</summary>
         [JsonPropertyName("revisions")]
-        public List<GoogleDriveRevision> Revisions { get; set; } = new List<GoogleDriveRevision>();
+        public IReadOnlyList<GoogleDriveRevision> Revisions { get; set; } = new List<GoogleDriveRevision>();
 
         /// <summary>Gets or sets the token used to request the next page.</summary>
         [JsonPropertyName("nextPageToken")]
@@ -344,7 +344,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
     public sealed class GoogleDriveChangeList {
         /// <summary>Gets or sets changes returned on this page.</summary>
         [JsonPropertyName("changes")]
-        public List<GoogleDriveChange> Changes { get; set; } = new List<GoogleDriveChange>();
+        public IReadOnlyList<GoogleDriveChange> Changes { get; set; } = new List<GoogleDriveChange>();
 
         /// <summary>Gets or sets the token used to request the next page.</summary>
         [JsonPropertyName("nextPageToken")]

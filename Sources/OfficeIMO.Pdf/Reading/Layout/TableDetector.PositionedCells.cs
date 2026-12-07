@@ -169,8 +169,8 @@ internal static partial class TableDetector {
             Kind = "wrapped-positioned-cells-bounded",
             LeadingCaption = firstAnchorIsHeader ? leadingCaption : null
         };
-        table.Columns.AddRange(columns);
-        table.Rows.Add(Header);
+        table.MutableColumns.AddRange(columns);
+        table.MutableRows.Add(Header);
         var sourceLines = new List<TextLayoutEngine.TextLine> { HeaderSource };
         var sourceRuns = new List<PdfTextSpan>(HeaderSource.Spans);
         bool hasCategoricalHeaderEvidence = firstAnchorIsHeader &&
@@ -209,7 +209,7 @@ internal static partial class TableDetector {
                 anchors[anchorIndex].Row.Y);
             if (Row.Count(static cell => !string.IsNullOrWhiteSpace(cell)) != columnCount ||
                 !Row.Any(IsTabularValue) && !hasCategoricalHeaderEvidence) return;
-            table.Rows.Add(Row);
+            table.MutableRows.Add(Row);
             sourceLines.Add(Source);
             sourceRuns.AddRange(Source.Spans);
             foreach (List<TextLayoutEngine.TextLine> sparseRow in sparseRows) {
@@ -217,7 +217,7 @@ internal static partial class TableDetector {
                     sparseRow,
                     splits,
                     sparseRow[0].Y);
-                table.Rows.Add(SparseCells);
+                table.MutableRows.Add(SparseCells);
                 sourceLines.Add(SparseSource);
                 sourceRuns.AddRange(SparseSource.Spans);
             }
@@ -316,7 +316,7 @@ internal static partial class TableDetector {
             if (Row.Count(static cell => !string.IsNullOrWhiteSpace(cell)) != columnCount ||
                 !Row.Any(IsTabularValue)) return;
 
-            table.Rows.Add(Row);
+            table.MutableRows.Add(Row);
             table.YBottom = lower;
             sourceLines.Add(Source);
             sourceRuns.AddRange(Source.Spans);
@@ -584,13 +584,13 @@ internal static partial class TableDetector {
             Kind = "positioned-cells-bounded"
         };
         for (int columnIndex = 0; columnIndex < rows[0].Cells.Count; columnIndex++) {
-            table.Columns.Add(new PdfStructuredTableColumn {
+            table.MutableColumns.Add(new PdfStructuredTableColumn {
                 From = rows.Min(row => row.Cells[columnIndex].From),
                 To = rows.Max(row => row.Cells[columnIndex].To)
             });
         }
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
-            table.Rows.Add(rows[rowIndex].Cells.Select(static cell => cell.Text).ToArray());
+            table.MutableRows.Add(rows[rowIndex].Cells.Select(static cell => cell.Text).ToArray());
         }
         table.SourceRuns = rows
             .SelectMany(static row => row.Cells)

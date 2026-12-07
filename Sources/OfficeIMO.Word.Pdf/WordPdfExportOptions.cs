@@ -6,7 +6,7 @@ namespace OfficeIMO.Word.Pdf {
     /// Options controlling first-party OfficeIMO PDF export.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class WordPdfExportOptions {
+    public sealed class WordPdfExportOptions {
         /// <summary>Blocks output when conversion reports fidelity loss.</summary>
         public bool FailOnLoss { get; set; }
 

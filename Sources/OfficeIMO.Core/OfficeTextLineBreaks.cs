@@ -26,7 +26,7 @@ internal static class OfficeTextLineBreaks {
 
     /// <summary>Returns safe UTF-16 wrap indexes, observing cancellation during Unicode boundary analysis.</summary>
     /// <param name="text">Text whose grapheme and line-break boundaries are analyzed.</param>
-    /// <param name="allowCjkBreaks">Whether implicit East Asian line-break opportunities may be returned.</param>
+    /// <param name="allowCjkBreaks">Whether implicit East and Southeast Asian line-break opportunities may be returned.</param>
     /// <param name="cancellationToken">Cancellation for the calling layout or rendering operation.</param>
     public static IReadOnlyList<int> GetBreakPositions(string? text, bool allowCjkBreaks, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -53,6 +53,7 @@ internal static class OfficeTextLineBreaks {
             scalars = OfficeUnicodeBidi.ToScalars(text, out scalarStarts);
         }
         OfficeUnicodeLineBreaker.BreakAction[] actions = OfficeUnicodeLineBreaker.Analyze(scalars, cancellationToken);
+        if (allowCjkBreaks) OfficeSaLineBreaks.Tailor(text, scalars, scalarStarts, actions, cancellationToken);
         var positions = new List<int>();
         for (int index = 1; index < scalars.Length; index++) {
             if ((index & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
