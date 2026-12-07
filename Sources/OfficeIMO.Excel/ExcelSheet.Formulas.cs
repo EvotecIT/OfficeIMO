@@ -473,6 +473,7 @@ namespace OfficeIMO.Excel {
                     if (function is "IPMT" or "PPMT") return TryEvaluatePaymentSplitValue(function, args, out result);
                     if (IsDepreciationFunction(function)) return TryEvaluateDepreciationFunction(function, args, out result);
                     if (function is "RATE" or "IRR" or "XIRR" or "XNPV") return TryEvaluateCashFlowValue(function, args, out result);
+                    if (function is "TBILLEQ" or "TBILLPRICE" or "TBILLYIELD") return TryEvaluateTreasuryBill(function, args, out result);
                     if (function == "RANDBETWEEN") return TryEvaluateRandomBetweenValue(args, out result);
                     if (function == "RAND") return TryEvaluateRandomFraction(args, out result);
                     if (function is "MIRR" or "CUMIPMT" or "CUMPRINC")
