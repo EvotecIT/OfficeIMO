@@ -21,8 +21,9 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            double basis = 0;
             if (tokens.Count == 4 && !string.IsNullOrWhiteSpace(tokens[3])) {
-                if (!TryFinancialScalar(tokens[3], out double basis, out result, allowBoolean: false) || result.IsError) return result.IsError;
+                if (!TryFinancialScalar(tokens[3], out basis, out result, allowBoolean: false) || result.IsError) return result.IsError;
                 if (basis < 0 || basis >= 5) { result = FormulaArgumentValue.Error("#NUM!"); return true; }
             }
 
@@ -31,6 +32,8 @@ namespace OfficeIMO.Excel {
             bool uses1900Calendar = _excelDocument.DateSystem == ExcelDateSystem.NineteenHundred;
             // The previous-date result has a zero floor in the 1900 system. A count requires a valid prior coupon.
             if (countCoupons && (prior < 0 || uses1900Calendar && prior == 0)) { result = FormulaArgumentValue.Error("#NUM!"); return true; }
+            if (function is "COUPDAYBS" or "COUPDAYS" or "COUPDAYSNC")
+                return TryEvaluateCouponDayCount(function, settlement, prior, next, (int)frequency, (int)basis, offset, out result);
             if (uses1900Calendar) prior = Math.Max(0, prior);
             result = FormulaArgumentValue.FromNumber(countCoupons ? count : function == "COUPNCD" ? next : prior);
             return true;
