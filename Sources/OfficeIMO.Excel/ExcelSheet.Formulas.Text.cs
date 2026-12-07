@@ -406,34 +406,27 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateMatchValue(string function, string args, out FormulaArgumentValue result) {
             result = default;
             var tokens = SplitFormulaArguments(args, preserveEmpty: true);
-            int maxTokens = function == "XMATCH" ? 4 : 3;
+            bool modern = function == "XMATCH";
             if (tokens.Count < 2
-                || tokens.Count > maxTokens
+                || tokens.Count > (modern ? 4 : 3)
                 || !TryResolveLookupArgument(tokens[0], out FormulaArgumentValue lookupValue)
                 || lookupValue.IsUnresolvedFormula) {
                 return false;
             }
 
-            int matchMode = function == "XMATCH" || tokens.Count >= 3 && tokens[2].Length == 0 ? 0 : 1;
+            int matchMode = modern || tokens.Count >= 3 && tokens[2].Length == 0 ? 0 : 1;
             FormulaArgumentValue matchError = default;
-            if (tokens.Count >= 3 && tokens[2].Length > 0 && !TryGetLookupIntegerArgument(tokens[2], out matchMode, out matchError)) {
-                return false;
-            }
-
-            if (!matchError.IsError && matchMode != -1 && matchMode != 0 && matchMode != 1
-                && (function != "XMATCH" || matchMode != 2)) {
-                return false;
+            if (tokens.Count >= 3 && tokens[2].Length > 0) {
+                bool resolved = modern
+                    ? TryGetModernLookupMode(tokens[2], search: false, out matchMode, out matchError)
+                    : TryGetLookupIntegerArgument(tokens[2], out matchMode, out matchError);
+                if (!resolved || (!modern && !matchError.IsError && (matchMode < -1 || matchMode > 1))) return false;
             }
 
             int searchMode = 1;
             FormulaArgumentValue modeError = default;
-            if (function == "XMATCH"
-                && tokens.Count >= 4
-                && tokens[3].Length > 0
-                && (!TryGetLookupIntegerArgument(tokens[3], out searchMode, out modeError)
-                    || (!modeError.IsError && searchMode != 1 && searchMode != -1 && searchMode != 2 && searchMode != -2))) {
-                return false;
-            }
+            if (modern && tokens.Count >= 4 && tokens[3].Length > 0
+                && !TryGetModernLookupMode(tokens[3], search: true, out searchMode, out modeError)) return false;
 
             int budget = MaxResolvedFormulaRangeCells;
             if (!TryResolveLookupSource(tokens[1], ref budget, out FormulaLookupSource lookupValues)) return false;
@@ -442,15 +435,15 @@ namespace OfficeIMO.Excel {
                 result = FormulaArgumentValue.Error("#N/A");
                 return true;
             }
-            if (function == "MATCH") lookupValue = NormalizeLookupResult(lookupValue);
-            int lookupMode = function == "MATCH" ? -matchMode : matchMode;
-            if (function == "MATCH" && matchMode == 0 && !lookupValue.Number.HasValue) lookupMode = 2;
+            if (!modern) lookupValue = NormalizeLookupResult(lookupValue);
+            int lookupMode = !modern ? -matchMode : matchMode;
+            if (!modern && matchMode == 0 && !lookupValue.Number.HasValue) lookupMode = 2;
             if (lookupValue.IsError) { result = lookupValue; return true; }
             if (matchError.IsError) { result = matchError; return true; }
             if (modeError.IsError) { result = modeError; return true; }
             if (lookupValues.Error.IsError) { result = lookupValues.Error; return true; }
             if (!TryFindLookupPosition(lookupValue, lookupValues, lookupMode, searchMode, out int position,
-                out FormulaArgumentValue searchFailure, sortedApproximate: function == "MATCH" && matchMode != 0)) {
+                out FormulaArgumentValue searchFailure, sortedApproximate: !modern && matchMode != 0)) {
                 if (searchFailure.IsUnresolvedFormula) return false;
                 if (searchFailure.IsError) { result = searchFailure; return true; }
                 result = FormulaArgumentValue.Error("#N/A");

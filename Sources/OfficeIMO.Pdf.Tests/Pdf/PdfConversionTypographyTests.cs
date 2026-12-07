@@ -180,24 +180,24 @@ public sealed class PdfConversionTypographyTests {
     [InlineData("markdown-to-pdf", "OfficeIMO.Markdown.Pdf")]
     [InlineData("powerpoint-to-pdf", "OfficeIMO.PowerPoint.Pdf")]
     public void ConversionAdapters_ReportScriptSpecificLineBreakingWarningsForGeneratedText(string conversionPath, string expectedConverter) {
-        const string thaiText = "ภาษาไทย";
+        const string khmerText = "ភាសាខ្មែរ";
         PdfCore.PdfConversionReport report = conversionPath switch {
-            "word-to-pdf" => CreateWordComplexScriptReport(thaiText, allowMissingGlyphFailure: true),
-            "excel-to-pdf" => CreateExcelComplexScriptReport(thaiText, allowMissingGlyphFailure: true),
-            "markdown-to-pdf" => CreateMarkdownComplexScriptReport(thaiText, allowMissingGlyphFailure: true),
-            "powerpoint-to-pdf" => CreatePowerPointComplexScriptReport(thaiText, allowMissingGlyphFailure: true),
+            "word-to-pdf" => CreateWordComplexScriptReport(khmerText, allowMissingGlyphFailure: true),
+            "excel-to-pdf" => CreateExcelComplexScriptReport(khmerText, allowMissingGlyphFailure: true),
+            "markdown-to-pdf" => CreateMarkdownComplexScriptReport(khmerText, allowMissingGlyphFailure: true),
+            "powerpoint-to-pdf" => CreatePowerPointComplexScriptReport(khmerText, allowMissingGlyphFailure: true),
             _ => throw new ArgumentOutOfRangeException(nameof(conversionPath), conversionPath, null)
         };
 
         Assert.True(report.Warnings.Any(item => item.Code == "unsupported-script-specific-line-breaking"),
-            "Expected Thai line-breaking diagnostics. Actual: " + string.Join("; ", report.Warnings.Select(item => item.ToString())));
+            "Expected Khmer line-breaking diagnostics. Actual: " + string.Join("; ", report.Warnings.Select(item => item.ToString())));
 
         PdfCore.PdfConversionWarning warning = Assert.Single(report.Warnings.Where(item =>
             item.Code == "unsupported-script-specific-line-breaking" &&
             item.Converter == expectedConverter).Take(1));
         Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, warning.Severity);
-        Assert.Equal("Thai", warning.Details["script"]);
-        Assert.Equal("U+0E20", warning.Details["codePoint"]);
+        Assert.Equal("Khmer", warning.Details["script"]);
+        Assert.Equal("U+1797", warning.Details["codePoint"]);
     }
 
     private static PdfCore.PdfCreateOptions CreatePdfOptions(string fontPath) =>

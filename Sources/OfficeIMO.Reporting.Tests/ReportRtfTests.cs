@@ -148,6 +148,42 @@ public sealed class ReportRtfTests {
     }
 
     [Fact]
+    public void RtfReportsAStandaloneTooltipAsOmittedAndKeepsHyperlinkScreenTips() {
+        var hint = new ReportTextItem(new ReportRectangle(0, 0, 100, 10), new[] { new Literal("Hinted") }, 8) { ToolTip = "Hover text" };
+        var link = new ReportTextItem(new ReportRectangle(0, 12, 100, 10), new[] { new Literal("Linked") }, 8) {
+            ToolTip = "Screen tip", Hyperlink = "https://example.test/"
+        };
+        var standalone = Definition(Section(new ReportItem[] { hint })).Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions()).Run();
+        using var rejected = new MemoryStream();
+        var blocked = Assert.Throws<OfficeConversionException>(() => standalone.SaveAsRtf(rejected));
+        Assert.Contains(blocked.Report.Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_TOOLTIPS"
+            && diagnostic.LossKind == OfficeConversionLossKind.Omission);
+        Assert.Equal(0, rejected.Length);
+        Assert.Contains(standalone.SaveAsRtf(rejected, OfficeConversionLossPolicy.Allow).Diagnostics,
+            diagnostic => diagnostic.Code == "REPORT_RTF_TOOLTIPS");
+
+        var linked = Definition(Section(new ReportItem[] { link })).Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions()).Run();
+        using var artifact = new MemoryStream();
+        Assert.DoesNotContain(linked.SaveAsRtf(artifact).Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_TOOLTIPS");
+        Assert.Contains("Screen tip", System.Text.Encoding.ASCII.GetString(artifact.ToArray()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RtfReplacesTheContentsOfAReusedSeekableStream() {
+        var text = new ReportTextItem(new ReportRectangle(0, 0, 100, 10), new[] { new Literal("Short") }, 8);
+        var result = Definition(Section(new ReportItem[] { text })).Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions()).Run();
+        using var expected = new MemoryStream();
+        result.SaveAsRtf(expected);
+
+        using var reused = new MemoryStream();
+        reused.Write(new byte[expected.Length * 2], 0, (int)expected.Length * 2);
+        result.SaveAsRtf(reused);
+
+        Assert.Equal(0, reused.Position);
+        Assert.Equal(expected.ToArray(), reused.ToArray());
+    }
+
+    [Fact]
     public void RtfPreservesAnExistingPathWhenALaterPictureIsInvalid() {
         var first = new ReportTextItem(new ReportRectangle(0, 0, 100, 10), new[] { new Literal("First section") }, 8);
         var invalid = new ReportImageItem(new ReportRectangle(0, 0, 10, 10), new byte[] { 137, 80, 78, 71 });

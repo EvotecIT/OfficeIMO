@@ -34,6 +34,30 @@ public sealed class ArchiveToolInteropTests {
         Assert.Equal(Encoding.UTF8.GetString(ZipArchiveWriterTests.Text), Run("gzip", "-dc", gz));
     }
 
+    [ToolInteropFact]
+    public void DeflateLevelsAreReadableThroughTheContainerTools() {
+        using var fixture = new ArchiveFixtures();
+        byte[] expected = ArchiveDeflateEncoderTests.Sample("text");
+        string member = "input.txt";
+        ArchiveWriteEntry[] entries = { ArchiveWriteEntry.File(member, expected) };
+        string expectedText = Encoding.UTF8.GetString(expected);
+        foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
+            string zip = Path.Combine(fixture.Root, level + ".zip");
+            string tgz = Path.Combine(fixture.Root, level + ".tar.gz");
+            string gzip = Path.Combine(fixture.Root, level + ".gz");
+            ZipArchiveWriter.Create(zip, entries, new() { CompressionLevel = level });
+            TarArchiveWriter.Create(tgz, entries, new() {
+                Compression = ArchiveCompression.GZip,
+                CompressionLevel = level
+            });
+            using (var input = new MemoryStream(expected, writable: false))
+            using (var output = File.Create(gzip)) GZipArchive.Compress(input, output, new() { CompressionLevel = level });
+            Assert.Equal(expectedText, Run("unzip", "-p", zip, member));
+            Assert.Equal(expectedText, Run("tar", "-xOf", tgz, member));
+            Assert.Equal(expectedText, Run("gzip", "-dc", gzip));
+        }
+    }
+
     [ZstandardToolInteropFact]
     public void ZstdAndTarAcceptWrittenFramesAndPaxNames() {
         using var fixture = new ArchiveFixtures();
@@ -82,6 +106,19 @@ public sealed class ArchiveToolInteropTests {
                 Assert.Empty(File.ReadAllBytes(Path.Combine(destination, "docs/zero.txt")));
                 Assert.True(Directory.Exists(Path.Combine(destination, "docs/empty")));
             }
+        }
+    }
+
+    [SevenZipToolInteropFact]
+    public void CabMsZipLevelsAreReadableThroughAnIndependentExtractor() {
+        using var fixture = new ArchiveFixtures();
+        byte[] expected = ArchiveDeflateEncoderTests.Sample("text");
+        string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
+        foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
+            string cabinet = Path.Combine(fixture.Root, level + ".cab");
+            CabArchiveWriter.Create(cabinet, new[] { ArchiveWriteEntry.File("input.txt", expected) },
+                new() { CompressionLevel = level });
+            Assert.Equal(Encoding.UTF8.GetString(expected), Run(tool, "x", "-so", cabinet, "input.txt"));
         }
     }
 

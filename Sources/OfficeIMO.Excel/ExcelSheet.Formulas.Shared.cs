@@ -302,7 +302,9 @@ namespace OfficeIMO.Excel {
             char[] masked = formula.ToCharArray();
             foreach (ExcelFormulaReferenceCandidate match in ExcelFormulaReferenceRewriter.FindReferences(formula)) {
                 string qualifier = match.Reference.Qualifier ?? string.Empty;
-                if (qualifier.IndexOf('[') < 0 && qualifier.IndexOf(']') < 0 && qualifier.IndexOf(':') < 0) {
+                if (qualifier.IndexOf('[') < 0 && qualifier.IndexOf(']') < 0
+                    && (qualifier.IndexOf(':') < 0 || !match.HasSpill
+                        && ExcelReference.TryGetThreeDimensionalSheetRange(qualifier, out _, out _))) {
                     continue;
                 }
 

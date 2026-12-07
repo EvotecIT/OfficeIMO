@@ -1,0 +1,9 @@
+# Microsoft Project task-note oracle
+
+Microsoft Project 16.0 (x64, executable build 16.0.20625.20142) created
+`Workshop.mpp` from a blank project and saved it with a task note. Project
+reopened that file read-only, read the note through COM and exported
+`Workshop.xml` as MSPDI. The content is original, and the adjacent JSON
+records the producer and checksums. Run
+`Build/Project/New-ProjectTaskNoteOracle.ps1 -OutputDirectory <directory>`
+with desktop Project to reproduce the pair.

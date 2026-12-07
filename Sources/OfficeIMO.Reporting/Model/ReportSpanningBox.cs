@@ -71,15 +71,20 @@ internal sealed class ReportSpanningBoxPlacement {
                 double top = page == start.Page ? start.Top : body.Top;
                 double bottom = page == end.Page ? end.Top : body.Bottom;
                 double height = bottom - top;
-                if (!IsPositive(height)) throw Invalid("A box has no vertical extent on one of its pages.");
+                // An end band that moved to the next page can close the box at the top of that page's body. That final
+                // fragment has no sides, only the bottom rule.
+                bool closingFragment = page == end.Page && page != start.Page && Math.Abs(height) <= .001;
+                if (!IsPositive(height) && !closingFragment) throw Invalid("A box has no vertical extent on one of its pages.");
                 if (top < 0 || bottom > _section.Height || (page == start.Page && top - halfStroke < 0)
                     || (page == end.Page && bottom + halfStroke > _section.Height)) {
                     throw Invalid("A box stroke exceeds the vertical page bounds.");
                 }
 
                 var items = GetDrawings(page);
-                items.Add(new PlacedReportRule(new ReportRectangle(left, top, 0, height), box.Thickness));
-                items.Add(new PlacedReportRule(new ReportRectangle(left + width, top, 0, height), box.Thickness));
+                if (!closingFragment) {
+                    items.Add(new PlacedReportRule(new ReportRectangle(left, top, 0, height), box.Thickness));
+                    items.Add(new PlacedReportRule(new ReportRectangle(left + width, top, 0, height), box.Thickness));
+                }
                 if (page == start.Page) items.Add(new PlacedReportRule(new ReportRectangle(left, top, width, 0), box.Thickness));
                 if (page == end.Page) items.Add(new PlacedReportRule(new ReportRectangle(left, bottom, width, 0), box.Thickness));
             }

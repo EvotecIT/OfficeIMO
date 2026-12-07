@@ -63,6 +63,7 @@ internal sealed class ReportFixedHtmlWriter {
                         if (text.StyledRuns is { } runs) {
                             foreach (var run in runs) ValidateText(run.Text, location);
                         }
+                        if (text.IsFixedRightAlignedTitle) _ = FixedTitleScale(text, location);
                         break;
                     case PlacedReportImage image when !imageTypes.ContainsKey(image.Bytes):
                         if (!OfficeImageReader.TryValidateContent(image.Bytes, null, token, out var info)
@@ -81,6 +82,28 @@ internal sealed class ReportFixedHtmlWriter {
         }
         return imageTypes;
     }
+
+    /// <summary>
+    /// Returns the horizontal scale that keeps a fixed right-aligned title on one line inside its box, or null when it
+    /// already fits or its characters have no standard metrics. Titles use the standard Helvetica metrics that Arial and
+    /// its metric-compatible substitutes share.
+    /// </summary>
+    private static double? FixedTitleScale(PlacedReportText title, string location) {
+        string text = title.WrappedText ?? title.Value;
+        // Without standard metrics the fit can't be measured, so the browser lays the title out as before.
+        if (!ReportStandardTextMetrics.TryMeasureWidth1000(text, title.Bold, out double width1000)) return null;
+        double measured = width1000 * title.FontSize / 1000;
+        double available = title.Rectangle.Width - 2 * title.ContentPadding;
+        if (measured <= available) return null;
+        // Leave the same small clearance as the PDF title fit, so rounding in the browser does not push ink past the edge.
+        double scale = (available - TitleClearance) / measured;
+        if (!(scale > 0)) {
+            throw new ReportException("REPORT_FIXED_HTML_TITLE_WIDTH", location, "The fixed right-aligned title has no room inside its box.");
+        }
+        return scale;
+    }
+
+    private const double TitleClearance = .05;
 
     private static void ValidateText(string? text, string location) {
         if (text is null) return;
@@ -300,6 +323,13 @@ internal sealed class ReportFixedHtmlWriter {
         _writer.WriteAttributeString("class", classes);
         if (item.ToolTip is { } toolTip) _writer.WriteAttributeString("title", toolTip);
         _writer.WriteAttributeString("style", style.ToString());
+        double? titleScale = item.IsFixedRightAlignedTitle ? FixedTitleScale(item, "Title") : null;
+        if (titleScale is double scale) {
+            // Compress the complete line from the box's right edge, as the PDF title fit does, so no text leaves the page.
+            _writer.WriteStartElement("span");
+            _writer.WriteAttributeString("style", FormattableString.Invariant(
+                $"position:absolute;right:0;top:0;transform-origin:100% 0;transform:scaleX({scale:R})"));
+        }
         if (item.Hyperlink is { } target) {
             _writer.WriteStartElement("a");
             _writer.WriteAttributeString("href", target);
@@ -323,6 +353,7 @@ internal sealed class ReportFixedHtmlWriter {
             _writer.WriteString(value);
         }
         if (item.Hyperlink is not null) _writer.WriteFullEndElement();
+        if (titleScale is not null) _writer.WriteFullEndElement();
         _writer.WriteFullEndElement();
     }
 

@@ -54,6 +54,32 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(diagnostic, error.Message);
     }
 
+    [Fact]
+    public void CrystalEmbeddedBitmapChargesItsPixelsAndRasterBytesBeforeDecoding() {
+        byte[] bitmap = EmbeddedBitmap();
+        const int pixels = 80 * 20;
+        using var compound = OpenPictureContainer(bitmap);
+
+        var narrow = new CrystalPrintResources(compound, new OfficeLegacyImportLimits { MaxImagePixels = pixels - 1 }, 0, default);
+        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxImagePixels),
+            Assert.Throws<OfficeInspectionResourceLimitException>(() => narrow.ReadPicture(1)).LimitName);
+
+        var exact = new OfficeLegacyImportLimits { MaxImagePixels = pixels, MaxResourceBytes = bitmap.Length + pixels * 4 };
+        var parent = new CrystalPrintResources(compound, exact, 0, default);
+        parent.ReadPicture(1);
+        parent.ReadPicture(1);
+        Assert.Equal(bitmap.Length + pixels * 4, parent.BytesRead);
+        var child = new CrystalPrintResources(compound, new OfficeLegacyImportLimits { MaxImagePixels = pixels }, 0, default,
+            pixels: parent.Pixels);
+        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxImagePixels),
+            Assert.Throws<OfficeInspectionResourceLimitException>(() => child.ReadPicture(1)).LimitName);
+
+        var raster = new CrystalPrintResources(compound,
+            new OfficeLegacyImportLimits { MaxResourceBytes = bitmap.Length + pixels * 4 - 1 }, 0, default);
+        Assert.Equal(nameof(OfficeLegacyImportLimits.MaxResourceBytes),
+            Assert.Throws<OfficeInspectionResourceLimitException>(() => raster.ReadPicture(1)).LimitName);
+    }
+
     private static OfficeCompoundFileReader.ReadSession OpenPictureContainer(byte[] bitmap) {
         byte[] compound = OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Embedding 1/CONTENTS", bitmap)]);
         return new OfficeCompoundFileReader.ReadSession(new MemoryStream(compound), OfficeCompoundReadOptions.Default,

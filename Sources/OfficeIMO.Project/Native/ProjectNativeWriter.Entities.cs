@@ -48,6 +48,7 @@ internal sealed partial class ProjectNativeWriter {
             }
             int level = task.Uid == 0 ? 0 : task.Parent == null ? 1 : levels[task.Parent] + 1; levels[task] = level;
             WriteTaskFields(editor, task.Uid, path);
+            WriteSourceTaskNotes(editor, task, path);
             if (task.IsNull != true) Handle(path + "/IsNull");
             Handle(path + "/Uid"); Handle(path + "/Parent"); Handle(path + "/Position"); Handle(path + "/IsSummary");
             int displayId = task.Uid == 0 ? 0 : ++row;

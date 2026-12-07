@@ -173,6 +173,7 @@ internal sealed class ReportPositionedSubreports {
         foreach (var header in section.PageBands?.FirstPageHeader ?? Array.Empty<ReportItem>()) {
             Measure(header, headerScope);
         }
+        double bodyTop = height;
         foreach (var (body, gap) in ReportPaginator.BodyItems(section, token)) {
             height += Math.Max(0, gap);
             Measure(body, scope, isBody: true);
@@ -181,7 +182,7 @@ internal sealed class ReportPositionedSubreports {
         height += Math.Max(0, section.BodyHeight - designBottom);
         height = Math.Max(item.Rectangle.Height, height);
         rules?.EndPage(items, section with { Width = width, Height = height, LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0 },
-            pageFooterTop: null, scope, token);
+            bodyTop, pageFooterTop: null, scope, token);
         if (backgrounds is { Count: > 0 }) {
             scope.SpendWork((long)backgrounds.Count + items.Count);
             items.InsertRange(0, backgrounds);

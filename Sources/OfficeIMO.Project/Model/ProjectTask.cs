@@ -161,6 +161,16 @@ public sealed partial class ProjectTask : ProjectNamedEntity {
     /// <summary>Stored notes; null represents an absent source value.</summary>
     public string? Notes { get => _notes; set => Set(ref _notes, value); }
 
+    internal ProjectNativeTaskNotes? NativeTaskNotes { get; set; }
+    internal bool HasUnreadableNativeNotes { get; set; }
+
+    /// <summary>Reads the original rich task note into an independent RTF document.</summary>
+    /// <returns>Null for a plain-text source or if the original native note is unavailable or has been replaced.</returns>
+    public OfficeIMO.Rtf.RtfDocument? ReadRichNotes(CancellationToken cancellationToken = default) =>
+        NativeTaskNotes is { } native && StringComparer.Ordinal.Equals(Notes, native.Text)
+            ? native.ReadDocument(cancellationToken)
+            : null;
+
     private string? _contact;
     /// <summary>Stored contact; null represents an absent source value.</summary>
     public string? Contact { get => _contact; set => Set(ref _contact, value); }

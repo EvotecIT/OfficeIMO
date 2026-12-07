@@ -22,15 +22,15 @@ internal sealed class ReportDataXmlWriter(XmlWriter output, CancellationToken to
     private void Dataset(ReportDataTable data) {
         token.ThrowIfCancellationRequested();
         output.WriteStartElement("Dataset");
-        output.WriteAttributeString("name", data.Table.TableName);
-        if (data.Evaluation?.GroupField is { } field) output.WriteAttributeString("groupField", field);
+        output.WriteAttributeString("name", Checked(data.Table.TableName, "Dataset name"));
+        if (data.Evaluation?.GroupField is { } field) output.WriteAttributeString("groupField", Checked(field, "Group field"));
 
         var columns = data.Table.Columns;
         output.WriteStartElement("Columns");
         foreach (DataColumn column in columns) {
             token.ThrowIfCancellationRequested();
             output.WriteStartElement("Column");
-            output.WriteAttributeString("name", column.ColumnName);
+            output.WriteAttributeString("name", Checked(column.ColumnName, "Column name"));
             output.WriteAttributeString("type", ReportDataValue.TypeOf(column.DataType));
             output.WriteEndElement();
         }
@@ -44,7 +44,7 @@ internal sealed class ReportDataXmlWriter(XmlWriter output, CancellationToken to
         foreach (var (group, start) in data.Groups()) {
             token.ThrowIfCancellationRequested();
             output.WriteStartElement("Group");
-            output.WriteAttributeString("key", group.Key);
+            output.WriteAttributeString("key", Checked(group.Key, "Group key"));
             output.WriteAttributeString("startRow", XmlConvert.ToString(start));
             output.WriteAttributeString("rowCount", XmlConvert.ToString(group.Rows.Count));
             WriteSummaries(data.Summaries(group));
@@ -66,7 +66,7 @@ internal sealed class ReportDataXmlWriter(XmlWriter output, CancellationToken to
                 output.WriteAttributeString("null", "true");
             } else {
                 if (columns[i].DataType == typeof(object)) output.WriteAttributeString("type", value.Type);
-                output.WriteString(value.Text);
+                output.WriteString(Checked(value.Text, columns[i].ColumnName));
             }
             output.WriteEndElement();
         }
@@ -79,13 +79,30 @@ internal sealed class ReportDataXmlWriter(XmlWriter output, CancellationToken to
             token.ThrowIfCancellationRequested();
             output.WriteStartElement("Summary");
             output.WriteAttributeString("index", XmlConvert.ToString(definition.Index));
-            output.WriteAttributeString("field", definition.Field);
+            output.WriteAttributeString("field", Checked(definition.Field, "Summary field"));
             output.WriteAttributeString("operation", ReportDataTable.SummaryOperation(definition));
             var scalar = ReportDataValue.From(value);
             output.WriteAttributeString("type", scalar.Type);
-            output.WriteString(scalar.Text);
+            output.WriteString(Checked(scalar.Text, definition.Field));
             output.WriteEndElement();
         }
         output.WriteEndElement();
+    }
+
+    // XML 1.0 cannot carry most C0 control characters, even as character references. The XML data profile rejects them
+    // with a stable code instead of escaping them into a private convention; the JSON export represents them exactly.
+    private static string? Checked(string? value, string location) {
+        if (value is null) return null;
+        for (int i = 0; i < value.Length; i++) {
+            char current = value[i];
+            if (XmlConvert.IsXmlChar(current)) continue;
+            if (i + 1 < value.Length && XmlConvert.IsXmlSurrogatePair(value[i + 1], current)) {
+                i++;
+                continue;
+            }
+            throw new ReportException("REPORT_DATA_XML_CHARACTER", location,
+                $"The value contains U+{(int)current:X4}, which XML 1.0 cannot represent. Use the JSON data export for this data.");
+        }
+        return value;
     }
 }

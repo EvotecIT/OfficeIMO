@@ -8,13 +8,13 @@ namespace OfficeIMO.Data {
     /// <summary>
     /// Configuration for flattening objects into key/value pairs where keys represent dotted paths.
     /// </summary>
-    public partial class ObjectFlattenerOptions {
+    public sealed partial class ObjectFlattenerOptions {
         /// <summary>Default maximum number of projected table columns.</summary>
         public const int DefaultMaxColumns = 16_384;
         /// <summary>Default maximum number of projected table cells, including the header row.</summary>
         public const long DefaultMaxCells = 1_000_000L;
         /// <summary>Property names or dotted paths to expand (descend into) rather than treat as simple values.</summary>
-        public List<string> ExpandProperties { get; } = new();
+        public IList<string> ExpandProperties { get; } = new List<string>();
         /// <summary>When true, includes the original object under its path in addition to expanded fields.</summary>
         public bool IncludeFullObjects { get; set; }
         /// <summary>Maximum recursion depth when expanding nested objects.</summary>
@@ -63,13 +63,13 @@ namespace OfficeIMO.Data {
         /// Optional per-column priority ordering. Lower numbers appear earlier. Keys can be dotted paths or property names.
         /// When not specified, relative discovery order is preserved. Applied after <see cref="PinnedFirst"/> and before <see cref="PinnedLast"/>.
         /// </summary>
-        public Dictionary<string, int> PropertyPriority { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, int> PropertyPriority { get; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         /// <summary>How null values are represented.</summary>
         public NullPolicy NullPolicy { get; set; } = NullPolicy.NullLiteral;
         /// <summary>Per‑path default values used when <see cref="NullPolicy.DefaultValue"/> is selected.</summary>
-        public Dictionary<string, object?> DefaultValues { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, object?> DefaultValues { get; } = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         /// <summary>Per‑path formatting delegates applied to values.</summary>
-        public Dictionary<string, Func<object?, object?>> Formatters { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, Func<object?, object?>> Formatters { get; private set; } = new Dictionary<string, Func<object?, object?>>(StringComparer.OrdinalIgnoreCase);
         /// <summary>How to handle collections.</summary>
         public CollectionMode CollectionMode { get; set; } = CollectionMode.JoinWith;
         /// <summary>Delimiter used when <see cref="CollectionMode.JoinWith"/> is selected.</summary>

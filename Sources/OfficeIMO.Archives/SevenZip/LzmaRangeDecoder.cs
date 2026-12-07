@@ -14,11 +14,16 @@ internal sealed class LzmaRangeDecoder {
     private int _next;
     private int _buffered;
 
-    internal LzmaRangeDecoder(Stream source, long size, bool strictRange = false) {
+    /// <param name="source">The range-coded bytes.</param>
+    /// <param name="size">How many bytes the segment holds at most.</param>
+    /// <param name="strictRange">Whether a code outside its interval is corrupt.</param>
+    /// <param name="readAhead">Whether the decoder may read ahead within <paramref name="size"/>. Only a segment that must
+    /// leave the source at the byte after its end marker, with more data following, reads one byte at a time.</param>
+    internal LzmaRangeDecoder(Stream source, long size, bool strictRange = false, bool readAhead = true) {
         _source = source;
         _remaining = size;
         _strictRange = strictRange;
-        if (strictRange) _buffer = new byte[BoundedInputBufferBytes];
+        if (readAhead) _buffer = new byte[(int)Math.Max(1, Math.Min(size, BoundedInputBufferBytes))];
         if (ReadOctet() != 0) throw new ArchiveCorruptionException("The LZMA range stream has an invalid prefix.");
         for (int i = 0; i < 4; i++) _value = (_value << 8) | ReadOctet();
         if (_value == _interval) throw new ArchiveCorruptionException("The LZMA range stream has an invalid initial value.");

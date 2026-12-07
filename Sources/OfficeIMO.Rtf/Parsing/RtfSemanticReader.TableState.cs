@@ -63,9 +63,11 @@ internal static partial class RtfSemanticReader {
             _currentParagraphIsInTable = false;
         }
 
-        private void BeginNestedTable(int level, CharacterState state) {
+        private void BeginNestedTable(int level, CharacterState state, int position) {
             if (level < 2) return;
             if (_nestedTableContexts.Count > 0 && _nestedTableContexts[_nestedTableContexts.Count - 1].Level >= level) return;
+            // The outer table occupies one level, even when every nesting control is in the same RTF group.
+            _limits.CheckTableDepth(_nestedTableContexts.Count + 2, position);
             if (_currentParagraph.Inlines.Count > 0) {
                 ApplyParagraphState(_currentParagraph, state);
                 if (_nestedTableContexts.Count > 0) {

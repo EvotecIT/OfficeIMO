@@ -1512,10 +1512,10 @@ logical,            workbook,
                 YTop = 700,
                 YBottom = 660
             };
-            table.Columns.Add(new PdfCore.PdfStructuredTableColumn { From = 20, To = 20 + firstWidth });
-            table.Columns.Add(new PdfCore.PdfStructuredTableColumn { From = 220, To = 220 + secondWidth });
-            table.Rows.Add(new[] { "Code", "Total" });
-            table.Rows.Add(new[] { "A-100", "12" });
+            table.MutableColumns.Add(new PdfCore.PdfStructuredTableColumn { From = 20, To = 20 + firstWidth });
+            table.MutableColumns.Add(new PdfCore.PdfStructuredTableColumn { From = 220, To = 220 + secondWidth });
+            table.MutableRows.Add(new[] { "Code", "Total" });
+            table.MutableRows.Add(new[] { "A-100", "12" });
             return PdfCore.PdfLogicalTable.From(1, table);
         }
 

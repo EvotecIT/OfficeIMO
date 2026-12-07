@@ -156,7 +156,7 @@ internal static class OfficeUnicodeLineBreaker {
             if (after == OfficeLineBreakClass.WJ || before == OfficeLineBreakClass.WJ) return BreakAction.Prohibited;
             // LB12, LB12a
             if (before == OfficeLineBreakClass.GL) return BreakAction.Prohibited;
-            if (after == OfficeLineBreakClass.GL && before is not (OfficeLineBreakClass.SP or OfficeLineBreakClass.BA or OfficeLineBreakClass.HY))
+            if (after == OfficeLineBreakClass.GL && before is not (OfficeLineBreakClass.SP or OfficeLineBreakClass.BA or OfficeLineBreakClass.HY or OfficeLineBreakClass.HH))
                 return BreakAction.Prohibited;
             // LB13
             if (after is OfficeLineBreakClass.CL or OfficeLineBreakClass.CP or OfficeLineBreakClass.EX or OfficeLineBreakClass.SY)
@@ -201,17 +201,17 @@ internal static class OfficeUnicodeLineBreaker {
             // LB20
             if (after == OfficeLineBreakClass.CB || before == OfficeLineBreakClass.CB) return BreakAction.Allowed;
             // LB20a
-            if ((before == OfficeLineBreakClass.HY || _scalars[b] == 0x2010) && after == OfficeLineBreakClass.AL) {
+            if (before is OfficeLineBreakClass.HY or OfficeLineBreakClass.HH && after is OfficeLineBreakClass.AL or OfficeLineBreakClass.HL) {
                 int prior = Previous(b);
                 if (prior < 0 || _classes[prior] is OfficeLineBreakClass.BK or OfficeLineBreakClass.CR or OfficeLineBreakClass.LF or
                     OfficeLineBreakClass.NL or OfficeLineBreakClass.SP or OfficeLineBreakClass.ZW or OfficeLineBreakClass.CB or
                     OfficeLineBreakClass.GL) return BreakAction.Prohibited;
             }
             // LB21
-            if (after is OfficeLineBreakClass.BA or OfficeLineBreakClass.HY or OfficeLineBreakClass.NS || before == OfficeLineBreakClass.BB)
+            if (after is OfficeLineBreakClass.BA or OfficeLineBreakClass.HY or OfficeLineBreakClass.HH or OfficeLineBreakClass.NS || before == OfficeLineBreakClass.BB)
                 return BreakAction.Prohibited;
-            // LB21a: HL (HY | [BA - EastAsian]) × [^HL]
-            if (after != OfficeLineBreakClass.HL && (before == OfficeLineBreakClass.HY || before == OfficeLineBreakClass.BA && !IsEastAsian(b))) {
+            // LB21a: HL (HY | HH) × [^HL]
+            if (after != OfficeLineBreakClass.HL && before is OfficeLineBreakClass.HY or OfficeLineBreakClass.HH) {
                 int prior = Previous(b);
                 if (prior >= 0 && _classes[prior] == OfficeLineBreakClass.HL) return BreakAction.Prohibited;
             }

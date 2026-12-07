@@ -23,6 +23,15 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void PlaintextCrystalReportWithoutSavedRecordsReportsMissingDataRatherThanAKey() {
+        using var file = BasicPrintCounterReport();
+
+        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(file, [], useSavedData: true, 240));
+
+        Assert.Equal("CRYSTAL_SAVED_DATA_MISSING", failure.Code);
+    }
+
+    [Fact]
     public void PublicFormatKeyOptionReadsAnEncryptedCrystalDefinition() {
         byte[] supplied = (byte[])SyntheticFormatKey.Clone();
         var options = new CrystalReportOptions { FormatKey = supplied };

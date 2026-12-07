@@ -4,35 +4,118 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Archives.Tests;
 
 public sealed class ArchiveDeflateEncoderTests {
-    public static TheoryData<string> Shapes => new() { "empty", "one", "high", "text", "random", "runs", "mixed" };
+    public static TheoryData<string, ArchiveCompressionLevel> Shapes {
+        get {
+            var cases = new TheoryData<string, ArchiveCompressionLevel>();
+            foreach (ArchiveCompressionLevel level in Enum.GetValues(typeof(ArchiveCompressionLevel))) {
+                foreach (string shape in new[] { "empty", "one", "high", "text", "random", "runs", "mixed" })
+                    cases.Add(shape, level);
+            }
+            return cases;
+        }
+    }
+
+    public static TheoryData<ArchiveCompressionLevel> Levels {
+        get {
+            var cases = new TheoryData<ArchiveCompressionLevel>();
+            foreach (ArchiveCompressionLevel level in Enum.GetValues(typeof(ArchiveCompressionLevel))) cases.Add(level);
+            return cases;
+        }
+    }
 
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void EncodedStreamsDecodeExactlyWithTheRuntimeAndTheStrictValidator(string shape) {
+    public void EncodedStreamsDecodeExactlyWithTheRuntimeAndTheStrictValidator(string shape, ArchiveCompressionLevel level) {
         byte[] input = Sample(shape);
-        byte[] encoded = Encode(input, input.Length == 0 ? 1 : input.Length);
+        byte[] encoded = Encode(input, Math.Max(1, input.Length), level);
 
         Assert.True(OfficeDeflateStreamValidator.TryValidateExact(encoded, 0, encoded.Length, input.Length));
         using var inflater = new DeflateStream(new MemoryStream(encoded), CompressionMode.Decompress);
         using var output = new MemoryStream();
         inflater.CopyTo(output);
         Assert.Equal(input, output.ToArray());
+        using var gzip = new MemoryStream();
+        GZipArchive.Compress(new MemoryStream(input, writable: false), gzip, new() { CompressionLevel = level });
+        gzip.Position = 0;
+        output.SetLength(0);
+        GZipArchive.Decompress(gzip, output);
+        Assert.Equal(input, output.ToArray());
         if (shape == "runs") Assert.True(encoded.Length < input.Length / 50);
         if (shape == "random") Assert.True(encoded.Length <= input.Length + input.Length / 1000 + 16);
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(7)]
-    [InlineData(65536)]
-    public void OutputDoesNotDependOnWriteChunking(int chunk) {
+    [MemberData(nameof(Levels))]
+    public void OutputDoesNotDependOnWriteChunking(ArchiveCompressionLevel level) {
         byte[] input = Sample("mixed");
-        Assert.Equal(Encode(input, input.Length), Encode(input, chunk));
+        byte[] expected = Encode(input, input.Length, level);
+        foreach (int chunk in new[] { 1, 7, 65536 })
+            Assert.Equal(expected, Encode(input, chunk, level));
     }
 
-    internal static byte[] Encode(byte[] input, int chunk) {
+    [Fact]
+    public void SmallestSeparatesIncompressibleAndLowEntropyRegions() {
+        byte[] input = SplitSample();
+        byte[] balanced = Encode(input, input.Length);
+        byte[] smallest = Encode(input, input.Length, ArchiveCompressionLevel.Smallest);
+
+        Assert.True(smallest.Length + 100 < balanced.Length);
+        Assert.True(OfficeDeflateStreamValidator.TryValidateExact(smallest, 0, smallest.Length, input.Length));
+        using var decoded = new DeflateStream(new MemoryStream(smallest), CompressionMode.Decompress);
         using var output = new MemoryStream();
-        var encoder = new ArchiveDeflateEncoder(output);
+        decoded.CopyTo(output);
+        Assert.Equal(input, output.ToArray());
+    }
+
+    [Theory]
+    [InlineData("gzip")]
+    [InlineData("tgz")]
+    [InlineData("zip")]
+    [InlineData("zip-descriptor")]
+    [InlineData("cab")]
+    public void WritersPassTheirLevelToDeflate(string container) {
+        byte[] input = SplitSample();
+        ArchiveWriteEntry[] entries = { ArchiveWriteEntry.File("input.bin", input) };
+        Assert.True(Size(ArchiveCompressionLevel.Smallest) + 60 < Size(ArchiveCompressionLevel.Default));
+
+        long Size(ArchiveCompressionLevel level) {
+            using var output = new MemoryStream();
+            switch (container) {
+                case "gzip":
+                    using (var source = new MemoryStream(input, writable: false))
+                        GZipArchive.Compress(source, output, new() { CompressionLevel = level });
+                    break;
+                case "tgz":
+                    TarArchiveWriter.Create(output, entries, new() {
+                        Compression = ArchiveCompression.GZip,
+                        CompressionLevel = level
+                    });
+                    break;
+                case "cab":
+                    using (var writer = new CabArchiveWriter(output, new() { CompressionLevel = level }, leaveOpen: true))
+                        writer.AddFile("input.bin", input);
+                    break;
+                default:
+                    ZipArchiveWriter.Create(output, entries, new() {
+                        CompressionLevel = level,
+                        UseDataDescriptors = container == "zip-descriptor"
+                    });
+                    break;
+            }
+            return output.Length;
+        }
+    }
+
+    private static byte[] SplitSample() {
+        var input = new byte[8192];
+        new Random(1234).NextBytes(input);
+        for (int i = 4096; i < input.Length; i++) input[i] &= 31;
+        return input;
+    }
+
+    internal static byte[] Encode(byte[] input, int chunk, ArchiveCompressionLevel level = ArchiveCompressionLevel.Default) {
+        using var output = new MemoryStream();
+        var encoder = new ArchiveDeflateEncoder(output, level);
         for (int offset = 0; offset < input.Length; offset += chunk) encoder.Write(input, offset, Math.Min(chunk, input.Length - offset));
         encoder.Finish();
         return output.ToArray();

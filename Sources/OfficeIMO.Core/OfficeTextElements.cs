@@ -369,12 +369,13 @@ internal static class OfficeTextElements {
         || IsInRange(scalar, 0xFE70, 0xFEFF)
         || IsInRange(scalar, 0x1EE00, 0x1EEFF);
 
-    private static bool IsShapingRequiredScriptScalar(int scalar) =>
+    internal static bool IsShapingRequiredScriptScalar(int scalar) =>
         scalar >= 0x0900 && (
         IsInRange(scalar, 0x0900, 0x0DFF) // Indic scripts
         || IsInRange(scalar, 0x0E00, 0x0FFF) // Thai, Lao, Tibetan
         || IsInRange(scalar, 0x1000, 0x109F) // Myanmar
-        || IsInRange(scalar, 0x1780, 0x17FF) // Khmer
+        || IsInRange(scalar, 0x1780, 0x17FF) || IsInRange(scalar, 0x19E0, 0x19FF) // Khmer
+        || IsInRange(scalar, 0x116D0, 0x116E3) // Myanmar digits
         || IsInRange(scalar, 0x1800, 0x18AF) // Mongolian
         || IsInRange(scalar, 0x1900, 0x197F) // Limbu and Tai Le
         || IsInRange(scalar, 0x1980, 0x19DF) // New Tai Lue
@@ -387,7 +388,8 @@ internal static class OfficeTextElements {
         || IsInRange(scalar, 0xA980, 0xAA7F) // Javanese, Myanmar extensions, Cham
         || IsInRange(scalar, 0xAA80, 0xAADF) // Tai Viet
         || IsInRange(scalar, 0xABC0, 0xABFF) // Meetei Mayek
-        || IsInRange(scalar, 0x11000, 0x11FFF)); // Supplementary Brahmic scripts
+        || IsInRange(scalar, 0x11000, 0x11FFF) // Supplementary Brahmic scripts
+        || OfficeUnicodeTextData.GetIndicScriptMask(scalar) != 0);
 
     private static bool IsStrongLeftToRightCategory(UnicodeCategory category) =>
         IsLetterCategory(category);

@@ -1289,7 +1289,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_FormulaDependencyGraph_DoesNotTreatExternalOrThreeDimensionalReferencesAsLocal() {
+        public void Test_FormulaDependencyGraph_ExpandsOnlyWorkbookLocalThreeDimensionalReferences() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet data = document.AddSheet("Data");
             data.Cell(1, 1).Value(10d);
@@ -1306,7 +1306,7 @@ namespace OfficeIMO.Tests {
 
             ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
             ExcelFormulaDependencyNode node = Assert.IsType<ExcelFormulaDependencyNode>(graph.FindNode("Tokens", "A1"));
-            Assert.Empty(node.Dependencies);
+            Assert.Equal(new[] { "First!A1", "Last!A1", "Q1!A1", "Q4!A1" }, node.Dependencies);
             Assert.Empty(node.FormulaDependencies);
             Assert.Equal(0, graph.EdgeCount);
             Assert.False(graph.HasCircularReferences);

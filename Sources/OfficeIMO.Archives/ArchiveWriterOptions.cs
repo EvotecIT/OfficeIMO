@@ -3,6 +3,15 @@ namespace OfficeIMO.Archives;
 /// <summary>Settings shared by the archive writers. The defaults produce identical bytes for identical input
 /// on every platform and target framework.</summary>
 public abstract class ArchiveWriterOptions {
+    private ArchiveCompressionLevel _compressionLevel;
+
+    /// <summary>Encoder effort for compressed output. Defaults to <see cref="ArchiveCompressionLevel.Default"/>.</summary>
+    /// <remarks>Used by ZIP Deflate, TAR with gzip compression, and CAB MSZIP.</remarks>
+    public ArchiveCompressionLevel CompressionLevel {
+        get => _compressionLevel;
+        set => _compressionLevel = ArchiveCompressionLevels.Validate(value);
+    }
+
     /// <summary>The time written for every entry. When null, an entry's own time is used, and entries without one get
     /// the format's fixed default (1980-01-01 for ZIP and CAB, the Unix epoch for TAR and 7z).</summary>
     public DateTimeOffset? Timestamp { get; set; }
