@@ -1,5 +1,6 @@
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
+using OfficeIMO.TestAssets;
 using Xunit;
 using PdfCore = OfficeIMO.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -41,35 +42,44 @@ public partial class Word {
     [InlineData("eastAsia", false)]
     [InlineData("cs", false)]
     [InlineData("ascii", true)]
-    public void SaveAsPdf_LatinTextUsesOnlyLatinFontSlots(string slot, bool courier) {
+    public void SaveAsPdf_LatinTextUsesOnlyLatinFontSlots(string slot, bool marker) {
         using var document = WordDocument.Create();
         WordParagraph run = document.AddParagraph("Latin");
         run.Edit(p => {
             W.Run xml = p.GetFirstChild<W.Run>()!;
             (xml.RunProperties ??= new W.RunProperties()).RunFonts = slot switch {
-                "eastAsia" => new W.RunFonts { EastAsia = "Courier New" },
-                "cs" => new W.RunFonts { ComplexScript = "Courier New" },
-                _ => new W.RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }
+                "eastAsia" => new W.RunFonts { EastAsia = MarkerFontFamily },
+                "cs" => new W.RunFonts { ComplexScript = MarkerFontFamily },
+                _ => new W.RunFonts { Ascii = MarkerFontFamily, HighAnsi = MarkerFontFamily }
             };
         });
 
-        using var pdf = OpenParagraphDefaultsPdf(document);
-        string font = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "Latin").Letters[0].FontName;
-        Assert.Equal(courier, font.Contains("Courier", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(marker, UsesMarkerFont(document, "Latin"));
     }
 
     [Theory]
-    [InlineData("Courier New, monospace", true)]
-    [InlineData("\"Courier New\", monospace", false)]
-    public void SaveAsPdf_QuotedFontListIsAnUnmatchedFontName(string name, bool courier) {
+    [InlineData(MarkerFontFamily + ", monospace", true)]
+    [InlineData("\"" + MarkerFontFamily + "\", monospace", false)]
+    public void SaveAsPdf_QuotedFontListIsAnUnmatchedFontName(string name, bool marker) {
         using var document = WordDocument.Create();
         WordParagraph run = document.AddParagraph("Listed");
         run.Edit(p => (p.GetFirstChild<W.Run>()!.RunProperties ??= new W.RunProperties()).RunFonts =
             new W.RunFonts { Ascii = name, HighAnsi = name });
 
-        using var pdf = OpenParagraphDefaultsPdf(document);
-        string font = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "Listed").Letters[0].FontName;
-        Assert.Equal(courier, font.Contains("Courier", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(marker, UsesMarkerFont(document, "Listed"));
+    }
+
+    private const string MarkerFontFamily = ManagedTextShapingTestAssets.FamilyName;
+
+    private static bool UsesMarkerFont(WordDocument document, string text) {
+        var options = new PdfCore.PdfCreateOptions();
+        options.RegisterNamedFontFamily(new PdfCore.PdfEmbeddedFontFamily(MarkerFontFamily,
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, Enumerable.Range(32, 95).ToArray())));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false, PdfOptions = options
+        }).ToBytes());
+        string font = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == text).Letters[0].FontName;
+        return font.Replace(" ", string.Empty).Contains("Shaping", StringComparison.OrdinalIgnoreCase);
     }
 
     private static double MeasureParagraphDefaultsAdvance(W.ParagraphPropertiesDefault? paragraphDefaults, string compatibilityMode) {
