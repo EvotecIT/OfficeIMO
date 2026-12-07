@@ -374,7 +374,8 @@ internal static class OfficeTextElements {
         IsInRange(scalar, 0x0900, 0x0DFF) // Indic scripts
         || IsInRange(scalar, 0x0E00, 0x0FFF) // Thai, Lao, Tibetan
         || IsInRange(scalar, 0x1000, 0x109F) // Myanmar
-        || IsInRange(scalar, 0x1780, 0x17FF) // Khmer
+        || IsInRange(scalar, 0x1780, 0x17FF) || IsInRange(scalar, 0x19E0, 0x19FF) // Khmer
+        || IsInRange(scalar, 0x116D0, 0x116E3) // Myanmar digits
         || IsInRange(scalar, 0x1800, 0x18AF) // Mongolian
         || IsInRange(scalar, 0x1900, 0x197F) // Limbu and Tai Le
         || IsInRange(scalar, 0x1980, 0x19DF) // New Tai Lue

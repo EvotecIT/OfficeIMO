@@ -126,3 +126,12 @@ are the hinted static Regular [Noto Fonts builds at bfc31afe](https://github.com
 The Noto Project Authors retain copyright. The fonts are distributed under the
 SIL Open Font License 1.1 in `OFL-1.1.txt`. The two JSON fixtures name each
 font's digest and record the independent glyph IDs, clusters and positions.
+
+
+## Khmer and Myanmar shaping fixtures
+
+`KhmerMyanmar/NotoSansKhmer-Regular.ttf` and `KhmerMyanmar/NotoSansMyanmar-Regular.ttf`
+are the hinted static Regular [Noto Fonts builds at bfc31afe](https://github.com/notofonts/notofonts.github.io/tree/bfc31afe577504bc57290a92d067747a4331e3a3/fonts).
+The Noto Project Authors retain copyright. The fonts are distributed under the
+SIL Open Font License 1.1 in `OFL-1.1.txt`. The two JSON fixtures name each
+font's digest and record the independent glyph IDs, clusters and positions.

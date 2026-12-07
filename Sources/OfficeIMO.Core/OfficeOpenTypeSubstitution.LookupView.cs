@@ -111,6 +111,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                 if (_parent != null) _parent.InsertAfter(anchor, inserted, _parentSlots, ref operations);
                 return;
             }
+            AssociateSkippedMarks(index, removed, ref operations);
             for (int component = index + removed - 1; component > index; component--) {
                 ChargeOperations(ref operations, _full.Count + _visible.Count);
                 Cell cell = _visible[component];
@@ -118,6 +119,32 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                 _visible.RemoveAt(component);
                 if (_parent != null) _parent.Remove(cell, _parentSlots, ref operations);
             }
+        }
+
+        private void AssociateSkippedMarks(int index, int removed, ref int operations) {
+            GlyphToken ligature = Glyphs[index];
+            if (ligature.LigatureIdentity is not LigatureAssociation association) return;
+            ChargeOperations(ref operations, checked(_full.Count * 2));
+            int first = _full.IndexOf(_visible[index]);
+            int last = _full.IndexOf(_visible[index + removed - 1]);
+            int nextVisible = index + 1;
+            int inspections = 0;
+            Action charge = () => ChargeOperations(ref inspections, 1);
+            for (int position = first + 1; position < last; position++) {
+                ChargeOperations(ref operations, 1);
+                Cell cell = _full[position];
+                if (cell == _visible[nextVisible]) {
+                    nextVisible++;
+                    continue;
+                }
+                GlyphToken mark = cell.Token;
+                if (_filter.GetGlyphClass(mark.GlyphId, mark.Scalar, mark.LigatureComponentTextIndexes?.Count > 1, charge) != 3 ||
+                    !association.TryAssociate(mark, ref operations, out int component)) continue;
+                cell.Token = new GlyphToken(mark.GlyphId, mark.UnicodeText, mark.TextIndex, mark.Scalar,
+                    mark.IsUnicodeContinuation, ligature.ClusterStart, mark.LigatureComponentTextIndexes,
+                    ligature.LigatureIdentity, component, mark.LookupOrder, mark.LookupIdentity);
+            }
+            ChargeOperations(ref operations, inspections);
         }
 
         private void InsertAfter(Cell anchor, Cell[] inserted, ContextSlots? slots, ref int operations) {
