@@ -73,7 +73,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
             return parsed.Command switch {
                 TabularCommandKind.Sheets => await ListSheetsAsync(parsed, standardOutput, cancellationToken).ConfigureAwait(false),
                 TabularCommandKind.Schema => await WriteSchemaAsync(parsed, standardOutput, cancellationToken).ConfigureAwait(false),
-                TabularCommandKind.Convert => await ConvertAsync(parsed, standardOutput, cancellationToken).ConfigureAwait(false),
+                TabularCommandKind.Convert => await ConvertAsync(parsed, standardOutput, standardError, cancellationToken).ConfigureAwait(false),
                 _ => (int)OfficeImoToolExitCode.Usage
             };
         } catch (TabularUsageException exception) {
@@ -149,6 +149,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
     private static async Task<int> ConvertAsync(
         TabularArguments options,
         TextWriter output,
+        TextWriter error,
         CancellationToken cancellationToken) {
         string outputPath = options.OutputPath!;
         string outputDirectory = Path.GetDirectoryName(outputPath) ?? string.Empty;
@@ -167,8 +168,9 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         string temporaryPath = Path.Combine(
             outputDirectory,
             Path.GetFileNameWithoutExtension(outputPath) + "." + Guid.NewGuid().ToString("N") + outputExtension);
+        OfficeConversionReport? report;
         try {
-            await WriteConversionAsync(options, temporaryPath, cancellationToken).ConfigureAwait(false);
+            report = await WriteConversionAsync(options, temporaryPath, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             File.Move(temporaryPath, outputPath, overwrite: options.Force);
         } catch {
@@ -176,12 +178,18 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
             throw;
         }
 
+        // What the target format could not hold, such as a dropped null or formatting between workbook formats.
+        if (report != null) {
+            foreach (OfficeDiagnostic diagnostic in report.Diagnostics.Where(static d => d.LossKind != OfficeConversionLossKind.None)) {
+                await error.WriteLineAsync(diagnostic.Severity + " " + diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
+            }
+        }
         await output.WriteLineAsync("Converted to " + outputPath).ConfigureAwait(false);
         return (int)OfficeImoToolExitCode.Success;
     }
 
     // Conversion runs through OfficeIMO.Data.Conversions; the command maps its switches onto the conversion options.
-    private static async Task WriteConversionAsync(
+    private static async Task<OfficeConversionReport?> WriteConversionAsync(
         TabularArguments options,
         string temporaryPath,
         CancellationToken cancellationToken) {
@@ -193,12 +201,11 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
                 Path.GetExtension(temporaryPath),
                 StringComparison.OrdinalIgnoreCase)) {
             await CopyFileAsync(options.InputPath, temporaryPath, cancellationToken).ConfigureAwait(false);
-            return;
+            return null;
         }
 
         var conversion = new DataConversionOptions {
-            Sheet = inputIsWorkbook ? SheetName(options) : null,
-            FailOnLoss = inputIsWorkbook && outputIsWorkbook
+            Sheet = inputIsWorkbook ? SheetName(options, cancellationToken) : null
         };
         if (inputIsCsv) conversion.CsvReader = CsvReaderOptions(options, inferSchema: true);
         if (outputIsCsv) {
@@ -210,7 +217,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         }
 
         foreach (OfficeIMO.Data.OfficeTableFormat provider in Providers.Formats) conversion.Formats.Add(provider);
-        await DataConversion.ConvertAsync(options.InputPath, temporaryPath, conversion, cancellationToken).ConfigureAwait(false);
+        return await DataConversion.ConvertAsync(options.InputPath, temporaryPath, conversion, cancellationToken).ConfigureAwait(false);
     }
 
     internal static async Task CopyFileAsync(
@@ -246,7 +253,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         }
 
         if (IsWorkbookPath(options.InputPath)) {
-            var read = new DataConversionOptions { Sheet = SheetName(options), InferTypes = true };
+            var read = new DataConversionOptions { Sheet = SheetName(options, cancellationToken), InferTypes = true };
             foreach (OfficeIMO.Data.OfficeTableFormat provider in Providers.Formats) read.Formats.Add(provider);
             return DataConversion.OpenSheet(input, Format(options.InputPath), read, options.HasHeaderRow, cancellationToken);
         }
@@ -272,16 +279,15 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
     }
 
     // The conversion selects sheets by name; an index is resolved against the workbook's sheet names.
-    private static string? SheetName(TabularArguments options) {
-        EnsureSheetExists(options);
-        if (options.SheetName is not null || !options.SheetIndex.HasValue) return options.SheetName;
-        return SheetNames(options.InputPath, CancellationToken.None)[options.SheetIndex.Value];
+    private static string? SheetName(TabularArguments options, CancellationToken cancellationToken) {
+        if (options.SheetName is null && !options.SheetIndex.HasValue) return null;
+        IReadOnlyList<string> names = SheetNames(options.InputPath, cancellationToken);
+        EnsureSheetExists(options, names);
+        return options.SheetName ?? names[options.SheetIndex!.Value];
     }
 
     // A missing sheet is a usage error that names the sheets, as in officeimo convert.
-    private static void EnsureSheetExists(TabularArguments options) {
-        if (options.SheetName is null && !options.SheetIndex.HasValue) return;
-        IReadOnlyList<string> names = SheetNames(options.InputPath, CancellationToken.None);
+    private static void EnsureSheetExists(TabularArguments options, IReadOnlyList<string> names) {
         string? problem = options.SheetName is { } name
             ? names.Contains(name, StringComparer.OrdinalIgnoreCase) ? null : "Sheet '" + name + "' was not found."
             : options.SheetIndex!.Value < names.Count ? null : "Sheet index " + options.SheetIndex.Value + " is out of range.";
