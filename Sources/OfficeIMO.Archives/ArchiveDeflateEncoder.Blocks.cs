@@ -96,8 +96,8 @@ internal sealed partial class ArchiveDeflateEncoder {
     private static BlockPlan PlanBlock(int[] literalFrequencies, int[] distanceFrequencies) {
         var literalLengths = new byte[286];
         var distanceLengths = new byte[30];
-        BuildLengths(literalFrequencies, literalLengths, 15);
-        BuildLengths(distanceFrequencies, distanceLengths, 15);
+        ArchiveHuffman.BuildLengths(literalFrequencies, literalLengths, 15);
+        ArchiveHuffman.BuildLengths(distanceFrequencies, distanceLengths, 15);
         int literalCount = 286; while (literalCount > 257 && literalLengths[literalCount - 1] == 0) literalCount--;
         int distanceCount = 30; while (distanceCount > 1 && distanceLengths[distanceCount - 1] == 0) distanceCount--;
         var runs = new List<int>();
@@ -106,7 +106,7 @@ internal sealed partial class ArchiveDeflateEncoder {
         var codeLengthFrequencies = new int[19];
         foreach (int run in runs) codeLengthFrequencies[run & 0xff]++;
         var codeLengthLengths = new byte[19];
-        BuildLengths(codeLengthFrequencies, codeLengthLengths, 7);
+        ArchiveHuffman.BuildLengths(codeLengthFrequencies, codeLengthLengths, 7);
         int codeLengthCount = 19; while (codeLengthCount > 4 && codeLengthLengths[CodeLengthOrder[codeLengthCount - 1]] == 0) codeLengthCount--;
 
         long dynamicBits = 3 + 5 + 5 + 4 + 3L * codeLengthCount + DataBits(literalFrequencies, distanceFrequencies, literalLengths, distanceLengths);

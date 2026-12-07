@@ -2,25 +2,36 @@ namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Writes one checksummed streaming frame, with block boundaries independent of the caller's write sizes.</summary>
 internal sealed class ZstandardWriteStream : Stream {
-    // Preserve the same window for every frame so seekable and nonseekable destinations receive the same bytes.
-    // RFC 8878: 0x04 enables the checksum, and exponent 6 with mantissa 0 declares a 64 KiB window.
-    private static readonly byte[] FrameHeader = { 0x28, 0xB5, 0x2F, 0xFD, 0x04, 0x30 };
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly XxHash64 _checksum = new();
-    private readonly byte[] _block = new byte[ZstandardBlockEncoder.BlockCapacity];
+    private readonly byte[] _block;
+    private readonly ArchiveCompressionLevel _level;
+    private readonly int _window;
     private readonly byte[] _header = new byte[4];
     private ZstandardBlockEncoder? _encoder;
     private int _count;
     private bool _faulted;
     private bool _disposed;
 
-    internal ZstandardWriteStream(Stream destination, bool leaveOpen) {
+    internal ZstandardWriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         _destination = destination;
         _leaveOpen = leaveOpen;
-        _destination.Write(FrameHeader, 0, FrameHeader.Length);
+        _level = ArchiveCompressionLevels.Validate(level);
+        int windowLog = _level switch {
+            ArchiveCompressionLevel.Fastest => 16,
+            ArchiveCompressionLevel.Fast => 18,
+            ArchiveCompressionLevel.Best => 22,
+            ArchiveCompressionLevel.Smallest => 23,
+            _ => 21
+        };
+        _window = 1 << windowLog;
+        _block = new byte[Math.Min(_window, ZstandardBlockEncoder.MaximumBlockCapacity)];
+        // RFC 8878 frame header without a declared source length, with a content checksum.
+        var header = new byte[] { 0x28, 0xB5, 0x2F, 0xFD, 0x04, (byte)((windowLog - 10) << 3) };
+        _destination.Write(header, 0, header.Length);
     }
 
     public override bool CanRead => false;
@@ -82,11 +93,23 @@ internal sealed class ZstandardWriteStream : Stream {
 
     private void EmitBlock(bool final) {
         _checksum.Append(_block, 0, _count);
-        if (_count > 1 && IsUniform()) {
+        bool uniform = _count > 1 && IsUniform();
+        int encoded = 0;
+        if (_count >= 4 && !(uniform && final)) {
+            if (_encoder == null) {
+                int capacity = _block.Length;
+                if (final) {
+                    capacity = 4;
+                    while (capacity < _count) capacity <<= 1;
+                }
+                _encoder = new ZstandardBlockEncoder(_window, capacity, _level);
+            }
+            encoded = _encoder.Encode(_block, _count, uniform);
+        }
+        if (uniform) {
             WriteBlockHeader(1, _count, final);
             _destination.Write(_block, 0, 1);
         } else {
-            int encoded = _count > ZstandardBlockEncoder.MinimumMatch ? (_encoder ??= new ZstandardBlockEncoder()).Encode(_block, _count) : 0;
             if (encoded > 0) {
                 WriteBlockHeader(2, encoded, final);
                 _destination.Write(_encoder!.Payload, 0, encoded);

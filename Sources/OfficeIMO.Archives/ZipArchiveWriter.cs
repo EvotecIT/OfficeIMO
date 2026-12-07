@@ -426,7 +426,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
                 _encoder = new ArchiveDeflateEncoder(_encrypted ?? target, owner._compressionLevel);
             _framed = record.Method switch {
                 ZipEncryption.BZip2 => new BZip2WriteStream(target, leaveOpen: true, cancellationToken),
-                ZipEncryption.Zstandard => new ZstandardWriteStream(target, leaveOpen: true),
+                ZipEncryption.Zstandard => new ZstandardWriteStream(target, leaveOpen: true, owner._compressionLevel),
                 _ => null
             };
         }

@@ -78,6 +78,20 @@ public sealed class ArchiveToolInteropTests {
         Assert.Equal("Zstandard and pax.\n", Run("tar", "-xOf", tar, name));
     }
 
+    [ZstandardToolInteropFact]
+    public void ReferenceZstandardReadsEveryWriterLevel() {
+        using var fixture = new ArchiveFixtures();
+        byte[] expected = ZstandardWriterTests.MixedBlocks();
+        foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
+            string compressed = Path.Combine(fixture.Root, level + ".zst");
+            string decoded = Path.Combine(fixture.Root, level + ".bin");
+            using (var input = new MemoryStream(expected, writable: false))
+            using (var output = File.Create(compressed)) ZstandardArchive.Compress(input, output, level, default);
+            Run("zstd", "-q", "-d", "-o", decoded, compressed);
+            Assert.Equal(expected, File.ReadAllBytes(decoded));
+        }
+    }
+
     [SevenZipToolInteropFact]
     public void SevenZipAcceptsWrittenCopyAndLzma2Members() {
         using var fixture = new ArchiveFixtures();

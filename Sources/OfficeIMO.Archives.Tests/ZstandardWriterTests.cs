@@ -3,16 +3,18 @@ using System.Security.Cryptography;
 namespace OfficeIMO.Archives.Tests;
 
 public sealed class ZstandardWriterTests {
-    [Fact]
-    public void MixedBlocksEncodeIncrementallyAndIgnoreWriteBoundaries() {
+    [Theory]
+    [MemberData(nameof(ArchiveDeflateEncoderTests.Levels), MemberType = typeof(ArchiveDeflateEncoderTests))]
+    public void MixedBlocksEncodeIncrementallyAndIgnoreWriteBoundaries(ArchiveCompressionLevel level) {
         byte[] input = MixedBlocks();
         using var whole = new MemoryStream();
         using var fragmented = new MemoryStream();
-        ZstandardArchive.Compress(new MemoryStream(input), whole);
-        using (Stream writer = ZstandardArchive.CreateWriter(fragmented, leaveOpen: true)) {
-            writer.Write(input, 0, 64 * 1024);
+        ZstandardArchive.Compress(new MemoryStream(input), whole, level, default);
+        int block = level == ArchiveCompressionLevel.Fastest ? 64 * 1024 : 128 * 1024;
+        using (Stream writer = ZstandardArchive.CreateWriter(fragmented, level, leaveOpen: true)) {
+            writer.Write(input, 0, block);
             Assert.True(fragmented.Length > 6);
-            for (int offset = 64 * 1024; offset < input.Length; offset += 8191) {
+            for (int offset = block; offset < input.Length; offset += 8191) {
                 writer.Write(input, offset, Math.Min(8191, input.Length - offset));
                 writer.Flush();
             }
@@ -22,7 +24,8 @@ public sealed class ZstandardWriterTests {
         Assert.Equal(encoded, fragmented.ToArray());
         using var sha256 = SHA256.Create();
         string digest = BitConverter.ToString(sha256.ComputeHash(encoded)).Replace("-", "").ToLowerInvariant();
-        Assert.Equal("67870d47c992c14ccdaa40272ae51bd753316899fdb6d5beeb9fdd977afdf234", digest);
+        if (level == ArchiveCompressionLevel.Default)
+            Assert.Equal("6c72a9a48595bd3b859ddc93d49acbc12e0400ee945ba8accd24b17761a7bdcb", digest);
         // This corpus contains one full incompressible block. A raw-only encoder would exceed this bound.
         Assert.InRange(encoded.Length, 64 * 1024, input.Length / 2);
         using var decoded = new MemoryStream();
@@ -37,9 +40,55 @@ public sealed class ZstandardWriterTests {
         Assert.Contains("checksum", error.Expected);
     }
 
+    [Fact]
+    public void AFullWindowDistanceIsNotUsedForAMatch() {
+        const int window = 64 * 1024;
+        var input = new byte[2 * window];
+        uint state = 0x7f6a90d1;
+        for (int i = 0; i < window; i++) {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            input[i] = input[i + window] = (byte)state;
+        }
+        using var encoded = new MemoryStream();
+        ZstandardArchive.Compress(new MemoryStream(input, writable: false), encoded, ArchiveCompressionLevel.Fastest, default);
+        Assert.True(encoded.Length >= input.Length - 2048);
+        encoded.Position = 0;
+        using var decoded = new MemoryStream();
+        ZstandardArchive.Decompress(encoded, decoded, new() { MaxWindowBytes = window });
+        Assert.Equal(input, decoded.ToArray());
+    }
+
+    [Fact]
+    public void SmallestMatchesAcrossRawAndRunLengthBlocks() {
+        const int distance = 5 * 1024 * 1024;
+        const int block = 128 * 1024;
+        byte[] input = new byte[9 * 1024 * 1024];
+        uint state = 0x7f6a90d1;
+        for (int i = 0; i < block; i++) {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            input[i] = input[distance + i] = (byte)state;
+        }
+        byte[] compressed = Encode(ArchiveCompressionLevel.Smallest);
+        Assert.True(compressed.Length + 100_000 < Encode(ArchiveCompressionLevel.Default).Length);
+        using var decoded = new MemoryStream();
+        ZstandardArchive.Decompress(new MemoryStream(compressed), decoded);
+        Assert.Equal(input, decoded.ToArray());
+
+        byte[] Encode(ArchiveCompressionLevel level) {
+            using var output = new MemoryStream();
+            ZstandardArchive.Compress(new MemoryStream(input, writable: false), output, level, default);
+            return output.ToArray();
+        }
+    }
+
     [Theory]
     [InlineData(0)]
-    [InlineData(65536)]
+    [InlineData(1)]
+    [InlineData(131072)]
     public void EmptyInputAndExactBlockBoundaryProduceCompleteFrames(int size) {
         using var input = new MemoryStream(new byte[size]);
         using var encoded = new MemoryStream();
@@ -56,7 +105,7 @@ public sealed class ZstandardWriterTests {
         using var input = new CancelOnSecondRead(new byte[128 * 1024], cancellation);
         using var encoded = new MemoryStream();
 
-        Assert.Throws<OperationCanceledException>(() => ZstandardArchive.Compress(input, encoded, cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => ZstandardArchive.Compress(input, encoded, ArchiveCompressionLevel.Fastest, cancellation.Token));
         Assert.True(input.CanRead);
         Assert.True(encoded.CanWrite);
         Assert.True(encoded.Length > 6); // Full nonfinal block was written before cancellation.
