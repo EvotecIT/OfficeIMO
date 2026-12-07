@@ -290,7 +290,7 @@ namespace OfficeIMO.Tests {
         private static Worksheet StructuralReviewWorksheet(SpreadsheetDocument package, string sheetName) {
             WorkbookPart workbookPart = package.WorkbookPart!;
             Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name?.Value == sheetName);
-            return ((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).Worksheet;
+            return Assert.IsType<Worksheet>(((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).Worksheet);
         }
 
         [Theory]

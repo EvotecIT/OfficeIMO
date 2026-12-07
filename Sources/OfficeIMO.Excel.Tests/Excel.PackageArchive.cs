@@ -64,6 +64,7 @@ public partial class Excel {
             return bytes;
         }
 
+#if NET
         static uint ReferenceCrc32(byte[] bytes) {
             uint crc = 0xffffffff;
             foreach (byte value in bytes) {
@@ -72,5 +73,6 @@ public partial class Excel {
             }
             return ~crc;
         }
+#endif
     }
 }

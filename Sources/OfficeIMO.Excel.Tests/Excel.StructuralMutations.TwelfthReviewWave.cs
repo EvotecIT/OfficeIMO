@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
                 WorkbookPart workbookPart = package.WorkbookPart!;
                 Worksheet SheetNamed(string name) {
                     Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name?.Value == name);
-                    return ((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).Worksheet;
+                    return Assert.IsType<Worksheet>(((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).Worksheet);
                 }
 
                 Worksheet dataWorksheet = SheetNamed("Data");

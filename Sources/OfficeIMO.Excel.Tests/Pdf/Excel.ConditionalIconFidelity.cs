@@ -212,16 +212,16 @@ public sealed class ExcelConditionalIconFidelityTests {
         // The shared artwork uses a 14% stroke inside its nominal 12pt PDF box.
         Assert.All(cross.Concat(check), line => Assert.Equal(12D * 0.14D * scale, line.StrokeWidth, 3));
 
-        var badge = Assert.Single(primitives.Where(item => item.FillColor is OfficeColor color &&
-            IsColor(color, 1) && item.Y >= 24D * scale && item.Y < 48D * scale));
+        var badge = Assert.Single(primitives, item => item.FillColor is OfficeColor color &&
+            IsColor(color, 1) && item.Y >= 24D * scale && item.Y < 48D * scale);
         Assert.Equal(12D * scale, badge.Width, 3);
         Assert.Equal(badge.Width, badge.Height, 3);
-        var stem = Assert.Single(primitives.Where(item => item.Kind == PdfCore.PdfPageVisualPrimitiveKind.Line &&
-            item.StrokeColor is OfficeColor color && color.R == 255 && color.G == 255 && color.B == 255));
+        var stem = Assert.Single(primitives, item => item.Kind == PdfCore.PdfPageVisualPrimitiveKind.Line &&
+            item.StrokeColor is OfficeColor color && color.R == 255 && color.G == 255 && color.B == 255);
         Assert.Equal(stem.X1, stem.X2, 3);
         Assert.True(Math.Abs(stem.Y2 - stem.Y1) > stem.StrokeWidth);
-        var dot = Assert.Single(primitives.Where(item => item.FillColor is OfficeColor color &&
-            color.R == 255 && color.G == 255 && color.B == 255 && (item.FillOpacity ?? 1D) == 1D));
+        var dot = Assert.Single(primitives, item => item.FillColor is OfficeColor color &&
+            color.R == 255 && color.G == 255 && color.B == 255 && (item.FillOpacity ?? 1D) == 1D);
         Assert.True(dot.Width > 0D && dot.Width < badge.Width / 4D);
         Assert.Equal(dot.Width, dot.Height, 3);
     }
