@@ -131,6 +131,13 @@ namespace OfficeIMO.Word.Pdf {
             };
         }
 
+        private static void RenderNativeParagraphBottomBorder(INativePdfFlow flow, PdfCore.PdfHorizontalRuleStyle style) {
+            flow.HR(style: style);
+            // The rule paints part of the preceding paragraph. Its trailing
+            // paragraph spacing still collapses against the next paragraph.
+            if (flow is NativeSpacingCollapseFlow collapse) collapse.RestorePendingSpacingAfter(style.SpacingAfter.ToPoints());
+        }
+
         private static PdfCore.PdfHorizontalRuleStyle? CreateNativeTopBorderRuleStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle) {
             NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
             if (HasNativePanelOwnedRule(paragraph, paragraphStyle)) {

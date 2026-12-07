@@ -10,10 +10,10 @@ namespace OfficeIMO.Word.Pdf {
         private static bool EndsWithNativeLineBreak(string text) =>
             text.TrimEnd(' ', '\t').EndsWith("\n", StringComparison.Ordinal);
 
-        private static bool NeedsNativeParagraphMarkStrut(System.Collections.Generic.IEnumerable<PdfCore.PdfTextRun> runs, bool numbered) {
+        private static bool NeedsNativeParagraphMarkStrut(System.Collections.Generic.IEnumerable<PdfCore.PdfTextRun> runs, bool preserveEmptyLine) {
             PdfCore.PdfTextRun? finalContent = runs.LastOrDefault(run =>
                 run.InlineElement != null || !IsNativeTrailingSpacingOnly(run.Text));
-            return finalContent == null ? numbered :
+            return finalContent == null ? preserveEmptyLine :
                 finalContent.InlineElement == null && EndsWithNativeLineBreak(finalContent.Text);
         }
 

@@ -300,7 +300,7 @@ public static partial class WordPdfConverterExtensions {
     private static Func<PdfCore.PdfRunningContentContext, Action<PdfCore.PdfContentBuilder>> CreateNativeRunningStory(
         WordHeaderFooter? story, WordSection section, WordPdfExportOptions? options, NativeFontMap fontMap,
         IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, NativeDocumentDefaults defaults, bool isFooter,
-        bool includeGeneratedPageNumber = true) {
+        bool includeGeneratedPageNumber = true, bool geometryOnly = false) {
         defaults = defaults with { RunningStoryHasDisallowedTextBoxPeers = HasNativeRunningStoryPeerConstraint(story, defaults) };
         IReadOnlyList<WordElement> elements = story == null ? Array.Empty<WordElement>() : CollapseNativeParagraphElements(story.Elements);
         RecordNativeRunningStoryJoinDiagnostics(elements, listMarkers, defaults, fontMap, options);
@@ -339,6 +339,17 @@ public static partial class WordPdfConverterExtensions {
             var flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(content,
                 new PdfCore.PdfPageSize(context.PageWidth, context.PageHeight)) { SupportsPositionedTables = true }, preserveInitialSpacingBefore: true);
             NativeDocumentDefaults runningDefaults = defaults with { RunningContentContext = context, RunningContentSection = section };
+            if (geometryOnly) {
+                for (int index = 0; index < elements.Count; index++) {
+                    if (elements[index] is not WordParagraph paragraph) continue;
+                    PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, runningDefaults, fontMap);
+                    if (ShouldSuppressNativeContextualSpacingBefore(paragraph)) style.SpacingBefore = OfficeLength.Zero;
+                    if (index + 1 < elements.Count && ShouldSuppressNativeContextualSpacingAfter(paragraph, elements[index + 1] as WordParagraph))
+                        style.SpacingAfter = OfficeLength.Zero;
+                    RenderNativeEmptyParagraph(flow, paragraph, style, runningDefaults, fontMap);
+                }
+                return;
+            }
             if (story != null && !story.Node().HasChildren())
                 RenderNativeImplicitRunningParagraph(flow, story, runningDefaults, fontMap);
             NativeNoteNumbering notes = defaults.NoteNumbering?.CreateRunningReferenceSnapshot(section)

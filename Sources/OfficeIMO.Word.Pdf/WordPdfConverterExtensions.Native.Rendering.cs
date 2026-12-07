@@ -295,6 +295,11 @@ namespace OfficeIMO.Word.Pdf {
                 paragraphStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
                 pdf.HR(style: topBorderRuleStyle);
             }
+            PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = marker == null ? CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle) : null;
+            if (bottomBorderRuleStyle != null) {
+                if (ReferenceEquals(paragraphStyle, style)) paragraphStyle = style.Clone();
+                paragraphStyle.SpacingAfter = OfficeLength.Zero;
+            }
 
             // Numbered headings retain paragraph flow but still own generated TOC destinations.
             if (paragraph.Node() is { Exists: true } headingSource && !GetNativeParagraphBookmarkNames(paragraph).Any() &&
@@ -307,9 +312,7 @@ namespace OfficeIMO.Word.Pdf {
                         renderContent, paragraphFootnoteNumbers, footnoteNumbersById, options, nativeDefaults, nativeFontMap, inlineImages: inlineImages),
                     paragraphStyle.UseWordJustificationSpacing ? align : objectAlign,
                     headingColor, paragraph, paragraphStyle, nativeDefaults, nativeFontMap);
-                if (CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle) is { } headingRuleStyle) {
-                    pdf.HR(style: headingRuleStyle);
-                }
+                if (bottomBorderRuleStyle != null) RenderNativeParagraphBottomBorder(pdf, bottomBorderRuleStyle);
 
                 RenderNativeFormFields(pdf, formFieldControls, objectAlign);
                 RenderNativeCheckBoxes(pdf, checkboxControls, objectAlign);
@@ -338,15 +341,6 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = marker == null ? CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle) : null;
-            if (bottomBorderRuleStyle != null && ReferenceEquals(paragraphStyle, style)) {
-                paragraphStyle = style.Clone();
-            }
-
-            if (bottomBorderRuleStyle != null) {
-                paragraphStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
-            }
-
             if (needsAnchorLine || inlineImages.Count > 0 || hasRenderableRuns || !string.IsNullOrEmpty(renderContent) || marker != null || paragraphFootnoteNumbers.Count > 0) {
                 pdf.Paragraph(builder => {
                     AddNativeParagraphContent(builder, paragraph, marker, runs, hasRenderableRuns || inlineImages.Count > 0, renderContent, paragraphFootnoteNumbers, footnoteNumbersById, options, nativeDefaults, nativeFontMap, needsAnchorLine,
@@ -354,9 +348,7 @@ namespace OfficeIMO.Word.Pdf {
                 }, align, defaultColor, paragraphStyle);
             }
 
-            if (bottomBorderRuleStyle != null) {
-                pdf.HR(style: bottomBorderRuleStyle);
-            }
+            if (bottomBorderRuleStyle != null) RenderNativeParagraphBottomBorder(pdf, bottomBorderRuleStyle);
 
             RenderNativeFormFields(pdf, formFieldControls, objectAlign);
             RenderNativeCheckBoxes(pdf, checkboxControls, objectAlign);
@@ -834,7 +826,11 @@ namespace OfficeIMO.Word.Pdf {
                 nativeDefaults, nativeFontMap, emittedNoteTokens: emittedNoteTokens));
             // Inspect emitted content rather than a wrapper's first-run text.
             // Marker spacers are outside this range; images and references are not.
-            bool needsParagraphMark = NeedsNativeParagraphMarkStrut(builder.Runs.Skip(bodyRunStart), marker != null);
+            // The wrapper discards trailing spaces when no text follows them.
+            // A visible paragraph mark still advances a whitespace-only line.
+            bool preserveEmptyLine = marker != null ||
+                (builder.Runs.Count > bodyRunStart && ShouldRenderNativeEmptyParagraphLineBox(paragraph));
+            bool needsParagraphMark = NeedsNativeParagraphMarkStrut(builder.Runs.Skip(bodyRunStart), preserveEmptyLine);
             bool hasBodyPicture = inlineImages?.Values.Any(run =>
                 run.InlineElement is PdfCore.PdfInlineImage { AllowFrameOverflow: true }) == true;
             bool pictureNeedsMinimumMark = hasBodyPicture && !builder.Runs.Skip(bodyRunStart).Any(run =>

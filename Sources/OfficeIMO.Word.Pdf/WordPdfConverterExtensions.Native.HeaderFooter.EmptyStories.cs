@@ -20,12 +20,15 @@ public static partial class WordPdfConverterExtensions {
         double distance = (isFooter ? checked((uint)(section.PageSetup.Margins.FooterDistance.GetValueOrDefault().ToTwips())) : checked((uint)(section.PageSetup.Margins.HeaderDistance.GetValueOrDefault().ToTwips()))) / 20D;
         for (int index = 0; index < stories.Length; index++) {
             WordHeaderFooter? story = stories[index];
-            if (story == null || story.Node().HasChildren()) continue;
+            if (story == null) continue;
+            bool geometryOnly = !isFooter && !HasNativeRunningStoryOverrides(options?.PdfOptions, isFooter: false) &&
+                HasOnlyNativeFloatingGroupHeaderContent(story);
+            if (story.Node().HasChildren() && !geometryOnly) continue;
             // An implicit source paragraph still owns its blank line geometry
             // when visible story text uses the caller-configured projection.
             // Configure only this variant; its siblings retain their overrides.
             var content = CreateNativeRunningStory(story, section, options, fontMap, listMarkers, defaults, isFooter,
-                includeGeneratedPageNumber: false);
+                includeGeneratedPageNumber: false, geometryOnly: geometryOnly);
             if (isFooter) page.Footer(footer => {
                 if (index == 1) footer.FirstPageContent(content, global::OfficeIMO.OfficeLength.Points(distance));
                 else if (index == 2) footer.EvenPagesContent(content, global::OfficeIMO.OfficeLength.Points(distance));
@@ -42,6 +45,25 @@ public static partial class WordPdfConverterExtensions {
         }
         ReserveNativeEmptyRunningContentDistances(page.Options, !isFooter, defaultStory, firstStory, evenStory);
         page.Options.AllowRunningContentTextFallback(!isFooter);
+    }
+
+    // A flat fallback can omit an unsupported floating group. Its outer
+    // paragraphs still occupy header flow, independently of the group's paint.
+    private static bool HasOnlyNativeFloatingGroupHeaderContent(WordHeaderFooter story) {
+        bool hasGroup = false;
+        foreach (OfficeXmlNode node in story.Node().Elements()) {
+            if (!node.IsW("p") || node.Elements().Any(child => !child.IsW("pPr") && !child.IsW("r"))) return false;
+            WordParagraph paragraph = story.Document.ParagraphView(node);
+            foreach (WordParagraph run in GetNativeRuns(paragraph)) {
+                foreach (OfficeXmlNode content in run.EffectiveRunContentNodes()) {
+                    if (content.IsW("rPr") || content.IsW("t") && string.IsNullOrWhiteSpace(content.InnerText)) continue;
+                    if (!content.IsW("drawing") || !IsNativeShapeGroupDrawing(content) ||
+                        !content.Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "wrapNone").Exists) return false;
+                    if (!IsNativeHiddenTextRun(run, paragraph)) hasGroup = true;
+                }
+            }
+        }
+        return hasGroup;
     }
 
     private static void RetainNativeTextFreeFooterProjection(PdfCore.PdfCreateOptions options, WordHeaderFooter? story,
