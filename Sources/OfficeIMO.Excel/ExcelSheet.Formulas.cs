@@ -459,6 +459,7 @@ namespace OfficeIMO.Excel {
                     if (IsIntegerRadixFunction(function)) return TryEvaluateIntegerRadixFunction(function, args, out result);
                     if (IsBitwiseFunction(function)) return TryEvaluateBitwiseFunction(function, args, out result);
                     if (function is "QUOTIENT" or "FACTDOUBLE" or "SQRTPI") return TryEvaluateExtraScalarMath(function, args, out result);
+                    if (function is "CEILING.PRECISE" or "FLOOR.PRECISE" or "ISO.CEILING") return TryEvaluatePreciseRounding(function, args, out result);
                     if (function == "PROB") return TryEvaluateProbabilityValue(args, out result);
                     if (function == "SUMPRODUCT") return TryEvaluateSumProductValue(args, out result);
                     if (function is "PEARSON" or "STEYX") return TryEvaluatePairedStatistics(function, args, out result);
