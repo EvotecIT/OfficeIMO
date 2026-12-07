@@ -7,7 +7,8 @@ internal static partial class PdfWriter {
     /// </summary>
     private readonly record struct TextExclusionBounds(double Left, double Right, double Top,
         double Bottom, PdfImageTextWrapKind Kind, PdfImageTextExclusion? Wrap = null,
-        double PictureLeftOffset = 0D, double PictureTopOffset = 0D, double PictureWidth = 0D, double PictureHeight = 0D);
+        double PictureLeftOffset = 0D, double PictureTopOffset = 0D, double PictureWidth = 0D, double PictureHeight = 0D,
+        PdfImageTextWrapSide Side = PdfImageTextWrapSide.BothSides);
 
     /// <summary>
     /// The horizontal extent of a wrap polygon over a band of rows, widened by the wrap distances as
@@ -61,8 +62,6 @@ internal static partial class PdfWriter {
                     yield return new TextExclusionBounds(table.Left, table.Right, table.Top, table.Bottom, PdfImageTextWrapKind.Square);
             foreach (PictureAnchorPlacement picture in CurrentPictureExclusions()) {
                 PdfImageTextExclusion wrap = picture.Exclusion!;
-                if (wrap.Kind != PdfImageTextWrapKind.TopAndBottom && wrap.Side != PdfImageTextWrapSide.BothSides)
-                    throw new NotSupportedException("Only both-side picture wrapping is currently supported.");
                 if (wrap.Polygon is { } polygon) {
                     // The bounds hold the whole polygon widened by the wrap distances; rows test the polygon itself.
                     double minX = picture.X + polygon.Min(point => point.X) * picture.Width;
@@ -72,12 +71,12 @@ internal static partial class PdfWriter {
                     double left = minX - wrap.DistanceLeft, top = maxY + wrap.DistanceTop;
                     yield return new TextExclusionBounds(left, maxX + wrap.DistanceRight, top,
                         minY - wrap.DistanceBottom, wrap.Kind, wrap, picture.X - left, top - picture.Top,
-                        picture.Width, picture.Height);
+                        picture.Width, picture.Height, wrap.Side);
                     continue;
                 }
                 yield return new TextExclusionBounds(picture.X - wrap.DistanceLeft,
                     picture.X + picture.Width + wrap.DistanceRight, picture.Top + wrap.DistanceTop,
-                    picture.Top - picture.Height - wrap.DistanceBottom, wrap.Kind);
+                    picture.Top - picture.Height - wrap.DistanceBottom, wrap.Kind, Side: wrap.Side);
             }
         }
 
@@ -160,16 +159,36 @@ internal static partial class PdfWriter {
                         span.Right <= left || span.Left >= left + width) continue;
                     polygonInTheWay = true;
                     nextBoundary = Math.Max(nextBoundary, GetNextPolygonRowTop(region, top, height));
-                    intervals = SubtractTextExclusion(intervals, span.Left, span.Right);
+                    (double spanLeft, double spanRight) = WidenToTextSide(region.Side, span.Left, span.Right, left, width);
+                    intervals = SubtractTextExclusion(intervals, spanLeft, spanRight);
                     continue;
                 }
                 nextBoundary = Math.Max(nextBoundary, region.Bottom);
-                intervals = region.Kind == PdfImageTextWrapKind.TopAndBottom
-                    ? new List<RichTextInterval>()
-                    : SubtractTextExclusion(intervals, region.Left, region.Right);
+                if (region.Kind == PdfImageTextWrapKind.TopAndBottom) {
+                    intervals = new List<RichTextInterval>();
+                    continue;
+                }
+                (double excludedLeft, double excludedRight) = WidenToTextSide(region.Side, region.Left, region.Right, left, width);
+                intervals = SubtractTextExclusion(intervals, excludedLeft, excludedRight);
             }
             return intervals.Count > 0 && (minimumWidth <= 0D || minimumWidth > width ||
                 intervals.Any(slot => slot.Width + RichTextWidthTolerance >= minimumWidth)) ? intervals : null;
+        }
+
+        /// <summary>
+        /// Text that wraps on one side of a picture leaves the other side of the row empty: left keeps text
+        /// to the picture's left, right to its right, and largest to whichever side of the row has more room.
+        /// </summary>
+        private static (double Left, double Right) WidenToTextSide(PdfImageTextWrapSide side, double excludedLeft,
+            double excludedRight, double rowLeft, double rowWidth) {
+            double rowRight = rowLeft + rowWidth;
+            if (side == PdfImageTextWrapSide.Largest)
+                side = excludedLeft - rowLeft >= rowRight - excludedRight ? PdfImageTextWrapSide.Left : PdfImageTextWrapSide.Right;
+            return side switch {
+                PdfImageTextWrapSide.Left => (excludedLeft, Math.Max(excludedRight, rowRight)),
+                PdfImageTextWrapSide.Right => (Math.Min(excludedLeft, rowLeft), excludedRight),
+                _ => (excludedLeft, excludedRight)
+            };
         }
 
         /// <summary>

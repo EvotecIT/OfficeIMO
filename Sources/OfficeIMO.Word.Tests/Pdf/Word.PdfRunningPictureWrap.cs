@@ -71,6 +71,34 @@ public sealed class WordPdfRunningPictureWrapTests {
     }
 
     [Theory]
+    [InlineData("left", true)]
+    [InlineData("right", false)]
+    [InlineData("largest", false)]
+    public void SaveAsPdf_OneSidedSquarePictureKeepsTextOnItsSide(string side, bool textOnLeft) {
+        using WordDocument document = CreateDocument(false, WordImageTextWrapping.Square, out WordImage image);
+        WordNodeXml.Edit<DW.Anchor>(document, image.ImageDrawingNode.Child(WordXml.Wp, "anchor"), anchor =>
+            anchor.GetFirstChild<DW.WrapSquare>()!.WrapText = side switch {
+                "left" => DW.WrapTextValues.Left, "right" => DW.WrapTextValues.Right, _ => DW.WrapTextValues.Largest
+            });
+
+        PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
+        AssertNoPictureWrapFallback(result);
+        using var pdf = PdfPigDocument.Open(result.ToBytes());
+        var page = Assert.Single(pdf.GetPages());
+        var picture = Assert.Single(page.GetImages());
+        Assert.Equal(PictureLeft, picture.BoundingBox.Left, 3);
+        double excludedLeft = picture.BoundingBox.Left - DistanceLeft;
+        double excludedRight = picture.BoundingBox.Right + DistanceRight;
+        PdfWord[] beside = AssertFlowTokens(page.GetWords()).Where(word =>
+            word.BoundingBox.Top > picture.BoundingBox.Bottom - DistanceBottom &&
+            word.BoundingBox.Bottom < picture.BoundingBox.Top + DistanceTop).ToArray();
+        Assert.NotEmpty(beside);
+        Assert.All(beside, word => Assert.True(textOnLeft
+            ? word.BoundingBox.Right <= excludedLeft + GeometryTolerance
+            : word.BoundingBox.Left >= excludedRight - GeometryTolerance, $"{word.Text} is on the wrong side."));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void SaveAsPdf_TopAndBottomRunningPictureClearsTheWholeTextFrame(bool footer) {
@@ -102,7 +130,6 @@ public sealed class WordPdfRunningPictureWrapTests {
     [Theory]
     [InlineData("missing-distance")]
     [InlineData("child-distance")]
-    [InlineData("one-side")]
     [InlineData("rotation")]
     [InlineData("table-cell")]
     public void SaveAsPdf_UnqualifiedPictureWrapReportsItsFallbackBeforeSerialization(string profile) {
@@ -115,7 +142,6 @@ public sealed class WordPdfRunningPictureWrapTests {
                 WordNodeXml.Edit<DW.Anchor>(document, anchorNode, anchor =>
                     anchor.GetFirstChild<DW.WrapSquare>()!.SetAttribute(new OpenXmlAttribute("distL", string.Empty, "0")));
                 break;
-            case "one-side": WordNodeXml.Edit<DW.Anchor>(document, anchorNode, anchor => anchor.GetFirstChild<DW.WrapSquare>()!.WrapText = DW.WrapTextValues.Left); break;
             case "rotation": image.Rotation = 17; break;
             case "table-cell": break;
             default: throw new ArgumentOutOfRangeException(nameof(profile));
