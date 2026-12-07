@@ -83,6 +83,7 @@ internal static class WordStrictPackage {
         string chart = OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.Chart)!;
         bool changed = false;
         using (XmlWriter writer = XmlWriter.Create(output, writerOptions)) {
+            var parents = new Stack<string>();
             while (reader.Read()) {
                 switch (reader.NodeType) {
                     case XmlNodeType.XmlDeclaration:
@@ -94,7 +95,10 @@ internal static class WordStrictPackage {
                         bool document = strictWord && reader.LocalName == "document";
                         bool indentation = strictWord && reader.LocalName == "ind";
                         bool graphicData = elementNamespace == drawing && reader.LocalName == "graphicData";
-                        bool justification = strictWord && reader.LocalName == "jc";
+                        // Table justification stays logical: the table alignment reader resolves start and end
+                        // against the table's direction.
+                        bool justification = strictWord && reader.LocalName == "jc"
+                            && !(parents.Count > 0 && parents.Peek() is "tblPr" or "tblPrEx");
                         // How a Strict percentage is scaled in this element's Transitional form, or 0 to keep the value.
                         int percentScale = elementNamespace == reader.NamespaceURI ? 0
                             : elementNamespace == drawing ? 1000
@@ -122,7 +126,7 @@ internal static class WordStrictPackage {
                                     if (justification && localName == "val") value = TransitionalJustification(value, ref changed);
                                     // ST_MeasurementOrPercent: tblW, tcW, tblInd, wBefore, wAfter, tblCellSpacing and the cell margins.
                                     if (strictWord && localName == "w") value = TransitionalPercentage(value, 50, ref changed);
-                                } else if (percentScale != 0 && reader.NamespaceURI.Length == 0) {
+                                } else if (percentScale != 0 && reader.NamespaceURI.Length == 0 && IsPercentageAttribute(localName, percentScale)) {
                                     value = TransitionalPercentage(value, percentScale, ref changed);
                                 }
                                 writer.WriteAttributeString(reader.Prefix, localName, attributeNamespace, value);
@@ -130,8 +134,10 @@ internal static class WordStrictPackage {
                             reader.MoveToElement();
                         }
                         if (empty) writer.WriteEndElement();
+                        else parents.Push(reader.LocalName);
                         break;
                     case XmlNodeType.EndElement:
+                        if (parents.Count > 0) parents.Pop();
                         writer.WriteFullEndElement();
                         break;
                     case XmlNodeType.Text:
@@ -175,6 +181,13 @@ internal static class WordStrictPackage {
         changed |= !ReferenceEquals(transitional, value);
         return transitional;
     }
+
+    // The DrawingML and chart attributes whose Strict form is a percentage. Other attributes, such as a number
+    // format code "0%" or a name "50%", are text and keep their value.
+    private static bool IsPercentageAttribute(string name, int scale) => scale == 1
+        ? name == "val"
+        : name is "val" or "amt" or "thresh" or "l" or "t" or "r" or "b" or "sx" or "sy" or "pos" or "bright" or "contrast"
+            or "stA" or "endA" or "stPos" or "endPos" or "sat" or "lum" or "fontScale" or "lnSpcReduction";
 
     // A Strict percentage ("50%", "-12.5%") as the whole number of 1/scale percent units Transitional stores.
     private static string TransitionalPercentage(string value, int scale, ref bool changed) {

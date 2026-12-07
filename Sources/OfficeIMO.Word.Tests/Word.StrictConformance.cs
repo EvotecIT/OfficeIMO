@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
                     "<w:p><w:pPr><w:jc w:val=\"end\"/></w:pPr><w:commentRangeStart w:id=\"0\"/><w:r><w:t>Trailing edge</w:t></w:r>" +
                     "<w:commentRangeEnd w:id=\"0\"/><w:r><w:commentReference w:id=\"0\"/></w:r></w:p>" +
                     "<w:p><w:ins w:id=\"1\" w:author=\"Reviewer\" w:date=\"2026-03-04T05:06:07+02:00\"><w:r><w:t>Inserted</w:t></w:r></w:ins></w:p>" +
-                    "<w:tbl><w:tblPr><w:tblW w:w=\"50%\" w:type=\"pct\"/><w:jc w:val=\"end\"/></w:tblPr>" +
+                    "<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w=\"50%\" w:type=\"pct\"/><w:jc w:val=\"start\"/></w:tblPr>" +
                     "<w:tblGrid><w:gridCol w:w=\"4680\"/></w:tblGrid>" +
                     "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"25%\" w:type=\"pct\"/></w:tcPr><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" +
                     "<w:p><w:sdt><w:sdtPr><w:date w:fullDate=\"2026-03-04T00:00:00Z\"><w:dateFormat w:val=\"yyyy-MM-dd\"/></w:date></w:sdtPr>" +
@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
                 ["word/theme/theme1.xml"] =
                     "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
                     "<a:theme xmlns:a=\"" + StrictA + "\" name=\"Strict\"><a:themeElements>" +
-                    "<a:clrScheme name=\"Strict\">" +
+                    "<a:clrScheme name=\"50%\">" +
                     "<a:dk1><a:srgbClr val=\"000000\"/></a:dk1><a:lt1><a:srgbClr val=\"FFFFFF\"/></a:lt1>" +
                     "<a:dk2><a:srgbClr val=\"44546A\"/></a:dk2><a:lt2><a:srgbClr val=\"E7E6E6\"/></a:lt2>" +
                     "<a:accent1><a:srgbClr val=\"4472C4\"/></a:accent1><a:accent2><a:srgbClr val=\"ED7D31\"/></a:accent2>" +
@@ -127,11 +127,12 @@ namespace OfficeIMO.Tests {
             Assert.Contains("<w:jc w:val=\"left\" />", body.Replace("\"/>", "\" />"), StringComparison.Ordinal);
             Assert.Contains("<w:tblW w:w=\"2500\" w:type=\"pct\"", body, StringComparison.Ordinal);
             Assert.Contains("<w:tcW w:w=\"1250\" w:type=\"pct\"", body, StringComparison.Ordinal);
-            Assert.DoesNotContain("val=\"start\"", body, StringComparison.Ordinal);
-            Assert.DoesNotContain("val=\"end\"", body, StringComparison.Ordinal);
+            Assert.Contains("<w:jc w:val=\"right\" />", body.Replace("\"/>", "\" />"), StringComparison.Ordinal);
+            // Table justification stays logical, so a right-to-left table keeps its start edge.
+            Assert.Contains("<w:jc w:val=\"start\" />", body.Replace("\"/>", "\" />"), StringComparison.Ordinal);
             Assert.Contains("<a:lumMod val=\"75000\"", theme, StringComparison.Ordinal);
             Assert.Contains("<a:alpha val=\"62500\"", theme, StringComparison.Ordinal);
-            Assert.DoesNotContain("%", theme, StringComparison.Ordinal);
+            Assert.Contains("<a:clrScheme name=\"50%\"", theme, StringComparison.Ordinal);
 
             // The SDK, as an independent reader, opens the saved package as an ordinary Transitional document.
             using var reopened = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(saved), false);
