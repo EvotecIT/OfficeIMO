@@ -1,0 +1,23 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "calculationVersion": 191029,
+  "method": "Entered and saved by desktop Excel. A second native calculation reproduced raw cells and exact caches across both date systems.",
+  "originals": [
+    {
+      "file": "treasury-discount-1900.xlsx",
+      "dateSystem": 1900,
+      "formulaRows": 921,
+      "treasuryRows": 348,
+      "sha256": "b71c0fcd91ed6f03af6a8ab9267f57e22c911953b2d583a5b12d4e4a0021271e"
+    },
+    {
+      "file": "treasury-discount-1904.xlsx",
+      "dateSystem": 1904,
+      "formulaRows": 921,
+      "treasuryRows": 348,
+      "sha256": "9cf0f5003396678d5f0a799a523f63da271493075a629cfbf9e34e2f3ec1f44d"
+    }
+  ],
+  "evidenceCommit": "056e02298f6f051dc9e9463527f1c276c7a69676"
+}
