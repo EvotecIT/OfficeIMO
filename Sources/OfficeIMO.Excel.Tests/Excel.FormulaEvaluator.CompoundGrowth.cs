@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value(0.1);
                 sheet.Cell(2, 1).Value("2");
                 sheet.Cell(3, 1).Value(1d);
-                for (int row = 1; row <= 3; row++) sheet.Cell(row, 1).Formula("SIN(B1)");
+                for (int row = 1; row <= 3; row++) sheet.Cell(row, 1).Formula("UNREGISTERED(B1)");
                 string[] formulas = {
                     "EFFECT(A1,4)", "RRI(A2,1,2)", "FVSCHEDULE(A1*100,{0.1})",
                     "IFERROR(PDURATION(A3,1,2),9)", "IFERROR(FVSCHEDULE(100,A3),9)"

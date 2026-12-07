@@ -141,7 +141,6 @@ namespace OfficeIMO.Excel {
                 }
                 return false;
             }
-            if (!context.PlanningDynamicOwners && !context.DynamicOwnersPlanned) PlanDynamicArrayOwners();
             if (context.DynamicCells.TryGetValue(key, out result)) return true;
             // Occupied cells outside the original spill bounds can only block
             // an expanding spill. Reading one must not evaluate unrelated owners.
