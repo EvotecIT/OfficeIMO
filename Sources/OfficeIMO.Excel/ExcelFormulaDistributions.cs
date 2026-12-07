@@ -4,7 +4,7 @@ namespace OfficeIMO.Excel {
     /// regularized incomplete gamma and beta functions; inverses refine a starting point with Newton steps inside a
     /// shrinking bracket, so every inverse agrees with its own cumulative function to double precision.
     /// </summary>
-    internal static class ExcelFormulaDistributions {
+    internal static partial class ExcelFormulaDistributions {
         private const double Epsilon = 1e-16;
         private const double Tiny = 1e-300;
         private const int MinimumIterations = 1000;
@@ -450,11 +450,19 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// ln Γ(a+b) − ln Γ(a) − ln Γ(b). With one parameter ½ and the other huge, as in Student t at many degrees,
-        /// a + b rounds to the larger one and the plain difference cancels, so that case uses the half-gamma ratio.
+        /// a + b rounds to the larger one and the plain difference cancels. Use a ratio for unbalanced parameters.
         /// </summary>
         private static double LogBetaNormalization(double a, double b) {
             if (b == 0.5) return LogGammaHalfRatio(a) - LogGamma(0.5);
             if (a == 0.5) return LogGammaHalfRatio(b) - LogGamma(0.5);
+            double smaller = Math.Min(a, b);
+            double larger = Math.Max(a, b);
+            if (larger >= 100 && smaller < 15) {
+                double sum = larger + smaller;
+                // Subtract the Stirling expansions symbolically before forming the logarithmic ratio.
+                return smaller * Math.Log(larger) + (sum - 0.5) * LogOnePlus(smaller / larger) - smaller
+                    + StirlingCorrection(sum) - StirlingCorrection(larger) - LogGamma(smaller);
+            }
             return LogGamma(a + b) - LogGamma(a) - LogGamma(b);
         }
 

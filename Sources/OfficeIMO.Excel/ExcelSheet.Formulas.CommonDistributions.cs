@@ -3,14 +3,15 @@ namespace OfficeIMO.Excel {
         private static bool IsCommonDistributionFunction(string function) => function is
             "BINOM.DIST" or "BINOMDIST" or "POISSON.DIST" or "POISSON"
             or "EXPON.DIST" or "EXPONDIST" or "LOGNORM.DIST" or "LOGNORMDIST" or "LOGNORM.INV" or "LOGINV"
-            or "WEIBULL.DIST" or "WEIBULL";
+            or "WEIBULL.DIST" or "WEIBULL"
+            or "F.DIST" or "F.DIST.RT" or "F.INV" or "F.INV.RT" or "FDIST" or "FINV";
 
         private bool TryEvaluateCommonDistribution(string function, string arguments, out FormulaArgumentValue result) {
             result = default;
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
-            int count = function is "BINOM.DIST" or "BINOMDIST" or "LOGNORM.DIST" or "WEIBULL.DIST" or "WEIBULL" ? 4 : 3;
+            int count = function is "BINOM.DIST" or "BINOMDIST" or "LOGNORM.DIST" or "WEIBULL.DIST" or "WEIBULL" or "F.DIST" ? 4 : 3;
             if (tokens.Count != count) return false;
-            bool hasCumulative = function is not ("LOGNORMDIST" or "LOGNORM.INV" or "LOGINV");
+            bool hasCumulative = function is not ("LOGNORMDIST" or "LOGNORM.INV" or "LOGINV" or "F.DIST.RT" or "F.INV" or "F.INV.RT" or "FDIST" or "FINV");
             int numericCount = hasCumulative ? count - 1 : count;
             var numbers = new double[3];
             for (int i = 0; i < numericCount; i++) {
@@ -81,6 +82,20 @@ namespace OfficeIMO.Excel {
                 if (cumulative) return -FinancialExpm1(-power);
                 double density = (second / third) / Math.Exp((1 - second) * logNormalized) * Math.Exp(-power);
                 return IsFinite(density) ? density : Math.Exp(Math.Log(second) - Math.Log(third) + (second - 1) * logNormalized - power);
+            }
+
+            if (function is "F.DIST" or "F.DIST.RT" or "F.INV" or "F.INV.RT" or "FDIST" or "FINV") {
+                double numeratorDegrees = Math.Truncate(second);
+                double denominatorDegrees = Math.Truncate(third);
+                if (numeratorDegrees < 1 || numeratorDegrees > 1e10 || denominatorDegrees < 1 || denominatorDegrees > 1e10 || first < 0)
+                    return double.NaN;
+                if (function is "F.INV" or "F.INV.RT" or "FINV") {
+                    bool upper = function != "F.INV";
+                    if (first > 1) return double.NaN;
+                    return ExcelFormulaDistributions.FInverse(first, numeratorDegrees, denominatorDegrees, upper);
+                }
+                return ExcelFormulaDistributions.FDistribution(first, numeratorDegrees, denominatorDegrees,
+                    cumulative || function != "F.DIST", function != "F.DIST");
             }
 
             if (third <= 0) return double.NaN;
