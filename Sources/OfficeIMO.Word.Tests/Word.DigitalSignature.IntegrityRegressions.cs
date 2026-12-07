@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Security;
 using OfficeIMO.Word;
 using System.IO.Compression;
 using System.Security.Cryptography.X509Certificates;
@@ -43,7 +44,7 @@ namespace OfficeIMO.Tests {
 
             OfficePackageDigestResult result = archive.VerifyReference(reference, 16 * 1024 * 1024);
 
-            Assert.Equal(OfficeIMO.Security.OfficePackageSignatureValidationState.Failed, result.Status);
+            Assert.Equal(OfficePackageSignatureValidationState.Failed, result.Status);
             Assert.Contains("not bound to an OPC content type", result.Detail, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -65,21 +66,13 @@ namespace OfficeIMO.Tests {
                 "</Reference></Manifest></Object></Signature>");
             AddDigitalSignatureMetadata(filePath, signatureBytes);
 
-            using WordDocument loaded = WordDocument.Load(filePath, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
-            });
-            WordSignatureValidationReport validation = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
-                ValidateCryptographicSignature = false
-            });
+            OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatures(filePath, SecurityProvider);
 
-            WordSignaturePartInfo part = Assert.Single(validation.SignatureInfo.SignatureParts);
-            WordSignatureReferenceInfo packageReference = Assert.Single(
+            OfficePackageSignaturePartInfo part = Assert.Single(validation.SignatureInfo.SignatureParts);
+            OfficePackageSignatureReferenceInfo packageReference = Assert.Single(
                 part.SignedReferences,
                 reference => reference.IsPackagePartReference);
-            Assert.Equal(WordSignatureValidationState.Passed, packageReference.DigestVerificationStatus);
-            Assert.Equal(WordSignatureValidationState.Passed, validation.SignedPartCoverageStatus);
-            Assert.DoesNotContain(part.UnsupportedDetails, detail =>
-                detail.Contains("does not preserve", System.StringComparison.OrdinalIgnoreCase));
+            Assert.Equal(OfficePackageSignatureValidationState.Passed, packageReference.DigestVerificationStatus);
         }
 
         [Fact]
@@ -120,27 +113,16 @@ namespace OfficeIMO.Tests {
             byte[] originalBytes = File.ReadAllBytes(filePath);
 
             using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
-            var options = new WordPackageSigningOptions {
+            var options = new OfficePackageSigningOptions {
                 BeforeValidation = stagingPath => TamperDocumentText(stagingPath, "Tampered staged content")
             };
 
-            WordPackageSigningResult result = WordDocument.TrySignPackage(filePath, SecurityProvider, certificate, options);
+            OfficePackageSigningResult result = WordDocument.SignPackage(filePath, SecurityProvider, certificate, options);
 
             Assert.False(result.Succeeded);
-            Assert.NotNull(result.CreatedSignatureValidation);
-            Assert.Equal(WordSignatureValidationState.Failed, result.CreatedSignatureValidation!.SignaturePart.SignedReferences
-                .Single(reference => reference.Uri.StartsWith("/word/document.xml", StringComparison.OrdinalIgnoreCase))
-                .DigestVerificationStatus);
-            Assert.Contains(result.Details, detail =>
-                detail.Contains("before atomic commit", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(originalBytes, File.ReadAllBytes(filePath));
             using WordprocessingDocument preserved = WordprocessingDocument.Open(filePath, false);
             Assert.Null(preserved.DigitalSignatureOriginPart);
-
-            WordPackageSigningException exception = Assert.Throws<WordPackageSigningException>(() =>
-                WordDocument.SignPackage(filePath, SecurityProvider, certificate, options));
-            Assert.False(exception.Result.Succeeded);
-            Assert.Equal(originalBytes, File.ReadAllBytes(filePath));
         }
 
         [Fact]
@@ -162,18 +144,16 @@ namespace OfficeIMO.Tests {
             byte[] originalBytes = File.ReadAllBytes(filePath);
 
             using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
-            WordPackageSigningResult bounded = WordDocument.TrySignPackage(filePath, SecurityProvider,
+            OfficePackageSigningResult bounded = WordDocument.SignPackage(filePath, SecurityProvider,
                 certificate,
-                new WordPackageSigningOptions { MaxSignedReferences = 32 });
+                new OfficePackageSigningOptions { MaxSignedReferences = 32 });
 
             Assert.False(bounded.Succeeded);
-            Assert.Contains(bounded.Details, detail =>
-                detail.Contains("relationship selectors", System.StringComparison.OrdinalIgnoreCase));
             Assert.Equal(originalBytes, File.ReadAllBytes(filePath));
 
-            WordPackageSigningResult permissive = WordDocument.TrySignPackage(filePath, SecurityProvider,
+            OfficePackageSigningResult permissive = WordDocument.SignPackage(filePath, SecurityProvider,
                 certificate,
-                new WordPackageSigningOptions { MaxSignedReferences = 512 });
+                new OfficePackageSigningOptions { MaxSignedReferences = 512 });
 
             Assert.True(permissive.Succeeded, string.Join(System.Environment.NewLine, permissive.Details));
             Assert.True(permissive.SignedRelationshipSelectorCount >= 128);
@@ -195,7 +175,7 @@ namespace OfficeIMO.Tests {
             }
 
             using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
-            WordPackageSigningResult signed = WordDocument.SignPackage(filePath, SecurityProvider, certificate);
+            OfficePackageSigningResult signed = WordDocument.SignPackage(filePath, SecurityProvider, certificate);
 
             Assert.True(signed.Succeeded, string.Join(System.Environment.NewLine, signed.Details));
             XElement relationshipReference;
@@ -219,19 +199,15 @@ namespace OfficeIMO.Tests {
                 relationshipReference,
                 maxPartBytes: 16 * 1024 * 1024);
 
-            Assert.Equal(OfficeIMO.Security.OfficePackageSignatureValidationState.Failed, digest.Status);
+            Assert.Equal(OfficePackageSignatureValidationState.Failed, digest.Status);
 
-            using WordDocument tampered = WordDocument.Load(filePath, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
-            });
-            var validationOptions = new WordSignatureValidationOptions();
+            var validationOptions = new OfficePackageSignatureValidationOptions();
             validationOptions.CertificateValidation.ChainEvaluator = static (_, _) => true;
-            WordSignatureValidationReport validation = tampered.ValidateSignatures(SecurityProvider, validationOptions);
+            OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatures(filePath, SecurityProvider, validationOptions);
             Assert.False(validation.IsValidUnderPolicy);
-            Assert.Equal(
-                WordSignatureValidationState.Failed,
-                validation.SignedPartDigestStatus);
-            Assert.False(Assert.Single(validation.Signatures).IsValidUnderPolicy);
+            Assert.Contains(
+                Assert.Single(validation.Signatures).SignaturePart.SignedReferences,
+                reference => reference.DigestVerificationStatus == OfficePackageSignatureValidationState.Failed);
         }
 
         [Fact]
@@ -248,6 +224,29 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.Throws<WordSignatureSavePolicyException>(() => loaded.Save());
+        }
+
+        [Fact]
+        public void Test_DigitalSignature_PartLimitIsIndeterminateRatherThanFailedDigest() {
+            string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignaturePartLimitStatus.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                document.AddParagraph("Digest part limit");
+                document.Save();
+            }
+            const string partUri = "/word/document.xml";
+            XNamespace ds = "http://www.w3.org/2000/09/xmldsig#";
+            var reference = new XElement(ds + "Reference",
+                new XAttribute(
+                    "URI",
+                    partUri + "?ContentType=application%2Fvnd.openxmlformats-officedocument.wordprocessingml.document.main%2Bxml"),
+                new XElement(ds + "DigestMethod",
+                    new XAttribute("Algorithm", "http://www.w3.org/2001/04/xmlenc#sha256")),
+                new XElement(ds + "DigestValue", ComputePackagePartSha256Digest(filePath, partUri)));
+            using var archive = new OfficePackageSignatureArchive(File.ReadAllBytes(filePath));
+
+            OfficePackageDigestResult result = archive.VerifyReference(reference, maxPartBytes: 16);
+
+            Assert.Equal(OfficePackageSignatureValidationState.Unsupported, result.Status);
         }
 
         private static void RetargetRelationship(string filePath, string entryName, string relationshipId) {

@@ -17,7 +17,11 @@ public partial class WordDocument {
         OfficeVbaSignatureInspectionOptions? options = null) =>
         OfficeVbaSignatureService.Validate(filePath, securityProvider, options);
 
-    /// <summary>Creates and atomically validates legacy, agile, and V3 VBA signatures through the shared owner.</summary>
+    /// <summary>
+    /// Creates and atomically validates legacy, agile, and V3 VBA signatures through the shared owner.
+    /// Throws only for caller errors (missing arguments or file, invalid limits, a certificate without a private key);
+    /// every other failure is reported in the result and leaves the file unchanged.
+    /// </summary>
     public static OfficeVbaSigningResult SignVbaProject(
         string filePath,
         IOfficeSecurityProvider securityProvider,
@@ -25,13 +29,4 @@ public partial class WordDocument {
         OfficeVbaSigningOptions? options = null,
         IEnumerable<X509Certificate2>? certificateChain = null) =>
         OfficeVbaSignatureService.Sign(filePath, securityProvider, signingCertificate, options, certificateChain);
-
-    /// <summary>Attempts shared atomic VBA signing and returns structured failure evidence.</summary>
-    public static OfficeVbaSigningResult TrySignVbaProject(
-        string filePath,
-        IOfficeSecurityProvider securityProvider,
-        X509Certificate2 signingCertificate,
-        OfficeVbaSigningOptions? options = null,
-        IEnumerable<X509Certificate2>? certificateChain = null) =>
-        OfficeVbaSignatureService.TrySign(filePath, securityProvider, signingCertificate, options, certificateChain);
 }

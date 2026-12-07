@@ -142,19 +142,5 @@ namespace OfficeIMO.Tests {
                 "Merge-field discovery allocated " + allocated + " bytes for irrelevant elements.");
 #endif
         }
-
-        [Fact]
-        public void MacroValidationReturnsStructuredPackageByteLimitFailure() {
-            string filePath = CreateMacroEnabledTestDocument("MacroValidationPackageByteLimit.docm");
-            long packageLength = new FileInfo(filePath).Length;
-            var options = new WordMacroProjectSignatureValidationOptions();
-            options.Inspection.PackageSecurity.MaxPackageBytes = packageLength - 1;
-
-            WordMacroProjectSignatureValidationResult result =
-                WordDocument.ValidateMacroProjectSignature(filePath, SecurityProvider, options);
-
-            Assert.False(result.IsValidUnderPolicy);
-            Assert.Contains(result.Findings, finding => finding.Code == "package-byte-limit-exceeded");
-        }
     }
 }

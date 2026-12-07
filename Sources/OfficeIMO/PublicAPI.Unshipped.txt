@@ -135,3 +135,8 @@ OfficeIMO.OfficeConversionOptions.EpubGrayscale.get -> bool
 OfficeIMO.OfficeConversionOptions.EpubGrayscale.set -> void
 OfficeIMO.OfficeConversionOptions.EpubReaderProfile.get -> OfficeIMO.Epub.EpubReaderProfile
 OfficeIMO.OfficeConversionOptions.EpubReaderProfile.set -> void
+*REMOVED*OfficeIMO.OfficeInspectOptions.WordMacroSignatures.get -> OfficeIMO.Word.WordMacroProjectSignatureInspectionOptions?
+*REMOVED*OfficeIMO.OfficeDocumentInfo.WordMacroSignatures.get -> OfficeIMO.Word.WordMacroProjectSignatureInfo?
+*REMOVED*OfficeIMO.OfficeInspectOptions.SecurityProvider.get -> OfficeIMO.Security.IOfficeSecurityProvider?
+*REMOVED*OfficeIMO.OfficeInspectOptions.WordMacroSignatures.set -> void
+*REMOVED*OfficeIMO.OfficeInspectOptions.SecurityProvider.set -> void

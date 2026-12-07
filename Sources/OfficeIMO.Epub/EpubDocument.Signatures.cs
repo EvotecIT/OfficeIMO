@@ -12,23 +12,17 @@ public sealed partial class EpubDocument {
         OfficeXmlPackageSignatureService.Validate(
             filePath, OfficeXmlPackageSignatureFormat.Epub, securityProvider, options);
 
-    /// <summary>Creates, validates, and atomically commits an EPUB XML package signature.</summary>
+    /// <summary>
+    /// Creates, validates, and atomically commits an EPUB XML package signature.
+    /// Throws only for caller errors (missing arguments or file, invalid limits, a certificate without a private key);
+    /// every other failure is reported in the result and leaves the file unchanged.
+    /// </summary>
     public static OfficeXmlPackageSigningResult SignPackage(
         string filePath,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
         OfficeXmlPackageSignatureOptions? options = null) =>
         OfficeXmlPackageSignatureService.Sign(
-            filePath, OfficeXmlPackageSignatureFormat.Epub,
-            securityProvider, signingCertificate, options);
-
-    /// <summary>Attempts atomic EPUB XML signature creation and returns structured failure evidence.</summary>
-    public static OfficeXmlPackageSigningResult TrySignPackage(
-        string filePath,
-        IOfficeSecurityProvider securityProvider,
-        X509Certificate2 signingCertificate,
-        OfficeXmlPackageSignatureOptions? options = null) =>
-        OfficeXmlPackageSignatureService.TrySign(
             filePath, OfficeXmlPackageSignatureFormat.Epub,
             securityProvider, signingCertificate, options);
 }
