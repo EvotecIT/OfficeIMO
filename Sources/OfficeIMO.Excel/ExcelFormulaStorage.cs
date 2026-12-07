@@ -14,7 +14,8 @@ internal static class ExcelFormulaStorage {
         "PERCENTRANK.INC", "PERCENTRANK.EXC", "QUARTILE.INC", "QUARTILE.EXC",
         "FORECAST.LINEAR", "FORMULATEXT", "ISFORMULA", "ISOWEEKNUM", "DAYS", "TAKE", "DROP",
         "CHOOSECOLS", "CHOOSEROWS", "RRI", "PDURATION", "LET", "LAMBDA", "MAP",
-        "REDUCE", "SCAN", "BYROW", "BYCOL", "MAKEARRAY"
+        "REDUCE", "SCAN", "BYROW", "BYCOL", "MAKEARRAY", "TOCOL", "TOROW",
+        "WRAPROWS", "WRAPCOLS", "EXPAND"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
 
