@@ -193,7 +193,18 @@ namespace OfficeIMO.Word {
             if (properties.Child(W, "sectPr").Exists) return;
             OfficeXmlNode next = paragraph.NextSibling;
             while (next.Exists && next.NamespaceId == W && ParagraphNeighborMarkers.Contains(next.LocalName)) next = next.NextSibling;
-            if (!next.Is(W, "p")) return;
+            if (!next.Is(W, "p")) {
+                // A mark before a table or content control has no paragraph to join: an empty paragraph goes, as in
+                // Word, keeping its markers in place; one with content keeps its mark.
+                if (next.Exists && next.NamespaceId == W && next.LocalName is "tbl" or "sdt" && !HasVisibleRunContent(paragraph) &&
+                    paragraph.Elements().All(child => child.Is(W, "pPr") || child.NamespaceId == W && ParagraphNeighborMarkers.Contains(child.LocalName))) {
+                    foreach (OfficeXmlNode child in paragraph.Elements().ToArray()) {
+                        if (!child.Is(W, "pPr")) MoveReviewNode(child, paragraph.Parent, paragraph);
+                    }
+                    paragraph.RemoveKeepingLeadingMarkup();
+                }
+                return;
+            }
 
             if (properties.Exists && HasVisibleRunContent(paragraph)) {
                 OfficeXmlNode nextProperties = next.Child(W, "pPr");

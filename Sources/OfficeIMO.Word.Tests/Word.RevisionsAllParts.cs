@@ -90,6 +90,38 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal(!accept, (string?)documentBody.Element(W + "sectPr")!.Element(W + "pgSz")?.Attribute(W + "w") == "16838");
     }
 
+    [Fact]
+    public void AcceptingADeletedEmptyParagraphBeforeATableRemovesIt() {
+        var created = new MemoryStream();
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddParagraph("placeholder");
+            document.Save(created);
+        }
+        created.Position = 0;
+        EditPart(created, "word/document.xml", root => {
+            XElement body = root.Element(W + "body")!;
+            body.Elements(W + "p").Remove();
+            body.AddFirst(
+                new XElement(W + "p", Run("Before")),
+                new XElement(W + "p", new XElement(W + "pPr", new XElement(W + "rPr", Change("del", "2"))),
+                    new XElement(W + "bookmarkStart", new XAttribute(W + "id", "1"), new XAttribute(W + "name", "Kept"))),
+                new XElement(W + "tbl", new XElement(W + "tblPr"), new XElement(W + "tblGrid", new XElement(W + "gridCol")),
+                    new XElement(W + "tr", new XElement(W + "tc", new XElement(W + "p", Run("Cell"))))),
+                new XElement(W + "p", Run("After")));
+        });
+
+        byte[] bytes;
+        using (WordDocument document = WordDocument.Load(created)) {
+            document.AcceptRevisions();
+            bytes = document.ToBytes();
+        }
+
+        using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        XElement documentBody = Part(package, "word/document.xml").Element(W + "body")!;
+        Assert.Equal(new[] { "Before", "After" }, documentBody.Elements(W + "p").Select(paragraph => string.Concat(paragraph.Descendants(W + "t").Select(text => text.Value))).ToArray());
+        Assert.Single(documentBody.Descendants(W + "bookmarkStart"), bookmark => (string?)bookmark.Attribute(W + "name") == "Kept");
+    }
+
     private static XElement Part(ZipArchive package, string name) {
         using Stream stream = package.GetEntry(name)!.Open();
         return XDocument.Load(stream).Root!;
