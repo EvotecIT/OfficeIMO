@@ -40,6 +40,29 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public async Task LoadAsync_SaveCopyPreservesCallerStream() {
+            byte[] sourceBytes;
+            using (WordDocument created = WordDocument.Create()) {
+                created.AddParagraph("Before");
+                sourceBytes = created.ToBytes();
+            }
+
+            using var source = new MemoryStream(sourceBytes);
+            using var output = new MemoryStream();
+            using (WordDocument loaded = await WordDocument.LoadAsync(source)) {
+                Assert.Single(loaded.Paragraphs).SetText("After");
+                await loaded.SaveAsync(output);
+            }
+
+            output.Position = 0;
+            using (WordDocument copy = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                Assert.Equal("After", Assert.Single(copy.Paragraphs).Text);
+            }
+            Assert.True(source.CanRead);
+            Assert.Equal(sourceBytes, source.ToArray());
+        }
+
+        [Fact]
         public void Load_StreamExplicitPersistenceDoesNotMutateSourceUntilSave() {
             using var source = new MemoryStream();
             using (WordDocument created = WordDocument.Create(source)) {
