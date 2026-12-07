@@ -10,8 +10,12 @@ uses `ExtractionDocument` needs to suppress those diagnostics. This package targ
 
 ## Install
 
+This package isn't on NuGet yet. It will be published once `Microsoft.Extensions.DocumentExtraction` has a stable
+release, because a stable package can't depend on a preview one. Until then, reference the project from this repository
+alongside the reader packages:
+
 ```powershell
-dotnet add package OfficeIMO.Reader.DocumentExtraction
+dotnet add reference path/to/OfficeIMO/Sources/OfficeIMO.Reader.DocumentExtraction/OfficeIMO.Reader.DocumentExtraction.csproj
 dotnet add package OfficeIMO.Reader.All
 ```
 
