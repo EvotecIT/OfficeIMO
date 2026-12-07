@@ -56,7 +56,9 @@ namespace OfficeIMO.Excel {
                 firstPeriod = (maturity - settlement) / period;
             } else if (singleYield && !uses1904Calendar
                 && TryGetDateFromSerial(settlement, out DateTime start) && TryGetDateFromSerial(maturity, out DateTime end)) {
-                int startDay = Math.Min(30, GetFormulaCalendarDay(settlement, start));
+                int startDay = GetFormulaCalendarDay(settlement, start);
+                bool startAtFebruaryEnd = dayBasis == 0 && startDay == start.Day && IsLastDayOfFebruary(start);
+                startDay = startAtFebruaryEnd ? 30 : Math.Min(30, startDay);
                 int endDay = GetFormulaCalendarDay(maturity, end);
                 if (dayBasis == 4 || startDay == 30) endDay = Math.Min(30, endDay);
                 firstPeriod = ((end.Year - start.Year) * 360 + (end.Month - start.Month) * 30 + endDay - startDay) / period;

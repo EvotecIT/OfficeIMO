@@ -13,5 +13,13 @@
     "https://support.microsoft.com/en-us/excel/functions/yield-function",
     "https://support.microsoft.com/en-us/excel/functions/duration-function",
     "https://support.microsoft.com/en-us/excel/functions/mduration-function"
-  ]
+  ],
+  "supplementalCapture": {
+    "evidenceCommit": "274f43ff84a91f3efae9601fd1b3682655b6b0bc",
+    "workbooks": {
+      "one-coupon-yield-1900-native.xlsx": "1683af1fdb233eaff43adf923acd7831fafbb3d0fd8d0ff0c6696eedf734de88",
+      "one-coupon-yield-1904-native.xlsx": "26a336903a9755e7f3b48cd3f4b2eec40a6d6191b234616b10100e7fcbbc097d"
+    },
+    "coverage": "1,440 additional PRICE and YIELD caches for one-coupon calendar controls and literal early Excel serials, including serial 60."
+  }
 }
