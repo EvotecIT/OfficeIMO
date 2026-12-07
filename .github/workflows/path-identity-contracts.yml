@@ -2,6 +2,7 @@ name: Physical path identity contracts
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/ci-coverage.yml'
       - '.github/workflows/path-identity-contracts.yml'

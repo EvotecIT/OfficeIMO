@@ -2,6 +2,7 @@ name: PDF Compliance Proof
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/ci-coverage.yml'
       - 'Sources/OfficeIMO.Pdf.Tests/**'
