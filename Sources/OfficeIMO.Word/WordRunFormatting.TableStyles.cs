@@ -64,19 +64,22 @@ internal static partial class WordRunFormatting {
         }
     }
 
-    /// <summary>Reads the complete run cascade, including authored normal-table styles.</summary>
-    internal static IEnumerable<OfficeXmlNode> EnumerateTableRunPropertySources(OfficeXmlNode paragraph, OfficeXmlNode styles) {
+    /// <summary>
+    /// Reads the complete table-style cascade for a paragraph's run (<c>rPr</c>) or paragraph (<c>pPr</c>) properties,
+    /// including authored normal-table styles, highest precedence first.
+    /// </summary>
+    internal static IEnumerable<OfficeXmlNode> EnumerateTableRunPropertySources(OfficeXmlNode paragraph, OfficeXmlNode styles, string propertiesName = "rPr") {
         var context = GetTableRunPropertyContext(paragraph, styles);
         if (!context.HasValue) yield break;
         var (cell, state) = context.Value;
         foreach (string condition in EnumerateTableSemanticRunConditions(state, cell)) {
             // A derived conditional block replaces its base block as a unit.
             OfficeXmlNode properties = ConditionalRegions(state.RunChain, condition)
-                .Select(region => region.WChild("rPr")).FirstOrDefault(value => !value.IsNone);
+                .Select(region => region.WChild(propertiesName)).FirstOrDefault(value => !value.IsNone);
             if (!properties.IsNone) yield return properties;
         }
         foreach (OfficeXmlNode style in state.RunChain) {
-            OfficeXmlNode properties = style.WChild("rPr");
+            OfficeXmlNode properties = style.WChild(propertiesName);
             if (!properties.IsNone) yield return properties;
         }
     }

@@ -53,14 +53,14 @@ namespace OfficeIMO.Tests {
 
             addShapeLimitation.Invoke(null, new[] {
                 result,
-                "effective-formatting-theme-resolution",
+                "move-semantics-revision-metadata-only",
                 "Theme limitation",
                 Enum.Parse(scanResultType, "ResourceLimitExceeded"),
                 Enum.Parse(scanResultType, "Absent")
             });
 
             WordComparisonLimitation limitation = Assert.Single(result.Limitations);
-            Assert.Equal("effective-formatting-theme-resolution.ResourceLimit", limitation.Code);
+            Assert.Equal("move-semantics-revision-metadata-only.ResourceLimit", limitation.Code);
             Assert.False(limitation.SourceContainsShape);
             Assert.False(limitation.TargetContainsShape);
         }
@@ -82,14 +82,14 @@ namespace OfficeIMO.Tests {
 
             addShapeLimitation.Invoke(null, new[] {
                 result,
-                "effective-formatting-theme-resolution",
+                "move-semantics-revision-metadata-only",
                 "Theme limitation",
                 Enum.Parse(scanResultType, "Present"),
                 Enum.Parse(scanResultType, "ResourceLimitExceeded")
             });
 
             WordComparisonLimitation limitation = Assert.Single(result.Limitations);
-            Assert.Equal("effective-formatting-theme-resolution.ResourceLimit", limitation.Code);
+            Assert.Equal("move-semantics-revision-metadata-only.ResourceLimit", limitation.Code);
             Assert.True(limitation.SourceContainsShape);
             Assert.False(limitation.TargetContainsShape);
         }

@@ -1,0 +1,229 @@
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word;
+using Xunit;
+using A = DocumentFormat.OpenXml.Drawing;
+using Color = DocumentFormat.OpenXml.Wordprocessing.Color;
+
+namespace OfficeIMO.Tests {
+    public partial class Word {
+        [Fact]
+        public void CompareResolvesThemeColorsInEffectiveFormatting() {
+            string accent1 = CreateEffectiveFormattingDocument("theme_color_accent1", main => SetFirstRunColor(main, new Color { ThemeColor = ThemeColorValues.Accent1 }));
+            string accent1Hex;
+            using (WordDocument document = WordDocument.Load(accent1)) {
+                accent1Hex = document.Theme.GetColor(WordThemeColor.Accent1)!.Value.ToRgbHex();
+            }
+            string literal = CreateEffectiveFormattingDocument("theme_color_literal", main => SetFirstRunColor(main, new Color { Val = accent1Hex }));
+            string accent2 = CreateEffectiveFormattingDocument("theme_color_accent2", main => SetFirstRunColor(main, new Color { ThemeColor = ThemeColorValues.Accent2 }));
+
+            // The theme colour and the colour it names are the same formatting; another theme colour is a change.
+            Assert.False(HasRunFormattingFinding(accent1, literal));
+            Assert.True(HasRunFormattingFinding(accent1, accent2));
+
+            // text1 goes through the document's colour mapping.
+            string text1 = CreateEffectiveFormattingDocument("theme_color_text1", main => SetFirstRunColor(main, new Color { ThemeColor = ThemeColorValues.Text1 }));
+            string remapped = CreateEffectiveFormattingDocument("theme_color_text1_remapped", main => {
+                SetFirstRunColor(main, new Color { ThemeColor = ThemeColorValues.Text1 });
+                Settings settings = main.DocumentSettingsPart!.Settings!;
+                settings.RemoveAllChildren<ColorSchemeMapping>();
+                settings.Append(new ColorSchemeMapping { Text1 = ColorSchemeIndexValues.Light1, Background1 = ColorSchemeIndexValues.Dark1 });
+                settings.Save();
+            });
+            Assert.True(HasRunFormattingFinding(text1, remapped));
+        }
+
+        [Fact]
+        public void CompareResolvesThemeFontsInEffectiveFormatting() {
+            string minor = CreateEffectiveFormattingDocument("theme_font_minor", main => SetFirstRunFonts(main, new RunFonts { AsciiTheme = ThemeFontValues.MinorHighAnsi, HighAnsiTheme = ThemeFontValues.MinorHighAnsi }));
+            string minorFont;
+            using (WordDocument document = WordDocument.Load(minor)) {
+                minorFont = document.Theme.MinorFont!;
+            }
+            string literal = CreateEffectiveFormattingDocument("theme_font_literal", main => SetFirstRunFonts(main, new RunFonts { Ascii = minorFont, HighAnsi = minorFont }));
+            string changedTheme = CreateEffectiveFormattingDocument("theme_font_changed_theme", main => {
+                SetFirstRunFonts(main, new RunFonts { AsciiTheme = ThemeFontValues.MinorHighAnsi, HighAnsiTheme = ThemeFontValues.MinorHighAnsi });
+                main.ThemePart!.Theme!.ThemeElements!.FontScheme!.MinorFont!.LatinFont!.Typeface = "Georgia";
+                main.ThemePart.Theme.Save();
+            });
+
+            Assert.False(HasRunFormattingFinding(minor, literal));
+            Assert.True(HasRunFormattingFinding(minor, changedTheme));
+
+            // East Asian theme fonts without their own typeface come from the theme's font for the w:themeFontLang script.
+            string japanese = CreateEffectiveFormattingDocument("theme_font_ja", main => SetEastAsianThemeLanguage(main, "ja-JP"));
+            string japaneseAgain = CreateEffectiveFormattingDocument("theme_font_ja_again", main => SetEastAsianThemeLanguage(main, "ja-JP"));
+            string chinese = CreateEffectiveFormattingDocument("theme_font_zh", main => SetEastAsianThemeLanguage(main, "zh-CN"));
+            Assert.False(HasRunFormattingFinding(japanese, japaneseAgain));
+            Assert.True(HasRunFormattingFinding(japanese, chinese));
+        }
+
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public void CompareAppliesConditionalTableStylesToCellText(bool firstRowLook, bool expectHeaderChange) {
+            string source = CreateEffectiveFormattingDocument($"table_style_source_{firstRowLook}", main => AddConditionalTableStyle(main, bold: true, firstRowLook));
+            string target = CreateEffectiveFormattingDocument($"table_style_target_{firstRowLook}", main => AddConditionalTableStyle(main, bold: false, firstRowLook));
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target);
+
+            // Only the header row's text uses the first-row region, and only while the table's look turns it on.
+            Assert.Equal(expectHeaderChange, result.Findings.Any(finding => IsCellFormattingFinding(finding) && finding.TargetText == "Header"));
+            Assert.DoesNotContain(result.Findings, finding => IsCellFormattingFinding(finding) && finding.TargetText == "Body");
+        }
+
+        [Fact]
+        public void CompareAppliesTableStyleBandingToCellText() {
+            string source = CreateEffectiveFormattingDocument("table_band_source", main => AddBandedTableStyle(main, rowBandSize: 1));
+            string target = CreateEffectiveFormattingDocument("table_band_target", main => AddBandedTableStyle(main, rowBandSize: 2));
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target);
+
+            // One row per band puts rows 1, 2 and 3 in bands one, two and one; two rows per band puts them in one, one and two.
+            Assert.Contains(result.Findings, finding => IsCellFormattingFinding(finding) && finding.TargetText == "Row 2");
+            Assert.Contains(result.Findings, finding => IsCellFormattingFinding(finding) && finding.TargetText == "Row 3");
+            Assert.DoesNotContain(result.Findings, finding => IsCellFormattingFinding(finding) && finding.TargetText == "Row 1");
+        }
+
+        [Fact]
+        public void CompareAppliesNumberingLevelFormattingToParagraphs() {
+            string source = CreateEffectiveFormattingDocument("numbering_source", main => { }, list: true);
+            string indented = CreateEffectiveFormattingDocument("numbering_indented", main => EditFirstLevel(main, level =>
+                level.PreviousParagraphProperties = new PreviousParagraphProperties(new Indentation { Left = "1440", Hanging = "360" })), list: true);
+            string redMarker = CreateEffectiveFormattingDocument("numbering_marker", main => EditFirstLevel(main, level =>
+                level.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(new Color { Val = "C00000" })), list: true);
+
+            Assert.True(HasParagraphFormattingFinding(source, indented));
+            // The level's run properties format the bullet, so the paragraph changes and its text doesn't.
+            Assert.True(HasParagraphFormattingFinding(source, redMarker));
+            Assert.DoesNotContain(WordDocumentComparer.Compare(source, redMarker).Findings, IsRunFormattingFinding);
+        }
+
+        [Fact]
+        public void CompareAppliesNumberingLevelsThroughParagraphStyles() {
+            // The paragraph is numbered through its style; the level is the one linked to that style.
+            string source = CreateEffectiveFormattingDocument("numbering_style_source", main => LinkStyleToFirstLevel(main), list: true);
+            string target = CreateEffectiveFormattingDocument("numbering_style_target", main => {
+                LinkStyleToFirstLevel(main);
+                EditFirstLevel(main, level => level.PreviousParagraphProperties = new PreviousParagraphProperties(new Indentation { Left = "2160" }));
+            }, list: true);
+
+            Assert.True(HasParagraphFormattingFinding(source, target));
+        }
+
+        private string CreateEffectiveFormattingDocument(string name, Action<MainDocumentPart> edit, bool list = false) {
+            string path = Path.Combine(_directoryWithFiles, $"compare_effective_{name}.docx");
+            using (WordDocument document = WordDocument.Create(path)) {
+                if (list) document.AddList(WordListStyle.Bulleted).AddItem("Item");
+                else document.AddParagraph("Formatted text");
+                document.Save();
+            }
+
+            using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+            edit(package.MainDocumentPart!);
+            package.MainDocumentPart!.Document!.Save();
+            return path;
+        }
+
+        private static bool IsRunFormattingFinding(WordComparisonFinding finding) =>
+            finding.Scope == WordComparisonScope.Run && finding.Message == "Run formatting changed.";
+
+        private static bool IsCellFormattingFinding(WordComparisonFinding finding) =>
+            finding.Scope == WordComparisonScope.TableCell && finding.Message == "Table cell formatting changed.";
+
+        private static bool HasRunFormattingFinding(string source, string target) =>
+            WordDocumentComparer.Compare(source, target).Findings.Any(IsRunFormattingFinding);
+
+        private static bool HasParagraphFormattingFinding(string source, string target) =>
+            WordDocumentComparer.Compare(source, target).Findings.Any(finding =>
+                finding.Scope == WordComparisonScope.Paragraph && finding.Message == "Paragraph effective formatting changed.");
+
+        private static void SetFirstRunColor(MainDocumentPart main, Color color) {
+            Run run = main.Document!.Body!.Descendants<Run>().First();
+            run.RunProperties ??= new RunProperties();
+            run.RunProperties.Color = color;
+        }
+
+        private static void SetFirstRunFonts(MainDocumentPart main, RunFonts fonts) {
+            Run run = main.Document!.Body!.Descendants<Run>().First();
+            run.RunProperties ??= new RunProperties();
+            run.RunProperties.RunFonts = fonts;
+        }
+
+        private static void SetEastAsianThemeLanguage(MainDocumentPart main, string language) {
+            SetFirstRunFonts(main, new RunFonts { EastAsiaTheme = ThemeFontValues.MinorEastAsia });
+            A.MinorFont fonts = main.ThemePart!.Theme!.ThemeElements!.FontScheme!.MinorFont!;
+            fonts.EastAsianFont!.Typeface = string.Empty;
+            fonts.RemoveAllChildren<A.SupplementalFont>();
+            fonts.Append(new A.SupplementalFont { Script = "Jpan", Typeface = "Yu Mincho" }, new A.SupplementalFont { Script = "Hans", Typeface = "SimSun" });
+            main.ThemePart.Theme.Save();
+            Settings settings = main.DocumentSettingsPart!.Settings!;
+            settings.RemoveAllChildren<ThemeFontLanguages>();
+            settings.Append(new ThemeFontLanguages { Val = "en-US", EastAsia = language });
+            settings.Save();
+        }
+
+        private static void AddTableWithStyle(MainDocumentPart main, string styleId, int rows, bool firstRowLook) {
+            Body body = main.Document!.Body!;
+            var table = new Table(new TableProperties(
+                new TableStyle { Val = styleId },
+                new TableLook { FirstRow = firstRowLook, LastRow = false, FirstColumn = false, LastColumn = false, NoHorizontalBand = false, NoVerticalBand = true }),
+                new TableGrid(new GridColumn { Width = "4000" }));
+            for (int index = 1; index <= rows; index++) {
+                string text = rows == 2 ? (index == 1 ? "Header" : "Body") : "Row " + index;
+                table.Append(new TableRow(new TableCell(new Paragraph(new Run(new Text(text))))));
+            }
+            body.InsertAt(table, 0);
+        }
+
+        private static void AddConditionalTableStyle(MainDocumentPart main, bool bold, bool firstRowLook) {
+            var firstRow = new TableStyleProperties { Type = TableStyleOverrideValues.FirstRow };
+            firstRow.Append(new RunPropertiesBaseStyle(new Bold { Val = bold }));
+            Styles styles = main.StyleDefinitionsPart!.Styles!;
+            styles.Append(new Style(new StyleName { Val = "Compare Header Table" }, firstRow) {
+                Type = StyleValues.Table, StyleId = "CompareHeaderTable", CustomStyle = true
+            });
+            styles.Save();
+            AddTableWithStyle(main, "CompareHeaderTable", rows: 2, firstRowLook);
+        }
+
+        private static void AddBandedTableStyle(MainDocumentPart main, int rowBandSize) {
+            var band2 = new TableStyleProperties { Type = TableStyleOverrideValues.Band2Horizontal };
+            band2.Append(new RunPropertiesBaseStyle(new Italic()));
+            Styles styles = main.StyleDefinitionsPart!.Styles!;
+            styles.Append(new Style(
+                new StyleName { Val = "Compare Banded Table" },
+                new StyleTableProperties(new TableStyleRowBandSize { Val = rowBandSize }),
+                band2) {
+                Type = StyleValues.Table, StyleId = "CompareBandedTable", CustomStyle = true
+            });
+            styles.Save();
+            AddTableWithStyle(main, "CompareBandedTable", rows: 3, firstRowLook: false);
+        }
+
+        private static void EditFirstLevel(MainDocumentPart main, Action<Level> edit) {
+            Numbering numbering = main.NumberingDefinitionsPart!.Numbering!;
+            int abstractId = numbering.Elements<NumberingInstance>().First().AbstractNumId!.Val!.Value;
+            AbstractNum definition = numbering.Elements<AbstractNum>().First(item => item.AbstractNumberId?.Value == abstractId);
+            edit(definition.Elements<Level>().First(level => level.LevelIndex?.Value == 0));
+            numbering.Save();
+        }
+
+        private static void LinkStyleToFirstLevel(MainDocumentPart main) {
+            Numbering numbering = main.NumberingDefinitionsPart!.Numbering!;
+            int numberId = numbering.Elements<NumberingInstance>().First().NumberID!.Value;
+            Styles styles = main.StyleDefinitionsPart!.Styles!;
+            styles.Append(new Style(
+                new StyleName { Val = "Compare Numbered" },
+                new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = numberId }))) {
+                Type = StyleValues.Paragraph, StyleId = "CompareNumbered", CustomStyle = true
+            });
+            styles.Save();
+            EditFirstLevel(main, level => level.ParagraphStyleIdInLevel = new ParagraphStyleIdInLevel { Val = "CompareNumbered" });
+
+            Paragraph paragraph = main.Document!.Body!.Elements<Paragraph>().First();
+            paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "CompareNumbered" });
+        }
+    }
+}

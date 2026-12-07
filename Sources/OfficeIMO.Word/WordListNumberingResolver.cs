@@ -19,6 +19,17 @@ internal static class WordListNumberingResolver {
     /// Resolves abstract IDs to the first definition with the same authored numbering identity.
     /// Definitions without an identity remain independent; source XML is preserved.
     /// </summary>
+    /// <summary>The level a numbering instance uses: its full level override, otherwise the abstract definition's level.</summary>
+    internal static OfficeXmlNode GetEffectiveLevel(OfficeXmlNode instance, OfficeXmlNode abstractNumbering, int level) {
+        foreach (OfficeXmlNode levelOverride in instance.Children(W, "lvlOverride")) {
+            if (levelOverride.WInt32("ilvl") == level && levelOverride.Child(W, "lvl").Exists) return levelOverride.Child(W, "lvl");
+        }
+        foreach (OfficeXmlNode definition in abstractNumbering.Children(W, "lvl")) {
+            if (definition.WInt32("ilvl") == level) return definition;
+        }
+        return default;
+    }
+
     internal static Dictionary<int, OfficeXmlNode> GetCanonicalAbstractDefinitions(OfficeXmlNode numbering) {
         var definitions = new Dictionary<int, OfficeXmlNode>();
         var identities = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);

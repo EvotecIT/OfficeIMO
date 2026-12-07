@@ -1,4 +1,6 @@
 using System.Text;
+using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
@@ -8,21 +10,41 @@ namespace OfficeIMO.Word {
                 return string.Empty;
             }
 
-            ComparisonStyles styles = GetComparisonStyles(GetMainDocumentPart(part));
+            WordPartView? mainPart = GetMainDocumentPart(part);
+            ComparisonStyles styles = GetComparisonStyles(mainPart);
+            EffectiveFormattingContext context = GetEffectiveFormattingContext(mainPart);
             var effectiveProperties = new List<OfficeXmlNode>();
 
+            // Document defaults, table style, paragraph style, numbering level, direct formatting: as in Word, the level's
+            // indentation and tabs win over the paragraph style's.
             MergePropertyChildren(effectiveProperties, styles.DocumentDefaults.Child(W, "pPrDefault").Child(W, "pPr"), IncludeEffectiveParagraphProperty);
+            foreach (OfficeXmlNode tableProperties in TableStyleSources(paragraph, context, "pPr")) {
+                MergePropertyChildren(effectiveProperties, tableProperties, IncludeEffectiveParagraphProperty);
+            }
             MergeStyleProperties(effectiveProperties, styles, "paragraph", GetParagraphStyleId(paragraph), "pPr", IncludeEffectiveParagraphProperty, new HashSet<string>(StringComparer.Ordinal));
+            OfficeXmlNode level = context.NumberingLevel(paragraph);
+            MergePropertyChildren(effectiveProperties, level.Child(W, "pPr"), IncludeEffectiveParagraphProperty);
             MergePropertyChildren(effectiveProperties, paragraph.Child(W, "pPr"), IncludeEffectiveParagraphProperty);
 
-            return GetPropertySetSignature("pPr", effectiveProperties);
+            // The level's run properties format the number or bullet, not the paragraph's text.
+            var markerProperties = new List<OfficeXmlNode>();
+            MergePropertyChildren(markerProperties, level.Child(W, "rPr"), IncludeEffectiveRunProperty);
+
+            return GetPropertySetSignature("pPr", context.ResolveThemeReferences(effectiveProperties)) +
+                GetPropertySetSignature("numRPr", context.ResolveThemeReferences(markerProperties));
         }
 
         private static string GetEffectiveRunFormatSignature(OfficeXmlNode run, OfficeXmlNode paragraph, WordPartView? part, WordComparisonOptions options) {
-            ComparisonStyles styles = GetComparisonStyles(GetMainDocumentPart(part));
+            WordPartView? mainPart = GetMainDocumentPart(part);
+            ComparisonStyles styles = GetComparisonStyles(mainPart);
+            EffectiveFormattingContext context = GetEffectiveFormattingContext(mainPart);
             var effectiveProperties = new List<OfficeXmlNode>();
 
+            // The Word cascade: document defaults, table style, paragraph style, character style, direct formatting.
             MergePropertyChildren(effectiveProperties, styles.DocumentDefaults.Child(W, "rPrDefault").Child(W, "rPr"), IncludeEffectiveRunProperty);
+            foreach (OfficeXmlNode tableProperties in TableStyleSources(paragraph, context, "rPr")) {
+                MergePropertyChildren(effectiveProperties, tableProperties, IncludeEffectiveRunProperty);
+            }
             MergeStyleProperties(effectiveProperties, styles, "paragraph", GetParagraphStyleId(paragraph), "rPr", IncludeEffectiveRunProperty, new HashSet<string>(StringComparer.Ordinal));
 
             OfficeXmlNode runProperties = run.Child(W, "rPr");
@@ -30,8 +52,14 @@ namespace OfficeIMO.Word {
             MergeStyleProperties(effectiveProperties, styles, "character", runStyleId, "rPr", IncludeEffectiveRunProperty, new HashSet<string>(StringComparer.Ordinal));
             MergePropertyChildren(effectiveProperties, runProperties, element => IncludeEffectiveRunProperty(element, options));
 
-            return GetPropertySetSignature("rPr", effectiveProperties);
+            return GetPropertySetSignature("rPr", context.ResolveThemeReferences(effectiveProperties));
         }
+
+        /// <summary>The table style's properties for a paragraph in a table cell, lowest precedence first.</summary>
+        private static IEnumerable<OfficeXmlNode> TableStyleSources(OfficeXmlNode paragraph, EffectiveFormattingContext context, string propertiesName) =>
+            context.StylesRoot.IsNone
+                ? Enumerable.Empty<OfficeXmlNode>()
+                : WordRunFormatting.EnumerateTableRunPropertySources(paragraph, context.StylesRoot, propertiesName).Reverse();
 
         private static string GetPropertySetSignature(string container, List<OfficeXmlNode> properties) {
             if (properties.Count == 0) {
@@ -109,6 +137,190 @@ namespace OfficeIMO.Word {
             }
 
             return IncludeEffectiveRunProperty(element);
+        }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordPartView, EffectiveFormattingContext> FormattingContexts = new();
+        private static readonly EffectiveFormattingContext EmptyFormattingContext = new(null);
+
+        private static EffectiveFormattingContext GetEffectiveFormattingContext(WordPartView? mainPart) =>
+            mainPart == null ? EmptyFormattingContext : FormattingContexts.GetValue(mainPart, part => new EffectiveFormattingContext(part));
+
+        /// <summary>
+        /// The parts of a document that effective formatting resolves against: styles, theme, settings and numbering,
+        /// read once per package view.
+        /// </summary>
+        private sealed class EffectiveFormattingContext {
+            private static readonly string[] ThemeFontSlots = { "ascii", "hAnsi", "eastAsia", "cs" };
+            private readonly OfficeXmlNode _colorScheme;
+            private readonly OfficeXmlNode _fontScheme;
+            private readonly OfficeXmlNode _colorMapping;
+            private readonly OfficeXmlNode _fontLanguages;
+            private readonly OfficeXmlNode _numbering;
+            private readonly Dictionary<int, OfficeXmlNode> _abstractNumbering;
+            private readonly ParagraphNumberingStyleCatalog? _numberingStyles;
+
+            internal EffectiveFormattingContext(WordPartView? mainPart) {
+                StylesRoot = mainPart?.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
+                OfficeXmlNode themeElements = (mainPart?.FirstPart(WordPackageView.ThemeRelationshipType)?.Root ?? default).Child(WordXml.A, "themeElements");
+                _colorScheme = themeElements.Child(WordXml.A, "clrScheme");
+                _fontScheme = themeElements.Child(WordXml.A, "fontScheme");
+                OfficeXmlNode settings = mainPart?.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(W, "settings") ?? default;
+                _colorMapping = settings.Child(W, "clrSchemeMapping");
+                _fontLanguages = settings.Child(W, "themeFontLang");
+                _numbering = mainPart?.FirstPart(WordPackageView.NumberingRelationshipType)?.RootNamed(W, "numbering") ?? default;
+                _abstractNumbering = _numbering.IsNone ? new Dictionary<int, OfficeXmlNode>() : WordListNumberingResolver.GetCanonicalAbstractDefinitions(_numbering);
+                _numberingStyles = mainPart == null ? null : ParagraphNumberingStyleCatalog.Create(mainPart, comparisonWorkBudget: null);
+            }
+
+            internal OfficeXmlNode StylesRoot { get; }
+
+            /// <summary>
+            /// The numbering level a paragraph uses, from its own numbering or its style's. A style linked to a level
+            /// (the level's <c>w:pStyle</c>) selects that level when the paragraph doesn't name one.
+            /// </summary>
+            internal OfficeXmlNode NumberingLevel(OfficeXmlNode paragraph) {
+                if (_numbering.IsNone || _numberingStyles == null ||
+                    !TryResolveParagraphNumberingProperties(paragraph, _numberingStyles, comparisonWorkBudget: null, out OfficeXmlNode numbering) ||
+                    numbering.IsNone || numbering.Child(W, "numId").WInt32("val") is not int numberId || numberId == 0) {
+                    return default;
+                }
+
+                OfficeXmlNode instance = Instance(numberId);
+                OfficeXmlNode definition = AbstractDefinition(instance);
+                int? level = numbering.Child(W, "ilvl").WInt32("val") ?? paragraph.Child(W, "pPr").Child(W, "numPr").Child(W, "ilvl").WInt32("val");
+                if (level == null) {
+                    string? styleId = ChildVal(paragraph.Child(W, "pPr"), "pStyle");
+                    foreach (OfficeXmlNode candidate in definition.Children(W, "lvl")) {
+                        if (styleId != null && ChildVal(candidate, "pStyle") == styleId) {
+                            level = candidate.WInt32("ilvl");
+                            break;
+                        }
+                    }
+                }
+                return WordListNumberingResolver.GetEffectiveLevel(instance, definition, level ?? 0);
+            }
+
+            private OfficeXmlNode Instance(int numberId) {
+                foreach (OfficeXmlNode instance in _numbering.Children(W, "num")) {
+                    if (instance.WInt32("numId") == numberId) return instance;
+                }
+                return default;
+            }
+
+            // A definition that links to a numbering style uses the definition that style's numbering names.
+            private OfficeXmlNode AbstractDefinition(OfficeXmlNode instance) {
+                OfficeXmlNode definition = instance.Child(W, "abstractNumId").WInt32("val") is int id && _abstractNumbering.TryGetValue(id, out OfficeXmlNode found) ? found : default;
+                string? link = ChildVal(definition, "numStyleLink");
+                if (link == null || _numberingStyles == null) return definition;
+                OfficeXmlNode linked = _numberingStyles.StylesById[link].Select(style => style.Element.Child(W, "pPr").Child(W, "numPr")).FirstOrDefault(numPr => numPr.Exists);
+                if (linked.Child(W, "numId").WInt32("val") is not int linkedNumber) return definition;
+                OfficeXmlNode linkedInstance = Instance(linkedNumber);
+                return linkedInstance.Child(W, "abstractNumId").WInt32("val") is int linkedId && _abstractNumbering.TryGetValue(linkedId, out OfficeXmlNode target) ? target : definition;
+            }
+
+            /// <summary>
+            /// The properties with theme fonts and theme colours replaced by the fonts and colours the theme gives them,
+            /// so a theme reference and the same literal value compare equal and a theme change is a formatting change.
+            /// </summary>
+            internal List<OfficeXmlNode> ResolveThemeReferences(List<OfficeXmlNode> properties) {
+                if (_fontScheme.IsNone && _colorScheme.IsNone) return properties;
+                for (int index = 0; index < properties.Count; index++) {
+                    if (UsesTheme(properties[index])) properties[index] = Resolve(properties[index].Clone());
+                }
+                return properties;
+            }
+
+            private static bool UsesTheme(OfficeXmlNode element) {
+                foreach (OfficeXmlNode node in element.DescendantElements(excludeUnknownContent: false).Prepend(element)) {
+                    foreach (OfficeXmlAttribute attribute in node.Attributes()) {
+                        if (attribute.LocalName.StartsWith("theme", StringComparison.Ordinal) ||
+                            attribute.LocalName is "asciiTheme" or "hAnsiTheme" or "eastAsiaTheme" or "cstheme") return true;
+                    }
+                }
+                return false;
+            }
+
+            private OfficeXmlNode Resolve(OfficeXmlNode element) {
+                foreach (OfficeXmlNode node in element.DescendantElements(excludeUnknownContent: false).Prepend(element).ToArray()) {
+                    if (node.Is(W, "rFonts")) {
+                        ResolveFonts(node);
+                        continue;
+                    }
+                    // w:color keeps its colour in w:val; shading, underline and borders in w:color, and shading fills in w:fill.
+                    ResolveColor(node, "themeColor", "themeTint", "themeShade", node.Is(W, "color") ? "val" : "color");
+                    ResolveColor(node, "themeFill", "themeFillTint", "themeFillShade", "fill");
+                }
+                return element;
+            }
+
+            private void ResolveFonts(OfficeXmlNode fonts) {
+                foreach (string slot in ThemeFontSlots) {
+                    string selector = slot == "cs" ? "cstheme" : slot + "Theme";
+                    string? reference = fonts.Attribute(W, selector);
+                    string? typeface = reference == null ? null : ThemeTypeface(reference);
+                    if (typeface == null) continue;
+                    fonts.RemoveAttribute(W, selector);
+                    fonts.SetAttribute(W, slot, typeface);
+                }
+            }
+
+            /// <summary>
+            /// The typeface a theme font reference names: the major or minor Latin, East Asian or complex-script font, or
+            /// for East Asian and complex scripts without one, the theme's font for the script of the document's
+            /// <c>w:themeFontLang</c>.
+            /// </summary>
+            private string? ThemeTypeface(string reference) {
+                OfficeXmlNode collection = reference.StartsWith("major", StringComparison.Ordinal) ? _fontScheme.Child(WordXml.A, "majorFont")
+                    : reference.StartsWith("minor", StringComparison.Ordinal) ? _fontScheme.Child(WordXml.A, "minorFont")
+                    : default;
+                if (collection.IsNone) return null;
+                string kind = reference.Substring(5);
+                string element = kind switch { "EastAsia" => "ea", "Bidi" => "cs", _ => "latin" };
+                string? typeface = collection.Child(WordXml.A, element).Attribute("typeface");
+                if (!string.IsNullOrEmpty(typeface)) return typeface;
+                if (element == "latin") return null;
+
+                string? script = ScriptOf(_fontLanguages.Attribute(W, element == "ea" ? "eastAsia" : "bidi"));
+                if (script == null) return null;
+                foreach (OfficeXmlNode font in collection.Children(WordXml.A, "font")) {
+                    if (string.Equals(font.Attribute("script"), script, StringComparison.Ordinal)) return font.Attribute("typeface");
+                }
+                return null;
+            }
+
+            // The theme font scripts (ISO 15924) for the languages Word uses as East Asian and complex-script theme languages.
+            private static string? ScriptOf(string? language) {
+                if (string.IsNullOrEmpty(language)) return null;
+                string lower = language!.ToLowerInvariant();
+                if (lower is "zh-tw" or "zh-hk" or "zh-mo") return "Hant";
+                return lower.Split('-')[0] switch {
+                    "ja" => "Jpan",
+                    "ko" => "Hang",
+                    "zh" => "Hans",
+                    "ar" or "fa" or "ur" => "Arab",
+                    "he" or "yi" => "Hebr",
+                    "th" => "Thai",
+                    "hi" or "mr" or "sa" => "Deva",
+                    _ => null
+                };
+            }
+
+            private void ResolveColor(OfficeXmlNode node, string themeName, string tintName, string shadeName, string valueName) {
+                string? token = node.Attribute(W, themeName);
+                if (token == null) return;
+                // text1, background1, text2 and background2 go through the document's colour mapping; the others name a
+                // theme colour directly.
+                string scheme = token is "text1" or "background1" or "text2" or "background2"
+                    ? OfficeOpenXmlThemeColorResolver.MapSchemeColor(token, _colorMapping)
+                    : token;
+                OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(_colorScheme, scheme);
+                if (!color.HasValue) return;
+                string value = WordRunFormatting.ApplyWordThemeTransforms(color.Value, node.Attribute(W, tintName), node.Attribute(W, shadeName)).ToRgbHex();
+                node.RemoveAttribute(W, themeName);
+                node.RemoveAttribute(W, tintName);
+                node.RemoveAttribute(W, shadeName);
+                node.SetAttribute(W, valueName, value);
+            }
         }
 
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordPartView, ComparisonStyles> StylesByPart = new();

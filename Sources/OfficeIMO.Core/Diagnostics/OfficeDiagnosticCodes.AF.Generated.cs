@@ -294,12 +294,6 @@ public static partial class OfficeDiagnosticCodes {
     public const string DuplicateObjectIdentifier = "duplicate-object-identifier";
     /// <summary>Stable code: <c>duplicate-stream</c>.</summary>
     public const string DuplicateStream = "duplicate-stream";
-    /// <summary>Stable code: <c>effective-formatting-conditional-table-styles</c>.</summary>
-    public const string EffectiveFormattingConditionalTableStyles = "effective-formatting-conditional-table-styles";
-    /// <summary>Stable code: <c>effective-formatting-numbering-level-styles</c>.</summary>
-    public const string EffectiveFormattingNumberingLevelStyles = "effective-formatting-numbering-level-styles";
-    /// <summary>Stable code: <c>effective-formatting-theme-resolution</c>.</summary>
-    public const string EffectiveFormattingThemeResolution = "effective-formatting-theme-resolution";
     /// <summary>Stable code: <c>embedded-image-limit</c>.</summary>
     public const string EmbeddedImageLimit = "embedded-image-limit";
     /// <summary>Stable code: <c>embedded-objects-omitted</c>.</summary>

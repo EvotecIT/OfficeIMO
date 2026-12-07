@@ -145,7 +145,8 @@ internal static partial class WordRunFormatting {
 
         private static bool HasFormatting(OfficeXmlNode conditional) {
             OfficeXmlNode cell = conditional.WChild("tcPr");
-            return conditional.WChild("rPr").FirstChild.Exists || !cell.WChild("shd").IsNone || !cell.WChild("tcBorders").IsNone;
+            return conditional.WChild("rPr").FirstChild.Exists || conditional.WChild("pPr").FirstChild.Exists ||
+                !cell.WChild("shd").IsNone || !cell.WChild("tcBorders").IsNone;
         }
     }
 }

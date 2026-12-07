@@ -87,8 +87,7 @@ namespace OfficeIMO.Word {
                 target,
                 result,
                 options,
-                new ComparisonWorkBudget(MaxComparisonDisclosureWorkUnits),
-                numberingStyleCatalogs);
+                new ComparisonWorkBudget(MaxComparisonDisclosureWorkUnits));
             var comparisonWorkBudget = new ComparisonWorkBudget(MaxComparisonTextWorkUnits);
             AnalyzeParagraphs(source, target, result, options, comparisonWorkBudget);
             if (options.CompareFields) {
@@ -167,6 +166,13 @@ namespace OfficeIMO.Word {
 
             foreach (MatchedIndexPair match in matchedTables) {
                 AddTableRangeFindings(sourceTables, targetTables, sourceStart, match.SourceIndex, targetStart, match.TargetIndex, result, options, comparisonWorkBudget);
+                TableSnapshot sourceTable = sourceTables[match.SourceIndex];
+                TableSnapshot targetTable = targetTables[match.TargetIndex];
+                List<OfficeXmlNode> sourceTableRows = TableRows(sourceTable.Table);
+                List<OfficeXmlNode> targetTableRows = TableRows(targetTable.Table);
+                for (int row = 0; row < Math.Min(sourceTableRows.Count, targetTableRows.Count); row++) {
+                    AnalyzeMatchedRowFormatting(sourceTableRows[row], targetTableRows[row], sourceTable.Part, targetTable.Part, match.TargetIndex, targetTable.DocumentOrder, row, result, options);
+                }
                 sourceStart = match.SourceIndex + 1;
                 targetStart = match.TargetIndex + 1;
             }
@@ -282,6 +288,7 @@ namespace OfficeIMO.Word {
 
             foreach (MatchedIndexPair match in matchedRows) {
                 AddTableRowRangeFindings(sourceRows, targetRows, sourceRowComparisonTexts, targetRowComparisonTexts, source.Part, target.Part, tableIndex, tableDocumentOrder, sourceStart, match.SourceIndex, targetStart, match.TargetIndex, result, options, comparisonWorkBudget);
+                AnalyzeMatchedRowFormatting(sourceRows[match.SourceIndex], targetRows[match.TargetIndex], source.Part, target.Part, tableIndex, tableDocumentOrder, match.TargetIndex, result, options);
                 sourceStart = match.SourceIndex + 1;
                 targetStart = match.TargetIndex + 1;
             }
@@ -478,6 +485,7 @@ namespace OfficeIMO.Word {
 
             foreach (MatchedIndexPair match in matchedCells) {
                 AddTableCellRangeFindings(sourceCells, targetCells, sourceCellComparisonTexts, targetCellComparisonTexts, sourcePart, targetPart, tableIndex, tableDocumentOrder, sourceRowIndex, targetRowIndex, sourceStart, match.SourceIndex, targetStart, match.TargetIndex, result, options, comparisonWorkBudget);
+                AnalyzeCellFormatting(sourceCells[match.SourceIndex], targetCells[match.TargetIndex], sourcePart, targetPart, tableIndex, tableDocumentOrder, targetRowIndex, match.SourceIndex, match.TargetIndex, result, options);
                 sourceStart = match.SourceIndex + 1;
                 targetStart = match.TargetIndex + 1;
             }
@@ -544,6 +552,8 @@ namespace OfficeIMO.Word {
                         targetText,
                         AreComparisonTextEqual(sourceText, targetText, options) ? "Table cell structure changed." : "Table cell text changed."),
                         GetTableChildDocumentOrder(tableDocumentOrder, targetCells[targetIndex]));
+                } else {
+                    AnalyzeCellFormatting(sourceCells[sourceIndex], targetCells[targetIndex], sourcePart, targetPart, tableIndex, tableDocumentOrder, targetRowIndex, sourceIndex, targetIndex, result, options);
                 }
 
                 sourceIndex++;
@@ -834,6 +844,77 @@ namespace OfficeIMO.Word {
 
         private static string GetCellMatchText(OfficeXmlNode cell, WordPartView? part, WordComparisonOptions options) {
             return string.Join(CellParagraphSeparator, CellParagraphs(cell).Select(paragraph => GetParagraphMatchText(paragraph, part, options)).ToArray());
+        }
+
+        private const string TableCellFormattingChangedMessage = "Table cell formatting changed.";
+
+        private static void AnalyzeMatchedRowFormatting(
+            OfficeXmlNode sourceRow,
+            OfficeXmlNode targetRow,
+            WordPartView? sourcePart,
+            WordPartView? targetPart,
+            int tableIndex,
+            int tableDocumentOrder,
+            int targetRowIndex,
+            WordComparisonResult result,
+            WordComparisonOptions options) {
+            List<OfficeXmlNode> sourceCells = RowCells(sourceRow);
+            List<OfficeXmlNode> targetCells = RowCells(targetRow);
+            for (int cell = 0; cell < Math.Min(sourceCells.Count, targetCells.Count); cell++) {
+                AnalyzeCellFormatting(sourceCells[cell], targetCells[cell], sourcePart, targetPart, tableIndex, tableDocumentOrder, targetRowIndex, cell, cell, result, options);
+            }
+        }
+
+        /// <summary>Reports a cell whose text is the same but whose effective formatting, table style regions included, isn't.</summary>
+        private static void AnalyzeCellFormatting(
+            OfficeXmlNode sourceCell,
+            OfficeXmlNode targetCell,
+            WordPartView? sourcePart,
+            WordPartView? targetPart,
+            int tableIndex,
+            int tableDocumentOrder,
+            int targetRowIndex,
+            int sourceCellIndex,
+            int targetCellIndex,
+            WordComparisonResult result,
+            WordComparisonOptions options) {
+            if (!options.CompareRunFormatting && !options.CompareEffectiveFormatting) return;
+            if (string.Equals(GetCellFormatSignature(sourceCell, sourcePart, options), GetCellFormatSignature(targetCell, targetPart, options), StringComparison.Ordinal)) return;
+
+            result.Add(new WordComparisonFinding(
+                WordComparisonScope.TableCell,
+                WordComparisonChangeKind.Modified,
+                CellLocation(tableIndex, targetRowIndex, targetCellIndex),
+                sourceCellIndex,
+                targetCellIndex,
+                GetCellText(sourceCell),
+                GetCellText(targetCell),
+                TableCellFormattingChangedMessage),
+                GetTableChildDocumentOrder(tableDocumentOrder, targetCell));
+        }
+
+        /// <summary>
+        /// The effective formatting of a cell's paragraphs and text, with the table style's regions applied. Runs that
+        /// format alike are merged, so the same text split into different runs compares equal.
+        /// </summary>
+        private static string GetCellFormatSignature(OfficeXmlNode cell, WordPartView? part, WordComparisonOptions options) {
+            var builder = new StringBuilder();
+            foreach (OfficeXmlNode paragraph in CellParagraphs(cell)) {
+                builder.Append('\u001e').Append(GetParagraphFormatSignature(paragraph, part, options));
+                string? previous = null;
+                foreach (OfficeXmlNode run in EnumerateComparableDescendants(paragraph)) {
+                    if (!run.Is(W, "r") || AncestorW(run, "p") != paragraph) continue;
+                    string text = GetRunText(run);
+                    if (text.Length == 0) continue;
+                    string signature = options.CompareRunFormatting ? GetRunFormatSignature(run, part, paragraph, options) : string.Empty;
+                    if (!string.Equals(signature, previous, StringComparison.Ordinal)) {
+                        builder.Append('\u001f').Append(signature).Append('\u001d');
+                        previous = signature;
+                    }
+                    builder.Append(text);
+                }
+            }
+            return builder.ToString();
         }
 
         private static string GetCellMatchKey(OfficeXmlNode cell, WordPartView? part) {

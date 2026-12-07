@@ -1037,30 +1037,6 @@
       ]
     },
     {
-      "oldCode": "EffectiveFormatting.ConditionalTableStyles",
-      "catalogCode": "effective-formatting-conditional-table-styles",
-      "member": "EffectiveFormattingConditionalTableStyles",
-      "origins": [
-        "Sources/OfficeIMO.Word/WordDocumentComparer/WordDocumentComparer.Structured.Limitations.cs:25"
-      ]
-    },
-    {
-      "oldCode": "EffectiveFormatting.NumberingLevelStyles",
-      "catalogCode": "effective-formatting-numbering-level-styles",
-      "member": "EffectiveFormattingNumberingLevelStyles",
-      "origins": [
-        "Sources/OfficeIMO.Word/WordDocumentComparer/WordDocumentComparer.Structured.Limitations.cs:31"
-      ]
-    },
-    {
-      "oldCode": "EffectiveFormatting.ThemeResolution",
-      "catalogCode": "effective-formatting-theme-resolution",
-      "member": "EffectiveFormattingThemeResolution",
-      "origins": [
-        "Sources/OfficeIMO.Word/WordDocumentComparer/WordDocumentComparer.Structured.Limitations.cs:19"
-      ]
-    },
-    {
       "oldCode": "EncryptionDetected",
       "catalogCode": "encryption-detected",
       "member": "EncryptionDetected",
