@@ -5,13 +5,13 @@ using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        // Names of connectors the binary import added while the SDK held the slide, which the shape list does not track.
+        // Names of connectors the binary import added to the slide's part directly, which the shape list does not track.
         private HashSet<string>? _legacyConnectorNames;
 
         /// <summary>
         /// Adds a connection shape with a preset geometry to the slide's shape tree, named and numbered as the slide names
-        /// new connectors, and returns its element. On the package the slide tracks the shape; while the SDK holds the
-        /// slide the element is added to its tree and the slide reads it again when it is next loaded.
+        /// new connectors, and returns its element. On the editable package the slide tracks the shape; otherwise the
+        /// element is added to the slide part's tree and the slide reads it again when it is next loaded.
         /// </summary>
         internal OfficeXmlNode AddLegacyConnectionShape(OfficePresetShapeType shapeType, long left,
             long top, long width, long height) {

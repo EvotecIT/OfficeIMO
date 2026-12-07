@@ -884,8 +884,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// A path of element names and ordinals among same-named siblings, as the SDK path built it from typed classes;
-        /// siblings share a parent, so their names tell the same classes apart.
+        /// A path of element names and ordinals among same-named siblings; siblings share a parent, so their names tell
+        /// the same element kinds apart.
         /// </summary>
         private static string GetStableElementPath(OfficeXmlNode element) => GetStableElementPathRelativeTo(element, default);
 

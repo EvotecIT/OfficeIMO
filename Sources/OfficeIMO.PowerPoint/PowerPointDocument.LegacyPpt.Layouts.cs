@@ -55,7 +55,7 @@ namespace OfficeIMO.PowerPoint {
                 relationshipId);
             PowerPointPartRef layoutPart = PowerPointPartRef.Package(parts.Document, added.PartName!);
             package.AddRelationship(layoutPart.Name, LegacySlideMasterRelationshipType,
-                masterPart.RelativeTo(layoutPart), id: LegacyPptImportParts.NewSdkRelationshipId());
+                masterPart.RelativeTo(layoutPart), id: LegacyPptImportParts.NewRandomRelationshipId());
             OfficeXmlNode slideMaster = masterPart.Root;
             if (!slideMaster.Is(LegacyPptXml.P, "sldMaster")) {
                 throw new InvalidDataException("The projected PowerPoint package has no slide master.");

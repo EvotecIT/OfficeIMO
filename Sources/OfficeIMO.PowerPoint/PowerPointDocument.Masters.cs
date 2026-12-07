@@ -3,7 +3,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         // Master and layout wrappers by part name, so each part has one. Created on first use: an initializer would run
-        // in the constructors, which the SDK-bound members share.
+        // in every constructor.
         private Dictionary<string, PowerPointMasterSurface>? _masterSurfaceMap;
 
         private Dictionary<string, PowerPointMasterSurface> MasterSurfaces => _masterSurfaceMap ??= new(StringComparer.OrdinalIgnoreCase);

@@ -120,8 +120,9 @@ internal static class OfficeOpenXmlChartAutomaticColors {
     }
 
     /// <summary>Resolves the automatic colour of one series element from its chart's style and theme.</summary>
-    /// <remarks>The chart part's host colour map applies when the chart has no override of its own. An SDK element
-    /// finds its part itself; a tree element needs <c>chartPart</c> passed.</remarks>
+    /// <remarks>The chart part's host colour map applies when the chart has no override of its own. A tree the host
+    /// registered with <c>OfficeOpenXmlChartTextReader.AttachChartPart</c> finds its part itself; otherwise pass
+    /// <c>chartPart</c>.</remarks>
     internal static OfficeColor? ResolveSeries(OfficeXmlNode series, OfficeXmlNode scheme,
         bool useSpreadsheetDefaultTheme = false, IOfficeChartPart? chartPart = null) =>
         ResolveSeries(series, scheme, new SeriesResolutionContext(chartPart), useSpreadsheetDefaultTheme);
@@ -130,8 +131,8 @@ internal static class OfficeOpenXmlChartAutomaticColors {
     internal sealed class SeriesResolutionContext {
         private readonly Dictionary<OfficeXmlNode, int> _counts = new();
 
-        /// <param name="chartPart">The chart part of the series, whose host colour map applies. An SDK element finds
-        /// its part itself; a tree element needs it passed.</param>
+        /// <param name="chartPart">The chart part of the series, whose host colour map applies. A registered tree finds
+        /// its part itself; otherwise it needs passing.</param>
         internal SeriesResolutionContext(IOfficeChartPart? chartPart = null) => ChartPart = chartPart;
 
         internal IOfficeChartPart? ChartPart { get; }
@@ -206,7 +207,7 @@ internal static class OfficeOpenXmlChartAutomaticColors {
     }
 
     // The colour map applies to a chart space that is the root of a chart part: the part given, or the part the chart
-    // space belongs to (an SDK part, or a tree the host registered with OfficeOpenXmlChartTextReader.AttachChartPart).
+    // space belongs to (a tree the host registered with OfficeOpenXmlChartTextReader.AttachChartPart).
     private static OfficeXmlNode ResolveColorMap(OfficeXmlNode chartSpace, IOfficeChartPart? chartPart) {
         if (chartSpace.IsNone) return OfficeXmlNode.None;
         if (chartPart != null && chartPart.ChartSpace == chartSpace)

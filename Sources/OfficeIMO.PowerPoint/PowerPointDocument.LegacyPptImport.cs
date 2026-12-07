@@ -78,13 +78,13 @@ namespace OfficeIMO.PowerPoint {
             /// <summary>Whether parts are added to the package now, rather than to the saved bytes.</summary>
             internal bool IsPackageHeld => _document.EditablePackage != null;
 
-            /// <summary>The package, while the SDK has not opened the scratch presentation.</summary>
+            /// <summary>The package the scratch presentation's parts are added to.</summary>
             internal OfficeOpcEditablePackage Package => _document.EditablePackage
-                ?? throw new InvalidOperationException("The scratch presentation's package is held by the Open XML SDK now; parts must be added before the projection opens it.");
+                ?? throw new InvalidOperationException("The scratch presentation's package is not open for editing; parts can only be added while it is.");
 
             internal bool HasPending => _pendingParts.Count > 0 || _pendingRelationships.Count > 0;
 
-            /// <summary>Tables of masters and special masters that wait for the slides, built through the SDK.</summary>
+            /// <summary>Tables of masters and special masters that wait for the slides.</summary>
             internal List<LegacyPptLateTable> LateTables { get; } = new();
 
             /// <summary>Picture bullet relationships by owner part, so each bullet image is stored once per part.</summary>
@@ -139,7 +139,7 @@ namespace OfficeIMO.PowerPoint {
 
             /// <summary>
             /// Adds an XML part related from <paramref name="owner"/>, filled by <paramref name="fill"/>, and returns the
-            /// relationship id. <paramref name="relationshipId"/> names the id; otherwise the SDK's kind of generated id is used.
+            /// relationship id. <paramref name="relationshipId"/> names the id; otherwise a random id is generated.
             /// </summary>
             internal string AddXmlPart(PowerPointPartRef owner, string relationshipType, string requestedName, string contentType,
                 int namespaceId, string rootName, Action<OfficeXmlNode> fill, out LegacyPptImportPart part, string? relationshipId = null,
@@ -151,7 +151,7 @@ namespace OfficeIMO.PowerPoint {
                     DeclareCommonNamespaces(tree);
                     fill(new OfficeXmlNode(tree, tree.Root));
                     string id = package.AddRelationship(owner.Name, relationshipType, OfficeOpcPartNames.GetRelativeTarget(owner.Name, name),
-                        id: relationshipId ?? NewSdkRelationshipId());
+                        id: relationshipId ?? NewRandomRelationshipId());
                     MarkEdited();
                     part = new LegacyPptImportPart(name, -1);
                     return id;
@@ -172,7 +172,7 @@ namespace OfficeIMO.PowerPoint {
                     string name = NameFor(package, contentType, requestedName, numbered);
                     package.CreateBinaryPart(name, contentType, content);
                     string id = package.AddRelationship(owner.Name, relationshipType, OfficeOpcPartNames.GetRelativeTarget(owner.Name, name),
-                        id: relationshipId ?? NewSdkRelationshipId());
+                        id: relationshipId ?? NewRandomRelationshipId());
                     MarkEdited();
                     part = new LegacyPptImportPart(name, -1);
                     return id;
@@ -191,7 +191,7 @@ namespace OfficeIMO.PowerPoint {
                     string name = NameFor(package, contentType, requestedName, numbered);
                     CreatePart(package, name, contentType, data);
                     string id = package.AddRelationship(owner.Name, relationshipType, OfficeOpcPartNames.GetRelativeTarget(owner.Name, name),
-                        id: generatedId ? NewSdkRelationshipId() : SmallestFreeRelationshipId(package, owner.Name));
+                        id: generatedId ? NewRandomRelationshipId() : SmallestFreeRelationshipId(package, owner.Name));
                     MarkEdited();
                     part = new LegacyPptImportPart(name, -1);
                     return id;
@@ -204,11 +204,11 @@ namespace OfficeIMO.PowerPoint {
                 if (IsPackageHeld && target.PartName != null) {
                     OfficeOpcEditablePackage package = Package;
                     string id = package.AddRelationship(owner.Name, relationshipType, OfficeOpcPartNames.GetRelativeTarget(owner.Name, target.PartName),
-                        id: generatedId ? NewSdkRelationshipId() : SmallestFreeRelationshipId(package, owner.Name));
+                        id: generatedId ? NewRandomRelationshipId() : SmallestFreeRelationshipId(package, owner.Name));
                     MarkEdited();
                     return id;
                 }
-                string pendingId = NewSdkRelationshipId();
+                string pendingId = NewRandomRelationshipId();
                 _pendingRelationships.Add(new PendingRelationship(owner.Name, relationshipType, target, pendingId));
                 return pendingId;
             }
@@ -238,7 +238,7 @@ namespace OfficeIMO.PowerPoint {
                 return id;
             }
 
-            // An image part the owner already relates to with the same content, as the SDK finds it among the owner's parts.
+            // An image part the owner already relates to with the same content.
             private string? FindPackageImage(PowerPointPartRef owner, string contentType, byte[] data) {
                 OfficeOpcEditablePackage package = Package;
                 string relationships = OfficeOpcPartNames.GetRelationshipsPartName(owner.Name);
@@ -263,7 +263,7 @@ namespace OfficeIMO.PowerPoint {
                 byte[] data, bool numbered, out LegacyPptImportPart part) {
                 _pendingParts.Add(new PendingPart(requestedName, contentType, data, numbered));
                 part = new LegacyPptImportPart(null, _pendingParts.Count - 1);
-                string id = NewSdkRelationshipId();
+                string id = NewRandomRelationshipId();
                 _pendingRelationships.Add(new PendingRelationship(owner.Name, relationshipType, part, id));
                 return id;
             }
@@ -301,8 +301,8 @@ namespace OfficeIMO.PowerPoint {
 
             // ---- Names and ids ------------------------------------------------------------------------------------
 
-            /// <summary>A relationship id the way the SDK generates one for a part added without an id.</summary>
-            internal static string NewSdkRelationshipId() => OfficeOpcEditablePackage.RandomRelationshipId();
+            /// <summary>A random relationship id, the form a part added without a named id gets (<c>R</c> and 16 hex digits).</summary>
+            internal static string NewRandomRelationshipId() => OfficeOpcEditablePackage.RandomRelationshipId();
 
             /// <summary>The smallest free <c>rIdN</c> of a part, as the engine numbers relationships it names itself.</summary>
             internal static string SmallestFreeRelationshipId(OfficeOpcEditablePackage package, string owner) {
@@ -340,7 +340,7 @@ namespace OfficeIMO.PowerPoint {
             private static string NameFor(OfficeOpcEditablePackage package, string contentType, string requestedName, bool numbered) =>
                 numbered ? NumberedName(package, contentType, requestedName) : FreeName(package, requestedName);
 
-            // A name numbered on from the parts of the content type, as the SDK numbers new parts: prefix1.ext, prefix2.ext...
+            // A name numbered on from the parts of the content type: prefix1.ext, prefix2.ext...
             private static string NumberedName(OfficeOpcEditablePackage package, string contentType, string requestedName) {
                 SplitName(requestedName, out string stem, out string extension);
                 int sequence = package.CountParts(contentType);
@@ -408,7 +408,7 @@ namespace OfficeIMO.PowerPoint {
                 return result;
             }
 
-            /// <summary>Declares the a, r and p prefixes on a new part's root, as the SDK writes them.</summary>
+            /// <summary>Declares the a, r and p prefixes on a new part's root.</summary>
             internal static void DeclareCommonNamespaces(OfficeXmlTree tree) {
                 tree.DeclareNamespace(tree.Root, "a", "http://schemas.openxmlformats.org/drawingml/2006/main");
                 tree.DeclareNamespace(tree.Root, "r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
@@ -509,8 +509,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         }
 
         /// <summary>
-        /// Replaces the child with this name by a new empty one where it stood, or inserts a new one in schema order, as an
-        /// SDK typed child setter does, and returns it.
+        /// Replaces the child with this name by a new empty one where it stood, or inserts a new one in schema order, and
+        /// returns it.
         /// </summary>
         internal static OfficeXmlNode SetChild(this OfficeXmlNode parent, int namespaceId, string localName, OfficeXmlChildOrder order) {
             OfficeXmlNode existing = parent.Child(namespaceId, localName);

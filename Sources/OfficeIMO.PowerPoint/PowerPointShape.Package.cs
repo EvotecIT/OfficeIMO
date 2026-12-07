@@ -152,7 +152,7 @@ namespace OfficeIMO.PowerPoint {
 
         internal bool HasPlaceholderShape => !ShapePlaceholderElement.IsNone;
 
-        /// <summary>Records that the shape's package tree changed, so the next save or SDK open writes it.</summary>
+        /// <summary>Records that the shape's package tree changed, so the next save writes it.</summary>
         internal void MarkPackageEdited() => (OwnerSlide?.OwnerDocument ?? PackagePart.Document)?.MarkPackageEdited();
     }
 }

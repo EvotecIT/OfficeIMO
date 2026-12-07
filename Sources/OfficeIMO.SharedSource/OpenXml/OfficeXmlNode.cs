@@ -150,7 +150,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         /// <summary>
         /// Whether the element holds extension markup: an <c>extLst</c> in any namespace or an <c>mc:AlternateContent</c>.
-        /// The SDK read what these hold as unknown elements, so searches for content don't look inside them.
+        /// What these hold is not read as content, so searches for content don't look inside them.
         /// </summary>
         internal bool IsExtensionMarkup() =>
             LocalName == "extLst" || Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent");
@@ -231,7 +231,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         /// <summary>
         /// The element's attributes in document order, without namespace declarations. Markup compatibility attributes
-        /// such as <c>mc:Ignorable</c> are included, as the SDK lists them.
+        /// such as <c>mc:Ignorable</c> are included.
         /// </summary>
         internal List<OfficeXmlAttribute> Attributes() {
             var attributes = new List<OfficeXmlAttribute>();
@@ -333,9 +333,8 @@ namespace OfficeIMO.OpenXml.Internal {
         // ---- Structure ------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Creates a detached element to fill and then insert under an element of this part. For an SDK element it is the
-        /// SDK's typed class this element expects as its child, read again if it goes under another parent; one the SDK
-        /// has no class for there is built in a small tree of its own and becomes an SDK element when it is inserted.
+        /// Creates a detached element in this element's tree, to fill and then insert under an element of this part. For
+        /// <see cref="None"/> it is built in a small tree of its own.
         /// </summary>
         internal OfficeXmlNode CreateElement(int namespaceId, string localName) {
             if (_tree != null) return new OfficeXmlNode(_tree, _tree.CreateElement(namespaceId, localName));
@@ -344,9 +343,8 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         /// <summary>
-        /// Creates a detached element in a namespace outside the fixed ones, written with <paramref name="prefix"/>. For an
-        /// SDK element it is the SDK's typed class this element expects as its child, or an unknown element where the SDK
-        /// has none, made directly rather than parsed from markup.
+        /// Creates a detached element in a namespace outside the fixed ones, written with <paramref name="prefix"/>, made
+        /// directly in this element's tree rather than parsed from markup.
         /// </summary>
         internal OfficeXmlNode CreateElement(string namespaceUri, string localName, string prefix) {
             if (_tree != null) return new OfficeXmlNode(_tree, _tree.CreateElement(namespaceUri, localName, prefix));
@@ -400,7 +398,7 @@ namespace OfficeIMO.OpenXml.Internal {
             if (rank >= 0) {
                 // Unranked children, such as extensions or unknown elements, are skipped: the new element goes before
                 // the first ranked sibling that follows it in schema order, or after the last ranked one, so unknown
-                // markup keeps its place among its ranked neighbours as the SDK leaves it. With no ranked sibling at all,
+                // markup keeps its place among its ranked neighbours. With no ranked sibling at all,
                 // the new element goes before the unranked ones, which are usually extensions that end the parent.
                 OfficeXmlNode lastRanked = default, firstUnranked = default;
                 for (OfficeXmlNode sibling = FirstChild; !sibling.IsNone; sibling = sibling.NextSibling) {

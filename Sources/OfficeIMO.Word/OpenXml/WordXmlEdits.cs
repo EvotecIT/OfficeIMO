@@ -4,15 +4,15 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word.OpenXml;
 
 /// <summary>
-/// WordprocessingML edits over <see cref="OfficeXmlNode"/>, with the results the SDK's typed members give, so one
-/// implementation serves a document in OfficeIMO's own tree and one the SDK holds.
+/// WordprocessingML edits over <see cref="OfficeXmlNode"/>: properties replaced or inserted in schema order, on/off
+/// values and enumeration tokens read with the results 3.x gave.
 /// </summary>
 internal static class WordXmlEdits {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
 
     /// <summary>
-    /// Puts a new, empty element in place of the first child with this name, or inserts one in schema order, as
-    /// assigning a new element to a typed SDK property does, and returns it.
+    /// Puts a new, empty element in place of the first child with this name, or inserts one in schema order, and
+    /// returns it.
     /// </summary>
     internal static OfficeXmlNode ReplaceChild(OfficeXmlNode parent, string localName, OfficeXmlChildOrder order) {
         OfficeXmlNode replacement = parent.CreateElement(W, localName);
@@ -54,7 +54,7 @@ internal static class WordXmlEdits {
         return inserted;
     }
 
-    /// <summary>Removes the first child with this name, as clearing a typed SDK property does.</summary>
+    /// <summary>Removes the first child with this name.</summary>
     internal static void RemoveChild(OfficeXmlNode parent, string localName) {
         if (parent.IsNone) return;
         OfficeXmlNode existing = parent.Child(W, localName);
@@ -62,8 +62,8 @@ internal static class WordXmlEdits {
     }
 
     /// <summary>
-    /// Reads an on/off property the way OfficeIMO's SDK path does: present with no value, or a true value, is on. A
-    /// value the SDK doesn't parse throws as the SDK does.
+    /// Reads an on/off property: missing is off, present with no value or with a true value is on. A value that isn't
+    /// a valid on/off token throws <see cref="FormatException"/>.
     /// </summary>
     internal static bool ReadOnOff(OfficeXmlNode element) =>
         !element.IsNone && (OfficeXmlViewValues.ParseOnOffStrict(element.Attribute(W, "val")) ?? true);
@@ -75,7 +75,7 @@ internal static class WordXmlEdits {
         return child.IsNone ? null : child.Attribute(W, "val");
     }
 
-    /// <summary>A parsed token, or the exception the SDK path throws for a token it doesn't map.</summary>
+    /// <summary>A parsed token, or <see cref="ArgumentOutOfRangeException"/> for a token the enumeration doesn't map.</summary>
     internal static TEnum Token<TEnum>(bool parsed, TEnum value, string token) where TEnum : struct, Enum =>
         parsed ? value : throw new ArgumentOutOfRangeException(nameof(token), token, $"Unsupported {typeof(TEnum).Name} token.");
 }

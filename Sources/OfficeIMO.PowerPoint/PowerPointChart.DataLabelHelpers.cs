@@ -4,8 +4,8 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
         //     Represents a chart on a slide.
         public partial class PowerPointChart : PowerPointShape {
-        // The single settings of c:dLbls and c:dLbl in the order they are written. Their c:extLst is a type of its own in
-        // the SDK, so it stays among the other children rather than going last.
+        // The single settings of c:dLbls and c:dLbl in the order they are written. Their c:extLst counts as one of these
+        // settings, so it stays among the other children rather than going last.
         private static readonly string[] DataLabelsSettings = {
             "delete", "numFmt", "spPr", "txPr", "dLblPos", "showLegendKey", "showVal", "showCatName", "showSerName", "showPercent",
             "showBubbleSize", "separator", "showLeaderLines", "leaderLines"
@@ -359,7 +359,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // Adds the first of each setting in order, then every child that is neither a setting nor the leading element.
-        // Further copies of a setting are dropped, as the SDK rebuild dropped them.
+        // Further copies of a setting are dropped.
         private static void AddSettingsAndOthers(OfficeXmlNode parent, List<OfficeXmlNode> ordered, string leading, string[] settings) {
             foreach (string setting in settings) {
                 OfficeXmlNode child = parent.Child(CNs, setting);

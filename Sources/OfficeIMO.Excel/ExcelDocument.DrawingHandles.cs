@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Indexes graphic frames and pictures in document order, as the SDK's descendant walk visits them.</summary>
+        /// <summary>Indexes graphic frames and pictures in document order, depth first.</summary>
         private static void IndexDrawingElements(OfficeXmlNode root, ExcelPartRef part, Dictionary<DrawingIdentity, OfficeXmlNode> elements) {
             for (OfficeXmlNode element = root.FirstChild; !element.IsNone; element = element.NextInSubtree(root)) {
                 if (!element.Is(Xdr, "graphicFrame") && !element.Is(Xdr, "pic")) continue;

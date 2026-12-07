@@ -5,7 +5,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint.OpenXml;
 
 /// <summary>
-/// A presentation package edited through the Open XML layer instead of the Open XML SDK: parts are trees parsed on
+/// A presentation package edited through OfficeIMO's Open XML layer: parts are trees parsed on
 /// first use, slides are edited through generated PresentationML views, and the package is saved through the shared
 /// ZIP writer. Untouched parts keep their bytes.
 /// </summary>

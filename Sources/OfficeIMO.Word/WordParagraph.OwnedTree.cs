@@ -5,16 +5,15 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
-    /// A paragraph of a document held by OfficeIMO's own Open XML layer points at its elements in the owned tree. Text
-    /// and basic run formatting are read and written there, with the same results the SDK path gives. Members that need
-    /// more resolve the SDK elements, which opens the SDK package for the whole document.
+    /// A paragraph points at its elements in its document's tree, where its text and basic run formatting are read and
+    /// written. A paragraph of a disposed document reads the copy of the package its document keeps.
     /// </summary>
     public partial class WordParagraph {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private const int NoNode = OfficeXmlTree.NoNode;
 
-        // Set while the paragraph lives in an owned tree; cleared once its SDK elements are resolved. A paragraph wraps
-        // its run, its bookmark, or neither; a bookmark paragraph keeps its bookmark when text gives it a run.
+        // The tree the paragraph's elements live in. A paragraph wraps its run, its bookmark, or neither; a bookmark
+        // paragraph keeps its bookmark when text gives it a run.
         internal OfficeXmlTree? _ownedTree;
         // CreateOwned sets the nodes along with the tree; they're read only while the tree is set. They have no
         // initializers, which would run in every constructor.
@@ -80,7 +79,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// The owned model this paragraph can still be read and edited through, or null when it has to use the SDK. A
+        /// The model this paragraph is read and edited through, or null when its tree isn't one the document holds. A
         /// paragraph of a disposed document reads a copy of the package as it was when the document was disposed.
         /// </summary>
         private WordPackageModel? OwnedModel {
@@ -143,7 +142,7 @@ namespace OfficeIMO.Word {
         internal bool IsDetachedIn(OfficeXmlTree tree) =>
             ReferenceEquals(_ownedTree, tree) && tree.ParentOf(_ownedParagraphNode) == NoNode;
 
-        /// <summary>Rebinds a paragraph of a disposed document to the copy its document keeps, for the SDK path to resolve.</summary>
+        /// <summary>Rebinds a paragraph of a disposed document to the copy its document keeps.</summary>
         internal bool TryRebindToDisposedCopy() => _ownedTree != null && _document?.DisposedReadModel is { } disposed
             && (ReferenceEquals(disposed.Document, _ownedTree) || RebindOwned(disposed));
 
@@ -169,7 +168,7 @@ namespace OfficeIMO.Word {
             return _ownedRunNode;
         }
 
-        /// <summary>Appends a run with <paramref name="text"/>, as <see cref="AddText"/> does on the SDK path.</summary>
+        /// <summary>Appends a run with <paramref name="text"/> for <see cref="AddText"/>.</summary>
         private WordParagraph? TryAddOwnedText(string text) {
             WordPackageModel? model = OwnedModel;
             if (model == null) return null;
@@ -217,7 +216,7 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        /// <summary>The paragraph properties to edit, created as the paragraph's first child when missing, as the SDK path does.</summary>
+        /// <summary>The paragraph properties to edit, created as the paragraph's first child when missing.</summary>
         private bool TryEditOwnedParagraphProperties(out OfficeXmlTree tree, out int properties) {
             properties = NoNode;
             WordPackageModel? model = OwnedModel;
@@ -260,7 +259,7 @@ namespace OfficeIMO.Word {
             int style = tree.GetOrInsertChild(properties, W, "pStyle", WPPrView.Order);
             tree.SetAttribute(style, W, "val", styleId);
             bool heading = value.Value >= WordParagraphStyles.Heading1 && value.Value <= WordParagraphStyles.Heading9;
-            if (heading && !_document.TryHeadingModifiedWithoutSdk(model)) _document.HeadingModified();
+            if (heading && !_document.TryHeadingModifiedWithoutScan(model)) _document.HeadingModified();
             return true;
         }
 
@@ -269,7 +268,7 @@ namespace OfficeIMO.Word {
 
         private delegate bool TokenParser<TEnum>(string token, out TEnum value);
 
-        /// <summary>A paragraph property's <c>w:val</c> token, mapped as the SDK path maps it.</summary>
+        /// <summary>A paragraph property's <c>w:val</c> token, mapped to its enumeration value; an unknown token throws.</summary>
         private TEnum? ParagraphTokenValue<TEnum>(string name, TokenParser<TEnum> parse) where TEnum : struct, Enum {
             string? token = WordXmlEdits.ChildValue(ParagraphPropertiesNode, name);
             return token == null ? null : WordXmlEdits.Token(parse(token, out TEnum value), value, token);
@@ -351,7 +350,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode existing = ParagraphPropertiesNode.Child(W, "spacing");
                 if (!existing.IsNone) {
                     EditParagraphProperties();
-                    // Cleared even when no value is written, so an SDK element drops a typed value that holds none.
+                    // The attributes are cleared even when no value is written in their place.
                     if (setLine) existing.SetAttribute(W, "line", null);
                     if (setRule) existing.SetAttribute(W, "lineRule", null);
                     return;
@@ -363,7 +362,7 @@ namespace OfficeIMO.Word {
             if (setRule) spacing.SetAttribute(W, "lineRule", rule);
         }
 
-        // Indentation is written with the invariant culture, spacing with the current one, as the SDK path always did.
+        // Indentation is written with the invariant culture, spacing with the current one, as 3.x wrote them.
         private static string? IndentationText(OfficeLength? value) =>
             checked((int?)value?.ToTwips())?.ToString(CultureInfo.InvariantCulture);
 

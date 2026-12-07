@@ -38,7 +38,7 @@ public sealed partial class ExcelChart {
             OfficeImageExportDiagnosticSeverity.Warning, code, message, GetImageExportSource()));
     }
 
-    // The val attribute of a bubble setting; like the SDK's GetAttribute, an element without one cannot be read.
+    // The val attribute of a bubble setting; an element without one throws KeyNotFoundException rather than reading null.
     private static string? ReadImageExportBubbleVal(OfficeXmlNode element) {
         if (element.IsNone) return null;
         return element.Attribute("val") ?? throw new KeyNotFoundException("The element does not allow the specified attribute.");

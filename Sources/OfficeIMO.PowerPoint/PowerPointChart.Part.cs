@@ -5,7 +5,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// The chart part behind a chart frame and its elements, read through <see cref="PowerPointPartRef"/> and
-    /// <see cref="OfficeXmlNode"/>, so a chart loaded from a file is read and edited without opening the SDK.
+    /// <see cref="OfficeXmlNode"/>, so a chart loaded from a file is read and edited in place in the package.
     /// </summary>
     public partial class PowerPointChart {
         private const int CNs = OfficeXmlNamespaces.Chart;
@@ -52,7 +52,7 @@ namespace OfficeIMO.PowerPoint {
             get {
                 var part = new PowerPointChartPart(ChartPartRef, OwnerPartRef);
                 // A chart read from the package tells the shared reader which part its tree is, so chart text and automatic
-                // colours find the host color map and chart styles as they do for an SDK part.
+                // colours find the host color map and chart styles through it.
                 if (part.ChartSpace.Tree is { } tree) OfficeOpenXmlChartTextReader.AttachChartPart(tree, part);
                 return part;
             }
@@ -91,7 +91,7 @@ namespace OfficeIMO.PowerPoint {
             return styles;
         }
 
-        // Slide override, then layout override, then master map, as the SDK chart part reads it from its parent part.
+        // Slide override, then layout override, then master map, read from the chart's parent part.
         public OfficeXmlNode HostColorMap {
             get {
                 OfficeXmlNode root = _owner.Root;
@@ -138,7 +138,7 @@ namespace OfficeIMO.PowerPoint {
         /// own theme.
         /// </summary>
         internal static OfficeXmlNode HostScheme(PowerPointPartRef owner, string schemeName) {
-            // Each part is read only when the ones before it have no scheme, as the SDK chain reads them.
+            // Each part is read only when the ones before it have no scheme.
             OfficeXmlNode scheme;
             switch (owner.Kind) {
                 case PowerPointPartKind.Slide: {
@@ -166,7 +166,7 @@ namespace OfficeIMO.PowerPoint {
             part.IsNone ? default : RootOf(part.RelatedPart(PowerPointPartRef.ThemeRelationshipType))
                 .Child(OfficeXmlNamespaces.DrawingML, "themeElements").Child(OfficeXmlNamespaces.DrawingML, schemeName);
 
-        // A part's root; a package part that exists but can't be parsed fails, as reading it through the SDK does.
+        // A part's root; a package part that exists but can't be parsed fails.
         private static OfficeXmlNode RootOf(PowerPointPartRef part) {
             if (part.IsNone) return default;
             OfficeXmlNode root = part.Root;

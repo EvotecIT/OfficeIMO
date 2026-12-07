@@ -17,7 +17,7 @@ namespace OfficeIMO.PowerPoint {
                 if (slidePartsByLegacyId == null
                     && ShouldDeferLegacyInteraction(interaction)
                     && deferredInteractions != null) {
-                    // The shape is found again by id: the element read now may belong to a package tree the SDK
+                    // The shape is found again by id: the element read now may belong to a package tree that is
                     // replaced by the time the deferred interaction applies.
                     uint shapeId = properties.UInt("id") ?? 0U;
                     deferredInteractions.Add(new LegacyPptDeferredProjection(

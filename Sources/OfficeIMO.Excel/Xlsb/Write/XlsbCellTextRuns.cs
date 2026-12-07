@@ -23,7 +23,7 @@ internal sealed class XlsbCellTextRuns {
     internal static XlsbCellTextRuns ForWorkbook(ExcelDocument document, XlsbStylesheet? sourceStylesheet = null) =>
         new XlsbCellTextRuns(ExcelPartRef.Workbook(document).WorkbookSharedStrings.Root, sourceStylesheet);
 
-    /// <summary>Reads the stored SpreadsheetML type, retaining the SDK's error for malformed values on its model.</summary>
+    /// <summary>Reads the stored SpreadsheetML type; a value outside the schema's types throws a FormatException.</summary>
     internal static string? ReadCellType(OfficeXmlNode cell) {
         string? type = cell.Attribute("t");
         if (type is null or "n" or "b" or "d" or "e" or "s" or "str" or "inlineStr") return type;
