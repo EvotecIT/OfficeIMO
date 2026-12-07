@@ -493,6 +493,7 @@ namespace OfficeIMO.Excel {
                     if (function == "IFS") return TryEvaluateIfsValue(args, out result);
                     if (function == "SWITCH") return TryEvaluateSwitchValue(args, out result);
                     if (function == "CHOOSE") return TryEvaluateChooseValue(args, out result);
+                    if (function == "ISOMITTED") return TryEvaluateIsOmitted(args, out result);
 
                     if (function == "ISBLANK" || function == "ISNUMBER" || function == "ISLOGICAL" || function == "ISTEXT"
                         || function == "ISERROR" || function == "ISERR" || function == "ISNA" || function == "ISFORMULA")
@@ -581,6 +582,12 @@ namespace OfficeIMO.Excel {
                         result = value.Number.Value;
                         return true;
                     }
+                    if (function == "ISOMITTED") {
+                        if (!TryEvaluateIsOmitted(args, out FormulaArgumentValue omitted)) return false;
+                        result = omitted.Number!.Value;
+                        return true;
+                    }
+
                     if (function == "IFERROR" || function == "IFNA") {
                         if (!TryEvaluateErrorFallback(function, args, out result)) {
                             return false;

@@ -14,14 +14,19 @@ namespace OfficeIMO.Excel {
             internal readonly FormulaArrayValue? Array;
             internal readonly (ExcelSheet Sheet, int Top, int Left, int Bottom, int Right)? Reference;
             internal readonly FormulaLambda? Lambda;
+            internal readonly bool IsOmitted;
 
             internal FormulaLexicalValue(FormulaArgumentValue scalar, FormulaArrayValue? array = null,
-                (ExcelSheet Sheet, int Top, int Left, int Bottom, int Right)? reference = null, FormulaLambda? lambda = null) {
+                (ExcelSheet Sheet, int Top, int Left, int Bottom, int Right)? reference = null, FormulaLambda? lambda = null,
+                bool isOmitted = false) {
                 Scalar = scalar;
                 Array = array;
                 Reference = reference;
                 Lambda = lambda;
+                IsOmitted = isOmitted;
             }
+
+            internal static FormulaLexicalValue Omitted => new FormulaLexicalValue(FormulaArgumentValue.FromNumber(0), isOmitted: true);
         }
 
         private static string FormulaParameterName(string token) =>
@@ -103,7 +108,7 @@ namespace OfficeIMO.Excel {
                 && TryGetLambdaInvocation(expression, out lambda, out string arguments))
                 return TryEvaluateLambdaCall(lambda, arguments, arrayContext: true, depth, out binding);
             if (ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)
-                && GetArrayFunctionName(call!.Name) == "LET")
+                && GetArrayFunctionName(call!.Name) is "IF" or "LET")
                 return TryEvaluateLambdaResult(expression, arrayContext: true, depth, out binding);
             if (TryResolveFormulaRangeReferenceWithError(expression, out ExcelSheet sheet,
                 out int top, out int left, out int bottom, out int right, out FormulaArgumentValue error)) {

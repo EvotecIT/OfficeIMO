@@ -179,7 +179,7 @@ namespace OfficeIMO.Excel {
             bool matches;
             switch (function) {
                 case "ISBLANK":
-                    matches = !value.HasValue;
+                    matches = !value.HasValue || TryGetLexicalValue(tokens[0], out FormulaLexicalValue binding) && binding.IsOmitted;
                     break;
                 case "ISNUMBER":
                     matches = value.IsNumericAggregateValue && !value.IsBoolean;
