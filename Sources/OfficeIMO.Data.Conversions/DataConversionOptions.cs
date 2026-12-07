@@ -14,7 +14,10 @@ public sealed class DataConversionOptions {
 
     internal static DataConversionOptions Default { get; } = new DataConversionOptions();
 
-    /// <summary>Throws <see cref="OfficeConversionException"/> instead of writing output when any loss is reported.</summary>
+    /// <summary>
+    /// Throws <see cref="OfficeConversionException"/> when any loss is reported. A file conversion then leaves the target
+    /// unchanged; a stream conversion may already have written output for loss found while converting.
+    /// </summary>
     public bool FailOnLoss { get; set; }
 
     /// <summary>

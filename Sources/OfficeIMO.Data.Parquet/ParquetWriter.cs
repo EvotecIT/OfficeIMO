@@ -56,7 +56,7 @@ internal sealed class ParquetWriter {
             || options.MaxRowGroups <= 0 || options.MaxFooterBytes <= 0 || options.MaxMetadataItems <= 0 || !Enum.IsDefined(typeof(ParquetCompression), options.Compression))
             throw new ArgumentOutOfRangeException(nameof(options));
 
-        var writer = new ParquetWriter(destination, fields, options, token);
+        var writer = new ParquetWriter(destination, fields.Select(field => field.Writable()).ToArray(), options, token);
         writer.Emit(Footer.Magic);
         return writer;
     }

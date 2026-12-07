@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using Color = DocumentFormat.OpenXml.Wordprocessing.Color;
@@ -60,6 +61,26 @@ namespace OfficeIMO.Tests {
                 });
                 Assert.True(HasRunFormattingFinding(plain, mapped));
             }
+        }
+
+        [Fact]
+        public void CompareReadsTheThemeAgainAfterItChanges() {
+            string accent1Path = CreateEffectiveFormattingDocument("theme_reread_accent1", main => SetFirstRunColor(main, new Color { ThemeColor = ThemeColorValues.Accent1 }));
+            using WordDocument accent1 = WordDocument.Load(accent1Path);
+            string accent1Hex = accent1.Theme.GetColor(WordThemeColor.Accent1)!.Value.ToRgbHex();
+            using WordDocument literal = WordDocument.Load(CreateEffectiveFormattingDocument("theme_reread_literal", main => SetFirstRunColor(main, new Color { Val = accent1Hex })));
+            Assert.DoesNotContain(WordDocumentComparer.Compare(accent1, literal).Findings, IsRunFormattingFinding);
+
+            // The same open document with a different accent colour in its theme.
+            WordPackageView package = WordPackageView.For(accent1);
+            WordPartView theme = package.Main!.FirstPart(WordPackageView.ThemeRelationshipType)!;
+            string markup = System.Text.Encoding.UTF8.GetString(theme.ReadBytes());
+            string changed = markup.Replace("<a:accent1><a:srgbClr val=\"" + accent1Hex + "\"", "<a:accent1><a:srgbClr val=\"00B050\"", StringComparison.OrdinalIgnoreCase);
+            Assert.NotEqual(markup, changed);
+            byte[] replacement = System.Text.Encoding.UTF8.GetBytes(changed);
+            package.OwnedPackage.ReplacePart(theme.PartName, replacement, replacement.Length);
+
+            Assert.Contains(WordDocumentComparer.Compare(accent1, literal).Findings, IsRunFormattingFinding);
         }
 
         [Fact]

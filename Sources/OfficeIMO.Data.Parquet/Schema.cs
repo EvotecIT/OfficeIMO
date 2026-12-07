@@ -86,7 +86,7 @@ internal static class Schema {
             type = map ? ParquetType.Map : LegacyType(converted, physical, out utc);
         }
         if (physical == 7 && length <= 0 || type == ParquetType.Uuid && (physical != 7 || length != 16)
-            || type == ParquetType.Decimal && (precision <= 0 || scale < 0 || scale > precision))
+            || type == ParquetType.Decimal && (precision <= 0 || precision > ParquetField.MaximumDecimalPrecision || scale < 0 || scale > precision))
             throw Wire.Invalid("Invalid length or decimal annotation.");
         bool compatible = type switch {
             ParquetType.Struct or ParquetType.List or ParquetType.Map => physical == -1,

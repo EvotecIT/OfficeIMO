@@ -58,7 +58,9 @@ public static partial class WordPdfConverterExtensions {
                 foreach (OfficeXmlNode content in run.EffectiveRunContentNodes()) {
                     if (content.IsW("rPr") || content.IsW("t") && string.IsNullOrWhiteSpace(content.InnerText)) continue;
                     if (!content.IsW("drawing") || !IsNativeShapeGroupDrawing(content) ||
-                        !content.Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "wrapNone").Exists) return false;
+                        !content.Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "wrapNone").Exists ||
+                        // Text inside the group's text boxes comes from the flat projection, which this route suppresses.
+                        content.Descendants(WordXml.W, "t").Any(text => !string.IsNullOrWhiteSpace(text.InnerText))) return false;
                     if (!IsNativeHiddenTextRun(run, paragraph)) hasGroup = true;
                 }
             }

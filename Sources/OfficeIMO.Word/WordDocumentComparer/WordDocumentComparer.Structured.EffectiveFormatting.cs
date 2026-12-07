@@ -235,15 +235,26 @@ namespace OfficeIMO.Word {
             return IncludeEffectiveRunProperty(element);
         }
 
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordPartView, EffectiveFormattingContext> FormattingContexts = new();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordPartView, FormattingContextHolder> FormattingContexts = new();
         private static readonly EffectiveFormattingContext EmptyFormattingContext = new(null);
 
-        private static EffectiveFormattingContext GetEffectiveFormattingContext(WordPartView? mainPart) =>
-            mainPart == null ? EmptyFormattingContext : FormattingContexts.GetValue(mainPart, part => new EffectiveFormattingContext(part));
+        private sealed class FormattingContextHolder {
+            internal EffectiveFormattingContext? Current;
+        }
+
+        private static EffectiveFormattingContext GetEffectiveFormattingContext(WordPartView? mainPart) {
+            if (mainPart == null) return EmptyFormattingContext;
+            FormattingContextHolder holder = FormattingContexts.GetValue(mainPart, static _ => new FormattingContextHolder());
+            EffectiveFormattingContext? current = Volatile.Read(ref holder.Current);
+            if (current != null && current.IsCurrent(mainPart)) return current;
+            current = new EffectiveFormattingContext(mainPart);
+            Volatile.Write(ref holder.Current, current);
+            return current;
+        }
 
         /// <summary>
         /// The parts of a document that effective formatting resolves against: styles, theme, settings and numbering,
-        /// read once per package view.
+        /// read again when one of them is replaced or edited.
         /// </summary>
         private sealed class EffectiveFormattingContext {
             private static readonly string[] ThemeFontSlots = { "ascii", "hAnsi", "eastAsia", "cs" };
@@ -269,6 +280,47 @@ namespace OfficeIMO.Word {
                 _abstractNumbering = _numbering.IsNone ? new Dictionary<int, OfficeXmlNode>() : WordListNumberingResolver.GetCanonicalAbstractDefinitions(_numbering);
                 _numberingStyles = mainPart == null ? null : ParagraphNumberingStyleCatalog.Create(mainPart, comparisonWorkBudget: null);
                 _document = mainPart?.Package.Document;
+                // Reading can parse a part, which changes how it is held, so the states are recorded after reading.
+                _sources = mainPart == null ? Array.Empty<PartState>() : SourceRelationships.Select(type => PartState.Of(mainPart.FirstPart(type))).ToArray();
+            }
+
+            private static readonly string[] SourceRelationships = {
+                WordPackageView.StylesRelationshipType, WordPackageView.ThemeRelationshipType,
+                WordPackageView.SettingsRelationshipType, WordPackageView.NumberingRelationshipType
+            };
+
+            private readonly PartState[] _sources;
+
+            /// <summary>Whether the parts this context was read from are still the main part's, unchanged.</summary>
+            internal bool IsCurrent(WordPartView mainPart) {
+                for (int index = 0; index < SourceRelationships.Length; index++) {
+                    if (!_sources[index].Matches(mainPart.FirstPart(SourceRelationships[index]))) return false;
+                }
+                return true;
+            }
+
+            private readonly struct PartState {
+                private PartState(string? name, object? state, int version) {
+                    Name = name;
+                    State = state;
+                    Version = version;
+                }
+
+                private string? Name { get; }
+                private object? State { get; }
+                private int Version { get; }
+
+                internal static PartState Of(WordPartView? part) {
+                    if (part == null) return default;
+                    object? state = part.ContentState(out int version);
+                    return new PartState(part.PartName, state, version);
+                }
+
+                internal bool Matches(WordPartView? part) {
+                    if (part == null) return Name == null;
+                    object? state = part.ContentState(out int version);
+                    return string.Equals(Name, part.PartName, StringComparison.Ordinal) && ReferenceEquals(State, state) && Version == version;
+                }
             }
 
             internal OfficeXmlNode StylesRoot { get; }
@@ -411,14 +463,15 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordPartView, ComparisonStyles> StylesByPart = new();
+        private static readonly WordPartCache<ComparisonStyles> StylesByPart =
+            new(stylesPart => new ComparisonStyles(stylesPart.RootNamed(W, "styles")));
 
-        /// <summary>The styles of the package's styles part, read once per package view.</summary>
+        /// <summary>The styles of the package's styles part, read again only when that part changes.</summary>
         private static ComparisonStyles GetComparisonStyles(WordPartView? mainPart) => GetComparisonStyles(mainPart, WordPackageView.StylesRelationshipType);
 
         private static ComparisonStyles GetComparisonStyles(WordPartView? mainPart, string relationshipType) {
             WordPartView? part = mainPart?.FirstPart(relationshipType);
-            return part == null ? ComparisonStyles.Empty : StylesByPart.GetValue(part, stylesPart => new ComparisonStyles(stylesPart.RootNamed(W, "styles")));
+            return part == null ? ComparisonStyles.Empty : StylesByPart.Get(part);
         }
     }
 }

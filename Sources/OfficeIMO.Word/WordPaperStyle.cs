@@ -193,9 +193,10 @@ public sealed partial class WordPaperStyle {
         if (metrics == null || metrics.Length == 0) throw new ArgumentException("At least one metric is required.", nameof(metrics));
         WordTable table = document.AddTable(1, metrics.Length, WordTableStyle.TableNormal);
         ApplyTable(table, hasHeader: false);
+        IReadOnlyList<WordTableCell> cells = table.Rows[0].Cells;
         for (int index = 0; index < metrics.Length; index++) {
             WordPaperMetric metric = metrics[index];
-            WordTableCell cell = table.Rows[0].Cells[index];
+            WordTableCell cell = cells[index];
             cell.ShadingFillValue = Surface;
             WordParagraph value = cell.Paragraphs[0];
             value.Text = metric.Value;

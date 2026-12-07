@@ -43,9 +43,11 @@ public sealed class SevenZipArchiveWriter : ArchiveWriter {
     /// written by <see cref="Finish"/> or Dispose; file content is copied when it is added.</summary>
     public SevenZipArchiveWriter(Stream destination, SevenZipArchiveWriterOptions? options = null, bool leaveOpen = false) {
         SevenZipArchiveWriterOptions settings = options ?? new SevenZipArchiveWriterOptions();
-        ArchiveCompressionLevel level = settings.CompressionLevel;
         _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) =>
-            Write(output, entries, settings, level, CancellationToken.None));
+            Write(output, entries, settings, settings.CompressionLevel, CancellationToken.None), (entryBytes, totalBytes) => {
+                ArchiveLimits.Check(entryBytes, MaxMemberBytes, "MaxEntryBytes");
+                ArchiveLimits.Check(totalBytes, settings.Solid ? SevenZipFolder.MaximumFolderBytes : MaxPayloadBytes, "MaxExpandedBytes");
+            });
     }
 
     /// <inheritdoc />

@@ -758,7 +758,8 @@ internal static partial class OneNotePageRenderer {
             }
             foreach (OneNoteTag tag in paragraph.Tags) {
                 if (tag.IsCheckable || tag.IsTask) builder.Append(tag.IsCompleted ? "☑ " : "☐ ");
-                else if (tag.Shape != 0 || !tag.HighlightColorArgb.HasValue) builder.Append('[').Append(tag.Name).Append("] ");
+                // The canvas does not paint tag highlight colors, so highlight-only tags keep their label as well.
+                else builder.Append('[').Append(tag.Name).Append("] ");
             }
             return builder.ToString();
         }

@@ -119,6 +119,14 @@ public sealed class PstWriterTests {
         }
     }
 
+    [Theory]
+    [InlineData("<p>\u03b1<\u03b2</p>", "\u03b1<\u03b2")]
+    [InlineData("<html><head><title>Hidden</title><body><p>Visible</p></body></html>", "Visible")]
+    [InlineData("<table><tr><td>Left<td>Right</tr></table>", "Left Right")]
+    public void HtmlOnlyPstBodyTextFollowsHtmlTagAndOmittedEndTagRules(string html, string expected) {
+        Assert.Equal(expected, PstHtmlBodyText.Extract(html, 1000, CancellationToken.None));
+    }
+
     [Fact]
     public void HtmlOnlyPstBodyPreservesInlineWordsAndParagraphsInMime() {
         const string html = "<html><head><title>Hidden</title></head><body>" +

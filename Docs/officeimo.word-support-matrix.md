@@ -115,7 +115,7 @@ Columns:
 | Shapes and groups | Yes | Yes | Yes | Yes | `AddShape`, `AddShapeDrawing`, `Shapes`, shape groups. |
 | Text boxes | Yes | Yes | Yes | Yes | DrawingML and VML text boxes with autofit options. |
 | WordArt | No | Partial | No | Yes | Kept unchanged and drawn in PDF export; not authored. |
-| Charts | Yes | Yes | Yes | Yes | Bar, column, line, area, pie, doughnut, scatter, radar, the 3-D bar, line, area and pie variants, and combo charts. Loaded charts accept new data, series values and names. Bubble, stock, surface and the newer chart types (waterfall, histogram, treemap and others) aren't authored. |
+| Charts | Yes | Yes | Yes | Yes | Bar, column, line, area, pie, doughnut, scatter, bubble, radar, the 3-D bar, line, area and pie variants, and combo charts. Loaded charts accept new data, series values and names. Stock, surface and the newer chart types (waterfall, histogram, treemap and others) aren't authored. |
 | SmartArt | Partial | Yes | Partial | Yes | Six layouts (basic process, hierarchy, cycle, picture organization chart, continuous block process and a custom layout), with node insertion, removal and text edits. |
 | Equations | Yes | Yes | Yes | Yes | `AddEquation` and the shared math model, including LaTeX and MathML input. |
 | Embedded objects | Yes | Yes | Yes | Yes | OLE objects and attached files; payloads can be hashed, replaced and removed. |

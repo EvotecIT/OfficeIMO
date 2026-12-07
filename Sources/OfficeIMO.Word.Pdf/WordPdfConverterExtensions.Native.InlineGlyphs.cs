@@ -172,12 +172,14 @@ public static partial class WordPdfConverterExtensions {
                 builder.Append(decoded.Length > 0 ? decoded : character.ToString());
                 continue;
             }
-            // Outside a known symbol font a private-use code may belong to the run's own font and stays as written.
+            // Outside a known symbol font a private-use code may belong to the run's own font and stays as written,
+            // except U+F0B7, which is the Symbol bullet wherever it appears.
             (string marker, _) = OfficeTextListMarkerNormalizer.Normalize(character.ToString(), font.Length == 0 ? null : font);
             builder.Append(marker.Length > 0 ? marker : character.ToString());
         }
         mapped = builder.ToString();
-        return true;
+        // Text left as written keeps its own font, which may be the one that draws those private-use glyphs.
+        return !string.Equals(mapped, text, StringComparison.Ordinal);
     }
 
     /// <summary>

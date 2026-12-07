@@ -163,6 +163,52 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void AcceptingADeletedParagraphRemovesTheWholeParagraph() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_paragraph_delete.docx");
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_paragraph_delete.docx");
+            foreach ((string path, string[] paragraphs) in new[] {
+                (sourcePath, new[] { "Opening", "Removed middle", "Closing" }), (targetPath, new[] { "Opening", "Closing" }) }) {
+                using WordDocument doc = WordDocument.Create(path);
+                foreach (string text in paragraphs) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            using WordDocument result = WordDocument.Load(outputPath);
+            result.AcceptRevisions();
+
+            Assert.Equal(new[] { "Opening", "Closing" }, result.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+        }
+
+        [Fact]
+        public void CompareKeepsAnUnchangedPictureInACellWhoseTextChanged() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_cell_picture.docx");
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_cell_picture.docx");
+            foreach ((string path, string text) in new[] { (sourcePath, "Draft"), (targetPath, "Final") }) {
+                using WordDocument doc = WordDocument.Create(path);
+                WordParagraph paragraph = doc.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
+                paragraph.Text(text);
+                paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            using WordDocument result = WordDocument.Load(outputPath);
+            TableCell cell = Assert.Single(WordPartXml.Body(result).Descendants<TableCell>());
+            Assert.Contains(cell.Descendants<InsertedRun>(), run => run.InnerText == "Final");
+            Assert.Single(cell.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+
+            // The text sharing the picture's run is tracked once, so accepting or rejecting leaves one version of it.
+            foreach ((bool accept, string expected) in new[] { (true, "Final"), (false, "Draft") }) {
+                using WordDocument reviewed = WordDocument.Load(outputPath);
+                if (accept) reviewed.AcceptRevisions(); else reviewed.RejectRevisions();
+                Assert.Equal(expected, string.Concat(reviewed.Tables[0].Rows[0].Cells[0].Paragraphs.Select(paragraph => paragraph.Text)));
+            }
+        }
+
+        [Fact]
         public void CompareDetectsInsertedTableCellInExistingRow() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_cell_insert.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {

@@ -34,7 +34,7 @@ public static partial class OfficeConverter {
         if (settings.SourcePasswordEnvironmentVariable is { } reference)
             settings.ConversionOptions.SourcePassword = ResolveBatchSecret(settings, reference);
         if (settings.PdfPasswordEnvironmentVariable is { } pdfReference)
-            settings.ConversionOptions.PdfLoad = (settings.ConversionOptions.PdfLoad ?? new Pdf.PdfLoadOptions()).Snapshot(null, ResolveBatchSecret(settings, pdfReference));
+            settings.ConversionOptions.PdfLoad = (settings.ConversionOptions.PdfLoad ?? new Pdf.PdfLoadOptions()).Clone(null, ResolveBatchSecret(settings, pdfReference));
         var report = new OfficeBatchReport { Summary = new(0, 0, 0, 0, false), State = OfficeBatchRunState.Running,
             StartedUtc = started, RunId = settings.ReportPath == null ? null : Guid.NewGuid().ToString("N"),
             OutputDirectory = Path.GetFullPath(settings.OutputDirectory), ResumeFrom = settings.ResumeFrom,

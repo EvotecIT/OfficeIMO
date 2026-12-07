@@ -151,7 +151,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Yaml.OfficeEditReport`
+- `OfficeIMO.OfficeEditReport`
 - `System.String`
 
 ## RELATED LINKS

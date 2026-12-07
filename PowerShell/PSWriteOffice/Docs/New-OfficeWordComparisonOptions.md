@@ -11,7 +11,7 @@ Creates discoverable structural comparison settings for Compare-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordComparisonOptions [-IgnoreWhitespace] [-IgnoreCase] [-NoRunFormatting] [-NoEffectiveFormatting] [-NoParagraphStyleIds] [-NoRunStyleIds] [-IncludeScope <WordComparisonScope[]>] [-ExcludeScope <WordComparisonScope[]>] [-NoFields] [-NoContentControls] [-NoBookmarks] [-NoHyperlinks] [-NoLists] [-NoComments] [-NoCommentAuthors] [-NoCommentText] [-NoCommentResolvedState] [-NoCommentTargets] [-NoCommentReplies] [-NoRevisions] [-NoRevisionAuthors] [-NoRevisionText] [-NoRevisionLocations] [-NoImages] [-NoShapes] [-NoBlockOrder] [-NoGeneratedIds] [-NoVolatileMetadata] [<CommonParameters>]
+New-OfficeWordComparisonOptions [-IgnoreWhitespace] [-IgnoreCase] [-NoRunFormatting] [-NoEffectiveFormatting] [-NoParagraphStyleIds] [-NoRunStyleIds] [-IncludeScope <WordComparisonScope[]>] [-ExcludeScope <WordComparisonScope[]>] [-NoFields] [-NoContentControls] [-NoBookmarks] [-NoHyperlinks] [-NoLists] [-NoComments] [-NoCommentAuthors] [-NoCommentText] [-NoCommentResolvedState] [-NoCommentTargets] [-NoCommentReplies] [-NoRevisions] [-NoRevisionAuthors] [-NoRevisionText] [-NoRevisionLocations] [-NoImages] [-NoShapes] [-NoBlockOrder] [-NoGeneratedIds] [-NoVolatileMetadata] [-OutputMode <WordComparisonOutputMode>] [-RevisionAuthor <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -465,6 +465,38 @@ Compare volatile timestamps and metadata.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -OutputMode
+Document written to -OutputPath by Compare-OfficeDocument: the target with tracked changes (default) or a review report.
+
+```yaml
+Type: WordComparisonOutputMode
+Parameter Sets: Default
+Aliases: None
+Possible values: TrackedChanges, Report
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RevisionAuthor
+Author recorded on the tracked changes in the output document.
+
+```yaml
+Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values:

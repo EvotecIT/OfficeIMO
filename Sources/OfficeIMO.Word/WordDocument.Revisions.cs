@@ -238,7 +238,8 @@ namespace OfficeIMO.Word {
                     break;
                 case WordReviewRevisionType.Deletion:
                 case WordReviewRevisionType.MoveFrom:
-                    if (accept) candidate.Element.RemoveKeepingLeadingMarkup();
+                    if (accept && IsParagraphMarkRevision(candidate.Element)) AcceptDeletedParagraphMark(candidate.Element);
+                    else if (accept) candidate.Element.RemoveKeepingLeadingMarkup();
                     else PromoteRevisionRuns(candidate, restoreDeletedText: true, operation, filter);
                     break;
                 case WordReviewRevisionType.RunFormatting:
@@ -254,6 +255,26 @@ namespace OfficeIMO.Word {
                     candidate.Element.RemoveKeepingLeadingMarkup();
                     break;
             }
+        }
+
+        private static bool IsParagraphMarkRevision(OfficeXmlNode element) =>
+            element.Parent.Is(W, "rPr") && element.Parent.Parent.Is(W, "pPr") && element.Parent.Parent.Parent.Is(W, "p");
+
+        // Accepting a deleted paragraph mark joins the paragraph to the next one, as Word does: its content moves to
+        // the start of the following paragraph, which keeps its own properties. Before a table, at the end of a story
+        // or on a section break nothing is joined, so only the mark's deletion is removed.
+        private static void AcceptDeletedParagraphMark(OfficeXmlNode mark) {
+            OfficeXmlNode paragraph = mark.Parent.Parent.Parent;
+            mark.RemoveKeepingLeadingMarkup();
+            OfficeXmlNode next = paragraph.NextSibling;
+            // A section break's mark carries the section, which joining would lose.
+            if (!next.Is(W, "p") || paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) return;
+            OfficeXmlNode nextProperties = next.Child(W, "pPr");
+            OfficeXmlNode before = nextProperties.Exists ? nextProperties.NextSibling : next.FirstChild;
+            foreach (OfficeXmlNode child in paragraph.Elements().Where(static child => !child.Is(W, "pPr")).ToArray()) {
+                MoveReviewNode(child, next, before);
+            }
+            paragraph.Remove();
         }
 
         private static void PromoteRevisionRuns(RevisionCandidate candidate, bool restoreDeletedText,

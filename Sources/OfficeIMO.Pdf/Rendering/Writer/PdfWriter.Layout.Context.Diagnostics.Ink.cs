@@ -202,8 +202,29 @@ internal static partial class PdfWriter {
 
                     void Decoration(double x, double width, double y, OfficeTextDecorationStyle style) {
                         if (width <= 0D || style == OfficeTextDecorationStyle.None) return;
+                        // A straight line lies inside a rectangle known without building its stroke. When the clips
+                        // hold that rectangle they hold the stroke too, which is the first thing Paint checks.
+                        if (style != OfficeTextDecorationStyle.Wavy && DiagnosticPaintContained(
+                            StraightDecorationBounds(x, x + width, y, style), sourceClips, targetClips,
+                            frameClip, pageClip, secondClip, transform)) return;
                         // Use the writer's own stroke contours, including patterned gaps and round caps.
                         foreach (var paint in DiagnosticDecorationContours(x, x + width, y, style)) Paint(paint);
+                    }
+                    DiagnosticPaintBounds StraightDecorationBounds(double left, double right, double y, OfficeTextDecorationStyle style) {
+                        // Encloses DiagnosticDecorationContours for every straight style: half a 0.5 pt stroke on
+                        // each side, round dot caps past both ends, and both lines of a double decoration.
+                        const double pad = .5D;
+                        double half = style == OfficeTextDecorationStyle.Double ? Math.Max(.5D * 1.8D, .8D) / 2D + pad : pad;
+                        OfficePoint a = transform.TransformPoint(new OfficePoint(left - pad, y - half));
+                        OfficePoint b = transform.TransformPoint(new OfficePoint(right + pad, y - half));
+                        OfficePoint c = transform.TransformPoint(new OfficePoint(left - pad, y + half));
+                        OfficePoint d = transform.TransformPoint(new OfficePoint(right + pad, y + half));
+                        double minX = Math.Min(Math.Min(a.X, b.X), Math.Min(c.X, d.X));
+                        double maxX = Math.Max(Math.Max(a.X, b.X), Math.Max(c.X, d.X));
+                        double minY = Math.Min(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y));
+                        double maxY = Math.Max(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y));
+                        return double.IsNaN(minX) || double.IsNaN(minY) || double.IsNaN(maxX) || double.IsNaN(maxY)
+                            ? default : new DiagnosticPaintBounds(minX, minY, maxX, maxY);
                     }
                     void Paint(List<List<OfficePoint>> contours, List<OfficeTextInkClip>? imageClips = null, bool nominalGlyphBounds = false) {
                         foreach (var contour in contours) for (int p = 0; p < contour.Count; p++) contour[p] = transform.TransformPoint(contour[p]);

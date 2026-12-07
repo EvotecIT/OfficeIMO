@@ -7,6 +7,7 @@ namespace OfficeIMO.Data.Conversions;
 public static partial class ExcelDataConversions {
     private const int MaxWorksheetRows = 1_048_576;
     private const int MaxWorksheetColumns = 16_384;
+    private const int MaxCellTextLength = 32_767;
 
     /// <summary>
     /// Imports the rows of JSON, JSON Lines, YAML, TOML, XML, CSV or TSV data into an existing worksheet, starting at
@@ -29,7 +30,8 @@ public static partial class ExcelDataConversions {
     /// <returns>The rows written and what the worksheet could not hold.</returns>
     /// <exception cref="ArgumentException"><paramref name="format"/> is a workbook format.</exception>
     /// <exception cref="OfficeConversionException">
-    /// The data holds several tables and none is selected, the rows do not fit in the worksheet, or
+    /// The data holds several tables and none is selected, the rows do not fit in the worksheet, a value is longer than
+    /// the 32,767 characters a cell holds, or
     /// <see cref="DataConversionOptions.FailOnLoss"/> is set and a value changes.
     /// </exception>
     public static OfficeConversionReport ImportData(this ExcelSheet sheet, Stream input, DataFormat format, int startRow = 1, int startColumn = 1,
@@ -77,25 +79,32 @@ public static partial class ExcelDataConversions {
         DataConversionContext context = rows.Context;
         if (rows.TableCount > 1) {
             throw RequestInvalid("The data holds " + rows.TableCount.ToString(CultureInfo.InvariantCulture)
-                + " tables; choose one with DataConversionOptions.Select.", "Excel");
+                + " tables; choose one with DataConversionOptions.Select.", "Excel", source);
         }
 
         if (rows.FieldCount == 0) return context.CreateReport(source, "Excel");
 
+        // Bounds and cell text limits are checked while staging, before any cell is written.
+        long maxRows = MaxWorksheetRows - (long)startRow + 1 - (headers ? 1 : 0);
+        if ((long)startColumn + rows.FieldCount - 1 > MaxWorksheetColumns) throw DoesNotFit(startRow, startColumn, source);
         using var table = new DataTable { CaseSensitive = true, Locale = CultureInfo.InvariantCulture };
-        for (int i = 0; i < rows.FieldCount; i++) table.Columns.Add(rows.GetName(i), typeof(object));
+        for (int i = 0; i < rows.FieldCount; i++) {
+            string name = rows.GetName(i);
+            if (headers) CheckCellText(name, source);
+            table.Columns.Add(name, typeof(object));
+        }
+
         var cells = new ExcelValueReader(rows);
         var values = new object[rows.FieldCount];
         while (cells.Read()) {
             context.CancellationToken.ThrowIfCancellationRequested();
+            if (table.Rows.Count >= maxRows) throw DoesNotFit(startRow, startColumn, source);
             cells.GetValues(values);
-            table.Rows.Add(values);
-        }
+            foreach (object value in values) {
+                if (value is string text) CheckCellText(text, source);
+            }
 
-        if ((long)startRow + table.Rows.Count + (headers ? 1 : 0) - 1 > MaxWorksheetRows
-            || (long)startColumn + table.Columns.Count - 1 > MaxWorksheetColumns) {
-            throw RequestInvalid("The data does not fit in the worksheet from row " + startRow.ToString(CultureInfo.InvariantCulture)
-                + ", column " + startColumn.ToString(CultureInfo.InvariantCulture) + ".", "Excel");
+            table.Rows.Add(values);
         }
 
         context.ThrowIfLossNotAllowed(source, "Excel");
@@ -104,5 +113,16 @@ public static partial class ExcelDataConversions {
         }
 
         return context.CreateReport(source, "Excel");
+    }
+
+    private static OfficeConversionException DoesNotFit(int startRow, int startColumn, string source) =>
+        RequestInvalid("The data does not fit in the worksheet from row " + startRow.ToString(CultureInfo.InvariantCulture)
+            + ", column " + startColumn.ToString(CultureInfo.InvariantCulture) + ".", "Excel", source);
+
+    private static void CheckCellText(string text, string source) {
+        if (text.Length > MaxCellTextLength) {
+            throw RequestInvalid("A value of " + text.Length.ToString(CultureInfo.InvariantCulture)
+                + " characters exceeds the " + MaxCellTextLength.ToString(CultureInfo.InvariantCulture) + " characters an Excel cell holds.", "Excel", source);
+        }
     }
 }

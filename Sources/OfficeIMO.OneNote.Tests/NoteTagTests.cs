@@ -131,6 +131,21 @@ public sealed class NoteTagTests {
         Assert.Contains("| ☐ First<br>Second |", roundTrip.ToMarkdown().ToMarkdown().Replace("  <br>", "<br>"));
     }
 
+    [Fact]
+    public void MarkdownReportsCustomTagLabelsThatTheSymbolReplaces() {
+        var section = new OneNoteSection { Name = "Tags" };
+        var page = new OneNotePage { Title = "Tasks" };
+        var outline = new OneNoteOutline();
+        outline.Children.Add(Paragraph("Call back", new OneNoteTag { ActionItemType = 40, Shape = 13, Label = "Urgent customer escalation" }));
+        page.Outlines.Add(outline);
+        section.Pages.Add(page);
+
+        string markdown = section.ToMarkdown(new OneNoteMarkdownExportOptions(), out OfficeConversionReport report).ToMarkdown();
+
+        Assert.Contains("⭐ Call back", markdown);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "ONENOTE_MARKDOWN_FORMATTING_SIMPLIFIED");
+    }
+
     private static OneNoteParagraph Paragraph(string text, OneNoteTag? tag = null) {
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = text });

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 
 namespace OfficeIMO.Data.Parquet;
@@ -59,7 +60,7 @@ public enum ParquetType {
 }
 
 /// <summary>Represents a decimal that can exceed the precision or scale of System.Decimal.</summary>
-public sealed class ParquetDecimal {
+public sealed class ParquetDecimal : IFormattable {
     /// <summary>Creates a decimal from its exact unscaled integer and nonnegative scale.</summary>
     public ParquetDecimal(BigInteger unscaledValue, int scale) {
         if (scale < 0) throw new ArgumentOutOfRangeException(nameof(scale));
@@ -71,6 +72,20 @@ public sealed class ParquetDecimal {
     public BigInteger UnscaledValue { get; }
     /// <summary>Gets the number of decimal places.</summary>
     public int Scale { get; }
+
+    /// <summary>Returns the exact value in invariant notation, such as <c>-12.3400</c>.</summary>
+    public override string ToString() => ToString(null, CultureInfo.InvariantCulture);
+
+    /// <summary>Returns the exact value using the provider's negative sign and decimal separator; the format is ignored.</summary>
+    public string ToString(string? format, IFormatProvider? formatProvider) {
+        var numbers = NumberFormatInfo.GetInstance(formatProvider);
+        string text = BigInteger.Abs(UnscaledValue).ToString(CultureInfo.InvariantCulture);
+        if (Scale > 0) {
+            if (text.Length <= Scale) text = new string('0', Scale - text.Length + 1) + text;
+            text = text.Substring(0, text.Length - Scale) + numbers.NumberDecimalSeparator + text.Substring(text.Length - Scale);
+        }
+        return UnscaledValue.Sign < 0 ? numbers.NegativeSign + text : text;
+    }
 }
 
 /// <summary>Defines an immutable Parquet schema field.</summary>
@@ -107,10 +122,30 @@ public sealed class ParquetField {
     /// <summary>Gets the immediate schema children, including physical LIST and MAP wrappers.</summary>
     public IReadOnlyList<ParquetField> Children { get; }
 
+    /// <summary>
+    /// The largest decimal precision read or written, far above the 38 digits of Spark and the 76 of Arrow's decimal256.
+    /// It bounds the text a decimal formats to, so a file cannot declare a scale that pads a value to gigabytes.
+    /// </summary>
+    internal const int MaximumDecimalPrecision = 1000;
+
     internal int Physical { get; }
     internal int Repetition { get; }
     internal ParquetField As(string name, int repetition) =>
         new(name, Type, repetition, Physical, Length, Precision, Scale, IsAdjustedToUtc, Children.ToArray());
+
+    /// <summary>
+    /// The field as the writer stores it: a deprecated INT96 timestamp, read as a UTC timestamp, becomes an INT64 UTC
+    /// microsecond timestamp, so a schema taken from a reader can be written back.
+    /// </summary>
+    internal ParquetField Writable(int depth = 0) {
+        // The same 32-level limit the schema applies; checked here first because this walk runs before it.
+        if (depth >= 32) throw Wire.Invalid("Schema nesting exceeds 32 levels.");
+        if (Physical == 3) return new(Name, ParquetType.TimestampMicros, Repetition, 2, 0, 0, 0, true, Array.Empty<ParquetField>());
+        if (Children.Count == 0) return this;
+        var children = Children.Select(child => child.Writable(depth + 1)).ToArray();
+        return children.SequenceEqual(Children)
+            ? this : new(Name, Type, Repetition, Physical, Length, Precision, Scale, IsAdjustedToUtc, children);
+    }
 
     /// <summary>Creates a primitive field. Decimal requires precision and scale. FixedBinary requires a length.
     /// Use a length of 12 for a timestamp with a signed 96-bit carrier.</summary>
@@ -135,8 +170,8 @@ public sealed class ParquetField {
             physical = 7;
         }
         if (physical == 7 && length <= 0) throw new ArgumentOutOfRangeException(nameof(length));
-        if (type == ParquetType.Decimal && (precision <= 0 || scale < 0 || scale > precision))
-            throw new ArgumentException("Decimal requires positive precision and a scale between zero and precision.");
+        if (type == ParquetType.Decimal && (precision <= 0 || precision > MaximumDecimalPrecision || scale < 0 || scale > precision))
+            throw new ArgumentException("Decimal requires a precision from 1 to " + MaximumDecimalPrecision.ToString(CultureInfo.InvariantCulture) + " and a scale between zero and precision.");
         return new ParquetField(name, type, nullable ? 1 : 0, physical, length, precision, scale, adjustedToUtc, Array.Empty<ParquetField>());
     }
 

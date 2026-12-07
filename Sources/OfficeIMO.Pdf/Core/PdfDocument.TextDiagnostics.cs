@@ -102,9 +102,18 @@ public sealed partial class PdfDocument {
         }
 
         _options.AddTextDiagnostics(diagnostics);
+        if (_options.SubstituteUncoveredText && diagnostics.All(IsSubstitutableTextDiagnostic)) {
+            // Layout draws these characters with a substitute; the report keeps each one as a finding.
+            exception = null;
+            return false;
+        }
         exception = new PdfTextEncodingPreflightException(diagnostics);
         return true;
     }
+
+    private static bool IsSubstitutableTextDiagnostic(PdfTextEncodingDiagnostic diagnostic) =>
+        !diagnostic.IsUnpaintableColorGlyph &&
+        diagnostic.Code is "missing-embedded-font-glyph" or "missing-embedded-font-fallback-glyph" or "unsupported-text-glyph";
 
     private static void AnalyzeBlocks(
         IEnumerable<IPdfBlock> blocks,

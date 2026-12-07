@@ -8,6 +8,8 @@ namespace OfficeIMO.Excel {
         internal List<string> BuildPivotHeaders(int headerRow, int startColumn, int endColumn) {
             var headers = new List<string>();
             var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // A deferred import adds its header strings when it is brought in, so it comes in before the snapshot.
+            MaterializeDeferredDataSetImportForReading();
             SharedStringCache sharedStrings = BuildCellTextSharedStringSnapshot();
             for (int col = startColumn; col <= endColumn; col++) {
                 string header = string.Empty;
