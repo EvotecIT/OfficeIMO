@@ -23,7 +23,9 @@ namespace OfficeIMO.Excel {
             private FormulaIterationOptions? _iterationOptions;
             private bool _readIterationOptions;
             private ExcelFormulaDependencyGraph? _iterationGraph;
+            private DateTime? _localCalculationTime;
             internal bool IsDisposed { get; private set; }
+            internal DateTime LocalCalculationTime => _localCalculationTime ??= DateTime.Now;
 
             internal FormulaIterationOptions? GetIterationOptions(ExcelDocument document) {
                 if (!_readIterationOptions) {

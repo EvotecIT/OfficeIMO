@@ -20,21 +20,10 @@ namespace OfficeIMO.Excel {
             result = 0;
             var tokens = SplitFormulaArguments(args);
 
-            if (function == "TODAY") {
-                if (tokens.Count != 0) {
-                    return false;
-                }
-
-                result = ToExcelDateSerial(DateTime.Today);
-                return true;
-            }
-
-            if (function == "NOW") {
-                if (tokens.Count != 0) {
-                    return false;
-                }
-
-                result = ToExcelDateSerial(DateTime.Now);
+            if (function is "TODAY" or "NOW") {
+                if (tokens.Count != 0) return false;
+                DateTime localTime = _formulaCalculationContext?.LocalCalculationTime ?? DateTime.Now;
+                result = ToExcelDateSerial(function == "TODAY" ? localTime.Date : localTime);
                 return true;
             }
 
