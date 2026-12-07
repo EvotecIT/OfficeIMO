@@ -1,0 +1,283 @@
+Binomial	G4	microsoft-example	2e-14
+Binomial	G5	legacy-microsoft-example	2e-14
+Binomial	G6	cdf-shape-0	2e-14
+Binomial	G7	cdf-shape-1	2e-14
+Binomial	G8	cdf-shape-2	2e-14
+Binomial	G9	cdf-shape-3	2e-14
+Binomial	G10	legacy-identity	2e-14
+Binomial	G11	zero-trials	2e-14
+Binomial	G12	full-count	2e-14
+Binomial	G13	p0-at-zero	2e-14
+Binomial	G14	p0-above-zero	2e-14
+Binomial	G15	p1-below-full	2e-14
+Binomial	G16	p1-at-full	2e-14
+Binomial	G17	p-below-zero	2e-14
+Binomial	G18	p-above-one	2e-14
+Binomial	G19	p-near-zero-pmf	2e-14
+Binomial	G20	p-near-one-cdf	2e-14
+Binomial	G21	count-large-center-pmf	2e-14
+Binomial	G22	count-large-center-cdf	2e-14
+Binomial	G23	count-large-low-tail	2e-13
+Binomial	G24	positive-fractions	2e-14
+Binomial	G25	negative-fraction-k	2e-14
+Binomial	G26	negative-fraction-n	2e-14
+Binomial	G27	negative-integer-k	2e-14
+Binomial	G28	negative-integer-n	2e-14
+Binomial	G29	k-greater-than-n	2e-14
+Binomial	G30	legacy-boundary	2e-14
+Binomial	G31	successes-boolean	2e-14
+Binomial	G32	successes-numeric-text	2e-14
+Binomial	G33	successes-invalid-text	2e-14
+Binomial	G34	successes-blank	2e-14
+Binomial	G35	successes-empty-string	2e-14
+Binomial	G36	successes-error	2e-14
+Binomial	G37	trials-boolean	2e-14
+Binomial	G38	trials-numeric-text	2e-14
+Binomial	G39	trials-invalid-text	2e-14
+Binomial	G40	trials-blank	2e-14
+Binomial	G41	trials-empty-string	2e-14
+Binomial	G42	trials-error	2e-14
+Binomial	G43	probability-boolean	2e-14
+Binomial	G44	probability-numeric-text	2e-14
+Binomial	G45	probability-invalid-text	2e-14
+Binomial	G46	probability-blank	2e-14
+Binomial	G47	probability-empty-string	2e-14
+Binomial	G48	probability-error	2e-14
+Binomial	G49	first-arg-literal-text	2e-14
+Binomial	G50	first-arg-literal-boolean	2e-14
+Binomial	G51	first-arg-literal-error	2e-14
+Binomial	G52	cumulative-true	2e-14
+Binomial	G53	cumulative-false	2e-14
+Binomial	G54	cumulative-zero	2e-14
+Binomial	G55	cumulative-one	2e-14
+Binomial	G56	cumulative-two	2e-14
+Binomial	G57	cumulative-negative-one	2e-14
+Binomial	G58	cumulative-numeric-text	2e-14
+Binomial	G59	cumulative-true-text	2e-14
+Binomial	G60	cumulative-false-text	2e-14
+Binomial	G61	cumulative-invalid-text	2e-14
+Binomial	G62	cumulative-blank	2e-14
+Binomial	G63	cumulative-empty-string	2e-14
+Binomial	G64	cumulative-error	2e-14
+Binomial	G67	cumulative-empty-slot	2e-14
+Binomial	G68	legacy-cumulative-empty-slot	2e-14
+Binomial	G69	cumulative-text-literal	2e-14
+Binomial	G70	cumulative-number-literal	2e-14
+Binomial	G71	legacy-cumulative-invalid	2e-14
+Poisson	G4	microsoft-example	2e-14
+Poisson	G5	legacy-microsoft-example	2e-14
+Poisson	G6	microsoft-mass-or-density	2e-14
+Poisson	G7	legacy-microsoft-mass-or-density	2e-14
+Poisson	G8	cdf-shape-0	2e-14
+Poisson	G9	cdf-shape-1	2e-14
+Poisson	G10	cdf-shape-2	2e-14
+Poisson	G11	cdf-shape-3	2e-14
+Poisson	G12	legacy-identity	2e-14
+Poisson	G13	zero-mean-zero-pmf	2e-14
+Poisson	G14	zero-mean-positive-pmf	2e-14
+Poisson	G15	zero-mean-cdf	2e-14
+Poisson	G16	negative-mean	2e-14
+Poisson	G17	near-zero-mean-pmf	2e-14
+Poisson	G18	large-mean-center-pmf	2e-14
+Poisson	G19	large-mean-center-cdf	2e-14
+Poisson	G20	large-mean-low-tail	2e-13
+Poisson	G21	large-mean-underflow	2e-14
+Poisson	G22	upper-tail-pmf	2e-13
+Poisson	G23	positive-fraction-x	2e-14
+Poisson	G24	negative-fraction-x	2e-14
+Poisson	G25	negative-integer-x	2e-14
+Poisson	G26	fractional-mean	2e-14
+Poisson	G27	legacy-boundary	2e-14
+Poisson	G28	events-boolean	2e-14
+Poisson	G29	events-numeric-text	2e-14
+Poisson	G30	events-invalid-text	2e-14
+Poisson	G31	events-blank	2e-14
+Poisson	G32	events-empty-string	2e-14
+Poisson	G33	events-error	2e-14
+Poisson	G34	mean-boolean	2e-14
+Poisson	G35	mean-numeric-text	2e-14
+Poisson	G36	mean-invalid-text	2e-14
+Poisson	G37	mean-blank	2e-14
+Poisson	G38	mean-empty-string	2e-14
+Poisson	G39	mean-error	2e-14
+Poisson	G40	first-arg-literal-text	2e-14
+Poisson	G41	first-arg-literal-boolean	2e-14
+Poisson	G42	first-arg-literal-error	2e-14
+Poisson	G43	cumulative-true	2e-14
+Poisson	G44	cumulative-false	2e-14
+Poisson	G45	cumulative-zero	2e-14
+Poisson	G46	cumulative-one	2e-14
+Poisson	G47	cumulative-two	2e-14
+Poisson	G48	cumulative-negative-one	2e-14
+Poisson	G49	cumulative-numeric-text	2e-14
+Poisson	G50	cumulative-true-text	2e-14
+Poisson	G51	cumulative-false-text	2e-14
+Poisson	G52	cumulative-invalid-text	2e-14
+Poisson	G53	cumulative-blank	2e-14
+Poisson	G54	cumulative-empty-string	2e-14
+Poisson	G55	cumulative-error	2e-14
+Poisson	G58	cumulative-empty-slot	2e-14
+Poisson	G59	legacy-cumulative-empty-slot	2e-14
+Poisson	G60	cumulative-text-literal	2e-14
+Poisson	G61	cumulative-number-literal	2e-14
+Poisson	G62	legacy-cumulative-invalid	2e-14
+Exponential	G4	microsoft-example	2e-14
+Exponential	G5	legacy-microsoft-example	2e-14
+Exponential	G6	microsoft-mass-or-density	2e-14
+Exponential	G7	legacy-microsoft-mass-or-density	2e-14
+Exponential	G8	microsoft-density-literal	2e-14
+Exponential	G9	legacy-microsoft-density-literal	2e-14
+Exponential	G10	cdf-shape-0	2e-14
+Exponential	G11	cdf-shape-1	2e-14
+Exponential	G12	cdf-shape-2	2e-14
+Exponential	G13	cdf-shape-3	2e-14
+Exponential	G14	legacy-identity	2e-14
+Exponential	G15	zero-x-pdf	2e-14
+Exponential	G16	negative-x	2e-14
+Exponential	G17	zero-rate	2e-14
+Exponential	G18	negative-rate	2e-14
+Exponential	G19	near-zero-rate	2e-14
+Exponential	G20	near-zero-x-pdf	2e-14
+Exponential	G21	upper-tail-pdf	2e-14
+Exponential	G22	underflow-pdf	2e-14
+Exponential	G23	upper-tail-cdf	2e-14
+Exponential	G24	large-rate	2e-14
+Exponential	G25	product-overflow	2e-14
+Exponential	G26	legacy-boundary	2e-14
+Exponential	G27	x-boolean	2e-14
+Exponential	G28	x-numeric-text	2e-14
+Exponential	G29	x-invalid-text	2e-14
+Exponential	G30	x-blank	2e-14
+Exponential	G31	x-empty-string	2e-14
+Exponential	G32	x-error	2e-14
+Exponential	G33	rate-boolean	2e-14
+Exponential	G34	rate-numeric-text	2e-14
+Exponential	G35	rate-invalid-text	2e-14
+Exponential	G36	rate-blank	2e-14
+Exponential	G37	rate-empty-string	2e-14
+Exponential	G38	rate-error	2e-14
+Exponential	G39	first-arg-literal-text	2e-14
+Exponential	G40	first-arg-literal-boolean	2e-14
+Exponential	G41	first-arg-literal-error	2e-14
+Exponential	G42	cumulative-true	2e-14
+Exponential	G43	cumulative-false	2e-14
+Exponential	G44	cumulative-zero	2e-14
+Exponential	G45	cumulative-one	2e-14
+Exponential	G46	cumulative-two	2e-14
+Exponential	G47	cumulative-negative-one	2e-14
+Exponential	G48	cumulative-numeric-text	2e-14
+Exponential	G49	cumulative-true-text	2e-14
+Exponential	G50	cumulative-false-text	2e-14
+Exponential	G51	cumulative-invalid-text	2e-14
+Exponential	G52	cumulative-blank	2e-14
+Exponential	G53	cumulative-empty-string	2e-14
+Exponential	G54	cumulative-error	2e-14
+Exponential	G57	cumulative-empty-slot	2e-14
+Exponential	G58	legacy-cumulative-empty-slot	2e-14
+Exponential	G59	cumulative-text-literal	2e-14
+Exponential	G60	cumulative-number-literal	2e-14
+Exponential	G61	legacy-cumulative-invalid	2e-14
+Lognormal	G4	microsoft-example	2e-14
+Lognormal	G5	legacy-microsoft-example	2e-14
+Lognormal	G6	microsoft-mass-or-density	2e-14
+Lognormal	G7	cdf-shape-0	2e-14
+Lognormal	G8	cdf-shape-1	2e-14
+Lognormal	G9	cdf-shape-2	2e-14
+Lognormal	G10	cdf-shape-3	2e-14
+Lognormal	G11	legacy-identity	2e-14
+Lognormal	G12	zero-x-cdf	2e-14
+Lognormal	G13	zero-x-pdf	2e-14
+Lognormal	G14	negative-x	2e-14
+Lognormal	G15	zero-sigma	2e-14
+Lognormal	G16	negative-sigma	2e-14
+Lognormal	G17	negative-log-mean	2e-14
+Lognormal	G18	tiny-x	2e-14
+Lognormal	G19	small-sigma-center-pdf	2e-14
+Lognormal	G20	small-sigma-center-cdf	2e-14
+Lognormal	G21	small-sigma-below-center	2e-14
+Lognormal	G22	large-sigma	2e-14
+Lognormal	G23	long-tail-cdf	2e-14
+Lognormal	G24	long-tail-pdf	2e-13
+Lognormal	G25	legacy-boundary	2e-14
+Lognormal	G26	x-boolean	2e-14
+Lognormal	G27	x-numeric-text	2e-14
+Lognormal	G28	x-invalid-text	2e-14
+Lognormal	G29	x-blank	2e-14
+Lognormal	G30	x-empty-string	2e-14
+Lognormal	G31	x-error	2e-14
+Lognormal	G32	log-mean-boolean	2e-14
+Lognormal	G33	log-mean-numeric-text	2e-14
+Lognormal	G34	log-mean-invalid-text	2e-14
+Lognormal	G35	log-mean-blank	2e-14
+Lognormal	G36	log-mean-empty-string	2e-14
+Lognormal	G37	log-mean-error	2e-14
+Lognormal	G38	log-std-dev-boolean	2e-14
+Lognormal	G39	log-std-dev-numeric-text	2e-14
+Lognormal	G40	log-std-dev-invalid-text	2e-14
+Lognormal	G41	log-std-dev-blank	2e-14
+Lognormal	G42	log-std-dev-empty-string	2e-14
+Lognormal	G43	log-std-dev-error	2e-14
+Lognormal	G44	first-arg-literal-text	2e-14
+Lognormal	G45	first-arg-literal-boolean	2e-14
+Lognormal	G46	first-arg-literal-error	2e-14
+Lognormal	G47	cumulative-true	2e-14
+Lognormal	G48	cumulative-false	2e-14
+Lognormal	G49	cumulative-zero	2e-14
+Lognormal	G50	cumulative-one	2e-14
+Lognormal	G51	cumulative-two	2e-14
+Lognormal	G52	cumulative-negative-one	2e-14
+Lognormal	G53	cumulative-numeric-text	2e-14
+Lognormal	G54	cumulative-true-text	2e-14
+Lognormal	G55	cumulative-false-text	2e-14
+Lognormal	G56	cumulative-invalid-text	2e-14
+Lognormal	G57	cumulative-blank	2e-14
+Lognormal	G58	cumulative-empty-string	2e-14
+Lognormal	G59	cumulative-error	2e-14
+Lognormal	G61	cumulative-empty-slot	2e-14
+Lognormal	G62	cumulative-text-literal	2e-14
+Lognormal	G63	cumulative-number-literal	2e-14
+Lognormal	G65	legacy-sigma-empty-slot	2e-14
+Lognormal Inverse	G4	microsoft-example	2e-14
+Lognormal Inverse	G5	legacy-microsoft-example	2e-14
+Lognormal Inverse	G6	legacy-identity	2e-14
+Lognormal Inverse	G7	p-zero	2e-14
+Lognormal Inverse	G8	p-one	2e-14
+Lognormal Inverse	G9	p-below-zero	2e-14
+Lognormal Inverse	G10	p-above-one	2e-14
+Lognormal Inverse	G11	p-near-zero	2e-14
+Lognormal Inverse	G12	p-extremely-small	2e-14
+Lognormal Inverse	G13	p-near-one	2e-14
+Lognormal Inverse	G14	median-negative-mean	2e-14
+Lognormal Inverse	G15	zero-sigma	2e-14
+Lognormal Inverse	G16	negative-sigma	2e-14
+Lognormal Inverse	G17	small-sigma	2e-14
+Lognormal Inverse	G18	large-sigma	2e-13
+Lognormal Inverse	G19	near-max	2e-14
+Lognormal Inverse	G20	overflow-mean	2e-14
+Lognormal Inverse	G21	overflow-sigma	2e-14
+Lognormal Inverse	G22	underflow-sigma	2e-14
+Lognormal Inverse	G23	cdf-inv-roundtrip	2e-14
+Lognormal Inverse	G24	legacy-boundary	2e-14
+Lognormal Inverse	G25	probability-boolean	2e-14
+Lognormal Inverse	G26	probability-numeric-text	2e-14
+Lognormal Inverse	G27	probability-invalid-text	2e-14
+Lognormal Inverse	G28	probability-blank	2e-14
+Lognormal Inverse	G29	probability-empty-string	2e-14
+Lognormal Inverse	G30	probability-error	2e-14
+Lognormal Inverse	G31	log-mean-boolean	2e-14
+Lognormal Inverse	G32	log-mean-numeric-text	2e-14
+Lognormal Inverse	G33	log-mean-invalid-text	2e-14
+Lognormal Inverse	G34	log-mean-blank	2e-14
+Lognormal Inverse	G35	log-mean-empty-string	2e-14
+Lognormal Inverse	G36	log-mean-error	2e-14
+Lognormal Inverse	G37	log-std-dev-boolean	2e-14
+Lognormal Inverse	G38	log-std-dev-numeric-text	2e-14
+Lognormal Inverse	G39	log-std-dev-invalid-text	2e-14
+Lognormal Inverse	G40	log-std-dev-blank	2e-14
+Lognormal Inverse	G41	log-std-dev-empty-string	2e-14
+Lognormal Inverse	G42	log-std-dev-error	2e-14
+Lognormal Inverse	G43	first-arg-literal-text	2e-14
+Lognormal Inverse	G44	first-arg-literal-boolean	2e-14
+Lognormal Inverse	G45	first-arg-literal-error	2e-14
+Lognormal Inverse	G47	sigma-empty-slot	2e-14
+Lognormal Inverse	G49	legacy-sigma-empty-slot	2e-14

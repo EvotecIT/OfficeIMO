@@ -1,0 +1,18 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "locale": "pl-PL with English Excel UI",
+  "method": "Range.Formula2, CalculateFullRebuild, then direct SaveAs. A fresh Excel process reproduced the stored caches exactly.",
+  "originalSha256": "b4a9b51b27f7aa940c1d3fd369dac771c1b2bad30a015c50b9fac161a9ac1f07",
+  "evidenceCommit": "691f3395bf3111d753b0933ad74cd4e61156bb01",
+  "nativeResults": 293,
+  "excluded": "Ten regional decimal-string cases use Excel's desktop locale rather than OfficeIMO's invariant formula coercion.",
+  "precision": "Nonzero outputs use relative comparison. Five extreme tails or large parameters use wider relative tolerances. Zero and errors are exact.",
+  "poissonBoundaryWorkbook": {
+    "file": "poisson-negative-mean-native.xlsx",
+    "resultCount": 184,
+    "originalSha256": "fc7181b380c5ae8bd032c160fd3829dc384780980d37f9075774976e89981860",
+    "evidenceCommit": "780d321002d81f6de53688f1538381338d4614b5",
+    "freshReplay": "A fresh Excel capture reproduced all inputs, formulas and typed caches."
+  }
+}
