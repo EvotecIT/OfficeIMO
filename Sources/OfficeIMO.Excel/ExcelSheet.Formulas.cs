@@ -489,6 +489,7 @@ namespace OfficeIMO.Excel {
                     if (function is "DISC" or "INTRATE" or "RECEIVED" or "PRICEDISC" or "YIELDDISC")
                         return TryEvaluateSecurityDiscount(function, args, out result);
                     if (function is "PRICEMAT" or "YIELDMAT") return TryEvaluateSecurityMaturity(function, args, out result);
+                    if (function is "PRICE" or "YIELD" or "DURATION" or "MDURATION") return TryEvaluateRegularBond(function, args, out result);
                     if (function == "RANDBETWEEN") return TryEvaluateRandomBetweenValue(args, out result);
                     if (function == "RAND") return TryEvaluateRandomFraction(args, out result);
                     if (function is "MIRR" or "CUMIPMT" or "CUMPRINC")
