@@ -2,12 +2,13 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private static bool IsCommonDistributionFunction(string function) => function is
             "BINOM.DIST" or "BINOMDIST" or "POISSON.DIST" or "POISSON"
-            or "EXPON.DIST" or "EXPONDIST" or "LOGNORM.DIST" or "LOGNORMDIST" or "LOGNORM.INV" or "LOGINV";
+            or "EXPON.DIST" or "EXPONDIST" or "LOGNORM.DIST" or "LOGNORMDIST" or "LOGNORM.INV" or "LOGINV"
+            or "WEIBULL.DIST" or "WEIBULL";
 
         private bool TryEvaluateCommonDistribution(string function, string arguments, out FormulaArgumentValue result) {
             result = default;
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
-            int count = function is "BINOM.DIST" or "BINOMDIST" or "LOGNORM.DIST" ? 4 : 3;
+            int count = function is "BINOM.DIST" or "BINOMDIST" or "LOGNORM.DIST" or "WEIBULL.DIST" or "WEIBULL" ? 4 : 3;
             if (tokens.Count != count) return false;
             bool hasCumulative = function is not ("LOGNORMDIST" or "LOGNORM.INV" or "LOGINV");
             int numericCount = hasCumulative ? count - 1 : count;
@@ -66,6 +67,18 @@ namespace OfficeIMO.Excel {
                 double product = -first * second;
                 if (!IsFinite(product)) return double.NaN;
                 return cumulative ? -FinancialExpm1(product) : second * Math.Exp(product);
+            }
+
+            if (function is "WEIBULL.DIST" or "WEIBULL") {
+                if (first < 0 || second <= 0 || third <= 0) return double.NaN;
+                if (first == 0) return 0;
+                double normalized = first / third;
+                double logNormalized = normalized > 0 && IsFinite(normalized) ? Math.Log(normalized) : Math.Log(first) - Math.Log(third);
+                double power = Math.Exp(second * logNormalized);
+                if (double.IsPositiveInfinity(power)) return double.NaN;
+                if (cumulative) return -FinancialExpm1(-power);
+                double density = (second / third) / Math.Exp((1 - second) * logNormalized) * Math.Exp(-power);
+                return IsFinite(density) ? density : Math.Exp(Math.Log(second) - Math.Log(third) + (second - 1) * logNormalized - power);
             }
 
             if (third <= 0) return double.NaN;
