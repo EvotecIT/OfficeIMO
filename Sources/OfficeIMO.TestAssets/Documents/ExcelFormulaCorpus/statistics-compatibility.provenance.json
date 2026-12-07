@@ -1,0 +1,10 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "version": "16.115.2",
+  "generatedUtc": "2026-12-06T17:59:40Z",
+  "file": "statistics-compatibility.xlsx",
+  "sha256": "1ca8eeb5c6862ab44b57324d6cbdba27c10169d339425f099434ab2168024d5b",
+  "cases": 56,
+  "regeneration": "Build/Verification/New-ExcelStatisticalCompatibilityOracle.applescript",
+  "procedure": "Set formulas with Excel Formula2, calculate the Statistics sheet, and save in Excel as XLSX. The file is the original Excel output."
+}

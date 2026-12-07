@@ -8,12 +8,15 @@ namespace OfficeIMO.Excel {
             NameStart = nameStart;
             NameLength = nameLength;
             UpperName = ExcelFormulaCapabilities.ToCanonicalFunctionName(name);
+            IsLegacyStatistic = UpperName is "STDEV" or "STDEVP" or "VAR" or "VARP" or "PERCENTILE"
+                or "QUARTILE" or "PERCENTRANK" or "RANK" or "FORECAST";
             IsBuiltIn = ExcelFormulaCapabilities.IsBuiltInFunction(name);
         }
 
         internal string Name { get; }
         /// <summary>The upper-case name, resolved once; built-in names share one string instance each.</summary>
         internal string UpperName { get; }
+        internal bool IsLegacyStatistic { get; }
         internal bool IsBuiltIn { get; }
         internal string Arguments { get; }
         internal int NameStart { get; }
