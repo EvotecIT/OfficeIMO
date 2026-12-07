@@ -92,6 +92,24 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_CharacterNoFontCoversIsDrawnAsAMissingGlyphAndReported() {
+        // U+0378 is unassigned, so no installed font has a glyph for it on any system.
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("Body \u0378 end");
+        document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell \u0378";
+
+        using var output = new MemoryStream();
+        OfficeConversionReport report = document.SaveAsPdf(output);
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(output.ToArray());
+        string text = pdf.GetPage(1).Text;
+        Assert.Matches("Body\\s*[\u25A1?]\\s*end", text);
+        Assert.Matches("Cell\\s*[\u25A1?]", text);
+        Assert.Contains(report.Diagnostics, diagnostic =>
+            diagnostic.Code == "uncovered-text-substituted" && diagnostic.Message.Contains("U+0378", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void SaveAsPdf_ShapeWiderThanTheColumnIsScaledToTheColumn() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Before");
