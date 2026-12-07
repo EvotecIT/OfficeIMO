@@ -475,7 +475,7 @@ namespace OfficeIMO.Excel {
                     if (IsDepreciationFunction(function)) return TryEvaluateDepreciationFunction(function, args, out result);
                     if (function is "RATE" or "IRR" or "XIRR" or "XNPV") return TryEvaluateCashFlowValue(function, args, out result);
                     if (function is "TBILLEQ" or "TBILLPRICE" or "TBILLYIELD") return TryEvaluateTreasuryBill(function, args, out result);
-                    if (function is "COUPNCD" or "COUPPCD" or "COUPNUM") return TryEvaluateBondCouponDate(function, args, out result);
+                    if (function is "COUPNCD" or "COUPPCD" or "COUPNUM" or "COUPDAYBS" or "COUPDAYS" or "COUPDAYSNC") return TryEvaluateBondCouponDate(function, args, out result);
                     if (function is "DISC" or "INTRATE" or "RECEIVED") return TryEvaluateSecurityDiscount(function, args, out result);
                     if (function == "RANDBETWEEN") return TryEvaluateRandomBetweenValue(args, out result);
                     if (function == "RAND") return TryEvaluateRandomFraction(args, out result);
