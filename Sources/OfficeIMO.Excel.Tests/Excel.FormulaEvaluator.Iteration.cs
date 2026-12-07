@@ -43,6 +43,20 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void FormulaEvaluator_IterationReadsAnAlreadyPlannedSpillChild() {
+            using var workbook = ExcelDocument.Load(GetIterationFixture("manual-b1-limit8-source"));
+            var sheet = workbook.Sheets.Single();
+            sheet.Cell("A1").Value(0).Formula("(A1+1)/2");
+            sheet.Cell("B1").Value(0).Formula("A1+D2");
+            sheet.SetDynamicArrayFormula("D1", "SEQUENCE(2)");
+
+            workbook.Calculate();
+
+            Assert.Equal(0.5d, sheet.Cell("A1").GetValue<double>());
+            Assert.Equal(2.5d, sheet.Cell("B1").GetValue<double>());
+        }
+
+        [Fact]
         public void FormulaEvaluator_IterationDoesNotKeepPreviewValuesFromIndirectDependencies() {
             using var workbook = ExcelDocument.Load(GetIterationFixture("manual-b1-limit8-source"));
             var sheet = workbook.Sheets.Single();

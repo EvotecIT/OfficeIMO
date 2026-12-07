@@ -28,7 +28,10 @@ namespace OfficeIMO.Excel {
                         context.DynamicOwnerProbePending = false;
                         if (!TryEvaluateFormulaCellValue(owner.Cell, out _) && context.DynamicOwnerProbePending) deferred.Add(owner);
                     }
-                    if (deferred.Count == pending.Count) break;
+                    if (deferred.Count == pending.Count) {
+                        context.DeferredDynamicOwners = deferred;
+                        break;
+                    }
                     pending = deferred;
                 }
                 context.DynamicOwnersPlanned = true;
@@ -136,6 +139,10 @@ namespace OfficeIMO.Excel {
         private bool TryResolveDynamicArrayChild(FixedArraySheetIndex context, int row, int column, out FormulaArgumentValue result) {
             result = default;
             long key = DynamicCellKey(row, column);
+            if (_formulaCalculationContext?.IterationPreview != null) {
+                if (context.DynamicCells.TryGetValue(key, out result)) return true;
+                if (context.DynamicRetiredCells.Contains(key)) return true;
+            }
             if (_formulaCalculationContext?.CircularSweepInputs != null || _formulaCalculationContext?.IterationPreview != null) {
                 // A spill child is not a scalar dependency in the circular group's graph.
                 // Leave planning to the ordinary calculation pass.
@@ -197,7 +204,9 @@ namespace OfficeIMO.Excel {
                 result = FormulaArgumentValue.UnresolvedFormula();
                 return true;
             }
-            if (pendingPrecedent) {
+            if (pendingPrecedent || context.DeferredDynamicOwners?.Any(owner =>
+                owner != originalOwner && !TryGetDynamicArrayPlan(owner.Cell, out _) && CanDynamicOwnerReachCell(owner, row, column)
+                && !string.Equals(owner.Cell.Reference, _formulaEvaluationCellReference, StringComparison.OrdinalIgnoreCase)) == true) {
                 context.DynamicOwnerProbePending = true;
                 result = FormulaArgumentValue.UnresolvedFormula();
                 return true;

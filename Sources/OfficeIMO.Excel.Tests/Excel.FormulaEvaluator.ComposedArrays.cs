@@ -34,6 +34,20 @@ public partial class Excel {
     }
 
     [Fact]
+    public void FormulaEvaluator_UnresolvedSpillOwnershipDoesNotCacheAReaderOfAPotentialChildAsBlank() {
+        using var workbook = ExcelDocument.Create();
+        var sheet = workbook.AddSheet("Data");
+        sheet.Cell("A1").Formula("A3+10");
+        sheet.SetDynamicArrayFormula("A2", "SEQUENCE(2,1,1+B5)");
+        sheet.SetDynamicArrayFormula("A4", "SEQUENCE(2,A3-1)");
+
+        workbook.Calculate();
+
+        Assert.True(!sheet.TryGetCachedFormulaValue(1, 1, out string? result) || result == "12",
+            $"A1 cached {result} before its spill dependency was resolved.");
+    }
+
+    [Fact]
     public void FormulaEvaluator_TrimRangeUsesLexicalBindingsAndPlannedSpillChildren() {
         using var workbook = ExcelDocument.Create();
         var sheet = workbook.AddSheet("Data");

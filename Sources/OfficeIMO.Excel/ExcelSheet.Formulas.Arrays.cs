@@ -28,6 +28,7 @@ namespace OfficeIMO.Excel {
             internal bool DynamicOwnersPlanned;
             internal int DynamicOwnerProbeDepth;
             internal bool DynamicOwnerProbePending;
+            internal IReadOnlyList<FixedArrayOwner>? DeferredDynamicOwners;
             internal readonly List<FixedArrayOwner> Owners = new List<FixedArrayOwner>();
             internal readonly List<FixedArrayOwner> DynamicOwners = new List<FixedArrayOwner>();
             internal readonly Dictionary<ExcelFormulaCell, FixedArrayOwner> DynamicByCell = new Dictionary<ExcelFormulaCell, FixedArrayOwner>();
