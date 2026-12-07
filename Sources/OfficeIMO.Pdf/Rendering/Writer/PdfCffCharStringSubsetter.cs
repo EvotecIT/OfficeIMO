@@ -59,6 +59,11 @@ internal static class PdfCffCharStringSubsetter {
                 return PdfCffCharStringSubset.Unchanged(cffData, charStrings.Count, charStrings.DataLength);
             }
 
+            if (!PdfCffCidSubsetter.CanPruneOpenTypeCharStrings(cffData, topDictionaryIndex, charStrings, retainedGlyphIds)) {
+                return PdfCffCharStringSubset.Unchanged(cffData, charStrings.Count, charStrings.DataLength,
+                    "the retained glyph dependencies require preserving the source CFF data");
+            }
+
             byte[][] programs = new byte[charStrings.Count][];
             int subsetProgramBytes = 0;
             for (int glyphId = 0; glyphId < charStrings.Count; glyphId++) {
@@ -405,8 +410,8 @@ internal sealed class PdfCffCharStringSubset {
     internal static PdfCffCharStringSubset Subset(byte[] data, int glyphCount, int retainedGlyphCount, int prunedGlyphCount, int originalProgramBytes, int subsetProgramBytes, int originalIndexBytes, int subsetIndexBytes) =>
         new(data, true, null, glyphCount, retainedGlyphCount, prunedGlyphCount, originalProgramBytes, subsetProgramBytes, originalIndexBytes, subsetIndexBytes);
 
-    internal static PdfCffCharStringSubset Unchanged(byte[] data, int glyphCount, int programBytes) =>
-        new(data.ToArray(), false, null, glyphCount, glyphCount, 0, programBytes, programBytes, 0, 0);
+    internal static PdfCffCharStringSubset Unchanged(byte[] data, int glyphCount, int programBytes, string? reason = null) =>
+        new(data.ToArray(), false, reason, glyphCount, glyphCount, 0, programBytes, programBytes, 0, 0);
 
     internal static PdfCffCharStringSubset Unsupported(byte[] data, string reason) =>
         new(data.ToArray(), false, reason, 0, 0, 0, 0, 0, 0, 0);

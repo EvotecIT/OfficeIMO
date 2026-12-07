@@ -398,7 +398,7 @@ public sealed partial class PdfLogicalPage {
         PdfStructuredPage structured,
         IReadOnlyList<PdfUnderstandingLine> sourceLines,
         CancellationToken cancellationToken) {
-        structured.LinesDetailed.Clear();
+        structured.MutableLinesDetailed.Clear();
         var spans = new List<PdfTextSpan>();
         // A line holds a few runs, compared by reference until there are enough to be worth a set.
         const int SpansWithoutSet = 16;
@@ -426,7 +426,7 @@ public sealed partial class PdfLogicalPage {
                     useSet = true;
                 }
             }
-            structured.LinesDetailed.Add(new PdfStructuredLine {
+            structured.MutableLinesDetailed.Add(new PdfStructuredLine {
                 Y = sourceLine.BaselineY,
                 XStart = sourceLine.XStart,
                 XEnd = sourceLine.XEnd,
@@ -599,7 +599,7 @@ public sealed partial class PdfLogicalPage {
                 analysis.ConsumeWork,
                 analysis.CancellationCheck);
             ContentStructureExtractor.NormalizeDetectedTable(table);
-            if (includeVisualEvidence) structured.TablesDetailed.Add(table);
+            if (includeVisualEvidence) structured.MutableTablesDetailed.Add(table);
             if (containsLeaders) {
                 for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
                     string[] row = table.Rows[rowIndex];

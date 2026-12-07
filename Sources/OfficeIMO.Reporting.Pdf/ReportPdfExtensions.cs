@@ -41,7 +41,7 @@ public static partial class ReportPdfExtensions {
         using var pdf = CreateDocument(report.Pages, UsesStandardFonts(report), cancellationToken, titleFitDiagnostics, report.WorkLimit);
         pdf.Save(destination, cancellationToken: cancellationToken);
         // Differences accepted when the report was compiled also apply to this output.
-        var diagnostics = report.Diagnostics.Where(diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None)
+        var diagnostics = report.LossesFor(ReportOutputs.Pdf)
             .Concat(titleFitDiagnostics ?? Enumerable.Empty<OfficeDiagnostic>()).ToArray();
         return new OfficeConversionReport("Prepared report", "PDF", path, report.PageCount, timer.Elapsed, diagnostics);
     }

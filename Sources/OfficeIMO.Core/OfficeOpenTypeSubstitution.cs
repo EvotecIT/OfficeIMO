@@ -88,7 +88,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int lookupIndex,
         int featureValue,
         System.Threading.CancellationToken cancellationToken,
-        ref int operations) {
+        ref int operations, LookupView? view = null, int sourceLimit = int.MaxValue) {
         Ensure(_lookupList, 2);
         int lookupCount = _reader.ReadUInt16(_lookupList);
         if (lookupCount > MaximumLookupRecords || lookupIndex < 0 || lookupIndex >= lookupCount) return;
@@ -109,12 +109,13 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             firstSubtable = Relative(firstSubtable, (int)relative, 2);
         }
         if (effectiveType == 8) {
-            ApplyReverseChaining(glyphs, firstSubtable, cancellationToken, ref operations);
+            ApplyReverseChaining(glyphs, firstSubtable, cancellationToken, ref operations, sourceLimit);
             return;
         }
         for (int glyphIndex = 0; glyphIndex < glyphs.Count;) {
             cancellationToken.ThrowIfCancellationRequested();
-            int advance = ApplyLookupAt(glyphs, glyphIndex, lookupIndex, featureValue, cancellationToken, ref operations, 0);
+            int advance = glyphs[glyphIndex].TextIndex < sourceLimit
+                ? ApplyLookupAt(glyphs, glyphIndex, lookupIndex, featureValue, cancellationToken, ref operations, 0, view: view) : 1;
             glyphIndex += Math.Max(1, advance);
         }
     }
@@ -136,7 +137,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         } else {
             return false;
         }
-        if (replacement > 0 && replacement < _reader.GlyphCount) glyphs[index] = glyphs[index].WithGlyph(replacement);
+        ValidateSelectedReplacement(replacement);
+        glyphs[index] = glyphs[index].WithGlyph(replacement);
         return true;
     }
 
@@ -154,11 +156,17 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         Ensure(set + 2, checked(alternateCount * 2));
         int selected = Math.Min(Math.Max(1, featureValue), alternateCount) - 1;
         int replacement = _reader.ReadUInt16(set + 2 + selected * 2);
-        if (replacement > 0 && replacement < _reader.GlyphCount) glyphs[index] = glyphs[index].WithGlyph(replacement);
+        ValidateSelectedReplacement(replacement);
+        glyphs[index] = glyphs[index].WithGlyph(replacement);
         return true;
     }
 
-    private bool ApplyLigature(List<GlyphToken> glyphs, int index, int subtable, ref int operations) {
+    private void ValidateSelectedReplacement(int glyphId) {
+        if (glyphId <= 0 || glyphId >= _reader.GlyphCount)
+            throw new InvalidDataException("A selected GSUB replacement lies outside the usable glyph range.");
+    }
+
+    private bool ApplyLigature(List<GlyphToken> glyphs, int index, int subtable, ContextSlots? slots, LookupView? view, ref int operations) {
         Ensure(subtable, 6);
         if (_reader.ReadUInt16(subtable) != 1) return false;
         int coverage = Relative(subtable, _reader.ReadUInt16(subtable + 2), 4);
@@ -177,7 +185,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             int ligature = Relative(set, _reader.ReadUInt16(set + 2 + ligatureIndex * 2), 4);
             int replacement = _reader.ReadUInt16(ligature);
             int componentCount = _reader.ReadUInt16(ligature + 2);
-            if (replacement <= 0 || replacement >= _reader.GlyphCount || componentCount < 2 || componentCount > glyphs.Count - index) continue;
+            if (componentCount < 2 || componentCount > glyphs.Count - index) continue;
             Ensure(ligature + 4, checked((componentCount - 1) * 2));
             bool matches = true;
             for (int component = 1; component < componentCount; component++) {
@@ -188,6 +196,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                 }
             }
             if (matches) {
+                ValidateSelectedReplacement(replacement);
                 bestLigature = replacement;
                 bestComponentCount = componentCount;
                 // LigatureSet order is the font's preference order.
@@ -234,6 +243,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             ligatureComponent: association != null && !ReferenceEquals(association, first.LigatureIdentity) ? 0 : first.LigatureComponent,
             lookupOrder: first.LookupOrder, lookupIdentity: first.LookupIdentity);
         glyphs.RemoveRange(index + 1, bestComponentCount - 1);
+        slots?.Replace(index, bestComponentCount, 1, ref operations);
+        view?.Replace(index, bestComponentCount, 1, ref operations);
         return true;
     }
 
@@ -335,6 +346,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         internal object? LookupIdentity => (_componentData as GlyphAssociationData)?.LookupIdentity;
         internal GlyphToken WithGlyph(int glyphId) => new GlyphToken(glyphId, UnicodeText, TextIndex, Scalar, IsUnicodeContinuation, ClusterStart,
             _componentData);
+        internal GlyphToken WithSource(string text, bool continuation) => new GlyphToken(GlyphId, text, TextIndex, Scalar,
+            continuation, ClusterStart, _componentData);
         internal GlyphToken WithClusterStart(int clusterStart) => new GlyphToken(GlyphId, UnicodeText, TextIndex, Scalar,
             IsUnicodeContinuation, clusterStart, _componentData);
         internal GlyphToken WithLookupOrder(int order, object identity) => new GlyphToken(GlyphId, UnicodeText, TextIndex,

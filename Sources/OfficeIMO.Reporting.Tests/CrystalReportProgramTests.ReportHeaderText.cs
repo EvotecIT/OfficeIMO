@@ -93,6 +93,16 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new byte[] { 42 }, output.ToArray());
     }
 
+    [Fact]
+    public void FixedHtmlLeavesATitleWithoutStandardMetricsToTheBrowser() {
+        var result = RunFixedRightHeading(ReadFixedRightHeading(267, "報告", true, 320).Compile(ReportOutputs.FixedHtml));
+        using var html = new MemoryStream();
+        result.SaveAsFixedHtml(html);
+        string markup = Encoding.UTF8.GetString(html.ToArray());
+        Assert.Contains("報告", markup);
+        Assert.DoesNotContain("transform:scaleX(", markup);
+    }
+
     private static ReportDefinition ReadFixedRightHeading(int width, string caption, bool bold, int fontTwips) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] title = [

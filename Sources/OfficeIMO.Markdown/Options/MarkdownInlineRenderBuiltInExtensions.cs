@@ -76,7 +76,7 @@ internal static class MarkdownInlineRenderBuiltInExtensions {
     }
 
     private static void AddIfMissing(
-        List<MarkdownInlineMarkdownRenderExtension> extensions,
+        IList<MarkdownInlineMarkdownRenderExtension> extensions,
         string name,
         Type inlineType,
         MarkdownInlineMarkdownRenderer renderer) {

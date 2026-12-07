@@ -48,10 +48,10 @@ internal static class MarkdownToRtfConverter {
                 ConvertHeading(document, heading, context, footnoteDefinitions);
                 break;
             case UnorderedListBlock unorderedList:
-                ConvertList(document, unorderedList.Items, RtfListKind.Bullet, 1, context, footnoteDefinitions);
+                ConvertList(document, unorderedList.Items.AsReadOnlyList(), RtfListKind.Bullet, 1, context, footnoteDefinitions);
                 break;
             case OrderedListBlock orderedList:
-                ConvertList(document, orderedList.Items, RtfListKind.Decimal, Math.Max(1, orderedList.Start), context, footnoteDefinitions);
+                ConvertList(document, orderedList.Items.AsReadOnlyList(), RtfListKind.Decimal, Math.Max(1, orderedList.Start), context, footnoteDefinitions);
                 break;
             case TableBlock table:
                 ConvertTable(document, table, context, footnoteDefinitions);
@@ -230,11 +230,11 @@ internal static class MarkdownToRtfConverter {
 
         switch (block) {
             case UnorderedListBlock unorderedList:
-                ConvertListItems(document, unorderedList.Items, listId, RtfListKind.Bullet, 1, parentLevel + 1, context, footnoteDefinitions);
+                ConvertListItems(document, unorderedList.Items.AsReadOnlyList(), listId, RtfListKind.Bullet, 1, parentLevel + 1, context, footnoteDefinitions);
                 break;
             case OrderedListBlock orderedList:
                 int childListId = CreateListDefinition(document, RtfListKind.Decimal, Math.Max(1, orderedList.Start));
-                ConvertListItems(document, orderedList.Items, childListId, RtfListKind.Decimal, Math.Max(1, orderedList.Start), parentLevel + 1, context, footnoteDefinitions);
+                ConvertListItems(document, orderedList.Items.AsReadOnlyList(), childListId, RtfListKind.Decimal, Math.Max(1, orderedList.Start), parentLevel + 1, context, footnoteDefinitions);
                 break;
             default:
                 ConvertNestedContinuationBlock(document, block, parentLevel, context, footnoteDefinitions);
@@ -288,8 +288,8 @@ internal static class MarkdownToRtfConverter {
 
     private static void PushListItems(IMarkdownBlock listBlock, Stack<object> pending) {
         IReadOnlyList<ListItem> items = listBlock is UnorderedListBlock unorderedList
-            ? unorderedList.Items
-            : ((OrderedListBlock)listBlock).Items;
+            ? unorderedList.Items.AsReadOnlyList()
+            : ((OrderedListBlock)listBlock).Items.AsReadOnlyList();
         for (int index = items.Count - 1; index >= 0; index--) {
             string? markerText = null;
             if (listBlock is OrderedListBlock orderedList) {
@@ -402,7 +402,7 @@ internal static class MarkdownToRtfConverter {
         if (table.Headers.Count > 0) {
             RtfTableRow headerRow = rtfTable.Rows[rtfRowIndex++];
             headerRow.RepeatHeader = true;
-            FillTableRow(headerRow, table.HeaderInlines, table.Alignments, document, context, footnoteDefinitions);
+            FillTableRow(headerRow, table.HeaderInlines, table.Alignments.AsReadOnlyList(), document, context, footnoteDefinitions);
         }
 
         IReadOnlyList<IReadOnlyList<InlineSequence>> rowInlines = table.RowInlines;
@@ -410,7 +410,7 @@ internal static class MarkdownToRtfConverter {
             IReadOnlyList<InlineSequence> cells = rowIndex < rowInlines.Count
                 ? rowInlines[rowIndex]
                 : Array.Empty<InlineSequence>();
-            FillTableRow(rtfTable.Rows[rtfRowIndex++], cells, table.Alignments, document, context, footnoteDefinitions);
+            FillTableRow(rtfTable.Rows[rtfRowIndex++], cells, table.Alignments.AsReadOnlyList(), document, context, footnoteDefinitions);
         }
     }
 

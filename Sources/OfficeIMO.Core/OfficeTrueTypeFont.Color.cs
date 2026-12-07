@@ -53,7 +53,7 @@ public sealed partial class OfficeTrueTypeFont {
     internal bool IsBitmapColorGlyph(int glyphId) =>
         _colorGlyphs?.HasColorGlyph(glyphId) != true && _bitmapGlyphs?.TryGetImage(glyphId, out _) == true;
 
-    private bool HasPaintedColorGlyphs => _colorGlyphs != null || _bitmapGlyphs != null;
+    internal bool HasPaintedColorGlyphs => _colorGlyphs != null || _bitmapGlyphs != null;
 
     /// <summary>
     /// Whether a mapped glyph depends on a bitmap, SVG or unreadable color table: its outline is

@@ -867,7 +867,8 @@ namespace OfficeIMO.Excel {
             ExcelCellValueType? cachedType = value.HasFormula ? GetFormulaCell(row, column).ValueType : null;
             if (value.Kind == ExcelCellDataKind.Error
                 || cachedType == ExcelCellValueType.Error) {
-                return FormulaArgumentValue.Error(value.CachedText ?? value.Value?.ToString() ?? "#VALUE!");
+                FormulaArgumentValue error = FormulaArgumentValue.Error(value.CachedText ?? value.Value?.ToString() ?? "#VALUE!");
+                return unevaluatedFormulaCache ? error.WithUnevaluatedFormulaCache() : error;
             }
 
             ExcelCellDataKind sourceKind = value.Kind == ExcelCellDataKind.Formula
@@ -889,7 +890,8 @@ namespace OfficeIMO.Excel {
             }
 
             if (TryParseFormulaErrorLiteral(value.CachedText ?? value.Value?.ToString() ?? string.Empty, out string errorCode)) {
-                return FormulaArgumentValue.Error(errorCode);
+                FormulaArgumentValue error = FormulaArgumentValue.Error(errorCode);
+                return unevaluatedFormulaCache ? error.WithUnevaluatedFormulaCache() : error;
             }
 
             if (value.Value is double d) {

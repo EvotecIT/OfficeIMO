@@ -90,7 +90,7 @@ public static partial class MarkdownRenderer {
     }
 
     private static string? TryRenderCustomSemanticFencedBlock(SemanticFencedBlock block, MarkdownRendererOptions options) {
-        var renderers = options.FencedCodeBlockRenderers;
+        var renderers = options.FencedCodeBlockRenderers.AsReadOnlyList();
         if (renderers == null || renderers.Count == 0) {
             return null;
         }
@@ -112,7 +112,7 @@ public static partial class MarkdownRenderer {
     }
 
     private static string? TryRenderCustomFencedCodeBlock(CodeBlock block, MarkdownRendererOptions options) {
-        var renderers = options.FencedCodeBlockRenderers;
+        var renderers = options.FencedCodeBlockRenderers.AsReadOnlyList();
         if (renderers == null || renderers.Count == 0) {
             return null;
         }

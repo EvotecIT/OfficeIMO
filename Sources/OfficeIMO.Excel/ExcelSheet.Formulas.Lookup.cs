@@ -74,23 +74,12 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            int matchMode = 0;
-            FormulaArgumentValue matchError = default;
-            if (tokens.Count >= 5 && tokens[4].Length > 0 && !TryGetLookupIntegerArgument(tokens[4], out matchMode, out matchError)) {
-                return false;
-            }
-
-            if (!matchError.IsError && matchMode != -1 && matchMode != 0 && matchMode != 1 && matchMode != 2) {
-                return false;
-            }
-
-            int searchMode = 1;
-            FormulaArgumentValue modeError = default;
-            if (tokens.Count >= 6 && tokens[5].Length > 0
-                && (!TryGetLookupIntegerArgument(tokens[5], out searchMode, out modeError)
-                    || (!modeError.IsError && searchMode != 1 && searchMode != -1 && searchMode != 2 && searchMode != -2))) {
-                return false;
-            }
+            int matchMode = 0, searchMode = 1;
+            FormulaArgumentValue matchError = default, modeError = default;
+            if ((tokens.Count >= 5 && tokens[4].Length > 0
+                    && !TryGetModernLookupMode(tokens[4], search: false, out matchMode, out matchError))
+                || (tokens.Count >= 6 && tokens[5].Length > 0
+                    && !TryGetModernLookupMode(tokens[5], search: true, out searchMode, out modeError))) return false;
 
             if (lookupValue.IsUnresolvedFormula) return false;
             FormulaArgumentValue error = _formulaReferenceError.IsError ? _formulaReferenceError
@@ -130,13 +119,28 @@ namespace OfficeIMO.Excel {
             return value.Number.HasValue && TryGetWholeNumber(value.Number.Value, out number);
         }
 
+        private bool TryGetModernLookupMode(string token, bool search, out int mode, out FormulaArgumentValue error) {
+            mode = 0;
+            if (!TryFinancialScalar(token, out double numeric, out error)) return false;
+            if (error.IsError) return true;
+
+            // Unlike INDEX position operands, these arguments round down toward negative infinity.
+            double integer = Math.Floor(numeric);
+            if (!search && integer == 3) return false; // Regex matching needs a separate evaluator.
+            if (integer > 2 || (search ? integer < -2 || integer == 0 : integer < -1)) {
+                error = FormulaArgumentValue.Error("#VALUE!");
+            } else {
+                mode = (int)integer;
+            }
+            return true;
+        }
+
         private bool TryResolveLookupArgument(string token, out FormulaArgumentValue value) {
             if (string.IsNullOrWhiteSpace(token)) { value = default; return true; }
             return TryResolveFormulaArgument(token, out value);
         }
 
-        // Row/column positions coerce numeric text and truncate fractions. Modes
-        // retain their separate discrete-value qualification above.
+        // Row and column positions coerce numeric text and truncate fractions toward zero.
         private bool TryGetLookupPositionArgument(string token, out int number, out FormulaArgumentValue error) {
             number = 0;
             error = default;

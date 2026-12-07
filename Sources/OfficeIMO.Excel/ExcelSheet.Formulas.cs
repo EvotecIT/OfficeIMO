@@ -410,8 +410,11 @@ namespace OfficeIMO.Excel {
                     if (function == "PROB") return TryEvaluateProbabilityValue(args, out result);
                     if (function == "SUMPRODUCT") return TryEvaluateSumProductValue(args, out result);
                     if (function is "IPMT" or "PPMT") return TryEvaluatePaymentSplitValue(function, args, out result);
+                    if (function is "SLN" or "SYD" or "DDB") return TryEvaluateDepreciationValue(function, args, out result);
                     if (function is "RATE" or "IRR" or "XIRR" or "XNPV") return TryEvaluateCashFlowValue(function, args, out result);
                     if (function == "RANDBETWEEN") return TryEvaluateRandomBetweenValue(args, out result);
+                    if (function is "MIRR" or "CUMIPMT" or "CUMPRINC")
+                        return TryEvaluateCumulativeCashFlow(function, args, out result);
                     if (function == "NETWORKDAYS.INTL") return TryEvaluateNetworkDaysIntl(args, out result);
                     if (function == "OFFSET") return TryEvaluateOffsetValue(args, out result);
                     if (function == "INDIRECT") return TryEvaluateIndirectValue(args, out result);
@@ -643,10 +646,20 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateFinancialFunction(function, args, out result);
                     }
 
-                    if (function is "IPMT" or "PPMT" or "RATE" or "IRR" or "XIRR" or "XNPV") {
-                        bool evaluated = function is "IPMT" or "PPMT"
-                            ? TryEvaluatePaymentSplitValue(function, args, out FormulaArgumentValue paymentResult)
-                            : TryEvaluateCashFlowValue(function, args, out paymentResult);
+                    if (function is "SLN" or "SYD" or "DDB") {
+                        if (!TryEvaluateDepreciationValue(function, args, out FormulaArgumentValue value)) return false;
+                        if (value.IsError) { error = value; return false; }
+                        result = value.Number!.Value;
+                        return true;
+                    }
+
+                    if (function is "IPMT" or "PPMT" or "RATE" or "IRR" or "XIRR" or "XNPV" or "MIRR" or "CUMIPMT" or "CUMPRINC") {
+                        FormulaArgumentValue paymentResult;
+                        bool evaluated = function switch {
+                            "IPMT" or "PPMT" => TryEvaluatePaymentSplitValue(function, args, out paymentResult),
+                            "MIRR" or "CUMIPMT" or "CUMPRINC" => TryEvaluateCumulativeCashFlow(function, args, out paymentResult),
+                            _ => TryEvaluateCashFlowValue(function, args, out paymentResult)
+                        };
                         if (!evaluated) return false;
                         if (paymentResult.IsError) { error = paymentResult; return false; }
                         result = paymentResult.Number!.Value;
@@ -692,7 +705,8 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateRankedAggregate(function, args, out result);
                     }
 
-                    if (!TryResolveFormulaArguments(args, out var values)) {
+                    if (!TryResolveFormulaArguments(args, out var values,
+                        allowThreeDimensionalRanges: AcceptsThreeDimensionalFormulaArguments(function))) {
                         return false;
                     }
                     foreach (FormulaArgumentValue value in values) {

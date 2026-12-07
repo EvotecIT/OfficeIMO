@@ -16,36 +16,47 @@ namespace OfficeIMO.Pdf;
 public sealed class PdfStructuredPage {
     private readonly HashSet<(string Label, string Value)> _leaderRowKeys = new();
     /// <summary>Plain text lines in natural reading order.</summary>
-    public List<string> Lines { get; } = new();
+    public IReadOnlyList<string> Lines => MutableLines;
+    internal List<string> MutableLines { get; } = new List<string>();
     /// <summary>TOC entries: title + page number.</summary>
-    public List<(string Title, int Page)> Toc { get; } = new();
+    public IReadOnlyList<(string Title, int Page)> Toc => MutableToc;
+    internal List<(string Title, int Page)> MutableToc { get; } = new List<(string Title, int Page)>();
     /// <summary>Bullet/numbered list items.</summary>
-    public List<string> ListItems { get; } = new();
+    public IReadOnlyList<string> ListItems => MutableListItems;
+    internal List<string> MutableListItems { get; } = new List<string>();
     /// <summary>Leader rows split into label and trailing value.</summary>
-    public List<string[]> LeaderRows { get; } = new();
+    public IReadOnlyList<string[]> LeaderRows => MutableLeaderRows;
+    internal List<string[]> MutableLeaderRows { get; } = new List<string[]>();
 
     internal bool TryAddLeaderRow(string label, string value) {
         if (!_leaderRowKeys.Add((label, value))) {
             return false;
         }
 
-        LeaderRows.Add(new[] { label, value });
+        MutableLeaderRows.Add(new[] { label, value });
         return true;
     }
     /// <summary>Detected list nodes with hierarchical level.</summary>
-    public List<PdfStructuredListItem> ListNodes { get; } = new();
+    public IReadOnlyList<PdfStructuredListItem> ListNodes => MutableListNodes;
+    internal List<PdfStructuredListItem> MutableListNodes { get; } = new List<PdfStructuredListItem>();
     /// <summary>Per-line geometry details (Y, XStart, XEnd, Text, Spans).</summary>
-    public List<PdfStructuredLine> LinesDetailed { get; } = new();
+    public IReadOnlyList<PdfStructuredLine> LinesDetailed => MutableLinesDetailed;
+    internal List<PdfStructuredLine> MutableLinesDetailed { get; } = new List<PdfStructuredLine>();
     /// <summary>Heuristic heading lines inferred from larger-than-body font sizes.</summary>
-    public List<PdfStructuredHeading> Headings { get; } = new();
+    public IReadOnlyList<PdfStructuredHeading> Headings => MutableHeadings;
+    internal List<PdfStructuredHeading> MutableHeadings { get; } = new List<PdfStructuredHeading>();
     /// <summary>Heuristic paragraph groups built from nearby non-list, non-table lines.</summary>
-    public List<PdfStructuredParagraph> Paragraphs { get; } = new();
+    public IReadOnlyList<PdfStructuredParagraph> Paragraphs => MutableParagraphs;
+    internal List<PdfStructuredParagraph> MutableParagraphs { get; } = new List<PdfStructuredParagraph>();
     /// <summary>Simple table-like rows derived from large X gaps per line.</summary>
-    public List<string[]> Tables { get; } = new();
+    public IReadOnlyList<string[]> Tables => MutableTables;
+    internal List<string[]> MutableTables { get; } = new List<string[]>();
     /// <summary>Optional horizontal bands (line groups) for diagnostics/structure.</summary>
-    public List<PdfStructuredBand> Bands { get; } = new();
+    public IReadOnlyList<PdfStructuredBand> Bands => MutableBands;
+    internal List<PdfStructuredBand> MutableBands { get; } = new List<PdfStructuredBand>();
     /// <summary>Detailed tables with column geometry and band extents.</summary>
-    public List<PdfStructuredTable> TablesDetailed { get; } = new();
+    public IReadOnlyList<PdfStructuredTable> TablesDetailed => MutableTablesDetailed;
+    internal List<PdfStructuredTable> MutableTablesDetailed { get; } = new List<PdfStructuredTable>();
 }
 
 /// <summary>Represents a horizontal band grouping multiple lines.</summary>
@@ -57,7 +68,7 @@ public sealed class PdfStructuredBand {
     /// <summary>Bottom Y (points) of the band.</summary>
     public double YBottom { get; set; }
     /// <summary>Texts of lines grouped into this band in their original order.</summary>
-    public List<string> Lines { get; set; } = new();
+    public IReadOnlyList<string> Lines { get; set; } = new List<string>();
 }
 
 /// <summary>Represents a parsed list item (bullet or numbered) with hierarchy.</summary>
@@ -88,9 +99,11 @@ public sealed class PdfStructuredTable {
     /// <summary>Text of a separate caption above the positioned header, when established by layout evidence.</summary>
     internal string? LeadingCaption { get; set; }
     /// <summary>Detected columns with X ranges.</summary>
-    public List<PdfStructuredTableColumn> Columns { get; } = new();
+    public IReadOnlyList<PdfStructuredTableColumn> Columns => MutableColumns;
+    internal List<PdfStructuredTableColumn> MutableColumns { get; } = new List<PdfStructuredTableColumn>();
     /// <summary>Extracted row values aligned to Columns.</summary>
-    public List<string[]> Rows { get; } = new();
+    public IReadOnlyList<string[]> Rows => MutableRows;
+    internal List<string[]> MutableRows { get; } = new List<string[]>();
     internal IReadOnlyList<PdfTextSpan> SourceRuns { get; set; } = Array.Empty<PdfTextSpan>();
     internal IReadOnlyList<TextLayoutEngine.TextLine> SourceLines { get; set; } =
         Array.Empty<TextLayoutEngine.TextLine>();
@@ -117,14 +130,15 @@ public sealed class PdfStructuredTablePage {
         }
 
         PageNumber = pageNumber;
-        Tables.AddRange(tables ?? throw new ArgumentNullException(nameof(tables)));
+        MutableTables.AddRange(tables ?? throw new ArgumentNullException(nameof(tables)));
     }
 
     /// <summary>1-based page number.</summary>
     public int PageNumber { get; }
 
     /// <summary>Detected tables on this page.</summary>
-    public List<PdfStructuredTable> Tables { get; } = new();
+    public IReadOnlyList<PdfStructuredTable> Tables => MutableTables;
+    internal List<PdfStructuredTable> MutableTables { get; } = new List<PdfStructuredTable>();
 }
 
 /// <summary>Detected paragraphs for a single document page.</summary>
@@ -136,14 +150,15 @@ public sealed class PdfStructuredParagraphPage {
         }
 
         PageNumber = pageNumber;
-        Paragraphs.AddRange(paragraphs ?? throw new ArgumentNullException(nameof(paragraphs)));
+        MutableParagraphs.AddRange(paragraphs ?? throw new ArgumentNullException(nameof(paragraphs)));
     }
 
     /// <summary>1-based page number.</summary>
     public int PageNumber { get; }
 
     /// <summary>Detected paragraphs on this page.</summary>
-    public List<PdfStructuredParagraph> Paragraphs { get; } = new();
+    public IReadOnlyList<PdfStructuredParagraph> Paragraphs => MutableParagraphs;
+    internal List<PdfStructuredParagraph> MutableParagraphs { get; } = new List<PdfStructuredParagraph>();
 }
 
 /// <summary>Detected headings for a single document page.</summary>
@@ -155,14 +170,15 @@ public sealed class PdfStructuredHeadingPage {
         }
 
         PageNumber = pageNumber;
-        Headings.AddRange(headings ?? throw new ArgumentNullException(nameof(headings)));
+        MutableHeadings.AddRange(headings ?? throw new ArgumentNullException(nameof(headings)));
     }
 
     /// <summary>1-based page number.</summary>
     public int PageNumber { get; }
 
     /// <summary>Detected headings on this page.</summary>
-    public List<PdfStructuredHeading> Headings { get; } = new();
+    public IReadOnlyList<PdfStructuredHeading> Headings => MutableHeadings;
+    internal List<PdfStructuredHeading> MutableHeadings { get; } = new List<PdfStructuredHeading>();
 }
 
 /// <summary>Detected list items for a single document page.</summary>
@@ -174,14 +190,15 @@ public sealed class PdfStructuredListItemPage {
         }
 
         PageNumber = pageNumber;
-        ListItems.AddRange(listItems ?? throw new ArgumentNullException(nameof(listItems)));
+        MutableListItems.AddRange(listItems ?? throw new ArgumentNullException(nameof(listItems)));
     }
 
     /// <summary>1-based page number.</summary>
     public int PageNumber { get; }
 
     /// <summary>Detected list items on this page.</summary>
-    public List<PdfStructuredListItem> ListItems { get; } = new();
+    public IReadOnlyList<PdfStructuredListItem> ListItems => MutableListItems;
+    internal List<PdfStructuredListItem> MutableListItems { get; } = new List<PdfStructuredListItem>();
 }
 
 /// <summary>Heuristic heading line inferred from font size and geometry.</summary>
@@ -205,7 +222,8 @@ public sealed class PdfStructuredParagraph {
     /// <summary>Paragraph text with grouped lines joined by spaces.</summary>
     public string Text { get; set; } = string.Empty;
     /// <summary>Line geometry entries that make up the paragraph.</summary>
-    public List<PdfStructuredLine> Lines { get; } = new();
+    public IReadOnlyList<PdfStructuredLine> Lines => MutableLines;
+    internal List<PdfStructuredLine> MutableLines { get; } = new List<PdfStructuredLine>();
     /// <summary>Leftmost X coordinate (points).</summary>
     public double XStart { get; set; }
     /// <summary>Rightmost X coordinate (points).</summary>
@@ -446,7 +464,7 @@ internal static class ContentStructureExtractor {
         foreach (var ln in lines) {
             cancellationCheck?.Invoke();
             consumeWork?.Invoke(1);
-            page.LinesDetailed.Add(ToStructuredLine(ln));
+            page.MutableLinesDetailed.Add(ToStructuredLine(ln));
         }
         // Then semantic classification
         foreach (var ln in lines) {
@@ -454,16 +472,16 @@ internal static class ContentStructureExtractor {
             consumeWork?.Invoke(1);
             string t = ln.Text.Trim();
             if (t.Length == 0) continue;
-            page.Lines.Add(t);
+            page.MutableLines.Add(t);
             if (TryParseTocRow(t, out string tocLabel, out int num)) {
                 var label = NormalizeShattered(tocLabel.TrimEnd('.').Trim());
-                page.Toc.Add((label, num));
+                page.MutableToc.Add((label, num));
                 AddLeaderRow(page, label, num.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 continue;
             }
             if (TryParseListItemText(t, out string marker, out string listText, out int listLevel)) {
-                page.ListItems.Add(t);
-                page.ListNodes.Add(new PdfStructuredListItem {
+                page.MutableListItems.Add(t);
+                page.MutableListNodes.Add(new PdfStructuredListItem {
                     Level = listLevel,
                     Marker = marker,
                     Text = listText,
@@ -486,9 +504,10 @@ internal static class ContentStructureExtractor {
             if (b.Count == 0) continue;
             consumeWork?.Invoke(b.Count);
             double top = b[0].Y; double bottom = b[b.Count - 1].Y;
-            var sb = new PdfStructuredBand { YTop = top, YBottom = bottom };
-            foreach (var ln in b) sb.Lines.Add(ln.Text);
-            page.Bands.Add(sb);
+            var bandLines = new List<string>(b.Count);
+            foreach (var ln in b) bandLines.Add(ln.Text);
+            var sb = new PdfStructuredBand { YTop = top, YBottom = bottom, Lines = bandLines };
+            page.MutableBands.Add(sb);
         }
 
         // Table detection: prefer banded column inference; fallback to per-line
@@ -507,12 +526,12 @@ internal static class ContentStructureExtractor {
                 NormalizeDetectedTable(t);
                 if (string.Equals(t.Kind, "leaders", StringComparison.OrdinalIgnoreCase)) {
                     // add only to detailed + LeaderRows; do NOT mix into generic Tables
-                    page.TablesDetailed.Add(t);
+                    page.MutableTablesDetailed.Add(t);
                     foreach (var r in t.Rows) AddLeaderRow(page, r[0], r[1]);
                     continue;
                 }
-                page.TablesDetailed.Add(t);
-                page.Tables.AddRange(t.Rows);
+                page.MutableTablesDetailed.Add(t);
+                page.MutableTables.AddRange(t.MutableRows);
             }
         } else if (precomputedTables is null) {
             // Try a page-level leader-based table (TOC-like)
@@ -528,7 +547,7 @@ internal static class ContentStructureExtractor {
                         leaderTbl.Rows[r][1] = NormalizeLeaderValue(leaderTbl.Rows[r][1]);
                     }
                 }
-                page.TablesDetailed.Add(leaderTbl);
+                page.MutableTablesDetailed.Add(leaderTbl);
                 foreach (var r in leaderTbl.Rows) AddLeaderRow(page, r[0], r[1]);
             } else {
                 var rows = TableDetector.DetectLineRows(
@@ -545,7 +564,7 @@ internal static class ContentStructureExtractor {
                         }
 
                         fallbackTableLines.Add(row.Line);
-                        page.Tables.Add(r);
+                        page.MutableTables.Add(r);
                     }
                 }
             }
@@ -576,7 +595,7 @@ internal static class ContentStructureExtractor {
             string text = line.Text.Trim();
             if (text.Length == 0 ||
                 IsListItemText(text) ||
-                IsHeadingLine(line, page.Headings, consumeWork, cancellationCheck) ||
+                IsHeadingLine(line, page.MutableHeadings, consumeWork, cancellationCheck) ||
                 fallbackTableLines.Contains(line) ||
                 IsInsideTable(line, tableBounds, consumeWork, cancellationCheck)) {
                 continue;
@@ -612,7 +631,7 @@ internal static class ContentStructureExtractor {
             double gap = previous.Y - next.Y;
             bool split = gap > splitGap || Math.Abs(next.XStart - current[0].XStart) > xTolerance;
             if (split) {
-                page.Paragraphs.Add(BuildParagraph(current));
+                page.MutableParagraphs.Add(BuildParagraph(current));
                 current = new List<TextLayoutEngine.TextLine>();
             }
 
@@ -620,7 +639,7 @@ internal static class ContentStructureExtractor {
         }
 
         if (current.Count > 0) {
-            page.Paragraphs.Add(BuildParagraph(current));
+            page.MutableParagraphs.Add(BuildParagraph(current));
         }
     }
 
@@ -635,7 +654,7 @@ internal static class ContentStructureExtractor {
 
         for (int i = 0; i < lines.Count; i++) {
             var line = lines[i];
-            paragraph.Lines.Add(new PdfStructuredLine {
+            paragraph.MutableLines.Add(new PdfStructuredLine {
                 Y = line.Y,
                 XStart = line.XStart,
                 XEnd = line.XEnd,
@@ -697,7 +716,7 @@ internal static class ContentStructureExtractor {
                 FontSize = fontSize,
                 Spans = Array.AsReadOnly(line.Spans.ToArray())
             };
-            page.Headings.Add(new PdfStructuredHeading {
+            page.MutableHeadings.Add(new PdfStructuredHeading {
                 Level = GetHeadingLevel(fontSize, bodySize),
                 Text = text,
                 Line = structuredLine,

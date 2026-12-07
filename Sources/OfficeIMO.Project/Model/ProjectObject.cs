@@ -55,7 +55,7 @@ public abstract class ProjectNamedEntity : ProjectEntity {
 }
 
 /// <summary>A bounded-by-document collection that creates items owned by the same project.</summary>
-public class ProjectCollection<T> : IReadOnlyList<T> where T : ProjectObject {
+public sealed class ProjectCollection<T> : IReadOnlyList<T> where T : ProjectObject {
     internal readonly List<T> Items = new List<T>();
     internal readonly ProjectDocument Document;
     private readonly Func<T> _factory;

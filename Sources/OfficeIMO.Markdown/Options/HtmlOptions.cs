@@ -105,12 +105,12 @@ public sealed class MarkdownHtmlExportOptions {
     /// <summary>Optional explicit CSS URL for <see cref="MarkdownCssDelivery.LinkHref"/>.</summary>
     public string? CssHref { get; set; }
     /// <summary>Additional CSS URLs to include (link or inline depending on <see cref="MarkdownAssetMode"/>).</summary>
-    public List<string> AdditionalCssHrefs => _additionalCssHrefs ??= new();
+    public IList<string> AdditionalCssHrefs => _additionalCssHrefs ??= new List<string>();
     private List<string>? _additionalCssHrefs;
     /// <summary>The entries of <see cref="AdditionalCssHrefs"/>, or <see langword="null"/> when there are none.</summary>
     internal List<string>? AdditionalCssHrefsIfAny => _additionalCssHrefs is { Count: > 0 } ? _additionalCssHrefs : null;
     /// <summary>Additional JS URLs to include (script src or inline depending on <see cref="MarkdownAssetMode"/>).</summary>
-    public List<string> AdditionalJsHrefs => _additionalJsHrefs ??= new();
+    public IList<string> AdditionalJsHrefs => _additionalJsHrefs ??= new List<string>();
     private List<string>? _additionalJsHrefs;
     /// <summary>The entries of <see cref="AdditionalJsHrefs"/>, or <see langword="null"/> when there are none.</summary>
     internal List<string>? AdditionalJsHrefsIfAny => _additionalJsHrefs is { Count: > 0 } ? _additionalJsHrefs : null;
@@ -214,7 +214,7 @@ public sealed class MarkdownHtmlExportOptions {
     /// Optional block render extensions that can override HTML emitted for specific block types.
     /// Later registrations win when block types overlap.
     /// </summary>
-    public List<MarkdownBlockHtmlRenderExtension> BlockRenderExtensions => _blockRenderExtensions ??= new();
+    public IList<MarkdownBlockHtmlRenderExtension> BlockRenderExtensions => _blockRenderExtensions ??= new List<MarkdownBlockHtmlRenderExtension>();
     private List<MarkdownBlockHtmlRenderExtension>? _blockRenderExtensions;
     /// <summary>The entries of <see cref="BlockRenderExtensions"/>, or <see langword="null"/> when there are none.</summary>
     internal List<MarkdownBlockHtmlRenderExtension>? BlockRenderExtensionsIfAny => _blockRenderExtensions is { Count: > 0 } ? _blockRenderExtensions : null;
@@ -222,7 +222,7 @@ public sealed class MarkdownHtmlExportOptions {
     /// Optional inline render extensions that can override HTML emitted for specific inline types.
     /// Later registrations win when inline types overlap.
     /// </summary>
-    public List<MarkdownInlineHtmlRenderExtension> InlineRenderExtensions => _inlineRenderExtensions ??= new();
+    public IList<MarkdownInlineHtmlRenderExtension> InlineRenderExtensions => _inlineRenderExtensions ??= new List<MarkdownInlineHtmlRenderExtension>();
     private List<MarkdownInlineHtmlRenderExtension>? _inlineRenderExtensions;
     /// <summary>The entries of <see cref="InlineRenderExtensions"/>, or <see langword="null"/> when there are none.</summary>
     internal List<MarkdownInlineHtmlRenderExtension>? InlineRenderExtensionsIfAny => _inlineRenderExtensions is { Count: > 0 } ? _inlineRenderExtensions : null;
@@ -230,7 +230,7 @@ public sealed class MarkdownHtmlExportOptions {
     /// Optional block render extensions that can override HTML emitted for parsed blocks with specific final syntax kinds.
     /// Later registrations win when syntax kinds overlap. These extensions run before type-based block extensions.
     /// </summary>
-    public List<MarkdownSyntaxBlockHtmlRenderExtension> SyntaxBlockRenderExtensions => _syntaxBlockRenderExtensions ??= new();
+    public IList<MarkdownSyntaxBlockHtmlRenderExtension> SyntaxBlockRenderExtensions => _syntaxBlockRenderExtensions ??= new List<MarkdownSyntaxBlockHtmlRenderExtension>();
     private List<MarkdownSyntaxBlockHtmlRenderExtension>? _syntaxBlockRenderExtensions;
     /// <summary>The entries of <see cref="SyntaxBlockRenderExtensions"/>, or <see langword="null"/> when there are none.</summary>
     internal List<MarkdownSyntaxBlockHtmlRenderExtension>? SyntaxBlockRenderExtensionsIfAny => _syntaxBlockRenderExtensions is { Count: > 0 } ? _syntaxBlockRenderExtensions : null;
@@ -238,7 +238,7 @@ public sealed class MarkdownHtmlExportOptions {
     /// Optional inline render extensions that can override HTML emitted for parsed inlines with specific final syntax kinds.
     /// Later registrations win when syntax kinds overlap. These extensions run before type-based inline extensions.
     /// </summary>
-    public List<MarkdownSyntaxInlineHtmlRenderExtension> SyntaxInlineRenderExtensions => _syntaxInlineRenderExtensions ??= new();
+    public IList<MarkdownSyntaxInlineHtmlRenderExtension> SyntaxInlineRenderExtensions => _syntaxInlineRenderExtensions ??= new List<MarkdownSyntaxInlineHtmlRenderExtension>();
     private List<MarkdownSyntaxInlineHtmlRenderExtension>? _syntaxInlineRenderExtensions;
     /// <summary>The entries of <see cref="SyntaxInlineRenderExtensions"/>, or <see langword="null"/> when there are none.</summary>
     internal List<MarkdownSyntaxInlineHtmlRenderExtension>? SyntaxInlineRenderExtensionsIfAny => _syntaxInlineRenderExtensions is { Count: > 0 } ? _syntaxInlineRenderExtensions : null;
@@ -325,7 +325,7 @@ public sealed class MarkdownHtmlExportOptions {
     /// - <c>*.example.com</c>: any subdomain only (not the apex)
     /// Default: empty (allow all hosts).
     /// </summary>
-    public List<string> AllowedHttpLinkHosts => _allowedHttpLinkHosts ??= new();
+    public IList<string> AllowedHttpLinkHosts => _allowedHttpLinkHosts ??= new List<string>();
     private List<string>? _allowedHttpLinkHosts;
     /// <summary>The entries of <see cref="AllowedHttpLinkHosts"/>, or <see langword="null"/> when there are none.</summary>
     internal List<string>? AllowedHttpLinkHostsIfAny => _allowedHttpLinkHosts is { Count: > 0 } ? _allowedHttpLinkHosts : null;
@@ -337,7 +337,7 @@ public sealed class MarkdownHtmlExportOptions {
     /// Keep this list empty for untrusted Markdown. Add only application-specific
     /// schemes whose protocol handlers are safe for the rendering host.
     /// </summary>
-    public List<string> AdditionalAllowedLinkSchemes => _additionalAllowedLinkSchemes ??= new();
+    public IList<string> AdditionalAllowedLinkSchemes => _additionalAllowedLinkSchemes ??= new List<string>();
     private List<string>? _additionalAllowedLinkSchemes;
     /// <summary>The entries of <see cref="AdditionalAllowedLinkSchemes"/>, or <see langword="null"/> when there are none.</summary>
     internal List<string>? AdditionalAllowedLinkSchemesIfAny => _additionalAllowedLinkSchemes is { Count: > 0 } ? _additionalAllowedLinkSchemes : null;
@@ -348,7 +348,7 @@ public sealed class MarkdownHtmlExportOptions {
     /// Pattern rules match <see cref="AllowedHttpLinkHosts"/>.
     /// Default: empty (allow all hosts).
     /// </summary>
-    public List<string> AllowedHttpImageHosts => _allowedHttpImageHosts ??= new();
+    public IList<string> AllowedHttpImageHosts => _allowedHttpImageHosts ??= new List<string>();
     private List<string>? _allowedHttpImageHosts;
     /// <summary>The entries of <see cref="AllowedHttpImageHosts"/>, or <see langword="null"/> when there are none.</summary>
     internal List<string>? AllowedHttpImageHostsIfAny => _allowedHttpImageHosts is { Count: > 0 } ? _allowedHttpImageHosts : null;

@@ -5,7 +5,7 @@ public partial class ExcelSheet {
         result = default;
         int argumentCount = SplitFormulaArguments(args).Count;
         if (argumentCount < 1 || argumentCount > 255
-            || !TryResolveFormulaArguments(args, out var values)
+            || !TryResolveFormulaArguments(args, out var values, allowThreeDimensionalRanges: true)
             || values.Any(value => value.IsUnresolvedFormula)) return false;
         if (_formulaReferenceError.IsError) { result = _formulaReferenceError; return true; }
         foreach (FormulaArgumentValue value in values) {
