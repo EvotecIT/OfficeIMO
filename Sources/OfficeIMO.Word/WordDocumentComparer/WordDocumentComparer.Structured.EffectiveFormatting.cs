@@ -159,6 +159,8 @@ namespace OfficeIMO.Word {
                     target.Add(child);
                 } else if (child.NamespaceId == W && PerEdgeProperties.Contains(localName)) {
                     target[index] = MergeEdges(target[index], child);
+                } else if (child.NamespaceId == W && PerAttributeProperties.Contains(localName)) {
+                    target[index] = MergeAttributes(target[index], child);
                 } else {
                     target[index] = child;
                 }
@@ -167,6 +169,18 @@ namespace OfficeIMO.Word {
 
         // Cell borders and margins override edge by edge: a cell that sets its top border keeps the style's left one.
         private static readonly HashSet<string> PerEdgeProperties = new(StringComparer.Ordinal) { "tcBorders", "tcMar" };
+
+        // Indentation and spacing inherit attribute by attribute: a numbering level that sets the left indent keeps the
+        // style's right indent.
+        private static readonly HashSet<string> PerAttributeProperties = new(StringComparer.Ordinal) { "ind", "spacing" };
+
+        private static OfficeXmlNode MergeAttributes(OfficeXmlNode inherited, OfficeXmlNode overrides) {
+            List<OfficeXmlAttribute> attributes = overrides.Attributes().ToList();
+            if (attributes.Any(attribute => attribute.NamespaceUri != overrides.NamespaceUri)) return overrides;
+            OfficeXmlNode merged = inherited.Clone();
+            foreach (OfficeXmlAttribute attribute in attributes) merged.SetAttribute(W, attribute.LocalName, attribute.Value);
+            return merged;
+        }
 
         private static OfficeXmlNode MergeEdges(OfficeXmlNode inherited, OfficeXmlNode overrides) {
             OfficeXmlNode merged = inherited.Clone();
@@ -274,7 +288,8 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode definition = instance.Child(W, "abstractNumId").WInt32("val") is int id && _abstractNumbering.TryGetValue(id, out OfficeXmlNode found) ? found : default;
                 string? link = ChildVal(definition, "numStyleLink");
                 if (link == null || _numberingStyles == null) return definition;
-                OfficeXmlNode linked = _numberingStyles.StylesById[link].Select(style => style.Element.Child(W, "pPr").Child(W, "numPr")).FirstOrDefault(numPr => numPr.Exists);
+                // The style may take its numbering from the style it's based on.
+                OfficeXmlNode linked = _numberingStyles.ResolveNumbering(link);
                 if (linked.Child(W, "numId").WInt32("val") is not int linkedNumber) return definition;
                 OfficeXmlNode linkedInstance = Instance(linkedNumber);
                 return linkedInstance.Child(W, "abstractNumId").WInt32("val") is int linkedId && _abstractNumbering.TryGetValue(linkedId, out OfficeXmlNode target) ? target : definition;

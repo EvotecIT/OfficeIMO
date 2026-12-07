@@ -229,6 +229,79 @@ namespace OfficeIMO.Tests {
             Assert.True(HasParagraphFormattingFinding(source, target));
         }
 
+        [Fact]
+        public void CompareAppliesAConditionalTableStyleThatSetsOnlyCellMargins() {
+            string Create(string name, string margin) => CreateEffectiveFormattingDocument(name, main =>
+                AddConditionalTableStyle(main, bold: null, firstRowLook: true, headerCellProperties: new TableCellMargin(new TopMargin { Width = margin, Type = TableWidthUnitValues.Dxa })));
+
+            Assert.Contains(WordDocumentComparer.Compare(Create("table_margin_only_source", "100"), Create("table_margin_only_target", "200")).Findings,
+                finding => IsCellFormattingFinding(finding) && finding.TargetText == "Header");
+        }
+
+        [Fact]
+        public void CompareKeepsTheStyleRightIndentUnderANumberingLevel() {
+            // The bullet level sets the left and hanging indents; the right indent still comes from the paragraph style.
+            string Create(string name, string right) => CreateEffectiveFormattingDocument(name, main => {
+                Styles styles = main.StyleDefinitionsPart!.Styles!;
+                styles.Append(new Style(new StyleName { Val = "Compare Indented" }, new StyleParagraphProperties(new Indentation { Right = right })) {
+                    Type = StyleValues.Paragraph, StyleId = "CompareIndented", CustomStyle = true
+                });
+                styles.Save();
+                ParagraphProperties properties = main.Document!.Body!.Elements<Paragraph>().First().ParagraphProperties!;
+                properties.ParagraphStyleId = new ParagraphStyleId { Val = "CompareIndented" };
+            }, list: true);
+
+            Assert.True(HasParagraphFormattingFinding(Create("numbering_right_source", "0"), Create("numbering_right_target", "720")));
+        }
+
+        [Fact]
+        public void CompareFollowsANumberingStyleLinkThroughTheBaseStyle() {
+            // The list's definition links to a numbering style that inherits its numbering from the style it's based on.
+            string Create(string name, string? left) => CreateEffectiveFormattingDocument(name, main => {
+                Numbering numbering = main.NumberingDefinitionsPart!.Numbering!;
+                int numberId = numbering.Elements<NumberingInstance>().First().NumberID!.Value;
+                Styles styles = main.StyleDefinitionsPart!.Styles!;
+                styles.Append(new Style(new StyleName { Val = "Compare List Base" }, new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = numberId }))) {
+                    Type = StyleValues.Numbering, StyleId = "CompareListBase", CustomStyle = true
+                });
+                styles.Append(new Style(new StyleName { Val = "Compare List" }, new BasedOn { Val = "CompareListBase" }) {
+                    Type = StyleValues.Numbering, StyleId = "CompareList", CustomStyle = true
+                });
+                styles.Save();
+                int abstractId = numbering.Elements<AbstractNum>().Max(item => item.AbstractNumberId!.Value) + 1;
+                int linkedNumberId = numbering.Elements<NumberingInstance>().Max(item => item.NumberID!.Value) + 1;
+                numbering.InsertBefore(new AbstractNum(new NumberingStyleLink { Val = "CompareList" }) { AbstractNumberId = abstractId }, numbering.Elements<NumberingInstance>().First());
+                numbering.Append(new NumberingInstance(new AbstractNumId { Val = abstractId }) { NumberID = linkedNumberId });
+                numbering.Save();
+                if (left != null) EditFirstLevel(main, level => level.PreviousParagraphProperties = new PreviousParagraphProperties(new Indentation { Left = left }));
+                main.Document!.Body!.Elements<Paragraph>().First().ParagraphProperties!.NumberingProperties =
+                    new NumberingProperties(new NumberingLevelReference { Val = 0 }, new NumberingId { Val = linkedNumberId });
+            }, list: true);
+
+            Assert.True(HasParagraphFormattingFinding(Create("numbering_based_link_source", null), Create("numbering_based_link_target", "2160")));
+        }
+
+        [Fact]
+        public void CompareIncludesANoteReferenceInCellFormatting() {
+            string Create(string name, string color) {
+                string path = Path.Combine(_directoryWithFiles, $"compare_effective_{name}.docx");
+                using (WordDocument document = WordDocument.Create(path)) {
+                    WordParagraph paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
+                    paragraph.Text("Cell");
+                    paragraph.AddFootNote("Note.");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                Run reference = package.MainDocumentPart!.Document!.Body!.Descendants<FootnoteReference>().First().Ancestors<Run>().First();
+                reference.RunProperties ??= new RunProperties();
+                reference.RunProperties.Append(new Color { Val = color });
+                package.MainDocumentPart.Document.Save();
+                return path;
+            }
+
+            Assert.Contains(WordDocumentComparer.Compare(Create("cell_note_source", "000000"), Create("cell_note_target", "C00000")).Findings, IsCellFormattingFinding);
+        }
+
         private string CreateEffectiveFormattingDocument(string name, Action<MainDocumentPart> edit, bool list = false) {
             string path = Path.Combine(_directoryWithFiles, $"compare_effective_{name}.docx");
             using (WordDocument document = WordDocument.Create(path)) {
@@ -294,9 +367,9 @@ namespace OfficeIMO.Tests {
             body.InsertAt(table, 0);
         }
 
-        private static void AddConditionalTableStyle(MainDocumentPart main, bool bold, bool firstRowLook, string? headerFill = null, OpenXmlElement? headerCellProperties = null) {
+        private static void AddConditionalTableStyle(MainDocumentPart main, bool? bold, bool firstRowLook, string? headerFill = null, OpenXmlElement? headerCellProperties = null) {
             var firstRow = new TableStyleProperties { Type = TableStyleOverrideValues.FirstRow };
-            firstRow.Append(new RunPropertiesBaseStyle(new Bold { Val = bold }));
+            if (bold.HasValue) firstRow.Append(new RunPropertiesBaseStyle(new Bold { Val = bold.Value }));
             if (headerFill != null) {
                 firstRow.Append(new TableStyleConditionalFormattingTableCellProperties(new Shading { Val = ShadingPatternValues.Clear, Fill = headerFill }));
             } else if (headerCellProperties is TableCellProperties cellProperties) {
