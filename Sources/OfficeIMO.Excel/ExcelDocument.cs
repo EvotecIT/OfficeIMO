@@ -224,8 +224,12 @@ namespace OfficeIMO.Excel {
             return elements;
         }
 
+        // A sheetId that is not an unsigned integer reads as absent, like a missing one.
         private static uint? ReadSheetId(OfficeXmlNode sheet) =>
-            sheet.Attribute("sheetId") is { } text ? XmlConvert.ToUInt32(text) : null;
+            sheet.Attribute("sheetId") is { } text
+            && uint.TryParse(text.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out uint value)
+                ? value
+                : null;
 
         private static string? ReadSheetRelationshipId(OfficeXmlNode sheet) => sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
 
@@ -246,12 +250,13 @@ namespace OfficeIMO.Excel {
             List<ExcelSheet> listExcel = new List<ExcelSheet>(elements.Count);
             ExcelPartRef workbook = OpenWorkbookPartOrNone;
             foreach (OfficeXmlNode s in elements) {
+                if (ReadSheetRelationshipId(s) is not string relationshipId || workbook.IsNone) continue;
+                ExcelPartRef sheetPart = workbook.GetPartById(relationshipId);
                 // A relationship id that resolves to no part fails here, as the workbook is malformed.
-                if (ReadSheetRelationshipId(s) is not string relationshipId
-                    || workbook.IsNone
-                    || workbook.GetRequiredPartById(relationshipId).Kind != ExcelPartKind.Worksheet) {
-                    continue;
+                if (!sheetPart.Exists) {
+                    throw new InvalidDataException($"The workbook sheet relationship '{relationshipId}' does not resolve to a part.");
                 }
+                if (sheetPart.Kind != ExcelPartKind.Worksheet) continue;
 
                 listExcel.Add(new ExcelSheet(this, workbook, s));
             }

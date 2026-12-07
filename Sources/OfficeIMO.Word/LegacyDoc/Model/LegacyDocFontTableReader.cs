@@ -12,7 +12,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             if (fib.LcbSttbfFfn < 4
                 || fib.FcSttbfFfn < 0
-                || fib.FcSttbfFfn + fib.LcbSttbfFfn > tableStream.Length) {
+                || (long)fib.FcSttbfFfn + fib.LcbSttbfFfn > tableStream.Length) {
                 warning = "The FIB points outside the selected table stream for the font table.";
                 return Array.Empty<string>();
             }
@@ -79,7 +79,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 return null;
             }
 
-            return Encoding.Unicode.GetString(bytes, nameOffset, nameByteCount);
+            return OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(Encoding.Unicode.GetString(bytes, nameOffset, nameByteCount));
         }
     }
 }

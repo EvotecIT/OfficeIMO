@@ -218,7 +218,14 @@ internal static partial class PdfSyntax {
         }
 
         string dictText = SafeSliceCancellable(trailerRaw, dictStart + 2, dictEnd - (dictStart + 2), 1_000_000, cancellationToken);
-        PdfDictionary trailer = ParseDictionary(dictText, cancellationToken: cancellationToken);
+        PdfDictionary trailer;
+        try {
+            trailer = ParseDictionary(dictText, cancellationToken: cancellationToken);
+        } catch (FormatException) {
+            // A malformed hex string leaves the trailer unreadable, as it does for other objects; the
+            // cross-reference streams are the fallback source of the file identifier.
+            return Array.Empty<byte>();
+        }
         if (trailer.Get<PdfArray>("ID") is PdfArray idArray &&
             idArray.Items.Count > 0 &&
             idArray.Items[0] is PdfStringObj firstId) {

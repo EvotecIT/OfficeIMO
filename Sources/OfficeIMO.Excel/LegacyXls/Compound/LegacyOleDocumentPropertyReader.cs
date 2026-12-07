@@ -43,25 +43,25 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                     foreach (KeyValuePair<uint, OfficeOlePropertyValue> property in section.Properties) {
                         switch (property.Key) {
                             case 2:
-                                target.Title = property.Value.AsString();
+                                target.Title = property.Value.AsXmlText();
                                 break;
                             case 3:
-                                target.Subject = property.Value.AsString();
+                                target.Subject = property.Value.AsXmlText();
                                 break;
                             case 4:
-                                target.Creator = property.Value.AsString();
+                                target.Creator = property.Value.AsXmlText();
                                 break;
                             case 5:
-                                target.Keywords = property.Value.AsString();
+                                target.Keywords = property.Value.AsXmlText();
                                 break;
                             case 6:
-                                target.Description = property.Value.AsString();
+                                target.Description = property.Value.AsXmlText();
                                 break;
                             case 8:
-                                target.LastModifiedBy = property.Value.AsString();
+                                target.LastModifiedBy = property.Value.AsXmlText();
                                 break;
                             case 9:
-                                target.Revision = property.Value.AsString();
+                                target.Revision = property.Value.AsXmlText();
                                 break;
                             case 11:
                                 target.LastPrinted = property.Value.AsDateTime();
@@ -90,17 +90,17 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                 foreach (OfficeOlePropertySection section in sections) {
                     if (section.Dictionary.Count == 0) {
                         if (section.Properties.TryGetValue(2, out OfficeOlePropertyValue? category)) {
-                            target.Category = category.AsString();
+                            target.Category = category.AsXmlText();
                             parsed = true;
                         }
 
                         if (section.Properties.TryGetValue(14, out OfficeOlePropertyValue? manager)) {
-                            target.Manager = manager.AsString();
+                            target.Manager = manager.AsXmlText();
                             parsed = true;
                         }
 
                         if (section.Properties.TryGetValue(15, out OfficeOlePropertyValue? company)) {
-                            target.Company = company.AsString();
+                            target.Company = company.AsXmlText();
                             parsed = true;
                         }
                     }
@@ -115,7 +115,7 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                         }
 
                         if (TryCreateCustomPropertyValue(value, out LegacyXlsDocumentPropertyValue? customValue)) {
-                            target.SetCustomProperty(name.Value, customValue!);
+                            target.SetCustomProperty(OfficeXmlCharacters.Replace(name.Value), customValue!);
                             parsed = true;
                         } else {
                             AddUnsupportedCustomProperty(workbook, options, name.Key, name.Value, value.Type);
@@ -174,7 +174,7 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
                     customValue = new LegacyXlsDocumentPropertyValue(unsignedShort, LegacyXlsDocumentPropertyValueKind.Integer);
                     return true;
                 case string text:
-                    customValue = new LegacyXlsDocumentPropertyValue(text, LegacyXlsDocumentPropertyValueKind.Text);
+                    customValue = new LegacyXlsDocumentPropertyValue(OfficeXmlCharacters.Replace(text), LegacyXlsDocumentPropertyValueKind.Text);
                     return true;
                 case bool boolean:
                     customValue = new LegacyXlsDocumentPropertyValue(boolean, LegacyXlsDocumentPropertyValueKind.Boolean);

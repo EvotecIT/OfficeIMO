@@ -33,25 +33,25 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     foreach (KeyValuePair<uint, OfficeOlePropertyValue> property in section.Properties) {
                         switch (property.Key) {
                             case 2:
-                                document.DocumentProperties.Title = property.Value.AsString();
+                                document.DocumentProperties.Title = property.Value.AsXmlText();
                                 break;
                             case 3:
-                                document.DocumentProperties.Subject = property.Value.AsString();
+                                document.DocumentProperties.Subject = property.Value.AsXmlText();
                                 break;
                             case 4:
-                                document.DocumentProperties.Creator = property.Value.AsString();
+                                document.DocumentProperties.Creator = property.Value.AsXmlText();
                                 break;
                             case 5:
-                                document.DocumentProperties.Keywords = property.Value.AsString();
+                                document.DocumentProperties.Keywords = property.Value.AsXmlText();
                                 break;
                             case 6:
-                                document.DocumentProperties.Description = property.Value.AsString();
+                                document.DocumentProperties.Description = property.Value.AsXmlText();
                                 break;
                             case 8:
-                                document.DocumentProperties.LastModifiedBy = property.Value.AsString();
+                                document.DocumentProperties.LastModifiedBy = property.Value.AsXmlText();
                                 break;
                             case 9:
-                                document.DocumentProperties.Revision = property.Value.AsString();
+                                document.DocumentProperties.Revision = property.Value.AsXmlText();
                                 break;
                             case 11:
                                 document.DocumentProperties.LastPrinted = property.Value.AsDateTime();
@@ -76,15 +76,15 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 foreach (OfficeOlePropertySection section in sections) {
                     if (section.Dictionary.Count == 0) {
                         if (section.Properties.TryGetValue(2, out OfficeOlePropertyValue? category)) {
-                            document.DocumentProperties.Category = category.AsString();
+                            document.DocumentProperties.Category = category.AsXmlText();
                         }
 
                         if (section.Properties.TryGetValue(14, out OfficeOlePropertyValue? manager)) {
-                            document.DocumentProperties.Manager = manager.AsString();
+                            document.DocumentProperties.Manager = manager.AsXmlText();
                         }
 
                         if (section.Properties.TryGetValue(15, out OfficeOlePropertyValue? company)) {
-                            document.DocumentProperties.Company = company.AsString();
+                            document.DocumentProperties.Company = company.AsXmlText();
                         }
                     }
 
@@ -98,7 +98,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                         }
 
                         if (TryCreateCustomPropertyValue(value, out LegacyDocDocumentPropertyValue? customValue)) {
-                            document.DocumentProperties.SetCustomProperty(name.Value, customValue!);
+                            document.DocumentProperties.SetCustomProperty(OfficeXmlCharacters.Replace(name.Value), customValue!);
                         } else {
                             document.AddUnsupportedFeature(
                                 new LegacyDocUnsupportedFeature(
@@ -125,7 +125,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             switch (rawValue) {
                 case string text:
-                    customValue = new LegacyDocDocumentPropertyValue(text, LegacyDocDocumentPropertyValueKind.Text);
+                    customValue = new LegacyDocDocumentPropertyValue(OfficeXmlCharacters.Replace(text), LegacyDocDocumentPropertyValueKind.Text);
                     return true;
                 case bool boolean:
                     customValue = new LegacyDocDocumentPropertyValue(boolean, LegacyDocDocumentPropertyValueKind.Boolean);

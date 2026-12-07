@@ -113,8 +113,11 @@ internal static partial class RtfDocumentWriter {
     }
 
     internal static EffectiveListTables BuildEffectiveListTables(RtfDocument document) {
-        var definitions = document.ListDefinitions.ToDictionary(definition => definition.Id, CloneListDefinition);
-        var overrides = document.ListOverrides.ToDictionary(listOverride => listOverride.Id, CloneListOverride);
+        // A list table can repeat an id; as in the document's own list lookup, the last entry with an id wins.
+        var definitions = new Dictionary<int, RtfListDefinition>();
+        foreach (RtfListDefinition definition in document.ListDefinitions) definitions[definition.Id] = CloneListDefinition(definition);
+        var overrides = new Dictionary<int, RtfListOverride>();
+        foreach (RtfListOverride listOverride in document.ListOverrides) overrides[listOverride.Id] = CloneListOverride(listOverride);
 
         foreach (RtfParagraph paragraph in EnumerateParagraphs(document)) {
             if (!paragraph.ListId.HasValue || paragraph.ListKind == RtfListKind.None) {

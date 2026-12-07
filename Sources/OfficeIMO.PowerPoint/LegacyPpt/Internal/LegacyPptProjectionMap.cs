@@ -256,8 +256,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                     layoutPart.IsNone ? null : layoutPart.Name,
                     sourceSlide.PersistId, sourceSlide.SlideId, sourceSlide.MasterId,
                     sourceSlide.LayoutType,
-                    sourceSlide.LayoutPlaceholderTypes.Select(value =>
-                        unchecked((byte)value)).ToArray(),
+                    LayoutSignature(sourceSlide.LayoutPlaceholderTypes),
                     sourceSlide.Hidden, sourceSlide.FollowsMasterObjects,
                     sourceSlide.HeaderFooter,
                     hasExplicitBackground,
@@ -610,6 +609,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 }
             }
             return result;
+        }
+
+        /// <summary>The eight-slot layout signature; a slide without a readable SlideAtom has empty slots.</summary>
+        private static byte[] LayoutSignature(IReadOnlyList<LegacyPptPlaceholderKind> placeholderTypes) {
+            var signature = new byte[8];
+            for (int index = 0; index < signature.Length && index < placeholderTypes.Count; index++) {
+                signature[index] = unchecked((byte)placeholderTypes[index]);
+            }
+            return signature;
         }
     }
 }

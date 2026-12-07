@@ -133,7 +133,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             if (fib.FcPlcfandRef < 0
                 || fib.LcbPlcfandRef < 4 + AtrdPre10Size
-                || fib.FcPlcfandRef + fib.LcbPlcfandRef > tableStream.Length
+                || (long)fib.FcPlcfandRef + fib.LcbPlcfandRef > tableStream.Length
                 || (fib.LcbPlcfandRef - 4) % (4 + AtrdPre10Size) != 0) {
                 warning = "The FIB points outside the selected table stream for the comment reference PLC.";
                 return false;
@@ -166,7 +166,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             if (fib.FcPlcfandTxt < 0
                 || fib.LcbPlcfandTxt < 8
-                || fib.FcPlcfandTxt + fib.LcbPlcfandTxt > tableStream.Length
+                || (long)fib.FcPlcfandTxt + fib.LcbPlcfandTxt > tableStream.Length
                 || fib.LcbPlcfandTxt % 4 != 0) {
                 warning = "The FIB points outside the selected table stream for the comment text PLC.";
                 return false;

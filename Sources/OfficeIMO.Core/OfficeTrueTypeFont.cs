@@ -886,7 +886,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         if (glyph >= _numGlyphs || depth > 8) return contours;
         var glyphStart = GlyphOffset(glyph);
         var glyphEnd = GlyphOffset((ushort)(glyph + 1));
-        if (glyphStart == glyphEnd) return contours;
+        if (glyphStart >= glyphEnd) return contours;
         var offset = _glyf + glyphStart;
         if (offset + 10 > _data.Length) return contours;
         var contourCount = ReadInt16(_data, offset);
@@ -907,13 +907,18 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
 
         if (contourCount <= 0) return contours;
+        // A damaged glyph (truncated data, contour ends out of order) has no drawable outline.
+        if (offset + 12 + contourCount * 2 > _data.Length) return contours;
 
         SimpleGlyphOutline? cached = _variations == null ? GetCachedSimpleGlyph(glyph) : null;
         ushort[] endPts;
         if (cached != null) endPts = cached.EndPoints;
         else {
             endPts = new ushort[contourCount];
-            for (var i = 0; i < contourCount; i++) endPts[i] = ReadUInt16(_data, offset + 10 + i * 2);
+            for (var i = 0; i < contourCount; i++) {
+                endPts[i] = ReadUInt16(_data, offset + 10 + i * 2);
+                if (i > 0 && endPts[i] <= endPts[i - 1]) return contours;
+            }
         }
         var rawPointCount = endPts[contourCount - 1] + 1;
         if (rawPointCount > maximumPointCount - expandedPointCount) {
@@ -929,17 +934,19 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         var p = instructionLengthOffset + 2 + instructionLength;
         var flags = new byte[rawPointCount];
         for (var i = 0; i < rawPointCount; i++) {
+            if (p >= _data.Length) return contours;
             var flag = _data[p++];
             flags[i] = flag;
             if ((flag & 8) == 0) continue;
+            if (p >= _data.Length) return contours;
             var repeat = _data[p++];
             for (var r = 0; r < repeat && i + 1 < rawPointCount; r++) flags[++i] = flag;
         }
 
         var xs = new short[rawPointCount];
-        DecodeCoordinates(_data, flags, xs, ref p, true);
         var ys = new short[rawPointCount];
-        DecodeCoordinates(_data, flags, ys, ref p, false);
+        if (!TryDecodeCoordinates(_data, flags, xs, ref p, true) ||
+            !TryDecodeCoordinates(_data, flags, ys, ref p, false)) return contours;
         double[] variedXs;
         double[] variedYs;
         if (_variations != null) {
@@ -1211,12 +1218,18 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
     }
 
+    // An entry outside the loca table or pointing past the font data reads as offset 0, so a damaged
+    // location table yields empty glyphs rather than reads past the font.
     private int GlyphOffset(ushort glyph) {
-        if (_indexToLocFormat == 0) return ReadUInt16(_data, _loca + glyph * 2) * 2;
-        return CheckedOffset(_data, ReadUInt32(_data, _loca + glyph * 4));
+        if (_indexToLocFormat == 0) {
+            int shortEntry = _loca + glyph * 2;
+            return InBounds(shortEntry, 2) ? ReadUInt16(_data, shortEntry) * 2 : 0;
+        }
+        int longEntry = _loca + glyph * 4;
+        return InBounds(longEntry, 4) && TryCheckedOffset(_data, ReadUInt32(_data, longEntry), out int offset) ? offset : 0;
     }
 
-    private static void DecodeCoordinates(byte[] data, byte[] flags, short[] values, ref int p, bool xAxis) {
+    private static bool TryDecodeCoordinates(byte[] data, byte[] flags, short[] values, ref int p, bool xAxis) {
         var shortFlag = xAxis ? 2 : 4;
         var sameOrPositiveFlag = xAxis ? 16 : 32;
         var current = 0;
@@ -1224,11 +1237,13 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             var flag = flags[i];
             int delta;
             if ((flag & shortFlag) != 0) {
+                if (p >= data.Length) return false;
                 delta = data[p++];
                 if ((flag & sameOrPositiveFlag) == 0) delta = -delta;
             } else if ((flag & sameOrPositiveFlag) != 0) {
                 delta = 0;
             } else {
+                if (p + 2 > data.Length) return false;
                 delta = ReadInt16(data, p);
                 p += 2;
             }
@@ -1236,6 +1251,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             current += delta;
             values[i] = (short)current;
         }
+        return true;
     }
 
     private static void AddFlattenedContour(

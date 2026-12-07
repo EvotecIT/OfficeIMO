@@ -55,7 +55,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             if (fib.FcPlcfSed < 0
                 || fib.LcbPlcfSed < 0
-                || fib.FcPlcfSed + fib.LcbPlcfSed > tableStream.Length
+                || (long)fib.FcPlcfSed + fib.LcbPlcfSed > tableStream.Length
                 || fib.LcbPlcfSed < 20
                 || (fib.LcbPlcfSed - 4) % 16 != 0) {
                 warning = "The FIB points outside the selected table stream for the section descriptor PLC.";

@@ -185,6 +185,7 @@
   <Project Path="Sources/OfficeIMO.Epub/OfficeIMO.Epub.csproj" />
   <Project Path="Sources/OfficeIMO.Fb2/OfficeIMO.Fb2.csproj" />
   <Project Path="Sources/OfficeIMO.Fb2.Tests/OfficeIMO.Fb2.Tests.csproj" />
+  <Project Path="Sources/OfficeIMO.Fuzzing/OfficeIMO.Fuzzing.csproj" />
   <Project Path="Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj">
     <BuildDependency Project="Sources/OfficeIMO.Word/OfficeIMO.Word.csproj" />
   </Project>

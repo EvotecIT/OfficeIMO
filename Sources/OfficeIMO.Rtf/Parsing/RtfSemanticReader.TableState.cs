@@ -127,7 +127,8 @@ internal static partial class RtfSemanticReader {
 
             var nested = existingNested ?? new RtfTable();
             _currentTable = nested;
-            _currentRow = nested.AddRow();
+            RtfTableRow nestedRow = nested.AddRow();
+            _currentRow = nestedRow;
             _currentCellIndex = 0;
             _currentCellDefinitionIndex = 0;
             _pendingCellProperties = new PendingTableCellProperties();
@@ -137,14 +138,16 @@ internal static partial class RtfSemanticReader {
             _currentParagraph = new RtfParagraph();
             _currentParagraphIsInTable = true;
 
+            // Only row and cell properties apply here; structural controls (row and cell ends, nesting level)
+            // would end or replace the nested row while it is being built.
             foreach (RtfControlWord control in group.Children.OfType<RtfControlWord>()) {
-                if (control.Name != "trowd" && control.Name != "nestrow") TryApplyTableControl(control, state);
+                if (!IsNestedTableStructureControl(control.Name)) TryApplyTableControl(control, state);
             }
 
-            while (_currentRow.Cells.Count < context.Cells.Count) _currentRow.AddCell();
+            while (nestedRow.Cells.Count < context.Cells.Count) nestedRow.AddCell();
             for (int cellIndex = 0; cellIndex < context.Cells.Count; cellIndex++) {
                 foreach (IRtfBlock block in context.Cells[cellIndex]) {
-                    AddNestedCellBlock(_currentRow.Cells[cellIndex], block);
+                    AddNestedCellBlock(nestedRow.Cells[cellIndex], block);
                 }
             }
 
@@ -167,6 +170,9 @@ internal static partial class RtfSemanticReader {
                 }
             }
         }
+
+        private static bool IsNestedTableStructureControl(string name) =>
+            name is "trowd" or "nestrow" or "row" or "cell" or "nestcell" or "itap" or "intbl";
 
         private void ReadNestedTableBoundary(RtfGroup group) {
             RtfControlWord? control = group.Children

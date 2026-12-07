@@ -1,4 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Model;
 
@@ -57,6 +58,61 @@ namespace OfficeIMO.Excel {
                 ExcelWorksheetScan.RemoveInlineString(cell);
                 CompleteCellValueMutation(row, column);
             });
+        }
+
+        /// <summary>
+        /// Writes one legacy COLINFO range as a single column definition. Ranges that overlap an existing definition
+        /// fall back to per-column edits so earlier settings are kept.
+        /// </summary>
+        internal void SetLegacyColumnRange(int firstColumn, int lastColumn, double width, bool hidden,
+            byte outlineLevel, bool collapsed, uint styleIndex) {
+            if (firstColumn <= 0 || lastColumn < firstColumn || lastColumn > ExcelA1.MaxColumns) {
+                throw new ArgumentOutOfRangeException(nameof(firstColumn), "The column range must lie within the worksheet.");
+            }
+            ValidateDirectOutlineLevel(outlineLevel);
+            width = NormalizeColumnWidth(width);
+            bool outline = outlineLevel > 0 || collapsed;
+            if (width <= 0 && !hidden && !outline && styleIndex == 0U) return;
+
+            _excelDocument.MaterializeDeferredDataSetImport();
+            WriteLock(() => {
+                OfficeXmlNode columns = GetWorksheetColumns();
+                foreach (OfficeXmlNode existing in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "col")) {
+                    if (ReadLayoutUInt32(existing, "min") is uint min && min <= (uint)lastColumn
+                        && ReadLayoutUInt32(existing, "max") is uint max && max >= (uint)firstColumn) {
+                        for (int index = firstColumn; index <= lastColumn; index++) {
+                            OfficeXmlNode single = GetOrCreateSingleColumn(columns, index);
+                            ApplyLegacyColumn(single, width, hidden, outlineLevel, collapsed, styleIndex);
+                            ReorderColumns(columns);
+                        }
+                        return;
+                    }
+                }
+
+                OfficeXmlNode column = NewColumn(columns, (uint)firstColumn, (uint)lastColumn);
+                if (width <= 0) {
+                    double defaultWidth = GetDefaultStoredColumnWidth();
+                    column.SetDoubleAttribute("width", defaultWidth);
+                    _excelDocument.AssignDefaultColumnWidth(column, defaultWidth);
+                }
+                ApplyLegacyColumn(AppendColumn(columns, column), width, hidden, outlineLevel, collapsed, styleIndex);
+                ReorderColumns(columns);
+            });
+        }
+
+        private static void ApplyLegacyColumn(OfficeXmlNode column, double width, bool hidden, byte outlineLevel,
+            bool collapsed, uint styleIndex) {
+            if (width > 0) {
+                column.SetDoubleAttribute("width", width);
+                column.SetBooleanAttribute("customWidth", true);
+                column.SetBooleanAttribute("bestFit", null);
+            }
+            if (hidden) column.SetBooleanAttribute("hidden", true);
+            if (outlineLevel > 0 || collapsed) {
+                column.SetUInt32Attribute("outlineLevel", outlineLevel);
+                column.SetBooleanAttribute("collapsed", collapsed ? true : (bool?)null);
+            }
+            if (styleIndex != 0U) column.SetUInt32Attribute("style", styleIndex);
         }
 
         /// <summary>
