@@ -126,6 +126,8 @@ public sealed class PdfParagraphStyle {
     internal PdfKeepTogetherOverflowBehavior KeepTogetherOverflow { get; set; }
     /// <summary>Imported document policy allowing one body line at an empty page to overlap an expanded running footer, within the original body margins.</summary>
     internal bool AllowFirstLineOverlapWithRunningFooter { get; set; }
+    /// <summary>Imported document policy narrowing indents that leave no text width in a frame, as Word keeps laying out the text.</summary>
+    internal bool FitIndentsToFrame { get; set; }
     /// <summary>When true, the paragraph moves to the next page when it would otherwise be separated from the following paragraph.</summary>
     public bool KeepWithNext { get; set; }
     /// <summary>When true, paragraph page splits avoid single-line widows and orphans where the page frame allows it.</summary>
@@ -175,6 +177,7 @@ public sealed class PdfParagraphStyle {
             KeepTogether = KeepTogether,
             KeepTogetherOverflow = KeepTogetherOverflow,
             AllowFirstLineOverlapWithRunningFooter = AllowFirstLineOverlapWithRunningFooter,
+            FitIndentsToFrame = FitIndentsToFrame,
             KeepWithNext = KeepWithNext,
             WidowControl = WidowControl,
             MinimumOrphanLines = MinimumOrphanLines,

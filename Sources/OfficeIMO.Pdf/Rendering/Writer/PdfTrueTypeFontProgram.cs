@@ -10,6 +10,9 @@ internal sealed partial class PdfTrueTypeFontProgram {
     // Immutable PDF-unit widths are shared by document forks.
     private readonly int[] _advanceWidths1000;
     private readonly Dictionary<int, int> _cmap;
+    // The font's cmap plus typographic stand-ins, used only to find a glyph for a character;
+    // the embedded program and its ToUnicode keep the font's own mappings.
+    private readonly Dictionary<int, int> _glyphLookup;
     private readonly Dictionary<string, TableRecord> _tables;
     private readonly LazySubsetFontFingerprint _subsetFontFingerprint;
     private readonly OfficeOpenTypeTracking? _tracking;
@@ -49,7 +52,8 @@ internal sealed partial class PdfTrueTypeFontProgram {
         StemV = stemV;
         _advanceWidths1000 = advanceWidths1000;
         _cmap = cmap;
-        _canonicalGlyphText = new PdfCanonicalGlyphText(cmap);
+        _glyphLookup = AddTypographicAliases(cmap);
+        _canonicalGlyphText = new PdfCanonicalGlyphText(_cmap);
         _textPins = new PdfGlyphTextPins(_canonicalGlyphText, _advanceWidths1000.Length, allowAliases: true);
         _subsetFontFingerprint = new LazySubsetFontFingerprint(_data);
         SharedIdentity = new object();
@@ -73,6 +77,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         StemV = source.StemV;
         _advanceWidths1000 = source._advanceWidths1000;
         _cmap = source._cmap;
+        _glyphLookup = source._glyphLookup;
         _canonicalGlyphText = source._canonicalGlyphText;
         _textPins = new PdfGlyphTextPins(_canonicalGlyphText, _advanceWidths1000.Length, allowAliases: true);
         _subsetFontFingerprint = source._subsetFontFingerprint;
@@ -161,7 +166,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
     internal object SharedIdentity { get; }
 
     public bool TryGetGlyphId(int unicodeScalar, out int glyphId) =>
-        _cmap.TryGetValue(unicodeScalar, out glyphId);
+        _glyphLookup.TryGetValue(unicodeScalar, out glyphId);
 
     // A face chosen for layout must retain every glyph the regular face could paint later.
     internal bool HasCoverageWithin(PdfTrueTypeFontProgram other) {
@@ -540,7 +545,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
     }
 
     private int GetWinAnsiGlyphWidth1000(char character) {
-        if (!_cmap.TryGetValue(character, out int glyphId)) {
+        if (!_glyphLookup.TryGetValue(character, out int glyphId)) {
             return 500;
         }
 

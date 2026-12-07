@@ -17,7 +17,7 @@ namespace OfficeIMO.Word.Pdf {
         private const double MaxNativeWordChartHeightPoints = 460D;
         private const double NativeWordChartTitleTopPadding = 31D;
         /// <summary>Places a chart at its frame size, scaled as a whole when the frame is wider than the text column.</summary>
-        private static PdfCore.PdfDrawingStyle NativeChartDrawingStyle() => new() { ConstrainToContentWidth = true };
+        private static PdfCore.PdfDrawingStyle NativeChartDrawingStyle() => new() { ConstrainToContentWidth = true, ConstrainToContentHeight = true };
 
         private static OfficeDrawing? PrepareNativeChart(WordChart? chart, WordPdfExportOptions? options, string source) {
             if (chart == null) {

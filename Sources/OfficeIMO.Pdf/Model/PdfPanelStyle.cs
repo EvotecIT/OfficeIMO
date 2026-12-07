@@ -46,6 +46,11 @@ public sealed class PdfPanelStyle {
     // Imported paragraph decoration follows the final line advance even when
     // that advance extends below the frame after its visible text has fitted.
     internal bool AllowTrailingPaddingOverflow { get; set; }
+    // Imported paragraph indents may exceed the frame they land in; the insets then shrink to
+    // keep a narrow text column, as Word does, instead of failing the layout.
+    internal bool FitInsetsToFrame { get; set; }
+    /// <summary>Imported document policy releasing <see cref="KeepTogether"/> when the whole container can't fit a page frame, so it flows instead of failing.</summary>
+    internal bool KeepTogetherOnlyWhenItFits { get; set; }
     internal double TopPadding => PaddingTopOverride ?? PaddingY.ToPoints();
     internal double BottomPadding => PaddingBottomOverride ?? PaddingY.ToPoints();
 
@@ -204,6 +209,8 @@ public sealed class PdfPanelStyle {
             ApplySpacingBeforeAtTop = ApplySpacingBeforeAtTop,
             PaddingBottomOverride = PaddingBottomOverride,
             AllowTrailingPaddingOverflow = AllowTrailingPaddingOverflow,
+            FitInsetsToFrame = FitInsetsToFrame,
+            KeepTogetherOnlyWhenItFits = KeepTogetherOnlyWhenItFits,
             BorderWidth = BorderWidth,
             CornerRadius = CornerRadius,
             TopBorder = _topBorder,

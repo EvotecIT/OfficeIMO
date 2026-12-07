@@ -41,7 +41,7 @@ internal static partial class OfficeArchiveSafety {
         long originalPosition = source.Position;
         try {
             token.ThrowIfCancellationRequested();
-            if (length < 22) return ZipCentralDirectoryScanResult.Invalid("The ZIP end-of-central-directory record was not found.");
+            if (length < 22) return ZipCentralDirectoryScanResult.Invalid("The ZIP archive is truncated or corrupt: its end-of-central-directory record was not found.");
             byte[] tail = ReadZipTerminalTail(source, length);
             long tailStart = length - tail.Length;
             var buffer = new byte[56];
@@ -49,7 +49,7 @@ internal static partial class OfficeArchiveSafety {
             bool splitMarker = ReadZipUInt32(buffer, 0) == 0x08074b50U;
             long remainingMetadata = maximumMetadataBytes;
             List<ZipCentralDirectoryRecord>? accepted = null;
-            ZipCentralDirectoryScanResult result = ZipCentralDirectoryScanResult.Invalid("The ZIP end-of-central-directory record was not found.");
+            ZipCentralDirectoryScanResult result = ZipCentralDirectoryScanResult.Invalid("The ZIP archive is truncated or corrupt: its end-of-central-directory record was not found.");
             int firstEnd = FindTerminalZipEndRecord(tail, 0, token);
             bool competingEnd = firstEnd >= 0 && FindTerminalZipEndRecord(tail, firstEnd + 1, token) >= 0;
             for (int index = firstEnd; index >= 0; index = FindTerminalZipEndRecord(tail, index + 1, token)) {

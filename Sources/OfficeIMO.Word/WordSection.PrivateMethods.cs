@@ -244,6 +244,13 @@ namespace OfficeIMO.Word {
         /// wrap every element keep doing so.
         /// </summary>
         private IEnumerable<(OfficeXmlNode Element, int Section)> EnumerateBodyChildrenBySection(OfficeXmlNode body, int targetSection) {
+            if (_document.GetBodySectionSnapshot(body) is { } snapshot) {
+                if (targetSection < snapshot.Count) {
+                    foreach (OfficeXmlNode child in snapshot[targetSection]) yield return (child, targetSection);
+                }
+                yield break;
+            }
+
             int sectionCount = GetSectionCount();
             int currentSection = 0;
             foreach (OfficeXmlNode element in body.Children()) {
@@ -453,24 +460,29 @@ namespace OfficeIMO.Word {
                 return new List<WordElement>();
             }
 
-            // Elements of other sections are still wrapped when the walk sees them, as before.
+            // Tables of other sections are still wrapped, as wrapping prepares their cells for editing;
+            // their paragraphs are not converted, which kept the per-section walk quadratic.
             var elements = new List<WordElement>();
             foreach (var (element, section) in EnumerateBodyChildrenBySection(body, targetSection)) {
-                List<WordElement>? target = section == targetSection ? elements : null;
+                if (section != targetSection) {
+                    if (element.IsModel("tbl")) _ = new WordTable(_document, element);
+                    continue;
+                }
+                List<WordElement> target = elements;
                 if (element.IsModel("p")) {
                     if (!IsPureSectionBreakParagraph(element)) {
                         List<WordParagraph> paragraphs = _document.ConvertParagraphNodeToWordParagraphs(element);
-                        target?.AddRange(paragraphs);
+                        target.AddRange(paragraphs);
                     }
                 } else if (element.IsModel("altChunk")) {
                     var embeddedDocument = new WordEmbeddedDocument(_document, element);
-                    target?.Add(embeddedDocument);
+                    target.Add(embeddedDocument);
                 } else if (WordConverterNodes.IsBlockContentControl(element)) {
                     WordElement structuredElement = ConvertStdBlockToWordElements(_document, element);
-                    target?.Add(structuredElement);
+                    target.Add(structuredElement);
                 } else if (element.IsModel("tbl")) {
                     var wordTable = new WordTable(_document, element);
-                    target?.Add(wordTable);
+                    target.Add(wordTable);
                 }
             }
 

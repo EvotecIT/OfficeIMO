@@ -323,7 +323,7 @@ internal sealed partial class OfficeXmlPullReader {
             return true;
         }
         // ECMA-376 Part 2 forbids document type declarations in package parts; they also enable entity expansion.
-        throw Malformed("The part has a document type declaration.");
+        throw Malformed("The part has a DOCTYPE declaration, which Open XML parts must not contain.");
     }
 
     private void MarkCommentOrInstruction() {
@@ -428,5 +428,5 @@ internal sealed partial class OfficeXmlPullReader {
         return count;
     }
 
-    private static System.Xml.XmlException Malformed(string message) => new("The Open XML part is not well-formed: " + message);
+    private static System.Xml.XmlException Malformed(string message) => new("The Open XML part is malformed: " + message);
 }

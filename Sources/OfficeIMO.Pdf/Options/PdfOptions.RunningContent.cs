@@ -14,6 +14,10 @@ public sealed partial class PdfCreateOptions {
         var frame = (PdfCreateOptions)MemberwiseClone();
         frame.MarginTop = global::OfficeIMO.OfficeLength.Points(top);
         frame.MarginBottom = global::OfficeIMO.OfficeLength.Points(bottom);
+        // A story frame keeps the page's header and footer distances where its own
+        // margins leave room for them, and limits them to those margins otherwise.
+        if (frame.HeaderOffsetY.ToPoints() > top) frame.HeaderOffsetY = global::OfficeIMO.OfficeLength.Points(Math.Max(0D, top));
+        if (frame.FooterOffsetY.ToPoints() > bottom) frame.FooterOffsetY = global::OfficeIMO.OfficeLength.Points(Math.Max(0D, bottom));
         return frame;
     }
 

@@ -45,7 +45,24 @@ internal static partial class PdfWriter {
             style.MaxWidth.HasValue ? Math.Min(ResolveContainerAvailableWidth(style, parentWidth), style.MaxWidth.Value.ToPoints()) :
                 ResolveContainerAvailableWidth(style, parentWidth);
 
-        private static double ResolveContainerAvailableWidth(PdfPanelStyle style, double parentWidth) =>
-            parentWidth - style.LeftInset.ToPoints() - style.RightInset.ToPoints();
+        private static double ResolveContainerAvailableWidth(PdfPanelStyle style, double parentWidth) {
+            (double left, double right) = ResolveContainerInsets(style, parentWidth);
+            return parentWidth - left - right;
+        }
+
+        private const double MinimumFittedPanelTextWidth = 12D;
+
+        private static (double Left, double Right) ResolveContainerInsets(PdfPanelStyle style, double parentWidth) {
+            double left = style.LeftInset.ToPoints();
+            double right = style.RightInset.ToPoints();
+            if (!style.FitInsetsToFrame) return (left, right);
+            double minimum = Math.Min(Math.Max(0D, parentWidth), 2D * style.PaddingX.ToPoints() + MinimumFittedPanelTextWidth);
+            double excess = left + right - (parentWidth - minimum);
+            double positive = Math.Max(0D, left) + Math.Max(0D, right);
+            if (excess <= 0D || positive <= 0D) return (left, right);
+            // Only indents into the frame shrink; an indent into the margin keeps its position.
+            double factor = Math.Max(0D, (positive - excess) / positive);
+            return (left > 0D ? left * factor : left, right > 0D ? right * factor : right);
+        }
     }
 }

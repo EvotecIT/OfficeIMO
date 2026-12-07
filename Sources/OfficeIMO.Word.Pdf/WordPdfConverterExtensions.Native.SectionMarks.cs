@@ -21,7 +21,7 @@ public static partial class WordPdfConverterExtensions {
         WordParagraph mark = section._document.ParagraphView(source);
         foreach (OfficeXmlNode bookmark in source.WElements("bookmarkStart")) {
             string? name = bookmark.WAttr("name");
-            if (!string.IsNullOrEmpty(name)) flow.Bookmark(name!);
+            if (!string.IsNullOrEmpty(name) && IsNativeLeadingBookmark(section._document, bookmark)) flow.Bookmark(name!);
         }
         RecordNativeParagraphBarTabDiagnostics(mark, options, "empty section paragraph");
         RenderNativeEmptyParagraph(flow, mark, CreateNativeParagraphStyle(mark, defaults, fonts), defaults, fonts);

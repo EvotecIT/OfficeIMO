@@ -6,7 +6,8 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private static string? GetNativeImageLink(WordImage image) {
             Uri? uri = image.Hyperlink;
-            if (uri == null && image.DrawingNode().FirstDescendantSkippingExtLst(WordXml.A, "hlinkClick").Attribute(WordXml.R, "id") is { } relationshipId) {
+            if (uri == null && image.DrawingNode().FirstDescendantSkippingExtLst(WordXml.A, "hlinkClick").Attribute(WordXml.R, "id") is { } relationshipId &&
+                !image.DrawingNode().AncestorOrSelf(WordXml.W, "p").IsNone) {
                 uri = image.Paragraph.ExternalHyperlinkTarget(relationshipId);
             }
 
@@ -24,7 +25,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool TryCreateNativeCellInlineImage(WordImage image, out PdfCore.PdfTextRun? run, WordPdfExportOptions? options = null,
             System.Threading.CancellationToken cancellationToken = default, bool reportPreparationWarnings = true,
-            bool clipToParagraphFragment = false, string? linkUri = null) {
+            bool clipToParagraphFragment = false, string? linkUri = null, bool allowFrameOverflow = false) {
             run = null;
             if (!TryPrepareNativeBodyImage(image, reportPreparationWarnings ? options : null, "table cell image", out byte[] prepared,
                     cancellationToken: options?.CancellationToken ?? cancellationToken, svgFallbackReport: options)) return false;
@@ -33,7 +34,8 @@ namespace OfficeIMO.Word.Pdf {
             run = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
                 CreateNativeImageStyle(image, options, "inline image"), baselineOffset: global::OfficeIMO.OfficeLength.Points(GetNativeInlineImageBottomExtent(image)),
                 linkUri: linkUri) {
-                ClipToParagraphFragment = clipToParagraphFragment
+                ClipToParagraphFragment = clipToParagraphFragment,
+                AllowFrameOverflow = allowFrameOverflow
             });
             return true;
         }

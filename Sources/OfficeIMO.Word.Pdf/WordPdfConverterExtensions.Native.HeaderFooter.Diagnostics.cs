@@ -130,8 +130,11 @@ namespace OfficeIMO.Word.Pdf {
                 defaultHeaderImages.Count > 0 || firstHeaderImages.Count > 0 || evenHeaderImages.Count > 0 ||
                 defaultHeaderShapes.Count > 0 || firstHeaderShapes.Count > 0 || evenHeaderShapes.Count > 0) {
                 page.Header(header => {
-                    if (headerMarginExpansion > 0D) {
-                        header.Offset(global::OfficeIMO.OfficeLength.Points(GetNativeHeaderOffset(options, headerMarginExpansion)));
+                    double headerOffset = GetNativeHeaderOffset(options, headerMarginExpansion);
+                    double headerRoom = GetNativeMargins(section, options, (headerMarginExpansion, footerMarginExpansion)).Top.ToPoints();
+                    if (headerMarginExpansion > 0D || headerOffset > headerRoom) {
+                        // A section whose top margin is smaller than the header offset keeps its header inside the margin.
+                        header.Offset(global::OfficeIMO.OfficeLength.Points(Math.Min(headerOffset, headerRoom)));
                     }
 
                     if (headerFont.HasValue) {
@@ -192,7 +195,8 @@ namespace OfficeIMO.Word.Pdf {
 
             string pageNumberFormat = GetNativePageNumberFormat(options);
             page.Footer(footer => {
-                footer.Offset(global::OfficeIMO.OfficeLength.Points(GetNativeFooterOffset(options)));
+                double footerRoom = GetNativeMargins(section, options, (headerMarginExpansion, footerMarginExpansion)).Bottom.ToPoints();
+                footer.Offset(global::OfficeIMO.OfficeLength.Points(Math.Min(GetNativeFooterOffset(options), footerRoom)));
                 if (footerFont.HasValue) {
                     footer.StandardFont(footerFont.Value);
                 }
@@ -791,20 +795,31 @@ namespace OfficeIMO.Word.Pdf {
 
         private static string GetNativeContentControlFieldName(OfficeXmlNode sdtRun, int index, string fallbackPrefix) {
             OfficeXmlNode properties = sdtRun.WChild("sdtPr");
+            int? sdtId = WordXml.ParseInt32(properties.WChild("id").WVal());
+            string suffix = "." + (sdtId ?? index + 1).ToString(CultureInfo.InvariantCulture);
             string? tag = properties.WChild("tag").WVal();
             if (!string.IsNullOrWhiteSpace(tag)) {
-                return tag!;
+                return IsNativeSharedContentControlName(sdtRun, "tag", tag!) ? tag + suffix : tag!;
             }
 
             string? alias = properties.WChild("alias").WVal();
             if (!string.IsNullOrWhiteSpace(alias)) {
-                return alias!;
+                return IsNativeSharedContentControlName(sdtRun, "alias", alias!) ? alias + suffix : alias!;
             }
 
-            int? sdtId = WordXml.ParseInt32(properties.WChild("id").WVal());
-            return sdtId.HasValue
-                ? fallbackPrefix + "." + sdtId.Value.ToString(CultureInfo.InvariantCulture)
-                : fallbackPrefix + "." + (index + 1).ToString(CultureInfo.InvariantCulture);
+            return fallbackPrefix + suffix;
+        }
+
+        // Word lets several content controls share a tag or title; a PDF field name must be unique,
+        // so a shared name is qualified with the control's id.
+        private static bool IsNativeSharedContentControlName(OfficeXmlNode sdtRun, string property, string name) {
+            OfficeXmlNode root = sdtRun;
+            while (root.Parent.Exists) root = root.Parent;
+            int count = 0;
+            foreach (OfficeXmlNode other in root.Descendants(WordXml.W, "sdtPr")) {
+                if (other.WChild(property).WVal() == name && ++count > 1) return true;
+            }
+            return false;
         }
 
 

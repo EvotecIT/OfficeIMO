@@ -45,6 +45,7 @@ public sealed partial class PdfCreateOptions {
             IncludeXmpMetadata = IncludeXmpMetadata,
             IncludePageLabels = IncludePageLabels,
             IncludeLayoutPageNumberLabels = IncludeLayoutPageNumberLabels,
+            KeepLastUnstableAnchoredPictureLayout = KeepLastUnstableAnchoredPictureLayout,
             LayoutPageNumberStyle = LayoutPageNumberStyle,
             LayoutPageNumberStyleUnsupported = LayoutPageNumberStyleUnsupported,
             PageLabelPrefix = PageLabelPrefix,

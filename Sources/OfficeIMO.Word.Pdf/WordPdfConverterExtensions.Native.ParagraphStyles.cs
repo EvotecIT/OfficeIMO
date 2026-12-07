@@ -31,7 +31,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeFontMap? nativeFontMap = null) {
             NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
             var style = new PdfCore.PdfParagraphStyle {
-                AllowFirstLineOverlapWithRunningFooter = nativeDefaults.RunningContentContext == null
+                AllowFirstLineOverlapWithRunningFooter = nativeDefaults.RunningContentContext == null,
+                FitIndentsToFrame = true
             };
             double fontSize = ResolveNativeParagraphEffectiveFontSize(paragraph, nativeDefaults, styleDefaults);
             double naturalLineHeight = ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap);
@@ -442,9 +443,14 @@ namespace OfficeIMO.Word.Pdf {
                 section.PageSetup.DifferentFirstPage ? section.ResolveFirstFooter() : null,
                 section.PageSetup.DifferentOddAndEvenPages ? section.ResolveEvenFooter() : null);
 
-            double baseTop = (checked((int?)(section.PageSetup.Margins.Top?.ToTwips())) ?? 0) / 20D;
-            if (section._document.Settings.GutterAtTop) baseTop += checked((uint)(section.PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips())) / 20D;
-            double baseBottom = (checked((int?)(section.PageSetup.Margins.Bottom?.ToTwips())) ?? 0) / 20D;
+            double signedTop = section.PageSetup.Margins.Top.GetValueOrDefault().ToPoints();
+            double signedBottom = section.PageSetup.Margins.Bottom.GetValueOrDefault().ToPoints();
+            // A negative margin fixes the body edge, so the running story never pushes it.
+            if (signedTop < 0D) headerExpansion = 0D;
+            if (signedBottom < 0D) footerExpansion = 0D;
+            double baseTop = Math.Abs(signedTop);
+            if (section._document.Settings.GutterAtTop) baseTop += Math.Abs(section.PageSetup.Margins.Gutter.GetValueOrDefault().ToPoints());
+            double baseBottom = Math.Abs(signedBottom);
             double availableBodyHeight = Math.Max(0D, GetNativePageSize(section, options).Height.ToPoints() - baseTop - baseBottom);
             double minimumBodyHeight = Math.Min(NativeMinimumBodyHeight, availableBodyHeight);
             double maximumExpansion = Math.Max(0D, availableBodyHeight - minimumBodyHeight);

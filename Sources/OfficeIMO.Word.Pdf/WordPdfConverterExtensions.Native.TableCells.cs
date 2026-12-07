@@ -696,6 +696,7 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, WordHyperLink? hyperlink = null) {
             NativeResolvedTextStyle style = ResolveNativeTextRunStyle(paragraph, tableRunStyleDefaults: tableStyleDefaults.RunStyle,
                 nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
+            MapNativeSymbolFontText(ref text, ref style, paragraph);
             foreach (NativeCasedTextSegment segment in GetNativeCasedTextSegments(text, style)) {
                 AddNativeCellTextRuns(target, segment.Text, value => hyperlink == null
                     ? CreateNativeCellTextRun(value, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, segment.Style)

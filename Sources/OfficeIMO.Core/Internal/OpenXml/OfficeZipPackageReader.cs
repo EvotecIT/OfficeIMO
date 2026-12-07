@@ -62,7 +62,7 @@ internal sealed class OfficeZipPackageReader : IDisposable {
         for (int index = 0; index < records.Count; index++) {
             string name = DecodeName(records[index].NameBytes);
             // OPC part names compare without regard to ASCII case, so two such members name the same part.
-            if (entries.ContainsKey(name)) throw new InvalidDataException("The package repeats the member '" + name + "'.");
+            if (entries.ContainsKey(name)) throw new InvalidDataException("The package has a duplicate member '" + name + "'.");
             entries.Add(name, index);
         }
 

@@ -242,6 +242,10 @@ internal static partial class PdfWriter {
             throw new ArgumentException("Paragraph first line indent must be a finite value.");
         }
 
+        if (style?.FitIndentsToFrame == true && width > 0D) {
+            FitParagraphIndentsToFrame(width, ref leftIndent, ref rightIndent, ref firstLineIndent);
+        }
+
         double textWidth = width - leftIndent - rightIndent;
         if (textWidth <= 0 || double.IsNaN(textWidth) || double.IsInfinity(textWidth)) {
             throw new ArgumentException("Paragraph left and right indents must leave a positive text width.");
@@ -253,6 +257,26 @@ internal static partial class PdfWriter {
         }
 
         return (x + leftIndent, textWidth, x + leftIndent + firstLineIndent, firstLineWidth);
+    }
+
+    private const double MinimumFittedParagraphTextWidth = 12D;
+
+    /// <summary>Narrows positive indents so the text keeps a minimal width in a frame they would otherwise fill.</summary>
+    private static void FitParagraphIndentsToFrame(double width, ref double leftIndent, ref double rightIndent, ref double firstLineIndent) {
+        double minimum = Math.Min(width, MinimumFittedParagraphTextWidth);
+        double excess = minimum - (width - leftIndent - rightIndent);
+        double positive = Math.Max(0D, leftIndent) + Math.Max(0D, rightIndent);
+        if (excess > 0D && positive > 0D) {
+            double scale = Math.Max(0D, positive - excess) / positive;
+            if (leftIndent > 0D) leftIndent *= scale;
+            if (rightIndent > 0D) rightIndent *= scale;
+        }
+
+        double textWidth = width - leftIndent - rightIndent;
+        double firstLineMinimum = Math.Min(textWidth, MinimumFittedParagraphTextWidth);
+        if (firstLineIndent > 0D && textWidth - firstLineIndent < firstLineMinimum) {
+            firstLineIndent = Math.Max(0D, textWidth - firstLineMinimum);
+        }
     }
 
     private static bool TryApplyWidowControl(PdfParagraphStyle? style, int totalLineCount, int startLineIndex, ref int take, ref double heightSum, System.Collections.Generic.List<double> lineHeights, bool canMoveToNextPage) {

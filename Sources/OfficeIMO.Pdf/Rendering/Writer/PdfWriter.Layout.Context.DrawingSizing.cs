@@ -5,16 +5,24 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         /// <summary>Resolves drawing dimensions against the current frame without changing the retained scene.</summary>
-        private static (double Width, double Height) ResolveDrawingFlowBox(DrawingBlock block, PdfDrawingStyle style, double frameWidth) {
+        private (double Width, double Height) ResolveDrawingFlowBox(DrawingBlock block, PdfDrawingStyle style, double frameWidth) {
             OfficeDrawing drawing = block.Drawing;
-            if (!style.ConstrainToContentWidth || drawing.Width <= frameWidth) return (drawing.Width, drawing.Height);
-            Guard.Positive(frameWidth, nameof(frameWidth));
-            double scale = frameWidth / drawing.Width;
-            return (frameWidth, drawing.Height * scale);
+            double scale = 1D;
+            if (style.ConstrainToContentWidth && drawing.Width > frameWidth) {
+                Guard.Positive(frameWidth, nameof(frameWidth));
+                scale = frameWidth / drawing.Width;
+            }
+
+            if (style.ConstrainToContentHeight) {
+                double availableHeight = GetMaximumBlockContinuationHeight() - style.SpacingAfter.ToPoints();
+                if (availableHeight > 0D && drawing.Height * scale > availableHeight) scale = availableHeight / drawing.Height;
+            }
+
+            return scale == 1D ? (drawing.Width, drawing.Height) : (drawing.Width * scale, drawing.Height * scale);
         }
 
         /// <summary>Uses a drawing transform so vector geometry, text, images, and embedded links share the proportional fit.</summary>
-        private static OfficeDrawing ResolveDrawingFlowScene(DrawingBlock block, PdfDrawingStyle style, double frameWidth) {
+        private OfficeDrawing ResolveDrawingFlowScene(DrawingBlock block, PdfDrawingStyle style, double frameWidth) {
             var box = ResolveDrawingFlowBox(block, style, frameWidth);
             if (box.Width == block.Drawing.Width) return block.Drawing;
             double scale = box.Width / block.Drawing.Width;

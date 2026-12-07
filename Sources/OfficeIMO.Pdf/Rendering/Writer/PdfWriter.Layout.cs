@@ -163,7 +163,7 @@ internal static partial class PdfWriter {
         IReadOnlyDictionary<PictureAnchorKey, PictureAnchorPlacement>? previousPictures = null;
         LayoutResult result = null!;
         bool picturesStable = true;
-        for (int pass = 0; pass < 5; pass++) {
+        for (int pass = 0; pass < MaxLayoutPasses; pass++) {
             cancellationToken.ThrowIfCancellationRequested();
             result?.Dispose();
             using var layoutDiagnostics = opts.BeginLayoutDiagnosticBuffer();
@@ -179,6 +179,22 @@ internal static partial class PdfWriter {
             previousPictures = pictures.Observed;
             previousRunningPages = runningPages;
             previousDocumentPages = result.Pages.Count;
+            // Wrapped anchored pictures can move the flow that anchors them, and some layouts
+            // alternate between two placements. The last pass is kept with a diagnostic
+            // rather than failing the whole document.
+            // Imported documents keep that layout even when running page numbers or a table of
+            // contents would change again; otherwise those must settle too.
+            if (!picturesStable && pass == MaxLayoutPasses - 1 &&
+                (opts.KeepLastUnstableAnchoredPictureLayout || (runningStable && !result.HasTableOfContents))) {
+                opts.AddLayoutDiagnostic("anchored-picture-layout-unstable", "anchored image",
+                    "Anchored picture placement did not settle within " + MaxLayoutPasses +
+                    " layout passes; the last placement was used.", PdfLayoutDiagnosticKind.AdjustedGeometry);
+                ApplySectionReferences(result);
+                layoutDiagnostics.Commit();
+                opts.CompleteTableCellDiagnosticSummary();
+                return result;
+            }
+
             if (!result.HasTableOfContents && runningStable && picturesStable) {
                 ApplySectionReferences(result);
                 layoutDiagnostics.Commit();
@@ -215,6 +231,8 @@ internal static partial class PdfWriter {
             ? "Running PDF content did not stabilize within five layout passes."
             : "Generated table of contents did not stabilize within five layout passes.");
     }
+
+    private const int MaxLayoutPasses = 5;
 
     private static bool SectionDefinitionsEqual(IReadOnlyList<SectionBlock> left, IReadOnlyList<SectionBlock> right) {
         if (left.Count != right.Count) return false;

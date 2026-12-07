@@ -440,7 +440,7 @@ internal sealed partial class OfficeXmlPullReader {
             } else if (next == (byte)'!') {
                 if (StartsWith(position, "<!--")) SkipComment();
                 else if (StartsWith(position, "<![CDATA[")) SkipPast("]]>", 9);
-                else throw Malformed("The part has a document type declaration.");
+                else throw Malformed("The part has a DOCTYPE declaration, which Open XML parts must not contain.");
             } else {
                 // Attribute values may contain '>', so the start tag is scanned quote-aware.
                 position += 1;

@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Word.Pdf;
 
@@ -141,6 +143,72 @@ public static partial class WordPdfConverterExtensions {
         text = ((char)code).ToString();
         return true;
     }
+
+    /// <summary>
+    /// Maps text typed in a symbol font, which Word stores as private-use codes U+F020 to U+F0FF,
+    /// to the Unicode characters those glyphs stand for. Text without such codes is left as it is.
+    /// </summary>
+    private static bool TryMapNativeSymbolFontText(string text, string? fontFamily, out string mapped) {
+        mapped = text;
+        int first = -1;
+        for (int index = 0; index < text.Length; index++) {
+            if (text[index] >= '\uF020' && text[index] <= '\uF0FF') { first = index; break; }
+        }
+        if (first < 0) return false;
+        string font = NormalizeNativeFontName(fontFamily);
+        if (!IsNativeSymbolFont(font)) font = string.Empty;
+        bool symbol = string.Equals(font, "Symbol", StringComparison.OrdinalIgnoreCase);
+        var builder = new StringBuilder(text.Length);
+        builder.Append(text, 0, first);
+        for (int index = first; index < text.Length; index++) {
+            char character = text[index];
+            if (character < '\uF020' || character > '\uF0FF') {
+                builder.Append(character);
+                continue;
+            }
+            if (symbol) {
+                // The Symbol font follows the Adobe Symbol encoding at the code minus 0xF000.
+                string decoded = OfficeIMO.Pdf.PdfSymbolicFontEncoding.Decode("SymbolEncoding", new[] { (byte)(character - 0xF000) }, 8);
+                builder.Append(decoded.Length > 0 ? decoded : character.ToString());
+                continue;
+            }
+            // Outside a known symbol font a private-use code may belong to the run's own font and stays as written.
+            (string marker, _) = OfficeTextListMarkerNormalizer.Normalize(character.ToString(), font.Length == 0 ? null : font);
+            builder.Append(marker.Length > 0 ? marker : character.ToString());
+        }
+        mapped = builder.ToString();
+        return true;
+    }
+
+    /// <summary>
+    /// Maps symbol-font text of <paramref name="run"/> to Unicode and lets the mapped text use the
+    /// text font. The run's own font slots count too: Word keeps a symbol typed into a text run as
+    /// its private-use code and records the symbol font in one of the run's font slots.
+    /// </summary>
+    private static void MapNativeSymbolFontText(ref string text, ref NativeResolvedTextStyle style, WordParagraph? run) {
+        string? font = style.FontFamily;
+        if (!IsNativeSymbolFont(NormalizeNativeFontName(font)) && run != null && GetNativeRunSymbolFont(run) is string slot) font = slot;
+        if (!TryMapNativeSymbolFontText(text, font, out string mapped)) return;
+        text = mapped;
+        style = style with { FontFamily = null };
+    }
+
+    private static string? GetNativeRunSymbolFont(WordParagraph run) {
+        OfficeXmlNode fonts = run.RunNode().WChild("rPr").WChild("rFonts");
+        if (fonts.IsNone) return null;
+        foreach (string slot in new[] { "ascii", "hAnsi", "cs", "eastAsia" }) {
+            string? name = fonts.WAttr(slot);
+            if (IsNativeSymbolFont(NormalizeNativeFontName(name))) return name;
+        }
+        return null;
+    }
+
+    // Resolved styles may carry a quoted family list; the first family decides the encoding.
+    private static string NormalizeNativeFontName(string? fontFamily) =>
+        (fontFamily ?? string.Empty).Split(',')[0].Trim().Trim('"', '\'').Trim();
+
+    private static bool IsNativeSymbolFont(string font) =>
+        string.Equals(font, "Symbol", StringComparison.OrdinalIgnoreCase) || IsNativeSymbolEncodedFont(font);
 
     private static bool IsNativeSymbolEncodedFont(string font) =>
         font.StartsWith("Wingdings", StringComparison.OrdinalIgnoreCase) ||

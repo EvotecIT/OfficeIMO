@@ -4,8 +4,40 @@ namespace OfficeIMO.Word.Pdf;
 public static partial class WordPdfConverterExtensions {
     /// <summary>Returns paragraph-level aliases without admitting bookmarks from nested stories.</summary>
     private static IEnumerable<string> GetNativeParagraphBookmarkNames(WordParagraph paragraph) =>
-        paragraph.Node().WElements("bookmarkStart").Select(bookmark => bookmark.WAttr("name"))
+        paragraph.Node().WElements("bookmarkStart").Where(bookmark => IsNativeLeadingBookmark(paragraph._document, bookmark))
+            .Select(bookmark => bookmark.WAttr("name"))
             .OfType<string>().Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.Ordinal);
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordDocument, Dictionary<string, OfficeXmlNode>> NativeLeadingBookmarks = new();
+
+    private static Dictionary<string, OfficeXmlNode> CollectNativeLeadingBookmarks(WordDocument document) {
+        var first = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
+        OfficeXmlNode root = document.DocumentNode();
+        if (!root.Exists) return first;
+        foreach (OfficeXmlNode start in root.Descendants(WordXml.W, "bookmarkStart")) {
+            string? key = start.WAttr("name");
+            if (!string.IsNullOrWhiteSpace(key) && !first.ContainsKey(key!)) first[key!] = start;
+        }
+        return first;
+    }
+
+    /// <summary>
+    /// Word keeps the first bookmark of a name in the main document and ignores later ones with
+    /// the same name; only the first becomes a PDF destination.
+    /// </summary>
+    private static bool IsNativeLeadingBookmark(WordDocument document, OfficeXmlNode bookmark) {
+        string? name = bookmark.WAttr("name");
+        if (string.IsNullOrWhiteSpace(name)) return true;
+        Dictionary<string, OfficeXmlNode> leading = NativeLeadingBookmarks.GetValue(document, CollectNativeLeadingBookmarks);
+        if (leading.TryGetValue(name!, out OfficeXmlNode cached) &&
+            (cached.Ancestor(WordXml.W, "body").IsNone || cached.WAttr("name") != name)) {
+            // The document changed since the last export; collect the bookmarks again.
+            NativeLeadingBookmarks.Remove(document);
+            leading = NativeLeadingBookmarks.GetValue(document, CollectNativeLeadingBookmarks);
+        }
+        return !leading.TryGetValue(name!, out OfficeXmlNode first) || first == bookmark ||
+            bookmark.Ancestor(WordXml.W, "body").IsNone;
+    }
 
     private static void RenderNativeParagraphBookmarks(INativePdfFlow flow, WordParagraph paragraph) {
         foreach (string name in GetNativeParagraphBookmarkNames(paragraph)) flow.Bookmark(name);

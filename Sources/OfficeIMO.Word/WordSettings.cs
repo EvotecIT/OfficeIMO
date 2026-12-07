@@ -95,8 +95,25 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets the default tab stop, in twentieths of a point.</summary>
         public int DefaultTabStop {
-            get => ReadSetting("defaultTabStop").WVal() is { } value ? short.Parse(value, CultureInfo.InvariantCulture) : 0;
+            get => ReadSetting("defaultTabStop").WVal() is { } value ? ParseDefaultTabStop(value) : 0;
             set => SetSettingAttribute("defaultTabStop", "val", unchecked((short)value).ToString(CultureInfo.InvariantCulture));
+        }
+
+        // The stop is a twips measure: a bare number of twips, or a universal measure such as "36pt".
+        // A value that is neither leaves the default stop to the reader, as Word does.
+        private static int ParseDefaultTabStop(string value) {
+            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int twips))
+                return twips is >= short.MinValue and <= short.MaxValue ? twips : 0;
+            string measure = value.Trim();
+            long scale = 1L;
+            if (measure.EndsWith("pi", StringComparison.OrdinalIgnoreCase) || measure.EndsWith("pc", StringComparison.OrdinalIgnoreCase)) {
+                measure = measure.Substring(0, measure.Length - 2) + "pt";
+                scale = 12L;
+            }
+            if (measure.Length == 0 || !char.IsLetter(measure[measure.Length - 1]) ||
+                !OfficeLength.TryParse(measure, out OfficeLength length)) return 0;
+            long result = length.ToTwips() * scale;
+            return result is >= short.MinValue and <= short.MaxValue ? (int)result : 0;
         }
 
         /// <summary>Gets or sets the zoom percentage.</summary>

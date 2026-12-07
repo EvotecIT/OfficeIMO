@@ -533,8 +533,9 @@ namespace OfficeIMO.Word.Pdf {
                     if (supportsInlineImages && paragraphElement.Exists && drawing.Child(WordXml.Wp, "inline").Exists &&
                         !GetNativeAncestorSdtRuns(drawing).Any(control => IsNativePictureControl(control)) &&
                         drawing.Ancestor(WordXml.W, "txbxContent") == paragraphElement.Ancestor(WordXml.W, "txbxContent")) {
+                        // Word lets an inline picture wider than its cell overrun the cell.
                         if (TryCreateNativeCellInlineImage(image, out PdfCore.PdfTextRun? inline, options,
-                                linkUri: GetNativeImageLink(image)))
+                                linkUri: GetNativeImageLink(image), allowFrameOverflow: true))
                             inlineImages[drawing] = inline!;
                         return;
                     }
@@ -1114,6 +1115,8 @@ namespace OfficeIMO.Word.Pdf {
             double maxWidth = textBox.Width.ToPoints();
             if (maxWidth > 0D) {
                 style.MaxWidth = global::OfficeIMO.OfficeLength.Points(maxWidth);
+                // A text box narrower than its padding keeps a sliver of text width.
+                if (maxWidth <= 2D * style.PaddingX.ToPoints()) style.PaddingX = global::OfficeIMO.OfficeLength.Points(maxWidth / 4D);
             }
 
             return style;
@@ -1334,6 +1337,7 @@ namespace OfficeIMO.Word.Pdf {
 
             NativeResolvedTextStyle style = ResolveNativeTextRunStyle(run, paragraphStyleFallback, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
             style = style with { FontSize = style.FontSize ?? nativeFontMap.DefaultFontSize ?? nativeDefaults.FontSize };
+            MapNativeSymbolFontText(ref text, ref style, run);
             AddNativeCasedText(builder, text, style, tabStops, ref tabIndex, run.IsHyperLink ? run.Hyperlink : null, nativeDefaults.BookmarkTargets);
 
             ResetNativeTextStyle(builder);
