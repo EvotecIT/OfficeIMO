@@ -293,7 +293,8 @@ namespace OfficeIMO.Excel {
             firstSheetName = string.Empty;
             lastSheetName = string.Empty;
             string value = qualifier?.Trim() ?? string.Empty;
-            if (value.Length == 0) return false;
+            // External paths can contain a drive colon and a book name after the path.
+            if (value.Length == 0 || value.IndexOf('[') >= 0 || value.IndexOf(']') >= 0) return false;
 
             int quotedSeparator = value.IndexOf("':'", StringComparison.Ordinal);
             if (quotedSeparator >= 0) {
@@ -307,10 +308,7 @@ namespace OfficeIMO.Excel {
                 lastSheetName = normalized.Substring(separator + 1);
             }
 
-            return firstSheetName.Length > 0
-                && lastSheetName.Length > 0
-                && !firstSheetName.StartsWith("[", StringComparison.Ordinal)
-                && !lastSheetName.StartsWith("[", StringComparison.Ordinal);
+            return firstSheetName.Length > 0 && lastSheetName.Length > 0;
         }
 
         /// <summary>Normalizes whole-quoted and separately quoted sheet qualifiers without discarding workbook prefixes.</summary>

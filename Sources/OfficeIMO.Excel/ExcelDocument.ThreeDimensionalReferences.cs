@@ -3,7 +3,7 @@ using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        private void UpdateSheetSpansAfterWorksheetRemoval(ExcelPartRef workbook, ExcelPartRef removedWorksheet,
+        private void UpdateFormulaReferencesAfterWorksheetRemoval(ExcelPartRef workbook, ExcelPartRef removedWorksheet,
             List<OfficeXmlNode> originalTabs, int removedIndex) {
             var indexes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < originalTabs.Count; index++) {
@@ -12,8 +12,19 @@ namespace OfficeIMO.Excel {
             }
 
             bool membershipChanged = false;
+            string? removedName = originalTabs[removedIndex].Attribute("name");
+            // Native XLSB removal remaps these reference tokens when writing the binary workbook.
+            bool rewriteDirectReferences = SourceFormat != ExcelFileFormat.Xlsb;
             string Rewrite(ExcelFormulaReferenceCandidate candidate) {
-                if (candidate.HasSpill || !ExcelReference.TryGetThreeDimensionalSheetRange(candidate.Reference.Qualifier,
+                string? originalQualifier = candidate.Reference.Qualifier;
+                if (string.IsNullOrEmpty(originalQualifier)) return candidate.Text;
+                if (rewriteDirectReferences
+                    && string.Equals(ExcelReference.NormalizeQualifierForComparison(originalQualifier), removedName,
+                        StringComparison.OrdinalIgnoreCase)) {
+                    membershipChanged = true;
+                    return "#REF!";
+                }
+                if (candidate.HasSpill || !ExcelReference.TryGetThreeDimensionalSheetRange(originalQualifier,
                     out string firstSheet, out string lastSheet)
                     || !indexes.TryGetValue(firstSheet, out int first) || !indexes.TryGetValue(lastSheet, out int last))
                     return candidate.Text;
@@ -30,16 +41,28 @@ namespace OfficeIMO.Excel {
                 string endName = originalTabs[end].Attribute("name")!;
                 string qualifier = start == end
                     ? QuoteSheetNameReference(startName) : QuoteSheetRangeReference(startName, endName);
-                int addressStart = candidate.Text.LastIndexOf('!') + 1;
-                return qualifier + "!" + candidate.Text.Substring(addressStart);
+                if (ExcelFormulaReferenceRewriter.TrySplitRepeatedQualifiedEndpoints(candidate.Text,
+                    out string firstQualifier, out string firstAddress, out string secondQualifier, out string secondAddress)) {
+                    string unquoted = start == end ? startName : startName + ":" + endName;
+                    bool canLeaveUnquoted = unquoted.All(character => char.IsLetterOrDigit(character) || character is '_' or '.' or ':');
+                    string firstReplacement = canLeaveUnquoted && firstQualifier[0] != '\'' ? unquoted : qualifier;
+                    string secondReplacement = canLeaveUnquoted && secondQualifier[0] != '\'' ? unquoted : qualifier;
+                    return firstReplacement + "!" + firstAddress + ":" + secondReplacement + "!" + secondAddress;
+                }
+                string reference = candidate.Reference.ToString(ExcelReferenceStyle.A1);
+                return qualifier + "!" + reference.Substring(reference.LastIndexOf('!') + 1);
             }
 
-            string RewriteFormula(string text) => text.IndexOf('!') >= 0 && text.IndexOf(':') >= 0
+            string RewriteFormula(string text) => text.IndexOf('!') >= 0
                 ? ExcelFormulaReferenceRewriter.RewriteReferences(text, Rewrite) : text;
 
             OfficeXmlNode definedNames = workbook.Root.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames");
             foreach (OfficeXmlNode name in definedNames.Children(OfficeXmlNamespaces.SpreadsheetML, "definedName")) {
-                if (name.UInt32Attribute("localSheetId") == (uint)removedIndex) continue;
+                uint? localSheetId = name.UInt32Attribute("localSheetId");
+                if (localSheetId == (uint)removedIndex) continue;
+                // The chart-data cleanup still needs the old marker to release its sheet and row cache.
+                if (localSheetId == null && name.BooleanAttribute("hidden") == true
+                    && string.Equals(name.Attribute("name"), ChartDataOwnerDefinedName, StringComparison.OrdinalIgnoreCase)) continue;
                 string text = name.InnerText;
                 string rewritten = RewriteFormula(text);
                 if (text != rewritten) name.SetInnerText(rewritten);
