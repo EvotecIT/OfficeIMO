@@ -67,9 +67,13 @@ internal sealed partial class WordPackageView {
 
     private WordPackageView(WordDocument? document, WordPackageModel owned) {
         Document = document;
+        Model = owned;
         _owned = owned.Package;
         _ownedMainName = owned.MainPartName;
     }
+
+    /// <summary>The package model the view reads, or null for a package read on its own.</summary>
+    private WordPackageModel? Model { get; }
 
     /// <summary>The document the package belongs to, or null for a package read on its own.</summary>
     internal WordDocument? Document { get; }
@@ -77,11 +81,19 @@ internal sealed partial class WordPackageView {
     internal static void CopyGridNormalizationState(OfficeXmlNode source, OfficeXmlNode copy) =>
         WordTable.CopyGridNormalizationState(source, copy);
 
-    /// <summary>The package of <paramref name="document"/>, or the copy a disposed document keeps for its paragraphs.</summary>
+    /// <summary>
+    /// The package of <paramref name="document"/>, or the copy a disposed document keeps for its paragraphs. The view is
+    /// kept with the document while it reads the same package model. Its part views check the package on every read,
+    /// so they follow edits to part markup and relationships.
+    /// </summary>
     internal static WordPackageView For(WordDocument document) {
         WordPackageModel model = document._ownedModel ?? (document.IsDisposed ? document.DisposedReadModel : null)
             ?? throw new ObjectDisposedException(nameof(WordDocument));
-        return new WordPackageView(document, model);
+        WordPackageView? view = Volatile.Read(ref document._packageView);
+        if (view != null && ReferenceEquals(view.Model, model)) return view;
+        view = new WordPackageView(document, model);
+        Volatile.Write(ref document._packageView, view);
+        return view;
     }
 
     /// <summary>Looks up the owning story by its root element, without changing how the package is held.</summary>
@@ -177,11 +189,14 @@ internal sealed partial class WordPackageView {
     /// </summary>
     internal WordPartView OwnedPart(string partName) {
         string identity = partName.IndexOf('%') < 0 ? partName : OfficeOpcPackage.GetPartIdentity(partName);
-        if (!_ownedParts.TryGetValue(identity, out WordPartView? part)) {
-            part = new WordPartView(this, partName);
-            _ownedParts.Add(identity, part);
+        // A document keeps one view, and concurrent readers of the document share it.
+        lock (_ownedParts) {
+            if (!_ownedParts.TryGetValue(identity, out WordPartView? part)) {
+                part = new WordPartView(this, partName);
+                _ownedParts.Add(identity, part);
+            }
+            return part;
         }
-        return part;
     }
 
     /// <summary>Walks unique, reachable OPC parts, including package-level parts and shared descendants.</summary>
@@ -213,14 +228,26 @@ internal sealed partial class WordPackageView {
 
 /// <summary>One part of a <see cref="WordPackageView"/>: its root element, relationships and content.</summary>
 internal sealed partial class WordPartView {
-    private OfficeXmlNode _root;
-    private bool _rootRead;
-    private List<WordPartRelationship>? _relationships;
-    private Dictionary<string, int>? _relationshipIndexes;
+    private OfficeXmlTree? _rootTree;
+    private RelationshipSnapshot? _relationshipSnapshot;
+    private string? _relationshipsPartName;
 
     internal WordPartView(WordPackageView package, string partName) {
         Package = package;
         PartName = partName;
+    }
+
+    /// <summary>The relationships as read from one version of the part's relationships tree.</summary>
+    private sealed class RelationshipSnapshot {
+        internal RelationshipSnapshot(OfficeXmlTree? tree, List<WordPartRelationship> relationships) {
+            Tree = tree;
+            Version = tree?.Version ?? 0;
+            Relationships = relationships;
+        }
+        internal OfficeXmlTree? Tree { get; }
+        internal int Version { get; }
+        internal List<WordPartRelationship> Relationships { get; }
+        internal Dictionary<string, int>? Indexes { get; set; }
     }
 
     internal WordPackageView Package { get; }
@@ -233,12 +260,13 @@ internal sealed partial class WordPartView {
     /// <summary>The root element of the part, or <see cref="OfficeXmlNode.None"/> for a part without markup.</summary>
     internal OfficeXmlNode Root {
         get {
-            if (!_rootRead) {
-                _rootRead = true;
-                OfficeXmlTree tree = Package.OwnedPackage.GetXml(PartName);
-                _root = tree.Root == OfficeXmlTree.NoNode ? default : new OfficeXmlNode(tree, tree.Root);
-            }
-            return _root;
+            // The package hands out the part's current tree, so replaced markup is seen. A part removed after it was
+            // read keeps the root it had.
+            OfficeOpcEditablePackage package = Package.OwnedPackage;
+            OfficeXmlTree? tree = package.GetParsedXml(PartName)
+                ?? (_rootTree != null && !package.PartExists(PartName) ? _rootTree : package.GetXml(PartName));
+            _rootTree = tree;
+            return tree.Root == OfficeXmlTree.NoNode ? default : new OfficeXmlNode(tree, tree.Root);
         }
     }
 
@@ -256,7 +284,24 @@ internal sealed partial class WordPartView {
     }
 
     /// <summary>Every relationship of the part, in the order its relationships part lists them.</summary>
-    internal IReadOnlyList<WordPartRelationship> Relationships => _relationships ??= ReadRelationships();
+    internal IReadOnlyList<WordPartRelationship> Relationships => CurrentRelationships().Relationships;
+
+    /// <summary>
+    /// The relationships as the part's relationships tree now lists them. They are read again only when that tree was
+    /// added, replaced, removed or edited since the last read.
+    /// </summary>
+    private RelationshipSnapshot CurrentRelationships() {
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        string relationshipsPart = _relationshipsPartName ??= OfficeOpcPartNames.GetRelationshipsPartName(PartName);
+        OfficeXmlTree? tree = package.GetParsedXml(relationshipsPart);
+        RelationshipSnapshot? snapshot = Volatile.Read(ref _relationshipSnapshot);
+        if (snapshot != null && ReferenceEquals(snapshot.Tree, tree) &&
+            (tree != null ? tree.Version == snapshot.Version : !package.PartExists(relationshipsPart))) return snapshot;
+        List<WordPartRelationship> relationships = ReadRelationships();
+        snapshot = new RelationshipSnapshot(package.GetParsedXml(relationshipsPart), relationships);
+        Volatile.Write(ref _relationshipSnapshot, snapshot);
+        return snapshot;
+    }
 
     private List<WordPartRelationship> ReadRelationships() => ReadOwnedRelationships(Package.OwnedPackage, PartName);
 
@@ -268,16 +313,18 @@ internal sealed partial class WordPartView {
     }
 
     private bool TryFindRelationship(string id, out WordPartRelationship relationship) {
-        IReadOnlyList<WordPartRelationship> relationships = Relationships;
-        if (_relationshipIndexes == null) {
+        RelationshipSnapshot snapshot = CurrentRelationships();
+        List<WordPartRelationship> relationships = snapshot.Relationships;
+        Dictionary<string, int>? indexes = snapshot.Indexes;
+        if (indexes == null) {
             // The first relationship with an id is the one a lookup finds.
-            var indexes = new Dictionary<string, int>(relationships.Count, StringComparer.Ordinal);
+            indexes = new Dictionary<string, int>(relationships.Count, StringComparer.Ordinal);
             for (int index = 0; index < relationships.Count; index++) {
                 if (!indexes.ContainsKey(relationships[index].Id)) indexes.Add(relationships[index].Id, index);
             }
-            _relationshipIndexes = indexes;
+            snapshot.Indexes = indexes;
         }
-        if (_relationshipIndexes.TryGetValue(id, out int found)) {
+        if (indexes.TryGetValue(id, out int found)) {
             relationship = relationships[found];
             return true;
         }
@@ -379,8 +426,7 @@ internal sealed partial class WordPartView {
     internal void ReplaceContent(byte[] content) {
         Package.OwnedPackage.ReplacePart(PartName, content, content.Length);
         Package.Document?._ownedModel?.MarkChanged();
-        _root = default;
-        _rootRead = false;
+        _rootTree = null;
     }
 
     internal string AddBibliographyPart(byte[] content) {
@@ -527,8 +573,7 @@ internal sealed partial class WordPartView {
 
     // The relationships read so far no longer list everything the part holds.
     private string Added(string id) {
-        _relationships = null;
-        _relationshipIndexes = null;
+        _relationshipSnapshot = null;
         return id;
     }
 }
