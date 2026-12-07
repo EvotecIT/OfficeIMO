@@ -14,51 +14,63 @@ internal sealed partial class ZstandardBlockEncoder {
     private readonly byte[] _literals;
     private readonly byte[] _payload;
     private readonly int _window;
-    private readonly int _searchDepth;
-    private readonly int _minimumMatch;
-    private readonly int _insertStride;
-    private readonly int[] _heads = new int[1 << HashBits];
-    private int[] _previous;
-    private byte[] _history;
-    private int _end = 1;
     private RepeatOffsets _repeats = new(1, 4, 8);
+    // How often each code occurs in the current block, counted while the codes are assigned.
+    private readonly int[] _literalLengthCounts = new int[LiteralAlphabet];
+    private readonly int[] _matchLengthCounts = new int[MatchAlphabet];
+    private readonly int[] _offsetCounts = new int[OffsetAlphabet];
     private SequenceStates? _lastLiterals;
     private SequenceStates? _lastOffsets;
     private SequenceStates? _lastMatches;
 
+    /// <param name="window">The frame's window size, a power of two.</param>
+    /// <param name="blockSize">The largest block the caller passes, which also bounds the tables when the whole input is one block.</param>
+    /// <param name="level">The compression level.</param>
     internal ZstandardBlockEncoder(int window, int blockSize, ArchiveCompressionLevel level) {
         _window = window;
-        (_searchDepth, _minimumMatch, _insertStride) = level switch {
-            ArchiveCompressionLevel.Fastest => (1, 7, 4),
-            ArchiveCompressionLevel.Fast => (4, 5, 2),
-            ArchiveCompressionLevel.Best => (32, 4, 1),
-            ArchiveCompressionLevel.Smallest => (96, 4, 1),
-            _ => (12, 4, 1)
+        int longBits, shortBits, chainBits;
+        (_search, longBits, shortBits, chainBits, _skipShift, _depth, _nice) = level switch {
+            ArchiveCompressionLevel.Fastest => (Search.Single, 0, 16, 0, 5, 0, 0),
+            ArchiveCompressionLevel.Fast => (Search.Double, 17, 16, 0, 6, 0, 0),
+            ArchiveCompressionLevel.Best => (Search.Chain, 0, 18, 20, 0, 24, 128),
+            ArchiveCompressionLevel.Smallest => (Search.Chain, 0, 20, 22, 0, 96, int.MaxValue),
+            _ => (Search.Double, 18, 17, 0, 7, 0, 0)
         };
-        int sequenceCapacity = blockSize / _minimumMatch;
+        // A frame that is one small block needs no more table entries than it has positions.
+        int sizeBits = Log2((uint)Math.Max(blockSize, 1024) - 1) + 2;
+        _longBits = Math.Min(longBits, sizeBits);
+        _shortBits = Math.Min(shortBits, sizeBits);
+        _long = _longBits > 0 ? new int[1 << _longBits] : Array.Empty<int>();
+        _short = new int[1 << _shortBits];
+        _chain = chainBits > 0 ? new int[1 << Math.Min(chainBits, sizeBits)] : Array.Empty<int>();
+        _chainMask = _chain.Length - 1;
+        _blockSize = blockSize;
+        _capacity = 2 * window + blockSize + Slack;
+        _source = Allocate(blockSize + Slack);
+        int sequenceCapacity = blockSize / MinimumMatch + 1;
         _sequences = new Sequence[sequenceCapacity];
         _literalCodes = new byte[sequenceCapacity];
         _offsetCodes = new byte[sequenceCapacity];
         _matchCodes = new byte[sequenceCapacity];
-        _literals = new byte[blockSize];
-        _payload = new byte[blockSize + 512];
-        _previous = new int[Math.Min(window, blockSize)];
-        _history = new byte[2 * blockSize + 1];
+        _literals = Allocate(blockSize + 16);
+        _payload = Allocate(blockSize + 512);
     }
 
     internal byte[] Payload => _payload;
 
-    /// <summary>Indexes the block and returns its compressed size, or zero when raw or RLE uses fewer bytes.</summary>
-    internal int Encode(byte[] block, int length, bool uniform) {
+    /// <summary>
+    /// Indexes the <paramref name="length"/> bytes the caller placed in <see cref="Input"/> and returns their compressed
+    /// size, or zero when raw or RLE uses fewer bytes. The bytes stay where they are, so the caller can store them raw.
+    /// </summary>
+    internal int Encode(int length, bool uniform) {
         if (length == 0) return 0;
-        int start = Append(block, length);
-        if (uniform) {
-            IndexUniform(start);
-            return 0;
-        }
+        int start = _end;
+        _end += length;
+        if (uniform) return 0;
 
         RepeatOffsets repeats = _repeats;
-        int count = FindSequences(start, ref repeats, out int literals);
+        int count = FindSequences(start, start + length, repeats.First, out int literals);
+        CodeSequences(count, ref repeats);
         int cursor = WriteLiterals(literals, out LiteralTree? tree);
         if (cursor >= length) return 0;
         if (count < 128) {
@@ -77,40 +89,16 @@ internal sealed partial class ZstandardBlockEncoder {
             return cursor;
         }
 
-        TableEncoding literalsTable = ChooseTable(_literalCodes.AsSpan(0, count), LiteralAlphabet, 9, LiteralStates, _lastLiterals);
-        TableEncoding offsetsTable = ChooseTable(_offsetCodes.AsSpan(0, count), OffsetAlphabet, 8, OffsetStates, _lastOffsets);
-        TableEncoding matchesTable = ChooseTable(_matchCodes.AsSpan(0, count), MatchAlphabet, 9, MatchStates, _lastMatches);
+        TableEncoding literalsTable = ChooseTable(_literalLengthCounts, count, 9, LiteralStates, _lastLiterals);
+        TableEncoding offsetsTable = ChooseTable(_offsetCounts, count, 8, OffsetStates, _lastOffsets);
+        TableEncoding matchesTable = ChooseTable(_matchLengthCounts, count, 9, MatchStates, _lastMatches);
         _payload[cursor++] = (byte)(literalsTable.Mode << 6 | offsetsTable.Mode << 4 | matchesTable.Mode << 2);
-        foreach (TableEncoding table in new[] { literalsTable, offsetsTable, matchesTable }) {
-            if (cursor + table.Header.Length >= length) return 0;
-            Buffer.BlockCopy(table.Header, 0, _payload, cursor, table.Header.Length);
-            cursor += table.Header.Length;
-        }
+        cursor = WriteTableHeader(literalsTable, cursor);
+        cursor = WriteTableHeader(offsetsTable, cursor);
+        cursor = WriteTableHeader(matchesTable, cursor);
+        if (cursor >= length) return 0;
 
-        var bits = new SequenceBits(_payload, cursor);
-        int literalState = 0;
-        int offsetState = 0;
-        int matchState = 0;
-        for (int index = count - 1; index >= 0; index--) {
-            Sequence sequence = _sequences[index];
-            int literalCode = _literalCodes[index];
-            int matchCode = _matchCodes[index];
-            int offsetCode = _offsetCodes[index];
-            // Reverse the reader's state transitions and then reverse its extra-bit order.
-            bool transition = index != count - 1;
-            offsetState = offsetsTable.States.Precede(offsetCode, offsetState, transition, ref bits);
-            matchState = matchesTable.States.Precede(matchCode, matchState, transition, ref bits);
-            literalState = literalsTable.States.Precede(literalCode, literalState, transition, ref bits);
-            bits.Add(sequence.Literals - ZstandardSequenceTables.LiteralLengthBaselines[literalCode],
-                ZstandardSequenceTables.LiteralLengthExtraBits[literalCode]);
-            bits.Add(sequence.Length - ZstandardSequenceTables.MatchLengthBaselines[matchCode],
-                ZstandardSequenceTables.MatchLengthExtraBits[matchCode]);
-            bits.Add(sequence.OffsetValue - (1 << offsetCode), offsetCode);
-        }
-        bits.Add(matchState, matchesTable.States.AccuracyLog);
-        bits.Add(offsetState, offsetsTable.States.AccuracyLog);
-        bits.Add(literalState, literalsTable.States.AccuracyLog);
-        int encoded = bits.Finish();
+        int encoded = WriteSequences(count, literalsTable.States, offsetsTable.States, matchesTable.States, cursor);
         if (encoded >= length) return 0;
         _lastTree = tree;
         _lastLiterals = literalsTable.States;
@@ -120,44 +108,114 @@ internal sealed partial class ZstandardBlockEncoder {
         return encoded;
     }
 
-    private static int Code(int[] baselines, int value) {
-        int index = Array.BinarySearch(baselines, value);
-        return index >= 0 ? index : ~index - 1;
+    private int WriteTableHeader(TableEncoding table, int cursor) {
+        // Table headers are short; the payload's spare space holds them before the caller compares sizes.
+        if (cursor + table.Header.Length > _payload.Length) return _payload.Length;
+        Buffer.BlockCopy(table.Header, 0, _payload, cursor, table.Header.Length);
+        return cursor + table.Header.Length;
     }
 
+    private static readonly byte[] SmallLiteralCodes = SmallCodes(ZstandardSequenceTables.LiteralLengthBaselines, 64, 0);
+    private static readonly byte[] SmallMatchCodes = SmallCodes(ZstandardSequenceTables.MatchLengthBaselines, 128, 3);
+
+    private static byte LiteralLengthCode(int length) =>
+        length < SmallLiteralCodes.Length ? SmallLiteralCodes[length] : (byte)(Log2((uint)length) + 19);
+
+    private static byte MatchLengthCode(int length) {
+        int value = length - 3;
+        return value < SmallMatchCodes.Length ? SmallMatchCodes[value] : (byte)(Log2((uint)value) + 36);
+    }
+
+    private static byte[] SmallCodes(int[] baselines, int count, int bias) {
+        var codes = new byte[count];
+        for (int value = 0; value < count; value++) {
+            int index = Array.BinarySearch(baselines, value + bias);
+            codes[value] = (byte)(index >= 0 ? index : ~index - 1);
+        }
+        return codes;
+    }
+
+    private static int Log2(uint value) {
+#if NET8_0_OR_GREATER
+        return System.Numerics.BitOperations.Log2(value);
+#else
+        int bit = 0;
+        while ((value >>= 1) != 0) bit++;
+        return bit;
+#endif
+    }
+
+    /// <summary>A run of literals and the match after it; the finder stores the match distance, coding its offset value.</summary>
     private readonly struct Sequence {
-        internal Sequence(int literals, int length, int offsetValue) {
+        internal Sequence(int literals, int length, int offset) {
             Literals = literals;
             Length = length;
-            OffsetValue = offsetValue;
+            Offset = offset;
         }
 
         internal int Literals { get; }
         internal int Length { get; }
-        internal int OffsetValue { get; }
+        internal int Offset { get; }
     }
 
-    /// <summary>Inverts the predefined FSE decode table by symbol and successor state.</summary>
+    /// <summary>
+    /// Encodes with an FSE decode table by running it backwards: for each symbol, its states in the order of the
+    /// successor ranges they cover, so the state that leads to a given successor is one index computation away.
+    /// </summary>
     private sealed class SequenceStates {
         private readonly ZstandardFseTable _decode;
-        private readonly ushort[,] _previous;
-        private readonly bool[] _represented;
+        private readonly int _size;
+        private readonly int[] _count;
+        // Per symbol: where its states start minus its state count, the successor value below which a state reads
+        // one bit fewer, and the larger bit count.
+        private readonly SymbolTransform[] _symbols;
+        private readonly ushort[] _states;
+        // Per state: the baseline of the successors it covers, and its bit count in the upper half.
+        private readonly int[] _transitions;
+
+        internal readonly struct SymbolTransform {
+            internal SymbolTransform(int offset, int threshold, int bits) {
+                Offset = offset;
+                Threshold = threshold;
+                Bits = bits;
+            }
+
+            internal int Offset { get; }
+            internal int Threshold { get; }
+            internal int Bits { get; }
+        }
 
         internal SequenceStates(ZstandardFseTable decode) {
             _decode = decode;
-            _previous = new ushort[decode.Symbols.Max() + 1, decode.Symbols.Length];
-            _represented = new bool[_previous.GetLength(0)];
-            for (int state = 0; state < decode.Symbols.Length; state++) {
-                _represented[decode.Symbols[state]] = true;
-                int start = decode.Baselines[state];
-                int end = start + (1 << decode.Bits[state]);
-                for (int next = start; next < end; next++) _previous[decode.Symbols[state], next] = (ushort)state;
+            byte[] symbols = decode.Symbols;
+            _size = symbols.Length;
+            int alphabet = 0;
+            foreach (byte symbol in symbols) alphabet = Math.Max(alphabet, symbol + 1);
+            _count = new int[alphabet];
+            _symbols = new SymbolTransform[alphabet];
+            _states = new ushort[_size];
+            _transitions = new int[_size];
+            foreach (byte symbol in symbols) _count[symbol]++;
+            var first = new int[alphabet];
+            for (int symbol = 0, offset = 0; symbol < alphabet; symbol++) {
+                int count = _count[symbol];
+                first[symbol] = offset;
+                int bits = count <= 1 ? decode.AccuracyLog : decode.AccuracyLog - Log2((uint)(count - 1));
+                _symbols[symbol] = new SymbolTransform(offset - count, count << bits, bits);
+                offset += count;
+            }
+            for (int state = 0; state < _size; state++) {
+                int symbol = symbols[state];
+                // Each state of a symbol covers successors from its baseline, which encodes its rank among them.
+                int rank = ((decode.Baselines[state] + _size) >> decode.Bits[state]) - _count[symbol];
+                _states[first[symbol] + rank] = (ushort)state;
+                _transitions[state] = decode.Baselines[state] | decode.Bits[state] << 16;
             }
         }
 
         internal int AccuracyLog => _decode.AccuracyLog;
 
-        internal bool Represents(int symbol) => symbol < _represented.Length && _represented[symbol];
+        internal bool Represents(int symbol) => symbol < _count.Length && _count[symbol] != 0;
 
         internal int TerminalState(int symbol, bool needsBits) {
             for (int state = 0; state < _decode.Symbols.Length; state++) {
@@ -168,11 +226,51 @@ internal sealed partial class ZstandardBlockEncoder {
 
         internal int TransitionBits(int state) => _decode.Bits[state];
 
-        internal int PreviousState(int symbol, int next) => _previous[symbol, next];
+        /// <summary>Fixed-point units per bit in <see cref="Cost"/>.</summary>
+        internal const int CostUnit = 256;
+
+        // CostUnit * log2(n) for every state count a table can give a symbol.
+        private static readonly int[] Log2Units = BuildLog2Units(1 << 9);
+
+        private static int[] BuildLog2Units(int size) {
+            var units = new int[size + 1];
+            for (int count = 1; count <= size; count++) units[count] = (int)Math.Round(CostUnit * Math.Log(count, 2));
+            return units;
+        }
+
+        /// <summary>The estimated cost, in <see cref="CostUnit"/>s, of coding symbols with these counts; MaxValue when one isn't in the table.</summary>
+        internal long Cost(ReadOnlySpan<int> frequencies) {
+            long cost = (long)AccuracyLog * CostUnit;
+            int log = AccuracyLog * CostUnit;
+            for (int symbol = 0; symbol < frequencies.Length; symbol++) {
+                int frequency = frequencies[symbol];
+                if (frequency == 0) continue;
+                if (symbol >= _count.Length || _count[symbol] == 0) return long.MaxValue;
+                cost += (long)frequency * (log - Log2Units[_count[symbol]]);
+            }
+            return cost;
+        }
+
+        internal int PreviousState(int symbol, int next) {
+            int value = next + _size;
+            SymbolTransform transform = _symbols[symbol];
+            int bits = value < transform.Threshold ? transform.Bits - 1 : transform.Bits;
+            return _states[transform.Offset + (value >> bits)];
+        }
+
+        internal int Transition(int state) => _transitions[state];
+
+        internal int Size => _size;
+        internal SymbolTransform[] Symbols => _symbols;
+        internal ushort[] States => _states;
+        internal int[] Transitions => _transitions;
 
         internal int Precede(int symbol, int next, bool transition, ref SequenceBits bits) {
-            int state = _previous[symbol, next];
-            if (transition) bits.Add(next - _decode.Baselines[state], _decode.Bits[state]);
+            int state = PreviousState(symbol, next);
+            if (transition) {
+                int packed = _transitions[state];
+                bits.Add(next - (packed & 0xFFFF), packed >> 16);
+            }
             return state;
         }
     }
@@ -181,7 +279,7 @@ internal sealed partial class ZstandardBlockEncoder {
     private struct SequenceBits {
         private readonly byte[] _bytes;
         private int _cursor;
-        private uint _value;
+        private ulong _value;
         private int _length;
 
         internal SequenceBits(byte[] bytes, int cursor) {
@@ -191,24 +289,38 @@ internal sealed partial class ZstandardBlockEncoder {
             _length = 0;
         }
 
+        /// <summary>Adds the low <paramref name="length"/> bits; callers pass values that fit, of at most 31 bits.</summary>
         internal void Add(int value, int length) {
-            _value |= (uint)value << _length;
+            _value |= (ulong)(uint)value << _length;
             _length += length;
-            while (_length >= 8) {
+            if (_length >= 32) Spill();
+        }
+
+        internal int Flush() {
+            while (_length > 0) {
                 Emit((byte)_value);
                 _value >>= 8;
                 _length -= 8;
             }
-        }
-
-        internal int Flush() {
-            if (_length != 0) Emit((byte)_value);
+            _length = 0;
             return _cursor;
         }
 
         internal int Finish() {
-            Emit((byte)(_value | (1u << _length)));
-            return _cursor;
+            Add(1, 1);
+            return Flush();
+        }
+
+        private void Spill() {
+            uint word = (uint)_value;
+            if (_cursor <= _bytes.Length - sizeof(uint)) {
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(_bytes.AsSpan(_cursor, sizeof(uint)), word);
+                _cursor += sizeof(uint);
+            } else {
+                for (int index = 0; index < sizeof(uint); index++) Emit((byte)(word >> (8 * index)));
+            }
+            _value >>= 32;
+            _length -= 32;
         }
 
         private void Emit(byte value) {

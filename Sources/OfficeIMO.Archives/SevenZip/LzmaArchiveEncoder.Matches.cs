@@ -7,18 +7,24 @@ internal sealed partial class LzmaArchiveEncoder {
 
     /// <summary>Finds matches within the declared dictionary using a bounded chain or a suffix tree per hash.</summary>
     private sealed class MatchFinder {
-        private const int HashBits = 17;
-        private const int PrefixBytes = 3;
+        private const int HashBits = 18;
+        private const int PrefixBytes = 4;
         private readonly int _window;
         private readonly int _depth;
         private readonly bool _tree;
         private readonly int _capacity;
+        private const int ShortHashBits = 16;
+        private const int ShortDistance = 1 << 14;
         private readonly int[] _heads = new int[1 << HashBits];
+        // The tree is keyed on four bytes, so the latest position for each three-byte prefix is kept beside it.
+        private readonly int[]? _shortHeads;
         private int[] _links;
         private int[]? _right;
         private byte[] _bytes;
         private int _end = 1;
         private int _nextIndex = 1;
+        private readonly int[] _pairLengths = new int[MaximumMatch + 1];
+        private readonly int[] _pairDistances = new int[MaximumMatch + 1];
 
         internal MatchFinder(int window, int depth, bool tree, int chunk) {
             _window = window;
@@ -27,10 +33,20 @@ internal sealed partial class LzmaArchiveEncoder {
             _capacity = 2 * window + chunk + 1;
             _bytes = new byte[chunk + 1];
             _links = new int[Math.Min(chunk, window)];
-            if (tree) _right = new int[_links.Length];
+            if (tree) {
+                _right = new int[_links.Length];
+                _shortHeads = new int[1 << ShortHashBits];
+            }
         }
 
         internal byte[] Bytes => _bytes;
+
+        /// <summary>How many matches the last tree search found, each longer and farther than the one before.</summary>
+        internal int PairCount { get; private set; }
+
+        internal ReadOnlySpan<int> PairLengths => _pairLengths;
+
+        internal ReadOnlySpan<int> PairDistances => _pairDistances;
 
         internal int Append(byte[] input, int count) {
             if (_end + count > _capacity) {
@@ -40,6 +56,7 @@ internal sealed partial class LzmaArchiveEncoder {
                 Rebase(_heads);
                 Rebase(_links);
                 if (_right != null) Rebase(_right);
+                if (_shortHeads != null) Rebase(_shortHeads);
             }
             if (_end + count > _bytes.Length)
                 Array.Resize(ref _bytes, Math.Min(_capacity, Math.Max(_bytes.Length * 2, _end + count)));
@@ -59,6 +76,7 @@ internal sealed partial class LzmaArchiveEncoder {
         internal void Reset() {
             _end = _nextIndex = 1;
             Array.Clear(_heads, 0, _heads.Length);
+            if (_shortHeads != null) Array.Clear(_shortHeads, 0, _shortHeads.Length);
         }
 
         private void Rebase(int[] positions) {
@@ -83,28 +101,38 @@ internal sealed partial class LzmaArchiveEncoder {
 
         internal Match Search(int position, int maximum) {
             IndexUntil(position);
+            PairCount = 0;
             if (position + PrefixBytes > _end) return default;
             if (_tree) return InsertTree(position, maximum);
             int candidate = InsertChain(position);
             int longest = PrefixBytes - 1;
-            int distance = 0;
+            int pairs = 0;
             int limit = Math.Max(1, position - _window);
             for (int depth = 0; candidate >= limit && depth < _depth && longest < maximum; depth++) {
                 if (_bytes[candidate + longest] == _bytes[position + longest]) {
                     int length = Compare(candidate, position, maximum);
                     if (length > longest) {
                         longest = length;
-                        distance = position - candidate;
+                        _pairLengths[pairs] = length;
+                        _pairDistances[pairs++] = position - candidate - 1;
                     }
                 }
                 if (candidate == limit) break;
                 candidate = _links[candidate & (_links.Length - 1)];
             }
-            return distance == 0 ? default : new Match(longest, distance - 1);
+            PairCount = pairs;
+            return pairs == 0 ? default : new Match(longest, _pairDistances[pairs - 1]);
         }
 
-        internal int RepeatLength(int position, int distance, int maximum) =>
-            distance < _window && distance < position - 1 ? Compare(position - distance - 1, position, maximum) : 0;
+        /// <summary>How long the match at a repeated distance is. Lengths below two are reported only for the
+        /// latest distance, the one a single-byte repeat can use.</summary>
+        internal int RepeatLength(int position, int distance, int maximum, bool latest) {
+            if (distance >= _window || distance >= position - 1) return 0;
+            int prior = position - distance - 1;
+            if (_bytes[prior] != _bytes[position]) return 0;
+            if (maximum < 2 || _bytes[prior + 1] != _bytes[position + 1]) return latest ? 1 : 0;
+            return Compare(prior, position, maximum);
+        }
 
         private int InsertChain(int position) {
             int hash = Hash(position);
@@ -126,13 +154,34 @@ internal sealed partial class LzmaArchiveEncoder {
             ref int upper = ref _right![position & mask];
             int bestLength = 0;
             int distance = 0;
+            int pairs = 0;
             int compareLimit = Math.Min(MaximumMatch, _end - position);
+            int shortHash = (int)(unchecked((uint)(_bytes[position] | _bytes[position + 1] << 8 | _bytes[position + 2] << 16) * 0x9E3779B1u) >> (32 - ShortHashBits));
+            int recent = _shortHeads![shortHash];
+            _shortHeads[shortHash] = position;
+            if (maximum >= 3 && recent >= limit && position - recent <= ShortDistance) {
+                int length = Compare(recent, position, Math.Min(maximum, compareLimit));
+                if (length >= 3) {
+                    bestLength = length;
+                    _pairLengths[0] = length;
+                    _pairDistances[0] = position - recent;
+                    pairs = 1;
+                }
+            }
+            // Every node below the last smaller node shares its common prefix with this position, and likewise
+            // for the last larger node, so a comparison can start at the shorter of the two. Nodes inserted near the
+            // end of the data were ordered on a shorter comparison, so the tree can break that rule there; the
+            // chosen match is measured again from its first byte before it is returned.
+            int lowerCommon = 0, upperCommon = 0;
             for (int depth = 0; candidate >= limit && depth < _depth; depth++) {
-                int common = Compare(candidate, position, compareLimit);
+                int known = Math.Min(lowerCommon, upperCommon);
+                int common = known + Compare(candidate + known, position + known, compareLimit - known);
                 int length = Math.Min(maximum, common);
                 if (length > bestLength) {
                     bestLength = length;
                     distance = position - candidate;
+                    _pairLengths[pairs] = length;
+                    _pairDistances[pairs++] = distance;
                 }
                 // The node exactly one ring-span away shares the slot being overwritten.
                 if (position - candidate >= _links.Length) break;
@@ -140,37 +189,76 @@ internal sealed partial class LzmaArchiveEncoder {
                 if (common == compareLimit) {
                     lower = _links[slot];
                     upper = _right[slot];
-                    return distance == 0 ? default : new Match(bestLength, distance - 1);
+                    return Measured(position, pairs, maximum);
                 }
                 if (_bytes[candidate + common] < _bytes[position + common]) {
                     lower = candidate;
                     lower = ref _right[slot];
                     candidate = lower;
+                    lowerCommon = common;
                 } else {
                     upper = candidate;
                     upper = ref _links[slot];
                     candidate = upper;
+                    upperCommon = common;
                 }
             }
             lower = 0;
             upper = 0;
-            return distance == 0 ? default : new Match(bestLength, distance - 1);
+            return Measured(position, pairs, maximum);
+        }
+
+        /// <summary>Measures each found match again from its first byte and keeps those that still grow in length.</summary>
+        private Match Measured(int position, int pairs, int maximum) {
+            int limit = Math.Min(maximum, Math.Min(MaximumMatch, _end - position));
+            int kept = 0;
+            int longest = 0;
+            for (int i = 0; i < pairs; i++) {
+                int distance = _pairDistances[i];
+                int length = Compare(position - distance, position, limit);
+                if (length <= longest) continue;
+                longest = length;
+                _pairLengths[kept] = length;
+                _pairDistances[kept++] = distance - 1;
+            }
+            PairCount = kept;
+            return kept == 0 ? default : new Match(longest, _pairDistances[kept - 1]);
         }
 
         private int Hash(int at) {
-            uint prefix = (uint)(_bytes[at] | _bytes[at + 1] << 8 | _bytes[at + 2] << 16);
+            uint prefix = (uint)(_bytes[at] | _bytes[at + 1] << 8 | _bytes[at + 2] << 16 | _bytes[at + 3] << 24);
             return (int)(unchecked(prefix * 0x9E3779B1u) >> (32 - HashBits));
         }
 
+        /// <summary>How many bytes match at <paramref name="prior"/> and <paramref name="at"/>, up to <paramref name="maximum"/>.</summary>
         private int Compare(int prior, int at, int maximum) {
+            byte[] bytes = _bytes;
             int length = 0;
-            while (length <= maximum - sizeof(ulong)
-                && BinaryPrimitives.ReadUInt64LittleEndian(_bytes.AsSpan(prior + length, sizeof(ulong)))
-                    == BinaryPrimitives.ReadUInt64LittleEndian(_bytes.AsSpan(at + length, sizeof(ulong)))) {
+            // The buffer always holds a whole word past any compared byte or the comparison stops short of one.
+            while (length <= maximum - sizeof(ulong)) {
+                ulong difference = Load64(bytes, prior + length) ^ Load64(bytes, at + length);
+                if (difference != 0) {
+#if NET8_0_OR_GREATER
+                    return length + (System.Numerics.BitOperations.TrailingZeroCount(difference) >> 3);
+#else
+                    while ((difference & 0xFF) == 0) { difference >>= 8; length++; }
+                    return length;
+#endif
+                }
                 length += sizeof(ulong);
             }
-            while (length < maximum && _bytes[prior + length] == _bytes[at + length]) length++;
+            while (length < maximum && bytes[prior + length] == bytes[at + length]) length++;
             return length;
         }
+
+#if NET8_0_OR_GREATER
+        private static ulong Load64(byte[] bytes, int offset) {
+            ulong value = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<ulong>(
+                ref System.Runtime.CompilerServices.Unsafe.Add(ref System.Runtime.InteropServices.MemoryMarshal.GetArrayDataReference(bytes), offset));
+            return BitConverter.IsLittleEndian ? value : BinaryPrimitives.ReverseEndianness(value);
+        }
+#else
+        private static ulong Load64(byte[] bytes, int offset) => BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(offset, sizeof(ulong)));
+#endif
     }
 }

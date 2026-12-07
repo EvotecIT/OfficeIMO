@@ -1,3 +1,7 @@
+#if NET8_0_OR_GREATER
+using System.Runtime.Intrinsics;
+#endif
+
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Transforms and writes individual bzip2 blocks using workspace reused throughout one member.</summary>
@@ -98,14 +102,45 @@ internal sealed class BZip2BlockEncoder {
 
             EncodeZeroRun(zeroRun, ref tokenCount);
             zeroRun = 0;
-            int rank = Array.IndexOf(_moveToFront, value, 1, liveBytes - 1);
+            int rank = MoveToFront(value, liveBytes);
             AppendToken(rank + 1, ref tokenCount);
-            Array.Copy(_moveToFront, 0, _moveToFront, 1, rank);
-            _moveToFront[0] = value;
         }
         EncodeZeroRun(zeroRun, ref tokenCount);
         AppendToken(liveBytes + 1, ref tokenCount); // EOB.
         return tokenCount;
+    }
+
+    /// <summary>Moves a value that isn't in front to the front and returns where it was.</summary>
+    private int MoveToFront(byte value, int liveBytes) {
+        byte[] list = _moveToFront;
+#if NET8_0_OR_GREATER
+        // One pass over sixteen entries at a time: each block is stored one place up, carrying in the last entry of
+        // the block before (the value itself for the first block), until the block holding the value. There only
+        // the entries up to the value move, which drops the value from its old place.
+        ref byte origin = ref System.Runtime.InteropServices.MemoryMarshal.GetArrayDataReference(list);
+        Vector128<byte> wanted = Vector128.Create(value);
+        Vector128<byte> lanes = Vector128.Create((byte)0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+        byte carry = value;
+        for (int at = 0; ; at += 16) {
+            Vector128<byte> block = Vector128.LoadUnsafe(ref origin, (nuint)at);
+            Vector128<byte> shifted = Vector128.Shuffle(block, Vector128.Create((byte)0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)).WithElement(0, carry);
+            uint matches = Vector128.Equals(block, wanted).ExtractMostSignificantBits();
+            if (matches == 0) {
+                shifted.StoreUnsafe(ref origin, (nuint)at);
+                carry = block.GetElement(15);
+                continue;
+            }
+            int lane = System.Numerics.BitOperations.TrailingZeroCount(matches);
+            Vector128<byte> moved = Vector128.LessThanOrEqual(lanes, Vector128.Create((byte)lane));
+            Vector128.ConditionalSelect(moved, shifted, block).StoreUnsafe(ref origin, (nuint)at);
+            return at + lane;
+        }
+#else
+        int rank = Array.IndexOf(list, value, 1, liveBytes - 1);
+        Array.Copy(list, 0, list, 1, rank);
+        list[0] = value;
+        return rank;
+#endif
     }
 
     private void EncodeZeroRun(int count, ref int tokenCount) {

@@ -85,14 +85,8 @@ public static class ZstandardArchive {
         cancellationToken.ThrowIfCancellationRequested();
         using var writer = new ZstandardWriteStream(destination, leaveOpen: true, level);
         try {
-            var buffer = new byte[81920];
-            while (true) {
-                cancellationToken.ThrowIfCancellationRequested();
-                int read = source.Read(buffer, 0, buffer.Length);
-                cancellationToken.ThrowIfCancellationRequested();
-                if (read == 0) break;
-                writer.Write(buffer, 0, read);
-            }
+            writer.WriteFrom(source, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
         } catch {
             writer.Abort();
             throw;

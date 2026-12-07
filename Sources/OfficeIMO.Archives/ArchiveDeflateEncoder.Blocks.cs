@@ -9,9 +9,14 @@ internal sealed partial class ArchiveDeflateEncoder {
     private readonly record struct BlockChoice(int End, BlockKind Kind);
 
     private void FlushBlock(bool final) {
+        int pending = _rawCount - _rawSaved;
+        Buffer.BlockCopy(_window, _blockStart, _raw, _rawSaved, pending);
+        _blockStart += pending;
         _literalFrequencies[256]++;
         BlockPlan whole = PlanBlock(_literalFrequencies, _distanceFrequencies);
-        if (_effort.SplitIntervals > 1 && _symbols >= 512) {
+        // A block that is cheapest stored as a whole is mostly incompressible, and its parts rarely do better.
+        bool storeWhole = StoredBits(_rawCount, _bitCount & 7) <= Math.Min(whole.DynamicBits, whole.FixedBits);
+        if (_effort.SplitIntervals > 1 && _symbols >= 512 && !storeWhole) {
             WritePartition(whole, final);
         } else {
             long storedBits = StoredBits(_rawCount, _bitCount & 7);
@@ -22,6 +27,7 @@ internal sealed partial class ArchiveDeflateEncoder {
         }
         _symbols = 0;
         _rawCount = 0;
+        _rawSaved = 0;
         Array.Clear(_literalFrequencies, 0, _literalFrequencies.Length);
         Array.Clear(_distanceFrequencies, 0, _distanceFrequencies.Length);
         DrainOutput();

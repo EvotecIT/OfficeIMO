@@ -1,6 +1,15 @@
 using System.Text.Json;
 using BenchmarkDotNet.Running;
 using OfficeIMO.Archives.Benchmarks;
+using OfficeIMO.Archives.Benchmarks.Codecs;
+
+if (args.Length > 0 && string.Equals(args[0], "codecs", StringComparison.OrdinalIgnoreCase)) {
+    return CodecRunner.Run(args.Skip(1).ToArray());
+}
+
+if (args.Length > 0 && string.Equals(args[0], "containers", StringComparison.OrdinalIgnoreCase)) {
+    return ContainerRunner.Run(args.Skip(1).ToArray());
+}
 
 if (args.Length > 0 && string.Equals(args[0], "validate", StringComparison.OrdinalIgnoreCase)) {
     IReadOnlyList<ZipComparisonReport> reports = ZipComparisonValidation.ValidateAll();

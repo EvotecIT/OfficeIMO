@@ -1,0 +1,333 @@
+using System.Formats.Tar;
+using System.IO.Compression;
+using ICSharpCode.SharpZipLib.Tar;
+using ICSharpCode.SharpZipLib.Zip;
+using RecursiveAI.OneArchive;
+using SharpCompress.Common;
+using SharpCompress.Readers;
+using SharpCompress.Writers;
+using OneArchiveEntry = RecursiveAI.OneArchive.ArchiveEntry;
+using OneEntryKind = RecursiveAI.OneArchive.ArchiveEntryKind;
+using ScArchiveFactory = SharpCompress.Archives.ArchiveFactory;
+using ScArchiveType = SharpCompress.Common.ArchiveType;
+using ScReaderOptions = SharpCompress.Readers.ReaderOptions;
+using ScZipWriterOptions = SharpCompress.Writers.Zip.ZipWriterOptions;
+using SioZipArchive = System.IO.Compression.ZipArchive;
+using SzlGZipInput = ICSharpCode.SharpZipLib.GZip.GZipInputStream;
+using SzlGZipOutput = ICSharpCode.SharpZipLib.GZip.GZipOutputStream;
+using SzlTarEntry = ICSharpCode.SharpZipLib.Tar.TarEntry;
+using SzlZipEntry = ICSharpCode.SharpZipLib.Zip.ZipEntry;
+
+namespace OfficeIMO.Archives.Benchmarks.Codecs;
+
+/// <summary>One library's way to build an archive of a format from in-memory files.</summary>
+internal sealed record CreateLane(string Format, string Library, Func<ContainerInput, byte[]> Create);
+
+/// <summary>
+/// One library's way to read every regular file of an archive into memory, returned as path and bytes in archive
+/// order. Reading to memory keeps disk speed out of the comparison.
+/// </summary>
+internal sealed record ReadLane(string Format, string Library, Func<byte[], IReadOnlyList<(string Path, byte[] Data)>> ReadAll);
+
+/// <summary>One library's way to list an archive's regular files without reading their contents.</summary>
+internal sealed record ListLane(string Format, string Library, Func<byte[], IReadOnlyList<(string Path, long Length)>> List);
+
+internal static class ContainerLanes {
+    internal static readonly string[] CreatedFormats = { "zip-stored", "zip-deflate", "7z-lzma2", "tar.gz", "tar.zst" };
+    private static readonly DateTimeOffset Timestamp = new(2026, 1, 2, 3, 4, 6, TimeSpan.Zero);
+
+    static ContainerLanes() {
+        ArchiveCodecs.AddDeflate();
+        ArchiveCodecs.AddZstd();
+        ArchiveCodecs.AddLzma();
+        ArchiveCodecs.AddXz();
+        ArchiveCodecs.AddBZip2();
+        ArchiveCodecs.AddLz4();
+    }
+
+    private static ArchiveInspectionOptions OfficeInspection => new();
+
+    private static ArchiveOpenOptions OneOpen => new() {
+        Limits = new ArchiveLimits { MaxTotalSize = 4L * 1024 * 1024 * 1024, MaxEntryCount = 1_000_000, MaxExpansionRatio = long.MaxValue }
+    };
+
+    internal static IReadOnlyList<CreateLane> Creators() => new CreateLane[] {
+        new("zip-stored", "OfficeIMO", input => OfficeWrite(input, stream => new ZipArchiveWriter(stream, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored }, leaveOpen: true))),
+        new("zip-stored", "System.IO.Compression", input => SioZip(input, CompressionLevel.NoCompression)),
+        new("zip-stored", "SharpCompress", input => ScWrite(input, ScArchiveType.Zip, new ScZipWriterOptions(CompressionType.None, SharpCompress.Compressors.Deflate.CompressionLevel.Default))),
+        new("zip-stored", "SharpZipLib", input => SzlZip(input, stored: true)),
+        new("zip-stored", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.Zip, Zip = new() { Method = RecursiveAI.OneArchive.Zip.ZipMethod.Store } })),
+
+        new("zip-deflate", "OfficeIMO", input => OfficeWrite(input, stream => new ZipArchiveWriter(stream, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Deflate }, leaveOpen: true))),
+        new("zip-deflate", "System.IO.Compression", input => SioZip(input, CompressionLevel.Optimal)),
+        new("zip-deflate", "SharpCompress", input => ScWrite(input, ScArchiveType.Zip, new ScZipWriterOptions(CompressionType.Deflate, SharpCompress.Compressors.Deflate.CompressionLevel.Default))),
+        new("zip-deflate", "SharpZipLib", input => SzlZip(input, stored: false)),
+        new("zip-deflate", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.Zip, Zip = new() { Method = RecursiveAI.OneArchive.Zip.ZipMethod.Deflate } })),
+
+        new("7z-lzma2", "OfficeIMO", input => OfficeWrite(input, stream => new SevenZipArchiveWriter(stream, new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2 }, leaveOpen: true))),
+        new("7z-lzma2", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.SevenZip, SevenZip = new() { Method = RecursiveAI.OneArchive.SevenZip.SevenZipMethod.Lzma2 } })),
+
+        new("tar.gz", "OfficeIMO", input => OfficeWrite(input, stream => new TarArchiveWriter(stream, new TarArchiveWriterOptions { Compression = ArchiveCompression.GZip }, leaveOpen: true))),
+        new("tar.gz", "System.Formats.Tar + GZipStream", input => DotnetTar(input, stream => new GZipStream(stream, CompressionLevel.Optimal, leaveOpen: true))),
+        new("tar.gz", "SharpCompress", input => ScWrite(input, ScArchiveType.Tar, new SharpCompress.Writers.Tar.TarWriterOptions(CompressionType.GZip, true, default))),
+        new("tar.gz", "SharpZipLib", SzlTarGz),
+        new("tar.gz", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.Tar, Compression = RecursiveAI.OneArchive.ArchiveCompression.Gzip })),
+
+        new("tar.zst", "OfficeIMO", input => OfficeWrite(input, stream => new TarArchiveWriter(stream, new TarArchiveWriterOptions { Compression = ArchiveCompression.Zstandard }, leaveOpen: true))),
+        new("tar.zst", "System.Formats.Tar + ZstdSharp", input => DotnetTar(input, stream => new ZstdSharp.CompressionStream(stream, 3, leaveOpen: true))),
+        new("tar.zst", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.Tar, Compression = RecursiveAI.OneArchive.ArchiveCompression.Zstd }))
+    };
+
+    internal static IReadOnlyList<ReadLane> Readers() {
+        var lanes = new List<ReadLane>();
+        foreach (string format in new[] { "zip-stored", "zip-deflate" }) {
+            lanes.Add(new(format, "OfficeIMO", OfficeRead));
+            lanes.Add(new(format, "System.IO.Compression", SioZipRead));
+            lanes.Add(new(format, "SharpCompress", ScArchiveRead));
+            lanes.Add(new(format, "SharpZipLib", SzlZipRead));
+            lanes.Add(new(format, "OneArchive", OneRead));
+        }
+        lanes.Add(new("7z-lzma2", "OfficeIMO", OfficeRead));
+        lanes.Add(new("7z-lzma2", "SharpCompress", ScArchiveRead));
+        lanes.Add(new("7z-lzma2", "OneArchive", OneRead));
+
+        lanes.Add(new("tar.gz", "OfficeIMO", OfficeRead));
+        lanes.Add(new("tar.gz", "System.Formats.Tar + GZipStream", data => DotnetTarRead(new GZipStream(new MemoryStream(data), CompressionMode.Decompress))));
+        lanes.Add(new("tar.gz", "SharpCompress", ScReaderRead));
+        lanes.Add(new("tar.gz", "SharpZipLib", SzlTarGzRead));
+        lanes.Add(new("tar.gz", "OneArchive", OneRead));
+
+        lanes.Add(new("tar.zst", "OfficeIMO", OfficeRead));
+        lanes.Add(new("tar.zst", "System.Formats.Tar + ZstdSharp", data => DotnetTarRead(new ZstdSharp.DecompressionStream(new MemoryStream(data)))));
+        lanes.Add(new("tar.zst", "SharpCompress", ScReaderRead));
+        lanes.Add(new("tar.zst", "OneArchive", OneRead));
+
+        lanes.Add(new("rar5", "OfficeIMO", OfficeRead));
+        lanes.Add(new("rar5", "SharpCompress", ScArchiveRead));
+        lanes.Add(new("rar5", "OneArchive", OneRead));
+
+        lanes.Add(new("cab", "OfficeIMO", OfficeRead));
+        lanes.Add(new("cab", "OneArchive", OneRead));
+        return lanes;
+    }
+
+    internal static IReadOnlyList<ListLane> Listers() {
+        var lanes = new List<ListLane>();
+        foreach (string format in new[] { "rar5", "cab" }) {
+            lanes.Add(new(format, "OfficeIMO", static data => {
+                using ArchiveInspection inspection = ArchiveInspector.Open(new MemoryStream(data, writable: false), OfficeInspection);
+                return inspection.Entries.Where(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static entry => (entry.Path, entry.Length)).ToList();
+            }));
+            lanes.Add(new(format, "OneArchive", static data => {
+                using Archive archive = Archive.Open(new MemoryStream(data, writable: false), OneOpen);
+                return archive.EnumerateEntries().Where(static entry => entry.Kind == OneEntryKind.File).Select(static entry => (entry.Name, entry.Size)).ToList();
+            }));
+            if (format == "rar5") {
+                lanes.Add(new(format, "SharpCompress", static data => {
+                    using var archive = ScArchiveFactory.Open(new MemoryStream(data, writable: false), new ScReaderOptions());
+                    return archive.Entries.Where(static entry => !entry.IsDirectory).Select(static entry => (entry.Key!, entry.Size)).ToList();
+                }));
+            }
+        }
+        return lanes;
+    }
+
+    /// <summary>The library whose archive every reader of a created format reads in the read-all lanes.</summary>
+    internal static string ReferenceCreator(string format) => format switch {
+        "zip-stored" or "zip-deflate" => "System.IO.Compression",
+        "7z-lzma2" => "OneArchive",
+        "tar.gz" => "System.Formats.Tar + GZipStream",
+        "tar.zst" => "System.Formats.Tar + ZstdSharp",
+        _ => throw new ArgumentOutOfRangeException(nameof(format))
+    };
+
+    /// <summary>A cabinet built by OfficeIMO's MSZIP writer, the only cabinet writer among these libraries.</summary>
+    internal static byte[] CreateCabinet(ContainerInput input) =>
+        OfficeWrite(input, stream => new CabArchiveWriter(stream, null, leaveOpen: true));
+
+    private static byte[] OfficeWrite(ContainerInput input, Func<Stream, ArchiveWriter> open) {
+        using var output = new MemoryStream();
+        using (ArchiveWriter writer = open(output)) {
+            foreach ((string path, byte[] data) in input.Files) writer.AddFile(path, data, Timestamp);
+            writer.Finish();
+        }
+        return output.ToArray();
+    }
+
+    private static IReadOnlyList<(string, byte[])> OfficeRead(byte[] data) {
+        using ArchiveInspection inspection = ArchiveInspector.Open(new MemoryStream(data, writable: false), OfficeInspection);
+        return inspection.ReadFiles(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static file => (file.Entry.Path, file.Data.ToArray())).ToList();
+    }
+
+    private static byte[] SioZip(ContainerInput input, CompressionLevel level) {
+        using var output = new MemoryStream();
+        using (var archive = new SioZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
+            foreach ((string path, byte[] data) in input.Files) {
+                System.IO.Compression.ZipArchiveEntry entry = archive.CreateEntry(path, level);
+                entry.LastWriteTime = Timestamp;
+                using Stream stream = entry.Open();
+                stream.Write(data);
+            }
+        }
+        return output.ToArray();
+    }
+
+    private static IReadOnlyList<(string, byte[])> SioZipRead(byte[] data) {
+        using var archive = new SioZipArchive(new MemoryStream(data, writable: false), ZipArchiveMode.Read);
+        var files = new List<(string, byte[])>(archive.Entries.Count);
+        foreach (System.IO.Compression.ZipArchiveEntry entry in archive.Entries) {
+            if (entry.FullName.EndsWith('/')) continue;
+            using Stream stream = entry.Open();
+            files.Add((entry.FullName, ReadExactly(stream, entry.Length)));
+        }
+        return files;
+    }
+
+    private static byte[] ScWrite(ContainerInput input, ScArchiveType type, WriterOptions options) {
+        using var output = new MemoryStream();
+        using (IWriter writer = WriterFactory.Open(output, type, options)) {
+            foreach ((string path, byte[] data) in input.Files) writer.Write(path, new MemoryStream(data, writable: false), Timestamp.UtcDateTime);
+        }
+        return output.ToArray();
+    }
+
+    private static IReadOnlyList<(string, byte[])> ScArchiveRead(byte[] data) {
+        using var archive = ScArchiveFactory.Open(new MemoryStream(data, writable: false), new ScReaderOptions());
+        var files = new List<(string, byte[])>();
+        if (archive.IsSolid) {
+            using IReader reader = archive.ExtractAllEntries();
+            while (reader.MoveToNextEntry()) {
+                if (reader.Entry.IsDirectory) continue;
+                using Stream stream = reader.OpenEntryStream();
+                files.Add((reader.Entry.Key!, ReadExactly(stream, reader.Entry.Size)));
+            }
+            return files;
+        }
+        foreach (var entry in archive.Entries) {
+            if (entry.IsDirectory) continue;
+            using Stream stream = entry.OpenEntryStream();
+            files.Add((entry.Key!, ReadExactly(stream, entry.Size)));
+        }
+        return files;
+    }
+
+    private static IReadOnlyList<(string, byte[])> ScReaderRead(byte[] data) {
+        using IReader reader = ReaderFactory.Open(new MemoryStream(data, writable: false), new ScReaderOptions());
+        var files = new List<(string, byte[])>();
+        while (reader.MoveToNextEntry()) {
+            if (reader.Entry.IsDirectory) continue;
+            using Stream stream = reader.OpenEntryStream();
+            files.Add((reader.Entry.Key!, ReadExactly(stream, reader.Entry.Size)));
+        }
+        return files;
+    }
+
+    private static byte[] SzlZip(ContainerInput input, bool stored) {
+        using var output = new MemoryStream();
+        using (var zip = new ZipOutputStream(output) { IsStreamOwner = false }) {
+            zip.SetLevel(stored ? 0 : 6);
+            foreach ((string path, byte[] data) in input.Files) {
+                var entry = new SzlZipEntry(path) { DateTime = Timestamp.UtcDateTime, Size = data.Length };
+                if (stored) {
+                    var crc = new ICSharpCode.SharpZipLib.Checksum.Crc32();
+                    crc.Update(data);
+                    entry.CompressionMethod = CompressionMethod.Stored;
+                    entry.CompressedSize = data.Length;
+                    entry.Crc = crc.Value;
+                }
+                zip.PutNextEntry(entry);
+                zip.Write(data, 0, data.Length);
+                zip.CloseEntry();
+            }
+        }
+        return output.ToArray();
+    }
+
+    private static IReadOnlyList<(string, byte[])> SzlZipRead(byte[] data) {
+        using var zip = new ICSharpCode.SharpZipLib.Zip.ZipFile(new MemoryStream(data, writable: false));
+        var files = new List<(string, byte[])>();
+        foreach (SzlZipEntry entry in zip) {
+            if (!entry.IsFile) continue;
+            using Stream stream = zip.GetInputStream(entry);
+            files.Add((entry.Name, ReadExactly(stream, entry.Size)));
+        }
+        return files;
+    }
+
+    private static byte[] SzlTarGz(ContainerInput input) {
+        using var output = new MemoryStream();
+        using (var gzip = new SzlGZipOutput(output) { IsStreamOwner = false })
+        using (var tar = new TarOutputStream(gzip, System.Text.Encoding.UTF8) { IsStreamOwner = false }) {
+            foreach ((string path, byte[] data) in input.Files) {
+                SzlTarEntry entry = SzlTarEntry.CreateTarEntry(path);
+                entry.Size = data.Length;
+                entry.ModTime = Timestamp.UtcDateTime;
+                tar.PutNextEntry(entry);
+                tar.Write(data, 0, data.Length);
+                tar.CloseEntry();
+            }
+        }
+        return output.ToArray();
+    }
+
+    private static IReadOnlyList<(string, byte[])> SzlTarGzRead(byte[] data) {
+        using var tar = new TarInputStream(new SzlGZipInput(new MemoryStream(data, writable: false)), System.Text.Encoding.UTF8);
+        var files = new List<(string, byte[])>();
+        for (SzlTarEntry? entry = tar.GetNextEntry(); entry != null; entry = tar.GetNextEntry()) {
+            if (entry.IsDirectory) continue;
+            files.Add((entry.Name, ReadExactly(tar, entry.Size)));
+        }
+        return files;
+    }
+
+    private static byte[] DotnetTar(ContainerInput input, Func<Stream, Stream> compress) {
+        using var output = new MemoryStream();
+        using (Stream compressed = compress(output))
+        using (var tar = new TarWriter(compressed, TarEntryFormat.Ustar, leaveOpen: true)) {
+            foreach ((string path, byte[] data) in input.Files) {
+                var entry = new UstarTarEntry(TarEntryType.RegularFile, path) { ModificationTime = Timestamp, DataStream = new MemoryStream(data, writable: false) };
+                tar.WriteEntry(entry);
+            }
+        }
+        return output.ToArray();
+    }
+
+    private static IReadOnlyList<(string, byte[])> DotnetTarRead(Stream decompressed) {
+        using (decompressed)
+        using (var tar = new TarReader(decompressed)) {
+            var files = new List<(string, byte[])>();
+            for (System.Formats.Tar.TarEntry? entry = tar.GetNextEntry(); entry != null; entry = tar.GetNextEntry()) {
+                if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile)) continue;
+                files.Add((entry.Name, entry.DataStream == null ? Array.Empty<byte>() : ReadExactly(entry.DataStream, entry.Length)));
+            }
+            return files;
+        }
+    }
+
+    private static byte[] OneWrite(ContainerInput input, ArchiveCreateOptions options) {
+        using var output = new MemoryStream();
+        ArchiveBuilder builder = Archive.Create(output, options);
+        foreach ((string path, byte[] data) in input.Files) {
+            builder.Add(new OneArchiveEntry { Name = path, Kind = OneEntryKind.File, Size = data.Length, ModifiedTime = Timestamp }, data);
+        }
+        builder.Save(CancellationToken.None);
+        return output.ToArray();
+    }
+
+    private static IReadOnlyList<(string, byte[])> OneRead(byte[] data) {
+        using Archive archive = Archive.Open(new MemoryStream(data, writable: false), OneOpen);
+        var files = new List<(string, byte[])>();
+        foreach (OneArchiveEntry entry in archive.Entries) {
+            if (entry.Kind != OneEntryKind.File) continue;
+            using Stream stream = archive.OpenEntry(entry);
+            files.Add((entry.Name, ReadExactly(stream, entry.Size)));
+        }
+        return files;
+    }
+
+    private static byte[] ReadExactly(Stream stream, long length) {
+        var data = new byte[length];
+        stream.ReadExactly(data);
+        return data;
+    }
+}

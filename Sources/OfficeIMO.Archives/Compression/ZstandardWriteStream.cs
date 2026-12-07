@@ -1,14 +1,20 @@
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Writes one checksummed streaming frame, with block boundaries independent of the caller's write sizes.</summary>
+/// <remarks>
+/// Until the first block is complete the bytes wait in a small buffer, so a frame that is one short block sizes its
+/// encoder to it. After that, writes go straight into the encoder's history.
+/// </remarks>
 internal sealed class ZstandardWriteStream : Stream {
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly XxHash64 _checksum = new();
-    private readonly byte[] _block;
     private readonly ArchiveCompressionLevel _level;
     private readonly int _window;
+    private readonly int _blockSize;
     private readonly byte[] _header = new byte[4];
+    // The first block, before the encoder exists.
+    private byte[]? _first;
     private ZstandardBlockEncoder? _encoder;
     private int _count;
     private bool _faulted;
@@ -28,7 +34,7 @@ internal sealed class ZstandardWriteStream : Stream {
             _ => 21
         };
         _window = 1 << windowLog;
-        _block = new byte[Math.Min(_window, ZstandardBlockEncoder.MaximumBlockCapacity)];
+        _blockSize = Math.Min(_window, ZstandardBlockEncoder.MaximumBlockCapacity);
         // RFC 8878 frame header without a declared source length, with a content checksum.
         var header = new byte[] { 0x28, 0xB5, 0x2F, 0xFD, 0x04, (byte)((windowLog - 10) << 3) };
         _destination.Write(header, 0, header.Length);
@@ -61,12 +67,31 @@ internal sealed class ZstandardWriteStream : Stream {
         if (count > buffer.Length - offset) throw new ArgumentException("The offset and count exceed the source buffer.");
         try {
             while (count > 0) {
-                int take = Math.Min(count, _block.Length - _count);
-                Buffer.BlockCopy(buffer, offset, _block, _count, take);
+                ArraySegment<byte> target = Target();
+                int take = Math.Min(count, _blockSize - _count);
+                Buffer.BlockCopy(buffer, offset, target.Array!, target.Offset + _count, take);
                 _count += take;
                 offset += take;
                 count -= take;
-                if (_count == _block.Length) EmitBlock(final: false);
+                if (_count == _blockSize) EmitBlock(final: false);
+            }
+        } catch {
+            _faulted = true;
+            throw;
+        }
+    }
+
+    /// <summary>Reads <paramref name="source"/> to its end straight into the block buffer.</summary>
+    internal void WriteFrom(Stream source, CancellationToken cancellationToken) {
+        EnsureWritable();
+        try {
+            while (true) {
+                cancellationToken.ThrowIfCancellationRequested();
+                ArraySegment<byte> target = Target();
+                int read = source.Read(target.Array!, target.Offset + _count, _blockSize - _count);
+                if (read == 0) return;
+                _count += read;
+                if (_count == _blockSize) EmitBlock(final: false);
             }
         } catch {
             _faulted = true;
@@ -91,41 +116,54 @@ internal sealed class ZstandardWriteStream : Stream {
         }
     }
 
+    private ArraySegment<byte> Target() {
+        if (_encoder != null) return _encoder.Input;
+        _first ??= new byte[_blockSize];
+        return new ArraySegment<byte>(_first);
+    }
+
     private void EmitBlock(bool final) {
-        _checksum.Append(_block, 0, _count);
-        bool uniform = _count > 1 && IsUniform();
+        ArraySegment<byte> block = Target();
+        byte[] data = block.Array!;
+        int start = block.Offset;
+        _checksum.Append(data, start, _count);
+        bool uniform = _count > 1 && IsUniform(data, start, _count);
         int encoded = 0;
         if (_count >= 4 && !(uniform && final)) {
             if (_encoder == null) {
-                int capacity = _block.Length;
+                int capacity = _blockSize;
                 if (final) {
                     capacity = 4;
                     while (capacity < _count) capacity <<= 1;
                 }
                 _encoder = new ZstandardBlockEncoder(_window, capacity, _level);
+                ArraySegment<byte> input = _encoder.Input;
+                Buffer.BlockCopy(data, start, input.Array!, input.Offset, _count);
+                _first = null;
+                data = input.Array!;
+                start = input.Offset;
             }
-            encoded = _encoder.Encode(_block, _count, uniform);
+            encoded = _encoder.Encode(_count, uniform);
         }
         if (uniform) {
             WriteBlockHeader(1, _count, final);
-            _destination.Write(_block, 0, 1);
+            _destination.Write(data, start, 1);
+        } else if (encoded > 0) {
+            WriteBlockHeader(2, encoded, final);
+            _destination.Write(_encoder!.Payload, 0, encoded);
         } else {
-            if (encoded > 0) {
-                WriteBlockHeader(2, encoded, final);
-                _destination.Write(_encoder!.Payload, 0, encoded);
-            } else {
-                WriteBlockHeader(0, _count, final);
-                _destination.Write(_block, 0, _count);
-            }
+            WriteBlockHeader(0, _count, final);
+            _destination.Write(data, start, _count);
         }
         _count = 0;
     }
 
-    private bool IsUniform() {
-        for (int i = 1; i < _count; i++) {
-            if (_block[i] != _block[0]) return false;
-        }
-        return true;
+    /// <summary>Whether every byte equals the first, compared as overlapping runs so the check is vectorized.</summary>
+    private static bool IsUniform(byte[] data, int start, int count) {
+        // Most blocks differ at the ends or the middle, which settles it without reading the block.
+        byte first = data[start];
+        if (data[start + count - 1] != first || data[start + count / 2] != first) return false;
+        return data.AsSpan(start, count - 1).SequenceEqual(data.AsSpan(start + 1, count - 1));
     }
 
     private void WriteBlockHeader(int type, int count, bool final) {

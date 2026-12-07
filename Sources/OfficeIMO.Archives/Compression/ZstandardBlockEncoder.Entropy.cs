@@ -7,50 +7,44 @@ internal sealed partial class ZstandardBlockEncoder {
 
     private sealed record TableEncoding(SequenceStates States, int Mode, byte[] Header);
 
-    private static TableEncoding ChooseTable(ReadOnlySpan<byte> symbols, int alphabet, int maxLog,
+    /// <summary>
+    /// Picks the table that codes symbols with these <paramref name="frequencies"/> in the fewest bits:
+    /// a symbol a table gives n of its 2^log states costs log - log2(n) bits.
+    /// </summary>
+    private static TableEncoding ChooseTable(ReadOnlySpan<int> frequencies, int total, int maxLog,
         SequenceStates predefined, SequenceStates? previous) {
-        var frequencies = new int[alphabet];
         int used = 0;
-        foreach (byte symbol in symbols) {
-            if (frequencies[symbol]++ == 0) used++;
+        int last = 0;
+        for (int symbol = 0; symbol < frequencies.Length; symbol++) {
+            if (frequencies[symbol] == 0) continue;
+            used++;
+            last = symbol;
         }
 
         var best = new TableEncoding(predefined, 0, Array.Empty<byte>());
-        int bestBits = TableCost(best, symbols);
-        if (previous != null) Consider(new TableEncoding(previous, 3, Array.Empty<byte>()), symbols);
+        long bestCost = predefined.Cost(frequencies);
+        if (previous != null) Consider(new TableEncoding(previous, 3, Array.Empty<byte>()), frequencies, ref best, ref bestCost);
         if (used == 1) {
-            byte symbol = symbols[0];
-            Consider(new TableEncoding(new SequenceStates(ZstandardFseTable.Rle(symbol)), 1, new[] { symbol }), symbols);
-        } else if (symbols.Length >= 8 || bestBits == int.MaxValue) {
-            int log = Math.Min(maxLog, Math.Max(5, ZstandardDecoder.HighBit((uint)symbols.Length) - 1));
+            byte symbol = (byte)last;
+            Consider(new TableEncoding(new SequenceStates(ZstandardFseTable.Rle(symbol)), 1, new[] { symbol }), frequencies, ref best, ref bestCost);
+        } else if (total >= 8 || bestCost == long.MaxValue) {
+            int log = Math.Min(maxLog, Math.Max(5, Log2((uint)total) - 1));
             if (used > (1 << log)) log++;
-            Consider(BuildTable(frequencies, symbols.Length, used, log), symbols);
+            Consider(BuildTable(frequencies, total, used, log), frequencies, ref best, ref bestCost);
         }
-
         return best;
-
-        void Consider(TableEncoding candidate, ReadOnlySpan<byte> input) {
-            int bits = TableCost(candidate, input);
-            if (bits >= bestBits) return;
-            best = candidate;
-            bestBits = bits;
-        }
     }
 
-    private static int TableCost(TableEncoding table, ReadOnlySpan<byte> symbols) {
-        SequenceStates states = table.States;
-        int bits = table.Header.Length * 8 + states.AccuracyLog;
-        int next = 0;
-        for (int index = symbols.Length - 1; index >= 0; index--) {
-            int symbol = symbols[index];
-            if (!states.Represents(symbol)) return int.MaxValue;
-            next = states.PreviousState(symbol, next);
-            if (index != symbols.Length - 1) bits += states.TransitionBits(next);
-        }
-        return bits;
+    private static void Consider(TableEncoding candidate, ReadOnlySpan<int> frequencies, ref TableEncoding best, ref long bestCost) {
+        long cost = candidate.States.Cost(frequencies);
+        if (cost == long.MaxValue) return;
+        cost += (long)candidate.Header.Length * 8 * SequenceStates.CostUnit;
+        if (cost >= bestCost) return;
+        best = candidate;
+        bestCost = cost;
     }
 
-    private static TableEncoding BuildTable(int[] frequencies, int total, int used, int log) {
+    private static TableEncoding BuildTable(ReadOnlySpan<int> frequencies, int total, int used, int log) {
         int capacity = 1 << log;
         var counts = new short[frequencies.Length];
         var remainders = new int[frequencies.Length];

@@ -53,7 +53,7 @@ public sealed class ZipArchiveWriterTests {
         }
         Assert.Equal(first, routed.ToArray());
         // The same digest is expected from every target framework and operating system.
-        Assert.Equal("b7442d3ea36a3f6b", Hash(first));
+        Assert.Equal("3760338854701fe8", Hash(first));
     }
 
     [Fact]

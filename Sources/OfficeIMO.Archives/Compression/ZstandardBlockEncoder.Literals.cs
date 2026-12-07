@@ -3,40 +3,97 @@ namespace OfficeIMO.Archives.Compression;
 internal sealed partial class ZstandardBlockEncoder {
     private LiteralTree? _lastTree;
 
-    private sealed record LiteralTree(byte[] Lengths, ushort[] Codes, byte[] Description);
-    private sealed record LiteralEncoding(LiteralTree Tree, int Type, int Header, int[] StreamSizes, int Size);
+    private readonly int[] _literalFrequencies = new int[256];
+    private readonly int[] _countLanes = new int[4 * 256];
+
+    /// <summary>A literal Huffman code: per symbol, its code in the low half and its length in the upper half.</summary>
+    private sealed record LiteralTree(byte[] Lengths, int[] Codes, byte[] Description);
 
     private int WriteLiterals(int count, out LiteralTree? selected) {
         selected = _lastTree;
         int header = count < 32 ? 1 : count < 4096 ? 2 : 3;
         int rawSize = header + count;
-        LiteralEncoding? encoding = null;
         if (count >= 8) {
-            var frequencies = new int[256];
+            int[] frequencies = _literalFrequencies;
+            // A long run of literals that looks random in a few samples is stored without counting all of it.
+            if (count >= 4 * SampleSize) {
+                Array.Clear(frequencies, 0, frequencies.Length);
+                for (int sample = 0; sample < 4; sample++) Count(_literals, sample * (count / 4), SampleSize, frequencies);
+                if (Entropy(frequencies, 4 * SampleSize) >= SampledRandomBits) goto Raw;
+            }
+            Array.Clear(frequencies, 0, frequencies.Length);
+            Count(_literals, 0, count, frequencies);
+            // A code saves under one percent when the bytes are this close to random.
+            if (count >= 4096 && Entropy(frequencies, count) >= RandomBits) goto Raw;
             int used = 0;
-            for (int i = 0; i < count; i++) {
-                if (frequencies[_literals[i]]++ == 0) used++;
+            foreach (int frequency in frequencies) {
+                if (frequency != 0) used++;
             }
             if (used == 1) {
                 WriteRawHeader(count, 1, header);
                 _payload[header] = _literals[0];
                 return header + 1;
             }
-            if (_lastTree != null) encoding = PriceLiterals(_lastTree, count, 3);
+
+            LiteralTree? tree = null;
+            int type = 0;
+            long best = rawSize;
+            if (_lastTree != null) Consider(_lastTree, 3, Estimate(_lastTree, frequencies, count, 0));
             // An uncompressed header alone may cost more than the entropy it removes from tiny sections.
             if (count >= 24) {
-                LiteralTree? tree = BuildLiteralTree(frequencies);
-                LiteralEncoding? fresh = tree != null ? PriceLiterals(tree, count, 2) : null;
-                if (fresh != null && (encoding == null || fresh.Size < encoding.Size)) encoding = fresh;
+                LiteralTree? fresh = BuildLiteralTree(frequencies);
+                if (fresh != null) Consider(fresh, 2, Estimate(fresh, frequencies, count, fresh.Description.Length));
+            }
+            if (tree != null) {
+                int written = WriteHuffmanLiterals(tree, type, count, (int)best);
+                if (written > 0 && written < rawSize) {
+                    selected = tree;
+                    return written;
+                }
+            }
+
+            void Consider(LiteralTree candidate, int candidateType, long size) {
+                if (size >= best) return;
+                tree = candidate;
+                type = candidateType;
+                best = size;
             }
         }
-        if (encoding != null && encoding.Size < rawSize) {
-            selected = encoding.Tree;
-            return WriteHuffmanLiterals(encoding, count);
-        }
+    Raw:
         WriteRawHeader(count, 0, header);
         Buffer.BlockCopy(_literals, 0, _payload, header, count);
         return rawSize;
+    }
+
+    private const int SampleSize = 1024;
+    private const double RandomBits = 7.92;
+    // Small samples underestimate entropy by about 255 / (2 n ln 2) bits, so the sampled threshold is lower.
+    private const double SampledRandomBits = 7.85;
+
+    /// <summary>Adds the byte counts of a range, spreading consecutive bytes over four tables so repeats don't wait on each other.</summary>
+    private void Count(byte[] data, int start, int count, int[] frequencies) {
+        int[] lanes = _countLanes;
+        Array.Clear(lanes, 0, lanes.Length);
+        int index = start;
+        int end = start + count;
+        for (; index <= end - 4; index += 4) {
+            lanes[data[index]]++;
+            lanes[256 + data[index + 1]]++;
+            lanes[512 + data[index + 2]]++;
+            lanes[768 + data[index + 3]]++;
+        }
+        for (; index < end; index++) lanes[data[index]]++;
+        for (int symbol = 0; symbol < 256; symbol++)
+            frequencies[symbol] += lanes[symbol] + lanes[256 + symbol] + lanes[512 + symbol] + lanes[768 + symbol];
+    }
+
+    /// <summary>The Shannon entropy, in bits per byte, of bytes with these counts.</summary>
+    private static double Entropy(int[] frequencies, int total) {
+        double sum = 0;
+        foreach (int frequency in frequencies) {
+            if (frequency != 0) sum += frequency * Math.Log(frequency);
+        }
+        return (Math.Log(total) - sum / total) / Math.Log(2);
     }
 
     private void WriteRawHeader(int count, int type, int bytes) {
@@ -48,55 +105,51 @@ internal sealed partial class ZstandardBlockEncoder {
         WriteField(0, bytes, (uint)(type | value));
     }
 
-    private LiteralEncoding? PriceLiterals(LiteralTree tree, int count, int type) {
-        int streams = count <= 1023 ? 1 : 4;
-        int segment = streams == 1 ? count : (count + 3) / 4;
-        int[] sizes = new int[streams];
-        int packed = (type == 2 ? tree.Description.Length : 0) + (streams == 4 ? 6 : 0);
-        for (int stream = 0; stream < streams; stream++) {
-            int bits = 1;
-            int start = segment * stream;
-            for (int index = start; index < Math.Min(count, start + segment); index++) {
-                int length = tree.Lengths[_literals[index]];
-                if (length == 0) return null;
-                bits += length;
-            }
-            sizes[stream] = (bits + 7) / 8;
-            packed += sizes[stream];
+    /// <summary>An upper bound on the encoded section's size, header included; long.MaxValue when a literal has no code.</summary>
+    private static long Estimate(LiteralTree tree, int[] frequencies, int count, int description) {
+        long bits = 0;
+        byte[] lengths = tree.Lengths;
+        for (int symbol = 0; symbol < frequencies.Length; symbol++) {
+            int frequency = frequencies[symbol];
+            if (frequency == 0) continue;
+            if (lengths[symbol] == 0) return long.MaxValue;
+            bits += (long)frequency * lengths[symbol];
         }
-        int header = streams == 1 ? 3 : count < 16384 && packed < 16384 ? 4 : 5;
-        if (header == 3 && packed >= 1024) return null;
-        return new LiteralEncoding(tree, type, header, sizes, packed + header);
+        int streams = count <= 1023 ? 1 : 4;
+        // Each stream ends with a marker bit and rounds up to whole bytes.
+        long packed = description + (streams == 4 ? 6 : 0) + bits / 8 + streams;
+        return packed + LiteralHeaderSize(count, packed);
     }
 
-    private int WriteHuffmanLiterals(LiteralEncoding encoding, int count) {
-        int sizeFormat = encoding.Header == 3 ? 0 : encoding.Header - 2;
-        int sizeBits = encoding.Header == 3 ? 10 : encoding.Header == 4 ? 14 : 18;
-        int packed = encoding.Size - encoding.Header;
-        ulong header = (uint)(encoding.Type | sizeFormat << 2 | count << 4) | ((ulong)packed << (4 + sizeBits));
-        WriteField(0, encoding.Header, header);
-        int cursor = encoding.Header;
-        LiteralTree tree = encoding.Tree;
-        if (encoding.Type == 2) {
+    private static int LiteralHeaderSize(int count, long packed) =>
+        count <= 1023 ? (packed < 1024 ? 3 : int.MaxValue / 2) : count < 16384 && packed < 16384 ? 4 : 5;
+
+    /// <summary>Writes the streams, then the header sized from <paramref name="bound"/>; returns 0 when they don't fit it.</summary>
+    private int WriteHuffmanLiterals(LiteralTree tree, int type, int count, int bound) {
+        int streams = count <= 1023 ? 1 : 4;
+        // The bound includes a header of at least three bytes, so what remains bounds the packed streams.
+        int headerSize = LiteralHeaderSize(count, bound - 3);
+        int cursor = headerSize;
+        if (type == 2) {
             Buffer.BlockCopy(tree.Description, 0, _payload, cursor, tree.Description.Length);
             cursor += tree.Description.Length;
         }
-
-        int streams = encoding.StreamSizes.Length;
-        if (streams == 4) {
-            for (int index = 0; index < 3; index++) WriteField(cursor + 2 * index, 2, (uint)encoding.StreamSizes[index]);
-            cursor += 6;
-        }
+        int jumps = cursor;
+        if (streams == 4) cursor += 6;
         int segment = streams == 1 ? count : (count + 3) / 4;
+        int[] codes = tree.Codes;
         for (int stream = 0; stream < streams; stream++) {
             int start = stream * segment;
-            var bits = new SequenceBits(_payload, cursor);
-            for (int index = Math.Min(count, start + segment) - 1; index >= start; index--) {
-                byte symbol = _literals[index];
-                bits.Add(tree.Codes[symbol], tree.Lengths[symbol]);
-            }
-            cursor = bits.Finish();
+            int streamStart = cursor;
+            cursor = WriteHuffmanStream(codes, start, Math.Min(count, start + segment), cursor);
+            if (stream < 3 && streams == 4) WriteField(jumps + 2 * stream, 2, (uint)(cursor - streamStart));
         }
+        int packed = cursor - headerSize;
+        if (cursor > bound) return 0;
+        int sizeFormat = headerSize == 3 ? 0 : headerSize - 2;
+        int sizeBits = headerSize == 3 ? 10 : headerSize == 4 ? 14 : 18;
+        ulong header = (uint)(type | sizeFormat << 2 | count << 4) | ((ulong)packed << (4 + sizeBits));
+        WriteField(0, headerSize, header);
         return cursor;
     }
 
@@ -110,14 +163,14 @@ internal sealed partial class ZstandardBlockEncoder {
         int maxLength = lengths.Max();
         int last = Array.FindLastIndex(lengths, length => length != 0);
         var weights = new byte[last];
-        var codes = new ushort[256];
+        var codes = new int[256];
         int position = 0;
         for (int length = maxLength; length > 0; length--) {
             int weight = maxLength + 1 - length;
             int span = 1 << (weight - 1);
             for (int symbol = 0; symbol <= last; symbol++) {
                 if (lengths[symbol] != length) continue;
-                codes[symbol] = (ushort)(position >> (weight - 1));
+                codes[symbol] = position >> (weight - 1) | length << 16;
                 position += span;
                 if (symbol < last) weights[symbol] = (byte)weight;
             }

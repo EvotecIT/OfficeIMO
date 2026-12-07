@@ -1,136 +1,469 @@
+#if NET8_0_OR_GREATER
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+#else
 using System.Buffers.Binary;
+#endif
 
 namespace OfficeIMO.Archives.Compression;
 
+/// <remarks>
+/// Fastest probes one table of earlier positions by a six-byte hash. Fast and Default probe an eight-byte table first
+/// and a five-byte table after it, so long matches win over the nearest short one. These three probe less often the
+/// longer a run of literals gets, so data that doesn't compress costs little. Best and Smallest search a chain of
+/// earlier positions with the same four-byte hash and look one position ahead before taking a match. Every level tries
+/// the most recent offset first, because a repeated offset costs only a few bits.
+/// The tables hold stream positions rather than buffer offsets, so they carry across blocks and history slides without
+/// being cleared or refilled: a candidate that has left the buffer or the window is ignored.
+/// </remarks>
 internal sealed partial class ZstandardBlockEncoder {
-    private const int HashBits = 16;
-    private const int HashLength = sizeof(uint);
+    private const int MinimumMatch = 4;
+    // Reads past the end of the block load whole words for hashing, so the buffer keeps this much spare space.
+    private const int Slack = 16;
+    // Stream positions are rebased before they can overflow, by a multiple of every chain table's size.
+    private const int RebaseThreshold = 1 << 30;
+    private const int RebaseUnit = 1 << 24;
 
-    private int Append(byte[] block, int length) {
-        int maximum = 2 * _window + block.Length + 1;
-        if (_end + length > maximum) {
-            Buffer.BlockCopy(_history, _window, _history, 0, _end - _window);
-            _end -= _window;
-            for (int i = 0; i < _heads.Length; i++) _heads[i] = Math.Max(0, _heads[i] - _window);
-            for (int i = 0; i < _previous.Length; i++) _previous[i] = Math.Max(0, _previous[i] - _window);
+    private enum Search { Single, Double, Chain }
+
+    private readonly Search _search;
+    private readonly int _skipShift;
+    private readonly int _depth;
+    private readonly int _nice;
+    private readonly int _longBits;
+    private readonly int _shortBits;
+    private readonly int[] _long;
+    private readonly int[] _short;
+    // For each position in the chain's span, the previous stream position with the same hash.
+    private readonly int[] _chain;
+    private readonly int _chainMask;
+    private readonly int _capacity;
+    private readonly int _blockSize;
+    private byte[] _source;
+    // Bytes of history before the next block.
+    private int _end;
+    // Stream position of _source[0], plus one so that a zero table entry means "empty".
+    private int _base = 1;
+
+    /// <summary>Where the caller places the next block, after the history; room for a whole block is made first.</summary>
+    internal ArraySegment<byte> Input {
+        get {
+            if (_end + _blockSize + Slack > _source.Length) MakeRoom();
+            return new ArraySegment<byte>(_source, _end, _blockSize);
         }
-        if (_end + length > _history.Length)
-            Array.Resize(ref _history, Math.Min(maximum, Math.Max(_end + length, _history.Length * 2)));
-        if (_end + length > _previous.Length && _previous.Length < _window)
-            Array.Resize(ref _previous, Math.Min(_window, _previous.Length * 2));
-
-        int start = _end;
-        Buffer.BlockCopy(block, 0, _history, start, length);
-        _end += length;
-        for (int i = Math.Max(1, start - HashLength + 1); i < start && i + HashLength <= _end; i++) Insert(i);
-        return start;
     }
 
-    private void IndexUniform(int start) {
-        if (start + HashLength > _end) return;
-        Insert(start);
-        int last = _end - HashLength;
-        if (last > start) Insert(last);
+    private void MakeRoom() {
+        int needed = _end + _blockSize + Slack;
+        if (needed <= _capacity) {
+            byte[] grown = Allocate(Math.Min(_capacity, Math.Max(needed, 2 * _source.Length)));
+            Buffer.BlockCopy(_source, 0, grown, 0, _end);
+            _source = grown;
+            return;
+        }
+        // Keep one window of history: the buffer holds two, so this copy happens once per window of input.
+        int keep = Math.Min(_end, _window);
+        int shift = _end - keep;
+        Buffer.BlockCopy(_source, shift, _source, 0, keep);
+        _end = keep;
+        Advance(shift);
     }
 
-    private int FindSequences(int start, ref RepeatOffsets repeats, out int literals) {
-        int anchor = start;
-        int count = 0;
-        literals = 0;
-        int index = start;
-        while (index <= _end - _minimumMatch) {
-            int bestLength = _minimumMatch - 1;
-            int bestDistance = 0;
-            int candidate = Insert(index);
-            int limit = Math.Max(1, index - _window + 1);
-            int maximum = _end - index;
-            for (int depth = 0; candidate >= limit && depth < _searchDepth; depth++) {
-                if (_history[candidate + bestLength] == _history[index + bestLength]
-                    && Word(candidate) == Word(index)) {
-                    int length = MatchLength(candidate, index, maximum);
-                    if (length > bestLength) {
-                        bestLength = length;
-                        bestDistance = index - candidate;
-                        if (length == maximum) break;
-                    }
-                }
-                if (candidate == limit) break;
-                candidate = _previous[candidate & (_previous.Length - 1)];
-            }
-            if (bestDistance == 0) {
-                index++;
-                continue;
-            }
+    /// <summary>A buffer whose bytes are written before they are read, so it needn't be cleared.</summary>
+    private static byte[] Allocate(int length) {
+#if NET8_0_OR_GREATER
+        return GC.AllocateUninitializedArray<byte>(length);
+#else
+        return new byte[length];
+#endif
+    }
 
-            int literalLength = index - anchor;
-            Buffer.BlockCopy(_history, anchor, _literals, literals, literalLength);
-            literals += literalLength;
-            int offset = repeats.Encode(bestDistance, literalLength);
-            _sequences[count] = new Sequence(literalLength, bestLength, offset);
-            _literalCodes[count] = (byte)Code(ZstandardSequenceTables.LiteralLengthBaselines, literalLength);
-            _matchCodes[count] = (byte)Code(ZstandardSequenceTables.MatchLengthBaselines, bestLength);
-            _offsetCodes[count] = (byte)ZstandardDecoder.HighBit((uint)offset);
-            count++;
+    private void Advance(int shift) {
+        _base += shift;
+        if (_base < RebaseThreshold) return;
+        int rebase = (_base - 1) & ~(RebaseUnit - 1);
+        Rebase(_long, rebase);
+        Rebase(_short, rebase);
+        Rebase(_chain, rebase);
+        _base -= rebase;
+    }
 
-            anchor = index + bestLength;
-            for (int pos = index + 1; pos < anchor && pos + HashLength <= _end; pos += _insertStride)
-                Insert(pos);
-            index = anchor;
+    private static void Rebase(int[] table, int shift) {
+        for (int index = 0; index < table.Length; index++) {
+            int value = table[index] - shift;
+            table[index] = value > 0 ? value : 0;
         }
+    }
 
-        for (; index + HashLength <= _end; index++) Insert(index);
-        int tail = _end - anchor;
-        Buffer.BlockCopy(_history, anchor, _literals, literals, tail);
+    /// <summary>Finds the block's matches; each sequence holds its match distance until <see cref="CodeSequences"/>.</summary>
+    private int FindSequences(int start, int end, int rep, out int literals) {
+        int count;
+        int anchor = _search switch {
+            Search.Single => FindSingle(start, end, rep, out count, out literals),
+            Search.Double => FindDouble(start, end, rep, out count, out literals),
+            _ => FindChained(start, end, rep, out count, out literals)
+        };
+        int tail = end - anchor;
+        Buffer.BlockCopy(_source, anchor, _literals, literals, tail);
         literals += tail;
         return count;
     }
 
-    private int Insert(int position) {
-        int hash = (int)(unchecked(Word(position) * 0x9E3779B1u) >> (32 - HashBits));
-        int prior = _heads[hash];
-        _heads[hash] = position;
-        _previous[position & (_previous.Length - 1)] = prior;
-        return prior;
+    private int FindSingle(int start, int end, int rep, out int count, out int literals) {
+        Sequence[] sequences = _sequences;
+        byte[] literalBuffer = _literals;
+        int found = 0, copied = 0;
+        byte[] source = _source;
+        int[] table = _short;
+        int bits = _shortBits;
+        int origin = _base;
+        int window = _window;
+        int skipShift = _skipShift;
+        int anchor = start;
+        int input = start;
+        int lastStart = end - sizeof(ulong);
+        while (input <= lastStart) {
+            int candidate, matchStart;
+            int attempts = 1 << skipShift;
+            while (true) {
+                ulong word = Load64(source, input);
+                ref int slot = ref Slot(table, Hash6(word, bits));
+                candidate = slot - origin;
+                slot = input + origin;
+                int repeated = input + 1 - rep;
+                if (repeated >= 0 && Load32(source, repeated) == (uint)(word >> 8)) {
+                    matchStart = input + 1;
+                    candidate = repeated;
+                    break;
+                }
+                if (candidate >= 0 && input - candidate < window && Load32(source, candidate) == (uint)word) {
+                    matchStart = input;
+                    break;
+                }
+                input += attempts++ >> skipShift;
+                if (input > lastStart) goto Done;
+            }
+
+            int length = Extend(source, ref matchStart, ref candidate, anchor, end, MinimumMatch);
+            rep = matchStart - candidate;
+            Record(source, literalBuffer, sequences, ref found, ref copied, anchor, matchStart, rep, length);
+            input = anchor = matchStart + length;
+            if (input <= lastStart) {
+                Slot(table, Hash6(Load64(source, matchStart + 2), bits)) = matchStart + 2 + origin;
+                Slot(table, Hash6(Load64(source, input - 2), bits)) = input - 2 + origin;
+            }
+        }
+            Done:
+        count = found;
+        literals = copied;
+        return anchor;
     }
 
-    private uint Word(int position) =>
-        BinaryPrimitives.ReadUInt32LittleEndian(_history.AsSpan(position, HashLength));
+    private int FindDouble(int start, int end, int rep, out int count, out int literals) {
+        Sequence[] sequences = _sequences;
+        byte[] literalBuffer = _literals;
+        int found = 0, copied = 0;
+        byte[] source = _source;
+        int[] longTable = _long;
+        int[] shortTable = _short;
+        int longBits = _longBits;
+        int shortBits = _shortBits;
+        int origin = _base;
+        int window = _window;
+        int skipShift = _skipShift;
+        int anchor = start;
+        int input = start;
+        // The look-ahead probe reads a word one byte further.
+        int lastStart = end - sizeof(ulong) - 1;
+        while (input <= lastStart) {
+            int candidate, matchStart, known;
+            int attempts = 1 << skipShift;
+            while (true) {
+                ulong word = Load64(source, input);
+                ref int longSlot = ref Slot(longTable, Hash8(word, longBits));
+                ref int shortSlot = ref Slot(shortTable, Hash5(word, shortBits));
+                int longCandidate = longSlot - origin;
+                int shortCandidate = shortSlot - origin;
+                longSlot = shortSlot = input + origin;
+                int repeated = input + 1 - rep;
+                if (repeated >= 0 && Load32(source, repeated) == (uint)(word >> 8)) {
+                    matchStart = input + 1;
+                    candidate = repeated;
+                    known = MinimumMatch;
+                    break;
+                }
+                if (longCandidate >= 0 && input - longCandidate < window && Load64(source, longCandidate) == word) {
+                    matchStart = input;
+                    candidate = longCandidate;
+                    known = sizeof(ulong);
+                    break;
+                }
+                if (shortCandidate >= 0 && input - shortCandidate < window && Load32(source, shortCandidate) == (uint)word) {
+                    // A long match one byte later usually beats the short one here.
+                    int next = input + 1;
+                    ulong nextWord = Load64(source, next);
+                    ref int nextSlot = ref Slot(longTable, Hash8(nextWord, longBits));
+                    int nextCandidate = nextSlot - origin;
+                    nextSlot = next + origin;
+                    if (nextCandidate >= 0 && next - nextCandidate < window && Load64(source, nextCandidate) == nextWord) {
+                        matchStart = next;
+                        candidate = nextCandidate;
+                        known = sizeof(ulong);
+                    } else {
+                        matchStart = input;
+                        candidate = shortCandidate;
+                        known = MinimumMatch;
+                    }
+                    break;
+                }
+                input += attempts++ >> skipShift;
+                if (input > lastStart) goto Done;
+            }
 
-    private int MatchLength(int candidate, int index, int maximum) {
-        int length = HashLength;
-        while (length <= maximum - sizeof(ulong)
-            && BinaryPrimitives.ReadUInt64LittleEndian(_history.AsSpan(candidate + length, sizeof(ulong)))
-                == BinaryPrimitives.ReadUInt64LittleEndian(_history.AsSpan(index + length, sizeof(ulong)))) {
-            length += sizeof(ulong);
+            int length = Extend(source, ref matchStart, ref candidate, anchor, end, known);
+            rep = matchStart - candidate;
+            Record(source, literalBuffer, sequences, ref found, ref copied, anchor, matchStart, rep, length);
+            input = anchor = matchStart + length;
+            if (input <= lastStart) {
+                int inside = matchStart + 2;
+                ulong insideWord = Load64(source, inside);
+                Slot(longTable, Hash8(insideWord, longBits)) = inside + origin;
+                Slot(shortTable, Hash5(insideWord, shortBits)) = inside + origin;
+                Slot(longTable, Hash8(Load64(source, input - 2), longBits)) = input - 2 + origin;
+                Slot(shortTable, Hash5(Load64(source, input - 1), shortBits)) = input - 1 + origin;
+            }
         }
-        while (length < maximum && _history[candidate + length] == _history[index + length]) length++;
+            Done:
+        count = found;
+        literals = copied;
+        return anchor;
+    }
+
+    private int FindChained(int start, int end, int rep, out int count, out int literals) {
+        Sequence[] sequences = _sequences;
+        byte[] literalBuffer = _literals;
+        int found = 0, copied = 0;
+        byte[] source = _source;
+        int anchor = start;
+        int input = start;
+        int lastStart = end - sizeof(ulong);
+        // Positions before this one are already in the hash chains.
+        int indexed = start;
+        while (input <= lastStart) {
+            int length = Find(input, end, rep, ref indexed, out int distance);
+            if (length < MinimumMatch) {
+                input++;
+                continue;
+            }
+            // Look ahead while the next position finds a longer match.
+            while (input < lastStart && length < _nice) {
+                int nextLength = Find(input + 1, end, rep, ref indexed, out int nextDistance);
+                if (nextLength <= length) break;
+                input++;
+                length = nextLength;
+                distance = nextDistance;
+            }
+
+            int matchStart = input;
+            int candidate = input - distance;
+            length = Extend(source, ref matchStart, ref candidate, anchor, end, length);
+            rep = distance;
+            Record(source, literalBuffer, sequences, ref found, ref copied, anchor, matchStart, rep, length);
+            input = anchor = matchStart + length;
+        }
+        int last = Math.Min(end, lastStart + 1);
+        while (indexed < last) Insert(indexed++);
+        count = found;
+        literals = copied;
+        return anchor;
+    }
+
+    /// <summary>The longest match at <paramref name="input"/>, after indexing every position up to it.</summary>
+    private int Find(int input, int end, int rep, ref int indexed, out int distance) {
+        while (indexed < input) Insert(indexed++);
+        int candidate = Insert(indexed++);
+        byte[] source = _source;
+        int limit = Math.Max(0, input - _window + 1);
+        // A chain slot is reused after this many positions, so only candidates inside that span have a valid link.
+        int linked = input - _chain.Length;
+        int best = MinimumMatch - 1;
+        int nice = Math.Min(_nice, end - input);
+        uint prefix = Load32(source, input);
+        distance = 0;
+        int repeated = input - rep;
+        if (repeated >= 0 && Load32(source, repeated) == prefix) {
+            best = MinimumMatch + CommonLength(source, repeated + MinimumMatch, input + MinimumMatch, end);
+            distance = rep;
+            if (best >= nice) return best;
+        }
+        int origin = _base;
+        for (int depth = _depth; candidate >= limit && depth > 0; depth--) {
+            // The bytes ending at the current best length must match first, or this candidate can't be longer.
+            if (Load32(source, candidate + best - 3) == Load32(source, input + best - 3) && Load32(source, candidate) == prefix) {
+                int length = MinimumMatch + CommonLength(source, candidate + MinimumMatch, input + MinimumMatch, end);
+                if (length > best) {
+                    best = length;
+                    distance = input - candidate;
+                    if (best >= nice) break;
+                }
+            }
+            if (candidate <= linked) break;
+            candidate = Slot(_chain, (candidate + origin) & _chainMask) - origin;
+        }
+        return best;
+    }
+
+    private int Insert(int position) {
+        ref int slot = ref Slot(_short, Hash4(Load32(_source, position), _shortBits));
+        int previous = slot;
+        int current = position + _base;
+        slot = current;
+        Slot(_chain, current & _chainMask) = previous;
+        return previous - _base;
+    }
+
+    /// <summary>Extends a match of <paramref name="known"/> bytes forward to <paramref name="end"/> and back to <paramref name="anchor"/>.</summary>
+    private static int Extend(byte[] source, ref int matchStart, ref int candidate, int anchor, int end, int known) {
+        int length = known + CommonLength(source, candidate + known, matchStart + known, end);
+        while (matchStart > anchor && candidate > 0 && Byte(source, matchStart - 1) == Byte(source, candidate - 1)) {
+            matchStart--;
+            candidate--;
+            length++;
+        }
         return length;
     }
 
+#if NET8_0_OR_GREATER
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#endif
+    private static void Record(byte[] source, byte[] literalBuffer, Sequence[] sequences, ref int count, ref int literals,
+        int anchor, int matchStart, int distance, int length) {
+        int literalLength = matchStart - anchor;
+        CopyLiterals(source, anchor, literalBuffer, literals, literalLength);
+        literals += literalLength;
+        sequences[count++] = new Sequence(literalLength, length, distance);
+    }
+
+    /// <summary>Turns each sequence's distance into its offset value, repeat codes included, and codes its lengths.</summary>
+    private void CodeSequences(int count, ref RepeatOffsets repeats) {
+        Sequence[] sequences = _sequences;
+        byte[] literalCodes = _literalCodes, matchCodes = _matchCodes, offsetCodes = _offsetCodes;
+        int[] literalCounts = _literalLengthCounts, matchCounts = _matchLengthCounts, offsetCounts = _offsetCounts;
+        Array.Clear(literalCounts, 0, literalCounts.Length);
+        Array.Clear(matchCounts, 0, matchCounts.Length);
+        Array.Clear(offsetCounts, 0, offsetCounts.Length);
+        for (int index = 0; index < count; index++) {
+            ref Sequence sequence = ref sequences[index];
+            int offset = repeats.Encode(sequence.Offset, sequence.Literals);
+            sequence = new Sequence(sequence.Literals, sequence.Length, offset);
+            byte literalCode = LiteralLengthCode(sequence.Literals);
+            byte matchCode = MatchLengthCode(sequence.Length);
+            byte offsetCode = (byte)Log2((uint)offset);
+            literalCodes[index] = literalCode;
+            matchCodes[index] = matchCode;
+            offsetCodes[index] = offsetCode;
+            literalCounts[literalCode]++;
+            matchCounts[matchCode]++;
+            offsetCounts[offsetCode]++;
+        }
+    }
+
+    /// <summary>Copies literals; short runs move as one 16-byte vector into the spare space after them.</summary>
+#if NET8_0_OR_GREATER
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#endif
+    private static void CopyLiterals(byte[] source, int from, byte[] literals, int to, int length) {
+#if NET8_0_OR_GREATER
+        if (length <= 16) {
+            // The source keeps Slack bytes after the block and the literal buffer 16 spare bytes, so both stay in range.
+            Unsafe.WriteUnaligned(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(literals), to),
+                Unsafe.ReadUnaligned<System.Runtime.Intrinsics.Vector128<byte>>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(source), from)));
+            return;
+        }
+#endif
+        Buffer.BlockCopy(source, from, literals, to, length);
+    }
+
+    private static int Hash4(uint value, int bits) => (int)(unchecked(value * 2654435761U) >> (32 - bits));
+    private static int Hash5(ulong word, int bits) => (int)(unchecked((word << 24) * 889523592379UL) >> (64 - bits));
+    private static int Hash6(ulong word, int bits) => (int)(unchecked((word << 16) * 227718039650203UL) >> (64 - bits));
+    private static int Hash8(ulong word, int bits) => (int)(unchecked(word * 0xCF1BBCDCB7A56463UL) >> (64 - bits));
+
+    /// <summary>How many bytes match from <paramref name="earlier"/> and <paramref name="later"/>, stopping at <paramref name="end"/>.</summary>
+#if NET8_0_OR_GREATER
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#endif
+    private static int CommonLength(byte[] source, int earlier, int later, int end) {
+        int start = later;
+        while (later <= end - sizeof(ulong)) {
+            ulong difference = Load64(source, earlier) ^ Load64(source, later);
+            if (difference != 0) {
+#if NET8_0_OR_GREATER
+                return later - start + (System.Numerics.BitOperations.TrailingZeroCount(difference) >> 3);
+#else
+                while ((difference & 0xFF) == 0) { difference >>= 8; later++; }
+                return later - start;
+#endif
+            }
+            earlier += sizeof(ulong);
+            later += sizeof(ulong);
+        }
+        while (later < end && source[earlier] == source[later]) {
+            earlier++;
+            later++;
+        }
+        return later - start;
+    }
+
+#if NET8_0_OR_GREATER
+    // Hashes are shifted down to the table's bit count and chain slots are masked, so every index is inside its table.
+    private static ref int Slot(int[] table, int index) => ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(table), index);
+
+    // Callers keep every read inside _source: loads start at most a word before the block end, and Slack follows it.
+    private static uint Load32(byte[] source, int offset) {
+        uint value = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(source), offset));
+        return BitConverter.IsLittleEndian ? value : System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(value);
+    }
+
+    private static ulong Load64(byte[] source, int offset) {
+        ulong value = Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(source), offset));
+        return BitConverter.IsLittleEndian ? value : System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(value);
+    }
+
+    private static byte Byte(byte[] source, int offset) => Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(source), offset);
+#else
+    private static ref int Slot(int[] table, int index) => ref table[index];
+    private static uint Load32(byte[] source, int offset) => BinaryPrimitives.ReadUInt32LittleEndian(source.AsSpan(offset, sizeof(uint)));
+    private static ulong Load64(byte[] source, int offset) => BinaryPrimitives.ReadUInt64LittleEndian(source.AsSpan(offset, sizeof(ulong)));
+    private static byte Byte(byte[] source, int offset) => source[offset];
+#endif
+
     private struct RepeatOffsets {
-        private int _first;
         private int _second;
         private int _third;
 
         internal RepeatOffsets(int first, int second, int third) {
-            _first = first;
+            First = first;
             _second = second;
             _third = third;
         }
 
+        /// <summary>The most recent offset, which a match after at least one literal can repeat for a few bits.</summary>
+        internal int First { get; private set; }
+
         internal int Encode(int distance, int literals) {
             bool followsMatch = literals == 0;
-            if (!followsMatch && distance == _first) return 1;
+            if (!followsMatch && distance == First) return 1;
             if (distance == _second) {
-                _second = _first;
-                _first = distance;
+                _second = First;
+                First = distance;
                 return followsMatch ? 1 : 2;
             }
             int code = distance == _third ? (followsMatch ? 2 : 3)
-                : followsMatch && distance == _first - 1 ? 3 : distance + 3;
+                : followsMatch && distance == First - 1 ? 3 : distance + 3;
             _third = _second;
-            _second = _first;
-            _first = distance;
+            _second = First;
+            First = distance;
             return code;
         }
     }

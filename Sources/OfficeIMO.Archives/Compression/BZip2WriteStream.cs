@@ -18,7 +18,7 @@ internal sealed class BZip2WriteStream : Stream {
     private bool _disposed;
 
     private static (int Digit, int Iterations) Profile(ArchiveCompressionLevel level) => ArchiveCompressionLevels.Validate(level) switch {
-        ArchiveCompressionLevel.Fastest => (1, 0),
+        ArchiveCompressionLevel.Fastest => (1, 1),
         ArchiveCompressionLevel.Fast => (3, 2),
         ArchiveCompressionLevel.Best => (9, 6),
         ArchiveCompressionLevel.Smallest => (9, 8),

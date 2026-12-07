@@ -28,13 +28,7 @@ public static partial class Lz4Archive {
         cancellationToken.ThrowIfCancellationRequested();
         using var writer = new Lz4FrameWriteStream(destination, leaveOpen: true, level, cancellationToken);
         try {
-            var buffer = new byte[Lz4BlockEncoder.BlockSize];
-            while (true) {
-                cancellationToken.ThrowIfCancellationRequested();
-                int count = source.Read(buffer, 0, buffer.Length);
-                if (count == 0) break;
-                writer.Write(buffer, 0, count);
-            }
+            writer.WriteFrom(source);
             writer.Finish();
         } catch {
             writer.Abort();
