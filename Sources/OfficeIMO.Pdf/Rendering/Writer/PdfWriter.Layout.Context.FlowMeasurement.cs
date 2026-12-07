@@ -179,8 +179,9 @@ internal static partial class PdfWriter {
 
             double height = MeasureKeepWithNextBlockHeight(block, frameX, frameWidth, fontSize);
             // A row containing only overlay tables can have visible paint and
-            // a valid zero flow advance.
-            return height > 0D || block is SpacerBlock or ShapeBlock or RowBlock ? height : null;
+            // a valid zero flow advance, and a paragraph holding only anchored
+            // content has no lines of its own.
+            return height > 0D || block is SpacerBlock or ShapeBlock or RowBlock or RichParagraphBlock ? height : null;
         }
 
         // Resolve against this frame after image scaling. The same padded block
