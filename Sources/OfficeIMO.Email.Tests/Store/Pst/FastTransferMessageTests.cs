@@ -7,6 +7,12 @@ public sealed class FastTransferMessageTests {
     private static readonly Guid PropertySet = new("AABECB44-0283-4AD4-AE07-3A4B359A18E9");
 
     [Fact]
+    public void Floating_time_read_as_ole_date_encodes_for_msg() {
+        var property = new MapiProperty(0x8001, MapiPropertyType.FloatingTime, 45000.25);
+        Assert.Equal(BitConverter.GetBytes(45000.25), MsgValueWriter.EncodeScalar(property));
+    }
+
+    [Fact]
     public void Synthetic_message_preserves_mapi_subobjects_and_named_properties_through_pst_resume() {
         FastTransferMessage message = FastTransferMessageReader.Read(new MemoryStream(CreateMessage()),
             new FastTransferReaderOptions { String8CodePage = 1250 });

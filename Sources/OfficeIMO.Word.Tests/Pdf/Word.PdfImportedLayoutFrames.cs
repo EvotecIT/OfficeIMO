@@ -29,7 +29,8 @@ public partial class Word {
 
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
         Assert.Contains("After", text);
-        Assert.True(pdf.GetPages().SelectMany(page => page.Letters).Count(letter => "Squeezed".Contains(letter.Value)) >= "Squeezed".Length);
+        // "After" contributes one matching letter, its "e"; every letter of the squeezed word must still be drawn.
+        Assert.True(pdf.GetPages().SelectMany(page => page.Letters).Count(letter => "Squeezed".Contains(letter.Value)) >= "Squeezed".Length + 1);
     }
 
     [Fact]

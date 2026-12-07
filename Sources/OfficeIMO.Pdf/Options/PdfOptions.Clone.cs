@@ -30,6 +30,7 @@ public sealed partial class PdfCreateOptions {
             _defaultFont = _defaultFont,
             _defaultFontSize = _defaultFontSize,
             UseFontUnitTextLayout = UseFontUnitTextLayout,
+            SubstituteUncoveredText = SubstituteUncoveredText,
             _textWhitespaceMode = _textWhitespaceMode,
             _hasExplicitTextWhitespaceConfiguration = _hasExplicitTextWhitespaceConfiguration,
             ObjectSerializationMode = ObjectSerializationMode,

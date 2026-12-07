@@ -76,10 +76,10 @@ faster on the rest, with allocation within 1% to 3%.
 ## PDF reading
 
 **Libraries:** PdfPig 0.1.15, iText 9.7.0, OnePDF 1.23.0, PDFium through
-Docnet.Core 2.6.0, PdfOxide 0.3.78, Tabula 1.0.1. Every read lane uses the same
-15 inputs: 1-, 20- and 100-page reports from five generators, pinned by hash.
-Before timing, every case checks the page count and the complete text and
-table content.
+Docnet.Core 2.6.0, PdfOxide 0.3.78, Tabula 1.0.1. Text extraction uses 15
+inputs: 1-, 20- and 100-page reports from five generators, pinned by hash.
+Before timing, every case checks the page count, a page marker on each page, a
+minimum text length and the scenario's required text and table fragments.
 
 Text extraction (`PdfReadBenchmarks`). `OnePdf` reads one page at a time;
 `OnePdfParallel`, its default, reads up to four pages at once.
@@ -114,8 +114,9 @@ OfficeIMO's failures are password-encrypted files, which raise
 `PdfPasswordRequiredException`. PdfOxide returns empty text for them. Median
 text similarity against PDFium is 1.00 for every engine.
 
-Table extraction (`PdfTableExtractionBenchmarks`) against Tabula on inputs with
-fully drawn grids: OfficeIMO takes 0.61x to 0.92x the time and 0.30x to 0.43x
+Table extraction (`PdfTableExtractionBenchmarks`) against Tabula on six inputs
+with fully drawn grids (the Easy and Medium reports from PeachPDF, MigraDoc and
+iText): OfficeIMO takes 0.61x to 0.92x the time and 0.30x to 0.43x
 the allocation in all six cases.
 
 **Where OfficeIMO is slower:**
@@ -199,7 +200,9 @@ These runs switched one feature off at a time and none switched all four off
 together. If the savings simply added up, the High report would take about
 29.7 ms (44.8 ms less 15.1 ms), about 1.7 times miPDFlib's 17.9 ms. That is a
 projection: the loss check and per-cell clipping both touch each cell's ink,
-so their savings may overlap. The rest is layout. In a profile of the High report, preparing and
+so their savings may overlap, and the probe's 44.8 ms base is lower than the
+56.2 ms OfficeIMO took in the miPDFlib session. Applied to that figure, the same
+savings leave about 41 ms, 2.3 times miPDFlib. The rest is layout. In a profile of the High report, preparing and
 painting the 5,200 table cells takes about 16 ms, paragraph wrapping 6.5 ms
 and headings 1.3 ms, and none of it shapes the same text twice. The per-page
 operator counts are within 1% of miPDFlib's, so the time goes to work per

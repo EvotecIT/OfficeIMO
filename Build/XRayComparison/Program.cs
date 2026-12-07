@@ -96,8 +96,10 @@ internal static class PeakProbe {
                     var start = new ProcessStartInfo(self) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
                     foreach (string argument in new[] { "peak", lane, caseId, side }) start.ArgumentList.Add(argument);
                     using Process child = Process.Start(start)!;
+                    // Read stderr concurrently, so a child that fills that pipe cannot block while stdout is drained.
+                    Task<string> errorRead = child.StandardError.ReadToEndAsync();
                     string output = child.StandardOutput.ReadToEnd();
-                    string error = child.StandardError.ReadToEnd();
+                    string error = errorRead.GetAwaiter().GetResult();
                     child.WaitForExit();
                     Console.Write(child.ExitCode == 0 ? output : $"{lane}\t{caseId}\t{side}\tfailed: {error.Split('\n')[0]}\n");
                 }

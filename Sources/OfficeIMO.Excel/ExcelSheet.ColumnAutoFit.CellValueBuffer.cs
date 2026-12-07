@@ -79,6 +79,11 @@ namespace OfficeIMO.Excel {
                     // A new cell takes its row's style, or else its column's, as the worksheet cell does.
                     uint inherited = rowStyle ?? GetInheritedColumnStyle(grid, column, ref columnStyles);
                     uint style = GetEffectiveBufferedStyle(buffer, cellIndex, inherited);
+                    // A date or time can add its automatic number format here; measure it with that format, not as a serial.
+                    if (textContext.Styles.LacksFormat(style)) {
+                        textContext = CreateAutoFitTextContext(includeSharedStrings: false);
+                        sharedStringContext = null;
+                    }
                     if (cell.Reference is string text) {
                         bool existing = _excelDocument.TryGetExistingSharedStringIndex(text, out int sharedIndex, out _, out _);
                         if (existing || sharedTexts.Contains(text)) {

@@ -64,10 +64,15 @@ internal sealed partial class PstStoreReader {
                 ResolveMaximumDecodedBytes(options, decodedObjectBudget));
             if (options.Includes(EmailStoreItemReadParts.Bodies) && document.Body.Text == null) {
                 // Outlook stores some items with only HTML or compressed RTF, but exposes a plain body.
-                int maximumCharacters = (int)Math.Min(int.MaxValue,
-                    ResolveMaximumDecodedBytes(options, decodedObjectBudget) / sizeof(char));
-                string text = PstHtmlBodyText.Extract(document.Body.Html, maximumCharacters, _cancellationToken);
-                if (text.Length == 0) {
+                // The rich bodies are charged to the decoded budget with the generated text, so the text gets what they leave.
+                long available = ResolveMaximumDecodedBytes(options, decodedObjectBudget);
+                if (decodedObjectBudget != null) {
+                    available -= ((long)(document.Body.Html?.Length ?? 0) + (document.Body.Rtf?.Length ?? 0)) * sizeof(char);
+                }
+                int maximumCharacters = (int)Math.Min(int.MaxValue, Math.Max(0, available) / sizeof(char));
+                string text = maximumCharacters == 0 ? string.Empty
+                    : PstHtmlBodyText.Extract(document.Body.Html, maximumCharacters, _cancellationToken);
+                if (text.Length == 0 && maximumCharacters != 0) {
                     text = EmailStoreSearchText.RtfToText(document.Body.Rtf, maximumCharacters,
                         _cancellationToken, preserveParagraphs: true);
                 }

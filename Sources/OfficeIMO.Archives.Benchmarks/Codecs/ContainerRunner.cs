@@ -65,8 +65,15 @@ internal static class ContainerRunner {
         }
 
         var readOnly = new List<(string Format, ContainerInput Input, byte[] Archive)>();
-        foreach (ContainerInput input in inputs.Where(static input => input.TotalBytes <= 64L * 1024 * 1024)) {
-            readOnly.Add(("cab", input, ContainerLanes.CreateCabinet(input)));
+        if (only == null || string.Equals(only, "cab", StringComparison.OrdinalIgnoreCase)) {
+            foreach (ContainerInput input in inputs.Where(static input => input.TotalBytes <= 64L * 1024 * 1024)) {
+                byte[] cabinet = ContainerLanes.CreateCabinet(input);
+                if (dump != null) {
+                    Directory.CreateDirectory(dump);
+                    File.WriteAllBytes(Path.Combine(dump, $"{input.Kind}-{input.Size}.OfficeIMO.cab"), cabinet);
+                }
+                readOnly.Add(("cab", input, cabinet));
+            }
         }
         if (rar5 != null) {
             byte[] archive = File.ReadAllBytes(rar5);
@@ -80,12 +87,9 @@ internal static class ContainerRunner {
             ListLane[] formatListers = ContainerLanes.Listers().Where(lane => lane.Format == format).ToArray();
             string producer = format == "cab" ? "OfficeIMO" : "the fixture";
             formatReaders = formatReaders.Where(reader => Check(reader, archive, input, producer, notes)).ToArray();
-            foreach (ListLane lister in formatListers) {
-                var listed = lister.List(archive);
-                if (!listed.Select(static file => (file.Path, file.Length)).SequenceEqual(input.Files.Select(static file => (file.Path, (long)file.Data.Length)))) {
-                    throw new InvalidDataException($"{lister.Library} listed {format} {input.Name} differently.");
-                }
-            }
+            // As with readers, an OfficeIMO listing failure stops the run; a comparison lister's failure is noted and
+            // that lister is not timed.
+            formatListers = formatListers.Where(lister => CheckListing(lister, archive, input, format, notes)).ToArray();
             Console.Error.WriteLine($"validated {format} {input.Name}: {formatReaders.Length} readers, {formatListers.Length} listers");
             if (validateOnly) continue;
             int repeat = LaneTimer.RepeatFor(input.TotalBytes), rounds = LaneTimer.RoundsFor(input.TotalBytes);
@@ -125,6 +129,22 @@ internal static class ContainerRunner {
         }
     }
 
+    private static bool CheckListing(ListLane lister, byte[] archive, ContainerInput input, string format, ISet<string> notes) {
+        string? problem;
+        try {
+            var listed = lister.List(archive);
+            problem = listed.Select(static file => (file.Path, file.Length))
+                .SequenceEqual(input.Files.Select(static file => (file.Path, (long)file.Data.Length)))
+                ? null : $"{lister.Library} listed {format} {input.Name} differently.";
+        } catch (Exception exception) when (lister.Library != "OfficeIMO") {
+            problem = $"{lister.Library} could not list {format} {input.Name}: {exception.Message}";
+        }
+        if (problem == null) return true;
+        if (lister.Library == "OfficeIMO") throw new InvalidDataException(problem);
+        notes.Add(problem);
+        return false;
+    }
+
     private static void Require(ReadLane reader, byte[] archive, ContainerInput input, string writer) {
         IReadOnlyList<(string Path, byte[] Data)> files;
         try {
@@ -137,8 +157,9 @@ internal static class ContainerRunner {
         if (files.Count != expected.Count) {
             throw new InvalidDataException($"{reader.Library} read {files.Count} files from the {reader.Format} that {writer} made of {input.Name}, expected {expected.Count}.");
         }
+        // Each expected file is matched once, so a repeated path cannot stand in for a missing one.
         foreach ((string path, byte[] data) in files) {
-            if (!expected.TryGetValue(path, out byte[]? source) || !source.AsSpan().SequenceEqual(data)) {
+            if (!expected.Remove(path, out byte[]? source) || !source.AsSpan().SequenceEqual(data)) {
                 throw new InvalidDataException($"{reader.Library} read {path} from the {reader.Format} that {writer} made of {input.Name} with different contents.");
             }
         }

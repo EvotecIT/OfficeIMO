@@ -356,6 +356,14 @@ namespace OfficeIMO.Word {
 
         private static OfficeXmlNode CreateDeletedParagraph(OfficeXmlNode context, string deletedText, WordComparisonOptions options) {
             OfficeXmlNode paragraph = context.CreateElement(W, "p");
+            // The paragraph mark is deleted too, so accepting the deletion removes the whole paragraph.
+            OfficeXmlNode properties = paragraph.CreateElement(W, "pPr");
+            OfficeXmlNode markProperties = properties.CreateElement(W, "rPr");
+            OfficeXmlNode deletedMark = markProperties.CreateElement(W, "del");
+            SetRevisionAttributes(deletedMark, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            markProperties.Append(deletedMark);
+            properties.Append(markProperties);
+            paragraph.Append(properties);
             paragraph.Append(CreateDeletedRun(paragraph, deletedText, options));
             return paragraph;
         }

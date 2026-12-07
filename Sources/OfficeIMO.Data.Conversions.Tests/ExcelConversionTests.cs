@@ -96,6 +96,8 @@ public class ExcelConversionTests {
         Assert.Throws<OfficeConversionException>(() =>
             sheet.ImportData(new MemoryStream(json), DataFormat.Json, options: new DataConversionOptions { FailOnLoss = true }));
         Assert.Throws<ArgumentException>(() => sheet.ImportData(new MemoryStream(json), DataFormat.Xlsx));
+        byte[] overlong = Encoding.UTF8.GetBytes("[{\"id\":\"a\"},{\"id\":\"" + new string('x', 32_768) + "\"}]");
+        Assert.Throws<OfficeConversionException>(() => sheet.ImportData(new MemoryStream(overlong), DataFormat.Json));
         Assert.Equal("Keep", sheet.Cell(1, 1).GetValue<string>());
 
         OfficeConversionReport report = sheet.ImportData(new MemoryStream(json), DataFormat.Json, startRow: 3);

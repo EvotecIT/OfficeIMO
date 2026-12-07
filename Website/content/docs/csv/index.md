@@ -91,9 +91,8 @@ var csv = CsvDocument.Load("data.csv", new CsvReaderOptions {
 
 ### Forward-only reading
 
-`CsvReaderOptions` supplies parsing settings to `Load` and `Parse`.
-`CsvReaderOptions` supplies parsing and projection settings to `OpenReader`.
-Shared parsing concepts use the same property names and defaults on both types. For large files, open a forward-only `CsvDataReader` instead of
+`CsvReaderOptions` is the one options type for `Load`, `Parse` and
+`OpenReader` alike. For large files, open a forward-only `CsvDataReader` instead of
 loading a document:
 
 ```csharp

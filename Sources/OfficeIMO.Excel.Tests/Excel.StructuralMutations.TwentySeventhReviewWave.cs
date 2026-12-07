@@ -45,6 +45,16 @@ namespace OfficeIMO.Tests {
             Assert.Fail("Cancellation never landed while the named style was being applied.");
         }
 
+        // The watcher reads the cell without the document lock while the apply rewrites it; a read that loses
+        // that race is a miss to retry, not a failure.
+        private static uint ObservedStyle(ExcelGridCell cell) {
+            try {
+                return cell.StyleIndex ?? 0U;
+            } catch (NullReferenceException) {
+                return 0U;
+            }
+        }
+
         private static bool CancelNamedStyleApplicationAfterFirstCell() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
@@ -64,7 +74,7 @@ namespace OfficeIMO.Tests {
             using var finished = new ManualResetEventSlim();
             var canceller = new Thread(() => {
                 ready.Set();
-                while ((observed.StyleIndex ?? 0U) != appliedStyle) {
+                while (ObservedStyle(observed) != appliedStyle) {
                     if (finished.IsSet) return;
                     Thread.Yield();
                 }

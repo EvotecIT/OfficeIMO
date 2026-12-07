@@ -23,9 +23,10 @@ public static class OdsDataFormats {
         public override IReadOnlyList<string> ReadTableNames(Stream input, string format, CancellationToken cancellationToken) {
             long start = input.Position;
             try {
+                // The ODS names, which can be longer than an Excel sheet name; OpenReader maps them to the projected sheets.
                 using OdsDocument document = OdsDocument.Load(input);
-                using ExcelDocument workbook = document.ToExcel(cancellationToken: cancellationToken);
-                return workbook.Sheets.Select(sheet => sheet.Name).ToArray();
+                cancellationToken.ThrowIfCancellationRequested();
+                return document.Sheets.Select(sheet => sheet.Name).ToArray();
             } finally {
                 input.Position = start;
             }
@@ -34,15 +35,34 @@ public static class OdsDataFormats {
         public override DbDataReader OpenReader(Stream input, string format, OfficeTableReadRequest request, CancellationToken cancellationToken) {
             // The returned reader reads from this buffer, so it stays undisposed; a MemoryStream holds no unmanaged resources.
             var xlsx = new MemoryStream();
+            string? sheetName = request.Table;
             using (OdsDocument document = OdsDocument.Load(input))
-            using (ExcelDocument workbook = document.ToExcel(cancellationToken: cancellationToken)) {
+            using (ExcelDocument workbook = ToWorkbook(document, cancellationToken)) {
+                if (sheetName != null) {
+                    int index = document.Sheets.ToList().FindIndex(sheet => string.Equals(sheet.Name, sheetName, StringComparison.OrdinalIgnoreCase));
+                    if (index >= 0 && index < workbook.Sheets.Count) sheetName = workbook.Sheets[index].Name;
+                }
+
                 workbook.Save(xlsx);
             }
 
             xlsx.Position = 0;
             return ExcelDocument.OpenReader(xlsx, new ExcelReaderOptions {
-                SheetName = request.Table, A1Range = request.Range, HasHeaderRow = request.HasHeaderRow, InferSchema = request.InferTypes, CancellationToken = cancellationToken
+                SheetName = sheetName, A1Range = request.Range, HasHeaderRow = request.HasHeaderRow, InferSchema = request.InferTypes, CancellationToken = cancellationToken
             });
+        }
+
+        // A spreadsheet past the expanded-cell limit would lose its last cells without a trace, so it is refused instead.
+        private static ExcelDocument ToWorkbook(OdsDocument document, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
+            OdfConversionResult<ExcelDocument> result = document.ConvertToExcelWithEvidence();
+            if (result.Report.ForFeature("expansion-limits").Any()) {
+                result.Value.Dispose();
+                throw new OfficeConversionException(
+                    "The ODS spreadsheet holds more cells than the conversion expands, so its rows cannot be read in full.", result.Report);
+            }
+
+            return result.Value;
         }
 
         public override IReadOnlyList<OfficeDiagnostic> Write(Stream output, string format, IEnumerable<OfficeTable> tables, CancellationToken cancellationToken) {
@@ -68,6 +88,7 @@ public static class OdsDataFormats {
         }
 
         public override IReadOnlyList<OfficeDiagnostic>? Convert(Stream input, string source, Stream output, string target, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
             input.CopyTo(output, 81920);
             return Array.Empty<OfficeDiagnostic>();
         }

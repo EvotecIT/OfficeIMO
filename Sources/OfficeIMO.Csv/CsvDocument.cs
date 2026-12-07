@@ -394,7 +394,7 @@ public sealed partial class CsvDocument : IDisposable
 
         IEnumerable<CsvRow> StreamRows()
         {
-            foreach (var values in _streamingSource.ReadRows())
+            foreach (var values in ReadStreamingRows(probe: false))
             {
                 var aligned = AlignParsedObjectValues(values, _header.Count, _columnCountMismatchPolicy);
                 yield return new CsvRow(this, aligned);

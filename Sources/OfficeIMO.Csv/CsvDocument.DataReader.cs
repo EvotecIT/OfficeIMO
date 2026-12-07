@@ -417,11 +417,14 @@ public sealed partial class CsvDocument
     /// <param name="cancellationToken">Cancels every read of the returned reader.</param>
     /// <returns>A data reader suitable for DataTable loading and provider bulk-copy APIs.</returns>
     public CsvDataReader CreateDataReader(CsvReaderOptions? options = null, CancellationToken cancellationToken = default) =>
-        CreateDataReaderCore(CsvReaderOptions.ForRead(options, null, cancellationToken), cancellationToken);
+        CreateDataReaderCore(CsvReaderOptions.ForRead(options, null, cancellationToken), cancellationToken, ownParseErrors: true);
 
+    // ownParseErrors: true for a reader over an already loaded document, which reports only the records it skips;
+    // false when the document was loaded for this one read, whose loading errors belong to the same list.
     internal CsvDataReader CreateDataReaderCore(
         CsvReaderOptions? options,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool ownParseErrors = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new CsvReaderOptions();
@@ -438,9 +441,10 @@ public sealed partial class CsvDocument
             (options.SchemaSampleRows <= StreamingInferredReaderBufferLimit ||
                 _streamingSource.CanCreateDataReaderTextRowSource))
         {
+            CsvParsingSettings inferredRead = ownParseErrors ? _streamingSource.ForRead() : _streamingSource.Options.Clone();
             return CsvParallelDataReader.Apply(
-                CreateStreamingInferredDataReader(options.SchemaSampleRows, cancellationToken),
-                options);
+                CreateStreamingInferredDataReader(options.SchemaSampleRows, inferredRead, cancellationToken),
+                options).WithParseErrors(inferredRead.ParseErrors);
         }
 
         var schema = options.Schema ?? _schema ?? (options.InferSchema
@@ -450,25 +454,26 @@ public sealed partial class CsvDocument
         var columns = CreateDataReaderColumns(_header, schema);
         if (_mode == CsvLoadMode.Stream && _streamingSource is not null)
         {
-            if (_streamingSource.TryCreateDataReaderTextRowSource(out var textRows))
+            // Each data reader owns the records it skips, so repeated reads neither share nor exhaust one MaxParseErrors budget.
+            CsvParsingSettings read = ownParseErrors ? _streamingSource.ForRead() : _streamingSource.Options.Clone();
+            if (_streamingSource.TryCreateDataReaderTextRowSource(read, out var textRows))
             {
                 return CsvParallelDataReader.Apply(new CsvDataReader(
                     columns,
                     textRows!,
                     _streamingSource.SourceColumnCount,
-                    _streamingSource.Options,
+                    read,
                     _culture,
-                    _dateTimeFormats), options);
+                    _dateTimeFormats), options).WithParseErrors(read.ParseErrors);
             }
 
-            CsvParsingSettings readerLoadOptions = _streamingSource.Options.Clone();
             return CsvParallelDataReader.Apply(new CsvDataReader(
                 columns,
-                _streamingSource.ReadReusableStringRows(readerLoadOptions),
+                _streamingSource.ReadReusableStringRows(read),
                 _streamingSource.SourceColumnCount,
-                readerLoadOptions,
+                read,
                 _culture,
-                _dateTimeFormats), options);
+                _dateTimeFormats), options).WithParseErrors(read.ParseErrors);
         }
 
         var rows = EnumerateRawRows();
@@ -835,11 +840,12 @@ public sealed partial class CsvDocument
 
     private CsvDataReader CreateStreamingInferredDataReader(
         int schemaSampleSize,
+        CsvParsingSettings read,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 #if NET8_0_OR_GREATER
-        if (_streamingSource!.TryCreateDataReaderTextRowSource(out var inferenceRows))
+        if (_streamingSource!.TryCreateDataReaderTextRowSource(_streamingSource.ForProbe(), out var inferenceRows))
         {
             var rowsForInference = inferenceRows!;
             CsvSchema schema;
@@ -853,21 +859,20 @@ public sealed partial class CsvDocument
             }
 
             var columns = CreateDataReaderColumns(_header, schema);
-            if (_streamingSource.TryCreateDataReaderTextRowSource(out var typedRows))
+            if (_streamingSource.TryCreateDataReaderTextRowSource(read, out var typedRows))
             {
                 return new CsvDataReader(
                     columns,
                     typedRows!,
                     _streamingSource.SourceColumnCount,
-                    _streamingSource.Options,
+                    read,
                     _culture,
                     _dateTimeFormats);
             }
         }
 #endif
 
-        CsvParsingSettings inferenceOptions = _streamingSource!.Options.Clone();
-        return CreateStreamingStringInferredDataReader(schemaSampleSize, inferenceOptions, cancellationToken);
+        return CreateStreamingStringInferredDataReader(schemaSampleSize, read, cancellationToken);
     }
 
     private sealed class CsvFileDataReaderRowOwner : IDisposable

@@ -42,7 +42,7 @@ public static partial class ArchiveExtractor {
             try {
                 IReadOnlyList<Stream> ordered = volumes;
                 ArchiveFormatKind format = ArchiveVolumes.Detect(ref ordered, options?.MaxSevenZipPrefixBytes ?? 0,
-                    options?.MaxZipPrefixBytes ?? 0, cancellationToken);
+                    options?.MaxZipPrefixBytes ?? 0, options?.MaxInputBytes ?? long.MaxValue, cancellationToken);
                 return format switch {
                     ArchiveFormatKind.Zip => ExtractZipVolumes(ordered, destinationDirectory, options, cancellationToken),
                     ArchiveFormatKind.SevenZip => ExtractSevenZipVolumes(ordered, destinationDirectory, options, cancellationToken),

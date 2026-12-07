@@ -259,6 +259,8 @@ public sealed partial class PdfLogicalPage {
     private PdfLogicalVisualPrimitiveCounts GetVisualPrimitiveCounts(CancellationToken cancellationToken) =>
         _visualPrimitiveCounts.GetOrCreate(this, static (page, token) => {
             PdfLogicalVisualPrimitiveCounts counts = page._visualPrimitiveCountsSource?.Invoke(token) ?? default;
+            // A cancelled read is retried, so keep the source until the counts can be published.
+            token.ThrowIfCancellationRequested();
             page._visualPrimitiveCountsSource = null;
             return counts;
         }, cancellationToken);

@@ -171,17 +171,22 @@ public sealed class PdfInvoiceContainerTests {
     [InlineData("wrong amount", PdfInvoicePresentationStatus.Mismatch)]
     [InlineData("wrong currency", PdfInvoicePresentationStatus.Mismatch)]
     [InlineData("wrong grouping", PdfInvoicePresentationStatus.Unresolved)]
+    [InlineData("space grouping", PdfInvoicePresentationStatus.Match)]
     [InlineData("unavailable", PdfInvoicePresentationStatus.Unresolved)]
     [InlineData("outside region", PdfInvoicePresentationStatus.Unresolved)]
     public void HybridPresentationCheckComparesTheSelectedAmountToCii(string scenario, PdfInvoicePresentationStatus expected) {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Number = "INV-PRINTED-1";
+        if (scenario == "space grouping") invoice.Lines[0].Quantity = 20m;
         byte[] xml = InvoiceSerializer.Write(invoice,
             new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931));
         // Use the amount declared by the real serializer while keeping the PDF presentation independent.
         decimal payable = InvoiceParser.Read(xml).Invoice.DeclaredTotals!.PayableAmount!.Value;
-        var culture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
-        string amountText = (payable + (scenario == "wrong amount" ? 1m : 0m)).ToString("0.00", culture);
+        // fr-FR groups digits with a no-break space; the printed text uses an ordinary space, as extraction reports it.
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(scenario == "space grouping" ? "fr-FR" : "de-DE");
+        string amountText = scenario == "space grouping"
+            ? payable.ToString("#,##0.00", culture).Replace(culture.NumberFormat.NumberGroupSeparator, " ")
+            : (payable + (scenario == "wrong amount" ? 1m : 0m)).ToString("0.00", culture);
         string printedAmount = scenario switch {
             "unavailable" => "unavailable",
             "wrong currency" => amountText + " USD",

@@ -171,7 +171,9 @@ internal sealed partial class ArchiveDeflateEncoder {
                 start++; lookahead--;
                 if (matchLength < MinMatch && ++run >= SkipAfter) {
                     // A long run without matches: emit the next bytes as literals without searching them.
-                    int skip = Math.Min(1 + ((run - SkipAfter) >> SkipShift), lookahead);
+                    // The cap keeps the skip within the lookahead every non-final pass has, so where the caller's
+                    // writes end does not change the output.
+                    int skip = Math.Min(Math.Min(1 + ((run - SkipAfter) >> SkipShift), MinLookahead - 1), lookahead);
                     AddLiterals(window, start - 1, skip);
                     start += skip - 1; lookahead -= skip - 1;
                     available = false;
@@ -233,7 +235,8 @@ internal sealed partial class ArchiveDeflateEncoder {
                 start++; lookahead--;
                 continue;
             }
-            int literals = Math.Min(1 + ((run - SkipAfter) >> SkipShift), lookahead);
+            // Capped as in the lazy parser, so the output does not depend on where the caller's writes end.
+            int literals = Math.Min(Math.Min(1 + ((run - SkipAfter) >> SkipShift), MinLookahead - 1), lookahead);
             AddLiterals(window, start, literals);
             start += literals; lookahead -= literals;
         }

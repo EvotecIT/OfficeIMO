@@ -369,6 +369,25 @@ function Assert-PdfArtifactContract {
     }
 }
 
+function Test-PngDecode {
+    param(
+        [Parameter(Mandatory)][byte[]] $Bytes,
+        [ref] $Image
+    )
+    # The PNG signature check keeps this a PNG check; the raster decoder itself also accepts other formats.
+    $signature = [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+    if ($Bytes.Length -lt $signature.Length) { return $false }
+    for ($i = 0; $i -lt $signature.Length; $i++) {
+        if ($Bytes[$i] -ne $signature[$i]) { return $false }
+    }
+    $decoded = $null
+    if (-not [OfficeIMO.Drawing.OfficeRasterImageDecoder]::TryDecode($Bytes, [ref] $decoded) -or $null -eq $decoded) {
+        return $false
+    }
+    $Image.Value = $decoded
+    return $true
+}
+
 function Assert-PngPreview {
     param(
         [Parameter(Mandatory)][string] $RelativePath,
@@ -378,7 +397,7 @@ function Assert-PngPreview {
     $fullPath = [System.IO.Path]::GetFullPath((Join-Path $evidenceRoot $RelativePath))
     $bytes = [System.IO.File]::ReadAllBytes($fullPath)
     $image = $null
-    if (-not [OfficeIMO.Drawing.OfficePngReader]::TryDecode($bytes, [ref] $image) -or
+    if (-not (Test-PngDecode -Bytes $bytes -Image ([ref] $image)) -or
         $null -eq $image -or
         $image.Width -ne $ExpectedWidth -or
         $image.Height -ne $ExpectedHeight) {
@@ -405,13 +424,9 @@ function Assert-ManagedPreviewMatchesPdf {
     $previewPath = [System.IO.Path]::GetFullPath((Join-Path $evidenceRoot ([string] $Preview.relativePath)))
     $expectedImage = $null
     $actualImage = $null
-    if (-not [OfficeIMO.Drawing.OfficePngReader]::TryDecode(
-            [System.IO.File]::ReadAllBytes($previewPath),
-            [ref] $expectedImage) -or
+    if (-not (Test-PngDecode -Bytes ([System.IO.File]::ReadAllBytes($previewPath)) -Image ([ref] $expectedImage)) -or
         $null -eq $expectedImage -or
-        -not [OfficeIMO.Drawing.OfficePngReader]::TryDecode(
-            $rendered[0].Bytes,
-            [ref] $actualImage) -or
+        -not (Test-PngDecode -Bytes $rendered[0].Bytes -Image ([ref] $actualImage)) -or
         $null -eq $actualImage) {
         throw "Managed preview comparison could not decode page-one rendering of artifact: $PdfRelativePath"
     }
