@@ -202,7 +202,7 @@ namespace OfficeIMO.Excel {
             if (!HasSufficientFormulaExecutionStack() || depth >= 32 || expression.Length > MaxSupportedFormulaLength) return false;
             if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal)) {
                 int budget = MaxResolvedFormulaRangeCells;
-                return TryResolveFormulaArrayConstant(expression, ref budget, out array);
+                if (TryResolveFormulaArrayConstant(expression, ref budget, out array)) return true;
             }
             if (ExcelFormulaExpressionParser.TryParseComparison(expression, out ExcelFormulaBinaryExpressionSyntax? comparison)) {
                 if (!TryEvaluateArrayValue(comparison!.Left, depth + 1, out FormulaArrayValue left)

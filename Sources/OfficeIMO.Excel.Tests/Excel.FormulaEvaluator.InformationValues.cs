@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
 
             using var native = SpreadsheetDocument.Open(source, false);
             using var recalculated = SpreadsheetDocument.Open(output, false);
-            foreach (string sheet in new[] { "Information", "Parity", "Errors" }) {
+            foreach (string sheet in new[] { "Information", "Parity", "Errors", "XOR" }) {
                 var expected = ReadInformationOracleCells(native, sheet);
                 var actual = ReadInformationOracleCells(recalculated, sheet);
                 var anchors = expected.Values.Where(cell => IsInformationOracleAnchor(cell, sheet)).ToArray();
@@ -51,6 +51,10 @@ namespace OfficeIMO.Tests {
                 if (row is 128 or 152 or 158 or 164 or 242 or 266) return false;
             }
             if (sheet == "Errors" && address is "C2" or "D2" or "C14" or "D14") return false;
+            if (sheet == "XOR") {
+                // Mixed Boolean/numeric comparisons and ANCHORARRAY operands require broader array evaluation.
+                return address is not ("B38" or "B41" or "B42") && formula.StartsWith("_xlfn.XOR(", StringComparison.Ordinal);
+            }
             if (formula == "#GETTING_DATA") return true;
             return formula.StartsWith("N(", StringComparison.Ordinal) || formula.StartsWith("TYPE(", StringComparison.Ordinal)
                 || formula.StartsWith("ERROR.TYPE(", StringComparison.Ordinal) || formula.StartsWith("ISEVEN(", StringComparison.Ordinal)

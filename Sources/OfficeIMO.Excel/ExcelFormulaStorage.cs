@@ -7,7 +7,7 @@ internal static class ExcelFormulaStorage {
     private static readonly string[] QualifiedFutureFunctions = {
         "TEXTJOIN", "IFNA", "MINIFS", "MAXIFS",
         "IFS", "CONCAT", "TEXTBEFORE", "TEXTAFTER", "REGEXEXTRACT",
-        "XLOOKUP", "XMATCH", "SWITCH", "STDEV.S", "STDEV.P", "VAR.S", "VAR.P",
+        "XLOOKUP", "XMATCH", "SWITCH", "XOR", "STDEV.S", "STDEV.P", "VAR.S", "VAR.P",
         "CEILING.MATH", "FLOOR.MATH", "COVARIANCE.P", "COVARIANCE.S",
         "RANK.EQ", "RANK.AVG", "MODE.SNGL", "PERCENTILE.INC", "PERCENTILE.EXC",
         "PERCENTRANK.INC", "PERCENTRANK.EXC", "QUARTILE.INC", "QUARTILE.EXC",
