@@ -155,8 +155,8 @@ public sealed class Markdown_Table_Cell_Ast_Parity_Tests {
         var markdownTable = Assert.IsType<TableBlock>(Assert.Single(markdownDocument.Blocks));
         var htmlTable = Assert.IsType<TableBlock>(Assert.Single(htmlDocument.Blocks));
 
-        string markdownSummary = MarkdownAstParityFormatter.DescribeBlocks(markdownTable.RowCells[rowIndex][cellIndex].ChildBlocks);
-        string htmlSummary = MarkdownAstParityFormatter.DescribeBlocks(htmlTable.RowCells[rowIndex][cellIndex].ChildBlocks);
+        string markdownSummary = MarkdownAstParityFormatter.DescribeBlocks(markdownTable.RowCells[rowIndex][cellIndex].ChildBlocks.AsReadOnlyList());
+        string htmlSummary = MarkdownAstParityFormatter.DescribeBlocks(htmlTable.RowCells[rowIndex][cellIndex].ChildBlocks.AsReadOnlyList());
 
         Assert.Equal(markdownSummary, htmlSummary);
     }

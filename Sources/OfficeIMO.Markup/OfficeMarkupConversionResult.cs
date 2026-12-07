@@ -67,7 +67,7 @@ public sealed class OfficeMarkupConversionReport : OfficeConversionReport {
 
 /// <summary>A native target document and immutable diagnostics from one OfficeIMO Markup conversion.</summary>
 /// <typeparam name="TDocument">Native target document type.</typeparam>
-public class OfficeMarkupConversionResult<TDocument> : OfficeConversionResult<TDocument> where TDocument : class {
+public sealed class OfficeMarkupConversionResult<TDocument> : OfficeConversionResult<TDocument> where TDocument : class {
     /// <summary>Gets the typed conversion report.</summary>
     public new OfficeMarkupConversionReport Report => (OfficeMarkupConversionReport)base.Report;
 

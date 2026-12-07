@@ -27,6 +27,16 @@ public sealed class PdfCanvasTextBoxTruncationTests {
     }
 
     [Fact]
+    public void FinalLineWhoseGlyphPaintsBelowTheFrameIsDropped() {
+        // Courier's bar paints below the font descender: the descent fits the 109 pt frame, but the bar would cross it.
+        var run = new PdfTextRun("B\n|", standardFont: PdfStandardFont.Courier);
+        using var document = PdfDocument.Load(Render(run, height: 109, fontSize: 50, lineHeight: 60).ToBytes());
+        string extracted = document.ExtractText();
+        Assert.Contains("B", extracted);
+        Assert.DoesNotContain("|", extracted);
+    }
+
+    [Fact]
     public void HiddenParagraphSelectionFollowsRunAndFontChangesAfterAnalysis() {
         // Analysis leaves out the hidden paragraph until a smaller run or document font makes it fit.
         var run = new PdfTextRun("Visible line\nĀā", fontSize: OfficeLength.Points(20));

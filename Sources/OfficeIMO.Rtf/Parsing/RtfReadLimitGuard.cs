@@ -66,6 +66,8 @@ internal sealed class RtfReadLimitGuard {
 
     public void AddSemanticBlock(int position) => Check("RtfSemanticBlockLimitExceeded", nameof(RtfReadLimits.MaxSemanticBlocks), ++_semanticBlockCount, _options.Limits.MaxSemanticBlocks, position);
 
+    public void CheckTableDepth(int depth, int position) => Check("RtfTableDepthLimitExceeded", nameof(RtfReadLimits.MaxDepth), depth, _options.Limits.MaxDepth, position);
+
     public void CheckCancellation() {
         if ((_operationCount++ & 0x3FF) == 0) {
             _cancellationToken.ThrowIfCancellationRequested();

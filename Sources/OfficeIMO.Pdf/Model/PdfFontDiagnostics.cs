@@ -99,6 +99,9 @@ internal static class PdfFontDiagnostics {
             ? "the font did not contain any unused glyph programs"
             : charStringSubset!.UnsupportedReason!;
         string message = "OpenType/CFF font '" + font.FontName + "' is embedded as a " + modeDescription + " /FontFile3 OpenType stream without charstring subsetting because " + failureReason + ". Used-glyph widths and /ToUnicode mappings remain limited to the generated glyph usage.";
+        PdfConversionWarningSeverity severity = charStringSubset?.RetainedGlyphCount == font.GlyphCount
+            ? PdfConversionWarningSeverity.Information
+            : PdfConversionWarningSeverity.Warning;
         return new[] {
             new PdfFontEmbeddingDiagnostic(
                 source,
@@ -106,7 +109,7 @@ internal static class PdfFontDiagnostics {
                 "OpenType/CFF",
                 "opentype-cff-charstrings-not-subset",
                 message,
-                PdfConversionWarningSeverity.Warning,
+                severity,
                 PdfLayoutDiagnosticKind.SimplifiedContent,
                 details)
         };

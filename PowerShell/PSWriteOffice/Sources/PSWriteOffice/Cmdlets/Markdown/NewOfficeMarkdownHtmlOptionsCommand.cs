@@ -97,8 +97,8 @@ public sealed class NewOfficeMarkdownHtmlOptionsCommand : OfficeCmdlet {
         if (BoundSwitch(nameof(BlockExternalHttpImages)) is bool blockExternalHttpImages) options.BlockExternalHttpImages = blockExternalHttpImages;
         if (BoundSwitch(nameof(ImagesLoadingLazy)) is bool imagesLoadingLazy) options.ImagesLoadingLazy = imagesLoadingLazy;
         if (BoundSwitch(nameof(ImagesDecodingAsync)) is bool imagesDecodingAsync) options.ImagesDecodingAsync = imagesDecodingAsync;
-        if (AllowedHttpLinkHost != null) options.AllowedHttpLinkHosts.AddRange(AllowedHttpLinkHost);
-        if (AllowedHttpImageHost != null) options.AllowedHttpImageHosts.AddRange(AllowedHttpImageHost);
+        if (AllowedHttpLinkHost != null) foreach (var item in AllowedHttpLinkHost) options.AllowedHttpLinkHosts.Add(item);
+        if (AllowedHttpImageHost != null) foreach (var item in AllowedHttpImageHost) options.AllowedHttpImageHosts.Add(item);
         WriteObject(options);
     }
 }

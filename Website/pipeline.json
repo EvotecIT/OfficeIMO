@@ -2906,7 +2906,7 @@
         "./_site/api/reader-publisher/xrefmap.json"
       ],
       "preferLast": true,
-      "maxReferences": 125000,
+      "maxReferences": 160000,
       "maxDuplicates": 100
     },
     {

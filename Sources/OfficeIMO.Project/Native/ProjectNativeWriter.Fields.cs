@@ -1,6 +1,15 @@
 namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectNativeWriter {
+    private void WriteSourceTaskNotes(IProjectNativeTableEditor editor, ProjectTask task, string path) {
+        if (!_new || task.NativeTaskNotes is not { } native || !StringComparer.Ordinal.Equals(task.Notes, native.Text)
+            || (_profile != ProjectNativeProfile.Mpp12 && _profile != ProjectNativeProfile.Mpp14)
+            || !editor.HasField(ProjectNativeTaskNotes.FieldId)) return;
+
+        editor.Set(task.Uid, ProjectNativeTaskNotes.FieldId, native.CopySource());
+        Handle(path + "/Notes");
+    }
+
     private void WriteTaskFields(IProjectNativeTableEditor editor, int uid, string path) {
         Field(editor, uid, path, "Wbs", 0x0b400010, Kind.Text); Field(editor, uid, path, "Contact", 0x0b400070, Kind.Text);
         Field(editor, uid, path, "PhysicalPercentComplete", 0x0b40045f);

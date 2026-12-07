@@ -89,11 +89,11 @@ internal sealed class MarkdownToAdfConverter {
                 return quoteNode.Content.Count == 0 ? OmitEmptyBlock(path, diagnostics, "quote") : quoteNode;
             case UnorderedListBlock unordered:
                 if (unordered.Items.Count == 0) return OmitEmptyBlock(path, diagnostics, "list");
-                if (parentType != "blockquote" && CanConvertTaskList(unordered.Items)) return ConvertTaskList(unordered.Items, path, diagnostics);
-                return ConvertList("bulletList", unordered.Items, path, diagnostics, 1);
+                if (parentType != "blockquote" && CanConvertTaskList(unordered.Items.AsReadOnlyList())) return ConvertTaskList(unordered.Items.AsReadOnlyList(), path, diagnostics);
+                return ConvertList("bulletList", unordered.Items.AsReadOnlyList(), path, diagnostics, 1);
             case OrderedListBlock ordered:
                 if (ordered.Items.Count == 0) return OmitEmptyBlock(path, diagnostics, "list");
-                return ConvertList("orderedList", ordered.Items, path, diagnostics, ordered.Start);
+                return ConvertList("orderedList", ordered.Items.AsReadOnlyList(), path, diagnostics, ordered.Start);
             case HorizontalRuleBlock:
                 return new AdfNode("rule");
             case TableBlock table:
@@ -129,7 +129,7 @@ internal sealed class MarkdownToAdfConverter {
             foreach (InlineSequence paragraph in sourceItem.AdditionalParagraphs) {
                 item.Content.Add(WithInlines(new AdfNode("paragraph"), paragraph, path + ".items[" + i + "]", diagnostics));
             }
-            AddBlocks(item, sourceItem.NestedBlocks, path + ".items[" + i + "].nested", diagnostics);
+            AddBlocks(item, sourceItem.NestedBlocks.AsReadOnlyList(), path + ".items[" + i + "].nested", diagnostics);
             list.Content.Add(item);
         }
         return list;
@@ -137,7 +137,7 @@ internal sealed class MarkdownToAdfConverter {
 
     private bool CanConvertTaskList(IReadOnlyList<ListItem> items) =>
         items.Count > 0 && items.All(item => item.IsTask && item.AdditionalParagraphs.Count == 0 &&
-            item.NestedBlocks.All(block => block is UnorderedListBlock nested && CanConvertTaskList(nested.Items)));
+            item.NestedBlocks.All(block => block is UnorderedListBlock nested && CanConvertTaskList(nested.Items.AsReadOnlyList())));
 
     private AdfNode ConvertTaskList(IReadOnlyList<ListItem> items, string path, List<AdfConversionDiagnostic> diagnostics) {
         var list = new AdfNode("taskList");
@@ -151,7 +151,7 @@ internal sealed class MarkdownToAdfConverter {
             list.Content.Add(item);
             for (int nestedIndex = 0; nestedIndex < sourceItem.NestedBlocks.Count; nestedIndex++) {
                 var nested = (UnorderedListBlock)sourceItem.NestedBlocks[nestedIndex];
-                list.Content.Add(ConvertTaskList(nested.Items, path + ".items[" + i + "].nested[" + nestedIndex + "]", diagnostics));
+                list.Content.Add(ConvertTaskList(nested.Items.AsReadOnlyList(), path + ".items[" + i + "].nested[" + nestedIndex + "]", diagnostics));
             }
         }
         return list;
@@ -200,7 +200,7 @@ internal sealed class MarkdownToAdfConverter {
         return target;
     }
 
-    private void AppendInlines(List<AdfNode> target, InlineSequence sequence, IReadOnlyList<AdfMark> inheritedMarks, string path, List<AdfConversionDiagnostic> diagnostics) {
+    private void AppendInlines(IList<AdfNode> target, InlineSequence sequence, IReadOnlyList<AdfMark> inheritedMarks, string path, List<AdfConversionDiagnostic> diagnostics) {
         for (int i = 0; i < sequence.Nodes.Count; i++) {
             IMarkdownInline inline = sequence.Nodes[i];
             string inlinePath = path + ".inlines[" + i + "]";

@@ -3,10 +3,11 @@ using System.Globalization;
 namespace OfficeIMO.Excel {
 
     public partial class ExcelSheet {
-        private bool TryFinancialScalar(string token, out double number, out FormulaArgumentValue error) {
+        private bool TryFinancialScalar(string token, out double number, out FormulaArgumentValue error, bool allowBoolean = true) {
             number = 0; error = default;
             if (!TryResolveFormulaArgument(token, out var value) || value.IsUnresolvedFormula) return false;
             if (value.IsError) { error = value; return true; }
+            if (!allowBoolean && value.IsBoolean) { error = FormulaArgumentValue.Error("#VALUE!"); return true; }
             if (!value.HasValue) return true;
             if (value.Number.HasValue) number = value.Number.Value;
             else if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)) {

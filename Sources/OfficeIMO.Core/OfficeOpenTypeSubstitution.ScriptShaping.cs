@@ -3,6 +3,16 @@ namespace OfficeIMO.Drawing;
 internal sealed partial class OfficeOpenTypeSubstitution {
     private static readonly string[] ArabicFeatureStages = { "ccmp", "locl", "isol", "fina", "medi", "init", "rlig", "rclt", "calt", "liga", "clig", "mset" };
     private static readonly string[] MarkScriptFeatureStages = { "ccmp", "locl", "rlig", "calt", "liga", "clig" };
+    private static readonly string[] KhmerFeatureStages = {
+        "ccmp", "locl", "pref", "blwf", "abvf", "pstf", "pres", "blws", "abvs", "psts", "clig", "liga"
+    };
+    private static readonly string[] MyanmarFeatureStages = {
+        "locl", "ccmp", "rphf", "pref", "blwf", "pstf", "pres", "abvs", "blws", "psts", "clig", "liga"
+    };
+    private static readonly string[] IndicFeatureStages = {
+        "locl", "ccmp", "nukt", "akhn", "rphf", "rkrf", "pref", "blwf", "half", "pstf", "vatu", "cjct",
+        "init", "pres", "abvs", "blws", "psts", "haln", "calt"
+    };
 
     /// <summary>Applies selected Arabic script features to nominal glyphs in logical source order.</summary>
     /// <remarks>
@@ -80,13 +90,17 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                     stageLookups.Add(_reader.ReadUInt16(feature + 4 + index * 2));
                 }
             }
-            bool joining = stage is "isol" or "fina" or "medi" or "init";
+            bool joining = scriptTag == "arab" && stage is "isol" or "fina" or "medi" or "init";
             foreach (int lookup in stageLookups) {
                 int beforeInspections = context.Inspections;
+                bool independentlyFiltered = OfficeSoutheastAsianProfiles.UsesManagedPositioning(scriptTag);
+                MarkFilterUse? filters = independentlyFiltered ? new MarkFilterUse() : null;
                 if (!CanApplyLookup(lookup, 0, ref context.Inspections, cancellationToken,
-                    allowGlyphCountChanges: !joining, glyphFilter: context.Filter)) return null;
+                    allowGlyphCountChanges: !joining, glyphFilter: context.Filter, markFilters: filters,
+                    independentFilters: independentlyFiltered)) return null;
                 ChargeOperations(ref context.Operations, context.Inspections - beforeInspections);
-                result.Add(new ArabicFeatureLookup(lookup, stageValue <= 0 ? 1 : stageValue, joining ? stage : null));
+                result.Add(new ArabicFeatureLookup(lookup, stageValue <= 0 ? 1 : stageValue, joining ? stage : null, stage,
+                    filters?.RequiresGlyphFiltering == true));
             }
         }
         return result;
@@ -110,9 +124,10 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             int record = scriptList + 2 + index * 6;
             string candidate = ReadTag(record);
             if (candidate == scriptTag) { script = Relative(scriptList, _reader.ReadUInt16(record + 4), 4); break; }
-            if (scriptTag != "arab" && candidate == "DFLT") script = Relative(scriptList, _reader.ReadUInt16(record + 4), 4);
+            if (scriptTag is "latn" or "hebr" && candidate == "DFLT")
+                script = Relative(scriptList, _reader.ReadUInt16(record + 4), 4);
         }
-        if (script == 0) return scriptTag == "arab" ? null : Array.Empty<int>();
+        if (script == 0) return scriptTag is "latn" or "hebr" ? Array.Empty<int>() : null;
         string? languageTag = ShapingLanguageTag(language);
         int selected = _reader.ReadUInt16(script);
         int languageCount = _reader.ReadUInt16(script + 2);
@@ -151,7 +166,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             "ar" => "ARA ", "fa" => "FAR ", "ur" => "URD ", "ps" => "PAS ",
             "sd" => "SND ", "ug" => "UYG ", "ku" => "KUR ", "he" => "IWR ",
             "yi" => "JII ", "tr" => "TRK ", "az" => "AZE ", "lt" => "LTH ",
-            "nl" => "NLD ", "de" => "DEU ", "en" => "ENG ", _ => null
+            "nl" => "NLD ", "de" => "DEU ", "en" => "ENG ",
+            "ml" => "MAL ", "kn" => "KAN ", "te" => "TEL ", "ta" => "TAM ", "or" => "ORI ", "gu" => "GUJ ", "pa" => "PAN ", "bn" => "BEN ", "as" => "ASM ", "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => OfficeSoutheastAsianProfiles.LanguageTag(primary)
         };
     }
 
@@ -202,7 +218,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
 
     private void ApplyArabicLookupWithoutControls(List<GlyphToken> glyphs, ArabicFeatureLookup feature,
         OfficeOpenTypeGlyphFilter filter, string?[] joining, ScriptShapingContext context,
-        CancellationToken cancellationToken, ref int operations) {
+        CancellationToken cancellationToken, ref int operations, bool inspectSourceJoinControls = true) {
         int lookup = Relative(_lookupList, _reader.ReadUInt16(_lookupList + 2 + feature.LookupIndex * 2), 6);
         ushort flags = _reader.ReadUInt16(lookup + 2);
         int subtableCount = _reader.ReadUInt16(lookup + 4);
@@ -224,7 +240,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             else included.Add(token);
         }
         operations = filterOperations;
-        if (!context.HasJoiningControls) {
+        if (!inspectSourceJoinControls || !context.HasJoiningControls) {
             ApplyArabicLookupSegment(included, feature, filter, joining, cancellationToken, ref operations);
             RestoreArabicIgnoredGlyphs(glyphs, included, ignored, context.Source, cancellationToken, ref operations);
             return;
@@ -318,13 +334,17 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     }
 
     internal readonly struct ArabicFeatureLookup {
-        internal ArabicFeatureLookup(int lookupIndex, int value, string? joiningForm) {
+        internal ArabicFeatureLookup(int lookupIndex, int value, string? joiningForm, string stage, bool requiresGlyphFiltering) {
             LookupIndex = lookupIndex;
             Value = value;
             JoiningForm = joiningForm;
+            Stage = stage;
+            RequiresGlyphFiltering = requiresGlyphFiltering;
         }
         internal int LookupIndex { get; }
         internal int Value { get; }
         internal string? JoiningForm { get; }
+        internal string Stage { get; }
+        internal bool RequiresGlyphFiltering { get; }
     }
 }

@@ -110,7 +110,10 @@ namespace OfficeIMO.Excel {
                 if (ch == '\'') {
                     // A quoted sheet name, which must qualify a reference.
                     int end = SkipQuoted(formula, index);
-                    if (end < 0 || end >= formula.Length || formula[end] != '!') return false;
+                    // A colon in a quoted qualifier separates 3D sheet endpoints.
+                    // The 3D resolver reads the original A1 coordinates.
+                    if (end < 0 || end >= formula.Length || formula[end] != '!'
+                        || formula.IndexOf(':', index, end - index) >= 0) return false;
                     writer.Append(formula, index, end + 1 - index);
                     index = end + 1;
                     if (!TryEncodeReference(formula, ref index, row, column, ref writer, ref relative)) return false;
