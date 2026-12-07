@@ -25,6 +25,15 @@ internal static partial class CupsPdfPrinter {
     internal static Task<PdfPrintJobStatus> GetJobAsync(CupsScheduler scheduler, string printerName, string jobId, CancellationToken token) =>
         IppPdfPrinter.GetJobAsync(scheduler.JobQueue(printerName), jobId, token);
 
+    /// <summary>Reads the queue's state from the scheduler over IPP, as a printer and then as a class.</summary>
+    internal static async Task<PdfPrinterStatus> GetPrinterStatusAsync(CupsScheduler scheduler, string printerName, CancellationToken token) {
+        try {
+            return await IppPdfPrinter.GetPrinterStatusAsync(scheduler.JobQueue(printerName), token).ConfigureAwait(false);
+        } catch (IppException error) when (error.StatusCode == NotFound && scheduler.IsAvailable) {
+            return await IppPdfPrinter.GetPrinterStatusAsync(scheduler.Queue(printerName, isClass: true), token).ConfigureAwait(false);
+        }
+    }
+
     internal static Task<PdfPrintJobStatus> CancelJobAsync(CupsScheduler scheduler, string printerName, string jobId, CancellationToken token) =>
         IppPdfPrinter.CancelJobAsync(scheduler.JobQueue(printerName), jobId, token);
 
@@ -143,6 +152,10 @@ internal static partial class CupsPdfPrinter {
         PrinterCapabilityCache cache, CancellationToken token) {
         if (!(await GetPrintersAsync(scheduler, token).ConfigureAwait(false)).Any(printer => printer.Name == options.PrinterName))
             throw new ArgumentException("The selected printer queue is not available.", nameof(options));
+        // The queue options lp reports do not say which of these the device supports, so they are not sent unchecked.
+        if (options.Finishings.Count > 0 || options.Quality != PdfPrintQuality.PrinterDefault || options.MediaTypeId is not null || options.Borderless)
+            throw new NotSupportedException("Finishings, print quality, media type and borderless printing are checked against the queue over IPP, "
+                + "and the CUPS scheduler is not reachable that way for this queue.");
         if (!cache.TryGet(options.PrinterName, out PdfPrinterCapabilities capabilities)) {
             capabilities = await ReadCapabilitiesAsync(options.PrinterName, token).ConfigureAwait(false);
             cache.Set(options.PrinterName, capabilities);

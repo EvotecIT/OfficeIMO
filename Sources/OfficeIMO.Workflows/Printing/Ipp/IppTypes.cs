@@ -276,6 +276,10 @@ internal sealed class IppPrintClientOptions {
     public TimeSpan Timeout { get; set; } = TimeSpan.FromMinutes(5);
     /// <summary>Largest response accepted from the printer, in bytes. Defaults to 8 MiB.</summary>
     public int MaxResponseBytes { get; set; } = 8 * 1024 * 1024;
+    /// <summary>Answers authentication challenges; null leaves them unanswered.</summary>
+    public IppAuthenticator? Authenticator { get; set; }
+    /// <summary>The certificate check the HTTP handler uses, so a refused certificate's fingerprint can be reported.</summary>
+    public IppCertificateCheck? Certificates { get; set; }
 
     internal IppPrintClientOptions Snapshot() {
         if (Timeout <= TimeSpan.Zero && Timeout != System.Threading.Timeout.InfiniteTimeSpan) throw new ArgumentOutOfRangeException(nameof(Timeout));

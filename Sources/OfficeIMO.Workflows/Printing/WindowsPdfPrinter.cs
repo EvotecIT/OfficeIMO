@@ -66,6 +66,7 @@ internal static partial class WindowsPdfPrinter {
         if (options.PaperSourceId is not null && !capabilities.PaperSources.Any(source => source.Id == options.PaperSourceId))
             throw new ArgumentException("The selected paper source is no longer available on this printer.", nameof(options));
         IReadOnlyList<PdfPrintSheet> sheets = job.Plan.Sheets;
+        WindowsPrinterSettings.Validate(options, capabilities, sheets);
         // Printers feed every sheet the same way and many drivers, such as the IPP class driver, keep the first page's orientation for the
         // whole job. Sheets that only turn the paper are therefore rotated here instead; file printers still get each page's own orientation.
         bool turnSheets = !printer.RequiresOutputFile;
@@ -85,7 +86,8 @@ internal static partial class WindowsPdfPrinter {
             var driverDefaults = new byte[modeBytes];
             Marshal.Copy(mode, driverDefaults, 0, modeBytes);
             WindowsPrinterSettings.DevModeRequest Request(PdfPageSize paper, short copies) =>
-                new(paper, WindowsPrinterSettings.ResolvePaperCode(paper, capabilities.Media), options.Duplex, options.PaperSourceId, copies);
+                new(paper, WindowsPrinterSettings.ResolvePaperCode(paper, capabilities.Media), options.Duplex, options.PaperSourceId, copies,
+                    options.Quality, options.MediaTypeId);
             if (driverCopies > 1 && !TryConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(sheets[0].PaperSize, driverCopies), out _))
                 driverCopies = 1; // The driver declined to produce the copies; repeat the sheets instead.
             ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(sheets[0].PaperSize, driverCopies));

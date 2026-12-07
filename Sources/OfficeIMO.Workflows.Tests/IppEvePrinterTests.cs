@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Workflows.Tests;
 
@@ -194,6 +195,112 @@ public sealed class IppEvePrinterTests {
         Assert.Equal("monochrome", printer.RecordedColorMode(Number(receipt)));
     }
 
+    [ExternalToolFact(IppEvePrinterPath, ExternalTool.IppEvePcl)]
+    public async Task ServiceSendsAppleRasterToAPrinterThatAcceptsNoPwgRaster() {
+        // With image/urf in its formats the reference printer advertises urf-supported; ippevepcl parses every URF page.
+        // It drops pclm-* attributes from attribute files, so PCLm delivery is covered by the plan tests and the PCLm writer tests.
+        using var urf = EvePrinter.Start("-f", "image/urf", "-c", ExternalTool.Path(ExternalTool.IppEvePcl));
+        var service = new PdfPrinterService();
+
+        Assert.Contains("image/urf", (await service.GetCapabilitiesAsync(urf.Uri.AbsoluteUri)).DocumentFormats);
+        PdfPrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color), new PdfPrintDeliveryOptions {
+            PrinterName = urf.Uri.AbsoluteUri, DocumentName = "service-urf", Duplex = PdfPrintDuplex.LongEdge, MaximumRasterDpi = 150
+        });
+        Assert.Equal(PdfPrintJobState.Completed, (await WaitAsync(service, receipt)).State);
+        Assert.Equal("UNIRAST\0", Encoding.ASCII.GetString(File.ReadAllBytes(urf.SpooledDocument(Number(receipt), ".urf")), 0, 8));
+    }
+
+    [ExternalToolFact(IppEvePrinterPath, "/bin/sh")]
+    public async Task ServiceMapsFinishingsQualityMediaTypeAndBorderlessToJobAttributes() {
+        string conf = Path.Combine(Path.GetTempPath(), "officeimo-options-" + Guid.NewGuid().ToString("N") + ".conf");
+        File.WriteAllText(conf, "ATTR mimeMediaType document-format-supported application/pdf\n" +
+            "ATTR enum finishings-supported 3,4,20,93\n" +
+            "ATTR enum print-quality-supported 3,4,5\n" +
+            "ATTR keyword media-type-supported stationery,photographic-glossy\n" +
+            "ATTR keyword media-source-supported main,manual\n" +
+            "ATTR integer media-bottom-margin-supported 0,423\n" +
+            "ATTR integer media-left-margin-supported 0,423\n" +
+            "ATTR integer media-right-margin-supported 0,423\n" +
+            "ATTR integer media-top-margin-supported 0,423\n" +
+            // An attribute file replaces the built-in media lists, so it names the A4 sheet the job uses.
+            "ATTR keyword media-supported iso_a4_210x297mm\n" +
+            "ATTR keyword media-default iso_a4_210x297mm\n" +
+            "ATTR collection media-size-supported { MEMBER integer x-dimension 21000 MEMBER integer y-dimension 29700 }\n");
+        try {
+            using var printer = EvePrinter.StartRecordingColorMode("-a", conf);
+            var service = new PdfPrinterService();
+            string uri = printer.Uri.AbsoluteUri;
+
+            PdfPrinterCapabilities capabilities = await service.GetCapabilitiesAsync(uri);
+            Assert.Equal(new[] { PdfPrintFinishing.Staple, PdfPrintFinishing.StapleTopLeft, PdfPrintFinishing.FoldHalf }, capabilities.Finishings);
+            Assert.Equal(new[] { PdfPrintQuality.Draft, PdfPrintQuality.Normal, PdfPrintQuality.High }, capabilities.Qualities);
+            Assert.Equal(new[] { "stationery", "photographic-glossy" }, capabilities.MediaTypes.Select(type => type.Id));
+            Assert.True(capabilities.SupportsBorderless);
+
+            var options = new PdfPrintDeliveryOptions {
+                PrinterName = uri, DocumentName = "service-options", Finishings = { PdfPrintFinishing.StapleTopLeft }, Quality = PdfPrintQuality.High,
+                MediaTypeId = "photographic-glossy", PaperSourceId = "manual", Borderless = true
+            };
+            PdfPrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color), options);
+            Assert.Empty(receipt.IgnoredAttributes);
+            Assert.Equal(PdfPrintJobState.Completed, (await WaitAsync(service, receipt)).State);
+            IReadOnlyDictionary<string, string> job = printer.RecordedAttributes(Number(receipt));
+            Assert.Equal("staple-top-left", job["IPP_FINISHINGS"]);
+            Assert.Equal("high", job["IPP_PRINT_QUALITY"]);
+            Assert.Contains("media-type=photographic-glossy", job["IPP_MEDIA_COL"]);
+            Assert.Contains("media-source=manual", job["IPP_MEDIA_COL"]);
+            Assert.Contains("media-top-margin=0", job["IPP_MEDIA_COL"]);
+
+            // Options the printer does not list are refused before anything is sent.
+            NotSupportedException punch = await Assert.ThrowsAsync<NotSupportedException>(() => service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color),
+                new PdfPrintDeliveryOptions { PrinterName = uri, Finishings = { PdfPrintFinishing.Punch } }));
+            Assert.Contains("Staple", punch.Message);
+            await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color),
+                new PdfPrintDeliveryOptions { PrinterName = uri, MediaTypeId = "labels" }));
+        } finally {
+            File.Delete(conf);
+        }
+    }
+
+    [ExternalToolFact(IppEvePrinterPath)]
+    public async Task ReportsAndWatchesPrinterAndJobStatus() {
+        // Without a print command each job spends a few seconds processing, so the printer and job states change while watched.
+        using var printer = EvePrinter.Start("-f", "application/pdf");
+        var service = new PdfPrinterService();
+        string uri = printer.Uri.AbsoluteUri;
+
+        PdfPrinterStatus idle = await service.GetPrinterStatusAsync(uri);
+        Assert.Equal((PdfPrinterState.Idle, true), (idle.State, idle.IsAcceptingJobs));
+
+        PdfPrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color), new PdfPrintDeliveryOptions { PrinterName = uri });
+        var jobs = new List<PdfPrintJobStatus>();
+        await foreach (PdfPrintJobStatus status in service.WatchJobAsync(uri, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(100))) jobs.Add(status);
+        Assert.Equal(PdfPrintJobState.Completed, jobs[^1].State);
+        Assert.Contains(jobs, status => status.Printer?.State == PdfPrinterState.Processing);
+        // Each yielded status differs from the one before it.
+        Assert.All(jobs.Zip(jobs.Skip(1)), pair => Assert.NotEqual((pair.First.State, pair.First.Printer?.State), (pair.Second.State, pair.Second.Printer?.State)));
+
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await foreach (PdfPrinterStatus status in service.WatchPrinterAsync(uri, TimeSpan.FromMilliseconds(100), stop.Token)) {
+            Assert.Equal(PdfPrinterState.Idle, status.State);
+            break;
+        }
+    }
+
+    [ExternalToolFact(IppEvePrinterPath)]
+    public async Task TrustsASelfSignedPrinterCertificateOnlyWhenPinned() {
+        using var printer = EvePrinter.Start("-f", "application/pdf");
+        string secure = printer.SecureUri.AbsoluteUri;
+
+        IppException refused = await Assert.ThrowsAsync<IppException>(() => new PdfPrinterService().GetCapabilitiesAsync(secure));
+        Match fingerprint = Regex.Match(refused.Message, "([0-9A-F]{2}:){31}[0-9A-F]{2}");
+        Assert.True(fingerprint.Success, refused.Message);
+
+        var pinned = new PdfPrinterService(new PdfPrinterServiceOptions { TrustedCertificateFingerprints = { fingerprint.Value } });
+        Assert.Contains("application/pdf", (await pinned.GetCapabilitiesAsync(secure)).DocumentFormats);
+        Assert.Equal(PdfPrinterState.Idle, (await pinned.GetPrinterStatusAsync(secure)).State);
+    }
+
     [ExternalToolFact(IppEvePrinterPath)]
     public async Task CupsQueuesAreDeliveredOverIppWithLpStyleJobIdentifiers() {
         // The reference printer stands in for a scheduler queue: the CUPS route resolves "officeimo-test" to its URI.
@@ -348,18 +455,29 @@ public sealed class IppEvePrinterTests {
 
         public string RecordedColorMode(int jobId) => File.ReadAllText(Path.Combine(_spool, jobId + ".color-mode"));
 
+        /// <summary>The job's IPP_* variables as the print command saw them, such as IPP_FINISHINGS or IPP_PRINT_QUALITY.</summary>
+        public IReadOnlyDictionary<string, string> RecordedAttributes(int jobId) =>
+            File.ReadAllLines(Path.Combine(_spool, jobId + ".env")).Select(line => line.Split('=', 2)).Where(pair => pair.Length == 2)
+                .ToDictionary(pair => pair[0], pair => pair[1], StringComparer.Ordinal);
+
+        /// <summary>The same printer over TLS: ippeveprinter answers ipps:// on its port with a self-signed certificate.</summary>
+        public Uri SecureUri => new($"ipps://localhost:{Uri.Port}/ipp/print");
+
         private static EvePrinter Start(bool record, string[] options) {
             string spool = Path.Combine(Path.GetTempPath(), "officeimo-ippeve-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(spool);
             if (record) {
                 // ippeveprinter passes job attributes to the command as IPP_* variables and the spooled file as its argument.
                 string command = Path.Combine(spool, "record-color-mode.sh");
-                File.WriteAllText(command, "#!/bin/sh\nprintf '%s' \"${IPP_PRINT_COLOR_MODE:-none}\" > \"$(dirname \"$1\")/$IPP_JOB_ID.color-mode\"\n");
+                File.WriteAllText(command, "#!/bin/sh\nprintf '%s' \"${IPP_PRINT_COLOR_MODE:-none}\" > \"$(dirname \"$1\")/$IPP_JOB_ID.color-mode\"\n" +
+                    "env | grep '^IPP_' > \"$(dirname \"$1\")/$IPP_JOB_ID.env\"\n");
                 if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(command, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
                 options = options.Concat(new[] { "-c", command }).ToArray();
             }
             int port = FreePort();
             var start = new ProcessStartInfo(ExternalTool.Path(IppEvePrinterPath)) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+            // ippeveprinter keeps its self-signed TLS certificate under $HOME/.cups; a private home keeps it out of the user's profile.
+            start.Environment["HOME"] = spool;
             foreach (string argument in new[] { "-p", port.ToString(), "-n", "localhost", "-r", "off", "-d", spool, "-k" }.Concat(options)) start.ArgumentList.Add(argument);
             start.ArgumentList.Add("OfficeIMO Test " + port);
             Process process = Process.Start(start)!;

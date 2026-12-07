@@ -8,27 +8,44 @@ namespace OfficeIMO.Workflows;
 internal sealed class IppPrinterEndpoint {
     private readonly Func<HttpMessageHandler>? _createHandler;
     private readonly string? _jobPrefix;
+    private readonly IppSecurity _security;
+    private readonly bool _localScheduler;
 
-    private IppPrinterEndpoint(string printerName, Uri printerUri, Func<HttpMessageHandler>? createHandler, string? jobPrefix) {
+    private IppPrinterEndpoint(string printerName, Uri printerUri, Func<HttpMessageHandler>? createHandler, string? jobPrefix, IppSecurity security, bool localScheduler) {
         PrinterName = printerName;
         PrinterUri = printerUri;
         _createHandler = createHandler;
         _jobPrefix = jobPrefix;
+        _security = security;
+        _localScheduler = localScheduler;
     }
 
     /// <summary>The name callers use: the URI for a printer addressed by URI, or the queue name.</summary>
     public string PrinterName { get; }
     public Uri PrinterUri { get; }
 
-    public static IppPrinterEndpoint ForUri(string printerName, Uri printerUri, Func<HttpMessageHandler>? createHandler = null) =>
-        new(printerName, printerUri, createHandler, null);
+    public static IppPrinterEndpoint ForUri(string printerName, Uri printerUri, Func<HttpMessageHandler>? createHandler = null, IppSecurity? security = null) =>
+        new(printerName, printerUri, createHandler, null, security ?? IppSecurity.None, false);
 
-    /// <summary>A CUPS queue; job identifiers take the lp form <c>queue-number</c>.</summary>
-    public static IppPrinterEndpoint ForCupsQueue(string queue, Uri printerUri, Func<HttpMessageHandler>? createHandler) =>
-        new(queue, printerUri, createHandler, queue + "-");
+    /// <summary>A CUPS queue; job identifiers take the lp form <c>queue-number</c>. A scheduler on this host also answers CUPS's local authentication.</summary>
+    public static IppPrinterEndpoint ForCupsQueue(string queue, Uri printerUri, Func<HttpMessageHandler>? createHandler, IppSecurity? security = null, bool localScheduler = false) =>
+        new(queue, printerUri, createHandler, queue + "-", security ?? IppSecurity.None, localScheduler);
 
-    public IppPrintClient CreateClient() => new(PrinterUri, _createHandler?.Invoke() ?? IppHttpTransport.CreateDefaultHandler(), true,
-        new IppPrintClientOptions { RequestingUserName = RequestingUserName() });
+    /// <summary>The scheduler itself, for CUPS-Get-Printers and CUPS-Get-Default.</summary>
+    public static IppPrinterEndpoint ForScheduler(Uri schedulerUri, Func<HttpMessageHandler>? createHandler, IppSecurity security, bool localScheduler) =>
+        new("CUPS", schedulerUri, createHandler, null, security, localScheduler);
+
+    public IppPrintClient CreateClient() {
+        // ipps:// connections always go through the check, so a refused certificate can be reported with its fingerprint.
+        IppCertificateCheck? certificates = _createHandler is null && (PrinterUri.Scheme == "ipps" || _security.Fingerprints.Count > 0)
+            ? new IppCertificateCheck(_security.Fingerprints) : null;
+        HttpMessageHandler handler = _createHandler?.Invoke() ?? IppHttpTransport.CreateDefaultHandler(certificates);
+        return new(PrinterUri, handler, true, new IppPrintClientOptions {
+            RequestingUserName = RequestingUserName(),
+            Authenticator = _security.Authenticator(IppHttpTransport.ToHttpUri(PrinterUri), _localScheduler),
+            Certificates = certificates
+        });
+    }
 
     public string FormatJobId(int id) => _jobPrefix + id.ToString(CultureInfo.InvariantCulture);
 
@@ -130,6 +147,16 @@ internal static class IppPdfPrinter {
             IgnoredAttributes = plan.Ignored.Concat(submission.UnsupportedAttributes).Distinct(StringComparer.Ordinal).ToArray()
         };
     }
+
+    internal static async Task<PdfPrinterStatus> GetPrinterStatusAsync(IppPrinterEndpoint endpoint, CancellationToken token) {
+        using IppPrintClient client = endpoint.CreateClient();
+        return MapPrinterStatus(endpoint.PrinterName, await client.GetStatusAsync(token).ConfigureAwait(false));
+    }
+
+    internal static PdfPrinterStatus MapPrinterStatus(string printerName, IppPrinterCapabilities printer) =>
+        new(printerName, printer.State switch {
+            IppPrinterState.Processing => PdfPrinterState.Processing, IppPrinterState.Stopped => PdfPrinterState.Stopped, _ => PdfPrinterState.Idle
+        }) { StateReasons = printer.StateReasons, StateMessage = printer.StateMessage, IsAcceptingJobs = printer.IsAcceptingJobs };
 
     internal static async Task<PdfPrintJobStatus> GetJobAsync(IppPrinterEndpoint endpoint, string jobId, CancellationToken token) {
         int id = endpoint.ParseJobId(jobId);

@@ -17,6 +17,11 @@ internal static partial class WindowsPrinterSettings {
         internal int Collate { get; init; } = -1;
         internal int Copies { get; init; } = -1;
         internal IReadOnlyList<(int X, int Y)> Resolutions { get; init; } = [];
+        /// <summary>DC_MEDIATYPES codes with their DC_MEDIATYPENAMES names.</summary>
+        internal IReadOnlyList<PdfPrinterMediaType> MediaTypes { get; init; } = [];
+        /// <summary>DC_MINEXTENT and DC_MAXEXTENT: custom paper width and length in tenths of a millimetre, or null when not reported.</summary>
+        internal (int Width, int Length)? MinimumExtent { get; init; }
+        internal (int Width, int Length)? MaximumExtent { get; init; }
     }
 
     /// <summary>
@@ -50,9 +55,16 @@ internal static partial class WindowsPrinterSettings {
             SupportsCollation = driver.Collate < 0 ? null : driver.Collate == 1,
             MaximumCopies = driver.Copies <= 0 ? null : driver.Copies,
             Resolutions = driver.Resolutions.Where(resolution => resolution.X > 0 && resolution.Y > 0)
-                .Select(resolution => new PdfPrinterResolution(resolution.X, resolution.Y)).Distinct().ToArray()
+                .Select(resolution => new PdfPrinterResolution(resolution.X, resolution.Y)).Distinct().ToArray(),
+            MediaTypes = driver.MediaTypes,
+            CustomMediaRanges = driver.MinimumExtent is { Width: > 0, Length: > 0 } minimum && driver.MaximumExtent is { } maximum
+                && maximum.Width >= minimum.Width && maximum.Length >= minimum.Length
+                ? [new PdfPrinterCustomMediaRange(Tenths(minimum.Width, minimum.Length), Tenths(maximum.Width, maximum.Length), false)] : []
         };
     }
+
+    private static OfficeIMO.Pdf.PdfPageSize Tenths(int width, int length) =>
+        new(OfficeLength.Points(width * 72D / 254D), OfficeLength.Points(length * 72D / 254D));
 
     /// <summary>Chooses driver copies only when the driver collates them and no paper change resets the device mid-job.</summary>
     internal static short DriverCopies(int requestedCopies, PdfPrinterCapabilities capabilities, bool singlePaper) =>

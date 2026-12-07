@@ -91,6 +91,46 @@ public sealed class IppPrinterDeliveryTests {
     }
 
     [Fact]
+    public void RasterFormatsArePreferredPwgThenAppleRasterThenPclmThenRasterPdf() {
+        PdfPrintPlan gray = Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PdfPrintColorMode.Grayscale);
+        var options = new PdfPrintDeliveryOptions { PrinterName = "p", RasterizeGrayscale = true, Duplex = PdfPrintDuplex.LongEdge };
+        var urf = new IppPrinterCapabilities {
+            DocumentFormats = ["image/urf", "application/PCLm", "application/pdf"], UrfSupported = ["CP1", "W8", "SRGB24", "RS300-600", "DM3"],
+            PclmResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)], PclmStripHeight = 32, Sides = ["one-sided", "two-sided-long-edge"]
+        };
+        IppDeliveryPlan apple = Plan(gray, PdfPrintContentKind.Vector, options, urf);
+        Assert.Equal((IppDocumentKind.UrfRaster, "image/urf", 300, "rotated"), (apple.Kind, apple.DocumentFormat, apple.RasterDpi, apple.SheetBack));
+
+        var pclm = new IppPrinterCapabilities {
+            DocumentFormats = ["application/PCLm", "application/pdf"], PclmResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)],
+            PclmStripHeight = 32, PclmBackSide = "flipped", Sides = ["one-sided", "two-sided-long-edge"]
+        };
+        IppDeliveryPlan strips = Plan(gray, PdfPrintContentKind.Vector, options, pclm);
+        Assert.Equal((IppDocumentKind.Pclm, "application/PCLm", 32, "flipped"), (strips.Kind, strips.DocumentFormat, strips.StripHeight, strips.SheetBack));
+
+        // Apple raster without a usable color space or resolution counts as not accepted.
+        var unusable = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["CP1", "RS300"] };
+        Assert.Equal(IppDocumentKind.RasterPdf, Plan(gray, PdfPrintContentKind.Vector, options, unusable).Kind);
+    }
+
+    [Fact]
+    public void SizesOutsideTheListAreCheckedAgainstCustomAndRollRanges() {
+        var roll = new IppPrinterCapabilities {
+            DocumentFormats = ["application/pdf"], Media = ["iso_a4_210x297mm", "roll_min_2x3in", "roll_max_8.5x1000in"],
+            MediaSizes = [new IppMedia(21000, 29700) { SizeName = "iso_a4_210x297mm" }],
+            MediaRanges = [new IppMediaRange(5080, 21590, 7620, 2540000, IsRoll: true)]
+        };
+        PdfPrinterCapabilities capabilities = IppPdfPrinter.MapCapabilities("ipp://printer/ipp/print", roll);
+        PdfPrinterCustomMediaRange range = Assert.Single(capabilities.CustomMediaRanges);
+        Assert.True(range.IsRoll);
+
+        var options = new PdfPrintDeliveryOptions { PrinterName = "p" };
+        // A 4 x 40 inch banner fits the roll; a 10 inch wide sheet does not.
+        Assert.Empty(Plan(Sheets(OfficeLength.Points(288), OfficeLength.Points(2880), 1), PdfPrintContentKind.Vector, options, roll).Ignored);
+        Assert.Throws<NotSupportedException>(() => Plan(Sheets(OfficeLength.Points(720), OfficeLength.Points(720), 1), PdfPrintContentKind.Vector, options, roll));
+    }
+
+    [Fact]
     public void UnsupportedSidesAreReportedAndPaperSourcesUseMediaCol() {
         var simplex = new IppPrinterCapabilities {
             DocumentFormats = ["application/pdf"], Sides = ["one-sided"], MediaSources = ["main"], Media = ["iso_a4_210x297mm"]

@@ -29,6 +29,24 @@ internal static partial class WindowsPdfPrinter {
         return ReadJob(printerName, id, token);
     }, token);
 
+    internal static Task<PdfPrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken token) => Task.Run(() => {
+        token.ThrowIfCancellationRequested();
+        IntPtr printer = Open(printerName);
+        IntPtr buffer = IntPtr.Zero;
+        try {
+            _ = Native.GetPrinter(printer, 2, IntPtr.Zero, 0, out uint needed);
+            if (needed < Marshal.SizeOf<Native.PrinterInfo2>() || needed > 16 * 1024 * 1024) throw new Win32Exception();
+            buffer = Marshal.AllocHGlobal((int)needed);
+            if (!Native.GetPrinter(printer, 2, buffer, needed, out _)) throw new Win32Exception();
+            var info = Marshal.PtrToStructure<Native.PrinterInfo2>(buffer);
+            (PdfPrinterState state, IReadOnlyList<string> reasons, bool accepting) = WindowsPrinterStatus.Map(info.Status, info.Attributes);
+            return new PdfPrinterStatus(printerName, state) { StateReasons = reasons, IsAcceptingJobs = accepting };
+        } finally {
+            if (buffer != IntPtr.Zero) Marshal.FreeHGlobal(buffer);
+            _ = Native.ClosePrinter(printer);
+        }
+    }, token);
+
     private static PdfPrintJobStatus ReadJob(string printerName, uint id, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         string jobId = id.ToString(CultureInfo.InvariantCulture);
@@ -90,5 +108,33 @@ internal static class WindowsJobStatus {
             : (status & (Printing | Spooling | RenderingLocally | Restart)) != 0 ? PdfPrintJobState.Processing
             : PdfPrintJobState.Pending;
         return (state, reasons);
+    }
+}
+
+/// <summary>Spooler printer status mapping, kept free of Windows calls so it can be checked on every platform.</summary>
+internal static class WindowsPrinterStatus {
+    // PRINTER_INFO_2 status bits and the work-offline attribute (winspool.h).
+    private const uint Paused = 0x1, Error = 0x2, PendingDeletion = 0x4, PaperJam = 0x8, PaperOut = 0x10, ManualFeed = 0x20, PaperProblem = 0x40,
+        Offline = 0x80, Busy = 0x200, Printing = 0x400, OutputBinFull = 0x800, NotAvailable = 0x1000, Processing = 0x4000,
+        Initializing = 0x8000, WarmingUp = 0x10000, TonerLow = 0x20000, NoToner = 0x40000, PagePunt = 0x80000, UserIntervention = 0x100000,
+        OutOfMemory = 0x200000, DoorOpen = 0x400000, PowerSave = 0x1000000, AttributeWorkOffline = 0x400;
+
+    /// <summary>Maps the spooler's printer status to the shared state, naming each condition with its IPP printer-state-reasons keyword.</summary>
+    internal static (PdfPrinterState State, IReadOnlyList<string> Reasons, bool AcceptingJobs) Map(uint status, uint attributes) {
+        var reasons = new List<string>();
+        void Reason(uint bit, string name) { if ((status & bit) != 0) reasons.Add(name); }
+        Reason(Paused, "paused"); Reason(Error, "other-error"); Reason(PendingDeletion, "deactivated"); Reason(PaperJam, "media-jam");
+        Reason(PaperOut, "media-empty"); Reason(ManualFeed, "media-needed"); Reason(PaperProblem, "media-needed-warning");
+        Reason(Offline, "offline"); Reason(OutputBinFull, "output-area-full"); Reason(NotAvailable, "shutdown");
+        Reason(WarmingUp, "warming-up"); Reason(TonerLow, "toner-low"); Reason(NoToner, "toner-empty"); Reason(PagePunt, "other-warning");
+        Reason(UserIntervention, "other-error"); Reason(OutOfMemory, "printer-out-of-memory"); Reason(DoorOpen, "door-open");
+        Reason(PowerSave, "sleep"); Reason(Initializing, "warming-up");
+        if ((attributes & AttributeWorkOffline) != 0 && !reasons.Contains("offline")) reasons.Add("offline");
+        const uint Blocking = Paused | Error | PaperJam | PaperOut | ManualFeed | Offline | OutputBinFull | NotAvailable | NoToner | UserIntervention
+            | OutOfMemory | DoorOpen | PendingDeletion;
+        PdfPrinterState state = (status & Blocking) != 0 || (attributes & AttributeWorkOffline) != 0 ? PdfPrinterState.Stopped
+            : (status & (Busy | Printing | Processing | Initializing | WarmingUp)) != 0 ? PdfPrinterState.Processing
+            : PdfPrinterState.Idle;
+        return (state, reasons.Distinct().ToArray(), (status & PendingDeletion) == 0);
     }
 }

@@ -7,7 +7,8 @@ namespace OfficeIMO.Workflows;
 /// </summary>
 /// <remarks>
 /// The client speaks IPP/2.0 and falls back to IPP/1.1 when the printer reports that 2.0 is unsupported.
-/// It does not follow HTTP redirects and does not authenticate. A request the printer refuses as busy is sent again after a short wait,
+/// It does not follow HTTP redirects. It answers HTTP authentication challenges through <see cref="IppPrintClientOptions.Authenticator"/>,
+/// sending the request again when its document can be sent again. A request the printer refuses as busy is sent again after a short wait,
 /// a few times, when its document can be sent again. Instances are safe for concurrent use.
 /// </remarks>
 internal sealed class IppPrintClient : IDisposable {
@@ -49,7 +50,7 @@ internal sealed class IppPrintClient : IDisposable {
         PrinterUri = printerUri;
         _printerUri = printerUri.AbsoluteUri;
         if (_printerUri.Length > 1023) throw new ArgumentException("The printer URI is too long.", nameof(printerUri));
-        _transport = new IppHttpTransport(printerUri, handler, disposeHandler);
+        _transport = new IppHttpTransport(printerUri, handler, disposeHandler, _options.Certificates);
     }
 
     /// <summary>The printer URI sent in each request.</summary>
@@ -59,9 +60,16 @@ internal sealed class IppPrintClient : IDisposable {
     internal IReadOnlyList<TimeSpan> BusyRetryDelays { get; set; } = DefaultBusyRetryDelays;
 
     /// <summary>Reads the printer's supported formats, media, finishing options and current state (Get-Printer-Attributes).</summary>
-    public async Task<IppPrinterCapabilities> GetCapabilitiesAsync(CancellationToken cancellationToken = default) {
+    public Task<IppPrinterCapabilities> GetCapabilitiesAsync(CancellationToken cancellationToken = default) =>
+        GetPrinterAttributesAsync(cancellationToken, "all", "media-col-database");
+
+    /// <summary>Reads only the printer's state, reasons, message and whether it accepts jobs (Get-Printer-Attributes).</summary>
+    public Task<IppPrinterCapabilities> GetStatusAsync(CancellationToken cancellationToken = default) =>
+        GetPrinterAttributesAsync(cancellationToken, "printer-state", "printer-state-reasons", "printer-state-message", "printer-is-accepting-jobs");
+
+    private async Task<IppPrinterCapabilities> GetPrinterAttributesAsync(CancellationToken cancellationToken, params string[] attributes) {
         IppMessage request = NewRequest(IppOperation.GetPrinterAttributes);
-        request.Groups[0].Add("requested-attributes", Keywords("all", "media-col-database"));
+        request.Groups[0].Add("requested-attributes", Keywords(attributes));
         IppMessage response = await SendAsync(request, null, null, cancellationToken).ConfigureAwait(false);
         IppAttributeGroup printer = response.FirstGroup(IppGroupTag.Printer)
             ?? throw IppCodec.Malformed("the response has no printer attributes.");
@@ -237,17 +245,32 @@ internal sealed class IppPrintClient : IDisposable {
 
     private async Task<IppMessage> SendAsync(IppMessage request, RequestDocument? document, DeliveryState? state, CancellationToken cancellationToken) {
         Action? bodyStarted = state is null ? null : () => state.BodyStarted = true;
-        int busyAttempts = 0;
+        int busyAttempts = 0, authenticationAttempts = 0;
+        IppAuthenticator? authenticator = _options.Authenticator;
         while (true) {
             if (_useIpp11) {
                 request.VersionMajor = 1;
                 request.VersionMinor = 1;
             }
             request.RequestId = (Interlocked.Increment(ref _requestId) & int.MaxValue) | 1;
-            IppMessage response = await _transport.SendAsync(request, document?.Stream, bodyStarted, _options.Timeout, _options.MaxResponseBytes, cancellationToken).ConfigureAwait(false);
+            bool replayable = document is null || document.CanReplay;
+            IppMessage response;
+            try {
+                response = await _transport.SendAsync(request, document?.Stream, bodyStarted, _options.Timeout, _options.MaxResponseBytes, cancellationToken,
+                    authenticator?.Authorization(_transport.HttpUri)).ConfigureAwait(false);
+            } catch (IppException error) when (error.AuthenticationRequired) {
+                // A 401 refuses the request before it is applied, so nothing streamed so far can print.
+                if (state is not null) state.BodyStarted = false;
+                string refusal = " Supply credentials through PdfPrinterServiceOptions.Credentials.";
+                if (authenticator is not null && replayable && authenticationAttempts < 3 && authenticator.Accept(error.Challenges, _transport.HttpUri, out refusal)) {
+                    authenticationAttempts++;
+                    document?.Rewind();
+                    continue;
+                }
+                throw new IppException(error.Message + refusal, definitive: true);
+            }
             int status = (ushort)response.Code;
             if (status < 0x0100) return response;
-            bool replayable = document is null || document.CanReplay;
             // A version error rejects the request before any processing, so it can be replayed once with IPP/1.1
             // when the document (if any) can be sent again.
             if (status == StatusVersionNotSupported && !_useIpp11 && replayable) {

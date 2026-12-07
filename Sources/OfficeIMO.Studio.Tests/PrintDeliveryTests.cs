@@ -289,6 +289,7 @@ public sealed class PrintDeliveryTests {
     private sealed class RecordingPrinter : IPdfPrinterService {
         public Task<PdfPrintJobStatus> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
             Task.FromResult(new PdfPrintJobStatus(printerName, jobId, PdfPrintJobState.Completed));
+        public Task<PdfPrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<PdfPrintJobStatus> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
             Task.FromResult(new PdfPrintJobStatus(printerName, jobId, PdfPrintJobState.Canceled));
         public PdfPrintJob? Document { get; private set; }

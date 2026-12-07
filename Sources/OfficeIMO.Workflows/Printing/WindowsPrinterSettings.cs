@@ -43,16 +43,23 @@ internal static partial class WindowsPrinterSettings {
 
     // Public DEVMODEW offsets and dmFields flags (wingdi.h).
     internal const int DevModeSize = 68, DevModeFields = 72, DevModeOrientation = 76, DevModePaperSize = 78, DevModePaperLength = 80,
-        DevModePaperWidth = 82, DevModeScale = 84, DevModeCopies = 86, DevModeDefaultSource = 88, DevModeDuplex = 94, DevModeCollate = 100;
+        DevModePaperWidth = 82, DevModeScale = 84, DevModeCopies = 86, DevModeDefaultSource = 88, DevModePrintQuality = 90, DevModeDuplex = 94,
+        DevModeCollate = 100, DevModeMediaType = 196;
     internal const int FieldOrientation = 0x1, FieldPaperSize = 0x2, FieldPaperLength = 0x4, FieldPaperWidth = 0x8, FieldScale = 0x10,
-        FieldCopies = 0x100, FieldDefaultSource = 0x200, FieldDuplex = 0x1000, FieldCollate = 0x8000;
+        FieldCopies = 0x100, FieldDefaultSource = 0x200, FieldPrintQuality = 0x400, FieldDuplex = 0x1000, FieldCollate = 0x8000, FieldMediaType = 0x2000000;
     internal const short CustomPaperCode = 256;
 
     /// <summary>Settings for one run of sheets with the same paper.</summary>
     internal readonly struct DevModeRequest {
-        internal DevModeRequest(PdfPageSize paper, short paperCode, PdfPrintDuplex duplex, string? paperSourceId, short copies) {
-            Paper = paper; PaperCode = paperCode; Duplex = duplex; PaperSourceId = paperSourceId; Copies = copies;
+        internal DevModeRequest(PdfPageSize paper, short paperCode, PdfPrintDuplex duplex, string? paperSourceId, short copies,
+            PdfPrintQuality quality = PdfPrintQuality.PrinterDefault, string? mediaTypeId = null) {
+            Paper = paper; PaperCode = paperCode; Duplex = duplex; PaperSourceId = paperSourceId; Copies = copies; Quality = quality; MediaTypeId = mediaTypeId;
         }
+        internal PdfPrintQuality Quality { get; }
+        /// <summary>A DMMEDIA code from DC_MEDIATYPES, or null for the driver default.</summary>
+        internal string? MediaTypeId { get; }
+        /// <summary>dmPrintQuality: DMRES_DRAFT (-1), DMRES_MEDIUM (-3) or DMRES_HIGH (-4).</summary>
+        internal short PrintQualityValue => Quality switch { PdfPrintQuality.Draft => -1, PdfPrintQuality.Normal => -3, _ => -4 };
         internal PdfPageSize Paper { get; }
         internal short PaperCode { get; }
         internal PdfPrintDuplex Duplex { get; }
@@ -89,6 +96,17 @@ internal static partial class WindowsPrinterSettings {
             fields |= FieldDuplex;
             WriteInt16(mode, DevModeDuplex, (short)request.Duplex);
         }
+        if (request.Quality != PdfPrintQuality.PrinterDefault) {
+            fields |= FieldPrintQuality;
+            WriteInt16(mode, DevModePrintQuality, request.PrintQualityValue);
+        }
+        if (request.MediaTypeId is not null) {
+            // dmMediaType follows the display fields, so only a full-size DEVMODEW has it.
+            if (ReadUInt16(mode, DevModeSize) < DevModeMediaType + 4 || mode.Length < DevModeMediaType + 4)
+                throw new NotSupportedException("The printer driver's settings have no media-type field.");
+            fields |= FieldMediaType;
+            WriteInt32(mode, DevModeMediaType, unchecked((int)uint.Parse(request.MediaTypeId, CultureInfo.InvariantCulture)));
+        }
         WriteInt32(mode, DevModeFields, fields);
     }
 
@@ -102,7 +120,30 @@ internal static partial class WindowsPrinterSettings {
             ((fields & FieldDuplex) == 0 || ReadInt16(mode, DevModeDuplex) != (short)request.Duplex)) return "duplex";
         if (request.PaperSourceId is not null && ((fields & FieldDefaultSource) == 0 ||
             unchecked((ushort)ReadInt16(mode, DevModeDefaultSource)).ToString(CultureInfo.InvariantCulture) != request.PaperSourceId)) return "paper source";
+        if (request.Quality != PdfPrintQuality.PrinterDefault &&
+            ((fields & FieldPrintQuality) == 0 || ReadInt16(mode, DevModePrintQuality) != request.PrintQualityValue)) return "print quality";
+        if (request.MediaTypeId is not null && ((fields & FieldMediaType) == 0 ||
+            unchecked((uint)ReadInt32(mode, DevModeMediaType)).ToString(CultureInfo.InvariantCulture) != request.MediaTypeId)) return "media type";
         return null;
+    }
+
+    /// <summary>
+    /// Refuses options Windows printer settings cannot carry, or that the driver does not report, before anything is spooled: finishings and
+    /// borderless printing have no DEVMODE fields, a media type must be one the driver lists, and a size the driver does not list must fit
+    /// its custom-size extents.
+    /// </summary>
+    internal static void Validate(PdfPrintDeliveryOptions options, PdfPrinterCapabilities capabilities, IReadOnlyList<PdfPrintSheet> sheets) {
+        if (options.Finishings.Count > 0)
+            throw new NotSupportedException("Windows printer settings have no finishing fields, so stapling, punching and folding cannot be requested for Windows queues. Print to the printer's ipp:// URI instead.");
+        if (options.Borderless)
+            throw new NotSupportedException("Windows printer settings have no borderless field. Choose the driver's borderless paper size, or print to the printer's ipp:// URI.");
+        if (options.MediaTypeId is not null && !capabilities.MediaTypes.Any(type => type.Id == options.MediaTypeId))
+            throw new ArgumentException($"The printer does not offer the media type '{options.MediaTypeId}'.", nameof(options));
+        if (capabilities.CustomMediaRanges.Count == 0) return;
+        foreach (PdfPrintSheet sheet in sheets) {
+            if (ResolvePaperCode(sheet.PaperSize, capabilities.Media) == CustomPaperCode && !capabilities.CustomMediaRanges.Any(range => range.Contains(sheet.PaperSize)))
+                throw new NotSupportedException("The printer does not list the paper size and it is outside the driver's custom-size range.");
+        }
     }
 
     /// <summary>Uses the driver's own code for the paper size, then the standard DMPAPER codes, then a custom size.</summary>

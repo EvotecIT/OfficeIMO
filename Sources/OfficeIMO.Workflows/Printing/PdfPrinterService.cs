@@ -1,3 +1,4 @@
+using System.Net;
 using OfficeIMO.Internal;
 namespace OfficeIMO.Workflows;
 
@@ -121,11 +122,31 @@ public interface IPdfPrinterService {
     /// <param name="jobId">The receipt's <see cref="PdfPrintSubmission.JobId"/>.</param>
     /// <param name="cancellationToken">Cancels the query.</param>
     Task<PdfPrintJobStatus> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default);
+    /// <summary>Reads the printer's current state: idle, processing or stopped, with reasons such as <c>media-empty</c> or <c>paused</c>.</summary>
+    /// <param name="printerName">Installed queue name, or an <c>ipp://</c> or <c>ipps://</c> printer URI.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    Task<PdfPrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default);
     /// <summary>Asks the queue to cancel a job and returns its state afterwards. A job that has already finished is reported unchanged.</summary>
     /// <param name="printerName">The receipt's <see cref="PdfPrintSubmission.PrinterName"/>.</param>
     /// <param name="jobId">The receipt's <see cref="PdfPrintSubmission.JobId"/>.</param>
     /// <param name="cancellationToken">Cancels the request; the job may already be canceled.</param>
     Task<PdfPrintJobStatus> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Credentials and certificate trust for IPP printers and CUPS schedulers.</summary>
+[PowerForge.Fluent.Fluent]
+public sealed class PdfPrinterServiceOptions {
+    /// <summary>Credentials for printers that ask for HTTP Digest or Basic authentication, or null to answer none.</summary>
+    /// <remarks>A <see cref="NetworkCredential"/> applies to every printer; a <see cref="CredentialCache"/> scopes credentials to printer
+    /// addresses (the <c>http://</c> or <c>https://</c> form of the printer URI) and schemes. Basic is answered only over <c>ipps://</c> or to the
+    /// CUPS scheduler on this host, so a password never crosses a network unencrypted. The local CUPS scheduler's own <c>Local</c> and
+    /// <c>PeerCred</c> authentication needs no credentials.</remarks>
+    public ICredentials? Credentials { get; set; }
+    /// <summary>SHA-256 fingerprints of <c>ipps://</c> printer certificates to trust although this system does not, such as a printer's self-signed certificate.</summary>
+    /// <remarks>Hexadecimal, with or without colons. A connection that fails certificate validation names the fingerprint the printer presented.</remarks>
+    public IList<string> TrustedCertificateFingerprints { get; set; } = new List<string>();
+
+    internal IppSecurity CreateSecurity() => new(Credentials, (TrustedCertificateFingerprints ?? new List<string>()).ToArray());
 }
 
 /// <summary>Delivers print jobs to IPP printers by URI, to CUPS queues through the local scheduler, and to Windows queues through GDI.</summary>
@@ -137,19 +158,27 @@ public interface IPdfPrinterService {
 /// </remarks>
 public sealed class PdfPrinterService : IPdfPrinterService {
     private readonly CupsScheduler _cups;
+    private readonly IppSecurity _security;
     private readonly PrinterCapabilityCache _capabilities = new();
 
     /// <summary>Creates a service that uses the local CUPS scheduler where one is installed.</summary>
     public PdfPrinterService() : this(CupsScheduler.Local) { }
 
-    internal PdfPrinterService(CupsScheduler cups) => _cups = cups;
+    /// <summary>Creates a service with credentials and trusted certificates for IPP printers.</summary>
+    /// <exception cref="ArgumentException">A trusted fingerprint is not 64 hexadecimal digits.</exception>
+    public PdfPrinterService(PdfPrinterServiceOptions options) : this(CupsScheduler.Local, (options ?? throw new ArgumentNullException(nameof(options))).CreateSecurity()) { }
+
+    internal PdfPrinterService(CupsScheduler cups, IppSecurity? security = null) {
+        _security = security ?? IppSecurity.None;
+        _cups = cups.WithSecurity(_security);
+    }
 
     /// <inheritdoc />
     public Task<PdfPrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default) {
         ValidatePrinterName(printerName, nameof(printerName));
         cancellationToken.ThrowIfCancellationRequested();
         if (PdfPrinterAddress.TryGetIppUri(printerName, nameof(printerName), out Uri? uri))
-            return IppPdfPrinter.GetCapabilitiesAsync(IppPrinterEndpoint.ForUri(printerName, uri!), _capabilities, cancellationToken);
+            return IppPdfPrinter.GetCapabilitiesAsync(IppPrinterEndpoint.ForUri(printerName, uri!, null, _security), _capabilities, cancellationToken);
         return OfficeRuntimeCompatibility.IsWindows
             ? WindowsPdfPrinter.GetCapabilitiesAsync(printerName, _capabilities, cancellationToken)
             : CupsPdfPrinter.GetCapabilitiesAsync(_cups, printerName, _capabilities, cancellationToken);
@@ -176,7 +205,7 @@ public sealed class PdfPrinterService : IPdfPrinterService {
     private async Task<PdfPrintSubmission> SubmitAsync(PdfPrintJob job, PdfPrintDeliveryOptions snapshot, Uri? uri, CancellationToken cancellationToken) {
         try {
             if (uri is not null)
-                return await IppPdfPrinter.SubmitAsync(IppPrinterEndpoint.ForUri(snapshot.PrinterName, uri), job, snapshot, _capabilities, cancellationToken).ConfigureAwait(false);
+                return await IppPdfPrinter.SubmitAsync(IppPrinterEndpoint.ForUri(snapshot.PrinterName, uri, null, _security), job, snapshot, _capabilities, cancellationToken).ConfigureAwait(false);
             return await (OfficeRuntimeCompatibility.IsWindows
                 ? WindowsPdfPrinter.SubmitAsync(job, snapshot, _capabilities, cancellationToken)
                 : CupsPdfPrinter.SubmitAsync(_cups, job, snapshot, _capabilities, cancellationToken)).ConfigureAwait(false);
@@ -191,10 +220,21 @@ public sealed class PdfPrinterService : IPdfPrinterService {
         ValidateJob(printerName, jobId);
         cancellationToken.ThrowIfCancellationRequested();
         if (PdfPrinterAddress.TryGetIppUri(printerName, nameof(printerName), out Uri? uri))
-            return IppPdfPrinter.GetJobAsync(IppPrinterEndpoint.ForUri(printerName, uri!), jobId, cancellationToken);
+            return IppPdfPrinter.GetJobAsync(IppPrinterEndpoint.ForUri(printerName, uri!, null, _security), jobId, cancellationToken);
         return OfficeRuntimeCompatibility.IsWindows
             ? WindowsPdfPrinter.GetJobAsync(printerName, jobId, cancellationToken)
             : CupsPdfPrinter.GetJobAsync(_cups, printerName, jobId, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<PdfPrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default) {
+        ValidatePrinterName(printerName, nameof(printerName));
+        cancellationToken.ThrowIfCancellationRequested();
+        if (PdfPrinterAddress.TryGetIppUri(printerName, nameof(printerName), out Uri? uri))
+            return IppPdfPrinter.GetPrinterStatusAsync(IppPrinterEndpoint.ForUri(printerName, uri!, null, _security), cancellationToken);
+        return OfficeRuntimeCompatibility.IsWindows
+            ? WindowsPdfPrinter.GetPrinterStatusAsync(printerName, cancellationToken)
+            : CupsPdfPrinter.GetPrinterStatusAsync(_cups, printerName, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -202,7 +242,7 @@ public sealed class PdfPrinterService : IPdfPrinterService {
         ValidateJob(printerName, jobId);
         cancellationToken.ThrowIfCancellationRequested();
         if (PdfPrinterAddress.TryGetIppUri(printerName, nameof(printerName), out Uri? uri))
-            return IppPdfPrinter.CancelJobAsync(IppPrinterEndpoint.ForUri(printerName, uri!), jobId, cancellationToken);
+            return IppPdfPrinter.CancelJobAsync(IppPrinterEndpoint.ForUri(printerName, uri!, null, _security), jobId, cancellationToken);
         return OfficeRuntimeCompatibility.IsWindows
             ? WindowsPdfPrinter.CancelJobAsync(printerName, jobId, cancellationToken)
             : CupsPdfPrinter.CancelJobAsync(_cups, printerName, jobId, cancellationToken);
