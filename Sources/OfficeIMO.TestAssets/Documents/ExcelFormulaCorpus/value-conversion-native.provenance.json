@@ -1,0 +1,15 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "locale": "pl-PL with English Excel UI",
+  "method": "Range.Formula2, CalculateFullRebuild, then direct SaveAs. Both originals were verified after read-only reopen.",
+  "evidenceCommit": "0919d8b67e243c9f4abc93a2f2f50049a2dfaed5",
+  "originalSha256": {
+    "1900": "e536c376ad0a698cb6de8be636c53740260eaae00a7b10b73b72858723b2a3cb",
+    "1904": "18ca867dfd42d2fb2932ca902fe146e8b128feb9f3568a1610d058fb4bd0886e"
+  },
+  "originalCasesPerEpoch": 233,
+  "qualifiedAnchorsPerEpoch": 93,
+  "comparedCacheCellsPerEpoch": 103,
+  "scope": "Numeric and typed error controls, ISO dates, canonical times, the date-serial boundary, and arrays. Regional decimal, currency, and date coercion and some nested spill compositions are outside the comparison manifest. One locale-sensitive member of the typed reference spill is excluded while its shape and all other members are compared."
+}

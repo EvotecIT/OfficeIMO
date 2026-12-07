@@ -50,6 +50,5 @@ FormulaOracle1900	Arrays!D45	unsupported	D45=missing:, D46=missing:	_xlfn.BYROW(
 FormulaOracle1900	Arrays!D53	unsupported	D53=missing:, E53=missing:	_xlfn.BYCOL({1,2;3,4},_xlfn.LAMBDA(_xlpm.values,SUM(_xlpm.values)))
 FormulaOracle1900	Arrays!D61	unsupported	D61=missing:, E61=missing:, F61=missing:, D62=missing:, E62=missing:, F62=missing:	_xlfn.MAKEARRAY(2,3,_xlfn.LAMBDA(_xlpm.rowNum,_xlpm.colNum,_xlpm.rowNum*_xlpm.colNum))
 FormulaOracle1900	Arrays!D77	unsupported	D77=missing:	SUM(_xlfn.ANCHORARRAY(D69))
-FormulaOracle1900	EdgeCases!D29	unsupported	D29=missing:	VALUE("oak")
 FormulaOracle1900	EdgeCases!D133	mismatch	D133=boolean:1	"12"=12
 FormulaOracle1900	EdgeCases!D149	unsupported	D149=missing:	ERROR.TYPE(1/0)
