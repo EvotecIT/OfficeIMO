@@ -1,0 +1,3975 @@
+{
+  "file": "stat-transforms.xlsx",
+  "sha256": "637257becd5e7c19659928742ff8aed1cb6beca903c8e45d9317ff28c93b5993",
+  "bytes": 16758,
+  "excel": {
+    "excelVersion": "16.0",
+    "excelBuild": "20625",
+    "executableVersion": "16.0.20625.20174",
+    "installedPlatform": "x64",
+    "windowsLocale": "pl-PL",
+    "decimalSeparator": ",",
+    "useSystemSeparators": true
+  },
+  "summary": {
+    "cases": 185,
+    "cellTypes": {
+      "n": 116,
+      "e": 69
+    },
+    "prefixedFormulas": 62,
+    "dynamicArrayCellMetadata": 0,
+    "metadataPart": false,
+    "cacheMismatches": 0,
+    "formula2Normalized": [
+      "FISHER-011",
+      "FISHER-012",
+      "FISHERINV-057",
+      "FISHERINV-058",
+      "FISHERINV-059",
+      "PHI-087",
+      "PHI-088",
+      "PHI-089",
+      "GAUSS-111",
+      "GAUSS-112",
+      "GAUSS-113",
+      "GAUSS-121",
+      "GAUSS-122",
+      "STANDARDIZE-143",
+      "STANDARDIZE-144",
+      "STANDARDIZE-148",
+      "STANDARDIZE-149",
+      "STANDARDIZE-150",
+      "STANDARDIZE-151",
+      "STANDARDIZE-152",
+      "STANDARDIZE-153",
+      "STANDARDIZE-158"
+    ],
+    "referenceChecked": 97,
+    "referenceDisagreements": [
+      "FISHER-016",
+      "FISHER-017",
+      "FISHER-018",
+      "FISHER-019",
+      "FISHERINV-047",
+      "FISHERINV-048",
+      "PHI-082",
+      "PHI-083",
+      "PHI-089",
+      "GAUSS-107",
+      "GAUSS-111",
+      "GAUSS-112",
+      "GAUSS-113",
+      "STANDARDIZE-152",
+      "STANDARDIZE-154",
+      "STANDARDIZE-155"
+    ]
+  },
+  "problems": [],
+  "inputs": {
+    "Inputs!A1": {
+      "kind": "number",
+      "xml": {
+        "t": null,
+        "cm": null,
+        "f": null,
+        "fAttributes": {},
+        "v": "0.5"
+      },
+      "saved": 0.5
+    },
+    "Inputs!A2": {
+      "kind": "numeric text",
+      "xml": {
+        "t": "s",
+        "cm": null,
+        "f": null,
+        "fAttributes": {},
+        "v": "0"
+      },
+      "saved": "0.5"
+    },
+    "Inputs!A3": {
+      "kind": "nonnumeric text",
+      "xml": {
+        "t": "s",
+        "cm": null,
+        "f": null,
+        "fAttributes": {},
+        "v": "1"
+      },
+      "saved": "abc"
+    },
+    "Inputs!A4": {
+      "kind": "boolean",
+      "xml": {
+        "t": "b",
+        "cm": null,
+        "f": "TRUE",
+        "fAttributes": {},
+        "v": "1"
+      },
+      "saved": true
+    },
+    "Inputs!A5": {
+      "kind": "boolean",
+      "xml": {
+        "t": "b",
+        "cm": null,
+        "f": "FALSE",
+        "fAttributes": {},
+        "v": "0"
+      },
+      "saved": false
+    },
+    "Inputs!A6": {
+      "kind": "true blank",
+      "xml": {
+        "t": null,
+        "cm": null,
+        "f": null,
+        "fAttributes": {},
+        "v": null
+      },
+      "saved": null
+    },
+    "Inputs!A7": {
+      "kind": "formula empty",
+      "xml": {
+        "t": "str",
+        "cm": null,
+        "f": "\"\"",
+        "fAttributes": {},
+        "v": null
+      },
+      "saved": ""
+    },
+    "Inputs!A8": {
+      "kind": "error",
+      "xml": {
+        "t": "e",
+        "cm": null,
+        "f": "NA()",
+        "fAttributes": {},
+        "v": "#N/A"
+      },
+      "saved": "#N/A"
+    },
+    "Inputs!A9": {
+      "kind": "error",
+      "xml": {
+        "t": "e",
+        "cm": null,
+        "f": "1/0",
+        "fAttributes": {},
+        "v": "#DIV/0!"
+      },
+      "saved": "#DIV/0!"
+    },
+    "Inputs!A10": {
+      "kind": "number",
+      "xml": {
+        "t": null,
+        "cm": null,
+        "f": null,
+        "fAttributes": {},
+        "v": "0"
+      },
+      "saved": 0.0
+    },
+    "Inputs!A11": {
+      "kind": "number",
+      "xml": {
+        "t": null,
+        "cm": null,
+        "f": null,
+        "fAttributes": {},
+        "v": "-0.5"
+      },
+      "saved": -0.5
+    },
+    "Inputs!A12": {
+      "kind": "number",
+      "xml": {
+        "t": null,
+        "cm": null,
+        "f": null,
+        "fAttributes": {},
+        "v": "2"
+      },
+      "saved": 2.0
+    },
+    "Inputs!A13": {
+      "kind": "locale-neutral numeric text",
+      "xml": {
+        "t": "s",
+        "cm": null,
+        "f": null,
+        "fAttributes": {},
+        "v": "2"
+      },
+      "saved": "1"
+    }
+  },
+  "cases": [
+    {
+      "id": "FISHER-001",
+      "cell": "Cases!D2",
+      "category": "typical",
+      "formula2Written": "=FISHER(0.5)",
+      "formula2": "=FISHER(0.5)",
+      "storedFormula": "FISHER(0.5)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.54930614433405489",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.5493061443340549"
+      },
+      "comText": "0,549306",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.5"
+      ],
+      "reference": "0.5493061443340549",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-002",
+      "cell": "Cases!D3",
+      "category": "typical",
+      "formula2Written": "=FISHER(-0.5)",
+      "formula2": "=FISHER(-0.5)",
+      "storedFormula": "FISHER(-0.5)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-0.54930614433405489",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-0.5493061443340549"
+      },
+      "comText": "-0,54931",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-0.5"
+      ],
+      "reference": "-0.5493061443340549",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-003",
+      "cell": "Cases!D4",
+      "category": "typical",
+      "formula2Written": "=FISHER(0)",
+      "formula2": "=FISHER(0)",
+      "storedFormula": "FISHER(0)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.0"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-004",
+      "cell": "Cases!D5",
+      "category": "typical",
+      "formula2Written": "=FISHER(0.75)",
+      "formula2": "=FISHER(0.75)",
+      "storedFormula": "FISHER(0.75)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.97295507452765662",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.9729550745276566"
+      },
+      "comText": "0,972955",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.75"
+      ],
+      "reference": "0.9729550745276566",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-005",
+      "cell": "Cases!D6",
+      "category": "domain",
+      "formula2Written": "=FISHER(1)",
+      "formula2": "=FISHER(1)",
+      "storedFormula": "FISHER(1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.0"
+      ],
+      "reference": "#NUM!",
+      "agrees": true
+    },
+    {
+      "id": "FISHER-006",
+      "cell": "Cases!D7",
+      "category": "domain",
+      "formula2Written": "=FISHER(-1)",
+      "formula2": "=FISHER(-1)",
+      "storedFormula": "FISHER(-1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-1.0"
+      ],
+      "reference": "#NUM!",
+      "agrees": true
+    },
+    {
+      "id": "FISHER-007",
+      "cell": "Cases!D8",
+      "category": "domain",
+      "formula2Written": "=FISHER(1.5)",
+      "formula2": "=FISHER(1.5)",
+      "storedFormula": "FISHER(1.5)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.5"
+      ],
+      "reference": "#NUM!",
+      "agrees": true
+    },
+    {
+      "id": "FISHER-008",
+      "cell": "Cases!D9",
+      "category": "domain",
+      "formula2Written": "=FISHER(-2)",
+      "formula2": "=FISHER(-2)",
+      "storedFormula": "FISHER(-2)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-2.0"
+      ],
+      "reference": "#NUM!",
+      "agrees": true
+    },
+    {
+      "id": "FISHER-009",
+      "cell": "Cases!D10",
+      "category": "near one",
+      "formula2Written": "=FISHER(0.999999999999999)",
+      "formula2": "=FISHER(0.999999999999999)",
+      "storedFormula": "FISHER(0.999999999999999)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "17.616361586450413",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "17.616361586450413"
+      },
+      "comText": "17,61636",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.999999999999999"
+      ],
+      "reference": "17.616361586450413",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-010",
+      "cell": "Cases!D11",
+      "category": "near one",
+      "formula2Written": "=FISHER(-0.999999999999999)",
+      "formula2": "=FISHER(-0.999999999999999)",
+      "storedFormula": "FISHER(-0.999999999999999)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-17.616361586450413",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-17.616361586450413"
+      },
+      "comText": "-17,6164",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-0.999999999999999"
+      ],
+      "reference": "-17.616361586450413",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-011",
+      "cell": "Cases!D12",
+      "category": "near one",
+      "formula2Written": "=FISHER(0.9999999999999999)",
+      "formula2": "=FISHER(0.999999999999999)",
+      "storedFormula": "FISHER(0.999999999999999)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "17.616361586450413",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "17.616361586450413"
+      },
+      "comText": "17,61636",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.999999999999999"
+      ],
+      "reference": "17.616361586450413",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-012",
+      "cell": "Cases!D13",
+      "category": "near one",
+      "formula2Written": "=FISHER(1-1E-15)",
+      "formula2": "=FISHER(1-0.000000000000001)",
+      "storedFormula": "FISHER(1-0.000000000000001)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "17.616361586450413",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "17.616361586450413"
+      },
+      "comText": "17,61636",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.999999999999999"
+      ],
+      "reference": "17.616361586450413",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-013",
+      "cell": "Cases!D14",
+      "category": "near one",
+      "formula2Written": "=FISHER(1-2^-52)",
+      "formula2": "=FISHER(1-2^-52)",
+      "storedFormula": "FISHER(1-2^-52)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "18.36840028483855",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "18.36840028483855"
+      },
+      "comText": "18,3684",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.9999999999999998"
+      ],
+      "reference": "18.36840028483855",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-014",
+      "cell": "Cases!D15",
+      "category": "near one",
+      "formula2Written": "=FISHER(-1+2^-52)",
+      "formula2": "=FISHER(-1+2^-52)",
+      "storedFormula": "FISHER(-1+2^-52)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-18.36840028483855",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-18.36840028483855"
+      },
+      "comText": "-18,3684",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-0.9999999999999998"
+      ],
+      "reference": "-18.36840028483855",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-015",
+      "cell": "Cases!D16",
+      "category": "near one",
+      "formula2Written": "=FISHER(1-2^-53)",
+      "formula2": "=FISHER(1-2^-53)",
+      "storedFormula": "FISHER(1-2^-53)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "18.714973875118524",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "18.714973875118524"
+      },
+      "comText": "18,71497",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.9999999999999999"
+      ],
+      "reference": "18.714973875118524",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-016",
+      "cell": "Cases!D17",
+      "category": "tiny",
+      "formula2Written": "=FISHER(1E-20)",
+      "formula2": "=FISHER(1E-20)",
+      "storedFormula": "FISHER(1E-20)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e-20"
+      ],
+      "reference": "1e-20",
+      "ulps": 4307583784117748259,
+      "agrees": false
+    },
+    {
+      "id": "FISHER-017",
+      "cell": "Cases!D18",
+      "category": "tiny",
+      "formula2Written": "=FISHER(-1E-20)",
+      "formula2": "=FISHER(-1E-20)",
+      "storedFormula": "FISHER(-1E-20)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-1e-20"
+      ],
+      "reference": "-1e-20",
+      "ulps": 4307583784117748259,
+      "agrees": false
+    },
+    {
+      "id": "FISHER-018",
+      "cell": "Cases!D19",
+      "category": "tiny",
+      "formula2Written": "=FISHER(1E-300)",
+      "formula2": "=FISHER(1E-300)",
+      "storedFormula": "FISHER(1E-300)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e-300"
+      ],
+      "reference": "1e-300",
+      "ulps": 118622047889322841,
+      "agrees": false
+    },
+    {
+      "id": "FISHER-019",
+      "cell": "Cases!D20",
+      "category": "tiny",
+      "formula2Written": "=FISHER(2^-1074)",
+      "formula2": "=FISHER(2^-1074)",
+      "storedFormula": "FISHER(2^-1074)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "5e-324"
+      ],
+      "reference": "5e-324",
+      "ulps": 1,
+      "agrees": false
+    },
+    {
+      "id": "FISHER-020",
+      "cell": "Cases!D21",
+      "category": "error literal",
+      "formula2Written": "=FISHER(#N/A)",
+      "formula2": "=FISHER(#N/A)",
+      "storedFormula": "FISHER(#N/A)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#N/A",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826246"
+      },
+      "comText": "#N/A",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-021",
+      "cell": "Cases!D22",
+      "category": "error literal",
+      "formula2Written": "=FISHER(#DIV/0!)",
+      "formula2": "=FISHER(#DIV/0!)",
+      "storedFormula": "FISHER(#DIV/0!)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#DIV/0!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826281"
+      },
+      "comText": "#DIV/0!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-022",
+      "cell": "Cases!D23",
+      "category": "error literal",
+      "formula2Written": "=FISHER(#REF!)",
+      "formula2": "=FISHER(#REF!)",
+      "storedFormula": "FISHER(#REF!)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#REF!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826265"
+      },
+      "comText": "#REF!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-023",
+      "cell": "Cases!D24",
+      "category": "precedence",
+      "formula2Written": "=FISHER(-0.5^2)",
+      "formula2": "=FISHER(-0.5^2)",
+      "storedFormula": "FISHER(-0.5^2)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.25541281188299536",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.25541281188299536"
+      },
+      "comText": "0,255413",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.25"
+      ],
+      "reference": "0.25541281188299536",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHER-024",
+      "cell": "Cases!D25",
+      "category": "text literal",
+      "formula2Written": "=FISHER(\"0.5\")",
+      "formula2": "=FISHER(\"0.5\")",
+      "storedFormula": "FISHER(\"0.5\")",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-025",
+      "cell": "Cases!D26",
+      "category": "text literal",
+      "formula2Written": "=FISHER(\" -0.5 \")",
+      "formula2": "=FISHER(\" -0.5 \")",
+      "storedFormula": "FISHER(\" -0.5 \")",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-026",
+      "cell": "Cases!D27",
+      "category": "text literal",
+      "formula2Written": "=FISHER(\"50%\")",
+      "formula2": "=FISHER(\"50%\")",
+      "storedFormula": "FISHER(\"50%\")",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.54930614433405489",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.5493061443340549"
+      },
+      "comText": "0,549306",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-027",
+      "cell": "Cases!D28",
+      "category": "text literal",
+      "formula2Written": "=FISHER(\"-1E-1\")",
+      "formula2": "=FISHER(\"-1E-1\")",
+      "storedFormula": "FISHER(\"-1E-1\")",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-0.10033534773107562",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-0.10033534773107562"
+      },
+      "comText": "-0,10034",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-028",
+      "cell": "Cases!D29",
+      "category": "text literal",
+      "formula2Written": "=FISHER(\"abc\")",
+      "formula2": "=FISHER(\"abc\")",
+      "storedFormula": "FISHER(\"abc\")",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-029",
+      "cell": "Cases!D30",
+      "category": "text literal",
+      "formula2Written": "=FISHER(\"\")",
+      "formula2": "=FISHER(\"\")",
+      "storedFormula": "FISHER(\"\")",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-030",
+      "cell": "Cases!D31",
+      "category": "boolean literal",
+      "formula2Written": "=FISHER(TRUE)",
+      "formula2": "=FISHER(TRUE)",
+      "storedFormula": "FISHER(TRUE)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-031",
+      "cell": "Cases!D32",
+      "category": "boolean literal",
+      "formula2Written": "=FISHER(FALSE)",
+      "formula2": "=FISHER(FALSE)",
+      "storedFormula": "FISHER(FALSE)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-032",
+      "cell": "Cases!D33",
+      "category": "reference",
+      "formula2Written": "=FISHER(Inputs!A1)",
+      "formula2": "=FISHER(Inputs!A1)",
+      "storedFormula": "FISHER(Inputs!A1)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.54930614433405489",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.5493061443340549"
+      },
+      "comText": "0,549306",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-033",
+      "cell": "Cases!D34",
+      "category": "reference",
+      "formula2Written": "=FISHER(Inputs!A2)",
+      "formula2": "=FISHER(Inputs!A2)",
+      "storedFormula": "FISHER(Inputs!A2)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-034",
+      "cell": "Cases!D35",
+      "category": "reference",
+      "formula2Written": "=FISHER(Inputs!A3)",
+      "formula2": "=FISHER(Inputs!A3)",
+      "storedFormula": "FISHER(Inputs!A3)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-035",
+      "cell": "Cases!D36",
+      "category": "reference",
+      "formula2Written": "=FISHER(Inputs!A4)",
+      "formula2": "=FISHER(Inputs!A4)",
+      "storedFormula": "FISHER(Inputs!A4)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-036",
+      "cell": "Cases!D37",
+      "category": "reference",
+      "formula2Written": "=FISHER(Inputs!A5)",
+      "formula2": "=FISHER(Inputs!A5)",
+      "storedFormula": "FISHER(Inputs!A5)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-037",
+      "cell": "Cases!D38",
+      "category": "reference",
+      "formula2Written": "=FISHER(Inputs!A6)",
+      "formula2": "=FISHER(Inputs!A6)",
+      "storedFormula": "FISHER(Inputs!A6)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-038",
+      "cell": "Cases!D39",
+      "category": "reference",
+      "formula2Written": "=FISHER(Inputs!A7)",
+      "formula2": "=FISHER(Inputs!A7)",
+      "storedFormula": "FISHER(Inputs!A7)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-039",
+      "cell": "Cases!D40",
+      "category": "reference",
+      "formula2Written": "=FISHER(Inputs!A8)",
+      "formula2": "=FISHER(Inputs!A8)",
+      "storedFormula": "FISHER(Inputs!A8)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#N/A",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826246"
+      },
+      "comText": "#N/A",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-040",
+      "cell": "Cases!D41",
+      "category": "reference",
+      "formula2Written": "=FISHER(Inputs!A12)",
+      "formula2": "=FISHER(Inputs!A12)",
+      "storedFormula": "FISHER(Inputs!A12)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHER-041",
+      "cell": "Cases!D42",
+      "category": "reference",
+      "formula2Written": "=FISHER(Inputs!A13)",
+      "formula2": "=FISHER(Inputs!A13)",
+      "storedFormula": "FISHER(Inputs!A13)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-042",
+      "cell": "Cases!D43",
+      "category": "typical",
+      "formula2Written": "=FISHERINV(0.5)",
+      "formula2": "=FISHERINV(0.5)",
+      "storedFormula": "FISHERINV(0.5)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.46211715726000974",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.46211715726000974"
+      },
+      "comText": "0,462117",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.5"
+      ],
+      "reference": "0.46211715726000974",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-043",
+      "cell": "Cases!D44",
+      "category": "typical",
+      "formula2Written": "=FISHERINV(-0.5)",
+      "formula2": "=FISHERINV(-0.5)",
+      "storedFormula": "FISHERINV(-0.5)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-0.46211715726000974",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-0.46211715726000974"
+      },
+      "comText": "-0,46212",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-0.5"
+      ],
+      "reference": "-0.46211715726000974",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-044",
+      "cell": "Cases!D45",
+      "category": "typical",
+      "formula2Written": "=FISHERINV(0)",
+      "formula2": "=FISHERINV(0)",
+      "storedFormula": "FISHERINV(0)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.0"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-045",
+      "cell": "Cases!D46",
+      "category": "typical",
+      "formula2Written": "=FISHERINV(1)",
+      "formula2": "=FISHERINV(1)",
+      "storedFormula": "FISHERINV(1)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.76159415595576485",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.7615941559557649"
+      },
+      "comText": "0,761594",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.0"
+      ],
+      "reference": "0.7615941559557649",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-046",
+      "cell": "Cases!D47",
+      "category": "round trip",
+      "formula2Written": "=FISHERINV(FISHER(0.75))",
+      "formula2": "=FISHERINV(FISHER(0.75))",
+      "storedFormula": "FISHERINV(FISHER(0.75))",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.75",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.75"
+      },
+      "comText": "0,75",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-047",
+      "cell": "Cases!D48",
+      "category": "tiny",
+      "formula2Written": "=FISHERINV(1E-20)",
+      "formula2": "=FISHERINV(1E-20)",
+      "storedFormula": "FISHERINV(1E-20)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e-20"
+      ],
+      "reference": "1e-20",
+      "ulps": 4307583784117748259,
+      "agrees": false
+    },
+    {
+      "id": "FISHERINV-048",
+      "cell": "Cases!D49",
+      "category": "tiny",
+      "formula2Written": "=FISHERINV(-1E-20)",
+      "formula2": "=FISHERINV(-1E-20)",
+      "storedFormula": "FISHERINV(-1E-20)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-1e-20"
+      ],
+      "reference": "-1e-20",
+      "ulps": 4307583784117748259,
+      "agrees": false
+    },
+    {
+      "id": "FISHERINV-049",
+      "cell": "Cases!D50",
+      "category": "saturation",
+      "formula2Written": "=FISHERINV(18)",
+      "formula2": "=FISHERINV(18)",
+      "storedFormula": "FISHERINV(18)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.99999999999999956",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.9999999999999996"
+      },
+      "comText": "1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "18.0"
+      ],
+      "reference": "0.9999999999999996",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-050",
+      "cell": "Cases!D51",
+      "category": "saturation",
+      "formula2Written": "=FISHERINV(19)",
+      "formula2": "=FISHERINV(19)",
+      "storedFormula": "FISHERINV(19)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1"
+      },
+      "comText": "1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "19.0"
+      ],
+      "reference": "0.9999999999999999",
+      "ulps": 1,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-051",
+      "cell": "Cases!D52",
+      "category": "saturation",
+      "formula2Written": "=FISHERINV(20)",
+      "formula2": "=FISHERINV(20)",
+      "storedFormula": "FISHERINV(20)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1"
+      },
+      "comText": "1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "20.0"
+      ],
+      "reference": "1.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-052",
+      "cell": "Cases!D53",
+      "category": "saturation",
+      "formula2Written": "=FISHERINV(-20)",
+      "formula2": "=FISHERINV(-20)",
+      "storedFormula": "FISHERINV(-20)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-1"
+      },
+      "comText": "-1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-20.0"
+      ],
+      "reference": "-1.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-053",
+      "cell": "Cases!D54",
+      "category": "saturation",
+      "formula2Written": "=FISHERINV(355)",
+      "formula2": "=FISHERINV(355)",
+      "storedFormula": "FISHERINV(355)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1"
+      },
+      "comText": "1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "355.0"
+      ],
+      "reference": "1.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-054",
+      "cell": "Cases!D55",
+      "category": "saturation",
+      "formula2Written": "=FISHERINV(-355)",
+      "formula2": "=FISHERINV(-355)",
+      "storedFormula": "FISHERINV(-355)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-1"
+      },
+      "comText": "-1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-355.0"
+      ],
+      "reference": "-1.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-055",
+      "cell": "Cases!D56",
+      "category": "overflow",
+      "formula2Written": "=FISHERINV(710)",
+      "formula2": "=FISHERINV(710)",
+      "storedFormula": "FISHERINV(710)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1"
+      },
+      "comText": "1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "710.0"
+      ],
+      "reference": "1.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-056",
+      "cell": "Cases!D57",
+      "category": "overflow",
+      "formula2Written": "=FISHERINV(-710)",
+      "formula2": "=FISHERINV(-710)",
+      "storedFormula": "FISHERINV(-710)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-1"
+      },
+      "comText": "-1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-710.0"
+      ],
+      "reference": "-1.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-057",
+      "cell": "Cases!D58",
+      "category": "overflow",
+      "formula2Written": "=FISHERINV(1E100)",
+      "formula2": "=FISHERINV(1E+100)",
+      "storedFormula": "FISHERINV(1E+100)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1"
+      },
+      "comText": "1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e+100"
+      ],
+      "reference": "1.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-058",
+      "cell": "Cases!D59",
+      "category": "overflow",
+      "formula2Written": "=FISHERINV(-1E100)",
+      "formula2": "=FISHERINV(-1E+100)",
+      "storedFormula": "FISHERINV(-1E+100)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-1"
+      },
+      "comText": "-1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-1e+100"
+      ],
+      "reference": "-1.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-059",
+      "cell": "Cases!D60",
+      "category": "overflow",
+      "formula2Written": "=FISHERINV(9.99999999999999E307)",
+      "formula2": "=FISHERINV(9.99999999999999E+307)",
+      "storedFormula": "FISHERINV(9.99999999999999E+307)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1"
+      },
+      "comText": "1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "9.99999999999999e+307"
+      ],
+      "reference": "1.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-060",
+      "cell": "Cases!D61",
+      "category": "error literal",
+      "formula2Written": "=FISHERINV(#NUM!)",
+      "formula2": "=FISHERINV(#NUM!)",
+      "storedFormula": "FISHERINV(#NUM!)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-061",
+      "cell": "Cases!D62",
+      "category": "error literal",
+      "formula2Written": "=FISHERINV(#NAME?)",
+      "formula2": "=FISHERINV(#NAME?)",
+      "storedFormula": "FISHERINV(#NAME?)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NAME?",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826259"
+      },
+      "comText": "#NAME?",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-062",
+      "cell": "Cases!D63",
+      "category": "precedence",
+      "formula2Written": "=FISHERINV(-2^2)",
+      "formula2": "=FISHERINV(-2^2)",
+      "storedFormula": "FISHERINV(-2^2)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.99932929973906703",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.999329299739067"
+      },
+      "comText": "0,999329",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "4.0"
+      ],
+      "reference": "0.999329299739067",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "FISHERINV-063",
+      "cell": "Cases!D64",
+      "category": "text literal",
+      "formula2Written": "=FISHERINV(\"0.5\")",
+      "formula2": "=FISHERINV(\"0.5\")",
+      "storedFormula": "FISHERINV(\"0.5\")",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-064",
+      "cell": "Cases!D65",
+      "category": "text literal",
+      "formula2Written": "=FISHERINV(\"1E-20\")",
+      "formula2": "=FISHERINV(\"1E-20\")",
+      "storedFormula": "FISHERINV(\"1E-20\")",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-065",
+      "cell": "Cases!D66",
+      "category": "text literal",
+      "formula2Written": "=FISHERINV(\"abc\")",
+      "formula2": "=FISHERINV(\"abc\")",
+      "storedFormula": "FISHERINV(\"abc\")",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-066",
+      "cell": "Cases!D67",
+      "category": "boolean literal",
+      "formula2Written": "=FISHERINV(TRUE)",
+      "formula2": "=FISHERINV(TRUE)",
+      "storedFormula": "FISHERINV(TRUE)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.76159415595576485",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.7615941559557649"
+      },
+      "comText": "0,761594",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-067",
+      "cell": "Cases!D68",
+      "category": "boolean literal",
+      "formula2Written": "=FISHERINV(FALSE)",
+      "formula2": "=FISHERINV(FALSE)",
+      "storedFormula": "FISHERINV(FALSE)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-068",
+      "cell": "Cases!D69",
+      "category": "reference",
+      "formula2Written": "=FISHERINV(Inputs!A2)",
+      "formula2": "=FISHERINV(Inputs!A2)",
+      "storedFormula": "FISHERINV(Inputs!A2)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-069",
+      "cell": "Cases!D70",
+      "category": "reference",
+      "formula2Written": "=FISHERINV(Inputs!A3)",
+      "formula2": "=FISHERINV(Inputs!A3)",
+      "storedFormula": "FISHERINV(Inputs!A3)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-070",
+      "cell": "Cases!D71",
+      "category": "reference",
+      "formula2Written": "=FISHERINV(Inputs!A4)",
+      "formula2": "=FISHERINV(Inputs!A4)",
+      "storedFormula": "FISHERINV(Inputs!A4)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.76159415595576485",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.7615941559557649"
+      },
+      "comText": "0,761594",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-071",
+      "cell": "Cases!D72",
+      "category": "reference",
+      "formula2Written": "=FISHERINV(Inputs!A6)",
+      "formula2": "=FISHERINV(Inputs!A6)",
+      "storedFormula": "FISHERINV(Inputs!A6)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-072",
+      "cell": "Cases!D73",
+      "category": "reference",
+      "formula2Written": "=FISHERINV(Inputs!A7)",
+      "formula2": "=FISHERINV(Inputs!A7)",
+      "storedFormula": "FISHERINV(Inputs!A7)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-073",
+      "cell": "Cases!D74",
+      "category": "reference",
+      "formula2Written": "=FISHERINV(Inputs!A9)",
+      "formula2": "=FISHERINV(Inputs!A9)",
+      "storedFormula": "FISHERINV(Inputs!A9)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#DIV/0!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826281"
+      },
+      "comText": "#DIV/0!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "FISHERINV-074",
+      "cell": "Cases!D75",
+      "category": "reference",
+      "formula2Written": "=FISHERINV(Inputs!A13)",
+      "formula2": "=FISHERINV(Inputs!A13)",
+      "storedFormula": "FISHERINV(Inputs!A13)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.76159415595576485",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.7615941559557649"
+      },
+      "comText": "0,761594",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-075",
+      "cell": "Cases!D76",
+      "category": "typical",
+      "formula2Written": "=PHI(0)",
+      "formula2": "=PHI(0)",
+      "storedFormula": "_xlfn.PHI(0)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.3989422804014327",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.3989422804014327"
+      },
+      "comText": "0,398942",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.0"
+      ],
+      "reference": "0.3989422804014327",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "PHI-076",
+      "cell": "Cases!D77",
+      "category": "typical",
+      "formula2Written": "=PHI(1)",
+      "formula2": "=PHI(1)",
+      "storedFormula": "_xlfn.PHI(1)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.24197072451914337",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.24197072451914337"
+      },
+      "comText": "0,241971",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.0"
+      ],
+      "reference": "0.24197072451914334",
+      "ulps": 1,
+      "agrees": true
+    },
+    {
+      "id": "PHI-077",
+      "cell": "Cases!D78",
+      "category": "typical",
+      "formula2Written": "=PHI(-1)",
+      "formula2": "=PHI(-1)",
+      "storedFormula": "_xlfn.PHI(-1)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.24197072451914337",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.24197072451914337"
+      },
+      "comText": "0,241971",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-1.0"
+      ],
+      "reference": "0.24197072451914334",
+      "ulps": 1,
+      "agrees": true
+    },
+    {
+      "id": "PHI-078",
+      "cell": "Cases!D79",
+      "category": "typical",
+      "formula2Written": "=PHI(0.5)",
+      "formula2": "=PHI(0.5)",
+      "storedFormula": "_xlfn.PHI(0.5)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.35206532676429952",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.3520653267642995"
+      },
+      "comText": "0,352065",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.5"
+      ],
+      "reference": "0.35206532676429947",
+      "ulps": 1,
+      "agrees": true
+    },
+    {
+      "id": "PHI-079",
+      "cell": "Cases!D80",
+      "category": "tiny",
+      "formula2Written": "=PHI(1E-20)",
+      "formula2": "=PHI(1E-20)",
+      "storedFormula": "_xlfn.PHI(1E-20)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.3989422804014327",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.3989422804014327"
+      },
+      "comText": "0,398942",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e-20"
+      ],
+      "reference": "0.3989422804014327",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "PHI-080",
+      "cell": "Cases!D81",
+      "category": "tiny",
+      "formula2Written": "=PHI(-1E-20)",
+      "formula2": "=PHI(-1E-20)",
+      "storedFormula": "_xlfn.PHI(-1E-20)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.3989422804014327",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.3989422804014327"
+      },
+      "comText": "0,398942",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-1e-20"
+      ],
+      "reference": "0.3989422804014327",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "PHI-081",
+      "cell": "Cases!D82",
+      "category": "tail",
+      "formula2Written": "=PHI(37.5)",
+      "formula2": "=PHI(37.5)",
+      "storedFormula": "_xlfn.PHI(37.5)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1.7282337322841054E-306",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1.7282337322841054E-306"
+      },
+      "comText": "1,7E-306",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "37.5"
+      ],
+      "reference": "1.7282337322841054e-306",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "PHI-082",
+      "cell": "Cases!D83",
+      "category": "tail",
+      "formula2Written": "=PHI(38)",
+      "formula2": "=PHI(38)",
+      "storedFormula": "_xlfn.PHI(38)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "38.0"
+      ],
+      "reference": "1.097221052e-314",
+      "ulps": 2220800133,
+      "agrees": false
+    },
+    {
+      "id": "PHI-083",
+      "cell": "Cases!D84",
+      "category": "tail",
+      "formula2Written": "=PHI(-38)",
+      "formula2": "=PHI(-38)",
+      "storedFormula": "_xlfn.PHI(-38)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-38.0"
+      ],
+      "reference": "1.097221052e-314",
+      "ulps": 2220800133,
+      "agrees": false
+    },
+    {
+      "id": "PHI-084",
+      "cell": "Cases!D85",
+      "category": "tail",
+      "formula2Written": "=PHI(38.6)",
+      "formula2": "=PHI(38.6)",
+      "storedFormula": "_xlfn.PHI(38.6)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "38.6"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "PHI-085",
+      "cell": "Cases!D86",
+      "category": "tail",
+      "formula2Written": "=PHI(40)",
+      "formula2": "=PHI(40)",
+      "storedFormula": "_xlfn.PHI(40)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "40.0"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "PHI-086",
+      "cell": "Cases!D87",
+      "category": "tail",
+      "formula2Written": "=PHI(-40)",
+      "formula2": "=PHI(-40)",
+      "storedFormula": "_xlfn.PHI(-40)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-40.0"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "PHI-087",
+      "cell": "Cases!D88",
+      "category": "tail",
+      "formula2Written": "=PHI(1E150)",
+      "formula2": "=PHI(1E+150)",
+      "storedFormula": "_xlfn.PHI(1E+150)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e+150"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "PHI-088",
+      "cell": "Cases!D89",
+      "category": "tail",
+      "formula2Written": "=PHI(-1E150)",
+      "formula2": "=PHI(-1E+150)",
+      "storedFormula": "_xlfn.PHI(-1E+150)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-1e+150"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "PHI-089",
+      "cell": "Cases!D90",
+      "category": "tail",
+      "formula2Written": "=PHI(1.4E154)",
+      "formula2": "=PHI(1.4E+154)",
+      "storedFormula": "_xlfn.PHI(1.4E+154)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.4e+154"
+      ],
+      "reference": "0.0",
+      "agrees": false
+    },
+    {
+      "id": "PHI-090",
+      "cell": "Cases!D91",
+      "category": "error literal",
+      "formula2Written": "=PHI(#N/A)",
+      "formula2": "=PHI(#N/A)",
+      "storedFormula": "_xlfn.PHI(#N/A)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#N/A",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826246"
+      },
+      "comText": "#N/A",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-091",
+      "cell": "Cases!D92",
+      "category": "error literal",
+      "formula2Written": "=PHI(#NULL!)",
+      "formula2": "=PHI(#NULL!)",
+      "storedFormula": "_xlfn.PHI(#NULL!)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NULL!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826288"
+      },
+      "comText": "#NULL!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-092",
+      "cell": "Cases!D93",
+      "category": "precedence",
+      "formula2Written": "=PHI(-1^2)",
+      "formula2": "=PHI(-1^2)",
+      "storedFormula": "_xlfn.PHI(-1^2)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.24197072451914337",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.24197072451914337"
+      },
+      "comText": "0,241971",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.0"
+      ],
+      "reference": "0.24197072451914334",
+      "ulps": 1,
+      "agrees": true
+    },
+    {
+      "id": "PHI-093",
+      "cell": "Cases!D94",
+      "category": "text literal",
+      "formula2Written": "=PHI(\"1\")",
+      "formula2": "=PHI(\"1\")",
+      "storedFormula": "_xlfn.PHI(\"1\")",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.24197072451914337",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.24197072451914337"
+      },
+      "comText": "0,241971",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-094",
+      "cell": "Cases!D95",
+      "category": "text literal",
+      "formula2Written": "=PHI(\"abc\")",
+      "formula2": "=PHI(\"abc\")",
+      "storedFormula": "_xlfn.PHI(\"abc\")",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-095",
+      "cell": "Cases!D96",
+      "category": "boolean literal",
+      "formula2Written": "=PHI(TRUE)",
+      "formula2": "=PHI(TRUE)",
+      "storedFormula": "_xlfn.PHI(TRUE)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.24197072451914337",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.24197072451914337"
+      },
+      "comText": "0,241971",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-096",
+      "cell": "Cases!D97",
+      "category": "boolean literal",
+      "formula2Written": "=PHI(FALSE)",
+      "formula2": "=PHI(FALSE)",
+      "storedFormula": "_xlfn.PHI(FALSE)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.3989422804014327",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.3989422804014327"
+      },
+      "comText": "0,398942",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-097",
+      "cell": "Cases!D98",
+      "category": "reference",
+      "formula2Written": "=PHI(Inputs!A2)",
+      "formula2": "=PHI(Inputs!A2)",
+      "storedFormula": "_xlfn.PHI(Inputs!A2)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-098",
+      "cell": "Cases!D99",
+      "category": "reference",
+      "formula2Written": "=PHI(Inputs!A3)",
+      "formula2": "=PHI(Inputs!A3)",
+      "storedFormula": "_xlfn.PHI(Inputs!A3)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-099",
+      "cell": "Cases!D100",
+      "category": "reference",
+      "formula2Written": "=PHI(Inputs!A4)",
+      "formula2": "=PHI(Inputs!A4)",
+      "storedFormula": "_xlfn.PHI(Inputs!A4)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.24197072451914337",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.24197072451914337"
+      },
+      "comText": "0,241971",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-100",
+      "cell": "Cases!D101",
+      "category": "reference",
+      "formula2Written": "=PHI(Inputs!A6)",
+      "formula2": "=PHI(Inputs!A6)",
+      "storedFormula": "_xlfn.PHI(Inputs!A6)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.3989422804014327",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.3989422804014327"
+      },
+      "comText": "0,398942",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-101",
+      "cell": "Cases!D102",
+      "category": "reference",
+      "formula2Written": "=PHI(Inputs!A7)",
+      "formula2": "=PHI(Inputs!A7)",
+      "storedFormula": "_xlfn.PHI(Inputs!A7)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-102",
+      "cell": "Cases!D103",
+      "category": "reference",
+      "formula2Written": "=PHI(Inputs!A8)",
+      "formula2": "=PHI(Inputs!A8)",
+      "storedFormula": "_xlfn.PHI(Inputs!A8)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#N/A",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826246"
+      },
+      "comText": "#N/A",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "PHI-103",
+      "cell": "Cases!D104",
+      "category": "reference",
+      "formula2Written": "=PHI(Inputs!A13)",
+      "formula2": "=PHI(Inputs!A13)",
+      "storedFormula": "_xlfn.PHI(Inputs!A13)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.24197072451914337",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.24197072451914337"
+      },
+      "comText": "0,241971",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-104",
+      "cell": "Cases!D105",
+      "category": "typical",
+      "formula2Written": "=GAUSS(0)",
+      "formula2": "=GAUSS(0)",
+      "storedFormula": "_xlfn.GAUSS(0)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.0"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-105",
+      "cell": "Cases!D106",
+      "category": "typical",
+      "formula2Written": "=GAUSS(0.5)",
+      "formula2": "=GAUSS(0.5)",
+      "storedFormula": "_xlfn.GAUSS(0.5)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.19146246127401312",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.19146246127401312"
+      },
+      "comText": "0,191462",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.5"
+      ],
+      "reference": "0.1914624612740131",
+      "ulps": 1,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-106",
+      "cell": "Cases!D107",
+      "category": "typical",
+      "formula2Written": "=GAUSS(-0.5)",
+      "formula2": "=GAUSS(-0.5)",
+      "storedFormula": "_xlfn.GAUSS(-0.5)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-0.19146246127401312",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-0.19146246127401312"
+      },
+      "comText": "-0,19146",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-0.5"
+      ],
+      "reference": "-0.1914624612740131",
+      "ulps": 1,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-107",
+      "cell": "Cases!D108",
+      "category": "typical",
+      "formula2Written": "=GAUSS(1)",
+      "formula2": "=GAUSS(1)",
+      "storedFormula": "_xlfn.GAUSS(1)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.34134474606854304",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.34134474606854304"
+      },
+      "comText": "0,341345",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.0"
+      ],
+      "reference": "0.3413447460685429",
+      "ulps": 2,
+      "agrees": false
+    },
+    {
+      "id": "GAUSS-108",
+      "cell": "Cases!D109",
+      "category": "typical",
+      "formula2Written": "=GAUSS(2)",
+      "formula2": "=GAUSS(2)",
+      "storedFormula": "_xlfn.GAUSS(2)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.47724986805182079",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.4772498680518208"
+      },
+      "comText": "0,47725",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "2.0"
+      ],
+      "reference": "0.4772498680518208",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-109",
+      "cell": "Cases!D110",
+      "category": "cancellation",
+      "formula2Written": "=GAUSS(1E-20)",
+      "formula2": "=GAUSS(1E-20)",
+      "storedFormula": "_xlfn.GAUSS(1E-20)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "3.9894228040143269E-21",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "3.989422804014327E-21"
+      },
+      "comText": "3,99E-21",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e-20"
+      ],
+      "reference": "3.989422804014327e-21",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-110",
+      "cell": "Cases!D111",
+      "category": "cancellation",
+      "formula2Written": "=GAUSS(-1E-20)",
+      "formula2": "=GAUSS(-1E-20)",
+      "storedFormula": "_xlfn.GAUSS(-1E-20)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-3.9894228040143269E-21",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-3.989422804014327E-21"
+      },
+      "comText": "-4E-21",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-1e-20"
+      ],
+      "reference": "-3.989422804014327e-21",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-111",
+      "cell": "Cases!D112",
+      "category": "cancellation",
+      "formula2Written": "=GAUSS(1E-15)",
+      "formula2": "=GAUSS(0.000000000000001)",
+      "storedFormula": "_xlfn.GAUSS(0.000000000000001)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "3.9894228040143279E-16",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "3.989422804014328E-16"
+      },
+      "comText": "3,99E-16",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e-15"
+      ],
+      "reference": "3.989422804014327e-16",
+      "ulps": 2,
+      "agrees": false
+    },
+    {
+      "id": "GAUSS-112",
+      "cell": "Cases!D113",
+      "category": "cancellation",
+      "formula2Written": "=GAUSS(-1E-15)",
+      "formula2": "=GAUSS(-0.000000000000001)",
+      "storedFormula": "_xlfn.GAUSS(-0.000000000000001)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-3.9894228040143279E-16",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-3.989422804014328E-16"
+      },
+      "comText": "-4E-16",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-1e-15"
+      ],
+      "reference": "-3.989422804014327e-16",
+      "ulps": 2,
+      "agrees": false
+    },
+    {
+      "id": "GAUSS-113",
+      "cell": "Cases!D114",
+      "category": "cancellation",
+      "formula2Written": "=GAUSS(1E-8)",
+      "formula2": "=GAUSS(0.00000001)",
+      "storedFormula": "_xlfn.GAUSS(0.00000001)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "3.9894227921166703E-9",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "3.98942279211667E-09"
+      },
+      "comText": "3,99E-09",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e-08"
+      ],
+      "reference": "3.989422804014327e-09",
+      "ulps": 14383384,
+      "agrees": false
+    },
+    {
+      "id": "GAUSS-114",
+      "cell": "Cases!D115",
+      "category": "tail",
+      "formula2Written": "=GAUSS(8)",
+      "formula2": "=GAUSS(8)",
+      "storedFormula": "_xlfn.GAUSS(8)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.49999999999999933",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.49999999999999933"
+      },
+      "comText": "0,5",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "8.0"
+      ],
+      "reference": "0.4999999999999994",
+      "ulps": 1,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-115",
+      "cell": "Cases!D116",
+      "category": "tail",
+      "formula2Written": "=GAUSS(-8)",
+      "formula2": "=GAUSS(-8)",
+      "storedFormula": "_xlfn.GAUSS(-8)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-0.49999999999999939",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-0.4999999999999994"
+      },
+      "comText": "-0,5",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-8.0"
+      ],
+      "reference": "-0.4999999999999994",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-116",
+      "cell": "Cases!D117",
+      "category": "tail",
+      "formula2Written": "=GAUSS(9)",
+      "formula2": "=GAUSS(9)",
+      "storedFormula": "_xlfn.GAUSS(9)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.5",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.5"
+      },
+      "comText": "0,5",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "9.0"
+      ],
+      "reference": "0.5",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-117",
+      "cell": "Cases!D118",
+      "category": "tail",
+      "formula2Written": "=GAUSS(38)",
+      "formula2": "=GAUSS(38)",
+      "storedFormula": "_xlfn.GAUSS(38)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.5",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.5"
+      },
+      "comText": "0,5",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "38.0"
+      ],
+      "reference": "0.5",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-118",
+      "cell": "Cases!D119",
+      "category": "tail",
+      "formula2Written": "=GAUSS(-38)",
+      "formula2": "=GAUSS(-38)",
+      "storedFormula": "_xlfn.GAUSS(-38)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-0.5",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-0.5"
+      },
+      "comText": "-0,5",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-38.0"
+      ],
+      "reference": "-0.5",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-119",
+      "cell": "Cases!D120",
+      "category": "tail",
+      "formula2Written": "=GAUSS(40)",
+      "formula2": "=GAUSS(40)",
+      "storedFormula": "_xlfn.GAUSS(40)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.5",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.5"
+      },
+      "comText": "0,5",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "40.0"
+      ],
+      "reference": "0.5",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-120",
+      "cell": "Cases!D121",
+      "category": "tail",
+      "formula2Written": "=GAUSS(-40)",
+      "formula2": "=GAUSS(-40)",
+      "storedFormula": "_xlfn.GAUSS(-40)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-0.5",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-0.5"
+      },
+      "comText": "-0,5",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-40.0"
+      ],
+      "reference": "-0.5",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-121",
+      "cell": "Cases!D122",
+      "category": "tail",
+      "formula2Written": "=GAUSS(1E150)",
+      "formula2": "=GAUSS(1E+150)",
+      "storedFormula": "_xlfn.GAUSS(1E+150)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.5",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.5"
+      },
+      "comText": "0,5",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e+150"
+      ],
+      "reference": "0.5",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-122",
+      "cell": "Cases!D123",
+      "category": "tail",
+      "formula2Written": "=GAUSS(-1E150)",
+      "formula2": "=GAUSS(-1E+150)",
+      "storedFormula": "_xlfn.GAUSS(-1E+150)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-0.5",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-0.5"
+      },
+      "comText": "-0,5",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-1e+150"
+      ],
+      "reference": "-0.5",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-123",
+      "cell": "Cases!D124",
+      "category": "error literal",
+      "formula2Written": "=GAUSS(#DIV/0!)",
+      "formula2": "=GAUSS(#DIV/0!)",
+      "storedFormula": "_xlfn.GAUSS(#DIV/0!)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#DIV/0!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826281"
+      },
+      "comText": "#DIV/0!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-124",
+      "cell": "Cases!D125",
+      "category": "error literal",
+      "formula2Written": "=GAUSS(#VALUE!)",
+      "formula2": "=GAUSS(#VALUE!)",
+      "storedFormula": "_xlfn.GAUSS(#VALUE!)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-125",
+      "cell": "Cases!D126",
+      "category": "precedence",
+      "formula2Written": "=GAUSS(-2^2)",
+      "formula2": "=GAUSS(-2^2)",
+      "storedFormula": "_xlfn.GAUSS(-2^2)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.49996832875816688",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.4999683287581669"
+      },
+      "comText": "0,499968",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "4.0"
+      ],
+      "reference": "0.4999683287581669",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "GAUSS-126",
+      "cell": "Cases!D127",
+      "category": "text literal",
+      "formula2Written": "=GAUSS(\"1\")",
+      "formula2": "=GAUSS(\"1\")",
+      "storedFormula": "_xlfn.GAUSS(\"1\")",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.34134474606854304",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.34134474606854304"
+      },
+      "comText": "0,341345",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-127",
+      "cell": "Cases!D128",
+      "category": "text literal",
+      "formula2Written": "=GAUSS(\"abc\")",
+      "formula2": "=GAUSS(\"abc\")",
+      "storedFormula": "_xlfn.GAUSS(\"abc\")",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-128",
+      "cell": "Cases!D129",
+      "category": "boolean literal",
+      "formula2Written": "=GAUSS(TRUE)",
+      "formula2": "=GAUSS(TRUE)",
+      "storedFormula": "_xlfn.GAUSS(TRUE)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.34134474606854304",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.34134474606854304"
+      },
+      "comText": "0,341345",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-129",
+      "cell": "Cases!D130",
+      "category": "boolean literal",
+      "formula2Written": "=GAUSS(FALSE)",
+      "formula2": "=GAUSS(FALSE)",
+      "storedFormula": "_xlfn.GAUSS(FALSE)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-130",
+      "cell": "Cases!D131",
+      "category": "reference",
+      "formula2Written": "=GAUSS(Inputs!A2)",
+      "formula2": "=GAUSS(Inputs!A2)",
+      "storedFormula": "_xlfn.GAUSS(Inputs!A2)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-131",
+      "cell": "Cases!D132",
+      "category": "reference",
+      "formula2Written": "=GAUSS(Inputs!A3)",
+      "formula2": "=GAUSS(Inputs!A3)",
+      "storedFormula": "_xlfn.GAUSS(Inputs!A3)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-132",
+      "cell": "Cases!D133",
+      "category": "reference",
+      "formula2Written": "=GAUSS(Inputs!A5)",
+      "formula2": "=GAUSS(Inputs!A5)",
+      "storedFormula": "_xlfn.GAUSS(Inputs!A5)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-133",
+      "cell": "Cases!D134",
+      "category": "reference",
+      "formula2Written": "=GAUSS(Inputs!A6)",
+      "formula2": "=GAUSS(Inputs!A6)",
+      "storedFormula": "_xlfn.GAUSS(Inputs!A6)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-134",
+      "cell": "Cases!D135",
+      "category": "reference",
+      "formula2Written": "=GAUSS(Inputs!A7)",
+      "formula2": "=GAUSS(Inputs!A7)",
+      "storedFormula": "_xlfn.GAUSS(Inputs!A7)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-135",
+      "cell": "Cases!D136",
+      "category": "reference",
+      "formula2Written": "=GAUSS(Inputs!A9)",
+      "formula2": "=GAUSS(Inputs!A9)",
+      "storedFormula": "_xlfn.GAUSS(Inputs!A9)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#DIV/0!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826281"
+      },
+      "comText": "#DIV/0!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "GAUSS-136",
+      "cell": "Cases!D137",
+      "category": "reference",
+      "formula2Written": "=GAUSS(Inputs!A13)",
+      "formula2": "=GAUSS(Inputs!A13)",
+      "storedFormula": "_xlfn.GAUSS(Inputs!A13)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.34134474606854304",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.34134474606854304"
+      },
+      "comText": "0,341345",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-137",
+      "cell": "Cases!D138",
+      "category": "typical",
+      "formula2Written": "=STANDARDIZE(42,40,1.5)",
+      "formula2": "=STANDARDIZE(42,40,1.5)",
+      "storedFormula": "STANDARDIZE(42,40,1.5)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1.3333333333333333",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1.3333333333333333"
+      },
+      "comText": "1,333333",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "42.0",
+        "40.0",
+        "1.5"
+      ],
+      "reference": "1.3333333333333333",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-138",
+      "cell": "Cases!D139",
+      "category": "typical",
+      "formula2Written": "=STANDARDIZE(-3,2,2)",
+      "formula2": "=STANDARDIZE(-3,2,2)",
+      "storedFormula": "STANDARDIZE(-3,2,2)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-2.5",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-2.5"
+      },
+      "comText": "-2,5",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-3.0",
+        "2.0",
+        "2.0"
+      ],
+      "reference": "-2.5",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-139",
+      "cell": "Cases!D140",
+      "category": "typical",
+      "formula2Written": "=STANDARDIZE(0,0,1)",
+      "formula2": "=STANDARDIZE(0,0,1)",
+      "storedFormula": "STANDARDIZE(0,0,1)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.0",
+        "0.0",
+        "1.0"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-140",
+      "cell": "Cases!D141",
+      "category": "typical",
+      "formula2Written": "=STANDARDIZE(0,5,2)",
+      "formula2": "=STANDARDIZE(0,5,2)",
+      "storedFormula": "STANDARDIZE(0,5,2)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-2.5",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-2.5"
+      },
+      "comText": "-2,5",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.0",
+        "5.0",
+        "2.0"
+      ],
+      "reference": "-2.5",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-141",
+      "cell": "Cases!D142",
+      "category": "equal x mean",
+      "formula2Written": "=STANDARDIZE(7,7,3)",
+      "formula2": "=STANDARDIZE(7,7,3)",
+      "storedFormula": "STANDARDIZE(7,7,3)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "7.0",
+        "7.0",
+        "3.0"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-142",
+      "cell": "Cases!D143",
+      "category": "equal x mean",
+      "formula2Written": "=STANDARDIZE(-7,-7,1E-300)",
+      "formula2": "=STANDARDIZE(-7,-7,1E-300)",
+      "storedFormula": "STANDARDIZE(-7,-7,1E-300)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "-7.0",
+        "-7.0",
+        "1e-300"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-143",
+      "cell": "Cases!D144",
+      "category": "equal x mean",
+      "formula2Written": "=STANDARDIZE(9.99999999999999E307,9.99999999999999E307,1E-308)",
+      "formula2": "=STANDARDIZE(9.99999999999999E+307,9.99999999999999E+307,0)",
+      "storedFormula": "STANDARDIZE(9.99999999999999E+307,9.99999999999999E+307,0)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "9.99999999999999e+307",
+        "9.99999999999999e+307",
+        "0.0"
+      ],
+      "reference": "#NUM!",
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-144",
+      "cell": "Cases!D145",
+      "category": "equal x mean",
+      "formula2Written": "=STANDARDIZE(9.99999999999999E307,9.99999999999999E307,1E-300)",
+      "formula2": "=STANDARDIZE(9.99999999999999E+307,9.99999999999999E+307,1E-300)",
+      "storedFormula": "STANDARDIZE(9.99999999999999E+307,9.99999999999999E+307,1E-300)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "9.99999999999999e+307",
+        "9.99999999999999e+307",
+        "1e-300"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-145",
+      "cell": "Cases!D146",
+      "category": "domain",
+      "formula2Written": "=STANDARDIZE(1,0,0)",
+      "formula2": "=STANDARDIZE(1,0,0)",
+      "storedFormula": "STANDARDIZE(1,0,0)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.0",
+        "0.0",
+        "0.0"
+      ],
+      "reference": "#NUM!",
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-146",
+      "cell": "Cases!D147",
+      "category": "domain",
+      "formula2Written": "=STANDARDIZE(1,0,-1)",
+      "formula2": "=STANDARDIZE(1,0,-1)",
+      "storedFormula": "STANDARDIZE(1,0,-1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.0",
+        "0.0",
+        "-1.0"
+      ],
+      "reference": "#NUM!",
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-147",
+      "cell": "Cases!D148",
+      "category": "domain",
+      "formula2Written": "=STANDARDIZE(1,1,0)",
+      "formula2": "=STANDARDIZE(1,1,0)",
+      "storedFormula": "STANDARDIZE(1,1,0)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.0",
+        "1.0",
+        "0.0"
+      ],
+      "reference": "#NUM!",
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-148",
+      "cell": "Cases!D149",
+      "category": "domain",
+      "formula2Written": "=STANDARDIZE(1,0,1E-308)",
+      "formula2": "=STANDARDIZE(1,0,0)",
+      "storedFormula": "STANDARDIZE(1,0,0)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.0",
+        "0.0",
+        "0.0"
+      ],
+      "reference": "#NUM!",
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-149",
+      "cell": "Cases!D150",
+      "category": "overflow",
+      "formula2Written": "=STANDARDIZE(9.99999999999999E307,-9.99999999999999E307,1)",
+      "formula2": "=STANDARDIZE(9.99999999999999E+307,-9.99999999999999E+307,1)",
+      "storedFormula": "STANDARDIZE(9.99999999999999E+307,-9.99999999999999E+307,1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "9.99999999999999e+307",
+        "-9.99999999999999e+307",
+        "1.0"
+      ],
+      "reference": "#NUM! (overflow)",
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-150",
+      "cell": "Cases!D151",
+      "category": "overflow",
+      "formula2Written": "=STANDARDIZE(9.99999999999999E307,0,0.1)",
+      "formula2": "=STANDARDIZE(9.99999999999999E+307,0,0.1)",
+      "storedFormula": "STANDARDIZE(9.99999999999999E+307,0,0.1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "9.99999999999999e+307",
+        "0.0",
+        "0.1"
+      ],
+      "reference": "#NUM! (overflow)",
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-151",
+      "cell": "Cases!D152",
+      "category": "overflow",
+      "formula2Written": "=STANDARDIZE(1E200,0,1E-200)",
+      "formula2": "=STANDARDIZE(1E+200,0,1E-200)",
+      "storedFormula": "STANDARDIZE(1E+200,0,1E-200)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e+200",
+        "0.0",
+        "1e-200"
+      ],
+      "reference": "#NUM! (overflow)",
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-152",
+      "cell": "Cases!D153",
+      "category": "overflow",
+      "formula2Written": "=STANDARDIZE(9.99999999999999E307,-9.99999999999999E307,9.99999999999999E307)",
+      "formula2": "=STANDARDIZE(9.99999999999999E+307,-9.99999999999999E+307,9.99999999999999E+307)",
+      "storedFormula": "STANDARDIZE(9.99999999999999E+307,-9.99999999999999E+307,9.99999999999999E+307)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "9.99999999999999e+307",
+        "-9.99999999999999e+307",
+        "9.99999999999999e+307"
+      ],
+      "reference": "2.0",
+      "agrees": false
+    },
+    {
+      "id": "STANDARDIZE-153",
+      "cell": "Cases!D154",
+      "category": "underflow",
+      "formula2Written": "=STANDARDIZE(1E-300,0,1E300)",
+      "formula2": "=STANDARDIZE(1E-300,0,1E+300)",
+      "storedFormula": "STANDARDIZE(1E-300,0,1E+300)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e-300",
+        "0.0",
+        "1e+300"
+      ],
+      "reference": "0.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-154",
+      "cell": "Cases!D155",
+      "category": "underflow",
+      "formula2Written": "=STANDARDIZE(1E-307,0,10)",
+      "formula2": "=STANDARDIZE(1E-307,0,10)",
+      "storedFormula": "STANDARDIZE(1E-307,0,10)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1e-307",
+        "0.0",
+        "10.0"
+      ],
+      "reference": "1e-308",
+      "ulps": 2024022533073106,
+      "agrees": false
+    },
+    {
+      "id": "STANDARDIZE-155",
+      "cell": "Cases!D156",
+      "category": "underflow",
+      "formula2Written": "=STANDARDIZE(2^-1074,0,1)",
+      "formula2": "=STANDARDIZE(2^-1074,0,1)",
+      "storedFormula": "STANDARDIZE(2^-1074,0,1)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "5e-324",
+        "0.0",
+        "1.0"
+      ],
+      "reference": "5e-324",
+      "ulps": 1,
+      "agrees": false
+    },
+    {
+      "id": "STANDARDIZE-156",
+      "cell": "Cases!D157",
+      "category": "cancellation",
+      "formula2Written": "=STANDARDIZE(1+2^-52,1,2^-52)",
+      "formula2": "=STANDARDIZE(1+2^-52,1,2^-52)",
+      "storedFormula": "STANDARDIZE(1+2^-52,1,2^-52)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1"
+      },
+      "comText": "1",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "1.0000000000000002",
+        "1.0",
+        "2.220446049250313e-16"
+      ],
+      "reference": "1.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-157",
+      "cell": "Cases!D158",
+      "category": "cancellation",
+      "formula2Written": "=STANDARDIZE(0.3,0.1+0.2,1)",
+      "formula2": "=STANDARDIZE(0.3,0.1+0.2,1)",
+      "storedFormula": "STANDARDIZE(0.3,0.1+0.2,1)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "-5.5511151231257827E-17",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "-5.551115123125783E-17"
+      },
+      "comText": "-5,6E-17",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.3",
+        "0.30000000000000004",
+        "1.0"
+      ],
+      "reference": "-5.551115123125783e-17",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-158",
+      "cell": "Cases!D159",
+      "category": "cancellation",
+      "formula2Written": "=STANDARDIZE(0.1+0.2,0.3,1E-17)",
+      "formula2": "=STANDARDIZE(0.1+0.2,0.3,0.00000000000000001)",
+      "storedFormula": "STANDARDIZE(0.1+0.2,0.3,0.00000000000000001)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "5.5511151231257827",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "5.551115123125783"
+      },
+      "comText": "5,551115",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "0.30000000000000004",
+        "0.3",
+        "1e-17"
+      ],
+      "reference": "5.551115123125783",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-159",
+      "cell": "Cases!D160",
+      "category": "error literal",
+      "formula2Written": "=STANDARDIZE(#N/A,#DIV/0!,1)",
+      "formula2": "=STANDARDIZE(#N/A,#DIV/0!,1)",
+      "storedFormula": "STANDARDIZE(#N/A,#DIV/0!,1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#N/A",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826246"
+      },
+      "comText": "#N/A",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-160",
+      "cell": "Cases!D161",
+      "category": "error literal",
+      "formula2Written": "=STANDARDIZE(#DIV/0!,#N/A,1)",
+      "formula2": "=STANDARDIZE(#DIV/0!,#N/A,1)",
+      "storedFormula": "STANDARDIZE(#DIV/0!,#N/A,1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#DIV/0!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826281"
+      },
+      "comText": "#DIV/0!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-161",
+      "cell": "Cases!D162",
+      "category": "error literal",
+      "formula2Written": "=STANDARDIZE(1,#REF!,#N/A)",
+      "formula2": "=STANDARDIZE(1,#REF!,#N/A)",
+      "storedFormula": "STANDARDIZE(1,#REF!,#N/A)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#REF!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826265"
+      },
+      "comText": "#REF!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-162",
+      "cell": "Cases!D163",
+      "category": "error literal",
+      "formula2Written": "=STANDARDIZE(1,2,#NUM!)",
+      "formula2": "=STANDARDIZE(1,2,#NUM!)",
+      "storedFormula": "STANDARDIZE(1,2,#NUM!)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-163",
+      "cell": "Cases!D164",
+      "category": "error precedence",
+      "formula2Written": "=STANDARDIZE(\"abc\",#N/A,1)",
+      "formula2": "=STANDARDIZE(\"abc\",#N/A,1)",
+      "storedFormula": "STANDARDIZE(\"abc\",#N/A,1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-164",
+      "cell": "Cases!D165",
+      "category": "error precedence",
+      "formula2Written": "=STANDARDIZE(#N/A,\"abc\",1)",
+      "formula2": "=STANDARDIZE(#N/A,\"abc\",1)",
+      "storedFormula": "STANDARDIZE(#N/A,\"abc\",1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#N/A",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826246"
+      },
+      "comText": "#N/A",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-165",
+      "cell": "Cases!D166",
+      "category": "error precedence",
+      "formula2Written": "=STANDARDIZE(\"abc\",1,0)",
+      "formula2": "=STANDARDIZE(\"abc\",1,0)",
+      "storedFormula": "STANDARDIZE(\"abc\",1,0)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-166",
+      "cell": "Cases!D167",
+      "category": "error precedence",
+      "formula2Written": "=STANDARDIZE(1,\"abc\",0)",
+      "formula2": "=STANDARDIZE(1,\"abc\",0)",
+      "storedFormula": "STANDARDIZE(1,\"abc\",0)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-167",
+      "cell": "Cases!D168",
+      "category": "error precedence",
+      "formula2Written": "=STANDARDIZE(1,2,\"abc\")",
+      "formula2": "=STANDARDIZE(1,2,\"abc\")",
+      "storedFormula": "STANDARDIZE(1,2,\"abc\")",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-168",
+      "cell": "Cases!D169",
+      "category": "error precedence",
+      "formula2Written": "=STANDARDIZE(#NAME?,1,-1)",
+      "formula2": "=STANDARDIZE(#NAME?,1,-1)",
+      "storedFormula": "STANDARDIZE(#NAME?,1,-1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NAME?",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826259"
+      },
+      "comText": "#NAME?",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-169",
+      "cell": "Cases!D170",
+      "category": "error precedence",
+      "formula2Written": "=STANDARDIZE(1,1,#NULL!)",
+      "formula2": "=STANDARDIZE(1,1,#NULL!)",
+      "storedFormula": "STANDARDIZE(1,1,#NULL!)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NULL!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826288"
+      },
+      "comText": "#NULL!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-170",
+      "cell": "Cases!D171",
+      "category": "precedence",
+      "formula2Written": "=STANDARDIZE(-2^2,0,2)",
+      "formula2": "=STANDARDIZE(-2^2,0,2)",
+      "storedFormula": "STANDARDIZE(-2^2,0,2)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "2",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "2"
+      },
+      "comText": "2",
+      "cacheMatchesCom": true,
+      "referenceArguments": [
+        "4.0",
+        "0.0",
+        "2.0"
+      ],
+      "reference": "2.0",
+      "ulps": 0,
+      "agrees": true
+    },
+    {
+      "id": "STANDARDIZE-171",
+      "cell": "Cases!D172",
+      "category": "omitted argument",
+      "formula2Written": "=STANDARDIZE(1,,1)",
+      "formula2": "=STANDARDIZE(1,,1)",
+      "storedFormula": "STANDARDIZE(1,,1)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1"
+      },
+      "comText": "1",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-172",
+      "cell": "Cases!D173",
+      "category": "text literal",
+      "formula2Written": "=STANDARDIZE(\"1\",\"0\",\"2\")",
+      "formula2": "=STANDARDIZE(\"1\",\"0\",\"2\")",
+      "storedFormula": "STANDARDIZE(\"1\",\"0\",\"2\")",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.5",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.5"
+      },
+      "comText": "0,5",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-173",
+      "cell": "Cases!D174",
+      "category": "text literal",
+      "formula2Written": "=STANDARDIZE(\"\",\"0\",\"1\")",
+      "formula2": "=STANDARDIZE(\"\",\"0\",\"1\")",
+      "storedFormula": "STANDARDIZE(\"\",\"0\",\"1\")",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-174",
+      "cell": "Cases!D175",
+      "category": "boolean literal",
+      "formula2Written": "=STANDARDIZE(TRUE,FALSE,TRUE)",
+      "formula2": "=STANDARDIZE(TRUE,FALSE,TRUE)",
+      "storedFormula": "STANDARDIZE(TRUE,FALSE,TRUE)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1"
+      },
+      "comText": "1",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-175",
+      "cell": "Cases!D176",
+      "category": "boolean literal",
+      "formula2Written": "=STANDARDIZE(1,1,FALSE)",
+      "formula2": "=STANDARDIZE(1,1,FALSE)",
+      "storedFormula": "STANDARDIZE(1,1,FALSE)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-176",
+      "cell": "Cases!D177",
+      "category": "reference",
+      "formula2Written": "=STANDARDIZE(Inputs!A1,Inputs!A10,Inputs!A12)",
+      "formula2": "=STANDARDIZE(Inputs!A1,Inputs!A10,Inputs!A12)",
+      "storedFormula": "STANDARDIZE(Inputs!A1,Inputs!A10,Inputs!A12)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.25",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.25"
+      },
+      "comText": "0,25",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-177",
+      "cell": "Cases!D178",
+      "category": "reference",
+      "formula2Written": "=STANDARDIZE(Inputs!A2,0,1)",
+      "formula2": "=STANDARDIZE(Inputs!A2,0,1)",
+      "storedFormula": "STANDARDIZE(Inputs!A2,0,1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-178",
+      "cell": "Cases!D179",
+      "category": "reference",
+      "formula2Written": "=STANDARDIZE(Inputs!A3,0,1)",
+      "formula2": "=STANDARDIZE(Inputs!A3,0,1)",
+      "storedFormula": "STANDARDIZE(Inputs!A3,0,1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-179",
+      "cell": "Cases!D180",
+      "category": "reference",
+      "formula2Written": "=STANDARDIZE(Inputs!A4,Inputs!A5,Inputs!A4)",
+      "formula2": "=STANDARDIZE(Inputs!A4,Inputs!A5,Inputs!A4)",
+      "storedFormula": "STANDARDIZE(Inputs!A4,Inputs!A5,Inputs!A4)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "1",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "1"
+      },
+      "comText": "1",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-180",
+      "cell": "Cases!D181",
+      "category": "reference",
+      "formula2Written": "=STANDARDIZE(Inputs!A6,0,1)",
+      "formula2": "=STANDARDIZE(Inputs!A6,0,1)",
+      "storedFormula": "STANDARDIZE(Inputs!A6,0,1)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-181",
+      "cell": "Cases!D182",
+      "category": "reference",
+      "formula2Written": "=STANDARDIZE(1,0,Inputs!A6)",
+      "formula2": "=STANDARDIZE(1,0,Inputs!A6)",
+      "storedFormula": "STANDARDIZE(1,0,Inputs!A6)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#NUM!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826252"
+      },
+      "comText": "#NUM!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-182",
+      "cell": "Cases!D183",
+      "category": "reference",
+      "formula2Written": "=STANDARDIZE(Inputs!A7,0,1)",
+      "formula2": "=STANDARDIZE(Inputs!A7,0,1)",
+      "storedFormula": "STANDARDIZE(Inputs!A7,0,1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#VALUE!",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826273"
+      },
+      "comText": "#VALUE!",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-183",
+      "cell": "Cases!D184",
+      "category": "reference",
+      "formula2Written": "=STANDARDIZE(Inputs!A8,Inputs!A9,1)",
+      "formula2": "=STANDARDIZE(Inputs!A8,Inputs!A9,1)",
+      "storedFormula": "STANDARDIZE(Inputs!A8,Inputs!A9,1)",
+      "cellType": "e",
+      "cm": null,
+      "cache": "#N/A",
+      "comValue2": {
+        "type": "System.Int32",
+        "invariant": "-2146826246"
+      },
+      "comText": "#N/A",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-184",
+      "cell": "Cases!D185",
+      "category": "reference",
+      "formula2Written": "=STANDARDIZE(Inputs!A11,Inputs!A11,Inputs!A1)",
+      "formula2": "=STANDARDIZE(Inputs!A11,Inputs!A11,Inputs!A1)",
+      "storedFormula": "STANDARDIZE(Inputs!A11,Inputs!A11,Inputs!A1)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0"
+      },
+      "comText": "0",
+      "cacheMatchesCom": true
+    },
+    {
+      "id": "STANDARDIZE-185",
+      "cell": "Cases!D186",
+      "category": "reference",
+      "formula2Written": "=STANDARDIZE(Inputs!A13,0,2)",
+      "formula2": "=STANDARDIZE(Inputs!A13,0,2)",
+      "storedFormula": "STANDARDIZE(Inputs!A13,0,2)",
+      "cellType": "n",
+      "cm": null,
+      "cache": "0.5",
+      "comValue2": {
+        "type": "System.Double",
+        "invariant": "0.5"
+      },
+      "comText": "0,5",
+      "cacheMatchesCom": true
+    }
+  ]
+}
