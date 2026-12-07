@@ -46,9 +46,11 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
                 new XElement(W + "p", new XElement(W + "pPr", new XElement(W + "rPr", Change("del", "5"))), Run("First")),
                 new XElement(W + "p", Run("Second")),
                 new XElement(W + "customXmlInsRangeStart", new XAttribute(W + "id", "6"), new XAttribute(W + "author", "Review test")),
+                new XElement(W + "bookmarkStart", new XAttribute(W + "id", "11"), new XAttribute(W + "name", "Control")),
                 new XElement(W + "sdt", new XElement(W + "sdtPr"), new XElement(W + "sdtContent",
                     new XElement(W + "customXmlInsRangeEnd", new XAttribute(W + "id", "6")),
                     new XElement(W + "p", Run("In control")))),
+                new XElement(W + "bookmarkEnd", new XAttribute(W + "id", "11")),
                 new XElement(W + "tbl", new XElement(W + "tblPr"), new XElement(W + "tblGrid", new XElement(W + "gridCol")),
                     new XElement(W + "tr", new XElement(W + "tc", new XElement(W + "p", Run("Kept row")))),
                     new XElement(W + "tr", new XElement(W + "trPr", Change("ins", "7")),
@@ -120,6 +122,35 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         XElement documentBody = Part(package, "word/document.xml").Element(W + "body")!;
         Assert.Equal(new[] { "Before", "After" }, documentBody.Elements(W + "p").Select(paragraph => string.Concat(paragraph.Descendants(W + "t").Select(text => text.Value))).ToArray());
         Assert.Single(documentBody.Descendants(W + "bookmarkStart"), bookmark => (string?)bookmark.Attribute(W + "name") == "Kept");
+    }
+
+    [Fact]
+    public void RejectingACellPropertyChangeKeepsTheCellInsertion() {
+        var created = new MemoryStream();
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddParagraph("placeholder");
+            document.Save(created);
+        }
+        created.Position = 0;
+        EditPart(created, "word/document.xml", root => {
+            XElement body = root.Element(W + "body")!;
+            body.Elements(W + "p").Remove();
+            body.AddFirst(new XElement(W + "tbl", new XElement(W + "tblPr"), new XElement(W + "tblGrid", new XElement(W + "gridCol"), new XElement(W + "gridCol")),
+                new XElement(W + "tr",
+                    new XElement(W + "tc", new XElement(W + "p", Run("Kept"))),
+                    new XElement(W + "tc",
+                        new XElement(W + "tcPr", new XElement(W + "tcW", new XAttribute(W + "w", "2000"), new XAttribute(W + "type", "dxa")),
+                            Change("cellIns", "1"),
+                            Change("tcPrChange", "2", new XElement(W + "tcPr", new XElement(W + "tcW", new XAttribute(W + "w", "1000"), new XAttribute(W + "type", "dxa"))))),
+                        new XElement(W + "p", Run("Inserted"))))));
+        });
+
+        using WordDocument loaded = WordDocument.Load(created);
+        loaded.RejectRevisions(new WordRevisionFilter { RevisionId = "2" });
+        // The insertion is still its own revision, so rejecting it afterwards removes the cell.
+        loaded.RejectRevisions(new WordRevisionFilter { RevisionId = "1" });
+        using var package = new ZipArchive(new MemoryStream(loaded.ToBytes()), ZipArchiveMode.Read);
+        Assert.Single(Part(package, "word/document.xml").Descendants(W + "tc"));
     }
 
     [Fact]

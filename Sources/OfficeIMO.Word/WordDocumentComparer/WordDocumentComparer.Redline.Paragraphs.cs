@@ -157,6 +157,8 @@ namespace OfficeIMO.Word {
                     if (GetWordSimilarity(deletions[offset].Finding.SourceText, insertions[insertedIndex].TargetText) < ReplacedParagraphSimilarity) continue;
                     pairedInsertions.Add(insertedIndex, sourceParagraphs[deletions[offset].SourceIndex]);
                     pairedDeletions.Add(deletions[offset].SourceIndex);
+                    // An earlier deletion left unpaired goes before this pair, keeping the source order on reject.
+                    places.Match(sourceParagraphs[deletions[offset].SourceIndex], targetParagraphs[insertedIndex]);
                 }
             }
         }
@@ -498,6 +500,36 @@ namespace OfficeIMO.Word {
             return HasAncestorW(paragraph, "sdt") || HasDescendant(paragraph, W, "sdt");
         }
 
+        /// <summary>
+        /// Gives a deleted or moved-from paragraph the source paragraph's properties, so rejecting the change restores its
+        /// style and numbering. The section break, earlier property revisions and lists the target doesn't define are left out.
+        /// </summary>
+        private static void CopyDeletedParagraphProperties(WordPackageView targetDocument, OfficeXmlNode paragraph, OfficeXmlNode sourceParagraph) {
+            OfficeXmlNode sourceProperties = sourceParagraph.Child(W, "pPr");
+            OfficeXmlNode properties = paragraph.Child(W, "pPr");
+            if (sourceProperties.IsNone || properties.IsNone) return;
+
+            OfficeXmlNode copy = paragraph.InsertBefore(ImportWordDiffElement(paragraph, sourceProperties), properties);
+            copy.RemoveChildren(W, "sectPr");
+            copy.RemoveChildren(W, "pPrChange");
+            OfficeXmlNode numbering = copy.Child(W, "numPr");
+            if (numbering.Exists && numbering.Child(W, "numId").Attribute(W, "val") is { } numId && !TargetDefinesNumbering(targetDocument, numId)) {
+                numbering.Remove();
+            }
+
+            OfficeXmlNode markProperties = copy.Child(W, "rPr");
+            if (markProperties.IsNone) markProperties = copy.InsertOrdered(copy.CreateElement(W, "rPr"), WPPrView.Order);
+            foreach (string name in new[] { "ins", "del", "moveFrom", "moveTo", "rPrChange" }) markProperties.RemoveChildren(W, name);
+            OfficeXmlNode revision = properties.Child(W, "rPr").Children().ToList().FirstOrDefault(child => child.NamespaceId == W && child.LocalName is "del" or "moveFrom");
+            if (revision.Exists) markProperties.Tree!.MoveWithLeadingMarkup(revision.Node, markProperties.Node, markProperties.FirstChild.Node);
+            properties.Remove();
+        }
+
+        private static bool TargetDefinesNumbering(WordPackageView targetDocument, string numId) {
+            OfficeXmlNode root = targetDocument.Main?.FirstPart(WordPackageView.NumberingRelationshipType)?.RootNamed(W, "numbering") ?? default;
+            return root.Exists && root.Children().ToList().Any(child => child.Is(W, "num") && child.Attribute(W, "numId") == numId);
+        }
+
         private static void InsertDeletedParagraph(WordPackageView targetDocument, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, RedlineParagraphEntry sourceEntry, int targetLocalIndex, string deletedText, WordComparisonOptions options, string? moveName = null) {
             RedlineParagraphEntry? firstTargetPartEntry = targetParagraphs.FirstOrDefault(entry => string.Equals(entry.PartKey, sourceEntry.PartKey, StringComparison.Ordinal));
             // The paragraph is made before its place is known, as before, so revision ids are handed out in the same order.
@@ -513,6 +545,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode paragraph = moveName == null
                 ? CreateDeletedParagraph(context, sourceEntry.Paragraph, deletedText, options)
                 : CreateMovedFromParagraph(context, sourceEntry.Paragraph, moveName, options);
+            CopyDeletedParagraphProperties(targetDocument, paragraph, sourceEntry.Paragraph);
 
             List<RedlineParagraphEntry> targetPartEntries = targetParagraphs
                 .Where(entry => string.Equals(entry.PartKey, sourceEntry.PartKey, StringComparison.Ordinal))
@@ -598,6 +631,12 @@ namespace OfficeIMO.Word {
                     if (string.Equals(source.PartKey, target.PartKey, StringComparison.Ordinal) && _parts.TryGetValue(source.PartKey, out PartPlaces? part)) {
                         part.Match(source.LocalIndex, target.LocalIndex);
                     }
+                }
+            }
+
+            internal void Match(RedlineParagraphEntry sourceEntry, RedlineParagraphEntry targetEntry) {
+                if (string.Equals(sourceEntry.PartKey, targetEntry.PartKey, StringComparison.Ordinal) && _parts.TryGetValue(sourceEntry.PartKey, out PartPlaces? part)) {
+                    part.Match(sourceEntry.LocalIndex, targetEntry.LocalIndex);
                 }
             }
 

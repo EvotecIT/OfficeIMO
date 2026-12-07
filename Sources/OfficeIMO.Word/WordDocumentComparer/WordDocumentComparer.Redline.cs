@@ -85,7 +85,7 @@ namespace OfficeIMO.Word {
             ApplyTableCellFindings(source, target, result, options);
             ApplyTableRowFindings(source, target, result, options);
             ApplyTableFindings(source, target, result, options);
-            HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(sourceHyperlinks, targetHyperlinks, result, options);
+            HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
 
             document.Save(outputPath,

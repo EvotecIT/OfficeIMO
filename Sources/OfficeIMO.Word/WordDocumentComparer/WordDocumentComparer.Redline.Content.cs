@@ -35,6 +35,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static void RewriteParagraphWithTrackedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
             DateTime date = options.RevisionDate ?? DateTime.Now;
+            ExpandSimpleFields(targetParagraph);
             OfficeXmlNode firstContent = default;
             foreach (OfficeXmlNode child in targetParagraph.Children().ToList()) {
                 if (child.Is(W, "pPr")) continue;
@@ -79,6 +80,7 @@ namespace OfficeIMO.Word {
         }
 
         private static void PrepareDeletedCopy(OfficeXmlNode holder, WordPartView? sourcePart, WordPartView? targetPart, bool deletedText) {
+            ExpandSimpleFields(holder);
             foreach (OfficeXmlNode element in holder.DescendantElements(excludeUnknownContent: false).ToArray()) {
                 // The holder is detached, so check that the element is still in it rather than attached to a part.
                 if (!element.IsInside(holder)) continue;
@@ -119,6 +121,44 @@ namespace OfficeIMO.Word {
         /// fields and custom markup, in a <c>w:ins</c> or <c>w:del</c>. Runs that only anchor a picture, note or
         /// comment, and content already tracked, are left as they are.
         /// </summary>
+        /// <summary>
+        /// Rewrites simple fields as complex fields, so the instruction sits in a run that is tracked with the result:
+        /// a simple field only tracks its result, and resolving the revision would leave its instruction to be updated.
+        /// </summary>
+        private static void ExpandSimpleFields(OfficeXmlNode container) {
+            foreach (OfficeXmlNode field in container.DescendantElements(excludeUnknownContent: false).Where(element => element.Is(W, "fldSimple")).ToArray()) {
+                if (!field.IsInside(container)) continue;
+                OfficeXmlNode properties = field.DescendantElements(excludeUnknownContent: false)
+                    .FirstOrDefault(element => element.Is(W, "rPr") && element.Parent.Is(W, "r"));
+                OfficeXmlNode parent = field.Parent;
+
+                OfficeXmlNode begin = AddFieldRun("fldChar", field);
+                begin.Child(W, "fldChar").SetAttribute(W, "fldCharType", "begin");
+                foreach (string name in new[] { "fldLock", "dirty" }) {
+                    if (field.Attribute(W, name) is { } value) begin.Child(W, "fldChar").SetAttribute(W, name, value);
+                }
+                OfficeXmlNode instruction = AddFieldRun("instrText", field).Child(W, "instrText");
+                instruction.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+                instruction.SetInnerText(field.Attribute(W, "instr") ?? string.Empty);
+                AddFieldRun("fldChar", field).Child(W, "fldChar").SetAttribute(W, "fldCharType", "separate");
+                foreach (OfficeXmlNode child in field.Children().ToList()) {
+                    field.Tree!.MoveWithLeadingMarkup(child.Node, parent.Node, field.Node);
+                }
+                AddFieldRun("fldChar", field).Child(W, "fldChar").SetAttribute(W, "fldCharType", "end");
+                field.Remove();
+
+                OfficeXmlNode AddFieldRun(string content, OfficeXmlNode before) {
+                    OfficeXmlNode run = parent.InsertBefore(parent.CreateElement(W, "r"), before);
+                    if (properties.Exists) {
+                        OfficeXmlNode copy = run.Append(ImportWordDiffElement(run, properties));
+                        copy.RemoveChildren(W, "rPrChange");
+                    }
+                    run.Append(run.CreateElement(W, content));
+                    return run;
+                }
+            }
+        }
+
         private static void WrapTrackedContent(OfficeXmlNode container, string revisionName, WordComparisonOptions options, DateTime date) {
             OfficeXmlNode wrapper = default;
             foreach (OfficeXmlNode child in container.Children().ToList()) {
@@ -184,13 +224,20 @@ namespace OfficeIMO.Word {
         /// hyperlink as deleted and the target one as inserted. Hyperlinks in paragraphs already rewritten are left as
         /// they are, since the rewrite tracked them.
         /// </summary>
-        private static HashSet<WordComparisonFinding> ApplyHyperlinkFindings(List<OfficeXmlNode> sourceHyperlinks, List<OfficeXmlNode> targetHyperlinks, WordComparisonResult result, WordComparisonOptions options) {
+        private static HashSet<WordComparisonFinding> ApplyHyperlinkFindings(WordPackageView target, List<OfficeXmlNode> sourceHyperlinks, List<OfficeXmlNode> targetHyperlinks, WordComparisonResult result, WordComparisonOptions options) {
             var tracked = new HashSet<WordComparisonFinding>();
             DateTime date = options.RevisionDate ?? DateTime.Now;
             foreach (WordComparisonFinding finding in result.Findings) {
-                if (!ShouldTrackFinding(finding, options) ||
-                    finding.Scope != WordComparisonScope.Hyperlink ||
-                    finding.ChangeKind != WordComparisonChangeKind.Modified ||
+                if (!ShouldTrackFinding(finding, options) || finding.Scope != WordComparisonScope.Hyperlink) continue;
+                if (finding.ChangeKind == WordComparisonChangeKind.Inserted) {
+                    // An added link is tracked when the paragraph rewrite marked its text inserted.
+                    if (finding.TargetIndex is int inserted && inserted >= 0 && inserted < targetHyperlinks.Count &&
+                        targetHyperlinks[inserted].IsAttached && IsTrackedAlready(targetHyperlinks[inserted])) {
+                        tracked.Add(finding);
+                    }
+                    continue;
+                }
+                if (finding.ChangeKind != WordComparisonChangeKind.Modified ||
                     finding.SourceIndex is not int sourceIndex || sourceIndex < 0 || sourceIndex >= sourceHyperlinks.Count ||
                     finding.TargetIndex is not int targetIndex || targetIndex < 0 || targetIndex >= targetHyperlinks.Count) {
                     continue;
@@ -206,6 +253,19 @@ namespace OfficeIMO.Word {
                 WrapTrackedContent(targetLink, "ins", options, date);
                 foreach (OfficeXmlNode copy in deleted) targetLink.Parent.InsertBefore(copy, targetLink);
                 tracked.Add(finding);
+            }
+
+            // A removed link is tracked when its text went in as a deleted copy of the link.
+            var deletedLinkTexts = new HashSet<string>(GetRedlineHyperlinks(target)
+                .Where(link => HasDescendant(link, W, "del") || HasDescendant(link, W, "moveFrom"))
+                .Select(link => link.InnerText), StringComparer.Ordinal);
+            foreach (WordComparisonFinding finding in result.Findings) {
+                if (ShouldTrackFinding(finding, options) && finding.Scope == WordComparisonScope.Hyperlink &&
+                    finding.ChangeKind == WordComparisonChangeKind.Deleted &&
+                    finding.SourceIndex is int deleted && deleted >= 0 && deleted < sourceHyperlinks.Count &&
+                    deletedLinkTexts.Contains(sourceHyperlinks[deleted].InnerText)) {
+                    tracked.Add(finding);
+                }
             }
 
             return tracked;
@@ -228,7 +288,7 @@ namespace OfficeIMO.Word {
                 ShouldTrackFinding(finding, options) &&
                 (IsReviewFinding(finding) ||
                  finding.Scope is WordComparisonScope.Field or WordComparisonScope.Bookmark or WordComparisonScope.List ||
-                 finding.Scope == WordComparisonScope.Hyperlink && finding.ChangeKind == WordComparisonChangeKind.Modified && !trackedHyperlinks.Contains(finding)))
+                 finding.Scope == WordComparisonScope.Hyperlink && !trackedHyperlinks.Contains(finding)))
                 .ToList();
             if (reportOnly.Count == 0) return;
 

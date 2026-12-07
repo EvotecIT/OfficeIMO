@@ -863,17 +863,20 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void CompareRestoresDeletedParagraphsInSourceOrderAmongRepeatedText() {
-            string[] source = { "Title", "Item", "First detail", "Item", "Second detail", "End" };
-            string[] target = { "Title", "Item", "Second detail", "End" };
-            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_repeated.docx");
+        [Theory]
+        [InlineData("Title|Item|First detail|Item|Second detail|End", "Title|Item|Second detail|End")]
+        [InlineData("Keep|Retired", "Keep|New")]
+        [InlineData("Keep|Retired|End", "Keep|New|End")]
+        public void CompareRoundTripsDeletedAndInsertedParagraphs(string sourceTexts, string targetTexts) {
+            string[] source = sourceTexts.Split('|');
+            string[] target = targetTexts.Split('|');
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_source_rows_{source.Length}_{target[1].Length}.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 foreach (string text in source) doc.AddParagraph(text);
                 doc.Save();
             }
 
-            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_repeated.docx");
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_target_rows_{source.Length}_{target[1].Length}.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 foreach (string text in target) doc.AddParagraph(text);
                 doc.Save();
@@ -897,6 +900,66 @@ namespace OfficeIMO.Tests {
         /// Accepts or rejects every change and checks the first paragraph's text, its only hyperlink's address and a run
         /// that must keep its formatting.
         /// </summary>
+        [Fact]
+        public void CompareTracksSimpleFieldInstructionsWithTheirResults() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_simple_field.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                WordPartXml.EditBody(doc, body => body.Append(new Paragraph(
+                    new Run(new Text("By ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
+                    new SimpleField(new Run(new Text("Alice"))) { Instruction = " AUTHOR " })));
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_simple_field.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                WordPartXml.EditBody(doc, body => body.Append(new Paragraph(
+                    new Run(new Text("Named ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
+                    new SimpleField(new Run(new Text("Report"))) { Instruction = " TITLE " })));
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            // Resolving the change leaves only that side's field, so updating fields can't bring the other one back.
+            foreach (bool accept in new[] { true, false }) {
+                using WordDocument resolved = WordDocument.Load(outputPath);
+                if (accept) resolved.AcceptRevisions();
+                else resolved.RejectRevisions();
+                Body body = WordPartXml.Body(resolved);
+                string instructions = string.Concat(body.Descendants<SimpleField>().Select(field => field.Instruction?.Value)
+                    .Concat(body.Descendants<FieldCode>().Select(code => code.Text)));
+                Assert.Equal(accept ? "TITLE" : "AUTHOR", instructions.Trim());
+                Assert.Equal(accept ? "Named Report" : "By Alice", body.Elements<Paragraph>().First().InnerText.Replace(instructions, string.Empty));
+            }
+        }
+
+        [Fact]
+        public void CompareKeepsTheStyleOfADeletedParagraph() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_deleted_heading.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Intro");
+                doc.AddParagraph("Old heading").Style = WordParagraphStyles.Heading1;
+                doc.AddParagraph("Body text");
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_deleted_heading.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("Intro");
+                doc.AddParagraph("Body text");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            WordParagraph heading = Assert.Single(rejected.Paragraphs, paragraph => paragraph.Text == "Old heading");
+            Assert.Equal(WordParagraphStyles.Heading1, heading.Style);
+        }
+
         private static void AssertResolvedParagraph(string comparedPath, bool accept, string text, string hyperlinkAddress, Func<Run, bool> formattedRun) {
             byte[] bytes;
             using (WordDocument document = WordDocument.Load(comparedPath)) {

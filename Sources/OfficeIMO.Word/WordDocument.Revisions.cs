@@ -182,6 +182,7 @@ namespace OfficeIMO.Word {
 
             if (PartRoot(WordPackageView.CommentsRelationshipType, "comments") is { } comments) yield return comments;
             if (PartRoot(WordPackageView.StylesRelationshipType, "styles") is { } styles) yield return styles;
+            if (PartRoot(WordPackageView.StylesWithEffectsRelationshipType, "styles") is { } stylesWithEffects) yield return stylesWithEffects;
             if (PartRoot(WordPackageView.NumberingRelationshipType, "numbering") is { } numbering) yield return numbering;
 
             RevisionStory? PartRoot(string relationshipType, string rootName) {

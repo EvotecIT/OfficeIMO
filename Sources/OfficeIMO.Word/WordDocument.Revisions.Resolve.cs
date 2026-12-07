@@ -141,7 +141,9 @@ namespace OfficeIMO.Word {
                 case "customXmlMoveFromRangeStart":
                 case "customXmlMoveToRangeStart": {
                     bool markupInserted = name is "customXmlInsRangeStart" or "customXmlMoveToRangeStart";
+                    // Bookmarks, comment ranges and similar markers may sit between the range start and the wrapper.
                     OfficeXmlNode marked = element.NextSibling;
+                    while (marked.Exists && marked.NamespaceId == W && ParagraphNeighborMarkers.Contains(marked.LocalName)) marked = marked.NextSibling;
                     RemoveRangeEnd(element, story, name.Replace("Start", "End"));
                     element.RemoveKeepingLeadingMarkup();
                     if (markupInserted ? !accept : accept) UnwrapCustomMarkup(marked);
@@ -315,12 +317,14 @@ namespace OfficeIMO.Word {
         private static readonly HashSet<string> ParagraphKeptProperties = new(StringComparer.Ordinal) { "rPr", "sectPr", "pPrChange" };
         private static readonly HashSet<string> ParagraphMarkKeptProperties = new(StringComparer.Ordinal) { "ins", "del", "moveFrom", "moveTo", "rPrChange" };
         private static readonly HashSet<string> RowKeptProperties = new(StringComparer.Ordinal) { "ins", "del", "trPrChange" };
+        private static readonly HashSet<string> CellKeptProperties = new(StringComparer.Ordinal) { "cellIns", "cellDel", "cellMerge", "tcPrChange" };
         private static readonly HashSet<string> SectionKeptProperties = new(StringComparer.Ordinal) { "headerReference", "footerReference", "sectPrChange" };
 
         private static HashSet<string> KeptBesidePropertyChange(OfficeXmlNode change) => change.LocalName switch {
             "pPrChange" => ParagraphKeptProperties,
             "rPrChange" when change.Parent.Parent.Is(W, "pPr") => ParagraphMarkKeptProperties,
             "trPrChange" => RowKeptProperties,
+            "tcPrChange" => CellKeptProperties,
             "sectPrChange" => SectionKeptProperties,
             _ => NoKeptProperties
         };
