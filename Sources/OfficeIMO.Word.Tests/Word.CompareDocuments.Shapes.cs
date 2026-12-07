@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CreateRedlineDocument_TracksShapeEvidenceAndDisclosesInPlaceFallback() {
+        public void CreateRedlineDocument_ReportsShapeFindingsWithoutAddingText() {
             string sourcePath = Path.Combine(_directoryWithFiles, "Redline.Shape.Source.docx");
             string targetPath = Path.Combine(_directoryWithFiles, "Redline.Shape.Target.docx");
             string reportPath = Path.Combine(_directoryWithFiles, "Redline.Shape.Report.docx");
@@ -67,11 +67,10 @@ namespace OfficeIMO.Tests {
                 });
             Assert.Contains(inPlace.Limitations, limitation =>
                 limitation.Code == "redline-shape-in-place-text-fallback");
+            // Shape findings stay in the result; nothing describing them is added to the document.
             using WordDocument redline = WordDocument.Load(inPlacePath);
-            Assert.Contains(redline.Paragraphs, paragraph =>
+            Assert.DoesNotContain(redline.Paragraphs, paragraph =>
                 paragraph.Text.Contains("Shape Modified", System.StringComparison.Ordinal));
-            Assert.Contains(WordPartXml.Body(redline)
-                .Descendants<InsertedRun>(), revision => revision.InnerText.Contains("shape", System.StringComparison.Ordinal));
             Assert.Empty(redline.ValidateDocument());
         }
 

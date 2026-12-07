@@ -194,7 +194,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(result.Limitations, limitation => limitation.Code.StartsWith("effective-formatting-", StringComparison.Ordinal));
             Assert.Contains(result.Limitations, limitation =>
                 limitation.Code == "move-semantics-revision-metadata-only" &&
-                limitation.Message.Contains("insert/delete", StringComparison.Ordinal));
+                limitation.Message.Contains("metadata", StringComparison.Ordinal));
 
             using System.Text.Json.JsonDocument report = System.Text.Json.JsonDocument.Parse(result.ToJson());
             Assert.True(report.RootElement.GetProperty("hasLimitations").GetBoolean());

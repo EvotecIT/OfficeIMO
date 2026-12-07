@@ -6551,6 +6551,14 @@
       ]
     },
     {
+      "oldCode": "Redline.ReportOnlyFindings",
+      "catalogCode": "redline-report-only-findings",
+      "member": "RedlineReportOnlyFindings",
+      "origins": [
+        "Sources/OfficeIMO.Word/WordDocumentComparer/WordDocumentComparer.Redline.Content.cs"
+      ]
+    },
+    {
       "oldCode": "Redline.Shape.InPlaceTextFallback",
       "catalogCode": "redline-shape-in-place-text-fallback",
       "member": "RedlineShapeInPlaceTextFallback",

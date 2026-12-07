@@ -69,6 +69,8 @@ public sealed class NewOfficeWordComparisonOptionsCommand : PSCmdlet {
     [Parameter] public SwitchParameter NoGeneratedIds { get; set; }
     /// <summary>Compare volatile timestamps and metadata.</summary>
     [Parameter] public SwitchParameter NoVolatileMetadata { get; set; }
+    /// <summary>Write moved paragraphs as a deletion and an insertion instead of a tracked move.</summary>
+    [Parameter] public SwitchParameter NoMoves { get; set; }
     /// <summary>Document written to -OutputPath by Compare-OfficeDocument: the target with tracked changes (default) or a review report.</summary>
     [Parameter] public WordComparisonOutputMode? OutputMode { get; set; }
     /// <summary>Author recorded on the tracked changes in the output document.</summary>
@@ -103,6 +105,7 @@ public sealed class NewOfficeWordComparisonOptionsCommand : PSCmdlet {
         Apply(nameof(NoBlockOrder), value => options.CompareBlockOrder = !value);
         Apply(nameof(NoGeneratedIds), value => options.CompareGeneratedIds = !value);
         Apply(nameof(NoVolatileMetadata), value => options.CompareVolatileMetadata = !value);
+        Apply(nameof(NoMoves), value => options.DetectMoves = !value);
         if (IncludeScope != null) options.IncludedScopes = new HashSet<WordComparisonScope>(IncludeScope);
         if (ExcludeScope != null) options.ExcludedScopes = new HashSet<WordComparisonScope>(ExcludeScope);
         if (OutputMode.HasValue) options.OutputMode = OutputMode.Value;
