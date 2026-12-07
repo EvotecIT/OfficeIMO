@@ -42,6 +42,7 @@ namespace OfficeIMO.Excel {
                 columns = Math.Max(columns, operand.Columns);
             }
             if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out int count)) return false;
+            int remainingText = ArrayOperatorTextBudget;
             var values = new FormulaArgumentValue[count];
             var argumentsAtCell = new FormulaArgumentValue[tokens.Count];
             for (int row = 0; row < rows; row++) {
@@ -53,9 +54,12 @@ namespace OfficeIMO.Excel {
                     if (!TryEvaluateRegexTextElement(function, argumentsAtCell, out FormulaArgumentValue value,
                             out FormulaArgumentValue[]? expanded, expand: count == 1)) return false;
                     if (expanded != null) {
+                        if (expanded.Sum(item => (long)(item.Text?.Length ?? 0)) > remainingText) return false;
                         array = new FormulaArrayValue(1, expanded.Length, expanded);
                         return true;
                     }
+                    remainingText -= value.Text?.Length ?? 0;
+                    if (remainingText < 0) return false;
                     values[row * columns + col] = value;
                 }
             }

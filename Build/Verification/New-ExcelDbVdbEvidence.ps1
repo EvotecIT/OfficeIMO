@@ -103,8 +103,9 @@ function Release-ComObject($Object) {
     }
 }
 
+$replayInputs = Join-Path $PSScriptRoot 'ExcelDbVdb'
 $casesBySheet = [ordered]@{ DB = @(); VDB = @() }
-foreach ($line in (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'cases.tsv') | Select-Object -Skip 1)) {
+foreach ($line in (Get-Content -LiteralPath (Join-Path $replayInputs 'cases.tsv') | Select-Object -Skip 1)) {
     $sheetName, $id, $formula = $line.Split([char]9)
     if (-not $casesBySheet.Contains($sheetName) -or -not $id -or
         -not $formula.StartsWith("=$sheetName(") -or $id -in $casesBySheet[$sheetName].Id) {
@@ -274,7 +275,7 @@ $report = [ordered]@{
 }
 $report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $reportPath -Encoding utf8
 if (-not $Capture) {
-    $expected = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'expected-caches.json') | ConvertFrom-Json
+    $expected = Get-Content -Raw -LiteralPath (Join-Path $replayInputs 'expected-caches.json') | ConvertFrom-Json
     if ($expected.cases.Count -ne $caches.Count) { throw 'Replay case count changed.' }
 
     $differences = for ($index = 0; $index -lt $caches.Count; $index++) {

@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel {
             internal bool CircularGroupsAttempted { get; set; }
             internal HashSet<long>? CircularSweepInputs { get; set; }
             internal HashSet<long>? CircularGroupCells { get; set; }
-
+            internal Dictionary<long, (FormulaArgumentValue? Value, int? Depth)>? IterationPreview { get; set; }
 
             private FormulaIterationOptions? _iterationOptions;
             private bool _readIterationOptions;
@@ -36,6 +36,12 @@ namespace OfficeIMO.Excel {
             private DateTime? _localCalculationTime;
             internal bool IsDisposed { get; private set; }
             internal DateTime LocalCalculationTime => _localCalculationTime ??= DateTime.Now;
+
+            internal void RememberPreviewCacheEntry(long key) {
+                if (IterationPreview == null || IterationPreview.ContainsKey(key)) return;
+                IterationPreview.Add(key, (Cache.TryGetValue(key, out var value) ? value : null,
+                    DepthCache.TryGetValue(key, out int depth) ? depth : null));
+            }
 
             internal FormulaIterationOptions? GetIterationOptions(ExcelDocument document) {
                 if (!_readIterationOptions) {

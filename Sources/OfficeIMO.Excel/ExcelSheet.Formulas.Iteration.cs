@@ -39,12 +39,14 @@ namespace OfficeIMO.Excel {
         }
 
         internal sealed class FormulaIterationDependent {
-            internal FormulaIterationDependent(long key, ExcelFormulaCell cell, FormulaArgumentValue seed) {
+            internal FormulaIterationDependent(ExcelSheet sheet, long key, ExcelFormulaCell cell, FormulaArgumentValue seed) {
+                Sheet = sheet;
                 Key = key;
                 Cell = cell;
                 PreviousValue = seed;
             }
 
+            internal ExcelSheet Sheet { get; }
             internal long Key { get; }
             internal ExcelFormulaCell Cell { get; }
             internal FormulaArgumentValue PreviousValue { get; set; }
@@ -81,15 +83,16 @@ namespace OfficeIMO.Excel {
                 string item = pending.Dequeue();
                 if (!visited.Add(item)) continue;
                 ExcelFormulaDependencyNode node = nodes[item];
-                if (node.IsCircular || !string.Equals(Name, node.SheetName, StringComparison.OrdinalIgnoreCase)
+                if (node.IsCircular || !_formulaCalculationContext.IsWorkbookPass && !string.Equals(Name, node.SheetName, StringComparison.OrdinalIgnoreCase)
+                    || !TryGetFormulaReferenceSheet(node.SheetName, out ExcelSheet sheet)
                     || !TryParseCellReference(node.CellReference, out int row, out int column)
                     || (long)(dependents.Count + 2) * options.MaximumIterations > MaxResolvedFormulaRangeCells) return false;
-                ExcelFormulaCell cell = GetFormulaCell(row, column);
+                ExcelFormulaCell cell = sheet.GetFormulaCell(row, column);
                 if (!cell.HasFormula || cell.FormulaKind == ExcelFormulaKind.Array) return false;
-                FormulaArgumentValue seed = ResolveFormulaArgumentSnapshot(row, column,
+                FormulaArgumentValue seed = sheet.ResolveFormulaArgumentSnapshot(row, column,
                     unresolvedFormula: false, withoutFormula: false, unevaluatedFormulaCache: false);
                 if (!seed.HasValue) seed = FormulaArgumentValue.FromNumber(0);
-                dependents.Add(new FormulaIterationDependent(GetFormulaEvaluationCacheKey(node.CellReference), cell, seed));
+                dependents.Add(new FormulaIterationDependent(sheet, sheet.GetFormulaEvaluationCacheKey(node.CellReference), cell, seed));
                 foreach (string dependent in node.Dependents) pending.Enqueue(dependent);
             }
             return true;
@@ -100,9 +103,17 @@ namespace OfficeIMO.Excel {
             maximumChange = 0;
             if (iteration.Dependents.Count == 0 || iteration.AtIterationLimit || result.IsError) return true;
             FormulaCalculationContext context = _formulaCalculationContext!;
+            var preview = new Dictionary<long, (FormulaArgumentValue? Value, int? Depth)>();
+            context.IterationPreview = preview;
             context.Ranges.Clear();
+            context.RememberPreviewCacheEntry(iterativeKey);
             context.Cache[iterativeKey] = result;
             context.DepthCache[iterativeKey] = 1;
+            foreach (FormulaIterationDependent dependent in iteration.Dependents) {
+                context.RememberPreviewCacheEntry(dependent.Key);
+                context.Cache.Remove(dependent.Key);
+                context.DepthCache.Remove(dependent.Key);
+            }
             bool previousBlock = context.GuardState.DependencyGuardBlocked;
             FormulaEvaluationDepthFrame previewFrame = FormulaEvaluationDepthFrame.Rent();
             _formulaEvaluationDepthFrames!.Push(previewFrame);
@@ -112,7 +123,7 @@ namespace OfficeIMO.Excel {
                     // preview sees the provisional root value and will be recalculated later.
                     bool caller = context.Stack.Remove(dependent.Key);
                     try {
-                        if (!TryEvaluateFormulaCellValue(dependent.Cell, out FormulaArgumentValue value)
+                        if (!dependent.Sheet.TryEvaluateFormulaCellValue(dependent.Cell, out FormulaArgumentValue value)
                             || value.IsUnevaluatedFormulaCache) return false;
                         if (value.Number.HasValue && dependent.PreviousValue.Number.HasValue) {
                             maximumChange = Math.Max(maximumChange,
@@ -131,11 +142,12 @@ namespace OfficeIMO.Excel {
                 _formulaEvaluationDepthFrames.Pop();
                 FormulaEvaluationDepthFrame.Return(previewFrame);
                 context.GuardState.DependencyGuardBlocked = previousBlock;
-                context.Cache.Remove(iterativeKey);
-                context.DepthCache.Remove(iterativeKey);
-                foreach (FormulaIterationDependent dependent in iteration.Dependents) {
-                    context.Cache.Remove(dependent.Key);
-                    context.DepthCache.Remove(dependent.Key);
+                context.IterationPreview = null;
+                foreach (var entry in preview) {
+                    if (entry.Value.Value is FormulaArgumentValue value) context.Cache[entry.Key] = value;
+                    else context.Cache.Remove(entry.Key);
+                    if (entry.Value.Depth is int depth) context.DepthCache[entry.Key] = depth;
+                    else context.DepthCache.Remove(entry.Key);
                 }
                 context.Ranges.Clear();
             }

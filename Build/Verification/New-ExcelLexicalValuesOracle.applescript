@@ -22,7 +22,7 @@ on run argv
         set formula2 of range "J4" of samples to "=MAKEARRAY(2,2,LAMBDA(rowNum,colNum,rowNum*10+colNum))"
         calculate samples
         save workbook as workbook originalName filename outputPath file format Excel XML file format
-        set savedName to name of active workbook
+        set savedName to do shell script ("/usr/bin/basename " & quoted form of outputPath)
         close workbook savedName saving no
         return version
     end tell

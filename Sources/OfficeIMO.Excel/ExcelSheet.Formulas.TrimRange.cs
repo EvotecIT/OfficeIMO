@@ -111,6 +111,11 @@ namespace OfficeIMO.Excel {
         private bool TryFindTrimSourceReference(string token, out TrimSource range, out FormulaArgumentValue error) {
             range = default;
             error = default;
+            if (TryGetLexicalValue(token, out FormulaLexicalValue lexical)) {
+                if (lexical.Reference is not { } localRange) return false;
+                range = new TrimSource(localRange.Sheet, localRange.Top, localRange.Left, localRange.Bottom, localRange.Right);
+                return true;
+            }
             if (TryParseQualifiedFormulaRange(token, out ExcelSheet referenceSheet, out int top, out int left, out int bottom, out int right)
                 || TryParseQualifiedFormulaWholeRange(token, null, out referenceSheet, out top, out left, out bottom, out right, out _)) {
                 range = new TrimSource(referenceSheet, top, left, bottom, right);
@@ -157,6 +162,16 @@ namespace OfficeIMO.Excel {
                     FormulaArgumentValue value = ResolveFormulaDependency(source.Sheet, row, column);
                     if (value.IsUnresolvedFormula) return false;
                     if (value.HasValue) extent.Include(row, column);
+                }
+                if (source.Sheet._formulaEvaluationCache != null) {
+                    FixedArraySheetIndex index = source.Sheet.GetFixedArraySheetIndex();
+                    foreach (var child in index.DynamicCells) {
+                        if (index.Cells.TryGetValue(child.Key, out ExcelFormulaCell stored) && stored.HasContent) continue;
+                        if (budget-- <= 0) return false;
+                        int row = (int)(child.Key >> 15), column = (int)(child.Key & 0x7fff);
+                        if (row >= source.Top && row <= source.Bottom && column >= source.Left && column <= source.Right
+                            && child.Value.HasValue) extent.Include(row, column);
+                    }
                 }
             }
 

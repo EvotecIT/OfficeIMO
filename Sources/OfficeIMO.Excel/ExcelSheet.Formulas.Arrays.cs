@@ -27,6 +27,7 @@ namespace OfficeIMO.Excel {
             internal bool PlanningDynamicOwners;
             internal bool DynamicOwnersPlanned;
             internal int DynamicOwnerProbeDepth;
+            internal bool DynamicOwnerProbePending;
             internal readonly List<FixedArrayOwner> Owners = new List<FixedArrayOwner>();
             internal readonly List<FixedArrayOwner> DynamicOwners = new List<FixedArrayOwner>();
             internal readonly Dictionary<ExcelFormulaCell, FixedArrayOwner> DynamicByCell = new Dictionary<ExcelFormulaCell, FixedArrayOwner>();
@@ -39,6 +40,7 @@ namespace OfficeIMO.Excel {
             internal int Top, Left, Bottom, Right;
             internal bool Dynamic;
             internal ScalarExpressionNode? OperatorPlan;
+            internal int? KnownRows, KnownColumns;
         }
 
         private bool TryResolveFixedArrayChild(int row, int column, out FormulaArgumentValue result) {
@@ -84,6 +86,12 @@ namespace OfficeIMO.Excel {
                     if (!supported && operatorPlan == null) continue;
                     var owner = new FixedArrayOwner { Cell = candidate, Top = top, Left = left,
                         Bottom = bottom, Right = right, Dynamic = dynamic, OperatorPlan = operatorPlan };
+                    if (dynamic && ExcelFormulaExpressionParser.TryParseFunctionCall(formula, out var call)
+                        && GetArrayFunctionName(call!.Name) == "SEQUENCE") {
+                        IReadOnlyList<string> dimensions = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
+                        owner.KnownRows = GetLiteralSequenceDimension(dimensions, 0, ExcelA1.MaxRows);
+                        owner.KnownColumns = GetLiteralSequenceDimension(dimensions, 1, ExcelA1.MaxColumns);
+                    }
                     (dynamic ? index.DynamicOwners : index.Owners).Add(owner);
                     if (dynamic) index.DynamicByCell.Add(candidate, owner);
                 }
@@ -95,6 +103,13 @@ namespace OfficeIMO.Excel {
             return index;
         }
         private static long DynamicCellKey(int row, int column) => ((long)row << 15) | (uint)column;
+
+        private static int? GetLiteralSequenceDimension(IReadOnlyList<string> tokens, int index, int limit) {
+            if (index >= tokens.Count || string.IsNullOrWhiteSpace(tokens[index])) return 1;
+            return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(tokens[index], System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out double size) && size >= 1 && size <= limit
+                ? (int)size : null;
+        }
 
         // Array-valued scalar expressions require a separate qualified contract.
         private sealed class FormulaArrayValue {
@@ -315,6 +330,11 @@ namespace OfficeIMO.Excel {
             }
             if (call == null || !ExcelFormulaCapabilities.IsArrayFunction(function)) {
                 if (call == null && TryResolveDefinedNameArray(expression, depth, out array, preserveScalarValue)) return true;
+                if (call == null && GetArrayOperatorPlan(expression) is { } operators) {
+                    int budget = MaxResolvedFormulaRangeCells, textBudget = ArrayOperatorTextBudget;
+                    return TryEvaluateArrayOperatorPlan(operators, ref budget, ref textBudget, out array,
+                        collapseAdditionNoise: true, depth: depth + 1);
+                }
                 if (!TryResolveFormulaArgument(expression, out FormulaArgumentValue scalar) || scalar.IsUnresolvedFormula) return false;
                 // SUMPRODUCT retains blank scalar arguments, including named expressions.
                 // Array-producing calls still apply their ordinary element conversion.

@@ -27,6 +27,36 @@ namespace OfficeIMO.Tests {
                 actual.GetSheet("Sheet1").ReadRange("A1:C1").Cast<object?>().ToArray());
         }
 
+        [Fact]
+        public void FormulaEvaluator_IterationMeasuresCrossSheetDependents() {
+            using var workbook = ExcelDocument.Load(GetIterationFixture("manual-b1-limit8-source"));
+            var source = workbook.Sheets.Single();
+            var dependent = workbook.AddSheet("Dependent");
+            source.Cell("B1").Value(0);
+            source.Cell("C1").Value(8);
+            dependent.Cell("A1").Value(0).Formula("Sheet1!A1*2");
+
+            workbook.Calculate();
+
+            Assert.Equal(6d, source.Cell("A1").GetValue<double>());
+            Assert.Equal(12d, dependent.Cell("A1").GetValue<double>());
+        }
+
+        [Fact]
+        public void FormulaEvaluator_IterationDoesNotKeepPreviewValuesFromIndirectDependencies() {
+            using var workbook = ExcelDocument.Load(GetIterationFixture("manual-b1-limit8-source"));
+            var sheet = workbook.Sheets.Single();
+            sheet.Cell("A1").Value(0).Formula("A1+1");
+            sheet.Cell("B1").Value(0).Formula("INDIRECT(\"A1\")");
+            sheet.Cell("C1").Value(0).Formula("A1*10+B1");
+
+            workbook.Calculate();
+
+            Assert.Equal(2d, sheet.Cell("A1").GetValue<double>());
+            Assert.Equal(2d, sheet.Cell("B1").GetValue<double>());
+            Assert.Equal(22d, sheet.Cell("C1").GetValue<double>());
+        }
+
         private static string GetIterationFixture(string name) => Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
             "Documents", "ExcelFormulaCorpus", $"iteration-{name}.xlsx");
     }

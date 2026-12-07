@@ -2,7 +2,8 @@ using System.Globalization;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private readonly record struct FormulaDatabaseCondition(int Field, FormulaCriteria Criterion, string? Expression, int Row, int Column);
+        private readonly record struct FormulaDatabaseCondition(int Field, FormulaCriteria Criterion, string? Expression,
+            int Row, int Column, bool? Logical = null);
 
         private bool TryReadDatabaseCriteria(FormulaDatabaseRange range, Dictionary<string, int> headers,
             out List<FormulaDatabaseCondition>[] conditions) {
@@ -26,7 +27,9 @@ namespace OfficeIMO.Excel {
                     FormulaArgumentValue operand = ResolveFormulaDependency(range.Sheet, row, column);
                     if (!IsEvaluatedDatabaseOperand(operand)) return false;
                     if (!operand.HasValue) continue;
-                    and.Add(new FormulaDatabaseCondition(field, CreateDatabaseCriterion(operand), null, row, column));
+                    and.Add(operand.IsBoolean
+                        ? new FormulaDatabaseCondition(field, default, null, row, column, operand.Number.GetValueOrDefault() != 0)
+                        : new FormulaDatabaseCondition(field, CreateDatabaseCriterion(operand), null, row, column));
                 }
                 conditions[row - range.Top - 1] = and;
             }
@@ -49,7 +52,7 @@ namespace OfficeIMO.Excel {
             // A plain criterion preserves every tilde, including adjacent ones.
             if (text.IndexOf('~') >= 0 && text.IndexOf('*') < 0 && text.IndexOf('?') < 0)
                 text = text.Replace("~", "~~");
-            if (length == 0 && !number.HasValue && text.Length != 0 && !value.IsBoolean) text += "*";
+            if (length == 0 && !number.HasValue && text.Length != 0) text += "*";
             return new FormulaCriteria(operation, text, number);
         }
 
@@ -70,7 +73,9 @@ namespace OfficeIMO.Excel {
                     } else if (condition.Field != 0) {
                         FormulaArgumentValue field = ResolveFormulaDependency(database.Sheet, row, condition.Field);
                         if (!IsEvaluatedDatabaseOperand(field)) return false;
-                        matches = MatchesDatabaseCriterion(field, condition.Criterion);
+                        matches = condition.Logical is bool logical
+                            ? field.IsBoolean && (field.Number.GetValueOrDefault() != 0) == logical
+                            : MatchesDatabaseCriterion(field, condition.Criterion);
                     } else {
                         matches = false;
                     }

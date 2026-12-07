@@ -283,17 +283,20 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (_formulaEvaluationStack.Count >= _excelDocument.Calculation.MaximumDependencyDepth
-                    || _formulaCalculationContext?.CircularSweepInputs != null) {
+                    || _formulaCalculationContext?.CircularSweepInputs != null
+                    || _formulaCalculationContext?.IterationPreview != null && cell.FormulaKind == ExcelFormulaKind.Array) {
                     BlockCurrentFormulaByDependencyGuard();
                     return false;
                 }
 
                 if (!_formulaEvaluationStack.Add(cacheKey)) {
-                    if (ReferenceEquals(dependencyCaller, this) && reference == previousCellReference) {
+                    if (_formulaCalculationContext?.IterationPreview == null
+                        && ReferenceEquals(dependencyCaller, this) && reference == previousCellReference) {
                         if (_formulaEvaluationDepthFrames.Count > 0
                             && TryGetDirectIterationValue(cell, reference, _formulaEvaluationDepthFrames.Peek(), out result))
                             return true;
-                    } else if (_formulaCalculationContext != null) {
+                    }
+                    if (_formulaCalculationContext is { IterationPreview: null }) {
                         _formulaCalculationContext.CircularGroupCandidate = true;
                     }
                     BlockCurrentFormulaByDependencyGuard();
@@ -331,6 +334,7 @@ namespace OfficeIMO.Excel {
                         result = result.WithUnevaluatedFormulaCache();
 
                     evaluationDepth = depthFrame.MaximumChildDepth + 1;
+                    _formulaCalculationContext?.RememberPreviewCacheEntry(cacheKey);
                     _formulaEvaluationCache[cacheKey] = result;
                     _formulaEvaluationDepthCache[cacheKey] = evaluationDepth;
                     evaluated = true;

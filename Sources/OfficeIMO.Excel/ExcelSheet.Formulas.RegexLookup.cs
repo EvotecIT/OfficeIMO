@@ -16,7 +16,9 @@ namespace OfficeIMO.Excel {
                 FormulaArgumentValue pattern = patterns.Values[i];
                 if (xlookup) {
                     if (!TrySelectXLookupSource(tokens, out FormulaLookupSource selected, pattern) || selected.Count != 1) return false;
-                    results[i] = selected[0];
+                    FormulaArgumentValue match = selected[0];
+                    if (match.IsUnresolvedFormula) return false;
+                    results[i] = match;
                 } else if (!TryEvaluateMatchValue(function, arguments, out results[i], pattern)) {
                     return false;
                 }

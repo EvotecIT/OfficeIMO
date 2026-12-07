@@ -4,7 +4,7 @@ using OfficeIMO.Excel.OpenXml;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private void UpdateFormulaReferencesAfterWorksheetRemoval(ExcelPartRef workbook, ExcelPartRef removedWorksheet,
-            List<OfficeXmlNode> originalTabs, int removedIndex) {
+            List<OfficeXmlNode> originalTabs, int removedIndex, bool invalidateDirectReferences) {
             var indexes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < originalTabs.Count; index++) {
                 string? name = originalTabs[index].Attribute("name");
@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
             bool membershipChanged = false;
             string? removedName = originalTabs[removedIndex].Attribute("name");
             // Native XLSB removal remaps these reference tokens when writing the binary workbook.
-            bool rewriteDirectReferences = SourceFormat != ExcelFileFormat.Xlsb;
+            bool rewriteDirectReferences = invalidateDirectReferences && SourceFormat != ExcelFileFormat.Xlsb;
             string Rewrite(ExcelFormulaReferenceCandidate candidate) {
                 string? originalQualifier = candidate.Reference.Qualifier;
                 if (string.IsNullOrEmpty(originalQualifier)) return candidate.Text;

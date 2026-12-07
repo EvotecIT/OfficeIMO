@@ -41,7 +41,7 @@ on run argv
             calculate worksheet "Spill Dependents" of workbook originalName
         end if
         save workbook as workbook originalName filename outputPath file format Excel XML file format
-        set savedName to name of active workbook
+        set savedName to do shell script ("/usr/bin/basename " & quoted form of outputPath)
         close workbook savedName saving no
         return version
     end tell

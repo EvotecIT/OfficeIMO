@@ -294,7 +294,9 @@ namespace OfficeIMO.Excel {
                         string cellReference = cell.Reference ?? string.Empty;
                         bool supported = !evaluateSupport || TryEvaluateFormulaCellValue(cell, out _, sharedFormulaDefinitions);
                         IReadOnlyList<string> dependencies = GetFormulaDependencies(cell.Reference, formula, dependencyAliases, dependencyTables);
-                        IReadOnlyList<string> dependencyIssues = GetFormulaDependencyIssues(cell.Reference, dependencies, dependencyInspectionContext);
+                        IReadOnlyList<string> dependencyIssues = evaluateSupport
+                            ? GetFormulaDependencyIssues(cell.Reference, dependencies, dependencyInspectionContext)
+                            : Array.Empty<string>();
                         formulas.Add(new ExcelFormulaCellInfo(
                             Name,
                             cellReference,
@@ -303,7 +305,7 @@ namespace OfficeIMO.Excel {
                             packageRequestsRecalculation
                                 || cell.CalculateCell == true
                                 || _excelDocument.HasFormulaInputMutationsAfterFormulaBaseline(sheetKey, cellReference)
-                                || HasFormulaDependencyMutationsAfterBaseline(cellReference, dependencies),
+                                || evaluateSupport && HasFormulaDependencyMutationsAfterBaseline(cellReference, dependencies),
                             supported,
                             supported ? null : GetUnsupportedFormulaReason(formula),
                             dependencies,

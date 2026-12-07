@@ -103,6 +103,34 @@ public partial class Excel {
     }
 
     [Fact]
+    public void FormulaEvaluator_IterationRecoversGroupAfterDirectSelfReferenceDeclines() {
+        using var workbook = LoadSingleSweepCircularWorkbook();
+        var sheet = workbook.Sheets.Single();
+        sheet.Cell("A1").Value(0).Formula("IF(A1>=0,(A1+B1)/4+1,0)");
+        sheet.Cell("B1").Value(0).Formula("(A1+1)/2");
+
+        workbook.Calculate();
+
+        Assert.Equal(1d, sheet.Cell("A1").GetValue<double>());
+        Assert.Equal(1d, sheet.Cell("B1").GetValue<double>());
+    }
+
+    [Fact]
+    public void FormulaEvaluator_IterationTreatsCellsBeyondAPlannedSpillAsBlank() {
+        using var workbook = LoadSingleSweepCircularWorkbook();
+        var sheet = workbook.Sheets.Single();
+        sheet.Cell("A1").Value(0).Formula("B1+D4+1");
+        sheet.Cell("B1").Value(0).Formula("A1");
+        sheet.SetDynamicArrayFormula("C1", "SEQUENCE(1)");
+
+        workbook.Calculate();
+
+        Assert.Equal(1d, sheet.Cell("A1").GetValue<double>());
+        Assert.Equal(1d, sheet.Cell("B1").GetValue<double>());
+        Assert.Null(sheet.Cell("D4").GetValue().Value);
+    }
+
+    [Fact]
     public void FormulaEvaluator_UnqualifiedCircularSpillReadDoesNotInterfereWithOrdinarySpill() {
         using var workbook = LoadSingleSweepCircularWorkbook();
         ExcelSheet first = workbook.Sheets.Single();
