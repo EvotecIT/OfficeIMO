@@ -1,0 +1,10 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "version": "16.115.2",
+  "generatedUtc": "2026-12-06T17:13:44Z",
+  "file": "lookup-modes.xlsx",
+  "sha256": "3f7b63a67e6f473d166edece68b2c16c353ccfcad3f43cc91150d924876d5e5d",
+  "cases": 38,
+  "regeneration": "Build/Verification/New-ExcelLookupModeOracle.applescript",
+  "procedure": "Set formulas with Excel Formula2, calculate the LookupModes sheet, and save in Excel as XLSX. The file is the original Excel output."
+}

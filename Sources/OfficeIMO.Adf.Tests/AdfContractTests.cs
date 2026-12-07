@@ -911,7 +911,7 @@ public sealed class AdfContractTests {
         AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
 
         Assert.Contains(expectedMarkdown, markdown.Value, StringComparison.Ordinal);
-        IReadOnlyList<AdfNode> restored = Assert.Single(roundTrip.Value.Content).Content;
+        IList<AdfNode> restored = Assert.Single(roundTrip.Value.Content).Content;
         Assert.Equal(text, string.Concat(restored.Select(node => node.Text)));
         Assert.All(restored, node => Assert.Contains(node.Marks,
             mark => mark.Type == "subsup" && mark.GetStringAttribute("type") == script));
@@ -935,7 +935,7 @@ public sealed class AdfContractTests {
 
         Assert.Contains(expectedMarkdown, markdown.Value, StringComparison.Ordinal);
         Assert.Contains(markdown.Report.Diagnostics, item => item.Code == "ADF_MARK_BOUNDARY_WHITESPACE_NORMALIZED");
-        IReadOnlyList<AdfNode> restored = Assert.Single(roundTrip.Value.Content).Content;
+        IList<AdfNode> restored = Assert.Single(roundTrip.Value.Content).Content;
         Assert.Equal("before ready after", string.Concat(restored.Select(node => node.Text)));
         Assert.Contains(restored, node => node.Text == "ready" && node.Marks.Any(mark =>
             mark.Type == "subsup" && mark.GetStringAttribute("type") == script));

@@ -397,7 +397,7 @@ public sealed class MarkdownNativeTableBlock : MarkdownNativeBlock {
         }
 
         var headerNode = syntaxNode.Children.FirstOrDefault(static child => child.Kind == MarkdownSyntaxKind.TableHeader);
-        return BuildCells(table.Headers, table.HeaderCells, table.Alignments, headerNode, diagnostics, isHeader: true, rowIndex: -1);
+        return BuildCells(table.Headers.AsReadOnlyList(), table.HeaderCells, table.Alignments.AsReadOnlyList(), headerNode, diagnostics, isHeader: true, rowIndex: -1);
     }
 
     private static IReadOnlyList<IReadOnlyList<MarkdownNativeTableCell>> BuildRows(
@@ -415,7 +415,7 @@ public sealed class MarkdownNativeTableBlock : MarkdownNativeBlock {
             var rawCells = rowIndex < table.Rows.Count ? table.Rows[rowIndex] : Array.Empty<string>();
             var structuredCells = rowIndex < table.RowCells.Count ? table.RowCells[rowIndex] : Array.Empty<TableCell>();
             var rowNode = rowIndex < rowNodes.Length ? rowNodes[rowIndex] : null;
-            rows.Add(BuildCells(rawCells, structuredCells, table.Alignments, rowNode, diagnostics, isHeader: false, rowIndex: rowIndex));
+            rows.Add(BuildCells(rawCells, structuredCells, table.Alignments.AsReadOnlyList(), rowNode, diagnostics, isHeader: false, rowIndex: rowIndex));
         }
 
         return rows;
@@ -608,7 +608,7 @@ public sealed class MarkdownNativeTableCell {
         ColumnIndex = columnIndex;
         Text = ExtractText(sourceCell, RawText);
         Markdown = sourceCell?.Markdown ?? RawText;
-        Blocks = sourceCell != null ? sourceCell.ChildBlocks : Array.Empty<IMarkdownBlock>();
+        Blocks = sourceCell != null ? sourceCell.ChildBlocks.AsReadOnlyList() : Array.Empty<IMarkdownBlock>();
         Children = children ?? Array.Empty<MarkdownNativeBlock>();
         Alignment = alignment;
         InlineRuns = MarkdownNativeInlineProjection.FromTableCellDirectContent(syntaxNode);

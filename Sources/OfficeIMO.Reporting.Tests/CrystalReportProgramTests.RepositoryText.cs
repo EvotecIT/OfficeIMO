@@ -78,6 +78,10 @@ public sealed partial class CrystalReportProgramTests {
 
         var pngLoss = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Png));
         Assert.Equal("REPORT_PNG_HYPERLINK", pngLoss.Code);
+        // The PNG-only loss accepted for a combined plan does not apply to its PDF.
+        var combined = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Png, OfficeConversionLossPolicy.Allow).Prepare(options).Run();
+        using var combinedPdf = new MemoryStream();
+        Assert.DoesNotContain(combined.SaveAsPdf(combinedPdf).Diagnostics, issue => issue.Code == "REPORT_PNG_HYPERLINK");
 
         using var editable = new MemoryStream();
         var strict = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, editable));

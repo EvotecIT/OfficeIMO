@@ -134,7 +134,7 @@ internal static partial class TableDetector {
         foreach (PdfTextSpan run in table.SourceRuns.OrderBy(static run => run.ContentOrderKey)) {
             if (string.IsNullOrWhiteSpace(run.Text)) continue;
             double center = run.X + Math.Max(0D, run.Advance) / 2D;
-            int column = table.Columns.FindIndex(value => center >= value.From && center <= value.To);
+            int column = table.MutableColumns.FindIndex(value => center >= value.From && center <= value.To);
             if (column < 0) return false;
             if (column == previous) continue;
             if (seen[column]) return false;

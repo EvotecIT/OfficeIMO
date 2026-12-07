@@ -106,12 +106,14 @@ public sealed partial class ProjectDocument {
             Loss("PROJECT_NATIVE_PRESENTATION_LOSS", "Native views, filters, groups, drawings, report definitions, and other unmodeled records are omitted from XML output.");
             Loss("PROJECT_NATIVE_CURVE_LOSS", "Native timephased work/cost curves and rate tables are not decoded into XML. Modeled scalar totals are retained.");
             Loss("PROJECT_NATIVE_CUSTOM_METADATA_LOSS", "Unmodeled custom-field formulas, lookups, graphical indicators, and enterprise metadata are omitted. Modeled aliases and scalar values are retained.");
-            foreach (var diagnostic in ReadDiagnostics.Where(d => d.Code == "PROJECT_NATIVE_RTF_NOTES" || d.Code == "PROJECT_NATIVE_CALENDAR_METADATA"))
+            foreach (var diagnostic in ReadDiagnostics.Where(d => d.Code == "PROJECT_NATIVE_CALENDAR_METADATA"))
                 Loss(diagnostic.Code + "_LOSS", diagnostic.Message, diagnostic.Location);
             if (NativeInfo!.HasMacroStorage) Loss("PROJECT_NATIVE_MACRO_LOSS", "Inert native VBA storage is omitted from XML.");
             if (NativeInfo.HasEmbeddedContent) Loss("PROJECT_NATIVE_EMBEDDED_LOSS", "Inert embedded native content is omitted from XML.");
             if (NativeInfo.HasSignatureStorage) Loss("PROJECT_NATIVE_SIGNATURE_LOSS", "Native signatures do not apply to the converted XML and are omitted.");
         }
+        if (format == ProjectFileFormat.Xml || format == ProjectFileFormat.Mpx4)
+            ProjectNativeTaskNotes.AssessPlainText(this, diagnostics, token);
         if (format == ProjectFileFormat.Xml && MpxSource != null) {
             if (Settings.CurrencyCode == null) diagnostics.Add(new ProjectDiagnostic("PROJECT_CURRENCY_CODE", ProjectDiagnosticSeverity.Error,
                 "Set a currency code before converting MPX to MSPDI; an MPX symbol does not identify a currency unambiguously.", "/Project/CurrencyCode"));

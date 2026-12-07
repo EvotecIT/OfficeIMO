@@ -85,14 +85,13 @@ internal sealed class ReportFixedHtmlWriter {
 
     /// <summary>
     /// Returns the horizontal scale that keeps a fixed right-aligned title on one line inside its box, or null when it
-    /// already fits. Titles use the standard Helvetica metrics that Arial and its metric-compatible substitutes share.
+    /// already fits or its characters have no standard metrics. Titles use the standard Helvetica metrics that Arial and
+    /// its metric-compatible substitutes share.
     /// </summary>
     private static double? FixedTitleScale(PlacedReportText title, string location) {
         string text = title.WrappedText ?? title.Value;
-        if (!ReportStandardTextMetrics.TryMeasureWidth1000(text, title.Bold, out double width1000)) {
-            throw new ReportException("REPORT_FIXED_HTML_TITLE_METRICS", location,
-                "The fixed right-aligned title contains a character without standard font metrics, so its fit cannot be verified.");
-        }
+        // Without standard metrics the fit can't be measured, so the browser lays the title out as before.
+        if (!ReportStandardTextMetrics.TryMeasureWidth1000(text, title.Bold, out double width1000)) return null;
         double measured = width1000 * title.FontSize / 1000;
         double available = title.Rectangle.Width - 2 * title.ContentPadding;
         if (measured <= available) return null;

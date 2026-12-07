@@ -2,7 +2,7 @@ namespace OfficeIMO.Word.Markdown {
     /// <summary>
     /// Provides settings that control how a Word document is converted to Markdown.
     /// </summary>
-    public class WordMarkdownExportOptions {
+    public sealed class WordMarkdownExportOptions {
         internal WordMarkdownExportOptions CloneForConversion() => (WordMarkdownExportOptions)MemberwiseClone();
 
         /// <summary>Rejects fidelity loss before returning the target document or writing its destination.</summary>

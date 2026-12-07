@@ -198,10 +198,19 @@ namespace OfficeIMO.Excel {
                 return IsFinite(result);
             }
 
-            if (!TryResolveFormulaArguments(args, out var arguments) || arguments.Any(value => value.IsUnresolvedFormula)) {
+            bool acceptsSheetSpans = AcceptsThreeDimensionalFormulaArguments(function);
+            if (!TryResolveFormulaArguments(args, out var arguments, out bool usesSheetSpan, acceptsSheetSpans)
+                || arguments.Any(value => value.IsUnresolvedFormula)) {
                 return false;
             }
             if (_formulaReferenceError.IsError) return true;
+            if (usesSheetSpan) {
+                FormulaArgumentValue error = arguments.FirstOrDefault(value => value.IsError);
+                if (error.IsError) {
+                    _formulaReferenceError = error;
+                    return true;
+                }
+            }
 
             var numbers = arguments.Where(value => value.IsNumericAggregateValue).Select(value => value.Number!.Value).ToList();
             if (function == "AVEDEV" || function == "DEVSQ") {
@@ -252,7 +261,8 @@ namespace OfficeIMO.Excel {
 
             if (function == "VAR.S" || function == "STDEV.S") {
                 if (numbers.Count < 2) {
-                    return false;
+                    if (usesSheetSpan) _formulaReferenceError = FormulaArgumentValue.Error("#DIV/0!");
+                    return usesSheetSpan;
                 }
 
                 double variance = CalculateVariance(numbers, sample: true);
@@ -262,7 +272,8 @@ namespace OfficeIMO.Excel {
 
             if (function == "VAR.P" || function == "STDEV.P") {
                 if (numbers.Count < 1) {
-                    return false;
+                    if (usesSheetSpan) _formulaReferenceError = FormulaArgumentValue.Error("#DIV/0!");
+                    return usesSheetSpan;
                 }
 
                 double variance = CalculateVariance(numbers, sample: false);

@@ -1,0 +1,29 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "version": "16.0",
+  "build": "20625",
+  "fileVersion": "16.0.20625.20142",
+  "windowsAnsiCodePage": "1252",
+  "generatedUtc": "2026-12-06T19:16:39Z",
+  "generator": "Build/Verification/New-ExcelCommonAnd3DOracles.ps1",
+  "file": "common-functions.xlsx",
+  "sha256": "2bbe9a0d8225a2b2ef09315b65bc28434dc24d03c2e64ad4fcde987ed4df15f5",
+  "sheets": [
+    "Common Functions"
+  ],
+  "hiddenSheets": [],
+  "definedNames": {},
+  "cachedCellCount": 132,
+  "resultColumns": [
+    "cell",
+    "case",
+    "inputFormula",
+    "savedFormula2",
+    "xmlFormula",
+    "spillRef",
+    "cacheType",
+    "xmlValue"
+  ],
+  "proofCells": "Common Functions!B1:B86",
+  "recalculation": "Range.Formula2, CalculateFullRebuild, Excel original SaveAs"
+}
