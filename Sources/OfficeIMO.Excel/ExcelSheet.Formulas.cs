@@ -420,6 +420,8 @@ namespace OfficeIMO.Excel {
                     if (function == "INDIRECT") return TryEvaluateIndirectValue(args, out result);
                     if (function == "LOOKUP") return TryEvaluateLookupFunctionValue(args, out result);
                     if (function == "ADDRESS") return TryEvaluateAddressValue(args, out result);
+                    if (function == "AREAS") return TryEvaluateAreas(args, out result);
+                    if (function == "HYPERLINK") return TryEvaluateHyperlink(args, out result);
                     if (IsDistributionFunction(function)) return TryEvaluateDistributionValue(function, args, out result);
                     if (function == "GETPIVOTDATA") return TryEvaluatePivotDataValue(args, out result);
                     if ((function == "TRUE" || function == "FALSE") && string.IsNullOrWhiteSpace(args)) {
