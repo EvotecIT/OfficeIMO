@@ -96,6 +96,11 @@ public sealed class OfficeRasterDecodeOptions {
     /// only; it does not change truncation handling, EXIF orientation, or other image formats.</remarks>
     public bool JpegHighQualityChroma { get; set; } = true;
 
+    /// <summary>Whether a JPEG whose DCT-based scan data ends early decodes on a best-effort basis; defaults to false.</summary>
+    /// <remarks>The decoded image keeps the blocks read before the data ended instead of failing the request.
+    /// Lossless scans still require complete entropy data. Other image formats are unaffected.</remarks>
+    public bool JpegAllowTruncatedData { get; set; }
+
     /// <summary>Creates an independent settings snapshot, retaining the trusted codec and cancellation token by reference/value.</summary>
     public OfficeRasterDecodeOptions Clone() => WithAdditionalRetainedManagedBytes(0L);
 
@@ -116,6 +121,7 @@ public sealed class OfficeRasterDecodeOptions {
             IgnoreTiffOrientation = IgnoreTiffOrientation,
             ApplyExifOrientation = ApplyExifOrientation,
             JpegHighQualityChroma = JpegHighQualityChroma,
+            JpegAllowTruncatedData = JpegAllowTruncatedData,
             CancellationToken = CancellationToken,
             RetainedManagedBytes = checked(RetainedManagedBytes + bytes)
         };

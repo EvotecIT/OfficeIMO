@@ -88,7 +88,8 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             LegacyXlsChartClientColorPalette? clientColorPalette = null,
             LegacyXlsChartGelFrame? gelFrame = null,
             ushort? axisParent = null,
-            string? seriesText = null) {
+            string? seriesText = null,
+            ushort? pieDonutPercentage = null) {
             ArgumentOutOfRangeException.ThrowIfNegative(payloadLength);
 
             Kind = kind;
@@ -173,12 +174,15 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             GelFrame = gelFrame;
             AxisParent = axisParent;
             SeriesText = seriesText;
+            PieDonutPercentage = pieDonutPercentage;
         }
 
         /// <summary>Gets the shallow chart record category.</summary>
         public LegacyXlsChartRecordKind Kind { get; }
         internal ushort? AxisParent { get; }
         internal string? SeriesText { get; }
+        /// <summary>The Pie record's hole size (pcDonut): zero for a pie, 10 to 90 for a doughnut.</summary>
+        internal ushort? PieDonutPercentage { get; }
 
         /// <summary>Gets whether this chart record has decoded metadata that can be reported without treating the record itself as unsupported.</summary>
         public bool HasSupportedChartMetadata => Kind != LegacyXlsChartRecordKind.PreserveOnly;

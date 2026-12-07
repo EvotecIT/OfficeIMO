@@ -30,7 +30,13 @@ internal static class Reference {
     private static SourceReference Docx(string path) {
         using ZipArchive zip = ZipFile.OpenRead(path);
         XDocument document = Load(zip.GetEntry("word/document.xml")!);
-        string text = string.Join('\n', document.Descendants(W + "p").Where(p => !p.Ancestors(W + "p").Any()).Select(WordParagraph));
+        // Header and footer text is document text too; each part counts once, as extraction returns it.
+        IEnumerable<XDocument> parts = new[] { document }.Concat(zip.Entries
+            .Where(entry => entry.FullName.StartsWith("word/header", StringComparison.Ordinal) || entry.FullName.StartsWith("word/footer", StringComparison.Ordinal))
+            .Where(entry => entry.FullName.EndsWith(".xml", StringComparison.Ordinal))
+            .OrderBy(entry => entry.FullName, StringComparer.Ordinal)
+            .Select(Load));
+        string text = string.Join('\n', parts.SelectMany(part => part.Descendants(W + "p").Where(p => !p.Ancestors(W + "p").Any())).Select(WordParagraph));
         var cells = document.Descendants(W + "tc")
             .Select(cell => string.Join(" ", cell.Elements(W + "p").Select(WordParagraph)))
             .ToList();
@@ -94,7 +100,7 @@ internal static class Reference {
 internal static class Poppler {
     private static readonly string? Bin = Environment.GetEnvironmentVariable("POPPLER_BIN");
 
-    public static bool Available => TryRun("pdftotext", ["-v"], out _);
+    public static bool Available => new[] { "pdftotext", "pdfinfo", "pdffonts", "pdftoppm" }.All(tool => TryRun(tool, ["-v"], out _));
 
     public static string Text(string pdf) => Run("pdftotext", ["-enc", "UTF-8", pdf, "-"]);
 

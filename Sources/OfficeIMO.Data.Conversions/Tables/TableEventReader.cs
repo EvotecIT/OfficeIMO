@@ -76,7 +76,8 @@ internal sealed class TableEventReader : DataEventReader {
             return CsvDocument.OpenReader(input, options);
         }
 
-        return new TableEventReader(Open, infer, !options.HasHeaderRow, null, context);
+        // Names given in Header still name the columns of a headerless input.
+        return new TableEventReader(Open, infer, !options.HasHeaderRow && options.Header is null, null, context);
     }
 
     public override string? Location => _reader == null ? null : "row " + _row.ToString(CultureInfo.InvariantCulture);

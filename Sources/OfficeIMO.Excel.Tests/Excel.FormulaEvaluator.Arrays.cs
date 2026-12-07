@@ -46,6 +46,18 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expectedTail, cached);
         }
 
+        // An omitted row count keeps its place, so SEQUENCE(,2) is one row of two columns.
+        [Fact]
+        public void Test_ArrayCalculation_SequenceWithOmittedRowsIsHorizontal() {
+            using var document = ExcelDocument.Create();
+            var sheet = document.AddSheet("Arrays");
+            sheet.Cell(1, 1).Formula("H2");
+            sheet.SetArrayFormula("G2:H2", "SEQUENCE(,2)");
+            document.Calculate();
+            Assert.True(sheet.TryGetCachedFormulaValue(1, 1, out string? cached));
+            Assert.Equal("2", cached);
+        }
+
         [Fact]
         public void Test_ArrayCalculation_DeferredShapeDoesNotReplaceCaches() {
             using var document = ExcelDocument.Create();

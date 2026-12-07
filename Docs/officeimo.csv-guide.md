@@ -156,8 +156,8 @@ document.EnsureInferredSchema()
 
 Use a profile to select explicit defaults, then edit the returned options for the
 file's dialect. Each call creates independent options; existing constructors and
-APIs retain their current defaults. Use `CreateReaderOptions(profile)` for
-`OpenReader` and `CreateLoadOptions(profile)` for loaded documents.
+APIs retain their current defaults. Use `CreateReaderOptions(profile)` for both
+`OpenReader` and `Load`.
 
 ```csharp
 CsvReaderOptions input = CsvProfiles.CreateReaderOptions(CsvProfile.Strict);

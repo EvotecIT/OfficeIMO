@@ -29,4 +29,25 @@ public sealed class TabularInteropTests {
         var lines = result.ToString().Replace("\r\n", "\n").Trim().Split('\n');
         Assert.Equal(new[] { "Id,Label", "42,Słownik", "7,Różowy" }, lines);
     }
+
+    [Fact]
+    public void ExportsInferredDecimalsAsNumbers() {
+        var table = new System.Data.DataTable();
+        table.Columns.Add("Amount", typeof(decimal));
+        table.Rows.Add(-12.34m);
+        table.Rows.Add(decimal.MaxValue);
+        using var parquet = new MemoryStream();
+        using (var rows = table.CreateDataReader()) ParquetDocument.Write(parquet, rows);
+
+        parquet.Position = 0;
+        using var reader = ParquetDocument.Open(parquet);
+        using var result = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
+        CsvDocument.WriteDataReader(result, reader);
+        var lines = result.ToString().Replace("\r\n", "\n").Trim().Split('\n');
+        Assert.Equal(new[] {
+            "Amount",
+            "-12.3400000000000000000000000000",
+            "79228162514264337593543950335.0000000000000000000000000000"
+        }, lines);
+    }
 }

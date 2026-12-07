@@ -32,11 +32,11 @@ document for Document input. PassThruReport returns the native report for PDF fi
 overlay for YAML and TOML merges. Native merge options determine which content is imported.
 
 YAML inputs (.yaml and .yml mix freely) are overlaid in order onto the first file or the live document, the way
-Helm combines values files: mappings merge key by key, sequences follow the Sequences option ('Replace', 'Append',
+Helm combines values files: mappings merge key by key, sequences follow the Lists option ('Replace', 'Append',
 or @{ MergeByKey = 'name' }), and only the lines the merge changes differ from the base file.
 
 TOML inputs are overlaid the same way, as layered pyproject.toml, Cargo.toml or tool settings combine: tables
-merge key by key whatever their syntax, arrays and arrays of tables follow the Arrays option in the same three forms
+merge key by key whatever their syntax, arrays and arrays of tables follow the Lists option in the same three forms
 (@{ MergeByKey = 'name' } matches [[package]] tables by name), and the base keeps its comments and layout. A value
 that changes kind, such as a table over a string, takes the overlay's value and is reported in the merge report.
 
@@ -254,8 +254,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 - `OfficeIMO.Word.WordDocument`
 - `OfficeIMO.Excel.ExcelDocument`
 - `OfficeIMO.Pdf.PdfMergeReport`
-- `OfficeIMO.Yaml.OfficeEditReport`
-- `OfficeIMO.Toml.OfficeEditReport`
+- `OfficeIMO.OfficeEditReport`
 
 ## RELATED LINKS
 

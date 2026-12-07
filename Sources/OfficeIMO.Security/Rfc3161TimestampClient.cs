@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -67,10 +68,21 @@ public sealed class Rfc3161TimestampClient {
             if (httpError.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError)
                 return true;
 #endif
-            return httpError.InnerException is SocketException;
+            return httpError.InnerException is SocketException or IOException
+                || httpError.InnerException is WebException web && IsTransientWebFailure(web.Status);
         }
-        return error is IOException or SocketException or TimeoutException or OperationCanceledException { InnerException: TimeoutException };
+        // Any cancellation counts as a transport timeout here: the caller's own cancellation is checked after the
+        // catch and stops the sequence, and older runtimes report HttpClient timeouts as plain cancellation.
+        return error is IOException or SocketException or TimeoutException or OperationCanceledException
+            || error is WebException webError && IsTransientWebFailure(webError.Status);
     }
+
+    // .NET Framework's HttpClientHandler wraps connection failures in a WebException. Trust, certificate and protocol
+    // failures are not transient and stop the sequence.
+    private static bool IsTransientWebFailure(WebExceptionStatus status) => status is WebExceptionStatus.ConnectFailure
+        or WebExceptionStatus.NameResolutionFailure or WebExceptionStatus.ProxyNameResolutionFailure
+        or WebExceptionStatus.Timeout or WebExceptionStatus.ConnectionClosed or WebExceptionStatus.ReceiveFailure
+        or WebExceptionStatus.SendFailure or WebExceptionStatus.KeepAliveFailure or WebExceptionStatus.PipelineFailure;
 
     /// <summary>Requests a SHA-256 timestamp over the supplied bytes, returning a verified DER token.</summary>
     public async Task<byte[]> GetTimestampAsync(byte[] timestampedData, CancellationToken cancellationToken = default) {

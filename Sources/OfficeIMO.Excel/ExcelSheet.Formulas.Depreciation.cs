@@ -9,13 +9,19 @@ namespace OfficeIMO.Excel {
 
             var values = new double[5];
             values[4] = 2;
+            // An unsupported later argument keeps the formula unsupported rather than an error IFERROR could replace.
+            FormulaArgumentValue? firstError = null;
             for (int i = 0; i < tokens.Count; i++) {
                 if (string.IsNullOrWhiteSpace(tokens[i])) {
                     values[i] = 0;
                     continue;
                 }
                 if (!TryFinancialScalar(tokens[i], out values[i], out result)) return false;
-                if (result.IsError) return true;
+                if (result.IsError) firstError ??= result;
+            }
+            if (firstError is { } error) {
+                result = error;
+                return true;
             }
 
             double cost = values[0], salvage = values[1], life = values[2], period = values[3];

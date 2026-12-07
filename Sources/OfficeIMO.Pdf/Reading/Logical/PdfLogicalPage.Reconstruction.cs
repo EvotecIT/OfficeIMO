@@ -227,7 +227,7 @@ public sealed partial class PdfLogicalPage {
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         try {
-            (int total, int unrepresented) = page.GetVisibleVisualPrimitiveCounts(detectedTables);
+            (int total, int unrepresented) = page.GetVisibleVisualPrimitiveCounts(detectedTables, cancellationToken);
             return new PdfLogicalVisualPrimitiveCounts(total, unrepresented, available: true);
         } catch (PdfUnsupportedTextMappingException) when (recoverDecodableText &&
             textDecodingDiagnostics.Any(static diagnostic => diagnostic.Code == PdfFontInspectionDiagnosticCode.UnmappableText)) {

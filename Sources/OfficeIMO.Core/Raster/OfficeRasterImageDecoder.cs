@@ -238,7 +238,7 @@ public static partial class OfficeRasterImageDecoder {
                 OfficeImageFormat.Jpeg => OfficeJpegCodec.TryDecode(
                     bytes, effective.CancellationToken, effective.RetainedManagedBytes, out image,
                     new OfficeJpegDecodeOptions(highQualityChroma: effective.JpegHighQualityChroma,
-                        allowTruncated: false, ignoreExifOrientation: !effective.ApplyExifOrientation)),
+                        allowTruncated: effective.JpegAllowTruncatedData, ignoreExifOrientation: !effective.ApplyExifOrientation)),
                 OfficeImageFormat.Bmp => OfficeBmpReader.TryDecode(
                     bytes, effective.CancellationToken, effective.RetainedManagedBytes, out image),
                 OfficeImageFormat.Webp => OfficeWebpCodec.TryDecode(

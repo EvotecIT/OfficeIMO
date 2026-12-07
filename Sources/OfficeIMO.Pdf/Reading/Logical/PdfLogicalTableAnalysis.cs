@@ -1004,8 +1004,8 @@ public static class PdfLogicalTableAnalysis {
 
     /// <summary>
     /// A first row of text over a column of numbers or dates is that column's header, as spreadsheet importers infer
-    /// it. Every first-row cell must be text that is neither a number nor a date, and at least one column must hold
-    /// the same kind of value in at least 80% of at least two body rows.
+    /// it. Every first-row cell must be text that is neither a number nor a date (a letter, or a label such as "#"), and
+    /// at least one column must hold the same kind of value in at least 80% of at least two body rows.
     /// </summary>
     internal static bool HasTypedColumnHeaderRow(IReadOnlyList<IReadOnlyList<string>> rows, int columnCount) {
         int bodyRows = rows.Count - 1;
@@ -1014,7 +1014,8 @@ public static class PdfLogicalTableAnalysis {
         if (first.Count < columnCount) return false;
         for (int column = 0; column < columnCount; column++) {
             string value = first[column]?.Trim() ?? string.Empty;
-            if (value.Length == 0 || !value.Any(char.IsLetter) || TypedCellKind(value) != TypedCell.None) return false;
+            if (value.Length == 0 || !value.Any(static c => char.IsLetter(c) || c is '#' or '%' or '\u2116') ||
+                TypedCellKind(value) != TypedCell.None) return false;
         }
         int required = Math.Max(2, (int)Math.Ceiling(bodyRows * 0.8D));
         for (int column = 0; column < columnCount; column++) {
@@ -1035,9 +1036,21 @@ public static class PdfLogicalTableAnalysis {
     private enum TypedCell { None, Number, Date }
 
     private static TypedCell TypedCellKind(string value) {
+        // The alignment heuristic also accepts digits joined by hyphens: ISO dates are dates, and phone numbers or
+        // other codes such as 555-123-4567 are neither kind.
+        if (HasHyphenBetweenDigits(value)) {
+            return PdfLogicalTableValueParser.TryParseDateTime(value, CultureInfo.InvariantCulture, out _) ? TypedCell.Date : TypedCell.None;
+        }
         if (LooksLikeNumericValue(value) || LooksLikeCodedAmount(value) ||
             PdfLogicalTableValueParser.TryParseCurrency(value, CultureInfo.InvariantCulture, out _, out _)) return TypedCell.Number;
         return PdfLogicalTableValueParser.TryParseDateTime(value, CultureInfo.InvariantCulture, out _) ? TypedCell.Date : TypedCell.None;
+    }
+
+    private static bool HasHyphenBetweenDigits(string value) {
+        for (int index = 1; index < value.Length - 1; index++) {
+            if (value[index] == '-' && char.IsDigit(value[index - 1]) && char.IsDigit(value[index + 1])) return true;
+        }
+        return false;
     }
 
     private static string[] BuildUnnamedColumns(int columnCount) {

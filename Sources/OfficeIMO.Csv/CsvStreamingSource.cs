@@ -25,6 +25,22 @@ internal sealed class CsvStreamingSource
 
     public CsvParsingSettings Options => _options;
 
+    /// <summary>Settings for one pass over the source, with its own skipped-record list so MaxParseErrors applies per pass.</summary>
+    public CsvParsingSettings ForRead()
+    {
+        var read = _options.Clone();
+        read.ParseErrors = read.ParseErrorAction == CsvParseErrorAction.SkipRow ? new List<CsvParseError>() : null;
+        return read;
+    }
+
+    /// <summary>Settings for a sampling pass; the read that follows parses the same records and reports them.</summary>
+    public CsvParsingSettings ForProbe()
+    {
+        var probe = _options.Clone();
+        probe.ParseErrors = null;
+        return probe;
+    }
+
     public int SourceColumnCount => _headerCount - (_options.StaticColumns?.Count ?? 0);
 
     public bool CanCreateDataReaderTextRowSource
@@ -39,12 +55,12 @@ internal sealed class CsvStreamingSource
         }
     }
 
-    public bool TryCreateDataReaderTextRowSource(out CsvDataReaderTextRowSource? rows)
+    public bool TryCreateDataReaderTextRowSource(CsvParsingSettings options, out CsvDataReaderTextRowSource? rows)
     {
 #if NET8_0_OR_GREATER
         if (CanCreateDataReaderTextRowSource)
         {
-            rows = new CsvParser.CsvTextDataReaderRowSource(_sourceText!, _options, _skipRecordCount, SourceColumnCount);
+            rows = new CsvParser.CsvTextDataReaderRowSource(_sourceText!, options, _skipRecordCount, SourceColumnCount);
             return true;
         }
 #endif
@@ -53,11 +69,11 @@ internal sealed class CsvStreamingSource
         return false;
     }
 
-    public IEnumerable<object?[]> ReadRows()
+    public IEnumerable<object?[]> ReadRows(CsvParsingSettings options)
     {
         using var reader = _readerFactory();
         var skipped = 0;
-        foreach (var record in CsvParser.Parse(reader, _options))
+        foreach (var record in CsvParser.Parse(reader, options))
         {
             if (skipped < _skipRecordCount)
             {
@@ -65,13 +81,8 @@ internal sealed class CsvStreamingSource
                 continue;
             }
 
-            yield return CsvDocument.BuildParsedObjectValues(record, _headerCount, _options);
+            yield return CsvDocument.BuildParsedObjectValues(record, _headerCount, options);
         }
-    }
-
-    public IEnumerable<object?[]> ReadReusableRows()
-    {
-        return ReadReusableRows(_options);
     }
 
     internal IEnumerable<object?[]> ReadReusableRows(CsvParsingSettings options)
@@ -90,11 +101,6 @@ internal sealed class CsvStreamingSource
             row = CsvDocument.FillParsedObjectValues(record, _headerCount, options, row);
             yield return row;
         }
-    }
-
-    public IEnumerable<IReadOnlyList<string>> ReadReusableStringRows()
-    {
-        return ReadReusableStringRows(_options);
     }
 
     internal IEnumerable<IReadOnlyList<string>> ReadReusableStringRows(CsvParsingSettings options)

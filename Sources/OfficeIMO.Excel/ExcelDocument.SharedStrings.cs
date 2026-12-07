@@ -42,8 +42,10 @@ namespace OfficeIMO.Excel {
                 return current.Cache;
             }
 
+            // The version is read before the table: a string appended while it loads then leaves the snapshot stale.
+            int version = tree?.Version ?? 0;
             SharedStringCache cache = SharedStringCache.Build(workbook, new ExcelReaderOptions());
-            Volatile.Write(ref _editableSharedStrings, new EditableSharedStrings(workbook, tree, tree?.Version ?? 0, cache));
+            Volatile.Write(ref _editableSharedStrings, new EditableSharedStrings(workbook, tree, version, cache));
             return cache;
         }
 

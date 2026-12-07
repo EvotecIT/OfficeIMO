@@ -188,8 +188,8 @@ and converts them to invariant text on both paths. Before timing, a ClosedXML pr
 value, row and column; each measured pass checks the cell count and text-length checksum.
 The same validated scan runs through BenchmarkDotNet as `ExcelLoadedValueReadBenchmarks`.
 `read-all-text` reads the same workbook through the forward-only reader's `GetStoredText`, which returns
-shared-string text and the raw value text of numbers and date serials, the work a `DbDataReader.GetString`
-lane does; the SDK lane reads the same text from each cell. Before timing, both lanes must agree on every cell.
+shared-string text and the raw value text of numbers and date serials without formatting dates, so it does less
+work than `GetString`; the SDK lane reads the same stored text from each cell. Before timing, both lanes must agree on every cell.
 `edit` and `insert` follow XLBench by not saving on the OfficeIMO side; `edit-save` and `insert-save` include the save.
 `calc` has no SDK column because the SDK has no calculation engine; its saved workbook is checked against every order's net and category and the grand total computed in C#.
 

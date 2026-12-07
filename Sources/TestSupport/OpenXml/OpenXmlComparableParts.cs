@@ -12,8 +12,8 @@ internal static class OpenXmlComparableParts {
 
     /// <summary>
     /// Returns the package's XML parts by path, without docProps (timestamps). Each relationship gets an id numbered by its
-    /// type, target and target mode, and every reference to it in the owning part is rewritten to that id, so a reference
-    /// that points at a different relationship still compares as different.
+    /// type, target and target mode, shared by relationships that agree on all three, and every reference to it in the owning
+    /// part is rewritten to that id, so a reference that points at a different target still compares as different.
     /// </summary>
     /// <param name="package">The saved package.</param>
     /// <param name="scrub">Removes other values that differ between two writes, such as revision ids.</param>
@@ -35,11 +35,19 @@ internal static class OpenXmlComparableParts {
                 .ThenBy(e => (string?)e.Attribute("Target"), StringComparer.Ordinal)
                 .ThenBy(e => (string?)e.Attribute("TargetMode"), StringComparer.Ordinal)
                 .ToList();
+            // Relationships with the same type, target and mode are interchangeable (repeated hyperlinks to one URL), so
+            // they share one canonical id; their count still has to match.
             var ids = new Dictionary<string, string>(StringComparer.Ordinal);
-            for (int i = 0; i < ordered.Count; i++) {
-                if (ordered[i].Attribute("Id") is not { } id) continue;
-                ids[id.Value] = "rel" + (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                id.Value = ids[id.Value];
+            var canonicalIds = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (XElement relationship in ordered) {
+                if (relationship.Attribute("Id") is not { } id) continue;
+                string key = (string?)relationship.Attribute("Type") + "\n" + (string?)relationship.Attribute("Target") + "\n" + (string?)relationship.Attribute("TargetMode");
+                if (!canonicalIds.TryGetValue(key, out string? canonical)) {
+                    canonical = "rel" + (canonicalIds.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    canonicalIds[key] = canonical;
+                }
+                ids[id.Value] = canonical;
+                id.Value = canonical;
             }
             root.ReplaceNodes(ordered);
             if (documents.TryGetValue(OwnerOf(rels.Key), out XDocument? owner)) {

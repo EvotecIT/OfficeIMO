@@ -279,6 +279,29 @@ public sealed class TabularCommandTests {
     }
 
     [Fact]
+    public async Task TabularCliConvertsBetweenWorkbookProvidersAndReportsTheValuesOnlyCopy() {
+        string directory = CreateTestDirectory();
+        string csvPath = Path.Combine(directory, "input.csv");
+        string xlsxPath = Path.Combine(directory, "source.xlsx");
+        string odsPath = Path.Combine(directory, "copy.ods");
+        string tsvPath = Path.Combine(directory, "back.tsv");
+        await File.WriteAllTextAsync(csvPath, "Id,Name\n1,Alpha\n");
+
+        try {
+            Assert.Equal((int)OfficeImoToolExitCode.Success, (await RunAsync("tabular", "convert", csvPath, xlsxPath)).ExitCode);
+
+            (int exit, _, string error) = await RunAsync("tabular", "convert", xlsxPath, odsPath);
+
+            Assert.Equal((int)OfficeImoToolExitCode.Success, exit);
+            Assert.Contains("DATA_WORKBOOK_VALUES_ONLY", error, StringComparison.Ordinal);
+            Assert.Equal((int)OfficeImoToolExitCode.Success, (await RunAsync("tabular", "convert", odsPath, tsvPath)).ExitCode);
+            Assert.Equal("Id\tName\n1\tAlpha\n", await File.ReadAllTextAsync(tsvPath));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task TabularCliDelimitedConversionPreservesLexicalValues() {
         string directory = CreateTestDirectory();
         string csvPath = Path.Combine(directory, "input.csv");

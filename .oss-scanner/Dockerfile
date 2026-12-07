@@ -39,7 +39,7 @@ RUN git clone https://github.com/Metalnem/libfuzzer-dotnet /tmp/libfuzzer-dotnet
     && dotnet tool install SharpFuzz.CommandLine --version 2.3.0 --tool-path /opt/officeimo-fuzz/tools \
     && dotnet publish Sources/OfficeIMO.Fuzzing/OfficeIMO.Fuzzing.csproj -c Release -o /opt/officeimo-fuzz/bin \
     && for dll in /opt/officeimo-fuzz/bin/OfficeIMO.*.dll; do \
-         case "$dll" in */OfficeIMO.Fuzzing.dll) ;; *) sharpfuzz "$dll" ;; esac; \
+         case "$dll" in */OfficeIMO.Fuzzing.dll) ;; *) sharpfuzz "$dll" || exit 1 ;; esac; \
        done \
     && dotnet /opt/officeimo-fuzz/bin/OfficeIMO.Fuzzing.dll corpus all /src /opt/officeimo-fuzz/seeds
 
