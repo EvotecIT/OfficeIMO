@@ -57,10 +57,25 @@ internal static class DataConversionEngine {
             ?? (tsvTarget ? OfficeIMO.Csv.CsvProfiles.CreateSaveOptions(OfficeIMO.Csv.CsvProfile.Tsv) : new OfficeIMO.Csv.CsvSaveOptions());
         read.Schema = null;
         read.InferSchema = false;
-        if (!read.HasHeaderRow && read.Header is null) save.IncludeHeader = false;
+        if (!read.HasHeaderRow && read.Header is null) {
+            save.IncludeHeader = false;
+        } else if (read.HasHeaderRow && read.Header is null && save.IncludeHeader) {
+            // The header row is copied as a row of text, so blank and repeated names are not renamed.
+            read.HasHeaderRow = false;
+            save.IncludeHeader = false;
+        }
+
         using OfficeIMO.Csv.CsvDataReader reader = OfficeIMO.Csv.CsvDocument.OpenReader(input, read, cancellationToken: context.CancellationToken);
+        CheckColumns(reader.FieldCount, context);
         OfficeIMO.Csv.CsvDocument.WriteDataReader(output, reader, save, leaveOpen: true, context.CancellationToken);
         return context.CreateReport(source, target);
+    }
+
+    /// <summary>Fails a table wider than <see cref="DataConversionOptions.MaxColumns"/>.</summary>
+    internal static void CheckColumns(int columns, DataConversionContext context) {
+        if (columns <= context.Options.MaxColumns) return;
+        throw new InvalidDataException("The table has " + columns.ToString(CultureInfo.InvariantCulture)
+            + " columns, more than MaxColumns (" + context.Options.MaxColumns.ToString(CultureInfo.InvariantCulture) + ").");
     }
 
     /// <summary>Applies the target's implied settings, such as JSON Lines for a <c>.jsonl</c> target.</summary>

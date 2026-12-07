@@ -95,6 +95,29 @@ public class WorkbookConversionTests {
     }
 
     [Fact]
+    public void WorkbookToWorkbookCopiesTheFirstRowAsValues() {
+        using var stream = new MemoryStream();
+        using (ExcelDocument document = ExcelDocument.Create(stream)) {
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Value(1);
+            sheet.Cell(2, 1).Value("a");
+            sheet.Cell(2, 2).Value("b");
+            document.Save();
+        }
+
+        byte[] ods = Run(stream.ToArray(), DataFormat.Xlsx, DataFormat.Ods);
+        var noHeader = new DataConversionOptions { CsvSave = new CsvSaveOptions { IncludeHeader = false } };
+        Assert.Equal("1,1\r\na,b\r\n", Text(Run(ods, DataFormat.Ods, DataFormat.Csv, noHeader)));
+        Assert.Throws<OfficeConversionException>(() => Run(stream.ToArray(), DataFormat.Xlsx, DataFormat.Ods, new DataConversionOptions { FailOnLoss = true }));
+    }
+
+    [Fact]
+    public void TsvBecomesCsvWithItsHeaderFieldsUnchanged() {
+        Assert.Equal(",A,A\r\n1,2,3\r\n", Text(Run(Text("\tA\tA\n1\t2\t3\n"), DataFormat.Tsv, DataFormat.Csv)));
+    }
+
+    [Fact]
     public void AWorkbookFormatWithoutAProviderNamesThePackageToAdd() {
         var excel = Assert.Throws<NotSupportedException>(() =>
             DataConversion.Convert(new MemoryStream(Text("a\r\n1\r\n")), DataFormat.Csv, new MemoryStream(), DataFormat.Xlsx));
