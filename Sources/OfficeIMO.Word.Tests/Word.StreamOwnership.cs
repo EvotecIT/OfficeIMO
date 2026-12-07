@@ -48,6 +48,7 @@ namespace OfficeIMO.Tests {
             }
 
             using var source = new MemoryStream(sourceBytes);
+            byte[] expectedSource = source.ToArray();
             using var output = new MemoryStream();
             using (WordDocument loaded = await WordDocument.LoadAsync(source)) {
                 Assert.Single(loaded.Paragraphs).SetText("After");
@@ -59,7 +60,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("After", Assert.Single(copy.Paragraphs).Text);
             }
             Assert.True(source.CanRead);
-            Assert.Equal(sourceBytes, source.ToArray());
+            Assert.Equal(expectedSource, source.ToArray());
         }
 
         [Fact]

@@ -539,6 +539,10 @@ internal static partial class WordConverterNodes {
                 if (gap[index] != (byte)'<') continue;
                 if (gap[index + 1] == (byte)'?') {
                     count++;
+                    // A processing instruction's data may itself hold "<?" or "<!--".
+                    int end = IndexOf(gap, index + 2, (byte)'?', (byte)'>');
+                    if (end < 0) break;
+                    index = end + 1;
                 } else if (gap[index + 1] == (byte)'!' && index + 3 < gap.Length && gap[index + 2] == (byte)'-' && gap[index + 3] == (byte)'-') {
                     count++;
                     int end = IndexOf(gap, index + 4, (byte)'-', (byte)'-', (byte)'>');
@@ -549,7 +553,13 @@ internal static partial class WordConverterNodes {
             return count;
         }
 
-        static int IndexOf(byte[] bytes, int start, byte first, byte second, byte third) {
+        static int IndexOf(byte[] bytes, int start, byte first, byte second, byte third = 0) {
+            if (third == 0) {
+                for (int index = start; index + 1 < bytes.Length; index++) {
+                    if (bytes[index] == first && bytes[index + 1] == second) return index;
+                }
+                return -1;
+            }
             for (int index = start; index + 2 < bytes.Length; index++) {
                 if (bytes[index] == first && bytes[index + 1] == second && bytes[index + 2] == third) return index;
             }
