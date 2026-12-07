@@ -176,7 +176,7 @@ namespace OfficeIMO.Word {
         public string RevisionAuthor { get; set; } = "OfficeIMO";
 
         /// <summary>
-        /// Timestamp recorded on the tracked insertions and deletions in the output document. Null leaves it unset.
+        /// Timestamp recorded on the tracked insertions and deletions in the output document. Null uses the current date and time.
         /// </summary>
         public DateTime? RevisionDate { get; set; }
 
