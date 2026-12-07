@@ -13,12 +13,14 @@ namespace OfficeIMO.Excel {
             internal readonly FormulaArgumentValue Scalar;
             internal readonly FormulaArrayValue? Array;
             internal readonly (ExcelSheet Sheet, int Top, int Left, int Bottom, int Right)? Reference;
+            internal readonly FormulaLambda? Lambda;
 
             internal FormulaLexicalValue(FormulaArgumentValue scalar, FormulaArrayValue? array = null,
-                (ExcelSheet Sheet, int Top, int Left, int Bottom, int Right)? reference = null) {
+                (ExcelSheet Sheet, int Top, int Left, int Bottom, int Right)? reference = null, FormulaLambda? lambda = null) {
                 Scalar = scalar;
                 Array = array;
                 Reference = reference;
+                Lambda = lambda;
             }
         }
 
@@ -65,16 +67,17 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
             calculation = string.Empty;
             if (tokens.Count < 3 || tokens.Count > 253 || (tokens.Count & 1) == 0) return false;
-            var scope = new FormulaLexicalScope(_formulaLexicalScope);
-            _formulaLexicalScope = scope;
+            _formulaLexicalScope ??= new FormulaLexicalScope(null);
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < tokens.Count - 1; index += 2) {
                 string name = FormulaParameterName(tokens[index].Trim());
-                if (!IsFormulaDefinedNameToken(name) || scope.Bindings.ContainsKey(name)
-                    || ExcelA1.TryParseCellReferenceFast(name, out _, out _)
+                if (!IsFormulaDefinedNameToken(name) || ExcelA1.TryParseCellReferenceFast(name, out _, out _)
                     || name.Equals("R", StringComparison.OrdinalIgnoreCase)
                     || name.Equals("C", StringComparison.OrdinalIgnoreCase)
-                    || !TryEvaluateLexicalBinding(tokens[index + 1], depth, out FormulaLexicalValue value)) return false;
-                scope.Bindings[name] = value;
+                    || !names.Add(name) || !TryEvaluateLexicalBinding(tokens[index + 1], depth, out FormulaLexicalValue value)) return false;
+                var scope = new FormulaLexicalScope(_formulaLexicalScope);
+                scope.Bindings.Add(name, value);
+                _formulaLexicalScope = scope;
             }
             calculation = tokens[tokens.Count - 1];
             return calculation.Length != 0;
@@ -92,6 +95,16 @@ namespace OfficeIMO.Excel {
 
         private bool TryEvaluateLexicalBindingCore(string expression, int depth, out FormulaLexicalValue binding) {
             if (TryGetLexicalValue(expression, out binding)) return true;
+            if (TryGetLambdaValue(expression, out FormulaLambda lambda)) {
+                binding = new FormulaLexicalValue(FormulaArgumentValue.Error("#CALC!"), lambda: lambda);
+                return true;
+            }
+            if (expression.IndexOf('(') >= 0
+                && TryGetLambdaInvocation(expression, out lambda, out string arguments))
+                return TryEvaluateLambdaCall(lambda, arguments, arrayContext: true, depth, out binding);
+            if (ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)
+                && GetArrayFunctionName(call!.Name) == "LET")
+                return TryEvaluateLambdaResult(expression, arrayContext: true, depth, out binding);
             if (TryResolveFormulaRangeReferenceWithError(expression, out ExcelSheet sheet,
                 out int top, out int left, out int bottom, out int right, out FormulaArgumentValue error)) {
                 binding = new FormulaLexicalValue(default, reference: (sheet, top, left, bottom, right));

@@ -1,0 +1,12 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "version": "16.115.2",
+  "file": "named-lambdas.xlsx",
+  "sha256": "81871a7741c4153e7ca3e0edf4c9fdf1728cb5cb09beafe1baf61f962ac036cc",
+  "regeneration": "Build/Verification/New-ExcelNamedLambdasOracle.applescript",
+  "procedure": "Use a copy of lexical-values.xlsx as the input. Add the two definedName entries under workbook/definedNames in xl/workbook.xml. Run the script with the seed path and a new output path. Excel enters the calls with Formula2, calculates, and saves the result. The fixture is the Excel output.",
+  "definedNames": {
+    "IncrementNative": "_xlfn.LAMBDA(_xlpm.v,_xlpm.v+1)",
+    "FactorialNative": "_xlfn.LAMBDA(_xlpm.v,IF(_xlpm.v<=1,1,_xlpm.v*FactorialNative(_xlpm.v-1)))"
+  }
+}

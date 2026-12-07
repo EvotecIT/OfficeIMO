@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("_xlfn.LET(_xlpm.Input,1,_xlpm.Input)", formulas[0]);
             Assert.Equal("Ledger+_xlfn.LET(_xlpm.Input,1,_xlpm.Input)", formulas[1]);
             Assert.Equal("_xlfn.LET(_xlpm.Input,1,SUM(Ledger[Amount])+_xlpm.Input)", formulas[2]);
-            Assert.Equal("LAMBDA(Input,Input)(1)", formulas[3]);
+            Assert.Equal("_xlfn.LAMBDA(_xlpm.Input,_xlpm.Input)(1)", formulas[3]);
         }
 
         [Fact]

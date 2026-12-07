@@ -13,7 +13,8 @@ internal static class ExcelFormulaStorage {
         "RANK.EQ", "RANK.AVG", "MODE.SNGL", "PERCENTILE.INC", "PERCENTILE.EXC",
         "PERCENTRANK.INC", "PERCENTRANK.EXC", "QUARTILE.INC", "QUARTILE.EXC",
         "FORECAST.LINEAR", "FORMULATEXT", "ISFORMULA", "ISOWEEKNUM", "DAYS", "TAKE", "DROP",
-        "CHOOSECOLS", "CHOOSEROWS", "RRI", "PDURATION", "LET"
+        "CHOOSECOLS", "CHOOSEROWS", "RRI", "PDURATION", "LET", "LAMBDA", "MAP",
+        "REDUCE", "SCAN", "BYROW", "BYCOL", "MAKEARRAY"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
 
@@ -23,9 +24,7 @@ internal static class ExcelFormulaStorage {
         if (!containsSpillMarker && !MayContainFunction(formula, QualifiedFutureFunctions)
             && (!qualifyArrayFunctions || !MayContainFunction(formula, QualifiedArrayFunctions))) return formula;
         ExcelFormulaSyntaxTree syntax = ExcelFormulaSyntaxTree.Parse(formula);
-        IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings = formula.IndexOf("LET", StringComparison.OrdinalIgnoreCase) >= 0
-            ? ExcelSheet.GetFormulaLexicalBindings(formula)
-            : Array.Empty<ExcelSheet.FormulaLexicalBinding>();
+        IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings = ExcelSheet.GetFormulaLexicalBindings(formula);
         var result = new StringBuilder(formula.Length + 6);
         bool changed = false;
         int offset = 0;
