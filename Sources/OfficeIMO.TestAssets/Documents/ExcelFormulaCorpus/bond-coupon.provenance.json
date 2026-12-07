@@ -1,0 +1,21 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "calculationVersion": 191029,
+  "method": "Entered through Formula2, calculated with CalculateFullRebuild, and saved directly by Microsoft Excel. A fresh capture reproduced the saved values and types.",
+  "originals": [
+    {
+      "file": "bond-coupon-1900.xlsx",
+      "dateSystem": 1900,
+      "qualifiedCouponDateComparisons": 1356,
+      "sha256": "225bd68ed10353d1392615ec897e07ba5e139ea288d7159a3e10668316a28dbb"
+    },
+    {
+      "file": "bond-coupon-1904.xlsx",
+      "dateSystem": 1904,
+      "qualifiedCouponDateComparisons": 1356,
+      "sha256": "c76ab4aa02091d27bf67978741a7d3b29bc87b00f5a5ae14040e56a900971eb3"
+    }
+  ],
+  "evidenceCommit": "af9b7f44d127434d9ef723442292892a884578b0"
+}
