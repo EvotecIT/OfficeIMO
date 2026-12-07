@@ -6,6 +6,8 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
+        private const double MinimumNativeShapeSceneExtent = 0.75D;
+
         private static bool RenderNativeShape(INativePdfFlow pdf, WordShape shape, double spacingAfter = 6D, NativeObjectParagraphSpacing? paragraphSpacing = null) {
             if (shape == null) {
                 return false;
@@ -23,13 +25,15 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
-            if (nativeShape.Width > 0D && nativeShape.Height > 0D &&
+            if ((nativeShape.Width > 0D || nativeShape.Height > 0D) &&
                 !double.IsInfinity(nativeShape.Width) && !double.IsInfinity(nativeShape.Height)) {
                 // A flow shape wider than its column is scaled to the column, as a drawing scene, instead of failing layout.
-                OfficeDrawing scene = new OfficeDrawing(nativeShape.Width, nativeShape.Height).AddShape(nativeShape, 0D, 0D);
+                // A straight line has no extent across it, so its scene keeps a minimal one.
+                OfficeDrawing scene = new OfficeDrawing(Math.Max(nativeShape.Width, MinimumNativeShapeSceneExtent),
+                    Math.Max(nativeShape.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
                 RenderNativeFlowObject(pdf, paragraphSpacing,
                     flow => flow.Drawing(scene, global::OfficeIMO.OfficeAlignment.Left, spacingAfter: spacingAfter,
-                        style: new PdfCore.PdfDrawingStyle { ConstrainToContentWidth = true }), alignToLineTop);
+                        style: new PdfCore.PdfDrawingStyle { ConstrainToContentWidth = true, ConstrainToContentHeight = true }), alignToLineTop);
                 return true;
             }
 

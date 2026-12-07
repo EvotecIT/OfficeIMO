@@ -213,7 +213,7 @@ internal static partial class OfficeArchiveSafety {
             cancellationToken.ThrowIfCancellationRequested();
             if (archiveLength < 22) {
                 return ZipCentralDirectoryScanResult.Invalid(
-                    "The ZIP end-of-central-directory record was not found.");
+                    "The ZIP archive is truncated or corrupt: its end-of-central-directory record was not found.");
             }
 
             int tailLength = checked((int)Math.Min(archiveLength, 22L + ushort.MaxValue));
@@ -226,7 +226,7 @@ internal static partial class OfficeArchiveSafety {
             int endOfCentralDirectory = FindEndOfCentralDirectory(tail, 0, tailLength);
             if (endOfCentralDirectory < 0) {
                 return ZipCentralDirectoryScanResult.Invalid(
-                    "The ZIP end-of-central-directory record was not found.");
+                    "The ZIP archive is truncated or corrupt: its end-of-central-directory record was not found.");
             }
             // Readers that take the last signature without checking the comment length would select a later record.
             if (HasLaterEndOfCentralDirectorySignature(tail, endOfCentralDirectory, tailLength)) {

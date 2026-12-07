@@ -155,11 +155,8 @@ public static partial class WordPdfConverterExtensions {
             if (text[index] >= '\uF020' && text[index] <= '\uF0FF') { first = index; break; }
         }
         if (first < 0) return false;
-        // Resolved styles may carry a quoted family list; the first family decides the encoding.
-        string font = (fontFamily ?? string.Empty).Split(',')[0].Trim().Trim('"', '\'').Trim();
-        if (!string.Equals(font, "Symbol", StringComparison.OrdinalIgnoreCase) && !IsNativeSymbolEncodedFont(font)) {
-            font = string.Empty;
-        }
+        string font = NormalizeNativeFontName(fontFamily);
+        if (!IsNativeSymbolFont(font)) font = string.Empty;
         bool symbol = string.Equals(font, "Symbol", StringComparison.OrdinalIgnoreCase);
         var builder = new StringBuilder(text.Length);
         builder.Append(text, 0, first);
@@ -182,6 +179,36 @@ public static partial class WordPdfConverterExtensions {
         mapped = builder.ToString();
         return true;
     }
+
+    /// <summary>
+    /// Maps symbol-font text of <paramref name="run"/> to Unicode and lets the mapped text use the
+    /// text font. The run's own font slots count too: Word keeps a symbol typed into a text run as
+    /// its private-use code and records the symbol font in one of the run's font slots.
+    /// </summary>
+    private static void MapNativeSymbolFontText(ref string text, ref NativeResolvedTextStyle style, WordParagraph? run) {
+        string? font = style.FontFamily;
+        if (!IsNativeSymbolFont(NormalizeNativeFontName(font)) && run != null && GetNativeRunSymbolFont(run) is string slot) font = slot;
+        if (!TryMapNativeSymbolFontText(text, font, out string mapped)) return;
+        text = mapped;
+        style = style with { FontFamily = null };
+    }
+
+    private static string? GetNativeRunSymbolFont(WordParagraph run) {
+        OfficeXmlNode fonts = run.RunNode().WChild("rPr").WChild("rFonts");
+        if (fonts.IsNone) return null;
+        foreach (string slot in new[] { "ascii", "hAnsi", "cs", "eastAsia" }) {
+            string? name = fonts.WAttr(slot);
+            if (IsNativeSymbolFont(NormalizeNativeFontName(name))) return name;
+        }
+        return null;
+    }
+
+    // Resolved styles may carry a quoted family list; the first family decides the encoding.
+    private static string NormalizeNativeFontName(string? fontFamily) =>
+        (fontFamily ?? string.Empty).Split(',')[0].Trim().Trim('"', '\'').Trim();
+
+    private static bool IsNativeSymbolFont(string font) =>
+        string.Equals(font, "Symbol", StringComparison.OrdinalIgnoreCase) || IsNativeSymbolEncodedFont(font);
 
     private static bool IsNativeSymbolEncodedFont(string font) =>
         font.StartsWith("Wingdings", StringComparison.OrdinalIgnoreCase) ||

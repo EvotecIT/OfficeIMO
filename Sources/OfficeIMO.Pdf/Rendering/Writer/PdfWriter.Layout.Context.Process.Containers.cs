@@ -75,6 +75,7 @@ internal static partial class PdfWriter {
                 if (!keepHeight.HasValue || !fullPageKeepHeight.HasValue) {
                     throw new NotSupportedException("KeepTogether requires element content whose height can be determined before rendering. Remove KeepTogether or move dynamic, multi-column, deferred-table, table-of-contents, or explicit page-boundary content outside the element.");
                 }
+                if (style.KeepTogetherOnlyWhenItFits && fullPageKeepHeight.Value > GetMaximumBlockContinuationHeight() + .001D) return;
 
                 while (fullPageKeepHeight.Value > GetMaximumBlockContinuationHeight() + .001D &&
                     !CanContainerFitAnotherFlowWidth(container, style, parentWidth, wholeContainer: true) &&
@@ -201,7 +202,7 @@ internal static partial class PdfWriter {
         private static (double X, double Width, double ContentWidth) ResolveContainerFrame(PdfPanelStyle style, double parentLeft, double parentWidth) {
             double outerWidth = ResolveContainerOuterWidth(style, parentWidth);
             ValidatePanelStyle(style, outerWidth);
-            parentLeft += style.LeftInset.ToPoints();
+            parentLeft += ResolveContainerInsets(style, parentWidth).Left;
             parentWidth = ResolveContainerAvailableWidth(style, parentWidth);
             double outerX = style.Align switch {
                 OfficeAlignment.Center => parentLeft + (parentWidth - outerWidth) / 2D,

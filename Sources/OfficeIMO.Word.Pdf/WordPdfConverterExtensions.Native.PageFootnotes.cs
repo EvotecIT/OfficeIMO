@@ -178,9 +178,16 @@ public static partial class WordPdfConverterExtensions {
 
     private static IEnumerable<WordParagraph> EnumerateNativeNoteParagraphs(IReadOnlyList<WordElement> elements,
         int structuredDepth = 0, int tableDepth = 0) {
+        // Each run of a paragraph is its own paragraph view; the references are read from the
+        // whole paragraph, so only its first view is returned.
+        OfficeXmlNode previous = default;
         foreach (WordElement element in elements) {
-            if (element is WordParagraph paragraph) yield return paragraph;
-            else if (element is WordTable table) {
+            if (element is WordParagraph paragraph) {
+                OfficeXmlNode node = paragraph.Node();
+                if (!node.IsNone && node.Equals(previous)) continue;
+                previous = node;
+                yield return paragraph;
+            } else if (element is WordTable table) {
                 EnsureNativeTableDepth(tableDepth);
                 foreach (WordTableRow row in table.Rows)
                     foreach (WordTableCell cell in row.Cells)

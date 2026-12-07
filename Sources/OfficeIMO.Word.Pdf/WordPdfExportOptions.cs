@@ -27,6 +27,12 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Maximum images collected from one Word paragraph during PDF export.</summary>
         public int MaxImagesPerParagraph { get; set; } = 1_000;
 
+        /// <summary>Default maximum paragraphs in the main document story (1,000,000).</summary>
+        public const int DefaultMaxParagraphs = 1_000_000;
+
+        /// <summary>Maximum paragraphs in the main document story, table cells included. A larger document is refused before conversion starts.</summary>
+        public int MaxParagraphs { get; set; } = DefaultMaxParagraphs;
+
         private PdfCore.PdfResourcePolicy _resourcePolicy = PdfCore.PdfResourcePolicy.CreateDefault();
         private PdfCore.PdfCreateOptions? _pdfOptions;
         private bool _pdfOptionsCreatedByRenderingProfile;
@@ -275,6 +281,7 @@ namespace OfficeIMO.Word.Pdf {
                 CancellationToken = CancellationToken,
                 IncludeLayoutPageLabels = IncludeLayoutPageLabels,
                 MaxImagesPerParagraph = MaxImagesPerParagraph,
+                MaxParagraphs = MaxParagraphs,
                 PdfOptions = PdfOptions?.CreateDocumentSnapshot(useThemeDefaults: false),
                 FontFamily = FontFamily,
                 ResourcePolicy = ResourcePolicy.Clone(),

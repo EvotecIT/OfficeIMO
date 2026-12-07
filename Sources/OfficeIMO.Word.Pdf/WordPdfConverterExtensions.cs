@@ -22,6 +22,7 @@ namespace OfficeIMO.Word.Pdf {
                 document.UpdateFieldsAndGetReport(operation.DateTimeFieldUpdateOptions);
                 operation.CancellationToken.ThrowIfCancellationRequested();
             }
+            EnsureNativeParagraphBudget(document, operation);
             // Rendering reads a snapshot so callers keep their editable Word story handles.
             WordDocument snapshot = document.CreateWritableSnapshot();
             operation.ConversionSource = document;
@@ -33,6 +34,8 @@ namespace OfficeIMO.Word.Pdf {
                 using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.TrackedChanges);
                 using IDisposable runPaintScope = WordRunFormatting.BeginConversionScope(cancellationToken);
                 using IDisposable storyScope = WordHeaderFooterResolutionSnapshot.Begin(document, cancellationToken);
+                // Rendering reads each section's content many times; the body is split into sections once.
+                using IDisposable bodySections = document.UseBodySectionSnapshot();
                 ReportNativeTrackedChanges(document, operation);
                 ReportNativeContentFidelity(document, operation);
                 using (WordComplexFieldRunVisibility.BeginConversionScope())
@@ -65,6 +68,21 @@ namespace OfficeIMO.Word.Pdf {
 
 
 
+
+        /// <summary>Refuses a main story with more paragraphs than the export limit before any layout work or snapshot.</summary>
+        private static void EnsureNativeParagraphBudget(WordDocument document, WordPdfExportOptions options) {
+            int limit = options.MaxParagraphs;
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit, nameof(WordPdfExportOptions.MaxParagraphs));
+            long count = 0;
+            foreach (OfficeXmlNode _ in document.DocumentNode().Descendants(WordXml.W, "p")) {
+                if (++count > limit) {
+                    throw new InvalidDataException("The main document has more than " +
+                        limit.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) +
+                        " paragraphs, the PDF export limit set by WordPdfExportOptions.MaxParagraphs.");
+                }
+                if ((count & 0xFFFF) == 0) options.CancellationToken.ThrowIfCancellationRequested();
+            }
+        }
 
         private static string ValidateOutputPath(string path, string paramName) {
             string fullPath;

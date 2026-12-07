@@ -162,8 +162,10 @@ namespace OfficeIMO.Word.Pdf {
 
         private static int[] ResolveRowGridOffsets(WordTable table, int rowCount, bool before) {
             int[] offsets = new int[rowCount];
-            for (int rowIndex = 0; rowIndex < rowCount && rowIndex < table.Rows.Count; rowIndex++) {
-                OfficeXmlNode properties = table.Rows[rowIndex].Node().WChild("trPr");
+            // Rows is rebuilt on each read, so it is read once.
+            var rows = table.Rows;
+            for (int rowIndex = 0; rowIndex < rowCount && rowIndex < rows.Count; rowIndex++) {
+                OfficeXmlNode properties = rows[rowIndex].Node().WChild("trPr");
                 offsets[rowIndex] = ToNonNegativeInt(WordXml.ParseInt32(properties.ChildVal(before ? "gridBefore" : "gridAfter")));
             }
 

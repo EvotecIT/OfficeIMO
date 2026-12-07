@@ -31,7 +31,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeFontMap? nativeFontMap = null) {
             NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
             var style = new PdfCore.PdfParagraphStyle {
-                AllowFirstLineOverlapWithRunningFooter = nativeDefaults.RunningContentContext == null
+                AllowFirstLineOverlapWithRunningFooter = nativeDefaults.RunningContentContext == null,
+                FitIndentsToFrame = true
             };
             double fontSize = ResolveNativeParagraphEffectiveFontSize(paragraph, nativeDefaults, styleDefaults);
             double naturalLineHeight = ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap);

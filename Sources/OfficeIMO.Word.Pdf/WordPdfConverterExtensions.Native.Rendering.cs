@@ -1115,6 +1115,8 @@ namespace OfficeIMO.Word.Pdf {
             double maxWidth = textBox.Width.ToPoints();
             if (maxWidth > 0D) {
                 style.MaxWidth = global::OfficeIMO.OfficeLength.Points(maxWidth);
+                // A text box narrower than its padding keeps a sliver of text width.
+                if (maxWidth <= 2D * style.PaddingX.ToPoints()) style.PaddingX = global::OfficeIMO.OfficeLength.Points(maxWidth / 4D);
             }
 
             return style;
@@ -1335,6 +1337,7 @@ namespace OfficeIMO.Word.Pdf {
 
             NativeResolvedTextStyle style = ResolveNativeTextRunStyle(run, paragraphStyleFallback, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
             style = style with { FontSize = style.FontSize ?? nativeFontMap.DefaultFontSize ?? nativeDefaults.FontSize };
+            MapNativeSymbolFontText(ref text, ref style, run);
             AddNativeCasedText(builder, text, style, tabStops, ref tabIndex, run.IsHyperLink ? run.Hyperlink : null, nativeDefaults.BookmarkTargets);
 
             ResetNativeTextStyle(builder);

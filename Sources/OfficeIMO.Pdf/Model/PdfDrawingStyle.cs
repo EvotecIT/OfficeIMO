@@ -43,6 +43,9 @@ public sealed class PdfDrawingStyle {
     /// <summary>Proportionally reduces oversized drawing scenes to the current flow or row-column content width, without enlarging smaller scenes.</summary>
     public bool ConstrainToContentWidth { get; set; }
 
+    /// <summary>Imported document policy reducing a drawing scene taller than a page frame to that frame.</summary>
+    internal bool ConstrainToContentHeight { get; set; }
+
     /// <summary>Optional alternate text for meaningful generated shapes and drawing scenes.</summary>
     public string? AlternativeText {
         get => _alternativeText;
@@ -66,6 +69,7 @@ public sealed class PdfDrawingStyle {
             SpacingAfter = SpacingAfter,
             KeepWithNext = KeepWithNext,
             ConstrainToContentWidth = ConstrainToContentWidth,
+            ConstrainToContentHeight = ConstrainToContentHeight,
             AlternativeText = AlternativeText,
             Decorative = Decorative
         };

@@ -67,7 +67,7 @@ public static partial class WordPdfConverterExtensions {
         foreach (OfficeDrawing drawing in drawings) {
             RenderNativeFlowObject(pdf, paragraphSpacing, flow => flow.Drawing(drawing, align,
                 spacingBefore: 0D, spacingAfter: 0D,
-                style: new PdfCore.PdfDrawingStyle { ConstrainToContentWidth = true }), alignToLineTop: true);
+                style: new PdfCore.PdfDrawingStyle { ConstrainToContentWidth = true, ConstrainToContentHeight = true }), alignToLineTop: true);
         }
         return drawings.Count > 0;
     }

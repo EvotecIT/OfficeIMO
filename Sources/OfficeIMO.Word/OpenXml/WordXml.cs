@@ -102,8 +102,30 @@ internal static class WordXml {
     internal static IEnumerable<OfficeXmlNode> WElements(this OfficeXmlNode element, string localName) => element.Elements(W, localName);
 
     /// <summary>The first <c>w:</c> child with this name, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode WChild(this OfficeXmlNode element, string localName) =>
-        element.IsNone ? default : element.Child(W, localName);
+    internal static OfficeXmlNode WChild(this OfficeXmlNode element, string localName) {
+        if (element.IsNone) return default;
+        if (LeadingPropertyContent(localName) is not { } content || !element.Is(W, PropertyOwner(localName))) return element.Child(W, localName);
+        // The schema puts a property element before the content of its owner, so a table with many
+        // rows or a paragraph with many runs is not scanned to the end when the properties are absent.
+        for (OfficeXmlNode child = element.FirstChild; !child.IsNone; child = child.NextSibling) {
+            if (child.Is(W, localName)) return child;
+            if (child.Is(W, content)) return default;
+        }
+        return default;
+    }
+
+    private static string? LeadingPropertyContent(string localName) => localName switch {
+        "tblPr" => "tr",
+        "trPr" => "tc",
+        "pPr" => "r",
+        _ => null
+    };
+
+    private static string PropertyOwner(string localName) => localName switch {
+        "tblPr" => "tbl",
+        "trPr" => "tr",
+        _ => "p"
+    };
 
     /// <summary>The last child element with this name, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode LastChild(this OfficeXmlNode element, int namespaceId, string localName) {

@@ -45,6 +45,7 @@ namespace OfficeIMO.Word.Pdf {
                 PaddingY = global::OfficeIMO.OfficeLength.Points(0D),
                 LeftInset = OfficeLength.Points(paragraphStyle.LeftIndent.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D)),
                 RightInset = OfficeLength.Points(paragraphStyle.RightIndent.ToPoints()),
+                FitInsetsToFrame = true,
                 PaddingTopOverride = backgroundOnly ? 0D : ResolveNativeParagraphPanelPadding(borders.Top),
                 PaddingBottomOverride = backgroundOnly ? 0D : ResolveNativeParagraphPanelPadding(borders.Bottom),
                 RepeatFragmentDecoration = !hasParagraphBorder,

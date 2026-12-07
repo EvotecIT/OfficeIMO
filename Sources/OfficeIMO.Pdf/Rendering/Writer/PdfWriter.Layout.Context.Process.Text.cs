@@ -259,6 +259,12 @@ internal static partial class PdfWriter {
                     !CanOverlapRunningFooterWithFirstLine(paragraphStyle, minimumLineHeight)) {
                     if (TryAdvanceForRunningContent(ref runningAdmission, minimumLineHeight,
                         preserve => NewParagraphPage(preserve), GetMaximumParagraphContinuationHeight())) continue;
+                    if (floatingLineGaps != null && floatingLineGaps[lineIndex] > 0D) {
+                        // A wrapped float taller than the page leaves no room beside or below it on any
+                        // page, so the line keeps its own height and is laid over the float.
+                        floatingLineGaps[lineIndex] = 0D;
+                        continue;
+                    }
                     throw new ArgumentException("Paragraph line height exceeds the available page content height.");
                 }
                 while (ShouldAdvanceForBlockHeight(minimumLineHeight) || AdvancePastPartialColumn(minimumLineHeight)) {

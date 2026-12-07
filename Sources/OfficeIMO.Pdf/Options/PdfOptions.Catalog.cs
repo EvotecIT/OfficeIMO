@@ -80,6 +80,8 @@ public sealed partial class PdfCreateOptions {
 
     // Internal layout consumers need the actual visible sequence, including section restarts.
     internal bool IncludeLayoutPageNumberLabels { get; set; }
+    /// <summary>Imported document policy keeping the last layout when anchored pictures still move after the last pass, even if running content or a table of contents would change again.</summary>
+    internal bool KeepLastUnstableAnchoredPictureLayout { get; set; }
     internal PdfPageNumberStyle? LayoutPageNumberStyle { get; set; }
     internal bool LayoutPageNumberStyleUnsupported { get; set; }
     internal const string UnsupportedLayoutPageNumberPrefix = "__officeimo_unsupported_number_style__";

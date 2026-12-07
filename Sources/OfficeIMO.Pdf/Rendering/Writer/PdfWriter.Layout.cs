@@ -182,13 +182,20 @@ internal static partial class PdfWriter {
             // Wrapped anchored pictures can move the flow that anchors them, and some layouts
             // alternate between two placements. The last pass is kept with a diagnostic
             // rather than failing the whole document.
-            bool acceptUnstablePictures = !picturesStable && pass == MaxLayoutPasses - 1;
-            if (!result.HasTableOfContents && runningStable && (picturesStable || acceptUnstablePictures)) {
-                if (acceptUnstablePictures) {
-                    opts.AddLayoutDiagnostic("anchored-picture-layout-unstable", "anchored image",
-                        "Anchored picture placement did not settle within " + MaxLayoutPasses +
-                        " layout passes; the last placement was used.", PdfLayoutDiagnosticKind.AdjustedGeometry);
-                }
+            // Imported documents keep that layout even when running page numbers or a table of
+            // contents would change again; otherwise those must settle too.
+            if (!picturesStable && pass == MaxLayoutPasses - 1 &&
+                (opts.KeepLastUnstableAnchoredPictureLayout || (runningStable && !result.HasTableOfContents))) {
+                opts.AddLayoutDiagnostic("anchored-picture-layout-unstable", "anchored image",
+                    "Anchored picture placement did not settle within " + MaxLayoutPasses +
+                    " layout passes; the last placement was used.", PdfLayoutDiagnosticKind.AdjustedGeometry);
+                ApplySectionReferences(result);
+                layoutDiagnostics.Commit();
+                opts.CompleteTableCellDiagnosticSummary();
+                return result;
+            }
+
+            if (!result.HasTableOfContents && runningStable && picturesStable) {
                 ApplySectionReferences(result);
                 layoutDiagnostics.Commit();
                 opts.CompleteTableCellDiagnosticSummary();
