@@ -15,7 +15,8 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfCreateOptions pdfOptions = options?.PdfOptions?.Clone() ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
             pdfOptions.UseFontUnitTextLayout = true;
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
-            pdfOptions.SubstituteUncoveredText = true;
+            // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
+            pdfOptions.SubstituteUncoveredText = options?.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None;
             if (options?.IncludeLayoutPageLabels == true) {
                 pdfOptions.IncludePageLabels = true;
                 pdfOptions.IncludeLayoutPageNumberLabels = true;

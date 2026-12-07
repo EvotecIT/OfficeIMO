@@ -224,7 +224,9 @@ internal static partial class PdfWriter {
             return plannedRuns;
         }
 
-        if (options?.SubstituteUncoveredText == true && SubstituteUncoveredRunText(run, baseFont, options, fallbackSet) is { } substituted) {
+        if (options?.SubstituteUncoveredText == true && SubstituteUncoveredRunText(run, baseFont, options,
+                options.TryGetEffectiveRenderingProfileFallbacks(run.FontFamily, run.Bold, run.Italic, out PdfEmbeddedFontFallbackSet? familyFallbacks) ? familyFallbacks : null,
+                fallbackSet) is { } substituted) {
             return ResolveRunFallbackExpansion(substituted, baseFont, options) ?? new[] { substituted };
         }
 
@@ -235,7 +237,7 @@ internal static partial class PdfWriter {
     // form or a missing-glyph mark, as Word draws a box for a character no font has, and each substitution is
     // reported. Returns null when every element is covered.
     private static PdfTextRun? SubstituteUncoveredRunText(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options,
-        PdfEmbeddedFontFallbackSet? fallbackSet) {
+        PdfEmbeddedFontFallbackSet? familyFallbacks, PdfEmbeddedFontFallbackSet? fallbackSet) {
         string text = run.Text ?? string.Empty;
         var builder = new System.Text.StringBuilder(text.Length);
         bool changed = false;
@@ -259,6 +261,7 @@ internal static partial class PdfWriter {
 
         bool IsCovered(string value) =>
             CanWriteRunWithSelectedFont(run.WithText(value), baseFont, options)
+            || familyFallbacks?.PlanText(value, shapingMode: options.TextShapingModeSnapshot).IsFullyCovered == true
             || fallbackSet?.PlanText(value, shapingMode: options.TextShapingModeSnapshot).IsFullyCovered == true;
     }
 
