@@ -460,6 +460,8 @@ namespace OfficeIMO.Excel {
                         result = reduced.Values[0];
                         return true;
                     }
+                    if (function is "DOLLARDE" or "DOLLARFR" or "ISPMT")
+                        return TryEvaluateFractionalFinance(function, args, out result);
                     if (function == "NETWORKDAYS.INTL") return TryEvaluateNetworkDaysIntl(args, out result);
                     if (function == "OFFSET") return TryEvaluateOffsetValue(args, out result);
                     if (function == "INDIRECT") return TryEvaluateIndirectValue(args, out result);
@@ -723,11 +725,13 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateCompoundGrowth(function, args, out result, out error);
                     }
 
-                    if (function is "IPMT" or "PPMT" or "RATE" or "IRR" or "XIRR" or "XNPV" or "MIRR" or "CUMIPMT" or "CUMPRINC") {
+                    if (function is "IPMT" or "PPMT" or "RATE" or "IRR" or "XIRR" or "XNPV" or "MIRR" or "CUMIPMT" or "CUMPRINC"
+                        or "DOLLARDE" or "DOLLARFR" or "ISPMT") {
                         FormulaArgumentValue paymentResult;
                         bool evaluated = function switch {
                             "IPMT" or "PPMT" => TryEvaluatePaymentSplitValue(function, args, out paymentResult),
                             "MIRR" or "CUMIPMT" or "CUMPRINC" => TryEvaluateCumulativeCashFlow(function, args, out paymentResult),
+                            "DOLLARDE" or "DOLLARFR" or "ISPMT" => TryEvaluateFractionalFinance(function, args, out paymentResult),
                             _ => TryEvaluateCashFlowValue(function, args, out paymentResult)
                         };
                         if (!evaluated) return false;
