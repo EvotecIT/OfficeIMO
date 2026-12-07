@@ -168,7 +168,7 @@ internal sealed partial class ExcelObjectTableProjection {
             List<object?[]> rowValues,
             IReadOnlyList<string> paths,
             Dictionary<string, object?> values,
-            IReadOnlyDictionary<string, object?> defaultValues,
+            IDictionary<string, object?> defaultValues,
             string collectionPath,
             IEnumerable collection,
             int maximumRows,
@@ -203,7 +203,7 @@ internal sealed partial class ExcelObjectTableProjection {
         private static object?[] ProjectRowsFromValues(
             IReadOnlyList<string> paths,
             Dictionary<string, object?> values,
-            IReadOnlyDictionary<string, object?>? defaultValues,
+            IDictionary<string, object?>? defaultValues,
             string? collectionPath = null,
             object? collectionValue = null) {
             var projected = new object?[paths.Count];

@@ -153,12 +153,27 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryResolveFormulaArguments(string args, out List<FormulaArgumentValue> values,
+            bool skipBlankScalarReferences = false, bool coerceScalarValues = true, bool allowThreeDimensionalRanges = false) =>
+            TryResolveFormulaArguments(args, out values, out _, allowThreeDimensionalRanges, skipBlankScalarReferences, coerceScalarValues);
+
+        private bool TryResolveFormulaArguments(string args, out List<FormulaArgumentValue> values,
+            out bool usedThreeDimensionalRange, bool allowThreeDimensionalRanges,
             bool skipBlankScalarReferences = false, bool coerceScalarValues = true) {
+            usedThreeDimensionalRange = false;
             IReadOnlyList<string> tokens = SplitFormulaArguments(args);
             values = new List<FormulaArgumentValue>(tokens.Count);
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
             for (int tokenIndex = 0; tokenIndex < tokens.Count; tokenIndex++) {
                 string trimmed = tokens[tokenIndex];
+                bool directSheetSpan = allowThreeDimensionalRanges && MayBeDirectFormulaSheetSpan(trimmed);
+                if (directSheetSpan) {
+                    if (TryResolveThreeDimensionalArgument(trimmed, values, ref remainingCellBudget, out bool isSheetSpan)) {
+                        usedThreeDimensionalRange = true;
+                        continue;
+                    }
+                    if (isSheetSpan) { values.Clear(); return false; }
+                }
+
                 if (TryResolveFormulaRange(trimmed, out var rangeValues, ref remainingCellBudget, out bool isReference)) {
                     // Integer aggregates ignore an empty direct cell argument.
                     // The same empty position inside a range remains a zero operand.
@@ -177,6 +192,14 @@ namespace OfficeIMO.Excel {
                 if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric)) {
                     values.Add(new FormulaArgumentValue(numeric, trimmed));
                     continue;
+                }
+
+                if (allowThreeDimensionalRanges && !directSheetSpan) {
+                    if (TryResolveThreeDimensionalArgument(trimmed, values, ref remainingCellBudget, out bool isSheetSpan)) {
+                        usedThreeDimensionalRange = true;
+                        continue;
+                    }
+                    if (isSheetSpan) { values.Clear(); return false; }
                 }
 
                 if (TryResolveFormulaArgument(trimmed, out var argumentValue)) {

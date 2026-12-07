@@ -62,6 +62,26 @@ public sealed class PageTotalTests {
     }
 
     [Fact]
+    public void ABreakAfterADeferredUnderlaidHeaderStartsANewPage() {
+        // The underlay is reserved with zero height and no items, so the page looks blank until the header is painted.
+        var underlay = new ReportPositionedBandItem(new ReportRectangle(0, 0, 160, 14),
+            [new ReportTextItem(new ReportRectangle(0, 0, 160, 12), [new Literal("Report header")], 10)]) { UnderlaysFollowing = true };
+        var reportFooter = new ReportPositionedBandItem(new ReportRectangle(0, 0, 160, 14),
+            [new ReportTextItem(new ReportRectangle(0, 0, 160, 12), [new Literal("Report footer")], 10)]) {
+            PageBreakBefore = ReportPageBreak.BeforeBand
+        };
+        var section = new ReportSection(200, 80, 5, 5, 5, 5, 14, [reportFooter],
+            new ReportPageBands([underlay], [], [], FirstPageHeaderRequiresPageCount: true));
+        var report = new ReportDefinition("UnderlaidHeader", Array.Empty<ReportDataset>(), [section], CultureInfo.InvariantCulture);
+
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions()).Run();
+
+        Assert.Collection(result.Pages,
+            page => Assert.Equal("Report header", Assert.Single(page.Items.OfType<PlacedReportText>()).Value),
+            page => Assert.Equal("Report footer", Assert.Single(page.Items.OfType<PlacedReportText>()).Value));
+    }
+
+    [Fact]
     public void AHeaderThatUsesTheFinalCountMustHaveFixedHeight() {
         var header = new ReportPositionedBandItem(new ReportRectangle(0, 0, 80, 14),
             [new ReportTextItem(new ReportRectangle(0, 0, 80, 12), [new PageTotal()], 10)], suppressIfBlank: true);

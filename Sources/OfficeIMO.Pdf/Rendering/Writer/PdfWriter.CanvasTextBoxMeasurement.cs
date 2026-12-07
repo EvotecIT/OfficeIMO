@@ -5,16 +5,14 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private const double RightAlignedInkClearance = .02D;
 
-    /// <summary>Canvas composition and conservative paint bounds in coordinates relative to the box's top left.</summary>
-    internal sealed record CanvasTextBoxMeasurement(double ContentHeight, bool TextFits, double TextInkTop,
-        double PaintLeft, double PaintTop, double PaintWidth, double PaintHeight);
-
     /// <summary>Measures the canvas compositor's single line before applying the box width.</summary>
     internal static PdfCanvasTextLineMeasurement? MeasureUnwrappedCanvasLine(PdfTextRun run, PdfCanvasTextBoxStyle style,
         PdfCreateOptions options, bool measurePaint, CancellationToken cancellationToken) {
+        // Measure the run a text box would draw: the box's font, size and color fill what the run leaves unset.
+        run = PdfPageCanvas.ApplyTextBoxDefaults(new[] { run }, style)[0];
         var baseFont = ChooseNormal(style.Font ?? options.DefaultFont);
         bool canEncode = NormalizeFallbackRuns(new[] { run }, baseFont, options)
-            .All(candidate => CanWriteRunWithSelectedFont(candidate, baseFont, options));
+            .All(candidate => CanWriteRunWithSelectedFont(candidate, baseFont, options, allowLayoutControls: true));
         var prepared = PrepareCanvasTextBoxText(new[] { run }, double.MaxValue / 4D, style, options,
             cancellationToken: cancellationToken);
         if (prepared.Lines.Count != 1 || prepared.Lines[0] is not RichLine line) return null;
@@ -31,67 +29,6 @@ internal static partial class PdfWriter {
         return new PdfCanvasTextLineMeasurement(MeasureRichLineWidth(line, options), prepared.ContentHeight,
             line.BaselineOffset, canEncode, paintWidth);
     }
-
-    /// <summary>Uses the renderer's resolved fonts, line placement, insets and shape stroke geometry.</summary>
-    internal static CanvasTextBoxMeasurement? MeasureCanvasTextBox(IReadOnlyList<PdfTextRun> runs,
-        double width, double height, PdfCanvasTextBoxStyle style, PdfCreateOptions options) {
-        double textHeight = height - style.EffectivePaddingTop - style.EffectivePaddingBottom;
-        if (!IsFiniteCanvasMeasurement(width) || !IsFiniteCanvasMeasurement(height) ||
-            width <= style.EffectivePaddingLeft + style.EffectivePaddingRight + style.EffectiveTextLeftInset || textHeight <= 0D) return null;
-        PdfStandardFont baseFont = ChooseNormal(style.Font ?? options.DefaultFont);
-        if (NormalizeFallbackRuns(runs, baseFont, options)
-            .Any(run => !CanWriteRunWithSelectedFont(run, baseFont, options))) return null;
-        var prepared = PrepareCanvasTextBoxText(runs, width, style, options, textHeight: textHeight);
-        if (!IsFiniteCanvasMeasurement(prepared.ContentHeight)) return null;
-
-        double left = double.PositiveInfinity, top = double.PositiveInfinity;
-        double right = double.NegativeInfinity, bottom = double.NegativeInfinity;
-        bool fits = prepared.ContentHeight + prepared.TextTopInset <= textHeight + .01D;
-        double inkTop = double.PositiveInfinity, inkBottom = double.NegativeInfinity;
-        double lineBaseline = -GetAscenderForOptions(prepared.BaseFont, prepared.FontSize, options)
-            - GetCanvasTextBoxVerticalOffset(style, textHeight, prepared.ContentHeight, prepared.TextTopInset);
-        for (int index = 0; index < prepared.Lines.Count; index++) {
-            List<RichSeg> line = prepared.Lines[index];
-            if (line.Any(segment => !string.IsNullOrWhiteSpace(segment.Text) || segment.InlineElement != null ||
-                    segment.Text.Length > 0 && (segment.BackgroundColor.HasValue || segment.Underline || segment.Strike))) {
-                double baseline = AdjustRichLineBaseline(lineBaseline, line, options,
-                    prepared.FontSize, prepared.BaseFont);
-                GetRichLineInkMetrics(line, options, out double ascent, out double descent);
-                inkTop = Math.Min(inkTop, -(baseline + ascent));
-                inkBottom = Math.Max(inkBottom, -(baseline - descent));
-            }
-            lineBaseline -= GetRichLineHeight(prepared.LineHeights, index, prepared.Leading);
-        }
-        bool unmeasuredDecoration = runs.Any(run => run.Underline || run.Strike || run.BackgroundColor.HasValue);
-        if (unmeasuredDecoration) Include(style.EffectivePaddingLeft, style.EffectivePaddingTop, prepared.TextWidth, textHeight);
-        if (!double.IsPositiveInfinity(inkTop)) {
-            if (!IsFiniteCanvasMeasurement(inkTop) || !IsFiniteCanvasMeasurement(inkBottom)) return null;
-            // Exact spacing can fit its advances while clipping a larger run's ink.
-            fits &= inkTop >= -.01D && inkBottom <= textHeight + .01D;
-            double paintTop = unmeasuredDecoration ? 0D : Math.Max(0D, inkTop);
-            double paintBottom = unmeasuredDecoration ? textHeight : Math.Min(textHeight, inkBottom);
-            Include(style.EffectivePaddingLeft, style.EffectivePaddingTop + paintTop,
-                prepared.TextWidth, paintBottom - paintTop);
-        }
-        OfficeShape? shape = CreateCanvasTextBoxShape(width, height, style);
-        if (shape != null && TryGetShapePaintBounds(shape, 0D, 0D, null, "Canvas text box", "shape",
-                out double shapeLeft, out double shapeBottom, out double shapeWidth, out double shapeHeight,
-                conservativeWhenUnmeasured: true))
-            Include(shapeLeft, height - shapeBottom - shapeHeight, shapeWidth, shapeHeight);
-        double textInkTop = double.IsPositiveInfinity(inkTop) ? 0D : inkTop;
-        if (double.IsPositiveInfinity(left)) return new(prepared.ContentHeight, fits, textInkTop, 0D, 0D, 0D, 0D);
-        if (!IsFiniteCanvasMeasurement(left) || !IsFiniteCanvasMeasurement(top) ||
-            !IsFiniteCanvasMeasurement(right) || !IsFiniteCanvasMeasurement(bottom)) return null;
-        return new(prepared.ContentHeight, fits, textInkTop, left, top, right - left, bottom - top);
-
-        void Include(double x, double y, double w, double h) {
-            if (w <= 0D || h <= 0D) return;
-            left = Math.Min(left, x); top = Math.Min(top, y);
-            right = Math.Max(right, x + w); bottom = Math.Max(bottom, y + h);
-        }
-    }
-
-    private static bool IsFiniteCanvasMeasurement(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
     private static double[] MeasureRightAlignedCanvasWidths(IReadOnlyList<List<RichSeg>> lines, double width,
         PdfCreateOptions options, CancellationToken token) {
@@ -162,20 +99,39 @@ internal static partial class PdfWriter {
         }
         if (style.TruncateWrappedLines && textHeight is double height && contentHeight + topInset > height + .01D) {
             double availableHeight = height - topInset;
-            contentHeight = 0D;
+            double advance = 0D;
             int visibleLines = 0;
             while (visibleLines < wrap.Lines.Count) {
+                // Admit a line by the height its own text occupies; its trailing advance only places a following line.
                 double lineHeight = GetRichLineHeight(wrap.LineHeights, visibleLines, leading);
-                if (contentHeight + lineHeight > availableHeight + .01D) break;
-                contentHeight += lineHeight;
+                if (advance + MeasureCanvasLineOccupiedHeight(wrap.Lines[visibleLines], lineHeight, options)
+                    > availableHeight + .01D) break;
+                advance += lineHeight;
                 visibleLines++;
             }
+            // A final line admitted by its occupied height fills the frame; its unused trailing advance is not overflow.
+            contentHeight = Math.Min(advance, availableHeight);
             // Drop whole composed lines before emitting PDF text or checking the remaining paint.
             wrap.Lines.RemoveRange(visibleLines, wrap.Lines.Count - visibleLines);
             if (wrap.LineHeights.Count > visibleLines)
                 wrap.LineHeights.RemoveRange(visibleLines, wrap.LineHeights.Count - visibleLines);
         }
         return (size, leading, baseFont, textWidth, wrap.Lines, wrap.LineHeights, contentHeight, topInset);
+    }
+
+    // From the line top to the lower of its descent and its painted standard glyphs, never more than the line's advance.
+    private static double MeasureCanvasLineOccupiedHeight(List<RichSeg> line, double lineHeight, PdfCreateOptions options) {
+        if (line is not RichLine composed) return lineHeight;
+        GetRichLineInkMetrics(line, options, out _, out double descent);
+        foreach (var segment in line) {
+            if (segment.NamedFont is not null || segment.InlineElement is not null || segment.Text.Length == 0) continue;
+            var paint = GetStandardFontPaintBounds(WithoutOptionalBreaks(segment.Text), segment.Font,
+                EffectiveRichFontSize(segment.FontSize, segment.Baseline));
+            double rise = TextRiseForBaseline(segment.FontSize, segment.Baseline) + segment.LineAlignmentRise;
+            descent = Math.Max(descent, paint.Bottom - rise);
+        }
+        double occupied = composed.BaselineOffset + descent;
+        return occupied > 0D ? Math.Min(lineHeight, occupied) : lineHeight;
     }
 
     private static double MeasureFirstCanvasLineTopOverhang(List<RichSeg> line, PdfStandardFont baseFont, double size,

@@ -186,6 +186,25 @@ public sealed class CrystalSavedIndexTests {
         Assert.Equal(short.MinValue, rows.Rows[1]["Table.Field15"]);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-2)]
+    public void FullStringDirectoryMustMatchTheExtendedStringBoundary(int boundaryAdjustment) {
+        var limits = new OfficeLegacyImportLimits();
+        using var stream = new MemoryStream(Convert.FromBase64String(ExtendedStringAndDateBatch));
+        CrystalSavedIndexCatalog Create() => CreateCatalog((int)stream.Length, limits, packedWidth: 71, sparseStrings: true,
+            extendedStringAndDate: true, boundaryAdjustment: boundaryAdjustment, fullStringDirectory: true);
+        if (boundaryAdjustment != 0) {
+            var error = Assert.Throws<NotSupportedException>(Create);
+            Assert.Contains("packed column metadata layout", error.Message);
+            return;
+        }
+
+        using var rows = CrystalSavedIndex.Read(stream, Create(), new byte[16], limits, 0, default);
+        Assert.Equal("α", rows.Rows[1]["Table.Field6"]);
+        Assert.Equal("Z", rows.Rows[1]["Table.Field8"]);
+    }
+
     [Fact]
     public void RejectsNonzeroPayloadForAnAbsentDate() {
         var limits = new OfficeLegacyImportLimits();
@@ -273,11 +292,12 @@ public sealed class CrystalSavedIndexTests {
     private static CrystalSavedIndexCatalog CreateCatalog(int compressedLength, OfficeLegacyImportLimits limits,
         int packedColumnValues = 3, int? packedWidth = null, int spanAdjustment = 0, bool sparseStrings = false,
         int boundaryAdjustment = 0, byte trailerMarker = 0, bool extendedStringAndDate = false,
-        bool omitExtendedBoundary = false, int extendedInlineWidth = 512) {
+        bool omitExtendedBoundary = false, int extendedInlineWidth = 512, bool fullStringDirectory = false) {
         var definition = new List<byte>();
         var catalog = new List<byte>();
         int offset = 3;
         int stringBoundary = 0;
+        int firstStringEnd = 0;
         for (int ordinal = 0; ordinal < 16; ordinal++) {
             string name = FormattableString.Invariant($"Field{ordinal}");
             bool isString = ordinal == 8 || sparseStrings && ordinal == 6;
@@ -297,6 +317,7 @@ public sealed class CrystalSavedIndexTests {
             catalog.AddRange(Frame(0x07, 0x0701, Frame(0x41, 0x0701, reference, [0, 0], UInt16(offset))));
             offset += width;
             if (ordinal == (omitExtendedBoundary ? 6 : 8)) stringBoundary = offset;
+            if (ordinal == 6) firstStringEnd = offset;
         }
 
         int compactedBytes = omitExtendedBoundary ? 0 : extendedStringAndDate ? 508 : sparseStrings ? 8 : 0;
@@ -304,8 +325,15 @@ public sealed class CrystalSavedIndexTests {
             ? [.. Int32(stringBoundary + boundaryAdjustment), .. Int32(sparseStrings ? offset - stringBoundary : 0),
                 .. Int32(stringBoundary - compactedBytes)]
             : [];
+        if (fullStringDirectory) {
+            // Every string has a triple; the first string is not compacted.
+            columnDirectory = [.. Int32(firstStringEnd), .. Int32(offset - firstStringEnd), .. Int32(firstStringEnd),
+                .. Int32(stringBoundary + boundaryAdjustment), .. Int32(offset - stringBoundary),
+                .. Int32(stringBoundary - compactedBytes + boundaryAdjustment)];
+            packedColumnValues = 6;
+        }
         byte[] batch = Frame(0x6d, 0x0800, Int32(2), Int32(packedWidth ?? offset), Int32(0), Int32(compressedLength), UInt16(packedColumnValues),
-            columnDirectory, sparseStrings ? [trailerMarker, 0, 0, 0, 0, 0, 0, 0, 0, 0] : []);
+            columnDirectory, sparseStrings && !fullStringDirectory ? [trailerMarker, 0, 0, 0, 0, 0, 0, 0, 0, 0] : []);
         catalog.AddRange(Frame(0x2d, 0x0701, UInt16(offset), new byte[4], Int32(2), new byte[12], Int32(0),
             new byte[26], Int32(compressedLength + spanAdjustment), new byte[32], UInt16(1), new byte[6], batch));
         return CrystalSavedIndexCatalog.Read(definition.ToArray(), catalog.ToArray(), limits, default);

@@ -19,6 +19,7 @@ OfficeIMO is MIT-licensed and available without feature gates. These people and 
 
 <p>
   <a href="https://github.com/complea" title="Complea"><img src="https://avatars.githubusercontent.com/u/144781871?v=4" width="72" height="72" alt="Complea" /></a>
+  <a href="https://github.com/FranVoz" title="FVO"><img src="https://avatars.githubusercontent.com/u/139129829?v=4" width="72" height="72" alt="FVO" /></a>
   <a href="https://github.com/thomas-moeller" title="Thomas M&#248;ller"><img src="https://avatars.githubusercontent.com/u/37923349?u=e5b9b9d52dc33256937ace98623e3b7c6aead98a&amp;v=4" width="72" height="72" alt="Thomas M&#248;ller" /></a>
 </p>
 

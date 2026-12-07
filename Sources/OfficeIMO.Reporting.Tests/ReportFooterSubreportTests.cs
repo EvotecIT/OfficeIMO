@@ -48,7 +48,7 @@ public sealed class ReportFooterSubreportTests {
             Assert.Equal("30: Linked detail", pdf.ExtractText().Trim());
         }
         using var xlsx = new MemoryStream();
-        prepared.Run().SaveAsLayoutXlsx(xlsx);
+        prepared.Run().SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow);
         xlsx.Position = 0;
         using var workbook = ExcelDocument.Load(xlsx);
         Assert.Equal(2, workbook.Sheets.Count);

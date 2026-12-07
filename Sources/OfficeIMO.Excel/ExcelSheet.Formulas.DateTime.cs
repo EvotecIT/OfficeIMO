@@ -499,8 +499,8 @@ namespace OfficeIMO.Excel {
             return weekendMask;
         }
 
-        private static bool TryParseWeekendTextMask(string text, bool[] weekendMask) {
-            if (text.Length != 7 || text.Any(ch => ch != '0' && ch != '1') || text.All(ch => ch == '1')) {
+        private static bool TryParseWeekendTextMask(string text, bool[] weekendMask, bool allowAllDays = false) {
+            if (text.Length != 7 || text.Any(ch => ch != '0' && ch != '1') || (!allowAllDays && text.All(ch => ch == '1'))) {
                 return false;
             }
 

@@ -2,7 +2,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Word.Markdown;
 
-public partial class MarkdownWordExportOptions {
+public sealed partial class MarkdownWordExportOptions {
     /// <summary>Downloads allowed HTTP(S) images asynchronously before conversion when no caller resolver is supplied. Disabled by default.</summary>
     public bool AllowRemoteImages { get; set; }
 

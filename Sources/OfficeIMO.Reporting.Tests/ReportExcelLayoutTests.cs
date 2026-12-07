@@ -12,6 +12,36 @@ public sealed class ReportExcelLayoutTests {
     private static readonly XNamespace Xlsx = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private static readonly XNamespace Drawing = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
     private static readonly XNamespace DrawingMain = "http://schemas.openxmlformats.org/drawingml/2006/main";
+    private const double LetterWidth = 612, LetterHeight = 792;
+
+    [Fact]
+    public void CustomPaperIsRejectedByDefaultAndReportedWhenAllowedInAReusedStream() {
+        var custom = new ReportDefinition("LayoutXlsx", Array.Empty<ReportDataset>(), [
+            new ReportSection(400, 400, 6, 6, 6, 6, 36, new[] {
+                new ReportPositionedBandItem(new ReportRectangle(0, 0, 108, 36), new[] { Text(0, 0, 60, 12, "Custom") })
+            })
+        ], CultureInfo.InvariantCulture).Compile(ReportOutputs.LayoutXlsx).Prepare(new ReportRunOptions()).Run();
+        byte[] existing = { 1, 2, 3 };
+        using var output = new MemoryStream();
+        output.Write(existing, 0, existing.Length);
+        var blocked = Assert.Throws<ReportException>(() => custom.SaveAsLayoutXlsx(output));
+        Assert.Equal("REPORT_XLSX_PAPER_SIZE", blocked.Code);
+        Assert.Equal(existing, output.ToArray());
+
+        output.Write(new byte[1 << 20], 0, 1 << 20);
+        var allowed = custom.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow);
+        var substitution = Assert.Single(allowed.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_PAPER_SIZE");
+        Assert.Equal(OfficeConversionLossKind.Approximation, substitution.LossKind);
+        Assert.Equal(0, output.Position);
+        using (var workbook = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true)) {
+            Assert.Null(Read(workbook, "xl/worksheets/sheet1.xml").Element(Xlsx + "pageSetup")!.Attribute("paperSize"));
+        }
+
+        using var letter = new MemoryStream();
+        Prepare(Section(Text(0, 0, 60, 12, "Letter"))).SaveAsLayoutXlsx(letter);
+        using var letterWorkbook = new ZipArchive(letter, ZipArchiveMode.Read);
+        Assert.Equal("1", (string?)Read(letterWorkbook, "xl/worksheets/sheet1.xml").Element(Xlsx + "pageSetup")!.Attribute("paperSize"));
+    }
 
     [Fact]
     public void LayoutOnlyExportPlacesTypedCellsAndLiteralTextOnPreparedPages() {
@@ -365,7 +395,7 @@ public sealed class ReportExcelLayoutTests {
             BackgroundRgb = 0x123456
         };
         var nextBand = new ReportPositionedBandItem(new ReportRectangle(0, 24, 108, 12), new[] { Text(0, 0, 60, 12, "Next") });
-        var section = new ReportSection(120, 48, 6, 6, 6, 6, 36, new[] { coloredBand, nextBand });
+        var section = new ReportSection(LetterWidth, LetterHeight, 6, 6, 6, 6, 36, new[] { coloredBand, nextBand });
         using var output = new MemoryStream();
 
         Prepare(section).SaveAsLayoutXlsx(output);
@@ -507,7 +537,7 @@ public sealed class ReportExcelLayoutTests {
         };
         var next = new ReportPositionedBandItem(new ReportRectangle(0, 11.10 + 11.05, 108, 14),
             new[] { Text(0, 0, 60, 14, 3) });
-        var section = new ReportSection(144, 84, 18, 18, 18, 18, 48, new[] { lead, colored, next });
+        var section = new ReportSection(LetterWidth, LetterHeight, 18, 18, 18, 18, 48, new[] { lead, colored, next });
         using var output = new MemoryStream();
 
         Prepare(section).SaveAsLayoutXlsx(output);
@@ -773,7 +803,7 @@ public sealed class ReportExcelLayoutTests {
         var items = Enumerable.Range(0, 45).SelectMany(row => Enumerable.Range(0, 18)
             .Select(column => Text(column * 10, row * 12, 10, 12, "i"))).ToArray();
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 180, 540), items);
-        var section = new ReportSection(200, 570, 5, 5, 5, 5, 540, new[] { band });
+        var section = new ReportSection(LetterWidth, LetterHeight, 5, 5, 5, 5, 540, new[] { band });
         var definition = new ReportDefinition("LayoutXlsx", Array.Empty<ReportDataset>(), new[] { section }, CultureInfo.InvariantCulture);
         var result = definition.Compile(ReportOutputs.LayoutXlsx).Prepare(new ReportRunOptions { MaxWork = 5500 }).Run();
         using var output = new MemoryStream();
@@ -827,7 +857,7 @@ public sealed class ReportExcelLayoutTests {
             .Compile(ReportOutputs.LayoutXlsx).Prepare(new ReportRunOptions()).Run();
 
     private static ReportSection Section(params ReportItem[] items) =>
-        new(120, 48, 6, 6, 6, 6, 36, new[] {
+        new(LetterWidth, LetterHeight, 6, 6, 6, 6, 36, new[] {
             new ReportPositionedBandItem(new ReportRectangle(0, 0, 108, 36), items)
         });
 

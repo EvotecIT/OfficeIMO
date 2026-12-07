@@ -245,6 +245,8 @@ namespace OfficeIMO.Excel {
             return fallback > 0D ? fallback : 8.43D;
         }
 
+        private const double MaximumRowHeightPoints = 409D;
+
         private static double NormalizeRowHeight(double height) {
             if (double.IsNaN(height) || double.IsInfinity(height)) {
                 return 0;
@@ -254,7 +256,7 @@ namespace OfficeIMO.Excel {
                 return 0;
             }
 
-            return Math.Min(height, 409D);
+            return Math.Min(height, MaximumRowHeightPoints);
         }
 
         private void SetRowHeightCore(int rowIndex, double height, bool roundToHundredths = true) {
@@ -379,9 +381,18 @@ namespace OfficeIMO.Excel {
         /// Use a non-positive height to clear the custom row height.
         /// </summary>
         /// <param name="rowIndex">1-based row index.</param>
-        /// <param name="height">Row height.</param>
-        public void SetExactRowHeight(int rowIndex, OfficeLength height) =>
-            SetRowHeightValue(rowIndex, height.ToPoints(), roundToHundredths: false);
+        /// <param name="height">Row height, at most 409 points (the largest row height Excel stores).</param>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="height"/> is larger than 409 points.</exception>
+        public void SetExactRowHeight(int rowIndex, OfficeLength height) {
+            double points = height.ToPoints();
+            // Clamping would break the exact-height guarantee and shift drawings placed below the row.
+            if (points > MaximumRowHeightPoints) {
+                throw new ArgumentOutOfRangeException(nameof(height), height,
+                    "An exact row height cannot be larger than 409 points.");
+            }
+
+            SetRowHeightValue(rowIndex, points, roundToHundredths: false);
+        }
 
         private void SetRowHeightValue(int rowIndex, double height, bool roundToHundredths) {
             if (rowIndex <= 0) {

@@ -48,7 +48,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("Solid", (string?)border.Element(r + "Style"));
 
         using var xlsx = new MemoryStream();
-        var conversion = result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Block, default);
+        var conversion = result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow, default);
         Assert.Equal(2, conversion.Diagnostics.Count(item => item.Code == "REPORT_XLSX_BOX_OUTLINE"));
         xlsx.Position = 0;
         using var archive = new ZipArchive(xlsx, ZipArchiveMode.Read, leaveOpen: true);

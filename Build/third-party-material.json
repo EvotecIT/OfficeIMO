@@ -23,12 +23,33 @@
       "files": [
         "Sources/OfficeIMO.Core/OfficeUnicodeTextData.Generated.cs",
         "Sources/OfficeIMO.Core/OfficeUnicodeTextData.Combining.Generated.cs",
+        "Sources/OfficeIMO.Core/OfficeUnicodeTextData.Indic.Generated.cs",
         "Sources/OfficeIMO.Core/TextAnalysis/UnicodeSegmentationData.Generated.cs",
         "Sources/OfficeIMO.Core/TextAnalysis/UnicodeTextSegmenter.cs",
         "Sources/OfficeIMO.Core/OfficeBidiMirroring.cs",
         "Sources/OfficeIMO.Core/OfficeOpenTypeSubstitution.LatinScript.cs"
       ],
       "licenseFiles": {"Sources/OfficeIMO.Core/Licenses/Unicode-LICENSE.txt": "Licenses/Unicode-LICENSE.txt"}
+    },
+    {
+      "id": "core-thai-line-break-dictionary",
+      "title": "PyThaiNLP word list",
+      "kind": "data",
+      "license": "CC0-1.0",
+      "source": "https://github.com/PyThaiNLP/pythainlp/blob/8edda70fa17b87559bfed80f487d4087fdc7e69f/pythainlp/corpus/words_th.txt",
+      "project": "OfficeIMO.Core",
+      "files": ["Sources/OfficeIMO.Core/Typography/LineBreaking/thai.trie.gz"],
+      "licenseFiles": {"Sources/OfficeIMO.Core/Licenses/sa-thai-LICENSE.txt": "Licenses/sa-thai-LICENSE.txt"}
+    },
+    {
+      "id": "core-lao-line-break-dictionary",
+      "title": "Lao Word List",
+      "kind": "data",
+      "license": "BSD-2-Clause",
+      "source": "https://github.com/veer66/lao-dictionary/blob/906682ac591334d06eb417947dfbc5c4cfdeee31/Lao-Dictionary.txt",
+      "project": "OfficeIMO.Core",
+      "files": ["Sources/OfficeIMO.Core/Typography/LineBreaking/lao.trie.gz"],
+      "licenseFiles": {"Sources/OfficeIMO.Core/Licenses/sa-lao-LICENSE.txt": "Licenses/sa-lao-LICENSE.txt"}
     },
     {
       "id": "core-windows-1257-mapping",

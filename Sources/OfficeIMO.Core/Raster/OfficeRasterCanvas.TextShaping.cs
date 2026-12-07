@@ -299,7 +299,7 @@ internal sealed partial class OfficeRasterCanvas {
         out List<OfficeColorGlyphContours> layers,
         OfficeTextDirection direction = OfficeTextDirection.Auto) {
         layers = new List<OfficeColorGlyphContours>();
-        if (font is not OfficeTrueTypeFont trueType) return false;
+        if (font is not OfficeTrueTypeFont trueType || !trueType.HasPaintedColorGlyphs) return false;
         OfficeTextDirection resolvedDirection = ResolveTextDirection(text, direction);
         if (TryGetShapedTextRun(text, font, featureSettings, resolvedDirection, out OfficeTextShapingResult run)) {
             return trueType.TryGetShapedColorTextContours(

@@ -54,7 +54,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(frame ? text.Rectangle.Top + .5 : text.Rectangle.Top + text.Rectangle.Height - .25, stroke.Y, 3);
 
         using var xlsx = new MemoryStream();
-        result.SaveAsLayoutXlsx(xlsx);
+        result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow);
         xlsx.Position = 0;
         using var workbook = new ZipArchive(xlsx, ZipArchiveMode.Read, leaveOpen: true);
         using var sheetPart = workbook.GetEntry("xl/worksheets/sheet1.xml")!.Open();

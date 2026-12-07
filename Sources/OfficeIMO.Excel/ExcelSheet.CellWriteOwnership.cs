@@ -485,9 +485,10 @@ namespace OfficeIMO.Excel {
 
         private bool IsOwnedDynamicSpillCachedCell(ExcelFormulaCell cell, long key, FormulaArgumentValue? expected = null) {
             if (cell.HasFormula || cell.HasCellMetaIndex || cell.HasInlineString) return false;
+            // An explicitly cleared child has no content that can block the spill.
+            if (!cell.HasValue && cell.ValueMetaIndex == null) return true;
             if (DynamicSpillCacheSnapshots.TryGetValue(key, out DynamicSpillCacheSnapshot? snapshot))
                 return MatchesDynamicSpillSnapshot(cell, snapshot);
-            if (!cell.HasValue && cell.ValueMetaIndex == null) return true;
             if (expected == null) return false;
             FormulaArgumentValue value = expected.Value;
             if (value.IsError)

@@ -10,7 +10,7 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
     private int _rowSpan = 1;
 
     /// <summary>Structured child blocks owned by this table cell.</summary>
-    public List<IMarkdownBlock> ChildBlocks { get; }
+    public IList<IMarkdownBlock> ChildBlocks { get; }
     /// <summary>Owned syntax nodes for the structured cell body.</summary>
     internal IReadOnlyList<MarkdownSyntaxNode>? SyntaxChildren { get => ReadSourceInformation(ref field); set => WriteSourceInformation(ref field, value); }
     /// <summary>Whether this cell belongs to the header row.</summary>
@@ -136,11 +136,11 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
         }
     }
 
-    IReadOnlyList<IMarkdownBlock> IChildMarkdownBlockContainer.ChildBlocks => ChildBlocks;
+    IReadOnlyList<IMarkdownBlock> IChildMarkdownBlockContainer.ChildBlocks => ChildBlocks.AsReadOnlyList();
     IReadOnlyList<MarkdownSyntaxNode>? ISyntaxChildrenMarkdownBlock.ProvidedSyntaxChildren => SyntaxChildren;
 
     IReadOnlyList<MarkdownSyntaxNode> IOwnedSyntaxChildrenMarkdownBlock.BuildOwnedSyntaxChildren() {
-        return MarkdownBlockSyntaxBuilder.BuildCanonicalChildSyntaxNodes(SyntaxChildren, ChildBlocks);
+        return MarkdownBlockSyntaxBuilder.BuildCanonicalChildSyntaxNodes(SyntaxChildren, ChildBlocks.AsReadOnlyList());
     }
 
     internal override void AdoptCapturedSourceInformation(MarkdownObject captured, MarkdownCapturedObjectMap map) {

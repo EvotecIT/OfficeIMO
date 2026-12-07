@@ -48,7 +48,7 @@ public sealed class LinkedDetailTests {
         using var childRows = new DataTable();
         childRows.Columns.Add("Serial", typeof(string));
         var requests = new List<(int? Row, double Line, string Language, string Basis)>();
-        DataTable Resolve(ReportSubreportDataRequest request, CancellationToken token) {
+        DataTable Resolve(ReportSubreportRequest request, CancellationToken token) {
             requests.Add((request.DetailRowIndex, (double)request.Parameters["Line"], (string)request.Parameters["Language"],
                 (string)request.Parameters["Basis"]));
             return childRows;

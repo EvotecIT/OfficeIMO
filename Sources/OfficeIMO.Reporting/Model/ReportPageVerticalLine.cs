@@ -5,6 +5,11 @@ internal sealed record ReportPageVerticalLine(int StartBand, int EndBand, int Re
     double Left, double StartOffset, double EndOffset, double Thickness);
 
 /// <summary>Resolves each rule's endpoints from actual band placements on the current page.</summary>
+/// <remarks>
+/// A page without the starting band, such as a later page of a rule that starts in the first-page report header, starts the
+/// rule at the top of the page body. A page without any end anchor (no ending band, report footer or page footer) has
+/// nothing to close the rule against, so it omits the rule instead of failing the page.
+/// </remarks>
 internal sealed class ReportPageVerticalLinePlacement(IReadOnlyList<ReportPageVerticalLine> lines) {
     private readonly Dictionary<int, (PlacedBand First, PlacedBand Last)> _bands = new();
 
@@ -16,22 +21,19 @@ internal sealed class ReportPageVerticalLinePlacement(IReadOnlyList<ReportPageVe
         }
     }
 
-    internal void EndPage(List<PlacedReportItem> items, ReportSection section, double? pageFooterTop, ReportScope scope, CancellationToken token) {
+    internal void EndPage(List<PlacedReportItem> items, ReportSection section, double bodyTop, double? pageFooterTop,
+        ReportScope scope, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         scope.SpendWork(lines.Count);
         var rules = new List<PlacedReportItem>(lines.Count);
         foreach (var line in lines) {
             token.ThrowIfCancellationRequested();
-            if (!_bands.TryGetValue(line.StartBand, out var start)) {
-                throw Invalid("The starting page band was not placed.");
-            }
-
-            double top = section.TopMargin + Resolve(start.First, line.StartOffset);
             double? end = _bands.TryGetValue(line.EndBand, out var target) ? Resolve(target.Last, line.EndOffset)
                 : _bands.TryGetValue(line.ReportFooterBand, out var reportFooter) ? reportFooter.First.Top : pageFooterTop;
-            if (end is not double localBottom) {
-                throw Invalid("The ending page band is absent and the page has no footer to anchor this rule.");
-            }
+            if (end is not double localBottom) continue;
+
+            double top = section.TopMargin + (_bands.TryGetValue(line.StartBand, out var start)
+                ? Resolve(start.First, line.StartOffset) : bodyTop);
 
             double bottom = section.TopMargin + localBottom;
             double x = section.LeftMargin + line.Left;

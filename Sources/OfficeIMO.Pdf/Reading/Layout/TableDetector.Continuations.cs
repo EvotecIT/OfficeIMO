@@ -23,7 +23,7 @@ internal static partial class TableDetector {
                 index++;
                 continue;
             }
-            upper.Rows.AddRange(lower.Rows);
+            upper.MutableRows.AddRange(lower.Rows);
             upper.SourceLines = upper.SourceLines.Concat(lower.SourceLines).ToList();
             upper.SourceRuns = upper.SourceRuns.Concat(lower.SourceRuns).Distinct().ToArray();
             upper.YBottom = lower.YBottom;
@@ -79,7 +79,7 @@ internal static partial class TableDetector {
             // labels. Require actual cell gaps using the existing compact geometry.
             PositionedRow? positioned = TryCreatePositionedRow(header, useCompactGapThreshold: true);
             if (positioned == null || positioned.Cells.Count < filled) continue;
-            table.Rows.Insert(0, cells);
+            table.MutableRows.Insert(0, cells);
             var sourceLines = new List<TextLayoutEngine.TextLine>(table.SourceLines.Count + 1) { header };
             sourceLines.AddRange(table.SourceLines);
             table.SourceLines = sourceLines;
@@ -190,7 +190,7 @@ internal static partial class TableDetector {
                     // A row with a single filled cell is more often a label or note below the table than data,
                     // unless it is a figure in a later column one row pitch down, such as a total.
                     if (filled < 2 && !IsSparseFigureRow(cells, cursor - rowY, pitch)) break;
-                    table.Rows.Add(cells);
+                    table.MutableRows.Add(cells);
                 }
                 foreach (TextLayoutEngine.TextLine line in baseline) {
                     owned.Add(line);
@@ -304,12 +304,12 @@ internal static partial class TableDetector {
                 double? split = FindAlignedChannel(table, column);
                 if (!split.HasValue) continue;
                 PdfStructuredTableColumn source = table.Columns[column];
-                table.Columns.Insert(column + 1, new PdfStructuredTableColumn { From = split.Value, To = source.To });
+                table.MutableColumns.Insert(column + 1, new PdfStructuredTableColumn { From = split.Value, To = source.To });
                 source.To = split.Value;
                 source.VisualBounds = null;
                 for (int row = 0; row < table.Rows.Count; row++) {
                     string[]? cells = SplitIntoTableColumns(table, table.SourceLines[row]);
-                    table.Rows[row] = cells ?? InsertEmptyCell(table.Rows[row], column + 1);
+                    table.MutableRows[row] = cells ?? InsertEmptyCell(table.MutableRows[row], column + 1);
                 }
                 column++;
             }

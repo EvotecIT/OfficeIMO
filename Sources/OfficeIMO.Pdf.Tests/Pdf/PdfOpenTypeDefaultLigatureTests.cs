@@ -345,6 +345,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         Assert.Equal(3, run.Glyphs.Count);
         Assert.Contains(run.Glyphs, glyph => glyph.GlyphId == 5 && glyph.UnicodeText == "fi");
         Assert.Equal(text, run.ActualText);
+        if (neighbor == 0x0915) Assert.False(run.IsAutomaticallyShaped);
     }
     [Fact]
     public void ExplicitKerningWorksWithoutGsubInDefaultMode() {
@@ -462,11 +463,10 @@ public class PdfOpenTypeDefaultLigatureTests {
             direction: OfficeTextDirection.LeftToRight, language: "en",
             featureSettings: OfficeTextFeatureSettings.Default.With("calt", 1));
         var result = OfficeManagedTextShapingProvider.Instance.ShapeText(request);
-        if (!expansionLast) { Assert.Null(result); return; }
         Assert.NotNull(result);
-        Assert.Equal(3, result!.Glyphs.Count);
-        Assert.Equal("AB", string.Concat(result.Glyphs.Select(g => g.UnicodeText)));
-        Assert.Equal(3, result.Glyphs.Last().GlyphId);
+        Assert.Equal(new[] { 3, 4, 3 }, result!.Glyphs.Select(glyph => glyph.GlyphId));
+        Assert.Equal(new[] { 0, 0, 1 }, result.Glyphs.Select(glyph => glyph.TextIndex));
+        Assert.Equal(new[] { "A", "", "B" }, result.Glyphs.Select(glyph => glyph.UnicodeText));
     }
     [Theory]
     [InlineData(false)]

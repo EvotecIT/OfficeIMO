@@ -161,7 +161,7 @@ internal static partial class MarkdownReader {
         int closingFenceIndentColumns = 0,
         int closingFenceLength = 3,
         int? fencedContentLineCount = null) {
-        var extendedBlock = TryCreateExtendedFencedBlock(options?.FencedBlockExtensions, infoString, content, isFenced, caption);
+        var extendedBlock = TryCreateExtendedFencedBlock(options?.FencedBlockExtensions.AsReadOnlyList(), infoString, content, isFenced, caption);
         if (extendedBlock != null) {
             ApplyFenceSourceInfo(extendedBlock, fenceIndentColumns, fenceLength, infoPaddingColumns, infoPaddingCharacters, fenceChar, hasClosingFence, closingFenceIndentColumns, closingFenceLength, fencedContentLineCount);
             return extendedBlock;

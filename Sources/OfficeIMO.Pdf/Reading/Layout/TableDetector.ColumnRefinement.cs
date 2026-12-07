@@ -118,7 +118,7 @@ internal static partial class TableDetector {
             owners.Add(table);
         }
         foreach (PdfStructuredTable table in owners) {
-            table.Rows.RemoveAt(table.Rows.Count - 1);
+            table.MutableRows.RemoveAt(table.Rows.Count - 1);
             table.SourceLines = table.SourceLines.Take(table.SourceLines.Count - 1).ToArray();
             table.SourceRuns = table.SourceRuns.Where(span => !headerSet.Contains(span)).ToArray();
             table.YBottom = table.SourceLines[table.SourceLines.Count - 1].Y;

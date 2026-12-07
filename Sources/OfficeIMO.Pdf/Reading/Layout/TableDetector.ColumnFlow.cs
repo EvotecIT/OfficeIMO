@@ -43,7 +43,7 @@ internal static partial class TableDetector {
         for (int column = 0; column < columnCount; column++) {
             var extents = new List<(double Left, double Right, string Text)>(lines.Count);
             foreach ((double _, List<PdfTextSpan> spans) in lines) {
-                if (TryGetColumnExtent(spans, table.Columns, column, out double left, out double right, out string text)) {
+                if (TryGetColumnExtent(spans, table.MutableColumns, column, out double left, out double right, out string text)) {
                     extents.Add((left, right, text));
                 }
             }

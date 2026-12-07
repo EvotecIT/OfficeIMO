@@ -41,10 +41,10 @@ internal static class MarkdownAstParityFormatter {
                 AppendBlocks(sb, details.ChildBlocks, indent + 1);
                 break;
             case UnorderedListBlock unordered:
-                AppendListItems(sb, unordered.Items, indent + 1);
+                AppendListItems(sb, unordered.Items.AsReadOnlyList(), indent + 1);
                 break;
             case OrderedListBlock ordered:
-                AppendListItems(sb, ordered.Items, indent + 1);
+                AppendListItems(sb, ordered.Items.AsReadOnlyList(), indent + 1);
                 break;
             case TableBlock table:
                 AppendTable(sb, table, indent + 1);
@@ -65,7 +65,7 @@ internal static class MarkdownAstParityFormatter {
                 .Append(EscapeSingleLine(item.Content.RenderMarkdown()))
                 .AppendLine("\"");
 
-            AppendBlocks(sb, item.NestedBlocks, indent + 1);
+            AppendBlocks(sb, item.NestedBlocks.AsReadOnlyList(), indent + 1);
         }
     }
 
