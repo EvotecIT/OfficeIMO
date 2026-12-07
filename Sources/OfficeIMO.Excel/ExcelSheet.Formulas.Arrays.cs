@@ -144,7 +144,8 @@ namespace OfficeIMO.Excel {
             if (_formulaEvaluationCache != null
                 && GetFixedArraySheetIndex().DynamicByCell.TryGetValue(cell, out FixedArrayOwner? dynamicOwner))
                 return TryPlanDynamicArray(dynamicOwner, array, out result);
-            if (array.Rows != r2 - r1 + 1 || array.Columns != c2 - c1 + 1) return false;
+            if ((array.Rows != r2 - r1 + 1 || array.Columns != c2 - c1 + 1)
+                && !TryFitFixedStatisticalColumn(formula, array, r2 - r1 + 1, c2 - c1 + 1, out array)) return false;
             // Imported or subsequently edited ranges can contain another formula.
             // Never replace that formula with an array cache.
             IEnumerable<ExcelFormulaCell> formulaCells = _formulaEvaluationCache == null
@@ -257,6 +258,8 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (IsArrayShapingFunction(function)) return TryEvaluateArrayShaping(function, call!.Arguments, depth, out array);
+            if (function == "FREQUENCY") return TryEvaluateFrequency(call!.Arguments, out array);
+            if (function == "MODE.MULT") return TryEvaluateModeMultiple(call!.Arguments, out array);
             var args = SplitFormulaArguments(call!.Arguments);
             if (function == "SEQUENCE") return TryEvaluateSequence(args, out array);
             if (args.Count < 1 || !TryEvaluateArrayValue(args[0], depth + 1, out FormulaArrayValue input)) return false;

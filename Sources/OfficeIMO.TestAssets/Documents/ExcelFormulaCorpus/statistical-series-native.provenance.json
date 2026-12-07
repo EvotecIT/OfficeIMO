@@ -1,0 +1,10 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "method": "Entered through Formula2 or FormulaArray, calculated, and saved directly by Excel. Fresh entry and read-only reopen recalculation reproduced typed caches, spill and CSE ranges, and rich-value metadata.",
+  "cases": 123,
+  "enteredAndCompared": 115,
+  "rejectedOnEntry": 8,
+  "originalSha256": "797221b4999a26860bae700169e5c9410f1474ce9ac9c102b37d02ba906d0a8c",
+  "evidenceCommit": "462059cd6a53212b76fd38f6ebd14bbd01f05508"
+}
