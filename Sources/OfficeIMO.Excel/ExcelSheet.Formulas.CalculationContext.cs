@@ -95,16 +95,18 @@ namespace OfficeIMO.Excel {
             if (result.Number.HasValue && (double.IsNaN(result.Number.Value) || double.IsInfinity(result.Number.Value)))
                 result = FormulaArgumentValue.Error("#NUM!");
             // A number's own spelling is digits, signs and letters only.
-            return result.IsTextNumberSpelling || result.Text == null || IsFormulaTextXmlSafe(result.Text);
+            return result.IsTextNumberSpelling || result.Text == null || HasWellFormedFormulaText(result.Text);
         }
 
         // Legacy text indexing counts UTF-16 units. A slice through a surrogate pair
         // is not a supported calculated text result; leave that shape to the spreadsheet host.
-        private static bool IsFormulaTextXmlSafe(string text) {
+        // The text cache encodes control and other XML-illegal characters as SpreadsheetML XStrings.
+        private static bool HasWellFormedFormulaText(string text) {
+#if NET8_0_OR_GREATER
+            if (text.AsSpan().IndexOfAnyInRange('\uD800', '\uDFFF') < 0) return true;
+#endif
             for (int index = 0; index < text.Length; index++) {
                 char character = text[index];
-                if ((character < ' ' && character != '\t' && character != '\n' && character != '\r')
-                    || character == '\uFFFE' || character == '\uFFFF') return false;
                 if (char.IsHighSurrogate(character)) {
                     if (++index == text.Length || !char.IsLowSurrogate(text[index])) return false;
                 } else if (char.IsLowSurrogate(character)) {

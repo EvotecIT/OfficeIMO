@@ -80,10 +80,15 @@ namespace OfficeIMO.Excel {
                     result = new FormulaArgumentValue(value.Number, InvariantNumberText.Get(value.Number));
                     return true;
                 case ExcelFormulaValueKind.Text:
-                    result = new FormulaArgumentValue(null, value.Text ?? string.Empty);
+                    string text = value.Text ?? string.Empty;
+                    if (ContainsXmlIllegalCustomText(text)) {
+                        result = default;
+                        return false;
+                    }
+                    result = new FormulaArgumentValue(null, text);
                     return true;
                 case ExcelFormulaValueKind.Error:
-                    if (string.IsNullOrWhiteSpace(value.Text)) {
+                    if (string.IsNullOrWhiteSpace(value.Text) || ContainsXmlIllegalCustomText(value.Text!)) {
                         result = default;
                         return false;
                     }
@@ -94,6 +99,13 @@ namespace OfficeIMO.Excel {
                     result = default;
                     return false;
             }
+        }
+
+        private static bool ContainsXmlIllegalCustomText(string text) {
+            foreach (char character in text)
+                if (character < ' ' && character != '\t' && character != '\n' && character != '\r'
+                    || character == '\uFFFE' || character == '\uFFFF') return true;
+            return false;
         }
     }
 }

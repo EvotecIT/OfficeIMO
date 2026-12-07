@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel {
 
         private static OfficeXmlNode CreateStringPoint(OfficeXmlNode parent, uint index, string text) {
             OfficeXmlNode point = parent.New(C, "pt").Attr("idx", index);
-            point.Append(point.NewText(C, "v", text));
+            point.Append(point.NewText(C, "v", Utilities.ExcelSanitizer.EncodeXString(text)));
             return point;
         }
 

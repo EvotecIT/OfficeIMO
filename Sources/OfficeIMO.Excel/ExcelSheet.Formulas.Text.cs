@@ -4,13 +4,11 @@ using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private static bool IsSupportedTextFunction(string function) => function is
-            "FORMULATEXT" or "CONCAT" or "CONCATENATE" or "TEXTJOIN" or "TEXT" or "TEXTBEFORE" or "TEXTAFTER" or
-            "LEFT" or "RIGHT" or "MID" or "LEN" or "TRIM" or "UPPER" or "LOWER" or "PROPER" or "SUBSTITUTE" or
-            "FIND" or "SEARCH" or "VALUE" or "EXACT" or "REPT";
-
         private bool TryEvaluateTextFunction(string function, string args, out FormulaArgumentValue result) {
             result = default;
+            if (function is "CLEAN" or "T" or "UNICODE" or "UNICHAR" or "NUMBERVALUE")
+                return TryEvaluateTextConversion(function, SplitFormulaArguments(args, preserveEmpty: true), out result);
+
             var tokens = SplitFormulaArguments(args);
             if (function == "FORMULATEXT") {
                 if (tokens.Count != 1) return false;

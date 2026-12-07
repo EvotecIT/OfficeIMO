@@ -7,10 +7,11 @@ namespace OfficeIMO.Excel {
             Arguments = arguments;
             NameStart = nameStart;
             NameLength = nameLength;
-            UpperName = ExcelFormulaCapabilities.ToCanonicalFunctionName(name);
+            UpperName = ExcelFormulaCapabilities.ToCanonicalFunctionName(name, out bool builtIn, out bool textFunction);
+            IsBuiltIn = builtIn;
+            IsTextFunction = textFunction;
             IsLegacyStatistic = UpperName is "STDEV" or "STDEVP" or "VAR" or "VARP" or "PERCENTILE"
                 or "QUARTILE" or "PERCENTRANK" or "RANK" or "FORECAST";
-            IsBuiltIn = ExcelFormulaCapabilities.IsBuiltInFunction(name);
         }
 
         internal string Name { get; }
@@ -18,6 +19,7 @@ namespace OfficeIMO.Excel {
         internal string UpperName { get; }
         internal bool IsLegacyStatistic { get; }
         internal bool IsBuiltIn { get; }
+        internal bool IsTextFunction { get; }
         internal string Arguments { get; }
         internal int NameStart { get; }
         internal int NameLength { get; }

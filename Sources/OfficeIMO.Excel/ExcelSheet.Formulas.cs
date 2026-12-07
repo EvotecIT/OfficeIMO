@@ -448,7 +448,7 @@ namespace OfficeIMO.Excel {
                     if (function == "AVERAGEA" || function == "MINA" || function == "MAXA")
                         return TryEvaluateAValueAggregate(function, args, out result);
 
-                    if (IsSupportedTextFunction(function)) return TryEvaluateTextFunction(function, args, out result);
+                    if (functionCall.IsTextFunction) return TryEvaluateTextFunction(function, args, out result);
 
                     if (function == "VLOOKUP" || function == "HLOOKUP" || function == "XLOOKUP")
                         return TryEvaluateLookupValue(function, args, out result);
@@ -691,7 +691,7 @@ namespace OfficeIMO.Excel {
                         return true;
                     }
 
-                    if (IsSupportedTextFunction(function)) {
+                    if (functionCall.IsTextFunction) {
                         if (!TryEvaluateTextFunction(function, args, out FormulaArgumentValue textFunctionResult)) return false;
                         if (textFunctionResult.IsError) { error = textFunctionResult; return false; }
                         if (!textFunctionResult.Number.HasValue) return false;
