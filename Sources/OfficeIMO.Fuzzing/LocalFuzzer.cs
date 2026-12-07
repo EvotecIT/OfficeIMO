@@ -65,7 +65,11 @@ internal sealed unsafe class LocalFuzzer {
         LoadCorpus();
         var mutator = new Mutator(_random, _options.MaxLength, Mutator.BuildDictionary(_corpus));
         foreach (byte[] seed in _corpus.ToArray()) {
-            if (!Execute(seed, out bool _)) return HangExitCode;
+            if (clock.Elapsed >= _options.Duration) break;
+            if (!Execute(seed, out bool _)) {
+                WriteSummary(clock.Elapsed, hang: true);
+                return HangExitCode;
+            }
         }
         if (_corpus.Count == 0) AddToCorpus([], persist: true);
         Console.WriteLine($"[{_options.Target.Name}] seeds={_corpus.Count} edges={_edges} instrumented={_edges > 0}");
@@ -90,12 +94,25 @@ internal sealed unsafe class LocalFuzzer {
     }
 
     private void LoadCorpus() {
+        // Inputs that hung or killed an earlier run of this target are saved as findings; replaying them on
+        // every restart would spend the whole budget reproducing the same finding.
+        var failed = new HashSet<string>(StringComparer.Ordinal);
+        if (Directory.Exists(_options.FindingsDirectory)) {
+            foreach (string path in Directory.EnumerateFiles(_options.FindingsDirectory, "*.bin")) {
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (!name.StartsWith("hang-", StringComparison.Ordinal) && !name.StartsWith("crash-process-", StringComparison.Ordinal)) continue;
+                int dash = name.LastIndexOf('-');
+                if (dash >= 0) failed.Add(name[(dash + 1)..]);
+            }
+        }
         foreach (string directory in new[] { _options.QueueDirectory }.Concat(_options.SeedDirectories)) {
             if (!Directory.Exists(directory)) continue;
             foreach (string path in Directory.EnumerateFiles(directory).OrderBy(path => path, StringComparer.Ordinal)) {
                 var info = new FileInfo(path);
                 if (info.Name.StartsWith('.') || info.Length > _options.MaxLength) continue;
-                AddToCorpus(File.ReadAllBytes(path), persist: false);
+                byte[] data = File.ReadAllBytes(path);
+                if (failed.Count > 0 && failed.Contains(Hash(data)[..16])) continue;
+                AddToCorpus(data, persist: false);
             }
         }
     }
