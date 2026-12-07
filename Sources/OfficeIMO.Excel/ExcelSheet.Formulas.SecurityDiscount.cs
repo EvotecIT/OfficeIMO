@@ -10,6 +10,9 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            bool quotedSecurity = function is "PRICEDISC" or "YIELDDISC";
+            double rawBasis = 0;
+            if (quotedSecurity && (!TryReadSecurityBasis(tokens, 4, out rawBasis, out result) || result.IsError)) return result.IsError;
             if (!TryReadSecurityDate(tokens[0], out int settlement, out FormulaArgumentValue settlementError)
                 || !TryReadSecurityDate(tokens[1], out int maturity, out FormulaArgumentValue maturityError)
                 || !TryFinancialScalar(tokens[2], out double principal, out FormulaArgumentValue principalError, allowBoolean: false)
@@ -17,11 +20,7 @@ namespace OfficeIMO.Excel {
             result = settlementError.IsError ? settlementError : maturityError.IsError ? maturityError : principalError.IsError ? principalError : quoteError;
             if (result.IsError) return true;
 
-            double rawBasis = 0;
-            if (tokens.Count == 5 && !string.IsNullOrWhiteSpace(tokens[4])) {
-                if (!TryFinancialScalar(tokens[4], out rawBasis, out result, allowBoolean: false)) return false;
-                if (result.IsError) return true;
-            }
+            if (!quotedSecurity && (!TryReadSecurityBasis(tokens, 4, out rawBasis, out result) || result.IsError)) return result.IsError;
 
             if (principal <= 0 || quote <= 0 || rawBasis < 0 || rawBasis >= 5 || settlement >= maturity
                 || !TryGetSecurityDayCount(settlement, maturity, (int)rawBasis, out int days, out double yearLength)) {
@@ -33,12 +32,25 @@ namespace OfficeIMO.Excel {
             if (function == "RECEIVED") {
                 double outstanding = 1 - quote * days / yearLength;
                 value = outstanding > 0 ? principal / outstanding : double.NaN;
+            } else if (function == "PRICEDISC") {
+                value = quote - quote * (principal * days / yearLength);
             } else {
-                double rate = function == "DISC" ? 1 - principal / quote : quote / principal - 1;
+                double rate = function switch {
+                    "DISC" => 1 - principal / quote,
+                    "YIELDDISC" => (quote - principal) / principal,
+                    _ => quote / principal - 1
+                };
                 value = rate * (yearLength / days);
             }
             result = IsFinite(value) ? FormulaArgumentValue.FromNumber(value) : FormulaArgumentValue.Error("#NUM!");
             return true;
+        }
+
+        private bool TryReadSecurityBasis(IReadOnlyList<string> tokens, int index, out double basis, out FormulaArgumentValue error) {
+            basis = 0;
+            error = default;
+            return tokens.Count <= index || string.IsNullOrWhiteSpace(tokens[index])
+                || TryFinancialScalar(tokens[index], out basis, out error, allowBoolean: false);
         }
 
         private bool TryReadSecurityDate(string token, out int serial, out FormulaArgumentValue error) {
