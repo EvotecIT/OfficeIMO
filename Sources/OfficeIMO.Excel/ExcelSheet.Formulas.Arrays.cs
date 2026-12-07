@@ -197,7 +197,8 @@ namespace OfficeIMO.Excel {
             if (!ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)) return false;
             string name = GetArrayFunctionName(call!.Name);
             return ExcelFormulaCapabilities.IsArrayFunction(name) || name is "INDEX" or "XLOOKUP" or "REPLACE"
-                || IsInformationProjection(name);
+                || IsInformationProjection(name)
+                || IsLegacyCharacterFunction(name);
         }
 
         private bool IsSupportedArrayExpression(string expression) {
@@ -277,6 +278,7 @@ namespace OfficeIMO.Excel {
                 return TryEvaluateLambdaArrayResult(lambda, lambdaArguments, depth, out array);
             if (function == "REPLACE") return TryEvaluateArrayReplaceText(call!.Arguments, depth, out array);
             if (IsInformationProjection(function)) return TryEvaluateInformationArray(function, call!.Arguments, depth, out array);
+            if (IsLegacyCharacterFunction(function)) return TryEvaluateLegacyCharacterArray(function, call!.Arguments, depth, out array);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);

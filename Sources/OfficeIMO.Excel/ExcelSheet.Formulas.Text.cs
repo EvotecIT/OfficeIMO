@@ -6,6 +6,8 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private bool TryEvaluateTextFunction(string function, string args, out FormulaArgumentValue result) {
             result = default;
+            if (IsLegacyCharacterFunction(function))
+                return TryEvaluateLegacyCharacter(function, SplitFormulaArguments(args, preserveEmpty: true), out result);
             if (function is "CLEAN" or "T" or "UNICODE" or "UNICHAR" or "NUMBERVALUE")
                 return TryEvaluateTextConversion(function, SplitFormulaArguments(args, preserveEmpty: true), out result);
 
