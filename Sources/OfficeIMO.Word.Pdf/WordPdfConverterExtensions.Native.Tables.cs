@@ -402,10 +402,7 @@ namespace OfficeIMO.Word.Pdf {
                 return directAlignment.Value;
             }
 
-            PdfCore.PdfCellVerticalAlign? styleAlignment = cellStyleDefaults.CellVerticalAlignment;
-            return styleAlignment.HasValue && styleAlignment.Value != PdfCore.PdfCellVerticalAlign.Top
-                ? styleAlignment.Value
-                : null;
+            return cellStyleDefaults.CellVerticalAlignment;
         }
 
         private static void ApplyNativeTableBorders(WordTable table, PdfCore.PdfTableStyle style, NativeTableStyleDefaults tableStyleDefaults) {
