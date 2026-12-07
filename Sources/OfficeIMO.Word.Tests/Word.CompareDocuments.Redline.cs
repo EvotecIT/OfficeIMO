@@ -430,11 +430,13 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Hyperlink);
 
+            // The changed hyperlink is tracked where it is; nothing is added to the document.
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            string redlineText = string.Concat(WordPartXml.Body(redline).Descendants<Text>().Select(text => text.Text));
-            Assert.Contains("Tracked Review Changes", redlineText, StringComparison.Ordinal);
-            Assert.Contains("Hyperlink", redlineText, StringComparison.Ordinal);
-            Assert.Contains("https://example.com/target", redlineText, StringComparison.Ordinal);
+            Body body = WordPartXml.Body(redline);
+            Assert.Single(body.Elements<Paragraph>());
+            Assert.Equal("Open portal", Assert.Single(body.Descendants<DeletedRun>()).InnerText);
+            Assert.Equal("Open portal", Assert.Single(body.Descendants<InsertedRun>()).InnerText);
+            Assert.DoesNotContain(result.Limitations, limitation => limitation.Code == "redline-report-only-findings");
         }
 
         [Fact]

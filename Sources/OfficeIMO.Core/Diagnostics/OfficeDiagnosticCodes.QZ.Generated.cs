@@ -46,6 +46,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string RedactionSearchUnselectedTextIntersection = "redaction-search-unselected-text-intersection";
     /// <summary>Stable code: <c>redaction-source-text-mapping-unsupported</c>.</summary>
     public const string RedactionSourceTextMappingUnsupported = "redaction-source-text-mapping-unsupported";
+    /// <summary>Stable code: <c>redline-report-only-findings</c>.</summary>
+    public const string RedlineReportOnlyFindings = "redline-report-only-findings";
     /// <summary>Stable code: <c>redline-shape-in-place-text-fallback</c>.</summary>
     public const string RedlineShapeInPlaceTextFallback = "redline-shape-in-place-text-fallback";
     /// <summary>Stable code: <c>region-canonical-table</c>.</summary>

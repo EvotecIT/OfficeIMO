@@ -15,10 +15,12 @@ namespace OfficeIMO.Word {
             // Read before any paragraph is rewritten, so where a deleted paragraph goes doesn't depend on the order of the findings.
             DeletedParagraphPlaces? deletedParagraphPlaces = result.Findings.Any(finding =>
                 finding.Scope == WordComparisonScope.Paragraph && finding.ChangeKind == WordComparisonChangeKind.Deleted)
-                ? new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs)
+                ? new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result)
                 : null;
             PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces,
                 out Dictionary<int, RedlineParagraphEntry> pairedInsertions, out HashSet<int> pairedDeletions);
+            PairMovedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, pairedInsertions, pairedDeletions,
+                out Dictionary<int, string> movedTo, out Dictionary<int, string> movedFrom);
 
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) ||
@@ -42,11 +44,11 @@ namespace OfficeIMO.Word {
                             }
 
                             OfficeXmlNode modifiedParagraph = targetParagraphs[modifiedIndex].Paragraph;
-                            bool wordDiff = finding.SourceIndex is int modifiedSourceIndex &&
-                                            modifiedSourceIndex >= 0 &&
-                                            modifiedSourceIndex < sourceParagraphs.Count &&
-                                            TryRewriteParagraphWithWordDiff(sourceParagraphs[modifiedSourceIndex].Paragraph, modifiedParagraph, options);
-                            if (!wordDiff) {
+                            if (finding.SourceIndex is int modifiedSourceIndex &&
+                                modifiedSourceIndex >= 0 &&
+                                modifiedSourceIndex < sourceParagraphs.Count) {
+                                RewriteChangedParagraph(sourceParagraphs[modifiedSourceIndex].Paragraph, modifiedParagraph, options);
+                            } else {
                                 RewriteParagraphWithTrackedText(modifiedParagraph, finding.SourceText, finding.TargetText, options);
                             }
                             rewrittenParagraphs.Add(modifiedIndex);
@@ -61,9 +63,9 @@ namespace OfficeIMO.Word {
                             !IsContentControlParagraph(targetParagraphs[insertedIndex].Paragraph)) {
                             OfficeXmlNode insertedParagraph = targetParagraphs[insertedIndex].Paragraph;
                             if (pairedInsertions.TryGetValue(insertedIndex, out RedlineParagraphEntry? replacedParagraph)) {
-                                if (!TryRewriteParagraphWithWordDiff(replacedParagraph.Paragraph, insertedParagraph, options)) {
-                                    RewriteParagraphWithTrackedText(insertedParagraph, GetParagraphText(replacedParagraph.Paragraph), finding.TargetText, options);
-                                }
+                                RewriteChangedParagraph(replacedParagraph.Paragraph, insertedParagraph, options);
+                            } else if (movedTo.TryGetValue(insertedIndex, out string? moveName)) {
+                                TrackMovedToParagraph(insertedParagraph, moveName, options);
                             } else {
                                 TrackInsertedParagraph(insertedParagraph, finding.TargetText, options);
                             }
@@ -80,7 +82,8 @@ namespace OfficeIMO.Word {
                             if (pairedDeletions.Contains(sourceIndex)) break;
                             RedlineParagraphEntry sourceEntry = sourceParagraphs[sourceIndex];
                             int targetLocalIndex = deletedParagraphPlaces!.Find(sourceEntry);
-                            InsertDeletedParagraph(targetDocument, targetParagraphs, sourceEntry, targetLocalIndex, finding.SourceText!, options);
+                            movedFrom.TryGetValue(sourceIndex, out string? movedFromName);
+                            InsertDeletedParagraph(targetDocument, targetParagraphs, sourceEntry, targetLocalIndex, finding.SourceText!, options, movedFromName);
                         }
 
                         break;
@@ -158,6 +161,89 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>
+        /// Pairs deleted source paragraphs with inserted target paragraphs of the same text elsewhere in the same story,
+        /// in order, so they are written as a tracked move. A paragraph re-inserted right where it was deleted isn't a
+        /// move, and neither is one with fewer than <see cref="MovedParagraphMinimumWords"/> words, which could repeat by chance.
+        /// </summary>
+        private static void PairMovedParagraphs(
+            IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
+            IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
+            WordComparisonResult result,
+            WordComparisonOptions options,
+            DeletedParagraphPlaces? places,
+            Dictionary<int, RedlineParagraphEntry> pairedInsertions,
+            HashSet<int> pairedDeletions,
+            out Dictionary<int, string> movedTo,
+            out Dictionary<int, string> movedFrom) {
+            movedTo = new Dictionary<int, string>();
+            movedFrom = new Dictionary<int, string>();
+            if (!options.DetectMoves || places == null) return;
+
+            var insertions = new Dictionary<(string PartKey, string Text), Queue<int>>();
+            var inserted = new HashSet<int>();
+            var deletions = new List<(int SourceIndex, string Text)>();
+            foreach (WordComparisonFinding finding in result.Findings) {
+                if (!ShouldTrackFinding(finding, options) || finding.Scope != WordComparisonScope.Paragraph ||
+                    !IsParagraphTextRedlineFinding(finding) || !HasTrackedText(finding)) {
+                    continue;
+                }
+
+                if (finding.ChangeKind == WordComparisonChangeKind.Inserted &&
+                    finding.TargetIndex is int targetIndex && targetIndex >= 0 && targetIndex < targetParagraphs.Count &&
+                    !pairedInsertions.ContainsKey(targetIndex) && !IsContentControlParagraph(targetParagraphs[targetIndex].Paragraph) &&
+                    GetMoveText(finding.TargetText, options) is { } targetText) {
+                    var key = (targetParagraphs[targetIndex].PartKey, targetText);
+                    if (!insertions.TryGetValue(key, out Queue<int>? queue)) insertions.Add(key, queue = new Queue<int>());
+                    queue.Enqueue(targetIndex);
+                    inserted.Add(targetIndex);
+                } else if (finding.ChangeKind == WordComparisonChangeKind.Deleted &&
+                           finding.SourceIndex is int sourceIndex && sourceIndex >= 0 && sourceIndex < sourceParagraphs.Count &&
+                           !pairedDeletions.Contains(sourceIndex) && !IsContentControlParagraph(sourceParagraphs[sourceIndex].Paragraph) &&
+                           GetMoveText(finding.SourceText, options) is { } sourceText) {
+                    deletions.Add((sourceIndex, sourceText));
+                }
+            }
+
+            if (insertions.Count == 0) return;
+            var partStarts = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int index = 0; index < targetParagraphs.Count; index++) {
+                if (!partStarts.ContainsKey(targetParagraphs[index].PartKey)) partStarts.Add(targetParagraphs[index].PartKey, index);
+            }
+
+            foreach ((int sourceIndex, string text) in deletions.OrderBy(deletion => deletion.SourceIndex)) {
+                RedlineParagraphEntry source = sourceParagraphs[sourceIndex];
+                if (!insertions.TryGetValue((source.PartKey, text), out Queue<int>? queue) || queue.Count == 0 ||
+                    !partStarts.TryGetValue(source.PartKey, out int partStart)) {
+                    continue;
+                }
+
+                // The inserted paragraphs right before the deleted one's place stand where it was: not a move.
+                int gap = partStart + places.Find(source);
+                int blockStart = gap;
+                while (blockStart > partStart && inserted.Contains(blockStart - 1)) blockStart--;
+                int targetIndex = queue.Peek();
+                if (targetIndex >= blockStart && targetIndex < gap) continue;
+
+                queue.Dequeue();
+                string name = "move" + WordHeadersAndFooters.GenerateRevisionId();
+                movedTo.Add(targetIndex, name);
+                movedFrom.Add(sourceIndex, name);
+            }
+        }
+
+        private const int MovedParagraphMinimumWords = 2;
+
+        private static string? GetMoveText(string? text, WordComparisonOptions options) {
+            string[] words = OfficeIMO.Diff.OfficeTextTokenizer.Words(text)
+                .Where(token => token.Kind != OfficeIMO.Diff.OfficeTextTokenKind.Whitespace)
+                .Select(token => token.Text)
+                .ToArray();
+            if (words.Length < MovedParagraphMinimumWords) return null;
+            string joined = string.Join(" ", words);
+            return options.IgnoreCase ? joined.ToUpperInvariant() : joined;
+        }
+
         private static void ApplyParagraphFormattingFindings(
             IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
             IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
@@ -223,8 +309,18 @@ namespace OfficeIMO.Word {
 
                 if (IsFormattingFinding(finding)) {
                     ApplyRunFormattingFinding(sourceParagraphs, targetParagraphs[paragraphIndex].Paragraph, paragraphIndex, runIndex, finding, options);
+                    continue;
+                }
+
+                // A run's text changed without a paragraph text finding for it: track the paragraph's changed words the
+                // same way, against the source paragraph it was matched with.
+                OfficeXmlNode targetParagraph = targetParagraphs[paragraphIndex].Paragraph;
+                if (TryGetDetailedSourceParagraphIndex(finding, out int sourceParagraphIndex) &&
+                    sourceParagraphIndex >= 0 && sourceParagraphIndex < sourceParagraphs.Count) {
+                    RewriteChangedParagraph(sourceParagraphs[sourceParagraphIndex].Paragraph, targetParagraph, options);
+                    rewrittenParagraphs.Add(paragraphIndex);
                 } else {
-                    ApplyRunFinding(targetParagraphs[paragraphIndex].Paragraph, runIndex, finding, options);
+                    ApplyRunFinding(targetParagraph, runIndex, finding, options);
                 }
             }
         }
@@ -402,7 +498,7 @@ namespace OfficeIMO.Word {
             return HasAncestorW(paragraph, "sdt") || HasDescendant(paragraph, W, "sdt");
         }
 
-        private static void InsertDeletedParagraph(WordPackageView targetDocument, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, RedlineParagraphEntry sourceEntry, int targetLocalIndex, string deletedText, WordComparisonOptions options) {
+        private static void InsertDeletedParagraph(WordPackageView targetDocument, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, RedlineParagraphEntry sourceEntry, int targetLocalIndex, string deletedText, WordComparisonOptions options, string? moveName = null) {
             RedlineParagraphEntry? firstTargetPartEntry = targetParagraphs.FirstOrDefault(entry => string.Equals(entry.PartKey, sourceEntry.PartKey, StringComparison.Ordinal));
             // The paragraph is made before its place is known, as before, so revision ids are handed out in the same order.
             OfficeXmlNode context = firstTargetPartEntry?.Container ?? BodyOf(targetDocument.Main);
@@ -414,7 +510,9 @@ namespace OfficeIMO.Word {
                 return;
             }
 
-            OfficeXmlNode paragraph = CreateDeletedParagraph(context, sourceEntry.Paragraph, deletedText, options);
+            OfficeXmlNode paragraph = moveName == null
+                ? CreateDeletedParagraph(context, sourceEntry.Paragraph, deletedText, options)
+                : CreateMovedFromParagraph(context, sourceEntry.Paragraph, moveName, options);
 
             List<RedlineParagraphEntry> targetPartEntries = targetParagraphs
                 .Where(entry => string.Equals(entry.PartKey, sourceEntry.PartKey, StringComparison.Ordinal))
@@ -471,15 +569,35 @@ namespace OfficeIMO.Word {
         /// text is read once per paragraph, so a document with many deleted paragraphs is placed in linear time per
         /// deletion instead of re-reading every paragraph for each one.
         /// </summary>
+        /// <summary>
+        /// Where each deleted source paragraph goes among the target paragraphs of its story: before the target paragraph
+        /// matched with the next source paragraph that has a match, or after the one matched with the previous. Paragraphs
+        /// match when the comparison paired them as changed, or when their text is equal in a diff of the story's texts,
+        /// so rejecting every change puts each paragraph back in the source's order.
+        /// </summary>
         private sealed class DeletedParagraphPlaces {
             private readonly Dictionary<string, PartPlaces> _parts = new(StringComparer.Ordinal);
 
-            internal DeletedParagraphPlaces(IReadOnlyList<RedlineParagraphEntry> sourceParagraphs, IReadOnlyList<RedlineParagraphEntry> targetParagraphs) {
-                ILookup<string, string> targetTexts = targetParagraphs.ToLookup(entry => entry.PartKey, entry => GetParagraphText(entry.Paragraph), StringComparer.Ordinal);
+            internal DeletedParagraphPlaces(IReadOnlyList<RedlineParagraphEntry> sourceParagraphs, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, WordComparisonResult result) {
+                ILookup<string, RedlineParagraphEntry> targetParts = targetParagraphs.ToLookup(entry => entry.PartKey, StringComparer.Ordinal);
                 foreach (IGrouping<string, RedlineParagraphEntry> sourcePart in sourceParagraphs.GroupBy(entry => entry.PartKey, StringComparer.Ordinal)) {
                     _parts.Add(sourcePart.Key, new PartPlaces(
                         sourcePart.Select(entry => GetParagraphText(entry.Paragraph)).ToArray(),
-                        targetTexts[sourcePart.Key].ToArray()));
+                        targetParts[sourcePart.Key].Select(entry => GetParagraphText(entry.Paragraph)).ToArray()));
+                }
+
+                foreach (WordComparisonFinding finding in result.Findings) {
+                    if (finding.Scope != WordComparisonScope.Paragraph || finding.ChangeKind != WordComparisonChangeKind.Modified ||
+                        finding.SourceIndex is not int sourceIndex || sourceIndex < 0 || sourceIndex >= sourceParagraphs.Count ||
+                        finding.TargetIndex is not int targetIndex || targetIndex < 0 || targetIndex >= targetParagraphs.Count) {
+                        continue;
+                    }
+
+                    RedlineParagraphEntry source = sourceParagraphs[sourceIndex];
+                    RedlineParagraphEntry target = targetParagraphs[targetIndex];
+                    if (string.Equals(source.PartKey, target.PartKey, StringComparison.Ordinal) && _parts.TryGetValue(source.PartKey, out PartPlaces? part)) {
+                        part.Match(source.LocalIndex, target.LocalIndex);
+                    }
                 }
             }
 
@@ -487,31 +605,73 @@ namespace OfficeIMO.Word {
                 _parts.TryGetValue(sourceEntry.PartKey, out PartPlaces? part) ? part.Find(sourceEntry.LocalIndex) : Math.Max(0, sourceEntry.LocalIndex);
 
             private sealed class PartPlaces {
-                private readonly string[] _sourceTexts;
+                private readonly int[] _matchedTarget;
                 private readonly int _targetCount;
-                private readonly Dictionary<string, int> _firstTarget = new(StringComparer.Ordinal);
-                private readonly Dictionary<string, int> _lastTarget = new(StringComparer.Ordinal);
 
                 internal PartPlaces(string[] sourceTexts, string[] targetTexts) {
-                    _sourceTexts = sourceTexts;
                     _targetCount = targetTexts.Length;
-                    for (int index = 0; index < targetTexts.Length; index++) {
-                        if (!_firstTarget.ContainsKey(targetTexts[index])) _firstTarget.Add(targetTexts[index], index);
-                        _lastTarget[targetTexts[index]] = index;
+                    _matchedTarget = Enumerable.Repeat(-1, sourceTexts.Length).ToArray();
+                    if (sourceTexts.Length == 0 || targetTexts.Length == 0) return;
+                    OfficeIMO.Diff.OfficeDiffResult<string> diff = OfficeIMO.Diff.OfficeDiff.Compare(sourceTexts, targetTexts, StringComparer.Ordinal);
+                    foreach (OfficeIMO.Diff.OfficeDiffEdit edit in diff.Edits) {
+                        if (edit.Operation != OfficeIMO.Diff.OfficeDiffOperation.Equal) continue;
+                        for (int offset = 0; offset < edit.OldLength; offset++) _matchedTarget[edit.OldStart + offset] = edit.NewStart + offset;
+                    }
+                }
+
+                private bool _ordered;
+
+                /// <summary>
+                /// Keeps the longest run of matches whose target order follows the source order, so the pairs from the
+                /// comparison and those from the text diff never cross.
+                /// </summary>
+                private void KeepIncreasingMatches() {
+                    var tails = new List<int>();
+                    var previous = new int[_matchedTarget.Length];
+                    for (int index = 0; index < _matchedTarget.Length; index++) {
+                        previous[index] = -1;
+                        int target = _matchedTarget[index];
+                        if (target < 0) continue;
+                        int low = 0, high = tails.Count;
+                        while (low < high) {
+                            int middle = (low + high) / 2;
+                            if (_matchedTarget[tails[middle]] < target) low = middle + 1;
+                            else high = middle;
+                        }
+                        if (low > 0) previous[index] = tails[low - 1];
+                        if (low == tails.Count) tails.Add(index);
+                        else tails[low] = index;
+                    }
+
+                    var kept = new HashSet<int>();
+                    for (int index = tails.Count == 0 ? -1 : tails[tails.Count - 1]; index >= 0; index = previous[index]) kept.Add(index);
+                    for (int index = 0; index < _matchedTarget.Length; index++) {
+                        if (!kept.Contains(index)) _matchedTarget[index] = -1;
+                    }
+                }
+
+                internal void Match(int sourceIndex, int targetIndex) {
+                    if (sourceIndex >= 0 && sourceIndex < _matchedTarget.Length && targetIndex >= 0 && targetIndex < _targetCount) {
+                        _matchedTarget[sourceIndex] = targetIndex;
                     }
                 }
 
                 internal int Find(int sourceIndex) {
-                    if (sourceIndex < 0 || sourceIndex >= _sourceTexts.Length || _targetCount == 0) {
+                    if (sourceIndex < 0 || sourceIndex >= _matchedTarget.Length || _targetCount == 0) {
                         return Math.Max(0, Math.Min(sourceIndex, _targetCount));
                     }
 
-                    for (int index = sourceIndex + 1; index < _sourceTexts.Length; index++) {
-                        if (_sourceTexts[index].Length != 0 && _firstTarget.TryGetValue(_sourceTexts[index], out int target)) return target;
+                    if (!_ordered) {
+                        KeepIncreasingMatches();
+                        _ordered = true;
+                    }
+
+                    for (int index = sourceIndex + 1; index < _matchedTarget.Length; index++) {
+                        if (_matchedTarget[index] >= 0) return _matchedTarget[index];
                     }
 
                     for (int index = sourceIndex - 1; index >= 0; index--) {
-                        if (_sourceTexts[index].Length != 0 && _lastTarget.TryGetValue(_sourceTexts[index], out int target)) return target + 1;
+                        if (_matchedTarget[index] >= 0) return _matchedTarget[index] + 1;
                     }
 
                     return Math.Max(0, Math.Min(sourceIndex, _targetCount));

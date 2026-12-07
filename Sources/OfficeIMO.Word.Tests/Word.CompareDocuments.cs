@@ -746,6 +746,160 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareKeepsHyperlinksAndRunFormattingInChangedParagraphs() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_structure.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = doc.AddParagraph("See ");
+                paragraph.AddHyperLink("the portal", new Uri("https://example.com/portal"));
+                paragraph.AddText(" today").Bold = true;
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_structure.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                WordParagraph paragraph = doc.AddParagraph("Visit ");
+                paragraph.AddHyperLink("the portal", new Uri("https://example.com/portal"));
+                paragraph.AddText(" now").Italic = true;
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            // Both sides keep their hyperlink and the formatting of each run.
+            AssertResolvedParagraph(outputPath, accept: true, "Visit the portal now", "https://example.com/portal", run => run.InnerText == " now" && run.RunProperties?.Italic != null);
+            AssertResolvedParagraph(outputPath, accept: false, "See the portal today", "https://example.com/portal", run => run.InnerText == " today" && run.RunProperties?.Bold != null);
+        }
+
+        [Fact]
+        public void CompareTracksChangedHyperlinkTargetsInPlace() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_link_target.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/source"));
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_link_target.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/target"));
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Hyperlink);
+
+            using (WordDocument compared = WordDocument.Load(outputPath)) {
+                Body body = WordPartXml.Body(compared);
+                Assert.Equal("Portal: Open portalOpen portal", body.InnerText);
+                Assert.Single(body.Elements<Paragraph>());
+            }
+
+            AssertResolvedParagraph(outputPath, accept: true, "Portal: Open portal", "https://example.com/target", _ => true);
+            AssertResolvedParagraph(outputPath, accept: false, "Portal: Open portal", "https://example.com/source", _ => true);
+        }
+
+        [Fact]
+        public void CompareTracksMovedParagraphsAsMoves() {
+            string[] source = { "Moved paragraph with several words.", "First kept paragraph.", "Second kept paragraph." };
+            string[] target = { "First kept paragraph.", "Second kept paragraph.", "Moved paragraph with several words." };
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_move.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                foreach (string text in source) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_move.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                foreach (string text in target) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument compared = WordDocument.Load(outputPath)) {
+                Body body = WordPartXml.Body(compared);
+                Assert.Empty(body.Descendants<DeletedRun>());
+                Assert.Empty(body.Descendants<InsertedRun>());
+                Assert.Equal(source[0], Assert.Single(body.Descendants<MoveFromRun>()).InnerText);
+                Assert.Equal(source[0], Assert.Single(body.Descendants<MoveToRun>()).InnerText);
+                Assert.Equal(
+                    Assert.Single(body.Descendants<MoveFromRangeStart>()).Name!.Value,
+                    Assert.Single(body.Descendants<MoveToRangeStart>()).Name!.Value);
+            }
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(target, WordPartXml.Body(accepted).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(source, WordPartXml.Body(rejected).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+
+            string unmovedPath = Path.ChangeExtension(targetPath, ".unmoved.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, unmovedPath, new WordComparisonOptions { DetectMoves = false });
+            using (WordDocument compared = WordDocument.Load(unmovedPath)) {
+                Body body = WordPartXml.Body(compared);
+                Assert.Empty(body.Descendants<MoveFromRun>());
+                Assert.Empty(body.Descendants<MoveToRun>());
+            }
+        }
+
+        [Fact]
+        public void CompareRestoresDeletedParagraphsInSourceOrderAmongRepeatedText() {
+            string[] source = { "Title", "Item", "First detail", "Item", "Second detail", "End" };
+            string[] target = { "Title", "Item", "Second detail", "End" };
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_repeated.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                foreach (string text in source) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_repeated.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                foreach (string text in target) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(target, WordPartXml.Body(accepted).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(source, WordPartXml.Body(rejected).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+        }
+
+        /// <summary>
+        /// Accepts or rejects every change and checks the first paragraph's text, its only hyperlink's address and a run
+        /// that must keep its formatting.
+        /// </summary>
+        private static void AssertResolvedParagraph(string comparedPath, bool accept, string text, string hyperlinkAddress, Func<Run, bool> formattedRun) {
+            byte[] bytes;
+            using (WordDocument document = WordDocument.Load(comparedPath)) {
+                if (accept) document.AcceptRevisions();
+                else document.RejectRevisions();
+                bytes = document.ToBytes();
+            }
+
+            using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(bytes), false);
+            var mainPart = package.MainDocumentPart!;
+            Paragraph paragraph = mainPart.Document.Body!.Elements<Paragraph>().First();
+            Assert.Equal(text, paragraph.InnerText);
+            Hyperlink hyperlink = Assert.Single(paragraph.Elements<Hyperlink>(), link => link.Descendants<Text>().Any());
+            Assert.Equal(new Uri(hyperlinkAddress), mainPart.HyperlinkRelationships.Single(relationship => relationship.Id == hyperlink.Id!.Value).Uri);
+            Assert.Contains(paragraph.Descendants<Run>(), run => formattedRun(run));
+        }
+
         /// <summary>Accepting every change gives the target's paragraph text and rejecting every change the source's.</summary>
         private static void AssertTrackedChangesRoundTrip(string comparedPath, string sourceText, string targetText) {
             using (WordDocument accepted = WordDocument.Load(comparedPath)) {

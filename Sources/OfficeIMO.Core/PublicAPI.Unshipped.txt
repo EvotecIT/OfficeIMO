@@ -1648,3 +1648,4 @@ OfficeIMO.OfficeTableOptions.Formatters.get -> System.Collections.Generic.IDicti
 OfficeIMO.OfficeTableOptions.HeaderRenames.get -> System.Collections.Generic.IDictionary<string!, string!>!
 OfficeIMO.OfficeTableOptions.Include.get -> System.Collections.Generic.ISet<string!>!
 OfficeIMO.OfficeTableOptions.Order.get -> System.Collections.Generic.IList<string!>!
+const OfficeIMO.OfficeDiagnosticCodes.RedlineReportOnlyFindings = "redline-report-only-findings" -> string!

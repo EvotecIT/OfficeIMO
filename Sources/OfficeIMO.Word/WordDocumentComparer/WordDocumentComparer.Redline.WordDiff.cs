@@ -30,7 +30,7 @@ namespace OfficeIMO.Word {
             OfficeDiffResult<string> diff = OfficeDiff.Compare(
                 sourceTokens.Select(token => token.Key).ToArray(),
                 targetTokens.Select(token => token.Key).ToArray(),
-                StringComparer.Ordinal);
+                WordDiffKeyComparer.For(options));
 
             // Each piece of output is anchored to the target run it replaces; deleted text goes before the next piece of
             // target content, or after the last target run.
@@ -100,12 +100,22 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
+        /// Tracks the change from <paramref name="sourceParagraph"/> to <paramref name="targetParagraph"/>: changed
+        /// words when the word diff can split both, otherwise the whole content of each with its structure.
+        /// </summary>
+        private static void RewriteChangedParagraph(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
+            if (!TryRewriteParagraphWithWordDiff(sourceParagraph, targetParagraph, options)) {
+                RewriteParagraphWithTrackedContent(sourceParagraph, targetParagraph, options);
+            }
+        }
+
+        /// <summary>
         /// Marks every run of an inserted target paragraph as inserted, keeping its formatting, and tracks the paragraph
         /// mark too, so rejecting the change removes the paragraph instead of leaving it empty.
         /// </summary>
         private static void TrackInsertedParagraph(OfficeXmlNode paragraph, string? text, WordComparisonOptions options) {
             if (!TryRewriteParagraphWithWordDiff(paragraph.CreateElement(W, "p"), paragraph, options)) {
-                RewriteParagraphWithTrackedText(paragraph, null, text, options);
+                RewriteParagraphWithTrackedContent(default, paragraph, options);
             }
             TrackParagraphMark(TrackedMarkParagraph(paragraph), "ins", options);
         }
@@ -117,10 +127,49 @@ namespace OfficeIMO.Word {
         private static OfficeXmlNode CreateDeletedParagraph(OfficeXmlNode context, OfficeXmlNode sourceParagraph, string deletedText, WordComparisonOptions options) {
             OfficeXmlNode paragraph = context.CreateElement(W, "p");
             if (sourceParagraph.IsNone || !TryRewriteParagraphWithWordDiff(sourceParagraph, paragraph, options)) {
-                paragraph.Append(CreateDeletedRun(paragraph, deletedText, options));
+                List<OfficeXmlNode> content = sourceParagraph.IsNone
+                    ? new List<OfficeXmlNode>()
+                    : CreateDeletedContent(sourceParagraph, paragraph, options, options.RevisionDate ?? DateTime.Now);
+                if (content.Count == 0) content.Add(CreateDeletedRun(paragraph, deletedText, options));
+                foreach (OfficeXmlNode child in content) paragraph.Append(child);
             }
             TrackParagraphMark(paragraph, "del", options);
             return paragraph;
+        }
+
+        /// <summary>
+        /// Marks an inserted target paragraph as the destination of a move: its runs go in a <c>w:moveTo</c> inside a
+        /// named move range, and its mark is tracked as moved.
+        /// </summary>
+        private static void TrackMovedToParagraph(OfficeXmlNode paragraph, string moveName, WordComparisonOptions options) {
+            DateTime date = options.RevisionDate ?? DateTime.Now;
+            WrapTrackedContent(paragraph, "moveTo", options, date);
+            AddMoveRange(paragraph, "moveTo", moveName, options, date);
+            TrackParagraphMark(TrackedMarkParagraph(paragraph), "moveTo", options);
+        }
+
+        /// <summary>
+        /// A paragraph holding a moved source paragraph's content in a <c>w:moveFrom</c> inside a named move range, with
+        /// its mark tracked as moved, so accepting the move removes it and rejecting it keeps it.
+        /// </summary>
+        private static OfficeXmlNode CreateMovedFromParagraph(OfficeXmlNode context, OfficeXmlNode sourceParagraph, string moveName, WordComparisonOptions options) {
+            DateTime date = options.RevisionDate ?? DateTime.Now;
+            OfficeXmlNode paragraph = context.CreateElement(W, "p");
+            foreach (OfficeXmlNode child in CreateDeletedContent(sourceParagraph, paragraph, options, date, "moveFrom")) paragraph.Append(child);
+            AddMoveRange(paragraph, "moveFrom", moveName, options, date);
+            TrackParagraphMark(paragraph, "moveFrom", options);
+            return paragraph;
+        }
+
+        private static void AddMoveRange(OfficeXmlNode paragraph, string kind, string moveName, WordComparisonOptions options, DateTime date) {
+            OfficeXmlNode start = paragraph.CreateElement(W, kind + "RangeStart");
+            SetRevisionAttributes(start, options.RevisionAuthor, date);
+            start.SetAttribute(W, "name", moveName);
+            OfficeXmlNode end = paragraph.CreateElement(W, kind + "RangeEnd");
+            end.SetAttribute(W, "id", start.Attribute(W, "id"));
+            OfficeXmlNode first = paragraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
+            paragraph.InsertBefore(start, first);
+            paragraph.Append(end);
         }
 
         /// <summary>
@@ -133,7 +182,7 @@ namespace OfficeIMO.Word {
             for (OfficeXmlNode previous = paragraph.PreviousSibling; previous.Exists; previous = previous.PreviousSibling) {
                 if (previous.Is(W, "p")) {
                     OfficeXmlNode mark = previous.Child(W, "pPr").Child(W, "rPr");
-                    if (mark.Child(W, "ins").Exists || mark.Child(W, "del").Exists) continue;
+                    if (HasParagraphMarkRevision(mark)) continue;
                     return previous;
                 }
                 if (!IsParagraphNeighbor(previous)) break;
@@ -157,16 +206,22 @@ namespace OfficeIMO.Word {
         private static void PlaceDeletedParagraphMark(OfficeXmlNode paragraph, WordComparisonOptions options) {
             OfficeXmlNode markParagraph = TrackedMarkParagraph(paragraph);
             if (markParagraph == paragraph) return;
-            paragraph.Child(W, "pPr").Child(W, "rPr").Child(W, "del").RemoveKeepingLeadingMarkup();
-            TrackParagraphMark(markParagraph, "del", options);
+            OfficeXmlNode mark = paragraph.Child(W, "pPr").Child(W, "rPr");
+            string revisionName = mark.Child(W, "moveFrom").Exists ? "moveFrom" : "del";
+            mark.Child(W, revisionName).RemoveKeepingLeadingMarkup();
+            TrackParagraphMark(markParagraph, revisionName, options);
         }
+
+        private static bool HasParagraphMarkRevision(OfficeXmlNode markProperties) =>
+            markProperties.Child(W, "ins").Exists || markProperties.Child(W, "del").Exists ||
+            markProperties.Child(W, "moveFrom").Exists || markProperties.Child(W, "moveTo").Exists;
 
         private static void TrackParagraphMark(OfficeXmlNode paragraph, string revisionName, WordComparisonOptions options) {
             OfficeXmlNode properties = paragraph.Child(W, "pPr");
             if (properties.IsNone) properties = paragraph.InsertOrdered(paragraph.CreateElement(W, "pPr"), WPView.Order);
             OfficeXmlNode markProperties = properties.Child(W, "rPr");
             if (markProperties.IsNone) markProperties = properties.InsertOrdered(properties.CreateElement(W, "rPr"), WPPrView.Order);
-            if (markProperties.Child(W, "ins").Exists || markProperties.Child(W, "del").Exists) return;
+            if (HasParagraphMarkRevision(markProperties)) return;
             OfficeXmlNode revision = markProperties.CreateElement(W, revisionName);
             SetRevisionAttributes(revision, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             markProperties.InsertBefore(revision, markProperties.FirstChild);
@@ -285,6 +340,43 @@ namespace OfficeIMO.Word {
                 }
             }
             SetPropertyChild(properties, change, order: null);
+        }
+
+        /// <summary>Token equality under the comparison's case and whitespace options, so the redline marks what the comparison found.</summary>
+        private sealed class WordDiffKeyComparer : IEqualityComparer<string> {
+            private static readonly WordDiffKeyComparer[] Instances = {
+                new(false, false), new(true, false), new(false, true), new(true, true)
+            };
+            private readonly bool _ignoreCase;
+            private readonly bool _ignoreWhitespace;
+
+            private WordDiffKeyComparer(bool ignoreCase, bool ignoreWhitespace) {
+                _ignoreCase = ignoreCase;
+                _ignoreWhitespace = ignoreWhitespace;
+            }
+
+            internal static WordDiffKeyComparer For(WordComparisonOptions options) =>
+                Instances[(options.IgnoreCase ? 1 : 0) + (options.IgnoreWhitespace ? 2 : 0)];
+
+            public bool Equals(string? x, string? y) {
+                if (string.Equals(x, y, StringComparison.Ordinal)) return true;
+                if (x == null || y == null) return false;
+                if (_ignoreWhitespace && IsWhitespace(x) && IsWhitespace(y)) return true;
+                return _ignoreCase && string.Equals(x, y, StringComparison.OrdinalIgnoreCase);
+            }
+
+            public int GetHashCode(string obj) {
+                if (_ignoreWhitespace && IsWhitespace(obj)) return 0;
+                return _ignoreCase ? StringComparer.OrdinalIgnoreCase.GetHashCode(obj) : StringComparer.Ordinal.GetHashCode(obj);
+            }
+
+            private static bool IsWhitespace(string key) {
+                if (!key.StartsWith("t\u001f", StringComparison.Ordinal) || key.Length == 2) return false;
+                for (int index = 2; index < key.Length; index++) {
+                    if (!char.IsWhiteSpace(key[index])) return false;
+                }
+                return true;
+            }
         }
 
         private enum WordDiffPieceKind {

@@ -8,8 +8,8 @@ namespace OfficeIMO.Word {
             if (options.OutputMode == WordComparisonOutputMode.TrackedChanges &&
                 result.Findings.Any(finding => finding.Scope == WordComparisonScope.Shape)) {
                 result.AddLimitation(new WordComparisonLimitation(
-                    "redline-shape-in-place-text-fallback",
-                    "DrawingML shape findings are represented by tracked textual evidence in in-place redlines; native drawing move or replacement revision markup is not synthesized.",
+                    OfficeDiagnosticCodes.RedlineShapeInPlaceTextFallback,
+                    "DrawingML shape findings are reported in the comparison result only; the tracked-changes document has no revisions for shape moves or replacements.",
                     result.Findings.Any(finding => finding.Scope == WordComparisonScope.Shape && finding.ChangeKind != WordComparisonChangeKind.Inserted),
                     result.Findings.Any(finding => finding.Scope == WordComparisonScope.Shape && finding.ChangeKind != WordComparisonChangeKind.Deleted)));
             }
@@ -68,6 +68,9 @@ namespace OfficeIMO.Word {
             }
             WordPackageView source = WordPackageView.For(sourceDocument);
             WordPackageView target = WordPackageView.For(document);
+            // Read before any rewrite, so hyperlinks are numbered as the comparison numbered them.
+            List<OfficeXmlNode> sourceHyperlinks = GetRedlineHyperlinks(source);
+            List<OfficeXmlNode> targetHyperlinks = GetRedlineHyperlinks(target);
             HashSet<int> rewrittenParagraphs = ApplyParagraphFindings(
                 source,
                 target,
@@ -82,7 +85,8 @@ namespace OfficeIMO.Word {
             ApplyTableCellFindings(source, target, result, options);
             ApplyTableRowFindings(source, target, result, options);
             ApplyTableFindings(source, target, result, options);
-            AppendInPlaceFeatureAndReviewFindings(document, result, options);
+            HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(sourceHyperlinks, targetHyperlinks, result, options);
+            AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
 
             document.Save(outputPath,
                 new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
@@ -780,36 +784,6 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void AppendInPlaceFeatureAndReviewFindings(WordDocument document, WordComparisonResult result, WordComparisonOptions options) {
-            WordComparisonFinding[] fallbackFindings = result.Findings
-                .Where(finding => (IsInPlaceFallbackFeatureFinding(finding) || IsReviewFinding(finding)) && ShouldTrackFinding(finding, options))
-                .ToArray();
-            if (fallbackFindings.Length == 0) {
-                return;
-            }
-
-            document.AddParagraph("Tracked Review Changes").SetStyle(WordParagraphStyles.Heading2);
-            foreach (WordComparisonFinding finding in fallbackFindings) {
-                document.AddParagraph(finding.Location + " - " + finding.Scope + " " + finding.ChangeKind);
-                WordParagraph paragraph = document.AddParagraph();
-                bool wroteRevision = false;
-
-                if (ShouldEmitDeletedText(finding)) {
-                    paragraph.AddDeletedText(finding.SourceText!, options.RevisionAuthor, options.RevisionDate);
-                    wroteRevision = true;
-                }
-
-                if (ShouldEmitInsertedText(finding)) {
-                    paragraph.AddInsertedText(finding.TargetText!, options.RevisionAuthor, options.RevisionDate);
-                    wroteRevision = true;
-                }
-
-                if (!wroteRevision) {
-                    paragraph.SetText(finding.Message);
-                }
-            }
-        }
-
         private static bool ShouldAppendTrackedRedlineFindings(WordComparisonOptions options) {
             return options.TrackTextFindings ||
                    options.TrackFeatureFindings ||
@@ -844,14 +818,6 @@ namespace OfficeIMO.Word {
                 or WordComparisonScope.Hyperlink
                 or WordComparisonScope.List
                 or WordComparisonScope.Image
-                or WordComparisonScope.Shape;
-        }
-
-        private static bool IsInPlaceFallbackFeatureFinding(WordComparisonFinding finding) {
-            return finding.Scope is WordComparisonScope.Field
-                or WordComparisonScope.Bookmark
-                or WordComparisonScope.Hyperlink
-                or WordComparisonScope.List
                 or WordComparisonScope.Shape;
         }
 
