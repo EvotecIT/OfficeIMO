@@ -9,9 +9,11 @@ internal static partial class PdfDocumentSemanticEnricher {
     /// trusted for table structure, see <see cref="ApplyTaggedTableEvidence"/>). Null when there are none.
     /// </summary>
     internal static TaggedTableReads? PrepareTaggedTables(PdfReadDocument document, long maxWorkUnits, CancellationToken cancellationToken) {
+        // Unmarked files never take tables from tags, so they skip the graph and its work charges.
+        if (document.TaggedContent?.Marked != true) return null;
         var workBudget = new PdfUnderstandingWorkBudget(maxWorkUnits, cancellationToken);
         TaggedStructureGraph? graph = BuildTaggedStructureGraph(document, workBudget);
-        if (graph is null || graph.Tagged.Marked != true) return null;
+        if (graph is null) return null;
         var pages = new HashSet<int>();
         foreach (PdfStructureElementInfo table in graph.Tagged.StructureElements) {
             workBudget.Consume();
