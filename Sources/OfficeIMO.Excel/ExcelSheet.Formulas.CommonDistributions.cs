@@ -1,0 +1,84 @@
+namespace OfficeIMO.Excel {
+    public partial class ExcelSheet {
+        private static bool IsCommonDistributionFunction(string function) => function is
+            "BINOM.DIST" or "BINOMDIST" or "POISSON.DIST" or "POISSON"
+            or "EXPON.DIST" or "EXPONDIST" or "LOGNORM.DIST" or "LOGNORMDIST" or "LOGNORM.INV" or "LOGINV";
+
+        private bool TryEvaluateCommonDistribution(string function, string arguments, out FormulaArgumentValue result) {
+            result = default;
+            IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
+            int count = function is "BINOM.DIST" or "BINOMDIST" or "LOGNORM.DIST" ? 4 : 3;
+            if (tokens.Count != count) return false;
+            bool hasCumulative = function is not ("LOGNORMDIST" or "LOGNORM.INV" or "LOGINV");
+            int numericCount = hasCumulative ? count - 1 : count;
+            var numbers = new double[3];
+            for (int i = 0; i < numericCount; i++) {
+                if (string.IsNullOrWhiteSpace(tokens[i])) continue;
+                if (!TryFinancialScalar(tokens[i], out numbers[i], out result)) return false;
+                if (result.IsError) return true;
+            }
+            bool cumulative = function == "LOGNORMDIST";
+            if (hasCumulative && !string.IsNullOrWhiteSpace(tokens[count - 1])) {
+                if (!TryResolveFormulaArgument(tokens[count - 1], out result) || result.IsUnresolvedFormula) return false;
+                if (result.IsError) return true;
+                if (result.Number.HasValue) {
+                    cumulative = result.Number.Value != 0;
+                } else if (result.HasValue && !bool.TryParse(result.Text, out cumulative)) {
+                    result = FormulaArgumentValue.Error("#VALUE!");
+                    return true;
+                }
+            }
+
+            double value;
+            try {
+                value = EvaluateCommonDistribution(function, numbers, cumulative);
+            } catch (ExcelFormulaDistributions.NonConvergenceException) {
+                return false;
+            }
+            result = IsFinite(value) ? FormulaArgumentValue.FromNumber(value) : FormulaArgumentValue.Error("#NUM!");
+            return true;
+        }
+
+        private static double EvaluateCommonDistribution(string function, double[] numbers, bool cumulative) {
+            double first = numbers[0], second = numbers[1], third = numbers[2];
+            if (function is "BINOM.DIST" or "BINOMDIST") {
+                if (first < 0 || second < 0 || third < 0 || third > 1) return double.NaN;
+                double successes = Math.Truncate(first), trials = Math.Truncate(second);
+                if (successes > trials) return double.NaN;
+                return cumulative
+                    ? ExcelFormulaDistributions.BinomialCumulative(successes, trials, third)
+                    : ExcelFormulaDistributions.BinomialMass(successes, trials, third);
+            }
+
+            if (function is "POISSON.DIST" or "POISSON") {
+                if (first < 0) return double.NaN;
+                double events = Math.Truncate(first);
+                // Excel evaluates the single exponential term at zero before checking the mean's domain.
+                if (events == 0) return Math.Exp(-second);
+                if (second < 0) return double.NaN;
+                return cumulative
+                    ? ExcelFormulaDistributions.PoissonCumulative(events, second)
+                    : ExcelFormulaDistributions.PoissonMass(events, second);
+            }
+
+            if (function is "EXPON.DIST" or "EXPONDIST") {
+                if (first < 0 || second <= 0) return double.NaN;
+                double product = -first * second;
+                if (!IsFinite(product)) return double.NaN;
+                return cumulative ? -FinancialExpm1(product) : second * Math.Exp(product);
+            }
+
+            if (third <= 0) return double.NaN;
+            if (function is "LOGNORM.INV" or "LOGINV") {
+                if (first <= 0 || first >= 1) return double.NaN;
+                return Math.Exp(second + third * ExcelFormulaDistributions.NormalInverse(first));
+            }
+
+            if (first <= 0) return double.NaN;
+            double z = (Math.Log(first) - second) / third;
+            return cumulative
+                ? ExcelFormulaDistributions.NormalCumulative(z)
+                : ExcelFormulaDistributions.NormalDensity(z) / third / first;
+        }
+    }
+}

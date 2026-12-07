@@ -210,6 +210,54 @@ namespace OfficeIMO.Excel {
             return lower + (upper - lower) / 2;
         }
 
+        internal static double BinomialCumulative(double successes, double trials, double probability) {
+            if (successes >= trials || probability == 0) return 1;
+            if (probability == 1) return 0;
+            double remaining = trials - successes;
+            double logMass = LogBinomialMass(successes, trials, probability);
+            // With equal probabilities, the tails on either side of the central mass have equal weight.
+            if (probability == 0.5 && remaining == successes) return (1 + Math.Exp(logMass)) / 2;
+            double complement = 1 - probability;
+            double prefix = Math.Exp(logMass + Math.Log(remaining) + Math.Log(probability));
+            return RegularizedBeta(complement, probability, remaining, successes + 1, prefix);
+        }
+
+        internal static double BinomialMass(double successes, double trials, double probability) {
+            if (probability == 0) return successes == 0 ? 1 : 0;
+            if (probability == 1) return successes == trials ? 1 : 0;
+            return Math.Exp(LogBinomialMass(successes, trials, probability));
+        }
+
+        private static double LogBinomialMass(double successes, double trials, double probability) {
+            double remaining = trials - successes;
+            double smaller = Math.Min(successes, remaining);
+            if (smaller <= 64) {
+                double coefficient = 0;
+                for (int i = 1; i <= smaller; i++) coefficient += Math.Log((trials - smaller + i) / i);
+                return coefficient + successes * Math.Log(probability) + remaining * LogOnePlus(-probability);
+            }
+
+            // Stirling's formula for n!, k! and (n-k)!. The linear terms in the two logarithms cancel.
+            // Subtract them before scaling so values near the mean avoid cancellation between large numbers.
+            double deviation = trials * probability - successes;
+            double successRatio = deviation / successes;
+            double remainingRatio = -deviation / remaining;
+            double exponent = Math.Abs(successRatio) < 0.5 && Math.Abs(remainingRatio) < 0.5
+                ? successes * LogOnePlusMinusSelf(successRatio) + remaining * LogOnePlusMinusSelf(remainingRatio)
+                : successes * (Math.Log(probability) - Math.Log(successes / trials))
+                    + remaining * (LogOnePlus(-probability) - Math.Log(remaining / trials));
+            return exponent - 0.5 * (Math.Log(2 * Math.PI) + Math.Log(successes) + Math.Log(remaining / trials))
+                + StirlingCorrection(trials) - StirlingCorrection(successes) - StirlingCorrection(remaining);
+        }
+
+        internal static double PoissonCumulative(double events, double mean) =>
+            mean == 0 ? 1 : RegularizedGammaUpper(events + 1, mean);
+
+        internal static double PoissonMass(double events, double mean) {
+            if (mean == 0) return 0;
+            return Math.Exp(LogGammaPrefix(events + 1, mean) - Math.Log(mean));
+        }
+
         /// <summary>ln Γ(x) for x &gt; 0: Stirling's series after shifting the argument to 15 or more.</summary>
         internal static double LogGamma(double x) {
             if (x <= 0 || double.IsNaN(x)) return double.NaN;
@@ -324,6 +372,10 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private static double RegularizedBeta(double x, double complement, double logX, double logComplement, double a, double b) {
             double prefix = Math.Exp(LogBetaNormalization(a, b) + a * logX + b * logComplement);
+            return RegularizedBeta(x, complement, a, b, prefix);
+        }
+
+        private static double RegularizedBeta(double x, double complement, double a, double b, double prefix) {
             // The continued fraction converges quickly below the mean; above it, use I_x(a,b) = 1 − I_(1−x)(b,a).
             // Compare on the side nearer 0, where neither x nor the mean has rounded to 1.
             bool belowMean = x <= 0.5 ? x < (a + 1) / (a + b + 2) : complement > (b + 1) / (a + b + 2);
