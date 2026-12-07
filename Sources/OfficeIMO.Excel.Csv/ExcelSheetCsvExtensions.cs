@@ -166,6 +166,14 @@ public static class ExcelSheetCsvExtensions {
         ExcelDataReaderInsertResult imported = sheet.InsertDataReaderWithResult(reader, options.StartRow, options.StartColumn,
             options.HeaderRow, tableName, options.TableStyle, options.IncludeAutoFilter, options.CreateTable, options.AutoFit,
             cancellationToken);
+        // Records skipped with CsvParseErrorAction.SkipRow are rows the worksheet does not receive.
+        if (reader is CsvDataReader { ParseErrors.Count: > 0 } parsed) {
+            foreach (CsvParseError error in parsed.ParseErrors) {
+                diagnostics.Add(new OfficeDiagnostic("CSV_EXCEL_RECORD_SKIPPED", OfficeDiagnosticSeverity.Warning,
+                    "The malformed CSV record on line " + error.LineNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) + " was skipped: " + error.Message, format: "Excel.Csv", lossKind: OfficeConversionLossKind.Omission));
+            }
+        }
+
         return new ExcelCsvReport(imported.SheetName, imported.TableName, imported.Range, delimiterText, imported.RowCount, diagnostics);
     }
 
