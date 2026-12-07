@@ -2,5 +2,4 @@ Workbook	Cell	Status	OfficeIMO result	Formula
 FormulaOracle1900	Financial!D93	mismatch	D93=number:0.4634932059599491	XIRR(A1:A3,B1:B3)
 FormulaOracle1900	Math!D141	unsupported	D141=missing:	QUOTIENT(-7,3)
 FormulaOracle1900	Math!D269	unsupported	D269=missing:	PERMUT(5,2)
-FormulaOracle1900	Math!D301	unsupported	D301=missing:	_xlfn.AGGREGATE(9,6,A1:A3)
 FormulaOracle1900	EdgeCases!D133	mismatch	D133=boolean:1	"12"=12

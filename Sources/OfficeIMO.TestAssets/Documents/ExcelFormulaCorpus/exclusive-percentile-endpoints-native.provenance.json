@@ -1,0 +1,9 @@
+{
+  "producer": "Microsoft 365 Excel Desktop for Windows x64, version 16.0.20625.20142",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX).",
+  "originalWorkbook": "exclusive-percentile-endpoints-native.xlsx",
+  "sha256": "d646639e8928f63a53c9220b318140fb547951d5e578df00c6f049f91132b81d",
+  "evidenceCommit": "e7814faa8a1a03f8f5c33289b1772e77078cdfac",
+  "coverage": "32 AGGREGATE caches in Endpoints!F and 13 numeric PERCENTILE.EXC or QUARTILE.EXC endpoint caches in Endpoints!E. The 19 error values from the direct percentile and quartile functions are retained in the workbook. Their standalone error handling is outside this focused change."
+}

@@ -1,0 +1,19 @@
+{
+  "producer": "Microsoft 365 Excel Desktop for Windows x64, version 16.0.20625.20142",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX). Three source formulas at Sources!C6, C8 and C10 were converted to their native typed error values by Excel PasteSpecial(xlPasteValues).",
+  "originalWorkbook": "aggregate-typed-errors-native.xlsx",
+  "sha256": "730243992ec52d382e38b35f7697af911dada8bc2606dffa39f1689412c94fab",
+  "evidenceCommit": "c7efd3c931481176e1e958b7fd3779156ed93d1a",
+  "firstCapture": {
+    "evidenceCommit": "b1ad89c06abaab4a963e8c40c4860dae6ef585ba",
+    "sha256": "fdc18f60527f2b44a5878fbb1a5f4edf8590f32e2db3ab14d4b91a94cb04c599",
+    "casesSheetXmlSha256InBothCaptures": "1d9237a81f21a3fe88cc59caa1be6c7803b3098f4132b0e6dded7d5cfc2e2083"
+  },
+  "coverage": "All 757 saved formula caches in Cases and all 48 caches in DirectArguments. Covers all operations and option codes, observed rank boundaries, defined names, source errors, nested functions, hidden rows, and reference versus calculated array semantics.",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/functions/aggregate-function",
+    "https://support.microsoft.com/en-us/excel/functions/percentile-exc-function",
+    "https://support.microsoft.com/en-us/excel/functions/quartile-exc-function"
+  ]
+}

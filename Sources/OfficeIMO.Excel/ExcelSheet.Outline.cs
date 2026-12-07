@@ -22,16 +22,20 @@ namespace OfficeIMO.Excel {
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
                 var sheetData = GetOrCreateSheetData();
+                bool hideRows = collapsed || hidden;
+                bool rowVisibilityChanged = false;
                 for (int rowIndex = startRow; rowIndex <= endRow; rowIndex++) {
-                    OfficeXmlNode row = GetOrCreateRowElement(sheetData, rowIndex).Markup;
-                    row.SetUInt32Attribute("outlineLevel", outlineLevel);
-                    row.SetBooleanAttribute("hidden", collapsed || hidden ? true : (bool?)null);
-                    row.SetBooleanAttribute("collapsed", null);
+                    ExcelGridRow row = GetOrCreateRowElement(sheetData, rowIndex);
+                    rowVisibilityChanged |= (row.Hidden == true) != hideRows;
+                    row.Markup.SetUInt32Attribute("outlineLevel", outlineLevel);
+                    row.Hidden = hideRows ? true : (bool?)null;
+                    row.Markup.SetBooleanAttribute("collapsed", null);
                 }
                 if (collapsed) {
                     OfficeXmlNode summary = GetOrCreateRowElement(sheetData, endRow + 1).Markup;
                     summary.SetBooleanAttribute("collapsed", true);
                 }
+                if (rowVisibilityChanged) _excelDocument.MarkFormulaInputMutation();
                 ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }
@@ -50,12 +54,16 @@ namespace OfficeIMO.Excel {
                 ExcelWorksheetGrid grid = GetOrCreateSheetData();
                 grid.EnsureRowPositions();
                 var cleared = new HashSet<int>();
+                bool rowVisibilityChanged = false;
                 foreach (ExcelGridRow row in grid.Rows.ToArray()) {
                     int index = row.EffectiveIndex;
                     if (index < startRow || index > endRow || !cleared.Add(index)) continue;
                     row.OutlineLevel = null;
                     row.Collapsed = null;
-                    if (unhide) row.Hidden = null;
+                    if (unhide) {
+                        rowVisibilityChanged |= row.Hidden == true;
+                        row.Hidden = null;
+                    }
                     RemoveRowWhenEmpty(row);
                 }
                 ExcelGridRow? summary = grid.FindRow(endRow + 1);
@@ -64,6 +72,7 @@ namespace OfficeIMO.Excel {
                     RemoveRowWhenEmpty(summary);
                 }
 
+                if (rowVisibilityChanged) _excelDocument.MarkFormulaInputMutation();
                 ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }

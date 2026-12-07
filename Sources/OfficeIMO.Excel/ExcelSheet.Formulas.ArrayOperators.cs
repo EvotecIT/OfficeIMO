@@ -2,21 +2,22 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private const int ArrayOperatorTextBudget = MaxResolvedFormulaRangeCells * 32;
 
-        private static ScalarExpressionNode? GetArrayOperatorPlan(string expression) {
+        private static ScalarExpressionNode? GetArrayOperatorPlan(string expression, bool allowComparisons = false) {
             if (expression.Length > MaxSupportedFormulaLength) return null;
             var plan = ScalarExpressionCompiler.Compile(expression, allowArrayConstants: true);
             var unwrapped = plan;
             while (unwrapped?.Kind == ScalarExpressionNodeKind.Parentheses) unwrapped = unwrapped.Left;
             return unwrapped?.Kind is ScalarExpressionNodeKind.Unary or ScalarExpressionNodeKind.Chain
-                && SupportsArrayOperatorTree(plan!) ? plan : null;
+                && SupportsArrayOperatorTree(plan!, allowComparisons) ? plan : null;
         }
 
-        private static bool SupportsArrayOperatorTree(ScalarExpressionNode node) {
-            if (node.Left != null && !SupportsArrayOperatorTree(node.Left)) return false;
+        private static bool SupportsArrayOperatorTree(ScalarExpressionNode node, bool allowComparisons) {
+            if (node.Left != null && !SupportsArrayOperatorTree(node.Left, allowComparisons)) return false;
             if (node.Steps == null) return true;
             foreach (ScalarExpressionStep step in node.Steps) {
-                if (ScalarFormulaParser.Precedence(step.Operator) <= 1
-                    || step.Right != null && !SupportsArrayOperatorTree(step.Right)) return false;
+                int precedence = ScalarFormulaParser.Precedence(step.Operator);
+                if (precedence < 1 || (precedence == 1 && !allowComparisons)
+                    || step.Right != null && !SupportsArrayOperatorTree(step.Right, allowComparisons)) return false;
             }
             return true;
         }

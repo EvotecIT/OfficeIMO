@@ -453,7 +453,7 @@ namespace OfficeIMO.Excel {
             result = 0;
             var sorted = numbers.OrderBy(value => value).ToList();
             double rank = percentile * (sorted.Count + 1d);
-            if (rank <= 1d || rank >= sorted.Count) {
+            if (rank < 1d || rank > sorted.Count) {
                 return false;
             }
 
