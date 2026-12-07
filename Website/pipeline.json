@@ -3546,7 +3546,7 @@
         "nuget:*",
         "powershellgallery:*"
       ],
-      "maxTotalFiles": 35000,
+      "maxTotalFiles": 40000,
       "maxFileBytes": 26214400,
       "navSelector": "header nav",
       "navCanonicalPath": "index.html",
