@@ -1,0 +1,185 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Xml;
+using OfficeIMO.Excel;
+using OfficeIMO.PowerPoint;
+using OfficeIMO.Reader;
+using OfficeIMO.Word;
+
+namespace OfficeIMO.RealWorldCorpus;
+
+/// <summary>
+/// Loads a package into its OfficeIMO editor, saves it without changes and compares the saved package with the input:
+/// parts and content types and relationships through System.IO.Packaging, binary parts by hash, and, part by part,
+/// the markup an editor most easily loses: elements in each namespace, <c>mc:AlternateContent</c>, <c>extLst</c>
+/// extensions by URI and custom XML. The input is the reference.
+/// </summary>
+internal static class OpenXmlSaveRoundTripLane {
+    internal const string Name = "save-round-trip";
+
+    private const string MarkupCompatibilityNamespace = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+
+    public static CorpusOpenXmlLane Compare(byte[] snapshot, ReaderInputKind family,
+        Func<byte[], OpenXmlPackageView> readView, Func<Exception, string> typeName, Func<Exception, string?> message) {
+        var lane = new CorpusOpenXmlLane { Name = Name };
+        OpenXmlPackageView? expected = null;
+        PackageInventory? expectedInventory = null;
+        try {
+            expected = readView(snapshot);
+            expectedInventory = PackageInventory.Read(snapshot);
+        } catch (Exception exception) when (exception is not OutOfMemoryException) {
+            lane.SdkException = typeName(exception);
+            lane.SdkExceptionMessage = message(exception);
+        }
+
+        byte[]? saved = null;
+        try {
+            saved = SaveUnchanged(snapshot, family);
+        } catch (Exception exception) when (exception is not OutOfMemoryException) {
+            lane.OurException = typeName(exception);
+            lane.OurExceptionMessage = message(exception);
+        }
+        if (expected == null || saved == null) {
+            lane.Outcome = expected != null ? CorpusOpenXmlOutcomes.OurError
+                : saved != null ? CorpusOpenXmlOutcomes.SdkError : CorpusOpenXmlOutcomes.BothReject;
+            return lane;
+        }
+
+        OpenXmlPackageView actual;
+        PackageInventory actualInventory;
+        try {
+            actual = readView(saved);
+            actualInventory = PackageInventory.Read(saved);
+        } catch (Exception exception) when (exception is not OutOfMemoryException) {
+            // The input opened and OfficeIMO wrote something System.IO.Packaging cannot read back.
+            lane.OurException = "saved-package-unreadable:" + typeName(exception);
+            lane.OurExceptionMessage = message(exception);
+            lane.Outcome = CorpusOpenXmlOutcomes.OurError;
+            return lane;
+        }
+
+        List<CorpusOpenXmlDifference> differences = expected.Compare(actual);
+        differences.AddRange(expectedInventory!.Compare(actualInventory));
+        lane.ExpectedCount = expected.Count;
+        lane.ActualCount = actual.Count;
+        lane.Outcome = differences.Count == 0 ? CorpusOpenXmlOutcomes.Match : CorpusOpenXmlOutcomes.Mismatch;
+        lane.DifferenceCount = differences.Count;
+        lane.Classes = differences.Select(difference => difference.Class).Distinct(StringComparer.Ordinal).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+        lane.Differences = differences.Take(5).ToArray();
+        return lane;
+    }
+
+    // An editable load and a plain save to a new stream: what a caller does to open a file and write it back.
+    internal static byte[] SaveUnchanged(byte[] snapshot, ReaderInputKind family) {
+        using var input = new MemoryStream(snapshot, writable: false);
+        using var output = new MemoryStream();
+        switch (family) {
+            case ReaderInputKind.Word:
+                using (WordDocument document = WordDocument.Load(input)) document.Save(output);
+                break;
+            case ReaderInputKind.Excel:
+                using (ExcelDocument document = ExcelDocument.Load(input)) document.Save(output);
+                break;
+            case ReaderInputKind.PowerPoint:
+                using (PowerPointDocument document = PowerPointDocument.Load(input)) document.Save(output);
+                break;
+            default:
+                throw new NotSupportedException("The save round trip covers Word, Excel and PowerPoint packages.");
+        }
+        return output.ToArray();
+    }
+
+    /// <summary>
+    /// What a package holds that a save should keep: a hash of each binary part, and for each XML part the number of
+    /// elements in each namespace, <c>mc:AlternateContent</c> blocks, <c>extLst</c> extensions by URI and custom XML elements.
+    /// </summary>
+    internal sealed class PackageInventory {
+        private readonly SortedDictionary<string, string> _binaryHashes = new(StringComparer.Ordinal);
+        private readonly SortedDictionary<string, int> _markup = new(StringComparer.Ordinal);
+
+        internal static PackageInventory Read(byte[] package) {
+            var inventory = new PackageInventory();
+            using var stream = new MemoryStream(package, writable: false);
+            using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+            foreach (ZipArchiveEntry entry in archive.Entries) {
+                string name = entry.FullName.Replace('\\', '/');
+                if (name.Length == 0 || name.EndsWith('/') || string.Equals(name, "[Content_Types].xml", StringComparison.OrdinalIgnoreCase)) continue;
+                string part = OpenXmlPackageView.Identity("/" + name);
+                if (OpenXmlPackageView.IsRelationshipsPart(part)) continue;
+                using Stream content = entry.Open();
+                if (IsXmlPart(name)) {
+                    inventory.AddMarkup(part, content);
+                } else {
+                    inventory._binaryHashes[part] = Convert.ToHexString(SHA256.HashData(content));
+                }
+            }
+            return inventory;
+        }
+
+        private static bool IsXmlPart(string name) =>
+            name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".vml", StringComparison.OrdinalIgnoreCase);
+
+        private void AddMarkup(string part, Stream content) {
+            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, IgnoreComments = true, IgnoreWhitespace = true };
+            try {
+                using XmlReader reader = XmlReader.Create(content, settings);
+                while (reader.Read()) {
+                    if (reader.NodeType != XmlNodeType.Element) continue;
+                    Add(part, "ns " + reader.NamespaceURI);
+                    if (reader.LocalName == "AlternateContent" && reader.NamespaceURI == MarkupCompatibilityNamespace) Add(part, "mc:AlternateContent");
+                    else if (reader.LocalName == "extLst") Add(part, "extLst");
+                    else if (reader.LocalName == "ext" && reader.GetAttribute("uri") is { } uri) Add(part, "ext " + uri);
+                    else if (reader.LocalName is "customXml" or "customXmlPr") Add(part, reader.LocalName);
+                }
+            } catch (XmlException) {
+                // Markup a strict reader rejects is compared by bytes instead.
+                _binaryHashes[part] = "unparsed";
+            }
+        }
+
+        private void Add(string part, string key) {
+            string full = part + "\n" + key;
+            _markup[full] = _markup.TryGetValue(full, out int count) ? count + 1 : 1;
+        }
+
+        internal List<CorpusOpenXmlDifference> Compare(PackageInventory actual) {
+            var differences = new List<CorpusOpenXmlDifference>();
+            foreach ((string part, string hash) in _binaryHashes) {
+                if (actual._binaryHashes.TryGetValue(part, out string? other) && !string.Equals(hash, other, StringComparison.Ordinal)) {
+                    differences.Add(new CorpusOpenXmlDifference { Class = "binary-part-changed", Subject = part });
+                }
+            }
+            foreach ((string key, int count) in _markup) {
+                actual._markup.TryGetValue(key, out int other);
+                if (other == count) continue;
+                string[] pieces = key.Split('\n');
+                differences.Add(new CorpusOpenXmlDifference {
+                    Class = MarkupClass(pieces[1], other < count),
+                    Subject = pieces[0] + " " + pieces[1],
+                    ExpectedLength = count,
+                    ActualLength = other
+                });
+            }
+            foreach ((string key, int count) in actual._markup) {
+                if (_markup.ContainsKey(key)) continue;
+                string[] pieces = key.Split('\n');
+                // Elements a save adds to a part are reported only when the part existed before.
+                if (!_markup.Keys.Any(existing => existing.StartsWith(pieces[0] + "\n", StringComparison.Ordinal))) continue;
+                differences.Add(new CorpusOpenXmlDifference {
+                    Class = MarkupClass(pieces[1], lost: false),
+                    Subject = pieces[0] + " " + pieces[1],
+                    ExpectedLength = 0,
+                    ActualLength = count
+                });
+            }
+            return differences;
+        }
+
+        private static string MarkupClass(string key, bool lost) {
+            string kind = key.StartsWith("ns ", StringComparison.Ordinal) ? "elements"
+                : key.StartsWith("ext ", StringComparison.Ordinal) ? "extension"
+                : key;
+            return kind + (lost ? "-lost" : "-added");
+        }
+    }
+}

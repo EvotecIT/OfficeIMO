@@ -25,7 +25,7 @@ internal static class OpenXmlDifferentialProbe {
     internal const string PowerPointTextProjection = "powerpoint-text-projection";
 
     internal static readonly string[] Lanes = {
-        Package, WordBodyParagraphs, WordTextProjection, SlideParagraphs, PowerPointTextProjection, OpenXmlCellValueLane.Name
+        Package, WordBodyParagraphs, WordTextProjection, SlideParagraphs, PowerPointTextProjection, OpenXmlCellValueLane.Name, OpenXmlSaveRoundTripLane.Name
     };
 
     private const int SnippetRadius = 40;
@@ -48,7 +48,7 @@ internal static class OpenXmlDifferentialProbe {
         .AddPowerPointHandler()
         .Build();
 
-    public static CorpusOpenXmlEvidence Probe(byte[] snapshot, string sourceName, ReaderInputKind family, long maxFileBytes, bool includeText) {
+    public static CorpusOpenXmlEvidence Probe(byte[] snapshot, string sourceName, ReaderInputKind family, long maxFileBytes, bool includeText, bool saveRoundTrip = false) {
         s_includeText = includeText;
         var evidence = new CorpusOpenXmlEvidence { Family = family };
         evidence.Lanes.Add(ComparePackage(snapshot));
@@ -70,6 +70,10 @@ internal static class OpenXmlDifferentialProbe {
         } else if (family == ReaderInputKind.Excel) {
             Start(OpenXmlCellValueLane.Name);
             evidence.Lanes.Add(OpenXmlCellValueLane.Compare(snapshot, includeText, TypeName, Message));
+        }
+        if (saveRoundTrip && family is ReaderInputKind.Word or ReaderInputKind.Excel or ReaderInputKind.PowerPoint) {
+            Start(OpenXmlSaveRoundTripLane.Name);
+            evidence.Lanes.Add(OpenXmlSaveRoundTripLane.Compare(snapshot, family, ReadSystemPackagingView, TypeName, Message));
         }
         evidence.Outcome = CorpusOpenXmlOutcomes.Worst(evidence.Lanes.Select(lane => lane.Outcome));
         return evidence;

@@ -61,7 +61,7 @@ internal static class CorpusWorker {
         };
     }
 
-    public static CorpusWorkerResult ProbeOpenXml(string path, long maxFileBytes, string expectedSha256, bool includeDifferenceText) {
+    public static CorpusWorkerResult ProbeOpenXml(string path, long maxFileBytes, string expectedSha256, bool includeDifferenceText, bool saveRoundTrip = false) {
         byte[] snapshot = ReadBoundedSnapshot(path, maxFileBytes);
         string actualSha256 = Convert.ToHexString(SHA256.HashData(snapshot)).ToLowerInvariant();
         if (!string.Equals(actualSha256, expectedSha256, StringComparison.Ordinal)) {
@@ -86,7 +86,7 @@ internal static class CorpusWorker {
             Stage = CorpusOutcomes.Probe,
             Succeeded = true,
             DetectedKind = family,
-            OpenXmlEvidence = OpenXmlDifferentialProbe.Probe(snapshot, sourceName, family, maxFileBytes, includeDifferenceText)
+            OpenXmlEvidence = OpenXmlDifferentialProbe.Probe(snapshot, sourceName, family, maxFileBytes, includeDifferenceText, saveRoundTrip)
         };
     }
 
