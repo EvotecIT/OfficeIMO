@@ -249,7 +249,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Returns formula cells on this sheet without changing workbook contents.
         /// </summary>
-        public IReadOnlyList<ExcelFormulaCellInfo> GetFormulaCells() {
+        public IReadOnlyList<ExcelFormulaCellInfo> GetFormulaCells() => GetFormulaCells(evaluateSupport: true);
+
+        internal IReadOnlyList<ExcelFormulaCellInfo> GetFormulaCells(bool evaluateSupport) {
             return _excelDocument.ExecuteReadAfterMaterializing(() => {
                 var formulas = new List<ExcelFormulaCellInfo>();
                 FormulaDependencyAliasCatalog dependencyAliases = GetFormulaDependencyAliases();
@@ -282,12 +284,12 @@ namespace OfficeIMO.Excel {
                     [Name] = sharedFormulaDefinitions
                 };
                 try {
-                    if (workbook.HasCellMetadata) PlanDynamicArrayOwners();
+                    if (evaluateSupport && workbook.HasCellMetadata) PlanDynamicArrayOwners();
                     foreach (ExcelFormulaCell cell in formulaCells) {
                         _formulaEvaluationGuardState.DependencyGuardBlocked = false;
                         string formula = ResolveCellFormulaText(cell, sharedFormulaDefinitions);
                         string cellReference = cell.Reference ?? string.Empty;
-                        bool supported = TryEvaluateFormulaCellValue(cell, out _, sharedFormulaDefinitions);
+                        bool supported = !evaluateSupport || TryEvaluateFormulaCellValue(cell, out _, sharedFormulaDefinitions);
                         IReadOnlyList<string> dependencies = GetFormulaDependencies(cell.Reference, formula, dependencyAliases, dependencyTables);
                         IReadOnlyList<string> dependencyIssues = GetFormulaDependencyIssues(cell.Reference, dependencies, dependencyInspectionContext);
                         formulas.Add(new ExcelFormulaCellInfo(

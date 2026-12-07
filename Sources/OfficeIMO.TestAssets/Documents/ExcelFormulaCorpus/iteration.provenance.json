@@ -1,0 +1,96 @@
+{
+  "producer": "Microsoft Excel for Windows",
+  "excel": {
+    "applicationVersion": "16.0",
+    "applicationBuild": "20625",
+    "calculationVersion": 191029,
+    "exeFileVersion": "16.0.20625.20142",
+    "exeProductVersion": "16.0.20625.20142",
+    "windowsVersion": "10.0.26300.0",
+    "uiLanguageLcid": 1033,
+    "capturedAtUtc": "2026-12-06T21:54:52.6092895Z"
+  },
+  "sourceCommit": "d6f27963eea98cb90cbd93cafe7b751284b71a87",
+  "procedure": [
+    "Enter A1=(A1+C1)/2 and optional B1=A1*2. Set C1 and workbook iterative calculation settings as recorded.",
+    "Manual warm: calculate once with C1=16, then save at A1=12 and B1=24. Edit C1 to 32, calculate once, and save the expected workbook.",
+    "Manual dirty zero: save with C1=32 and A1=B1=0 after an edit without calculation. Reopen in Manual, calculate once, and save the expected workbook.",
+    "Automatic single iteration: edit C1 from 0 to 16, switch immediately to Manual, and save the expected workbook.",
+    "Manual and Automatic recalc agreed on the threshold cases. The additional Manual XLSX pairs capture the calculation explicitly and do not advance across save."
+  ],
+  "files": [
+    {
+      "file": "iteration-half-manual-calculate-source.xlsx",
+      "sha256": "3297227f591d48a841155a0c9f5850788a931fde70a27671258e3f14f1e3b763"
+    },
+    {
+      "file": "iteration-half-manual-calculate-expected.xlsx",
+      "sha256": "3754c7e69442c487b43d17279970a830024387989d79baca703f4458cc1ad6d7"
+    },
+    {
+      "file": "iteration-half-manual-dirty-zero-source.xlsx",
+      "sha256": "a76f26ee93884202b1c16a0597e04d9cabb76d0115d0f8e48e609a07f9c14c62"
+    },
+    {
+      "file": "iteration-half-reopen-dirty-zero-expected.xlsx",
+      "sha256": "baf3a9b0ccd95ca7f831b54b88562dbcd4a118fc1ed2bec67a0f07bcd72e855b"
+    },
+    {
+      "file": "iteration-half-auto-count1-freeze-source.xlsx",
+      "sha256": "cb093abf8d4c0976fcfaeac53e80620a788c3869ada329f0fce4753b034525f0"
+    },
+    {
+      "file": "iteration-half-auto-count1-freeze-expected.xlsx",
+      "sha256": "3856b240f2cfe51331f6551341606002df7de094627be7efcb6106e795f2c3b6"
+    },
+    {
+      "file": "iteration-manual-a1-limit4-source.xlsx",
+      "sha256": "2e47f2009eec5826f693900d0c15f8d15dd09e6e64d86b3bd08b3a0d2a6bfcb6"
+    },
+    {
+      "file": "iteration-manual-a1-limit4-expected.xlsx",
+      "sha256": "dc304ecbc5cab7ec08e740ee352f3eb2ae8bd13b31d5717dcad2b1d4fb5e9cbd"
+    },
+    {
+      "file": "iteration-manual-a1-limit4p25-source.xlsx",
+      "sha256": "dfdaf2c0ee6057acde164e14183699ed7827ee072d8d4f1038f3670557385a89"
+    },
+    {
+      "file": "iteration-manual-a1-limit4p25-expected.xlsx",
+      "sha256": "74c94b54eec0e1774dab9d46370251df77fde0a7adb40b88f0ec6afb194a9b4a"
+    },
+    {
+      "file": "iteration-manual-b1-limit8-source.xlsx",
+      "sha256": "d894a73c00e593ccbe7fe4f0350208adb5314db0f2dddfdf0be213ca5d506554"
+    },
+    {
+      "file": "iteration-manual-b1-limit8-expected.xlsx",
+      "sha256": "8423917662ca7483c1c374b11d2dd350af09a1cc2e4888bc4e2d0f0d429ad3ea"
+    },
+    {
+      "file": "iteration-manual-b1-limit8p25-source.xlsx",
+      "sha256": "0a38692db6e3858853b1ea4b1abb7217bbe37e151a44513389c167e89746e28b"
+    },
+    {
+      "file": "iteration-manual-b1-limit8p25-expected.xlsx",
+      "sha256": "28fb5e1ba628fb830f89c568f06b9a4f5040e70645c18536454074e80cb60421"
+    },
+    {
+      "file": "iteration-manual-b1-defaults-source.xlsx",
+      "sha256": "a81e6215e06e250f7abb463960055730d5022ac56d3513b649fa8257c34ac501"
+    },
+    {
+      "file": "iteration-manual-b1-defaults-expected.xlsx",
+      "sha256": "f10f915e26de5ad0162cf6a6bf7748cbe84a7d204e8a7e39afcd08611791f2a1"
+    },
+    {
+      "file": "iteration-manual-sum-limit4p25-source.xlsx",
+      "sha256": "e2974b5f69b4778dc15341ae7dfb919ac3a90d6279b6ccf37611b7aaf1ee6396"
+    },
+    {
+      "file": "iteration-manual-sum-limit4p25-expected.xlsx",
+      "sha256": "095e2f00d70822a14fcc20abd8fa1fc98c46142902e55e9f5d63ed9830c4bf93"
+    }
+  ],
+  "thresholdSourceCommit": "748690e14b2015ae3e9c457687cd917c684e4ff2"
+}
