@@ -1,0 +1,30 @@
+{
+  "capturedUtc": "2026-12-06T19:48:09.5451909Z",
+  "excel": {
+    "version": "16.0",
+    "build": 20625.0,
+    "executableVersion": "16.0.20625.20142",
+    "operatingSystem": "Windows (64-bit) NT 10.00",
+    "uiLanguageLcid": 1033,
+    "decimalSeparator": ".",
+    "listSeparator": ";"
+  },
+  "procedure": "Range.Formula2, Application.CalculateFullRebuild for each size, separate original Workbook.SaveAs (51), read-only ZIP cache extraction",
+  "generator": "Build/Verification/New-ExcelArrayOperationsOracle.ps1",
+  "snapshots": [
+    {
+      "size": 3,
+      "file": "array-operators-size3.xlsx",
+      "sha256": "fbe3af2e65165f7fcef3949f0040ce8fb248c99ecbc39b908c9a7caae0c3bdfb",
+      "formulaAnchors": 17,
+      "resultCaches": 73
+    },
+    {
+      "size": 5,
+      "file": "array-operators-size5.xlsx",
+      "sha256": "27e379a0af68b817dadde688f2ccf5a0b52a7a40dfd88b271ac5c588b4eb1f03",
+      "formulaAnchors": 17,
+      "resultCaches": 77
+    }
+  ]
+}
