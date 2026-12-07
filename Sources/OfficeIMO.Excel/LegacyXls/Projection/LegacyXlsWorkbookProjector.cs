@@ -25,10 +25,13 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     document.AddSheet("Sheet1");
                 }
 
+                // AddSheet can change an invalid source name, so charts find their worksheet through this map.
+                var projectedSheets = new Dictionary<LegacyXlsWorksheet, ExcelSheet>();
                 foreach (LegacyXlsSheetProjectionEntry sheetEntry in EnumerateSheetsInWorkbookOrder(workbook, cancellationToken)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (sheetEntry.Worksheet != null) {
                         ExcelSheet sheet = document.AddSheet(sheetEntry.Worksheet.Name);
+                        projectedSheets[sheetEntry.Worksheet] = sheet;
                         ProjectWorksheet(workbook, sheetEntry.Worksheet, sheet, cancellationToken);
                     } else if (sheetEntry.ChartSheet != null) {
                         ProjectChartSheet(sheetEntry.ChartSheet, document);
@@ -36,7 +39,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 }
 
                 ProjectWorkbookMetadata(workbook, document, cancellationToken);
-                ProjectWorksheetCharts(workbook, document, cancellationToken);
+                ProjectWorksheetCharts(workbook, projectedSheets, cancellationToken);
                 // A source without a window, or whose window points at a hidden sheet, must not open on a hidden tab.
                 document.EnsureActiveTabVisible();
 
