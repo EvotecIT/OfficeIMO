@@ -1,0 +1,8 @@
+{
+  "producer": "Microsoft Excel for Windows desktop x64",
+  "fileVersion": "16.0.20625.20142",
+  "file": "fractional-dollars-ispmt.xlsx",
+  "sha256": "e988f69e9bb507e47b8b0424b793d2481cb83def33b252415286759833865fd1",
+  "method": "Entered with Formula2, recalculated with CalculateFullRebuild, then saved natively. Contains 179 typed DOLLARDE, DOLLARFR and ISPMT caches and 32 supplemental DB/VDB caches.",
+  "replay": "https://github.com/EvotecIT/OfficeIMO/tree/f4169af4df2ed8c4def072eb7716c26033db7c02/Build/Verification/ExcelFractionalDollarsIspmt"
+}

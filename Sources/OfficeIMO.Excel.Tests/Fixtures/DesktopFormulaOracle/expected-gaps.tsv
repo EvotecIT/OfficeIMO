@@ -1,6 +1,5 @@
 Workbook	Cell	Status	OfficeIMO result	Formula
 FormulaOracle1900	Financial!D93	mismatch	D93=number:0.4634932059599491	XIRR(A1:A3,B1:B3)
-FormulaOracle1900	Financial!D109	unsupported	D109=missing:	DB(100,10,5,2)
 FormulaOracle1900	Statistical!D245	unsupported	D245=missing:	_xlfn.BINOM.DIST(2,4,0.5,FALSE)
 FormulaOracle1900	Statistical!D253	unsupported	D253=missing:	_xlfn.POISSON.DIST(2,3,FALSE)
 FormulaOracle1900	Statistical!D277	unsupported	D277=missing:, D278=missing:, D279=missing:	FREQUENCY({1,2,3,4,5},{2,4})
