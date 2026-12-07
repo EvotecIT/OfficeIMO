@@ -489,6 +489,7 @@ namespace OfficeIMO.Excel {
                     if (function == "IFERROR") return TryEvaluateIfErrorValue(args, out result);
                     if (function == "IFNA") return TryEvaluateIfNaValue(args, out result);
 
+                    if (function == "XOR") return TryEvaluateExclusiveOr(args, out result);
                     if (function == "IF") return TryEvaluateIfValue(args, out result);
                     if (function == "IFS") return TryEvaluateIfsValue(args, out result);
                     if (function == "SWITCH") return TryEvaluateSwitchValue(args, out result);
