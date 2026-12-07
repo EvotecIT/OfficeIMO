@@ -73,10 +73,13 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateIfValue(string args, out FormulaArgumentValue result) {
             result = default;
             var tokens = SplitFormulaArguments(args, preserveEmpty: true);
-            if (tokens.Count < 2 || tokens.Count > 3 || !TryEvaluateCondition(tokens[0], out bool condition, out FormulaArgumentValue error)) return false;
-            if (error.IsError) { result = error; return true; }
-            if (!condition && tokens.Count == 2) { result = FormulaArgumentValue.Boolean(false); return true; }
-            if (!TryResolveFormulaBranchArgument(tokens[condition ? 1 : 2], out result)) {
+            if (tokens.Count < 2 || tokens.Count > 3
+                || !TryResolveFormulaArgument(tokens[0], out FormulaArgumentValue operand) || operand.IsUnresolvedFormula) return false;
+            FormulaArgumentValue condition = CoerceIfCondition(operand);
+            if (condition.IsError) { result = condition; return true; }
+            bool conditionMet = condition.Number!.Value != 0;
+            if (!conditionMet && tokens.Count == 2) { result = FormulaArgumentValue.Boolean(false); return true; }
+            if (!TryResolveFormulaBranchArgument(tokens[conditionMet ? 1 : 2], out result)) {
                 return false;
             }
 
@@ -179,7 +182,7 @@ namespace OfficeIMO.Excel {
             bool matches;
             switch (function) {
                 case "ISBLANK":
-                    matches = !value.HasValue;
+                    matches = !value.HasValue || TryGetLexicalValue(tokens[0], out FormulaLexicalValue binding) && binding.IsOmitted;
                     break;
                 case "ISNUMBER":
                     matches = value.IsNumericAggregateValue && !value.IsBoolean;
@@ -229,6 +232,14 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            if (_formulaLexicalScope != null && TryGetLexicalValue(tokens[0], out FormulaLexicalValue lexical)
+                && !lexical.Reference.HasValue) {
+                if (lexical.Array != null) result = function == "ROWS" ? lexical.Array.Rows : lexical.Array.Columns;
+                else if (lexical.Scalar.IsError) _formulaReferenceError = lexical.Scalar;
+                else result = 1;
+                return true;
+            }
+
             if (!TryResolveFormulaRangeReference(
                     tokens[0],
                     out _,
@@ -249,6 +260,20 @@ namespace OfficeIMO.Excel {
                 // Scalar literals have one row and one column. Do not turn an
                 // unresolved reference or unsupported array into a scalar value.
                 string literal = tokens[0].Trim();
+                bool hasLexicalArray = IsConditionalArrayCall(literal) || (_formulaLexicalScope != null
+                    ? literal.StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(literal)
+                    : ExcelFormulaExpressionParser.TryParseFunctionCall(literal, out ExcelFormulaFunctionCallSyntax? call)
+                        && GetArrayFunctionName(call!.Name) == "LET");
+                if (hasLexicalArray) {
+                    if (!TryEvaluateArrayValue(literal, 0, out FormulaArrayValue array, preserveScalarValue: true)
+                        || _formulaEvaluationDepthFrames?.Count > 0
+                        && _formulaEvaluationDepthFrames.Peek().UsedUnevaluatedFormulaCache) return false;
+                    if (array.IsScalarArgument && array.Values[0].IsError
+                        && array.Values[0].SourceCellKind != ExcelCellDataKind.Error)
+                        _formulaReferenceError = array.Values[0];
+                    else result = function == "ROWS" ? array.Rows : array.Columns;
+                    return true;
+                }
                 if (!ExcelFormulaExpressionParser.TryParseTextLiteral(literal, out _)
                     && !(OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(literal, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
                         && !double.IsNaN(number) && !double.IsInfinity(number))

@@ -1,0 +1,925 @@
+{
+  "producer": {
+    "application": "Microsoft Excel for Windows",
+    "version": "16.0",
+    "build": 20625,
+    "executableFileVersion": "16.0.20625.20142",
+    "calculationVersion": 191029,
+    "formulaProperty": "Range.Formula2",
+    "calculationMethod": "Application.CalculateFullRebuild",
+    "fileFormat": 51
+  },
+  "workbook": "excel-db-vdb.xlsx",
+  "sha256": "fde7abe332d7d808c88a4371961145d12e2859b2749461ca792fe46a97635e8d",
+  "cases": [
+    {
+      "sheet": "DB",
+      "cell": "B2",
+      "id": "standard-default-month",
+      "formula": "DB(1000,100,5,1)",
+      "xmlType": null,
+      "xmlValue": "369",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B3",
+      "id": "standard-middle-period",
+      "formula": "DB(1000,100,5,3)",
+      "xmlType": null,
+      "xmlValue": "146.92140900000001",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B4",
+      "id": "standard-last-full-period",
+      "formula": "DB(1000,100,5,5)",
+      "xmlType": null,
+      "xmlValue": "58.498375128848998",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B5",
+      "id": "partial-first-year",
+      "formula": "DB(1000,100,5,1,7)",
+      "xmlType": null,
+      "xmlValue": "215.25",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B6",
+      "id": "partial-second-year",
+      "formula": "DB(1000,100,5,2,7)",
+      "xmlType": null,
+      "xmlValue": "289.57274999999998",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B7",
+      "id": "partial-final-year",
+      "formula": "DB(1000,100,5,6,7)",
+      "xmlType": null,
+      "xmlValue": "19.127749950985109",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B8",
+      "id": "past-partial-final-year",
+      "formula": "DB(1000,100,5,7,7)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B9",
+      "id": "month-12",
+      "formula": "DB(1000,100,5,1,12)",
+      "xmlType": null,
+      "xmlValue": "369",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B10",
+      "id": "month-0",
+      "formula": "DB(1000,100,5,1,0)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B11",
+      "id": "month-1",
+      "formula": "DB(1000,100,5,1,1)",
+      "xmlType": null,
+      "xmlValue": "30.75",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B12",
+      "id": "month-13",
+      "formula": "DB(1000,100,5,1,13)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B13",
+      "id": "month-7-point-9",
+      "formula": "DB(1000,100,5,1,7.9)",
+      "xmlType": null,
+      "xmlValue": "215.25",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B14",
+      "id": "month-empty-argument",
+      "formula": "DB(1000,100,5,1,)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B15",
+      "id": "month-blank-reference",
+      "formula": "DB(1000,100,5,1,F4)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B16",
+      "id": "month-empty-string",
+      "formula": "DB(1000,100,5,1,\"\")",
+      "xmlType": "e",
+      "xmlValue": "#VALUE!",
+      "excelErrorCode": 2015
+    },
+    {
+      "sheet": "DB",
+      "cell": "B17",
+      "id": "fractional-life-first-period",
+      "formula": "DB(1000,100,5.5,1)",
+      "xmlType": null,
+      "xmlValue": "342",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B18",
+      "id": "fractional-life-fractional-period",
+      "formula": "DB(1000,100,5.5,5.5)",
+      "xmlType": null,
+      "xmlValue": "64.11057625123199",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B19",
+      "id": "fractional-life-period-six",
+      "formula": "DB(1000,100,5.5,6)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B20",
+      "id": "fractional-life-partial-final-year",
+      "formula": "DB(1000,100,5.5,6,7)",
+      "xmlType": null,
+      "xmlValue": "21.38354845379634",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B21",
+      "id": "fractional-period",
+      "formula": "DB(1000,100,5,2.9)",
+      "xmlType": null,
+      "xmlValue": "232.839",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B22",
+      "id": "fractional-period-control",
+      "formula": "DB(1000,100,5,2)",
+      "xmlType": null,
+      "xmlValue": "232.839",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B23",
+      "id": "period-one-past-life-default",
+      "formula": "DB(1000,100,5,6)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B24",
+      "id": "period-one-past-life-month-12",
+      "formula": "DB(1000,100,5,6,12)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B25",
+      "id": "period-just-past-life",
+      "formula": "DB(1000,100,5,5.1)",
+      "xmlType": null,
+      "xmlValue": "58.498375128848998",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B26",
+      "id": "period-fractional-below-one",
+      "formula": "DB(1000,100,5,0.9)",
+      "xmlType": null,
+      "xmlValue": "369",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B27",
+      "id": "zero-cost",
+      "formula": "DB(0,100,5,1)",
+      "xmlType": null,
+      "xmlValue": "0",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B28",
+      "id": "zero-salvage",
+      "formula": "DB(1000,0,5,1)",
+      "xmlType": null,
+      "xmlValue": "1000",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B29",
+      "id": "zero-salvage-second-period",
+      "formula": "DB(1000,0,5,2)",
+      "xmlType": null,
+      "xmlValue": "0",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B30",
+      "id": "zero-cost-and-salvage",
+      "formula": "DB(0,0,5,1)",
+      "xmlType": null,
+      "xmlValue": "0",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B31",
+      "id": "salvage-above-cost",
+      "formula": "DB(1000,1500,5,1)",
+      "xmlType": null,
+      "xmlValue": "-84",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B32",
+      "id": "negative-cost",
+      "formula": "DB(-1000,100,5,1)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B33",
+      "id": "negative-salvage",
+      "formula": "DB(1000,-100,5,1)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B34",
+      "id": "negative-life",
+      "formula": "DB(1000,100,-5,1)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B35",
+      "id": "zero-life",
+      "formula": "DB(1000,100,0,1)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B36",
+      "id": "negative-period",
+      "formula": "DB(1000,100,5,-1)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B37",
+      "id": "zero-period",
+      "formula": "DB(1000,100,5,0)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B38",
+      "id": "rate-just-below-midpoint",
+      "formula": "DB(1000000000,876500001,1,1)",
+      "xmlType": null,
+      "xmlValue": "123000000",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B39",
+      "id": "rate-at-midpoint",
+      "formula": "DB(1000000000,876500000,1,1)",
+      "xmlType": null,
+      "xmlValue": "124000000",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B40",
+      "id": "rate-just-above-midpoint",
+      "formula": "DB(1000000000,876499999,1,1)",
+      "xmlType": null,
+      "xmlValue": "124000000",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B41",
+      "id": "large-period",
+      "formula": "DB(1000000,250000,1000,999)",
+      "xmlType": null,
+      "xmlValue": "368.43192017940322",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B42",
+      "id": "large-period-final",
+      "formula": "DB(1000000,250000,1000,1000)",
+      "xmlType": null,
+      "xmlValue": "368.06348825922385",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B43",
+      "id": "large-period-partial-final",
+      "formula": "DB(1000000,250000,1000,1001,7)",
+      "xmlType": null,
+      "xmlValue": "153.27032689905764",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B44",
+      "id": "numeric-text-literal-cost",
+      "formula": "DB(\"1000\",100,5,1)",
+      "xmlType": null,
+      "xmlValue": "369",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B45",
+      "id": "numeric-text-reference-cost",
+      "formula": "DB(F2,100,5,1)",
+      "xmlType": null,
+      "xmlValue": "369",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B46",
+      "id": "boolean-literal-period",
+      "formula": "DB(1000,100,5,TRUE)",
+      "xmlType": null,
+      "xmlValue": "369",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B47",
+      "id": "boolean-reference-period",
+      "formula": "DB(1000,100,5,F3)",
+      "xmlType": null,
+      "xmlValue": "369",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B48",
+      "id": "blank-reference-cost",
+      "formula": "DB(F4,100,5,1)",
+      "xmlType": null,
+      "xmlValue": "0",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "DB",
+      "cell": "B49",
+      "id": "blank-reference-period",
+      "formula": "DB(1000,100,5,F4)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "DB",
+      "cell": "B50",
+      "id": "na-reference-cost",
+      "formula": "DB(F5,100,5,1)",
+      "xmlType": "e",
+      "xmlValue": "#N/A",
+      "excelErrorCode": 2042
+    },
+    {
+      "sheet": "DB",
+      "cell": "B51",
+      "id": "non-numeric-text-reference-cost",
+      "formula": "DB(F9,100,5,1)",
+      "xmlType": "e",
+      "xmlValue": "#VALUE!",
+      "excelErrorCode": 2015
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B2",
+      "id": "financial-first-year",
+      "formula": "VDB(2400,300,10,0,1)",
+      "xmlType": null,
+      "xmlValue": "480",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B3",
+      "id": "financial-partial-first-year",
+      "formula": "VDB(2400,300,10,0,0.875,1.5)",
+      "xmlType": null,
+      "xmlValue": "315",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B4",
+      "id": "financial-multi-month",
+      "formula": "VDB(2400,300,120,6,18,1.5)",
+      "xmlType": null,
+      "xmlValue": "311.80893665823413",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B5",
+      "id": "half-start-within-period",
+      "formula": "VDB(1000,25,8,0.5,0.75)",
+      "xmlType": null,
+      "xmlValue": "54.6875",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B6",
+      "id": "half-start-multiple-periods",
+      "formula": "VDB(1000,25,8,0.5,2.75)",
+      "xmlType": null,
+      "xmlValue": "413.57421875",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B7",
+      "id": "half-start-window-to-life-switch",
+      "formula": "VDB(1000,25,8,0.5,8,2,FALSE)",
+      "xmlType": null,
+      "xmlValue": "850",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B8",
+      "id": "half-start-window-to-life-no-switch",
+      "formula": "VDB(1000,25,8,0.5,8,2,TRUE)",
+      "xmlType": null,
+      "xmlValue": "774.8870849609375",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B9",
+      "id": "switch-window-default",
+      "formula": "VDB(1000,25,8,4,8)",
+      "xmlType": null,
+      "xmlValue": "291.40625",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B10",
+      "id": "switch-window-false",
+      "formula": "VDB(1000,25,8,4,8,2,FALSE)",
+      "xmlType": null,
+      "xmlValue": "291.40625",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B11",
+      "id": "switch-window-true",
+      "formula": "VDB(1000,25,8,4,8,2,TRUE)",
+      "xmlType": null,
+      "xmlValue": "216.2933349609375",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B12",
+      "id": "switch-window-omitted-factor",
+      "formula": "VDB(1000,25,8,4,8,,TRUE)",
+      "xmlType": null,
+      "xmlValue": "0",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B13",
+      "id": "salvage-cap-crossing-switch",
+      "formula": "VDB(1000,250,8,4,7.5,2,FALSE)",
+      "xmlType": null,
+      "xmlValue": "66.40625",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B14",
+      "id": "salvage-cap-crossing-no-switch",
+      "formula": "VDB(1000,250,8,4,7.5,2,TRUE)",
+      "xmlType": null,
+      "xmlValue": "66.40625",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B15",
+      "id": "after-salvage-cap",
+      "formula": "VDB(1000,250,8,6,8)",
+      "xmlType": null,
+      "xmlValue": "0",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B16",
+      "id": "equal-integer-window",
+      "formula": "VDB(1000,25,8,2,2)",
+      "xmlType": null,
+      "xmlValue": "0",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B17",
+      "id": "equal-fractional-window",
+      "formula": "VDB(1000,25,8,2.5,2.5)",
+      "xmlType": null,
+      "xmlValue": "0",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B18",
+      "id": "reversed-window",
+      "formula": "VDB(1000,25,8,3,2)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B19",
+      "id": "negative-start",
+      "formula": "VDB(1000,25,8,-0.5,2)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B20",
+      "id": "negative-end",
+      "formula": "VDB(1000,25,8,0,-0.5)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B21",
+      "id": "noninteger-life-default",
+      "formula": "VDB(1000,25,5.5,3,5.5)",
+      "xmlType": null,
+      "xmlValue": "232.70097670924116",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B22",
+      "id": "noninteger-life-no-switch",
+      "formula": "VDB(1000,25,5.5,3,5.5,2,TRUE)",
+      "xmlType": null,
+      "xmlValue": "172.31695662751665",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B23",
+      "id": "noninteger-life-end-over-life",
+      "formula": "VDB(1000,25,5.5,3,5.6)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B24",
+      "id": "end-over-life",
+      "formula": "VDB(1000,25,8,7.5,8.5)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B25",
+      "id": "start-and-end-over-life",
+      "formula": "VDB(1000,25,8,8.5,9)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B26",
+      "id": "zero-life",
+      "formula": "VDB(1000,25,0,0,0)",
+      "xmlType": "e",
+      "xmlValue": "#DIV/0!",
+      "excelErrorCode": 2007
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B27",
+      "id": "negative-life",
+      "formula": "VDB(1000,25,-8,0,1)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B28",
+      "id": "no-switch-numeric-0",
+      "formula": "VDB(1000,25,8,4,8,2,0)",
+      "xmlType": null,
+      "xmlValue": "291.40625",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B29",
+      "id": "no-switch-numeric-1",
+      "formula": "VDB(1000,25,8,4,8,2,1)",
+      "xmlType": null,
+      "xmlValue": "216.2933349609375",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B30",
+      "id": "no-switch-numeric-2",
+      "formula": "VDB(1000,25,8,4,8,2,2)",
+      "xmlType": null,
+      "xmlValue": "216.2933349609375",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B31",
+      "id": "no-switch-boolean-reference",
+      "formula": "VDB(1000,25,8,4,8,2,F3)",
+      "xmlType": null,
+      "xmlValue": "216.2933349609375",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B32",
+      "id": "no-switch-true-text-literal",
+      "formula": "VDB(1000,25,8,4,8,2,\"TRUE\")",
+      "xmlType": null,
+      "xmlValue": "216.2933349609375",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B33",
+      "id": "no-switch-true-text-reference",
+      "formula": "VDB(1000,25,8,4,8,2,F6)",
+      "xmlType": null,
+      "xmlValue": "216.2933349609375",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B34",
+      "id": "no-switch-false-text-reference",
+      "formula": "VDB(1000,25,8,4,8,2,F7)",
+      "xmlType": null,
+      "xmlValue": "291.40625",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B35",
+      "id": "no-switch-numeric-text-reference",
+      "formula": "VDB(1000,25,8,4,8,2,F8)",
+      "xmlType": "e",
+      "xmlValue": "#VALUE!",
+      "excelErrorCode": 2015
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B36",
+      "id": "no-switch-empty-argument",
+      "formula": "VDB(1000,25,8,4,8,2,)",
+      "xmlType": null,
+      "xmlValue": "291.40625",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B37",
+      "id": "no-switch-blank-reference",
+      "formula": "VDB(1000,25,8,4,8,2,F4)",
+      "xmlType": null,
+      "xmlValue": "291.40625",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B38",
+      "id": "no-switch-na-reference",
+      "formula": "VDB(1000,25,8,4,8,2,F5)",
+      "xmlType": "e",
+      "xmlValue": "#N/A",
+      "excelErrorCode": 2042
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B39",
+      "id": "factor-explicit-2",
+      "formula": "VDB(1000,25,8,0,1,2)",
+      "xmlType": null,
+      "xmlValue": "250",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B40",
+      "id": "factor-zero",
+      "formula": "VDB(1000,25,8,0,1,0)",
+      "xmlType": null,
+      "xmlValue": "121.875",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B41",
+      "id": "factor-zero-no-switch",
+      "formula": "VDB(1000,25,8,0,1,0,TRUE)",
+      "xmlType": null,
+      "xmlValue": "0",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B42",
+      "id": "factor-negative",
+      "formula": "VDB(1000,25,8,0,1,-1)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B43",
+      "id": "factor-blank-reference",
+      "formula": "VDB(1000,25,8,0,1,F4)",
+      "xmlType": null,
+      "xmlValue": "121.875",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B44",
+      "id": "cost-zero",
+      "formula": "VDB(0,25,8,0,1)",
+      "xmlType": null,
+      "xmlValue": "-25",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B45",
+      "id": "cost-negative",
+      "formula": "VDB(-1000,25,8,0,1)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B46",
+      "id": "salvage-zero",
+      "formula": "VDB(1000,0,8,0,8)",
+      "xmlType": null,
+      "xmlValue": "1000",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B47",
+      "id": "salvage-negative",
+      "formula": "VDB(1000,-25,8,0,1)",
+      "xmlType": "e",
+      "xmlValue": "#NUM!",
+      "excelErrorCode": 2036
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B48",
+      "id": "salvage-above-cost",
+      "formula": "VDB(1000,1200,8,0,1)",
+      "xmlType": null,
+      "xmlValue": "-200",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B49",
+      "id": "rate-just-below-midpoint",
+      "formula": "VDB(10000,0,10,0,1,1.234999999,TRUE)",
+      "xmlType": null,
+      "xmlValue": "1234.9999990000001",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B50",
+      "id": "rate-at-midpoint",
+      "formula": "VDB(10000,0,10,0,1,1.235,TRUE)",
+      "xmlType": null,
+      "xmlValue": "1235.0000000000002",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B51",
+      "id": "rate-just-above-midpoint",
+      "formula": "VDB(10000,0,10,0,1,1.235000001,TRUE)",
+      "xmlType": null,
+      "xmlValue": "1235.0000009999999",
+      "excelErrorCode": null
+    },
+    {
+      "sheet": "VDB",
+      "cell": "B52",
+      "id": "rate-midpoint-half-period",
+      "formula": "VDB(10000,0,10,0,0.5,1.235,TRUE)",
+      "xmlType": null,
+      "xmlValue": "617.50000000000011",
+      "excelErrorCode": null
+    }
+  ]
+}

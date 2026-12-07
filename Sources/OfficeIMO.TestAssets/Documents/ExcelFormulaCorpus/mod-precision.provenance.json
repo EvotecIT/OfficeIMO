@@ -1,0 +1,19 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "calculationVersion": 191029,
+  "method": "Entered through Formula2, calculated with CalculateFullRebuild, and saved directly by Microsoft Excel.",
+  "originals": [
+    {
+      "file": "mod-precision-grid.xlsx",
+      "formulaCases": 1488,
+      "sha256": "f86c1f273415923a6b5737460d288d00135e616aabff0ed57820fd5438dce2a7"
+    },
+    {
+      "file": "mod-precision-fractional.xlsx",
+      "formulaCases": 1736,
+      "sha256": "6cfe50446f5f0487d6c613c11788d8e58f39546f80861b2042bf9269a1707b3b"
+    }
+  ],
+  "evidenceCommit": "3ba1d3113d952e42a8a61dacfc7fe217eccdf66e"
+}

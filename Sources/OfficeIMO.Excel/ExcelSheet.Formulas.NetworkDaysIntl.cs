@@ -7,9 +7,9 @@ namespace OfficeIMO.Excel {
             result = default;
             var tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
             if (tokens.Count < 2 || tokens.Count > 4) return false;
-            if (!TryReadNetworkDay(tokens[0], out int start, out result)) return false;
+            if (!TryReadFormulaDateArgument(tokens[0], out int start, out result)) return false;
             if (result.IsError) return true;
-            if (!TryReadNetworkDay(tokens[1], out int end, out result)) return false;
+            if (!TryReadFormulaDateArgument(tokens[1], out int end, out result)) return false;
             if (result.IsError) return true;
 
             bool[] weekend = DefaultWeekendMask();
@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private bool TryReadNetworkDay(string token, out int date, out FormulaArgumentValue error) {
+        private bool TryReadFormulaDateArgument(string token, out int date, out FormulaArgumentValue error) {
             date = 0;
             error = default;
             if (!TryResolveFormulaValueArgument(token, out FormulaArgumentValue value) || value.IsUnevaluatedFormulaCache) return false;

@@ -1,0 +1,8 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "fileVersion": "16.0.20625.20142",
+  "file": "lambda-aggregate-and-closure.xlsx",
+  "sha256": "66a5e1ce709c64780483c216889cb3a79c5dba3f9030b10f563f5f2eeff803c2",
+  "regeneration": "https://github.com/EvotecIT/OfficeIMO/blob/63ba72d0d0e918e33b5ebbbceb03691ef54889e2/Build/Verification/ExcelFormulaReviewEvidence/New-ExcelFormulaReviewOracle.ps1",
+  "method": "Saved by desktop Excel after CalculateFullRebuild. The cases compare scalar and array results of inline and named calls, closures returned through LET, and rich errors for a callable cell result."
+}

@@ -1,0 +1,18 @@
+{
+  "file": "lambda-review.xlsx",
+  "sha256": "d7a8973fcecd401078f7ef852c0f69715544e4cb84d5d33889f7c9b7502c8ce9",
+  "capturedUtc": "2026-12-06T19:22:34.2037505Z",
+  "excel": {
+    "version": "16.0",
+    "build": 20625.0,
+    "executableVersion": "16.0.20625.20142",
+    "operatingSystem": "Windows (64-bit) NT 10.00",
+    "uiLanguageLcid": 1033,
+    "decimalSeparator": ".",
+    "listSeparator": ";"
+  },
+  "procedure": "Defined-name-only seed, native Range.Formula2 assignment, Application.CalculateFullRebuild, original Workbook.SaveAs (51), read-only ZIP cache extraction",
+  "generator": "Build/Verification/New-ExcelLambdaOracle.ps1",
+  "formulaAnchors": 29,
+  "resultCaches": 54
+}

@@ -34,8 +34,12 @@ namespace OfficeIMO.Excel {
                         value = FormulaArgumentValue.Error(error);
                         return true;
                     }
-                    if (!TrySplitQualifiedReference(reference, out _, out string alias) || !IsFormulaDefinedNameToken(alias))
-                        return defaultSheet.TryEvaluateFormulaValue(reference, out value) && !value.IsUnresolvedFormula;
+                    if (!TrySplitQualifiedReference(reference, out _, out string alias) || !IsFormulaDefinedNameToken(alias)) {
+                        FormulaLexicalScope? previous = defaultSheet._formulaLexicalScope;
+                        defaultSheet._formulaLexicalScope = null;
+                        try { return defaultSheet.TryEvaluateFormulaValue(reference, out value) && !value.IsUnresolvedFormula; }
+                        finally { defaultSheet._formulaLexicalScope = previous; }
+                    }
                     resolutionSheet = defaultSheet;
                     token = reference;
                 }
@@ -58,8 +62,13 @@ namespace OfficeIMO.Excel {
                     out string expression, out string identity)) return false;
             var active = (_formulaEvaluationGuardState ??= new FormulaEvaluationGuardState()).ActiveDefinedNames;
             if (active.Count >= MaxFormulaDefinedNameExpansionDepth || !active.Add(identity)) return false;
+            FormulaLexicalScope? previous = sheet._formulaLexicalScope;
+            sheet._formulaLexicalScope = null;
             try { return sheet.TryEvaluateArrayValue(expression, depth + 1, out array, preserveScalarValue); }
-            finally { active.Remove(identity); }
+            finally {
+                sheet._formulaLexicalScope = previous;
+                active.Remove(identity);
+            }
         }
 
         private static bool TryParseDefinedNameError(string reference, FormulaDefinedNameResolutionCatalog catalog, out string error) {
@@ -229,8 +238,12 @@ namespace OfficeIMO.Excel {
             if (ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(reference, out ExcelFormulaFunctionCallSyntax? call)
                 && (call!.Name.Equals("INDEX", StringComparison.OrdinalIgnoreCase)
                     || call.Name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
-                    || call.Name.Equals("INDIRECT", StringComparison.OrdinalIgnoreCase)))
-                return defaultSheet.TryResolveFormulaRangeReference(reference, currentRow, out sheet, out r1, out c1, out r2, out c2);
+                    || call.Name.Equals("INDIRECT", StringComparison.OrdinalIgnoreCase))) {
+                FormulaLexicalScope? previous = defaultSheet._formulaLexicalScope;
+                defaultSheet._formulaLexicalScope = null;
+                try { return defaultSheet.TryResolveFormulaRangeReference(reference, currentRow, out sheet, out r1, out c1, out r2, out c2); }
+                finally { defaultSheet._formulaLexicalScope = previous; }
+            }
             if (TryParseQualifiedFormulaRange(reference, defaultSheet, out sheet, out r1, out c1, out r2, out c2)) {
                 return true;
             }
@@ -261,7 +274,8 @@ namespace OfficeIMO.Excel {
             string token,
             out ExcelSheet defaultSheet,
             out string reference,
-            out string identity) {
+            out string identity,
+            bool allowReferenceUnion = false) {
             defaultSheet = this;
             reference = string.Empty;
             identity = string.Empty;
@@ -300,7 +314,7 @@ namespace OfficeIMO.Excel {
 
             bool isConstant = ExcelFormulaExpressionParser.TryParseTextLiteral(reference, out _)
                 || TryParseDefinedNameError(reference, catalog, out _);
-            if (reference.Length == 0 || (!isConstant
+            if (reference.Length == 0 || (!allowReferenceUnion && !isConstant
                 && SplitFormulaArguments(reference, preserveEmpty: true).Count > 1)) {
                 return false;
             }

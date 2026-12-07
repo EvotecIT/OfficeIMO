@@ -1,0 +1,175 @@
+namespace OfficeIMO.Excel {
+    public partial class ExcelSheet {
+        private bool TryEvaluateAggregateValue(string arguments, out FormulaArgumentValue result) {
+            result = default;
+            IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
+            if (tokens.Count < 3 || tokens.Count > 255) return false;
+            if (!TryReadAggregateOperand(tokens[0], out double functionNumber, out result) || result.IsError) return result.IsError;
+            if (!TryReadAggregateOperand(tokens[1], out double optionNumber, out result) || result.IsError) return result.IsError;
+            if (functionNumber < 1 || functionNumber >= 20 || optionNumber < 0 || optionNumber >= 8) {
+                result = FormulaArgumentValue.Error("#VALUE!");
+                return true;
+            }
+            int operation = (int)functionNumber;
+            int option = (int)optionNumber;
+            bool arrayForm = operation >= 14;
+            if (arrayForm && tokens.Count != 4) {
+                result = FormulaArgumentValue.Error("#VALUE!");
+                return true;
+            }
+
+            var values = new List<FormulaArgumentValue>();
+            int budget = MaxResolvedFormulaRangeCells;
+            int afterData = arrayForm ? 3 : tokens.Count;
+            for (int i = 2; i < afterData; i++) {
+                if (!TryCollectAggregateData(tokens[i], arrayForm, option, values, ref budget, out result)) return false;
+                if (result.IsError) return true;
+            }
+
+            bool ignoreErrors = (option & 2) != 0;
+            var numbers = new List<double>(values.Count);
+            int populated = 0;
+            foreach (FormulaArgumentValue value in values) {
+                if (value.IsUnresolvedFormula || value.IsUnevaluatedFormulaCache) return false;
+                if (value.IsError) {
+                    if (ignoreErrors || operation == 2) continue;
+                    if (operation != 3) { result = value; return true; }
+                }
+                if (value.HasValue) populated++;
+                if (!value.IsBoolean && value.IsNumericAggregateValue) numbers.Add(value.Number!.Value);
+            }
+
+            double rank = 0;
+            if (arrayForm && (!TryReadAggregateOperand(tokens[3], out rank, out result) || result.IsError)) return result.IsError;
+            result = CalculateAggregateValue(operation, rank, numbers, populated);
+            return true;
+        }
+
+        private bool TryReadAggregateOperand(string token, out double number, out FormulaArgumentValue error) {
+            if (!string.IsNullOrWhiteSpace(token)) return TryFinancialScalar(token, out number, out error);
+            number = 0;
+            error = default;
+            return true;
+        }
+
+        private bool TryCollectAggregateData(string token, bool arrayForm, int option, List<FormulaArgumentValue> values,
+            ref int budget, out FormulaArgumentValue error) {
+            error = default;
+            TryGetFormulaSheetSpan(token, out _, out bool threeDimensional);
+            if (threeDimensional) {
+                error = FormulaArgumentValue.Error("#VALUE!");
+                return true;
+            }
+            if (TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet, out int top, out int left,
+                    out int bottom, out int right, out error)
+                || !error.IsError && TryParseQualifiedFormulaWholeRange(token, this, out sheet,
+                    out top, out left, out bottom, out right, out _)) {
+                bool ignoreHidden = (option & 1) != 0;
+                bool ignoreNested = (option & 4) == 0;
+                if (!ignoreHidden && !ignoreNested) {
+                    if (!TryReadFormulaRangeValues(sheet, top, left, bottom, right, out var cells, ref budget)) return false;
+                    values.AddRange(cells);
+                    return true;
+                }
+                if (!TryGetFormulaRangeCellCount(top, left, bottom, right, out int cellCount) || cellCount > budget) return false;
+                budget -= cellCount;
+                for (int row = top; row <= bottom; row++) {
+                    if (ignoreHidden && sheet.TryGetRowElement(row, left)?.Hidden == true) continue;
+                    for (int column = left; column <= right; column++) {
+                        if (ignoreNested && IsNestedAggregate(sheet, row, column)) continue;
+                        values.Add(ResolveFormulaDependency(sheet, row, column));
+                    }
+                }
+                return true;
+            }
+            if (error.IsError) return true;
+            if (TryParseFormulaErrorLiteral(token.Trim(), out string errorCode)) {
+                error = FormulaArgumentValue.Error(errorCode);
+                return true;
+            }
+            if (!arrayForm && token.TrimStart().StartsWith("{", StringComparison.Ordinal)) {
+                error = FormulaArgumentValue.Error("#VALUE!");
+                return true;
+            }
+            if (arrayForm && TryEvaluateAggregateArray(token, budget, out FormulaArrayValue array)) {
+                if (array.Values.Length > budget) return false;
+                budget -= array.Values.Length;
+                values.AddRange(array.Values);
+                return true;
+            }
+            if (!TryResolveFormulaArgument(token, out FormulaArgumentValue scalar) || scalar.IsUnresolvedFormula) return false;
+            error = scalar.IsError ? scalar : FormulaArgumentValue.Error("#VALUE!");
+            return true;
+        }
+
+        private bool TryEvaluateAggregateArray(string token, int resultBudget, out FormulaArrayValue array) {
+            if (GetArrayOperatorPlan(token, allowComparisons: true) is not ScalarExpressionNode operators)
+                return TryEvaluateArrayValue(token, 0, out array);
+            int budget = resultBudget * 4;
+            int textBudget = ArrayOperatorTextBudget;
+            return TryEvaluateArrayOperatorPlan(operators, ref budget, ref textBudget, out array, collapseAdditionNoise: true);
+        }
+
+        private bool IsNestedAggregate(ExcelSheet sheet, int row, int column) {
+            ExcelFormulaCell cell = sheet.GetFormulaCell(row, column);
+            if (!cell.HasFormula) return false;
+            string formula = sheet.ResolveCellFormulaText(cell,
+                cell.FormulaKind == ExcelFormulaKind.Shared && string.IsNullOrEmpty(cell.FormulaText)
+                    ? GetFormulaEvaluationSharedDefinitions(sheet) : null);
+            if (formula.IndexOf("SUBTOTAL", StringComparison.OrdinalIgnoreCase) < 0
+                && formula.IndexOf("AGGREGATE", StringComparison.OrdinalIgnoreCase) < 0) return false;
+            foreach (ExcelFormulaSyntaxNode node in ExcelFormulaSyntaxTree.Parse(formula).Nodes) {
+                if (node is not ExcelFormulaFunctionSyntax function) continue;
+                if (function.Name.Equals("SUBTOTAL", StringComparison.OrdinalIgnoreCase)
+                    || function.Name.Equals("AGGREGATE", StringComparison.OrdinalIgnoreCase)
+                    || function.Name.Equals("_xlfn.AGGREGATE", StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
+        private static FormulaArgumentValue CalculateAggregateValue(int operation, double rank, List<double> numbers, int populated) {
+            int count = numbers.Count;
+            if (operation == 2) return FormulaArgumentValue.FromNumber(count);
+            if (operation == 3) return FormulaArgumentValue.FromNumber(populated);
+            if (count == 0) {
+                if (operation is 4 or 5 or 6 or 9) return FormulaArgumentValue.FromNumber(0);
+                return FormulaArgumentValue.Error(operation is 1 or 7 or 8 or 10 or 11 ? "#DIV/0!" : operation == 13 ? "#N/A" : "#NUM!");
+            }
+            if (count == 1 && operation is 7 or 10) return FormulaArgumentValue.Error("#DIV/0!");
+            double value;
+            switch (operation) {
+                case 1: value = numbers.Average(); break;
+                case 4: value = numbers.Max(); break;
+                case 5: value = numbers.Min(); break;
+                case 6: value = numbers.Aggregate(1d, (product, number) => product * number); break;
+                case 7: value = Math.Sqrt(CalculateVariance(numbers, sample: true)); break;
+                case 8: value = Math.Sqrt(CalculateVariance(numbers, sample: false)); break;
+                case 9: value = numbers.Sum(); break;
+                case 10: value = CalculateVariance(numbers, sample: true); break;
+                case 11: value = CalculateVariance(numbers, sample: false); break;
+                case 12: value = CalculatePercentileInclusive(numbers, 0.5); break;
+                case 13:
+                    if (!TryCalculateModeSingle(numbers, out value)) return FormulaArgumentValue.Error("#N/A");
+                    break;
+                case 14:
+                case 15:
+                    if (rank < 1 || rank > count) return FormulaArgumentValue.Error("#NUM!");
+                    numbers.Sort();
+                    int index = operation == 14 ? (int)(count - rank) : (int)(rank - 1);
+                    value = numbers[index];
+                    break;
+                default:
+                    double percentile = operation is 17 or 19 ? Math.Truncate(rank) / 4 : rank;
+                    if (percentile < 0 || percentile > 1) return FormulaArgumentValue.Error("#NUM!");
+                    if (operation is 18 or 19) {
+                        if (percentile <= 0 || percentile >= 1 || !TryCalculatePercentileExclusive(numbers, percentile, out value))
+                            return FormulaArgumentValue.Error("#NUM!");
+                    } else {
+                        value = CalculatePercentileInclusive(numbers, percentile);
+                    }
+                    break;
+            }
+            return IsFinite(value) ? FormulaArgumentValue.FromNumber(value) : FormulaArgumentValue.Error("#NUM!");
+        }
+    }
+}

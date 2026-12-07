@@ -26,6 +26,9 @@ namespace OfficeIMO.Excel {
             internal readonly HashSet<long> DynamicRetiredCells = new HashSet<long>();
             internal bool PlanningDynamicOwners;
             internal bool DynamicOwnersPlanned;
+            internal int DynamicOwnerProbeDepth;
+            internal bool DynamicOwnerProbePending;
+            internal IReadOnlyList<FixedArrayOwner>? DeferredDynamicOwners;
             internal readonly List<FixedArrayOwner> Owners = new List<FixedArrayOwner>();
             internal readonly List<FixedArrayOwner> DynamicOwners = new List<FixedArrayOwner>();
             internal readonly Dictionary<ExcelFormulaCell, FixedArrayOwner> DynamicByCell = new Dictionary<ExcelFormulaCell, FixedArrayOwner>();
@@ -37,11 +40,14 @@ namespace OfficeIMO.Excel {
             internal ExcelFormulaCell Cell;
             internal int Top, Left, Bottom, Right;
             internal bool Dynamic;
+            internal ScalarExpressionNode? OperatorPlan;
+            internal int? KnownRows, KnownColumns;
         }
 
         private bool TryResolveFixedArrayChild(int row, int column, out FormulaArgumentValue result) {
             result = default;
-            foreach (FixedArrayOwner owner in GetFixedArraySheetIndex().Owners) {
+            FixedArraySheetIndex index = GetFixedArraySheetIndex();
+            foreach (FixedArrayOwner owner in index.Owners) {
                 if (row < owner.Top || row > owner.Bottom || column < owner.Left || column > owner.Right
                     || (row == owner.Top && column == owner.Left)) continue;
                 result = TryEvaluateFormulaCellValue(owner.Cell, out _) && TryGetCalculatedArray(owner.Cell, out FormulaArrayValue evaluated)
@@ -49,7 +55,7 @@ namespace OfficeIMO.Excel {
                     : FormulaArgumentValue.UnresolvedFormula();
                 return true;
             }
-            return _formulaEvaluationCache != null && TryResolveDynamicArrayChild(row, column, out result);
+            return index.DynamicOwners.Count != 0 && TryResolveDynamicArrayChild(index, row, column, out result);
         }
 
         /// <param name="formulaCells">The sheet's formula cells in document order when the caller has just listed
@@ -71,12 +77,22 @@ namespace OfficeIMO.Excel {
             foreach (ExcelFormulaCell candidate in formulaCells ?? EnumerateFormulaCells()) {
                 if (formulaCells == null) index.FormulaCells.Add(candidate);
                 if (candidate.FormulaKind == ExcelFormulaKind.Array
-                    && IsSupportedArrayExpression(candidate.FormulaText ?? string.Empty)
                     && TryFixedArrayBounds(candidate.FormulaReference ?? "",
                         out int top, out int left, out int bottom, out int right)) {
+                    string formula = candidate.FormulaText ?? string.Empty;
                     bool dynamic = candidate.HasCellMetaIndex && IsDynamicArrayFormula(candidate, ref metadata);
+                    bool supported = IsSupportedArrayExpression(formula);
+                    ScalarExpressionNode? operatorPlan = dynamic && (!supported || formula.TrimStart().StartsWith("{", StringComparison.Ordinal))
+                        ? GetArrayOperatorPlan(formula) : null;
+                    if (!supported && operatorPlan == null) continue;
                     var owner = new FixedArrayOwner { Cell = candidate, Top = top, Left = left,
-                        Bottom = bottom, Right = right, Dynamic = dynamic };
+                        Bottom = bottom, Right = right, Dynamic = dynamic, OperatorPlan = operatorPlan };
+                    if (dynamic && ExcelFormulaExpressionParser.TryParseFunctionCall(formula, out var call)
+                        && GetArrayFunctionName(call!.Name) == "SEQUENCE") {
+                        IReadOnlyList<string> dimensions = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
+                        owner.KnownRows = GetLiteralSequenceDimension(dimensions, 0, ExcelA1.MaxRows);
+                        owner.KnownColumns = GetLiteralSequenceDimension(dimensions, 1, ExcelA1.MaxColumns);
+                    }
                     (dynamic ? index.DynamicOwners : index.Owners).Add(owner);
                     if (dynamic) index.DynamicByCell.Add(candidate, owner);
                 }
@@ -89,22 +105,31 @@ namespace OfficeIMO.Excel {
         }
         private static long DynamicCellKey(int row, int column) => ((long)row << 15) | (uint)column;
 
+        private static int? GetLiteralSequenceDimension(IReadOnlyList<string> tokens, int index, int limit) {
+            if (index >= tokens.Count || string.IsNullOrWhiteSpace(tokens[index])) return 1;
+            return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(tokens[index], System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out double size) && size >= 1 && size <= limit
+                ? (int)size : null;
+        }
+
         // Array-valued scalar expressions require a separate qualified contract.
         private sealed class FormulaArrayValue {
-            internal FormulaArrayValue(int rows, int columns, FormulaArgumentValue[] values) {
+            internal FormulaArrayValue(int rows, int columns, FormulaArgumentValue[] values, bool isScalarArgument = false) {
                 Rows = rows;
                 Columns = columns;
                 Values = values;
+                IsScalarArgument = isScalarArgument;
             }
             internal int Rows { get; }
             internal int Columns { get; }
             internal FormulaArgumentValue[] Values { get; }
+            internal bool IsScalarArgument { get; }
 
             internal FormulaArrayValue WithUnevaluatedFormulaCache() {
                 var values = new FormulaArgumentValue[Values.Length];
                 for (int index = 0; index < values.Length; index++)
                     values[index] = Values[index].WithUnevaluatedFormulaCache();
-                return new FormulaArrayValue(Rows, Columns, values);
+                return new FormulaArrayValue(Rows, Columns, values, IsScalarArgument);
             }
         }
 
@@ -112,26 +137,38 @@ namespace OfficeIMO.Excel {
             result = default;
             if (cell.FormulaKind != ExcelFormulaKind.Array)
                 return TryEvaluateFormulaValue(formula, out result);
-            if (!IsSupportedArrayExpression(formula)) return TryEvaluateFormulaValue(formula, out result);
+            FixedArrayOwner? dynamicOwner = null;
+            if (cell.HasCellMetaIndex && _formulaEvaluationCache != null)
+                GetFixedArraySheetIndex().DynamicByCell.TryGetValue(cell, out dynamicOwner);
+            if (dynamicOwner == null && !IsSupportedArrayExpression(formula)) return TryEvaluateFormulaValue(formula, out result);
             FormulaArgumentValue previousError = _formulaReferenceError;
             _formulaReferenceError = default;
             try {
-                return TryEvaluateAuthoredArrayFormulaCell(cell, formula, out result);
+                return TryEvaluateAuthoredArrayFormulaCell(cell, formula, dynamicOwner, out result);
             } finally {
                 _formulaReferenceError = previousError;
             }
         }
 
-        private bool TryEvaluateAuthoredArrayFormulaCell(ExcelFormulaCell cell, string formula, out FormulaArgumentValue result) {
+        private bool TryEvaluateAuthoredArrayFormulaCell(ExcelFormulaCell cell, string formula, FixedArrayOwner? dynamicOwner,
+            out FormulaArgumentValue result) {
             result = default;
             string? reference = cell.FormulaReference;
             if (reference == null || !TryFixedArrayBounds(reference,
                 out int r1, out int c1, out int r2, out int c2)
                 || !TryParseCellReference(cell.Reference ?? "", out int row, out int column)
                 || row != r1 || column != c1
-                || !TryGetFormulaRangeCellCount(r1, c1, r2, c2, out _)
-                || !TryEvaluateArrayValue(formula, 0, out FormulaArrayValue array))
+                || !TryGetFormulaRangeCellCount(r1, c1, r2, c2, out _)) return false;
+            FormulaArrayValue array;
+            if (dynamicOwner?.OperatorPlan is ScalarExpressionNode operators) {
+                // Charge inputs and each intermediate vector against the same finite budget.
+                int budget = MaxResolvedFormulaRangeCells * 4;
+                int textBudget = ArrayOperatorTextBudget;
+                if (!TryEvaluateArrayOperatorPlan(operators, ref budget, ref textBudget, out array,
+                    collapseAdditionNoise: true)) return false;
+            } else if (!TryEvaluateArrayValue(formula, 0, out array)) {
                 return false;
+            }
             if (_formulaEvaluationDepthFrames?.Count > 0
                 && _formulaEvaluationDepthFrames.Peek().UsedUnevaluatedFormulaCache)
                 array = array.WithUnevaluatedFormulaCache();
@@ -141,10 +178,9 @@ namespace OfficeIMO.Excel {
                 array.Values[index] = NormalizeLookupResult(array.Values[index]);
                 if (!TryNormalizeFormulaResult(ref array.Values[index])) return false;
             }
-            if (_formulaEvaluationCache != null
-                && GetFixedArraySheetIndex().DynamicByCell.TryGetValue(cell, out FixedArrayOwner? dynamicOwner))
-                return TryPlanDynamicArray(dynamicOwner, array, out result);
-            if (array.Rows != r2 - r1 + 1 || array.Columns != c2 - c1 + 1) return false;
+            if (dynamicOwner != null) return TryPlanDynamicArray(dynamicOwner, array, out result);
+            if ((array.Rows != r2 - r1 + 1 || array.Columns != c2 - c1 + 1)
+                && !TryFitFixedStatisticalColumn(formula, array, r2 - r1 + 1, c2 - c1 + 1, out array)) return false;
             // Imported or subsequently edited ranges can contain another formula.
             // Never replace that formula with an array cache.
             IEnumerable<ExcelFormulaCell> formulaCells = _formulaEvaluationCache == null
@@ -177,12 +213,18 @@ namespace OfficeIMO.Excel {
         private static bool IsSupportedArrayCall(string expression) {
             if (!ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)) return false;
             string name = GetArrayFunctionName(call!.Name);
-            return ExcelFormulaCapabilities.IsArrayFunction(name) || name == "INDEX" || name == "XLOOKUP";
+            return ExcelFormulaCapabilities.IsArrayFunction(name) || name is "INDEX" or "XLOOKUP" or "REPLACE" or "MOD" or "XMATCH" or "VALUE"
+                || IsInformationProjection(name)
+                || IsLegacyCharacterFunction(name)
+                || IsTrimRangeFunction(name)
+                || IsRegexTextFunction(name);
         }
 
         private bool IsSupportedArrayExpression(string expression) {
-            if (IsSupportedArrayCall(expression) || expression.TrimStart().StartsWith("{", StringComparison.Ordinal)
-                || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)) return true;
+            if (TryGetSpillAnchorOperand(expression, out _) || IsSupportedArrayCall(expression)
+                || IsConditionalArrayCall(expression) || expression.TrimStart().StartsWith("{", StringComparison.Ordinal)
+                || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)
+                || expression.IndexOf('(') >= 0 && TryGetLambdaInvocation(expression, out _, out _)) return true;
             if (TryParseQualifiedFormulaRange(expression, out _, out _, out _, out _, out _)
                 || TryParseQualifiedFormulaCellReference(expression, out _, out _, out _)) return true;
             return TrySplitQualifiedReference(expression, out _, out string name) && IsFormulaDefinedNameToken(name);
@@ -196,41 +238,80 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryEvaluateArrayValue(string expression, int depth, out FormulaArrayValue array,
-            bool preserveScalarValue = false) {
+            bool preserveScalarValue = false, bool preserveTransposeBlanks = false) {
             array = null!;
             if (!HasSufficientFormulaExecutionStack() || depth >= 32 || expression.Length > MaxSupportedFormulaLength) return false;
+            if (TryGetSpillAnchorOperand(expression, out string anchor)) {
+                if (TryResolveSpillReference(anchor, out _, out DynamicArrayPlan spill, out FormulaArgumentValue spillError)) {
+                    var values = spill.Array!;
+                    array = new FormulaArrayValue(values.Rows, values.Columns, (FormulaArgumentValue[])values.Values.Clone());
+                    return true;
+                }
+                if (!spillError.IsError) return false;
+                array = new FormulaArrayValue(1, 1, new[] { spillError });
+                return true;
+            }
+            if (_formulaLexicalScope != null && TryGetLexicalValue(expression, out FormulaLexicalValue lexical)
+                && !lexical.Reference.HasValue) {
+                array = lexical.Array ?? new FormulaArrayValue(1, 1, new[] {
+                    lexical.Scalar.HasValue || preserveScalarValue ? lexical.Scalar : FormulaArgumentValue.FromNumber(0)
+                }, isScalarArgument: true);
+                return true;
+            }
             if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal)) {
                 int budget = MaxResolvedFormulaRangeCells;
-                return TryResolveFormulaArrayConstant(expression, ref budget, out array);
+                if (TryResolveFormulaArrayConstant(expression, ref budget, out array)) return true;
             }
             if (ExcelFormulaExpressionParser.TryParseComparison(expression, out ExcelFormulaBinaryExpressionSyntax? comparison)) {
                 if (!TryEvaluateArrayValue(comparison!.Left, depth + 1, out FormulaArrayValue left)
                     || !TryEvaluateArrayValue(comparison.Right, depth + 1, out FormulaArrayValue right)) return false;
                 bool leftScalar = left.Values.Length == 1, rightScalar = right.Values.Length == 1;
                 if (!leftScalar && !rightScalar && (left.Rows != right.Rows || left.Columns != right.Columns)) return false;
+                bool scalarComparison = left.IsScalarArgument && right.IsScalarArgument;
+                bool lexicalScalarComparison = scalarComparison && _formulaLexicalScope != null;
                 FormulaArrayValue shape = leftScalar ? right : left;
                 var compared = new FormulaArgumentValue[shape.Values.Length];
                 for (int i = 0; i < compared.Length; i++) {
                     var a = left.Values[leftScalar ? 0 : i];
                     var b = right.Values[rightScalar ? 0 : i];
                     if (a.IsError || b.IsError) compared[i] = a.IsError ? a : b;
-                    else if (!a.HasValue || !b.HasValue || a.IsBoolean != b.IsBoolean
-                        || a.Number.HasValue != b.Number.HasValue) return false;
+                    else if (!lexicalScalarComparison && (!a.HasValue || !b.HasValue || a.IsBoolean != b.IsBoolean
+                        || a.Number.HasValue != b.Number.HasValue)) return false;
                     else if (TryCompareFormulaValues(a, comparison.Operator, b, out bool matches))
                         compared[i] = new FormulaArgumentValue(matches ? 1 : 0, null, isBoolean: true);
                     else return false;
                 }
-                array = new FormulaArrayValue(shape.Rows, shape.Columns, compared);
+                array = new FormulaArrayValue(shape.Rows, shape.Columns, compared,
+                    isScalarArgument: scalarComparison);
                 return true;
             }
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
+            if (function == "LET") return TryEvaluateLetArray(call!.Arguments, depth, out array, preserveScalarValue);
+            if (IsLambdaArrayFunction(function)) return TryEvaluateLambdaArrayFunction(function, call!.Arguments, depth, out array);
+            if (function == "LAMBDA") {
+                array = ArrayError("#CALC!");
+                return true;
+            }
+            if ((call == null || !call.IsBuiltIn) && expression.IndexOf('(') >= 0
+                && TryGetLambdaInvocation(expression, out FormulaLambda lambda, out string lambdaArguments))
+                return TryEvaluateLambdaArrayResult(lambda, lambdaArguments, depth, out array);
+            if (function == "REPLACE") return TryEvaluateArrayReplaceText(call!.Arguments, depth, out array);
+            if (IsInformationProjection(function)) return TryEvaluateInformationArray(function, call!.Arguments, depth, out array);
+            if (IsLegacyCharacterFunction(function)) return TryEvaluateLegacyCharacterArray(function, call!.Arguments, depth, out array);
+            if (IsTrimRangeFunction(function)) return TryEvaluateTrimRange(call!, depth, out array);
+            if (function == "IF") return TryEvaluateIfArray(call!.Arguments, depth, out array);
+            if (function == "MOD") return TryEvaluateArrayMod(call!.Arguments, depth, out array);
+            if (IsRegexTextFunction(function)) return TryEvaluateRegexTextArray(function, call!.Arguments, depth, out array);
+            if (function == "VALUE") return TryEvaluateValueConversionArray(call!.Arguments, depth, out array);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);
             }
-            if (function == "XLOOKUP") {
-                return TrySelectXLookupSource(SplitFormulaArguments(call!.Arguments, preserveEmpty: true), out FormulaLookupSource selected)
+            if (function is "XLOOKUP" or "XMATCH") {
+                IReadOnlyList<string> searchArgs = SplitFormulaArguments(call!.Arguments, preserveEmpty: true);
+                if (TryEvaluateRegexLookupArray(function, call.Arguments, searchArgs, depth, out array)) return true;
+                if (function == "XLOOKUP") return TrySelectXLookupSource(searchArgs, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);
             }
             if (TryResolveFormulaRangeReference(expression, out ExcelSheet sheet,
@@ -245,18 +326,29 @@ namespace OfficeIMO.Excel {
                         values[index++] = value;
                     }
                 }
-                array = new FormulaArrayValue(r2 - r1 + 1, c2 - c1 + 1, values);
+                array = new FormulaArrayValue(r2 - r1 + 1, c2 - c1 + 1, values, isScalarArgument: count == 1);
                 return true;
             }
             if (call == null || !ExcelFormulaCapabilities.IsArrayFunction(function)) {
                 if (call == null && TryResolveDefinedNameArray(expression, depth, out array, preserveScalarValue)) return true;
+                if (call == null && GetArrayOperatorPlan(expression) is { } operators) {
+                    int budget = MaxResolvedFormulaRangeCells, textBudget = ArrayOperatorTextBudget;
+                    return TryEvaluateArrayOperatorPlan(operators, ref budget, ref textBudget, out array,
+                        collapseAdditionNoise: true, depth: depth + 1);
+                }
                 if (!TryResolveFormulaArgument(expression, out FormulaArgumentValue scalar) || scalar.IsUnresolvedFormula) return false;
                 // SUMPRODUCT retains blank scalar arguments, including named expressions.
                 // Array-producing calls still apply their ordinary element conversion.
-                array = new FormulaArrayValue(1, 1, new[] { scalar.HasValue || preserveScalarValue ? scalar : new FormulaArgumentValue(0, null) });
+                array = new FormulaArrayValue(1, 1,
+                    new[] { scalar.HasValue || preserveScalarValue ? scalar : new FormulaArgumentValue(0, null) }, isScalarArgument: true);
                 return true;
             }
-            if (IsArrayShapingFunction(function)) return TryEvaluateArrayShaping(function, call!.Arguments, depth, out array);
+            if (IsArrayShapingFunction(function)) return TryEvaluateArrayShaping(function, call!.Arguments, depth, out array, preserveTransposeBlanks);
+            if (function == "RANDARRAY")
+                return TryEvaluateRandomArray(SplitFormulaArguments(call!.Arguments, preserveEmpty: true), out array);
+            if (function == "FREQUENCY") return TryEvaluateFrequency(call!.Arguments, out array);
+            if (function == "MODE.MULT") return TryEvaluateModeMultiple(call!.Arguments, out array);
+            if (function[0] == 'G' && IsGammaFunction(function)) return TryEvaluateGammaArray(function, call!.Arguments, depth, out array);
             var args = SplitFormulaArguments(call!.Arguments);
             if (function == "SEQUENCE") return TryEvaluateSequence(args, out array);
             if (args.Count < 1 || !TryEvaluateArrayValue(args[0], depth + 1, out FormulaArrayValue input)) return false;
@@ -266,10 +358,20 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private bool TryArrayNumber(IReadOnlyList<string> args, int index, double fallback, out double number) {
+        private bool TryArrayNumber(IReadOnlyList<string> args, int index, double fallback, out double number) =>
+            TryArrayNumber(args, index, fallback, out number, out FormulaArgumentValue error) && !error.IsError;
+
+        private bool TryArrayNumber(IReadOnlyList<string> args, int index, double fallback, out double number,
+            out FormulaArgumentValue error) {
             number = fallback;
+            error = default;
             if (index >= args.Count || string.IsNullOrWhiteSpace(args[index])) return true;
-            if (!TryResolveFormulaValueArgument(args[index], out FormulaArgumentValue value) || value.IsError) return false;
+            if (!TryResolveFormulaValueArgument(args[index], out FormulaArgumentValue value)) return false;
+            if (value.IsError) {
+                if (value.IsUnevaluatedFormulaCache) return false;
+                error = value;
+                return true;
+            }
             if (value.Number.HasValue) number = value.Number.Value;
             else if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out number)) return false;
             return !double.IsNaN(number) && !double.IsInfinity(number);
@@ -278,10 +380,15 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateSequence(IReadOnlyList<string> args, out FormulaArrayValue array) {
             array = null!;
             if (args.Count < 1 || args.Count > 4
-                || !TryArrayNumber(args, 0, 1, out double rows)
-                || !TryArrayNumber(args, 1, 1, out double columns)
-                || !TryArrayNumber(args, 2, 1, out double start)
-                || !TryArrayNumber(args, 3, 1, out double step)) return false;
+                || !TryArrayNumber(args, 0, 1, out double rows, out FormulaArgumentValue rowError)
+                || !TryArrayNumber(args, 1, 1, out double columns, out FormulaArgumentValue columnError)
+                || !TryArrayNumber(args, 2, 1, out double start, out FormulaArgumentValue startError)
+                || !TryArrayNumber(args, 3, 1, out double step, out FormulaArgumentValue stepError)) return false;
+            string? error = rowError.ErrorCode ?? columnError.ErrorCode ?? startError.ErrorCode ?? stepError.ErrorCode;
+            if (error != null) {
+                array = ArrayError(error);
+                return true;
+            }
             rows = Math.Truncate(rows);
             columns = Math.Truncate(columns);
             if (rows < 1 || columns < 1) {

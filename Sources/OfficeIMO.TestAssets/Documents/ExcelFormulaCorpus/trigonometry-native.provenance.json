@@ -1,0 +1,26 @@
+{
+  "producer": "Microsoft 365 Excel Desktop for Windows x64, version 16.0.20625.20142, calculation version 191029",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX).",
+  "originals": [
+    {
+      "file": "trigonometry-native.xlsx",
+      "sha256": "3d74b424acc124e75a8b9bf66609737c6a9beb5d0084ec77eceee79e20cc2fcc",
+      "evidenceCommit": "e54e30ee4abcd13d0a6ee73b2884e3da5de8e8e5",
+      "coverage": "235 of 240 saved formula results in Cases!D, spanning all 21 function names."
+    },
+    {
+      "file": "trigonometry-boundaries-native.xlsx",
+      "sha256": "601f8489e768a0be98dbd0ffdbe4b4500ee942f6bf637a7d114c664f17410773",
+      "evidenceCommit": "337002c01653d868ce85cc4478f09b5825df06f1",
+      "coverage": "763 of 791 saved formula results in each of Cases!E and Cases!F. Column D records the native operand. Columns E and F evaluate references and inline expressions respectively."
+    }
+  ],
+  "exclusions": "See trigonometry-native-exclusions.tsv for the regional text cases and ASIN or ACOS values near -1. The managed endpoint follows normal binary64 evaluation. The captured Excel outputs differ at those negative endpoints.",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/functions/cot-function",
+    "https://support.microsoft.com/en-us/excel/functions/atan2-function",
+    "https://support.microsoft.com/en-us/excel/functions/acosh-function",
+    "https://support.microsoft.com/en-us/excel/functions/csch-function"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "calculationVersion": 191029,
+  "method": "Entered through Formula2, calculated with CalculateFullRebuild, and saved directly by Microsoft Excel. A fresh capture reproduced the saved values and types.",
+  "originals": [
+    {
+      "file": "security-discount-boundaries-1900.xlsx",
+      "dateSystem": 1900,
+      "securitiesFormulaCases": 1761,
+      "sha256": "b31784dd70afbbe2c91f51f98213a0c3c47e3cfcfad22dc19c9df19664a53a8c"
+    },
+    {
+      "file": "security-discount-boundaries-1904.xlsx",
+      "dateSystem": 1904,
+      "securitiesFormulaCases": 1761,
+      "sha256": "ea8445f6ea377663adcd12ad8a369e1f3c1ab3abae68764e566e2b782b0bd13e"
+    }
+  ],
+  "evidenceCommit": "66dd7ca6812939b0c682fbfc59d126bb289cd968"
+}

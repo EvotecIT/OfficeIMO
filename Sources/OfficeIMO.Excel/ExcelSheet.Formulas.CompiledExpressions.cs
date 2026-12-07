@@ -173,17 +173,19 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private struct ScalarExpressionCompiler {
             private readonly string _text;
+            private readonly bool _allowArrayConstants;
             private int _position;
             private int _depth;
 
-            private ScalarExpressionCompiler(string text) {
+            private ScalarExpressionCompiler(string text, bool allowArrayConstants) {
                 _text = text;
+                _allowArrayConstants = allowArrayConstants;
                 _position = 0;
                 _depth = 0;
             }
 
-            internal static ScalarExpressionNode? Compile(string text) {
-                var compiler = new ScalarExpressionCompiler(text);
+            internal static ScalarExpressionNode? Compile(string text, bool allowArrayConstants = false) {
+                var compiler = new ScalarExpressionCompiler(text, allowArrayConstants);
                 ScalarExpressionNode? root = compiler.ParseLevel(1);
                 if (root == null) return null;
                 compiler.SkipWhiteSpace();
@@ -235,10 +237,23 @@ namespace OfficeIMO.Excel {
             }
 
             private ScalarExpressionNode? ReadAtom() {
+                if (_allowArrayConstants && _text[_position] == '{') return ReadArrayConstant();
                 if (!TryScanScalarAtom(_text, ref _position, out int start, out string? errorLiteral)) return null;
                 if (errorLiteral != null) return ScalarExpressionNode.Error(errorLiteral);
                 // Operand resolution trims its text first; trimming once here hands it the same instance every pass.
                 return ScalarExpressionNode.Atom(_text.Substring(start, _position - start).Trim());
+            }
+
+            private ScalarExpressionNode? ReadArrayConstant() {
+                int start = _position++;
+                bool quoted = false;
+                while (_position < _text.Length) {
+                    char character = _text[_position++];
+                    if (character == '"') quoted = !quoted;
+                    if (character == '}' && !quoted)
+                        return ScalarExpressionNode.Atom(_text.Substring(start, _position - start));
+                }
+                return null;
             }
 
             private void SkipWhiteSpace() {

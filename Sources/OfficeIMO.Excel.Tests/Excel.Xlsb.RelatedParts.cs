@@ -112,8 +112,8 @@ public sealed class ExcelXlsbRelatedPartsTests {
         var link = Assert.Single(ExcelPartRef.ChartsheetParts(document)
             .SelectMany(part => part.PartsOfKind(ExcelPartKind.Drawings))
             .SelectMany(part => part.PartsOfKind(ExcelPartKind.Chart))
-            .SelectMany(part => part.ReferenceRelationships())
-            .Where(relationship => relationship.Type.EndsWith("/hyperlink", StringComparison.Ordinal)));
+            .SelectMany(part => part.ReferenceRelationships()),
+            relationship => relationship.Type.EndsWith("/hyperlink", StringComparison.Ordinal));
         Assert.Equal("chartLink", link.Id); Assert.Equal("https://example.test/chart", link.Target);
         Assert.Equal(source.ToArray(), document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
     }

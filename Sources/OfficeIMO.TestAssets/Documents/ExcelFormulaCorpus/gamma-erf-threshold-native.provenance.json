@@ -1,0 +1,21 @@
+{
+  "producer": "Microsoft 365 Excel Desktop for Windows x64, version 16.0.20625.20142",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Excel Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX). Typed values were extracted from the unmodified worksheet parts.",
+  "originalFile": "excel-formula2-native.xlsx",
+  "sha256": "a7ebb6fb24111697ccb3e28e3c0bb1514f84046741e28ff9caac3f1bc80f5f44",
+  "typedCacheSha256": "30e2876c237b0ab603486281fd1e1ce51b164a47a2bf3e7195788d571beb2832",
+  "evidenceCommit": "ee9a2db447b18fc343109e7f82725fc4dd384f8e",
+  "coverage": "896 target formula caches across Gamma, ErrorFunctions and Thresholds covering domain boundaries, large and small numbers, unrounded comparisons, typed errors, blank cells, numeric text, Booleans and range arguments.",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/functions/gamma-function",
+    "https://support.microsoft.com/en-us/excel/functions/gammaln-function",
+    "https://support.microsoft.com/en-us/excel/functions/gammaln-precise-function",
+    "https://support.microsoft.com/en-us/excel/functions/erf-function",
+    "https://support.microsoft.com/en-us/excel/functions/erf-precise-function",
+    "https://support.microsoft.com/en-us/excel/functions/erfc-function",
+    "https://support.microsoft.com/en-us/excel/functions/erfc-precise-function",
+    "https://support.microsoft.com/en-us/excel/functions/delta-function",
+    "https://support.microsoft.com/en-us/excel/functions/gestep-function"
+  ]
+}

@@ -19,6 +19,9 @@ namespace OfficeIMO.Excel {
 
         internal sealed class FormulaEvaluationGuardState {
             internal bool DependencyGuardBlocked { get; set; }
+            internal int LambdaDepth { get; set; }
+            internal int LambdaArgumentsDepth { get; set; }
+            internal int RemainingLambdaInvocations { get; set; }
             internal HashSet<string> ActiveDefinedNames { get; } = new(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -47,6 +50,7 @@ namespace OfficeIMO.Excel {
             internal int MaximumChildDepth { get; private set; }
             internal bool DependencyGuardBlocked { get; private set; }
             internal bool UsedUnevaluatedFormulaCache { get; private set; }
+            internal DirectFormulaIteration? DirectIteration { get; set; }
 
             internal void IncludeChild(int depth) {
                 if (depth > MaximumChildDepth) {
@@ -119,16 +123,23 @@ namespace OfficeIMO.Excel {
                         StringComparer.OrdinalIgnoreCase) {
                         [Name] = _formulaEvaluationSharedDefinitions
                     };
-                    if (_excelDocument.HasCellMetadataPart) PlanDynamicArrayOwners();
+                    bool hasArrayMetadata = _excelDocument.HasCellMetadataPart;
+                    if (hasArrayMetadata) PlanDynamicArrayOwners();
                     context.ReserveFormulaCells(Name, formulaCells.Count);
                     ReserveFormulaResultMarkup(formulaCells);
                     recalculatedCells.Capacity = formulaCells.Count;
                     foreach (var cell in formulaCells) {
+                        if (hasArrayMetadata && (!cell.HasFormula || IsNativeVolatileSpillCacheMarker(cell)
+                            && cell.Record!.TryGetPosition(out int row, out int column)
+                            && TryResolveFixedArrayChild(row, column, out FormulaArgumentValue spillChild)
+                            && !spillChild.IsUnresolvedFormula)) continue;
                         _formulaEvaluationGuardState.DependencyGuardBlocked = false;
-                        if (!TryEvaluateFormulaCellValue(cell, out FormulaArgumentValue result)) {
+                        if (!TryEvaluateFormulaCellValue(cell, out FormulaArgumentValue result)
+                            && !TryRecoverCircularFormulaCell(cell, out result)) {
                             allFormulasEvaluated = false;
                             if (_formulaEvaluationGuardState.DependencyGuardBlocked) {
-                                if (ClearFormulaCachedValue(cell)) changed = true;
+                                if (!PreserveUnsolvedCircularGroupCache(cell, context)
+                                    && ClearFormulaCachedValue(cell)) changed = true;
 
                                 if (cell.CalculateCell != true) {
                                     cell.SetCalculateCell(true);
@@ -214,7 +225,8 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateFormulaCellValue(
             ExcelFormulaCell cell,
             out FormulaArgumentValue result,
-            IReadOnlyDictionary<uint, SharedFormulaDefinition>? sharedFormulaDefinitions = null) {
+            IReadOnlyDictionary<uint, SharedFormulaDefinition>? sharedFormulaDefinitions = null,
+            ExcelSheet? dependencyCaller = null) {
             result = default;
             if (!cell.HasFormula) {
                 return false;
@@ -231,6 +243,8 @@ namespace OfficeIMO.Excel {
             // Expression nesting belongs to a single formula. Dependency cells have
             // their own nesting budget and are bounded by MaximumDependencyDepth.
             int previousScalarDepth = _scalarFormulaEvaluationDepth;
+            FormulaLexicalScope? previousLexicalScope = _formulaLexicalScope;
+            if (previousLexicalScope != null) _formulaLexicalScope = null;
             int previousShapeRow = _formulaShapeRow;
             int previousShapeColumn = _formulaShapeColumn;
             _formulaEvaluationCellReference = reference;
@@ -251,7 +265,8 @@ namespace OfficeIMO.Excel {
 
                 long cacheKey = GetFormulaEvaluationCacheKey(reference);
                 if (_formulaEvaluationCache.TryGetValue(cacheKey, out FormulaArgumentValue cachedResult)) {
-                    if (!_formulaEvaluationDepthCache.TryGetValue(cacheKey, out int cachedDepth)
+                    if (_formulaCalculationContext?.CircularSweepInputs is { } inputs && !inputs.Contains(cacheKey)
+                        || !_formulaEvaluationDepthCache.TryGetValue(cacheKey, out int cachedDepth)
                         || _formulaEvaluationStack.Count + cachedDepth > _excelDocument.Calculation.MaximumDependencyDepth) {
                         BlockCurrentFormulaByDependencyGuard();
                         return false;
@@ -267,12 +282,23 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
 
-                if (_formulaEvaluationStack.Count >= _excelDocument.Calculation.MaximumDependencyDepth) {
+                if (_formulaEvaluationStack.Count >= _excelDocument.Calculation.MaximumDependencyDepth
+                    || _formulaCalculationContext?.CircularSweepInputs != null
+                    || _formulaCalculationContext?.IterationPreview != null && cell.FormulaKind == ExcelFormulaKind.Array) {
                     BlockCurrentFormulaByDependencyGuard();
                     return false;
                 }
 
                 if (!_formulaEvaluationStack.Add(cacheKey)) {
+                    if (_formulaCalculationContext?.IterationPreview == null
+                        && ReferenceEquals(dependencyCaller, this) && reference == previousCellReference) {
+                        if (_formulaEvaluationDepthFrames.Count > 0
+                            && TryGetDirectIterationValue(cell, reference, _formulaEvaluationDepthFrames.Peek(), out result))
+                            return true;
+                    }
+                    if (_formulaCalculationContext is { IterationPreview: null }) {
+                        _formulaCalculationContext.CircularGroupCandidate = true;
+                    }
                     BlockCurrentFormulaByDependencyGuard();
                     return false;
                 }
@@ -290,6 +316,16 @@ namespace OfficeIMO.Excel {
                     if (depthFrame.DependencyGuardBlocked) {
                         return false;
                     }
+                    if (depthFrame.DirectIteration is { } iteration) {
+                        if (depthFrame.UsedUnevaluatedFormulaCache
+                            || !TryMeasureIterationDependents(iteration, cacheKey, result, out double dependentChange)) return false;
+                        while (iteration.Advance(result, dependentChange)) {
+                            _formulaCalculationContext!.Ranges.Clear();
+                            if (!TryEvaluateFormulaValue(GetFormulaShape(cell, formula, reference), out result)
+                                || depthFrame.DependencyGuardBlocked || depthFrame.UsedUnevaluatedFormulaCache
+                                || !TryMeasureIterationDependents(iteration, cacheKey, result, out dependentChange)) return false;
+                        }
+                    }
 
                     // A blank reference remains blank inside an expression. A formula
                     // cell stores its value, so dependants see the displayed numeric zero.
@@ -298,6 +334,7 @@ namespace OfficeIMO.Excel {
                         result = result.WithUnevaluatedFormulaCache();
 
                     evaluationDepth = depthFrame.MaximumChildDepth + 1;
+                    _formulaCalculationContext?.RememberPreviewCacheEntry(cacheKey);
                     _formulaEvaluationCache[cacheKey] = result;
                     _formulaEvaluationDepthCache[cacheKey] = evaluationDepth;
                     evaluated = true;
@@ -312,11 +349,17 @@ namespace OfficeIMO.Excel {
                     } else if (depthFrame.DependencyGuardBlocked && _formulaEvaluationDepthFrames.Count > 0) {
                         _formulaEvaluationDepthFrames.Peek().BlockByDependencyGuard();
                     }
+                    if (depthFrame.DirectIteration != null) {
+                        // A range captured during iteration can contain the previous value.
+                        _formulaCalculationContext!.Ranges.Clear();
+                        depthFrame.DirectIteration = null;
+                    }
                     FormulaEvaluationDepthFrame.Return(depthFrame);
                 }
             } finally {
                 _formulaEvaluationCellReference = previousCellReference;
                 _scalarFormulaEvaluationDepth = previousScalarDepth;
+                if (previousLexicalScope != null) _formulaLexicalScope = previousLexicalScope;
                 _formulaShapeRow = previousShapeRow;
                 _formulaShapeColumn = previousShapeColumn;
             }
@@ -400,27 +443,86 @@ namespace OfficeIMO.Excel {
                 result = FormulaArgumentValue.Boolean(literal.Equals("TRUE", StringComparison.OrdinalIgnoreCase));
                 return true;
             }
+            if (TryGetSpillAnchorOperand(literal, out string spillAnchor)) {
+                if (!TryResolveSpillReference(spillAnchor, out _, out DynamicArrayPlan plan, out result))
+                    return result.IsError;
+                if (plan.Array!.Values.Length != 1) return false;
+                result = plan.Array.Values[0].AsReferencedValue();
+                return true;
+            }
             ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? functionCall);
             if (functionCall != null) {
                     string function = functionCall.UpperName;
                     string args = functionCall.Arguments;
                     if (function == "MATCH" || function == "XMATCH") return TryEvaluateMatchValue(function, args, out result);
-                    if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN") return TryEvaluateScalarMathValue(function, args, out result);
+                    if (IsRegexTextFunction(function)) return TryEvaluateRegexTextScalar(function, args, out result);
+                    if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN")
+                        return function == "MOD" ? TryEvaluateScalarMod(args, out result) : TryEvaluateScalarMathValue(function, args, out result);
+                    if (IsTrigonometryFunction(function)) return TryEvaluateTrigonometry(function, args, out result);
                     if (function is "GCD" or "LCM") return TryEvaluateIntegerAggregateValue(function, args, out result);
+                    if (IsIntegerRadixFunction(function)) return TryEvaluateIntegerRadixFunction(function, args, out result);
+                    if (IsBitwiseFunction(function)) return TryEvaluateBitwiseFunction(function, args, out result);
+                    if (function is "QUOTIENT" or "FACTDOUBLE" or "SQRTPI") return TryEvaluateExtraScalarMath(function, args, out result);
+                    if (function is "CEILING.PRECISE" or "FLOOR.PRECISE" or "ISO.CEILING") return TryEvaluatePreciseRounding(function, args, out result);
+                    if (function[0] == 'G' && IsGammaFunction(function)) return TryEvaluateGammaValue(function, args, out result);
+                    if (function[0] is 'D' or 'E' or 'G' && IsEngineeringScalar(function))
+                        return TryEvaluateEngineeringScalar(function, args, out result);
+                    if (function[0] == 'D' && IsDatabaseFunction(function)) return TryEvaluateDatabaseFunction(function, args, out result);
                     if (function == "PROB") return TryEvaluateProbabilityValue(args, out result);
                     if (function == "SUMPRODUCT") return TryEvaluateSumProductValue(args, out result);
+                    if (function is "PEARSON" or "STEYX") return TryEvaluatePairedStatistics(function, args, out result);
+                    if (function is "FREQUENCY" or "MODE.MULT") {
+                        bool evaluated = function == "FREQUENCY"
+                            ? TryEvaluateFrequency(args, out FormulaArrayValue array)
+                            : TryEvaluateModeMultiple(args, out array);
+                        if (!evaluated) return false;
+                        result = array.Values[0];
+                        return true;
+                    }
+                    if (function == "ISREF") return TryEvaluateIsReference(args, out result);
+                    if (function == "TRIMRANGE") {
+                        if (!TryEvaluateTrimRange(functionCall, 0, out FormulaArrayValue range)) return false;
+                        result = range.Values[0];
+                        return true;
+                    }
+                    if (function == "AGGREGATE") return TryEvaluateAggregateValue(args, out result);
                     if (function is "IPMT" or "PPMT") return TryEvaluatePaymentSplitValue(function, args, out result);
-                    if (function is "SLN" or "SYD" or "DDB") return TryEvaluateDepreciationValue(function, args, out result);
+                    if (IsDepreciationFunction(function)) return TryEvaluateDepreciationFunction(function, args, out result);
                     if (function is "RATE" or "IRR" or "XIRR" or "XNPV") return TryEvaluateCashFlowValue(function, args, out result);
+                    if (function is "TBILLEQ" or "TBILLPRICE" or "TBILLYIELD") return TryEvaluateTreasuryBill(function, args, out result);
+                    if (function is "COUPNCD" or "COUPPCD" or "COUPNUM" or "COUPDAYBS" or "COUPDAYS" or "COUPDAYSNC") return TryEvaluateBondCouponDate(function, args, out result);
+                    if (function is "DISC" or "INTRATE" or "RECEIVED" or "PRICEDISC" or "YIELDDISC")
+                        return TryEvaluateSecurityDiscount(function, args, out result);
+                    if (function is "PRICEMAT" or "YIELDMAT") return TryEvaluateSecurityMaturity(function, args, out result);
+                    if (function is "PRICE" or "YIELD" or "DURATION" or "MDURATION") return TryEvaluateRegularBond(function, args, out result);
                     if (function == "RANDBETWEEN") return TryEvaluateRandomBetweenValue(args, out result);
+                    if (function == "RAND") return TryEvaluateRandomFraction(args, out result);
                     if (function is "MIRR" or "CUMIPMT" or "CUMPRINC")
                         return TryEvaluateCumulativeCashFlow(function, args, out result);
+                    if (function == "LET") return TryEvaluateLetScalar(args, out result);
+                    if (function == "LAMBDA") {
+                        result = FormulaArgumentValue.Error("#CALC!");
+                        return true;
+                    }
+                    if (function == "REDUCE") {
+                        if (!TryEvaluateLambdaArrayFunction(function, args, 0, out FormulaArrayValue reduced)
+                            || reduced.Values.Length != 1) return false;
+                        result = reduced.Values[0];
+                        return true;
+                    }
+                    if (function is "DOLLARDE" or "DOLLARFR" or "ISPMT")
+                        return TryEvaluateFractionalFinance(function, args, out result);
                     if (function == "NETWORKDAYS.INTL") return TryEvaluateNetworkDaysIntl(args, out result);
                     if (function == "OFFSET") return TryEvaluateOffsetValue(args, out result);
                     if (function == "INDIRECT") return TryEvaluateIndirectValue(args, out result);
                     if (function == "LOOKUP") return TryEvaluateLookupFunctionValue(args, out result);
                     if (function == "ADDRESS") return TryEvaluateAddressValue(args, out result);
+                    if (function == "AREAS") return TryEvaluateAreas(args, out result);
+                    if (function == "HYPERLINK") return TryEvaluateHyperlink(args, out result);
                     if (IsDistributionFunction(function)) return TryEvaluateDistributionValue(function, args, out result);
+                    if (IsCommonDistributionFunction(function)) return TryEvaluateCommonDistribution(function, args, out result);
+                    if (IsBetaGammaDistribution(function)) return TryEvaluateBetaGammaDistribution(function, args, out result);
+                    if (function is "CONFIDENCE" or "CONFIDENCE.NORM" or "CONFIDENCE.T") return TryEvaluateConfidence(function, args, out result);
                     if (function == "GETPIVOTDATA") return TryEvaluatePivotDataValue(args, out result);
                     if ((function == "TRUE" || function == "FALSE") && string.IsNullOrWhiteSpace(args)) {
                         bool boolean = function == "TRUE";
@@ -436,25 +538,38 @@ namespace OfficeIMO.Excel {
                     if (function == "IFERROR") return TryEvaluateIfErrorValue(args, out result);
                     if (function == "IFNA") return TryEvaluateIfNaValue(args, out result);
 
+                    if (function == "XOR") return TryEvaluateExclusiveOr(args, out result);
                     if (function == "IF") return TryEvaluateIfValue(args, out result);
                     if (function == "IFS") return TryEvaluateIfsValue(args, out result);
                     if (function == "SWITCH") return TryEvaluateSwitchValue(args, out result);
                     if (function == "CHOOSE") return TryEvaluateChooseValue(args, out result);
+                    if (function == "ISOMITTED") return TryEvaluateIsOmitted(args, out result);
 
                     if (function == "ISBLANK" || function == "ISNUMBER" || function == "ISLOGICAL" || function == "ISTEXT"
                         || function == "ISERROR" || function == "ISERR" || function == "ISNA" || function == "ISFORMULA")
                         return TryEvaluateInfoFunction(function, args, out result);
 
+                    if (function == "TYPE" || IsInformationProjection(function))
+                        return TryEvaluateInformationValue(function, args, out result);
+
                     if (function == "AVERAGEA" || function == "MINA" || function == "MAXA")
                         return TryEvaluateAValueAggregate(function, args, out result);
 
-                    if (IsSupportedTextFunction(function)) return TryEvaluateTextFunction(function, args, out result);
+                    if (functionCall.IsTextFunction) return TryEvaluateTextFunction(function, args, out result);
 
                     if (function == "VLOOKUP" || function == "HLOOKUP" || function == "XLOOKUP")
                         return TryEvaluateLookupValue(function, args, out result);
 
                     if (function == "INDEX") return TryEvaluateIndexValue(args, out result);
+                    if (function is "SHEET" or "SHEETS") return TryEvaluateSheetInformation(function, args, out result);
                 }
+
+            if (functionCall == null && formula.IndexOf('(') >= 0
+                && TryGetLambdaInvocation(formula, out FormulaLambda lambda, out string lambdaArguments)) {
+                if (!TryEvaluateLambdaCall(lambda, lambdaArguments, arrayContext: false, 0, out FormulaLexicalValue value)) return false;
+                result = value.Scalar;
+                return true;
+            }
 
             if (functionCall == null && TryEvaluateCustomFormulaFunction(formula, out result)) {
                 return true;
@@ -498,15 +613,30 @@ namespace OfficeIMO.Excel {
                         if (handled) return aggregated;
                     }
                     if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN") {
-                        if (!TryEvaluateScalarMathValue(function, args, out FormulaArgumentValue value)) return false;
+                        bool success = function == "MOD" ? TryEvaluateScalarMod(args, out FormulaArgumentValue value)
+                            : TryEvaluateScalarMathValue(function, args, out value);
+                        if (!success) return false;
                         if (value.IsError) { error = value; return false; }
                         result = value.Number!.Value;
                         return true;
                     }
-                    if (function is "GCD" or "LCM" or "PROB" or "RANDBETWEEN" or "OFFSET" or "INDIRECT" or "LOOKUP" || IsDistributionFunction(function)) {
+                    if (function[0] is 'D' or 'E' or 'G' && IsEngineeringScalar(function)) {
+                        if (!TryEvaluateEngineeringScalar(function, args, out FormulaArgumentValue value)) return false;
+                        if (value.IsError) { error = value; return false; }
+                        result = value.Number!.Value;
+                        return true;
+                    }
+                    if (function[0] == 'G' && IsGammaFunction(function)) {
+                        if (!TryEvaluateGammaValue(function, args, out FormulaArgumentValue value)) return false;
+                        if (value.IsError) { error = value; return false; }
+                        result = value.Number!.Value;
+                        return true;
+                    }
+                    if (function is "GCD" or "LCM" or "PROB" or "RANDBETWEEN" or "RAND" or "OFFSET" or "INDIRECT" or "LOOKUP" || IsDistributionFunction(function)) {
                         bool evaluated = function is "GCD" or "LCM" ? TryEvaluateIntegerAggregateValue(function, args, out FormulaArgumentValue value)
                             : function == "PROB" ? TryEvaluateProbabilityValue(args, out value)
                             : function == "RANDBETWEEN" ? TryEvaluateRandomBetweenValue(args, out value)
+                            : function == "RAND" ? TryEvaluateRandomFraction(args, out value)
                             : function == "INDIRECT" ? TryEvaluateIndirectValue(args, out value)
                             : function == "LOOKUP" ? TryEvaluateLookupFunctionValue(args, out value)
                             : function == "OFFSET" ? TryEvaluateOffsetValue(args, out value)
@@ -517,6 +647,12 @@ namespace OfficeIMO.Excel {
                         result = value.Number.Value;
                         return true;
                     }
+                    if (function == "ISOMITTED") {
+                        if (!TryEvaluateIsOmitted(args, out FormulaArgumentValue omitted)) return false;
+                        result = omitted.Number!.Value;
+                        return true;
+                    }
+
                     if (function == "IFERROR" || function == "IFNA") {
                         if (!TryEvaluateErrorFallback(function, args, out result)) {
                             return false;
@@ -578,6 +714,13 @@ namespace OfficeIMO.Excel {
                         return true;
                     }
 
+                    if (function == "TYPE" || IsInformationProjection(function)) {
+                        if (!TryEvaluateInformationValue(function, args, out FormulaArgumentValue value)) return false;
+                        if (value.IsError) { error = value; return false; }
+                        result = value.Number!.Value;
+                        return true;
+                    }
+
                     if (function == "NOT") {
                         if (!TryEvaluateNot(args, out bool logicalResult)) {
                             return false;
@@ -628,6 +771,10 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateSumProduct(args, out result);
                     }
 
+                    if (functionCall.IsLegacyStatistic) {
+                        return TryEvaluateCompatibilityStatistic(function, args, out result, out error);
+                    }
+
                     if (function == "STDEV.S" || function == "STDEV.P" || function == "VAR.S" || function == "VAR.P"
                         || function == "MODE.SNGL" || function == "MODE" || function == "GEOMEAN" || function == "HARMEAN"
                         || function == "AVEDEV" || function == "DEVSQ"
@@ -646,18 +793,24 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateFinancialFunction(function, args, out result);
                     }
 
-                    if (function is "SLN" or "SYD" or "DDB") {
-                        if (!TryEvaluateDepreciationValue(function, args, out FormulaArgumentValue value)) return false;
+                    if (IsDepreciationFunction(function)) {
+                        if (!TryEvaluateDepreciationFunction(function, args, out FormulaArgumentValue value)) return false;
                         if (value.IsError) { error = value; return false; }
                         result = value.Number!.Value;
                         return true;
                     }
 
-                    if (function is "IPMT" or "PPMT" or "RATE" or "IRR" or "XIRR" or "XNPV" or "MIRR" or "CUMIPMT" or "CUMPRINC") {
+                    if (function is "EFFECT" or "NOMINAL" or "RRI" or "PDURATION" or "FVSCHEDULE") {
+                        return TryEvaluateCompoundGrowth(function, args, out result, out error);
+                    }
+
+                    if (function is "IPMT" or "PPMT" or "RATE" or "IRR" or "XIRR" or "XNPV" or "MIRR" or "CUMIPMT" or "CUMPRINC"
+                        or "DOLLARDE" or "DOLLARFR" or "ISPMT") {
                         FormulaArgumentValue paymentResult;
                         bool evaluated = function switch {
                             "IPMT" or "PPMT" => TryEvaluatePaymentSplitValue(function, args, out paymentResult),
                             "MIRR" or "CUMIPMT" or "CUMPRINC" => TryEvaluateCumulativeCashFlow(function, args, out paymentResult),
+                            "DOLLARDE" or "DOLLARFR" or "ISPMT" => TryEvaluateFractionalFinance(function, args, out paymentResult),
                             _ => TryEvaluateCashFlowValue(function, args, out paymentResult)
                         };
                         if (!evaluated) return false;
@@ -687,7 +840,7 @@ namespace OfficeIMO.Excel {
                         return true;
                     }
 
-                    if (IsSupportedTextFunction(function)) {
+                    if (functionCall.IsTextFunction) {
                         if (!TryEvaluateTextFunction(function, args, out FormulaArgumentValue textFunctionResult)) return false;
                         if (textFunctionResult.IsError) { error = textFunctionResult; return false; }
                         if (!textFunctionResult.Number.HasValue) return false;

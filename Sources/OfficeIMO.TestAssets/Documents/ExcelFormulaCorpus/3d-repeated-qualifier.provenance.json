@@ -1,0 +1,11 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "fileVersion": "16.0.20625.20142",
+  "files": {
+    "3d-original.xlsx": "0bb61e2ba338e4bf9d3f45dced6da71341d5154e76981c0ef707d6013a70916f",
+    "3d-delete-first.xlsx": "32beca666bfd1ea183bfa27421dd3d6e39c3887b20bd6f8c87a26937d5f416c3",
+    "3d-delete-last.xlsx": "e8a9ee88cff0937167993810ee55b80f6d2615e507637523f9948a97878123fc"
+  },
+  "regeneration": "https://github.com/EvotecIT/OfficeIMO/blob/63ba72d0d0e918e33b5ebbbceb03691ef54889e2/Build/Verification/ExcelFormulaReviewEvidence/New-ExcelFormulaReviewOracle.ps1",
+  "method": "Saved by desktop Excel after CalculateFullRebuild. The cases remove each endpoint independently and compare both the repeated qualifier and the single-qualifier control."
+}

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
 
             sheet.InsertRows(3);
 
-            Assert.Equal("A4%+A4#+XFE1+SUM(XFE1:XFE2)", sheet.GetFormulaText(1, 2));
+            Assert.Equal("A4%+_xlfn.ANCHORARRAY(A4)+XFE1+SUM(XFE1:XFE2)", sheet.GetFormulaText(1, 2));
         }
 
         [Fact]
@@ -290,7 +290,7 @@ namespace OfficeIMO.Tests {
         private static Worksheet StructuralReviewWorksheet(SpreadsheetDocument package, string sheetName) {
             WorkbookPart workbookPart = package.WorkbookPart!;
             Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name?.Value == sheetName);
-            return ((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).Worksheet;
+            return Assert.IsType<Worksheet>(((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).Worksheet);
         }
 
         [Theory]

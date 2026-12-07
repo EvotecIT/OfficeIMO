@@ -179,7 +179,7 @@ namespace OfficeIMO.Excel {
                 table.Attribute("displayName"),
                 table.Attribute("ref"),
                 table.UInt32Attribute("headerRowCount") ?? 1U,
-                table.UInt32Attribute("totalsRowCount") ?? 1U,
+                table.UInt32Attribute("totalsRowCount"),
                 table.BooleanAttribute("totalsRowShown") == true,
                 names);
         }

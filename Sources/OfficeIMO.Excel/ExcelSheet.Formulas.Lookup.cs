@@ -64,11 +64,13 @@ namespace OfficeIMO.Excel {
             return !result.IsUnresolvedFormula;
         }
 
-        private bool TrySelectXLookupSource(IReadOnlyList<string> tokens, out FormulaLookupSource selected) {
+        private bool TrySelectXLookupSource(IReadOnlyList<string> tokens, out FormulaLookupSource selected,
+            FormulaArgumentValue? suppliedLookup = null) {
             selected = null!;
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
+            FormulaArgumentValue lookupValue = suppliedLookup.GetValueOrDefault();
             if (tokens.Count < 3 || tokens.Count > 6
-                || !TryResolveLookupArgument(tokens[0], out var lookupValue)
+                || (!suppliedLookup.HasValue && !TryResolveLookupArgument(tokens[0], out lookupValue))
                 || !TryResolveLookupSource(tokens[1], ref remainingCellBudget, out FormulaLookupSource lookupValues)
                 || !TryResolveLookupSource(tokens[2], ref remainingCellBudget, out FormulaLookupSource returnValues)) {
                 return false;
@@ -126,8 +128,7 @@ namespace OfficeIMO.Excel {
 
             // Unlike INDEX position operands, these arguments round down toward negative infinity.
             double integer = Math.Floor(numeric);
-            if (!search && integer == 3) return false; // Regex matching needs a separate evaluator.
-            if (integer > 2 || (search ? integer < -2 || integer == 0 : integer < -1)) {
+            if (integer > (search ? 2 : 3) || (search ? integer < -2 || integer == 0 : integer < -1)) {
                 error = FormulaArgumentValue.Error("#VALUE!");
             } else {
                 mode = (int)integer;
@@ -140,8 +141,10 @@ namespace OfficeIMO.Excel {
             return TryResolveFormulaArgument(token, out value);
         }
 
-        // Row and column positions coerce numeric text and truncate fractions toward zero.
-        private bool TryGetLookupPositionArgument(string token, out int number, out FormulaArgumentValue error) {
+        // Row/column positions coerce numeric text and truncate fractions. Modes
+        // retain their separate discrete-value qualification above.
+        private bool TryGetLookupPositionArgument(string token, out int number, out FormulaArgumentValue error,
+            bool requireInteger = false, bool truncateNegativeFractions = false) {
             number = 0;
             error = default;
             if (!TryResolveFormulaArgument(token, out FormulaArgumentValue value) || value.IsUnresolvedFormula) return false;
@@ -152,8 +155,12 @@ namespace OfficeIMO.Excel {
                 error = FormulaArgumentValue.Error("#VALUE!");
                 return true;
             }
-            if (!IsFinite(position)) { error = FormulaArgumentValue.Error("#VALUE!"); return true; }
-            number = position < 0 ? -1 : position >= int.MaxValue ? int.MaxValue : (int)Math.Truncate(position);
+            if (!IsFinite(position) || (requireInteger && position != Math.Truncate(position))) {
+                error = FormulaArgumentValue.Error("#VALUE!");
+                return true;
+            }
+            number = position < 0 ? (truncateNegativeFractions && position > -1 ? 0 : -1)
+                : position >= int.MaxValue ? int.MaxValue : (int)Math.Truncate(position);
             return true;
         }
 

@@ -4,7 +4,35 @@ namespace OfficeIMO.Excel {
     /// regularized incomplete gamma and beta functions; inverses refine a starting point with Newton steps inside a
     /// shrinking bracket, so every inverse agrees with its own cumulative function to double precision.
     /// </summary>
-    internal static class ExcelFormulaDistributions {
+    internal static partial class ExcelFormulaDistributions {
+        internal const double MinimumNormalNumber = 2.2250738585072014e-308;
+
+        internal static double ErrorFunction(double x) {
+            double magnitude = Math.Abs(x);
+            if (magnitude < 1e-8) return x * 1.1283791670955126;
+            if (magnitude >= 27) return x < 0 ? -1 : 1;
+            double value = RegularizedGammaLower(0.5, x * x);
+            return x < 0 ? -value : value;
+        }
+
+        internal static double ComplementaryErrorFunction(double x) {
+            double magnitude = Math.Abs(x);
+            if (magnitude < 1e-8) return 1 - ErrorFunction(x);
+            double value;
+            if (magnitude >= 27) {
+                value = 0;
+            } else if (magnitude >= 8) {
+                // Split x² into an exact binary square and a small remainder. Combining
+                // them before exponentiation would lose significant digits in the tail.
+                double high = Math.Truncate(magnitude * 16) / 16;
+                double remainder = (magnitude - high) * (magnitude + high);
+                double exponential = Math.Exp(-(high * high)) * Math.Exp(-remainder);
+                value = exponential * (magnitude * 0.5641895835477563 * GammaContinuedFractionFactor(0.5, magnitude * magnitude));
+            } else {
+                value = RegularizedGammaUpper(0.5, x * x);
+            }
+            return x < 0 ? 2 - value : value;
+        }
         private const double Epsilon = 1e-16;
         private const double Tiny = 1e-300;
         private const int MinimumIterations = 1000;
@@ -20,6 +48,17 @@ namespace OfficeIMO.Excel {
         private static readonly double SquareRootOfTwoPi = Math.Sqrt(2 * Math.PI);
 
         internal static double NormalDensity(double z) => Math.Exp(-0.5 * z * z) / SquareRootOfTwoPi;
+
+        /// <summary>The signed probability from zero to z, without subtracting nearly equal probabilities.</summary>
+        internal static double CenteredNormalProbability(double z) {
+            double squared = z * z;
+            if (squared < 1e-6) {
+                // Integrate the density's series near zero, where z² can underflow.
+                return z / SquareRootOfTwoPi * (1 - squared / 6 + squared * squared / 40);
+            }
+            double probability = 0.5 * RegularizedGammaLower(0.5, 0.5 * squared);
+            return z < 0 ? -probability : probability;
+        }
 
         /// <summary>The standard normal distribution, accurate in both tails.</summary>
         internal static double NormalCumulative(double z) {
@@ -62,7 +101,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>ln(1 + v), accurate for small v.</summary>
-        private static double LogOnePlus(double v) {
+        internal static double LogOnePlus(double v) {
             double u = 1 + v;
             return u == 1 ? v : Math.Log(u) * v / (u - 1);
         }
@@ -210,6 +249,91 @@ namespace OfficeIMO.Excel {
             return lower + (upper - lower) / 2;
         }
 
+        internal static double BetaCumulative(double x, double alpha, double beta) =>
+            alpha == beta && x == 0.5 ? 0.5 : RegularizedBeta(x, alpha, beta);
+
+        internal static double BetaDensity(double x, double alpha, double beta, double width) {
+            if (x == 0) return alpha == 1 ? beta / width : alpha > 1 ? 0 : double.PositiveInfinity;
+            if (x == 1) return beta == 1 ? alpha / width : beta > 1 ? 0 : double.PositiveInfinity;
+            double logX = Math.Log(x), logComplement = LogOnePlus(-x);
+            return Math.Exp(LogBetaPower(x, logX, logComplement, alpha, beta) - logX - logComplement - Math.Log(width));
+        }
+
+        internal static double BetaInverse(double probability, double alpha, double beta) {
+            if (probability == 0.5 && alpha == beta) return 0.5;
+            if (probability > 0.5) return 1 - BetaInverse(1 - probability, beta, alpha);
+            // The leading term of the lower tail is xᵅ / (α·B(α, β)). It starts the search near a tiny quantile.
+            double tailGuess = Math.Exp((Math.Log(probability) + Math.Log(alpha) - LogBetaNormalization(alpha, beta)) / alpha);
+            if (tailGuess == 0) return 0;
+            double guess = Math.Min(tailGuess, alpha / (alpha + beta));
+            return SolveIncreasing(x => BetaCumulative(x, alpha, beta), x => BetaDensity(x, alpha, beta, 1), probability,
+                guess, 0, 1);
+        }
+
+        internal static double GammaDensity(double x, double alpha, double scale) {
+            if (x == 0) return alpha > 1 ? 0 : double.PositiveInfinity;
+            double standardized = x / scale;
+            if (double.IsPositiveInfinity(standardized)) return 0;
+            if (standardized == 0) {
+                double logStandardized = Math.Log(x) - Math.Log(scale);
+                return Math.Exp((alpha - 1) * logStandardized - Math.Log(scale) - LogGamma(alpha));
+            }
+            return Math.Exp(LogGammaPrefix(alpha, standardized) - Math.Log(x));
+        }
+
+        internal static double GammaInverse(double probability, double alpha) {
+            if (probability < 0.5) return ChiSquaredInverse(probability, 2 * alpha) / 2;
+            return ChiSquaredUpperInverse(1 - probability, 2 * alpha) / 2;
+        }
+
+        internal static double BinomialCumulative(double successes, double trials, double probability) {
+            if (successes >= trials || probability == 0) return 1;
+            if (probability == 1) return 0;
+            double remaining = trials - successes;
+            double logMass = LogBinomialMass(successes, trials, probability);
+            // With equal probabilities, the tails on either side of the central mass have equal weight.
+            if (probability == 0.5 && remaining == successes) return (1 + Math.Exp(logMass)) / 2;
+            double complement = 1 - probability;
+            double prefix = Math.Exp(logMass + Math.Log(remaining) + Math.Log(probability));
+            return RegularizedBeta(complement, probability, remaining, successes + 1, prefix);
+        }
+
+        internal static double BinomialMass(double successes, double trials, double probability) {
+            if (probability == 0) return successes == 0 ? 1 : 0;
+            if (probability == 1) return successes == trials ? 1 : 0;
+            return Math.Exp(LogBinomialMass(successes, trials, probability));
+        }
+
+        private static double LogBinomialMass(double successes, double trials, double probability) {
+            double remaining = trials - successes;
+            double smaller = Math.Min(successes, remaining);
+            if (smaller <= 64) {
+                double coefficient = 0;
+                for (int i = 1; i <= smaller; i++) coefficient += Math.Log((trials - smaller + i) / i);
+                return coefficient + successes * Math.Log(probability) + remaining * LogOnePlus(-probability);
+            }
+
+            // Stirling's formula for n!, k! and (n-k)!. The linear terms in the two logarithms cancel.
+            // Subtract them before scaling so values near the mean avoid cancellation between large numbers.
+            double deviation = trials * probability - successes;
+            double successRatio = deviation / successes;
+            double remainingRatio = -deviation / remaining;
+            double exponent = Math.Abs(successRatio) < 0.5 && Math.Abs(remainingRatio) < 0.5
+                ? successes * LogOnePlusMinusSelf(successRatio) + remaining * LogOnePlusMinusSelf(remainingRatio)
+                : successes * (Math.Log(probability) - Math.Log(successes / trials))
+                    + remaining * (LogOnePlus(-probability) - Math.Log(remaining / trials));
+            return exponent - 0.5 * (Math.Log(2 * Math.PI) + Math.Log(successes) + Math.Log(remaining / trials))
+                + StirlingCorrection(trials) - StirlingCorrection(successes) - StirlingCorrection(remaining);
+        }
+
+        internal static double PoissonCumulative(double events, double mean) =>
+            mean == 0 ? 1 : RegularizedGammaUpper(events + 1, mean);
+
+        internal static double PoissonMass(double events, double mean) {
+            if (mean == 0) return 0;
+            return Math.Exp(LogGammaPrefix(events + 1, mean) - Math.Log(mean));
+        }
+
         /// <summary>ln Γ(x) for x &gt; 0: Stirling's series after shifting the argument to 15 or more.</summary>
         internal static double LogGamma(double x) {
             if (x <= 0 || double.IsNaN(x)) return double.NaN;
@@ -288,8 +412,11 @@ namespace OfficeIMO.Excel {
             return sum * GammaPrefix(a, x);
         }
 
-        // Q(a, x) = xᵃ e⁻ˣ / Γ(a) · 1/(x+1−a− 1(1−a)/(x+3−a− 2(2−a)/(x+5−a− …))), by the modified Lentz method.
-        private static double GammaContinuedFraction(double a, double x) {
+        private static double GammaContinuedFraction(double a, double x) =>
+            GammaContinuedFractionFactor(a, x) * GammaPrefix(a, x);
+
+        // The continued fraction in Q(a, x), evaluated by the modified Lentz method.
+        private static double GammaContinuedFractionFactor(double a, double x) {
             double b = x + 1 - a;
             double c = 1 / Tiny;
             double d = 1 / b;
@@ -308,7 +435,7 @@ namespace OfficeIMO.Excel {
                 result *= delta;
                 if (Math.Abs(delta - 1) < Epsilon) break;
             }
-            return result * GammaPrefix(a, x);
+            return result;
         }
 
         /// <summary>The regularized incomplete beta function I_x(a, b).</summary>
@@ -323,7 +450,11 @@ namespace OfficeIMO.Excel {
         /// argument that is tiny or within rounding of 1 keeps its precision.
         /// </summary>
         private static double RegularizedBeta(double x, double complement, double logX, double logComplement, double a, double b) {
-            double prefix = Math.Exp(LogBetaNormalization(a, b) + a * logX + b * logComplement);
+            double prefix = Math.Exp(LogBetaPower(x, logX, logComplement, a, b));
+            return RegularizedBeta(x, complement, a, b, prefix);
+        }
+
+        private static double RegularizedBeta(double x, double complement, double a, double b, double prefix) {
             // The continued fraction converges quickly below the mean; above it, use I_x(a,b) = 1 − I_(1−x)(b,a).
             // Compare on the side nearer 0, where neither x nor the mean has rounded to 1.
             bool belowMean = x <= 0.5 ? x < (a + 1) / (a + b + 2) : complement > (b + 1) / (a + b + 2);
@@ -334,13 +465,35 @@ namespace OfficeIMO.Excel {
             return prefix * BetaContinuedFraction(x, a, b) / a;
         }
 
+        private static double LogBetaPower(double x, double logX, double logComplement, double a, double b) {
+            double sum = a + b;
+            if (a < 15 || b < 15 || double.IsInfinity(sum)) return LogBetaNormalization(a, b) + a * logX + b * logComplement;
+
+            // Stirling's terms cancel at the mean. Compute the remaining logarithmic deviations before scaling.
+            double delta = sum * x - a;
+            double left = delta / a, right = -delta / b;
+            double exponent = Math.Abs(left) < 0.5 && Math.Abs(right) < 0.5
+                ? a * LogOnePlusMinusSelf(left) + b * LogOnePlusMinusSelf(right)
+                : a * (logX - Math.Log(a / sum)) + b * (logComplement - Math.Log(b / sum));
+            return exponent + 0.5 * (Math.Log(a) + Math.Log(b / sum) - Math.Log(2 * Math.PI))
+                + StirlingCorrection(sum) - StirlingCorrection(a) - StirlingCorrection(b);
+        }
+
         /// <summary>
         /// ln Γ(a+b) − ln Γ(a) − ln Γ(b). With one parameter ½ and the other huge, as in Student t at many degrees,
-        /// a + b rounds to the larger one and the plain difference cancels, so that case uses the half-gamma ratio.
+        /// a + b rounds to the larger one and the plain difference cancels. Use a ratio for unbalanced parameters.
         /// </summary>
         private static double LogBetaNormalization(double a, double b) {
             if (b == 0.5) return LogGammaHalfRatio(a) - LogGamma(0.5);
             if (a == 0.5) return LogGammaHalfRatio(b) - LogGamma(0.5);
+            double smaller = Math.Min(a, b);
+            double larger = Math.Max(a, b);
+            if (larger >= 100 && smaller < 15) {
+                double sum = larger + smaller;
+                // Subtract the Stirling expansions symbolically before forming the logarithmic ratio.
+                return smaller * Math.Log(larger) + (sum - 0.5) * LogOnePlus(smaller / larger) - smaller
+                    + StirlingCorrection(sum) - StirlingCorrection(larger) - LogGamma(smaller);
+            }
             return LogGamma(a + b) - LogGamma(a) - LogGamma(b);
         }
 

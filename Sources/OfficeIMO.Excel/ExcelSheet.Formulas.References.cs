@@ -67,6 +67,11 @@ namespace OfficeIMO.Excel {
             }
 
             if (!TryResolveFormulaReferenceArgument(token, out ExcelSheet sheet, out int row, out int column)) {
+                // A recognized table selector can be invalid even when it is the entire expression.
+                if (_formulaReferenceError.IsError && TryParseStructuredTableReference(token, out _, out _)) {
+                    value = _formulaReferenceError;
+                    return true;
+                }
                 value = default;
                 return false;
             }
@@ -284,9 +289,27 @@ namespace OfficeIMO.Excel {
             out int r1,
             out int c1,
             out int r2,
-            out int c2) {
-            if (ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(token, out ExcelFormulaFunctionCallSyntax? call)
-                && (call!.Name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
+            out int c2,
+            bool allowLexicalBinding = true) {
+            if (allowLexicalBinding && _formulaLexicalScope != null && TryGetLexicalValue(token, out FormulaLexicalValue lexical)) {
+                (sheet, r1, c1, r2, c2) = lexical.Reference ?? (this, 0, 0, 0, 0);
+                return lexical.Reference.HasValue;
+            }
+            if (TryGetSpillAnchorOperand(token, out string anchor)) {
+                r1 = c1 = r2 = c2 = 0;
+                if (!TryResolveSpillReference(anchor, out sheet, out DynamicArrayPlan plan, out FormulaArgumentValue spillError)) {
+                    if (spillError.IsError && !_formulaReferenceError.IsError) _formulaReferenceError = spillError;
+                    return false;
+                }
+                r1 = plan.Top;
+                c1 = plan.Left;
+                r2 = plan.Bottom;
+                c2 = plan.Right;
+                return true;
+            }
+            ExcelFormulaExpressionParser.TryParseFunctionCall(token, out ExcelFormulaFunctionCallSyntax? call);
+            if (call != null
+                && (call.Name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
                     || call.Name.Equals("INDIRECT", StringComparison.OrdinalIgnoreCase)
                     || call.Name.Equals("INDEX", StringComparison.OrdinalIgnoreCase))) {
                 if (call.Name.Equals("INDIRECT", StringComparison.OrdinalIgnoreCase)) {
@@ -306,6 +329,14 @@ namespace OfficeIMO.Excel {
                 if (resolved && error.IsError && !_formulaReferenceError.IsError) _formulaReferenceError = error;
                 return resolved && !error.IsError;
             }
+            if (call != null && IsTrimRangeFunction(GetArrayFunctionName(call.Name))
+                && TryResolveTrimmedReferenceCall(call, out TrimSource trimmed, out FormulaArgumentValue trimError)) {
+                sheet = trimmed.Sheet ?? this;
+                r1 = trimmed.Top; c1 = trimmed.Left; r2 = trimmed.Bottom; c2 = trimmed.Right;
+                if (trimError.IsError && !_formulaReferenceError.IsError) _formulaReferenceError = trimError;
+                return !trimError.IsError;
+            }
+
             if (TryParseQualifiedFormulaRange(token, out sheet, out r1, out c1, out r2, out c2)) {
                 return true;
             }
@@ -352,7 +383,12 @@ namespace OfficeIMO.Excel {
             sheet = string.Equals(Name, sheetElement.Name, StringComparison.OrdinalIgnoreCase)
                 ? this
                 : CreateFormulaReferenceSheet(sheetElement);
-            return TryResolveTableReferenceRange(table, sections, currentRow, out r1, out c1, out r2, out c2);
+            if (TryResolveTableReferenceRange(table, sections, currentRow, out r1, out c1, out r2, out c2)) return true;
+            if (!_formulaReferenceError.IsError) {
+                _formulaReferenceError = FormulaArgumentValue.Error(string.Equals(sections.Area, "#This Row",
+                    StringComparison.OrdinalIgnoreCase) ? "#VALUE!" : "#REF!");
+            }
+            return false;
         }
 
         private readonly struct FormulaStructuredTableReference {
@@ -387,7 +423,7 @@ namespace OfficeIMO.Excel {
             string value = token.Trim();
             tableName = string.Empty;
             reference = default;
-            if (value.Length == 0 || value.IndexOf('!') >= 0) {
+            if (value.Length == 0) {
                 return false;
             }
 
@@ -409,7 +445,8 @@ namespace OfficeIMO.Excel {
 
             string content = specifier.Substring(1, specifier.Length - 2).Trim();
             if (content.Length == 0) {
-                return false;
+                reference = new FormulaStructuredTableReference("#Data", false, null, null);
+                return true;
             }
 
             if (content[0] == '@') {
@@ -612,30 +649,18 @@ namespace OfficeIMO.Excel {
             }
 
             uint headerRows = table.HeaderRowCount;
-            uint totalsRows = table.TotalsRowShown
-                ? Math.Max(1U, table.TotalsRowCount)
-                : 0U;
+            uint totalsRows = table.TotalsRowCount;
 
-            if (!TryResolveTableAreaRows(reference.Area, tableR1, tableR2, headerRows, totalsRows, currentRow, out r1, out r2)) {
-                return false;
+            bool hasArea = TryResolveTableAreaRows(reference.Area, tableR1, tableR2, headerRows, totalsRows, currentRow, out r1, out r2);
+            if (reference.AdditionalArea != null
+                && TryResolveTableAreaRows(reference.AdditionalArea, tableR1, tableR2, headerRows, totalsRows,
+                    currentRow, out int additionalR1, out int additionalR2)) {
+                if (hasArea && additionalR1 > r2 + 1) return false;
+                r1 = hasArea ? Math.Min(r1, additionalR1) : additionalR1;
+                r2 = hasArea ? Math.Max(r2, additionalR2) : additionalR2;
+                hasArea = true;
             }
-            if (reference.AdditionalArea != null) {
-                if (!TryResolveTableAreaRows(
-                    reference.AdditionalArea,
-                    tableR1,
-                    tableR2,
-                    headerRows,
-                    totalsRows,
-                    currentRow,
-                    out int additionalR1,
-                    out int additionalR2)
-                    || additionalR1 > r2 + 1) {
-                    return false;
-                }
-
-                r1 = Math.Min(r1, additionalR1);
-                r2 = Math.Max(r2, additionalR2);
-            }
+            if (!hasArea) return false;
 
             c1 = tableC1;
             c2 = tableC2;
@@ -815,21 +840,23 @@ namespace OfficeIMO.Excel {
         }
 
         private FormulaArgumentValue ResolveFormulaDependency(ExcelSheet sheet, int row, int column) {
-            FormulaArgumentValue value = sheet.ResolveCellArgument(row, column);
+            FormulaArgumentValue value = sheet.ResolveCellArgument(row, column, this);
             if (value.IsUnevaluatedFormulaCache && _formulaEvaluationDepthFrames?.Count > 0)
                 _formulaEvaluationDepthFrames.Peek().MarkUnevaluatedFormulaCache();
             return value;
         }
 
-        private FormulaArgumentValue ResolveCellArgument(int row, int column) {
+        private FormulaArgumentValue ResolveCellArgument(int row, int column, ExcelSheet? dependencyCaller = null) {
             // Only a formula cell needs its element here, and a stored cell is never one.
             ExcelFormulaCell cell = GetFormulaCell(row, column);
             bool hasFormula = cell.HasFormula;
             bool unresolvedFormula = false;
             if (hasFormula && _formulaEvaluationCache != null) {
-                if (TryEvaluateFormulaCellValue(cell, out FormulaArgumentValue formulaResult)) {
+                if (TryEvaluateFormulaCellValue(cell, out FormulaArgumentValue formulaResult, dependencyCaller: dependencyCaller)) {
                     return formulaResult.AsReferencedValue();
                 }
+                if (IsNativeVolatileSpillCacheMarker(cell)
+                    && TryResolveFixedArrayChild(row, column, out FormulaArgumentValue spillChild)) return spillChild.AsReferencedValue();
 
                 if (_formulaEvaluationDepthFrames != null
                     && _formulaEvaluationDepthFrames.Count > 0
@@ -990,6 +1017,7 @@ namespace OfficeIMO.Excel {
                 case "#N/A":
                     errorCode = "#N/A";
                     return true;
+                case "#GETTING_DATA":
                 case "#CALC!":
                 case "#SPILL!":
                     errorCode = value.ToUpperInvariant();

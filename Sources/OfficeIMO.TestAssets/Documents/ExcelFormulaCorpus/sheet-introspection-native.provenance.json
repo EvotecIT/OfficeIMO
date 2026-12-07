@@ -1,0 +1,11 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "locale": "pl-PL with English Excel UI",
+  "method": "Range.Formula2, CalculateFullRebuild, then direct SaveAs. A fresh Excel run reproduced the stored caches exactly.",
+  "originalSha256": "00e604cc0ad56f06ca63f72c9e8f5c0c9b941730e8f46a772151b53c2d0f3183",
+  "evidenceCommit": "836cbe1847bc12b1427ba1e86ecf95277a14becb",
+  "nativeResults": 94,
+  "qualifiedForThisTest": 90,
+  "excluded": "Repeated sheet qualifiers in rectangular ranges and explicit spill reference formulas depend on their corresponding reference parser and evaluator changes."
+}

@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel {
             // Remove existing TOC sheet if present (recreate clean to avoid leftover elements)
             var existing = SheetNameLookup.FindByRequestedName(this.Sheets, sheetName);
             if (existing != null) {
-                RemoveWorksheet(existing.Name);
+                RemoveWorksheetCore(existing.Name, invalidateDirectReferences: false);
             }
 
             var toc = this.AddSheet(sheetName);
@@ -152,7 +152,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Removes a worksheet by name, deleting its part and entry in the workbook.
         /// </summary>
-        public void RemoveWorksheet(string sheetName) {
+        public void RemoveWorksheet(string sheetName) => RemoveWorksheetCore(sheetName, invalidateDirectReferences: true);
+
+        private void RemoveWorksheetCore(string sheetName, bool invalidateDirectReferences) {
             Locking.ExecuteWrite(EnsureLock(), () => {
                 ExcelPartRef workbook = ExcelPartRef.Workbook(this);
                 OfficeXmlNode root = workbook.Root;
@@ -186,7 +188,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                UpdateSheetSpansAfterWorksheetRemoval(workbook, part, tabs, removedIndex);
+                UpdateFormulaReferencesAfterWorksheetRemoval(workbook, part, tabs, removedIndex, invalidateDirectReferences);
                 tab.Remove();
 
                 OfficeXmlNode definedNames = root.Child(TocMarkup, "definedNames");

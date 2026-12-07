@@ -235,9 +235,9 @@ namespace OfficeIMO.Tests {
             Assert.Null(Assert.Single(worksheet.Children(spreadsheet, "dataValidations").ToList()).Attribute("count"));
             OfficeIMO.OpenXml.Internal.OfficeXmlNode extended = Assert.Single(
                 worksheet.Child(spreadsheet, "extLst").Children(spreadsheet, "ext").ToList()
-                    .SelectMany(extension => extension.Children().ToList())
-                    .Where(child => child.LocalName == "dataValidations"
-                        && child.NamespaceUri == "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"));
+                    .SelectMany(extension => extension.Children().ToList()),
+                child => child.LocalName == "dataValidations"
+                    && child.NamespaceUri == "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
             Assert.Null(extended.Attribute("count"));
         }
 

@@ -1,0 +1,19 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "locale": "pl-PL with English Excel UI",
+  "method": "Range.Formula2, CalculateFullRebuild, then direct SaveAs. The saved formulas and typed caches matched the read-only Excel reopen.",
+  "evidenceCommit": "eacd3c2e7146b9a47d6e4c9f4774c6c3ee41e298",
+  "originalSha256": {
+    "1900": "c9171a5c0aa6771d6405a960178d043ac9ec9850a9959f5f39ff36ea72093605",
+    "1904": "822a8d5810002d2d30764e99c26c80b4d5534a0751407c6221be8f0f1f503abf"
+  },
+  "scenariosPerEpoch": 136,
+  "maturityPriceAndYieldCachesPerEpoch": 544,
+  "primaryQuoteComparisons": {
+    "evidenceCommit": "b32fbf5e27ff46f032cffbc85e3adfc41aefef7d",
+    "primaryWorkbookPerEpoch": "discounted-quotes-{epoch}.xlsx",
+    "maturityQuoteValuesPerEpoch": 317,
+    "excludedPerEpoch": "Eight regional date or decimal-text values and one rate-only overflow that Excel saves as a finite negative price."
+  }
+}

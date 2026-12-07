@@ -448,7 +448,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
     }
 
     [Fact]
-    public void ReadsBesideOneWriterKeepEveryWrittenValueAndFormula() {
+    public async Task ReadsBesideOneWriterKeepEveryWrittenValueAndFormula() {
         const int rows = 200;
         for (int attempt = 0; attempt < 50; attempt++) {
             using var document = ExcelDocument.Create();
@@ -495,7 +495,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
                     }
                 }
             })).ToArray();
-            Task.WaitAll(readers.Append(writer).Append(autoFit).ToArray());
+            await Task.WhenAll(readers.Append(writer).Append(autoFit));
             Dictionary<int, double?> widths = ColumnWidths(sheet);
 
             using var stream = new MemoryStream();

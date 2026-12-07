@@ -1,0 +1,8 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "fileVersion": "16.0.20625.20142",
+  "file": "array-named-selection.xlsx",
+  "sha256": "fa8c904b051efd7f5e0ad8dbf1066bf9b93b7e957a57eee21042698d9d47e98c",
+  "regeneration": "https://github.com/EvotecIT/OfficeIMO/blob/1612d09fe7695cbd76b797294db17adb6024fe22/Build/Verification/New-ExcelSelectionRankOracle.ps1",
+  "method": "46 native array formula anchors with workbook-scoped and calculated vectors, scalar and array coercion, and the precedence of operand errors."
+}

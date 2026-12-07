@@ -73,14 +73,67 @@ public partial class Excel {
         const string fixture = "three-d-chart-endpoints.xlsx";
         string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", fixture);
         string output = Path.Combine(_directoryWithFiles, fixture);
-        using (var document = ExcelDocument.Load(source)) {
-            var results = document["Results"];
-            results.Cell(1, 2).Formula("SUM(LeftData:RightData!A1)");
+        string uncached = Path.Combine(_directoryWithFiles, "Uncached-" + fixture);
+        File.Copy(source, uncached);
+        using (var workbook = SpreadsheetDocument.Open(uncached, true)) {
+            ReadThreeDimensionalFormulaCells(workbook, "Results").Single(cell => cell.CellReference == "B1").CellValue = null;
+        }
+        using (var document = ExcelDocument.Load(uncached)) {
             document.Calculate();
             document.Save(output);
         }
 
         AssertThreeDimensionalCaches(fixture, source, output, "Results", 4);
+    }
+
+    [Fact]
+    public void FormulaEvaluator_ExternalPathIsNotATwoSheetSpan() {
+        const string fixture = "three-d-chart-endpoints.xlsx";
+        string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", fixture);
+        string edited = Path.Combine(_directoryWithFiles, "ExternalPath-" + fixture);
+        File.Copy(source, edited);
+        using (var workbook = SpreadsheetDocument.Open(edited, true)) {
+            Cell external = ReadThreeDimensionalFormulaCells(workbook, "Results").Single(cell => cell.CellReference == "B1");
+            external.CellFormula = new CellFormula(@"SUM('C:\Reports\[Budget.xlsx]Jan'!A1)");
+            Assert.Equal("7", external.CellValue?.Text);
+        }
+
+        using var document = ExcelDocument.Load(edited);
+        document.Calculate();
+        Assert.True(document["Results"].TryGetCachedFormulaValue(1, 2, out string? cache));
+        Assert.Equal("7", cache);
+    }
+
+    [Theory]
+    [InlineData(null, "3d-original.xlsx")]
+    [InlineData("Sheet1", "3d-delete-first.xlsx")]
+    [InlineData("Sheet3", "3d-delete-last.xlsx")]
+    public void FormulaEvaluator_RepeatedThreeDimensionalQualifierMatchesExcel(string? removedSheet, string expectedFixture) {
+        string fixtures = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus");
+        string source = Path.Combine(fixtures, "3d-original.xlsx");
+        string expected = Path.Combine(fixtures, expectedFixture);
+        string output = Path.Combine(_directoryWithFiles, "Recalculated-" + expectedFixture);
+        using (var document = ExcelDocument.Load(source)) {
+            if (removedSheet != null) document.RemoveWorksheet(removedSheet);
+            document.ClearCachedFormulaResults();
+            document.Calculate();
+            document.Save(output);
+        }
+
+        using var native = SpreadsheetDocument.Open(expected, false);
+        using var recalculated = SpreadsheetDocument.Open(output, false);
+        Cell[] expectedSummary = ReadThreeDimensionalFormulaCells(native, "Summary", "A");
+        var actualSummary = ReadThreeDimensionalFormulaCells(recalculated, "Summary", "A")
+            .ToDictionary(cell => cell.CellReference!.Value!);
+        Assert.Equal(4, expectedSummary.Length);
+        foreach (Cell expectedCell in expectedSummary) {
+            Cell actualCell = actualSummary[expectedCell.CellReference!.Value!];
+            Assert.Equal(expectedCell.DataType?.Value ?? CellValues.Number, actualCell.DataType?.Value ?? CellValues.Number);
+            Assert.Equal(expectedCell.CellValue!.Text, actualCell.CellValue!.Text);
+            if (expectedCell.CellReference is { Value: "A1" or "A4" }) {
+                Assert.Equal(expectedCell.CellFormula!.Text, actualCell.CellFormula!.Text);
+            }
+        }
     }
 
     private static void AssertThreeDimensionalCaches(string fixture, string source, string output,
@@ -135,11 +188,11 @@ public partial class Excel {
         }
     }
 
-    private static Cell[] ReadThreeDimensionalFormulaCells(SpreadsheetDocument workbook, string resultSheet) {
+    private static Cell[] ReadThreeDimensionalFormulaCells(SpreadsheetDocument workbook, string resultSheet, string addressPrefix = "B") {
         var part = workbook.WorkbookPart!;
         var sheet = part.Workbook!.Sheets!.Elements<Sheet>().Single(item => item.Name == resultSheet);
         return ((WorksheetPart)part.GetPartById(sheet.Id!)).Worksheet!.Descendants<Cell>()
-            .Where(cell => cell.CellFormula != null && cell.CellReference!.Value!.StartsWith("B", StringComparison.Ordinal))
+            .Where(cell => cell.CellFormula != null && cell.CellReference!.Value!.StartsWith(addressPrefix, StringComparison.Ordinal))
             .ToArray();
     }
 }

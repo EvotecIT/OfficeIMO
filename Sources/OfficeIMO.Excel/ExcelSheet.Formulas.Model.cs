@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel {
         private void MarkFormulaSheetRecalculated(long mutationVersion) =>
             _excelDocument.MarkFormulaSheetRecalculated(FormulaSheetKey, mutationVersion);
 
-        private void SetFormulaCachedValue(ExcelFormulaCell handle, FormulaArgumentValue result) {
+        private void SetFormulaCachedValue(ExcelFormulaCell handle, FormulaArgumentValue result, bool recalculated = true) {
             ExcelFormulaCellRecord cell = handle.Record!;
             // Each write leaves an equal value and type as they are.
             if (cell.ValueMetaIndex != null) cell.ClearValueMetaIndex();
@@ -77,7 +77,10 @@ namespace OfficeIMO.Excel {
             }
 
             if (result.IsError) {
-                SetFormulaCachedText(cell, result.ErrorCode ?? "#VALUE!", ExcelCellValueType.Error);
+                // Excel retains the pending error during calculation and saves it as #N/A.
+                string error = result.ErrorCode ?? "#VALUE!";
+                if (recalculated && error == "#GETTING_DATA") error = "#N/A";
+                SetFormulaCachedText(cell, error, ExcelCellValueType.Error);
                 return;
             }
 
@@ -249,7 +252,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Returns formula cells on this sheet without changing workbook contents.
         /// </summary>
-        public IReadOnlyList<ExcelFormulaCellInfo> GetFormulaCells() {
+        public IReadOnlyList<ExcelFormulaCellInfo> GetFormulaCells() => GetFormulaCells(evaluateSupport: true);
+
+        internal IReadOnlyList<ExcelFormulaCellInfo> GetFormulaCells(bool evaluateSupport) {
             return _excelDocument.ExecuteReadAfterMaterializing(() => {
                 var formulas = new List<ExcelFormulaCellInfo>();
                 FormulaDependencyAliasCatalog dependencyAliases = GetFormulaDependencyAliases();
@@ -282,14 +287,16 @@ namespace OfficeIMO.Excel {
                     [Name] = sharedFormulaDefinitions
                 };
                 try {
-                    if (workbook.HasCellMetadata) PlanDynamicArrayOwners();
+                    if (evaluateSupport && workbook.HasCellMetadata) PlanDynamicArrayOwners();
                     foreach (ExcelFormulaCell cell in formulaCells) {
                         _formulaEvaluationGuardState.DependencyGuardBlocked = false;
                         string formula = ResolveCellFormulaText(cell, sharedFormulaDefinitions);
                         string cellReference = cell.Reference ?? string.Empty;
-                        bool supported = TryEvaluateFormulaCellValue(cell, out _, sharedFormulaDefinitions);
+                        bool supported = !evaluateSupport || TryEvaluateFormulaCellValue(cell, out _, sharedFormulaDefinitions);
                         IReadOnlyList<string> dependencies = GetFormulaDependencies(cell.Reference, formula, dependencyAliases, dependencyTables);
-                        IReadOnlyList<string> dependencyIssues = GetFormulaDependencyIssues(cell.Reference, dependencies, dependencyInspectionContext);
+                        IReadOnlyList<string> dependencyIssues = evaluateSupport
+                            ? GetFormulaDependencyIssues(cell.Reference, dependencies, dependencyInspectionContext)
+                            : Array.Empty<string>();
                         formulas.Add(new ExcelFormulaCellInfo(
                             Name,
                             cellReference,
@@ -298,7 +305,7 @@ namespace OfficeIMO.Excel {
                             packageRequestsRecalculation
                                 || cell.CalculateCell == true
                                 || _excelDocument.HasFormulaInputMutationsAfterFormulaBaseline(sheetKey, cellReference)
-                                || HasFormulaDependencyMutationsAfterBaseline(cellReference, dependencies),
+                                || evaluateSupport && HasFormulaDependencyMutationsAfterBaseline(cellReference, dependencies),
                             supported,
                             supported ? null : GetUnsupportedFormulaReason(formula),
                             dependencies,

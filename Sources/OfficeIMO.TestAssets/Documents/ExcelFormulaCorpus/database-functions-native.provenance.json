@@ -1,0 +1,24 @@
+{
+  "producer": "Microsoft 365 Excel Desktop for Windows x64, version 16.0.20625.20142",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Excel Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX). Typed values were extracted from the unmodified worksheet parts and confirmed after a read-only reopen.",
+  "workbooks": {
+    "database-functions-native.xlsx": {
+      "originalFile": "excel-database-functions.xlsx",
+      "sha256": "3f4e1d54e263971371c09dcb1c4f9a6d6bb5e20639e4d5fc2806857a5d828b3f",
+      "evidenceCommit": "186cdce56b60f123e5f81b8aa5d6abed239bf9f1"
+    },
+    "database-tilde-criteria-native.xlsx": {
+      "originalFile": "excel-database-tilde-criteria.xlsx",
+      "sha256": "53421f587d1956b5916862548a01dd44bc6998cf8be89133a1843701688f33c9",
+      "evidenceCommit": "043cf130e59203fcba542137f75f19c729449b40"
+    }
+  },
+  "coverage": "The original database workbook stores 672 results for 12 functions. The test compares 648, retaining two culture-specific decimal criteria. The second workbook verifies 72 DSUM, DCOUNT, and DGET results with literal tildes, escaped wildcards, and prefix matching.",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/database-functions-reference",
+    "https://support.microsoft.com/en-us/excel/functions/dsum-function",
+    "https://support.microsoft.com/en-us/excel/functions/dcount-function",
+    "https://support.microsoft.com/en-us/excel/functions/dcounta-function"
+  ]
+}

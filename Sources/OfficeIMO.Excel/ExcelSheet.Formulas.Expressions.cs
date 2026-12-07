@@ -139,7 +139,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            private static bool TryNumber(FormulaArgumentValue value, out double number) {
+            internal static bool TryNumber(FormulaArgumentValue value, out double number) {
                 number = value.Number ?? 0;
                 if (value.Number.HasValue || !value.HasValue) return true;
                 return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out number);
@@ -159,12 +159,27 @@ namespace OfficeIMO.Excel {
                 ApplyOperator(left, op, right, out value, ref _lastOperationWasAddition, ref _lastLeft, ref _lastRight);
 
             internal static bool ApplyOperator(FormulaArgumentValue left, string op, FormulaArgumentValue right,
-                out FormulaArgumentValue value, ref bool lastOperationWasAddition, ref double lastLeft, ref double lastRight) {
+                out FormulaArgumentValue value, ref bool lastOperationWasAddition, ref double lastLeft, ref double lastRight,
+                bool allowTextTruncation = true) {
                 value = default;
                 lastOperationWasAddition = false;
                 if (left.IsUnresolvedFormula || right.IsUnresolvedFormula) return false;
                 if (left.IsError || right.IsError) { value = left.IsError ? left : right; return true; }
-                if (op == "&") { value = new FormulaArgumentValue(null, ScalarText(left) + ScalarText(right)); return true; }
+                if (op == "&") {
+                    string leftText = ScalarText(left), rightText = ScalarText(right);
+                    int limit = CoerceValueHelper.SharedStringCharacterLimit;
+                    bool truncated = (long)leftText.Length + rightText.Length > limit;
+                    if (truncated && !allowTextTruncation) {
+                        value = FormulaArgumentValue.Error("#VALUE!");
+                        return true;
+                    }
+                    if (leftText.Length > limit) leftText = leftText.Substring(0, limit);
+                    int remaining = limit - leftText.Length;
+                    if (rightText.Length > remaining) rightText = rightText.Substring(0, remaining);
+                    value = FormulaArgumentValue.FromExcelTextSlice(leftText + rightText, left.PreservesTextCodeUnits
+                        || right.PreservesTextCodeUnits || truncated);
+                    return true;
+                }
                 if (Precedence(op) == 1) {
                     if (!TryCompareFormulaValues(left, op, right, out bool comparison)) return false;
                     value = new FormulaArgumentValue(comparison ? 1 : 0, comparison ? "1" : "0", isBoolean: true);

@@ -1,0 +1,10 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "calculationVersion": 191029,
+  "method": "Entered through Formula2, rebuilt, and saved directly by Excel. A fresh capture reproduced the saved formula spelling, typed caches, spill dimensions, and rich error metadata.",
+  "formulaCases": 129,
+  "qualifiedForThisTest": 109,
+  "originalSha256": "ac7d28d9c5261976a54f9ace41e2a8f8e875632b03a839f0696d24fa74678de6",
+  "evidenceCommit": "c68470e8f8ffd142c3a58e10a31519574a505eeb"
+}

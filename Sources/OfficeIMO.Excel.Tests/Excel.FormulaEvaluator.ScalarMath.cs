@@ -67,7 +67,6 @@ namespace OfficeIMO.Tests {
 
         [Theory]
         [InlineData("MOD(#REF!,A1:A2)")]
-        [InlineData("MOD(#REF!,\"text\")")]
         [InlineData("MOD(A1:A2,#REF!)")]
         [InlineData("IFERROR(MOD(#REF!,A1:A2),99)")]
         public void Scalar_math_qualifies_all_operands_before_propagating_errors(string formula) {

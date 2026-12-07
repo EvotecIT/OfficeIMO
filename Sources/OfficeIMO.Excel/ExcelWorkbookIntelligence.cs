@@ -253,7 +253,7 @@ namespace OfficeIMO.Excel {
         // Kept in a nested class so the set initializes on its own, apart from the workbook's shared static state.
         private static class WorkbookIntelligenceFunctions {
             internal static readonly HashSet<string> Volatile = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-                "NOW", "TODAY", "RAND", "RANDBETWEEN", "OFFSET", "INDIRECT", "INFO", "CELL"
+                "NOW", "TODAY", "RAND", "RANDARRAY", "RANDBETWEEN", "OFFSET", "INDIRECT", "INFO", "CELL"
             };
         }
 

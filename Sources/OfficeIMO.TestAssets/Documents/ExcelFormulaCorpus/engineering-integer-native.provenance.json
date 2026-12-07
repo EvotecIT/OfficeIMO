@@ -1,0 +1,25 @@
+{
+  "producer": "Microsoft 365 Excel Desktop for Windows x64, version 16.0.20625.20142",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX).",
+  "originals": [
+    {
+      "file": "engineering-integer-native.xlsx",
+      "sha256": "172b1217a922f785a160a21937fd7a0c96d7a4aac26ec1f74009f0de3d1b26af",
+      "evidenceCommit": "cd595d8675061b7394321b1eff503f7b93dad046",
+      "cells": "155 Formula2 caches in Radix conversions!E and 91 in Bitwise!E"
+    },
+    {
+      "file": "engineering-integer-boundaries-native.xlsx",
+      "sha256": "36c1d4975f8fbd90a40e39871b21e09871d694ddbea152296b9dea636acde7df",
+      "evidenceCommit": "4857646074f356f731f6692cf0e0d8cf2fedf19c",
+      "cells": "210 Formula2 caches in Excel Oracle!C, with typed error references in column H"
+    }
+  ],
+  "references": [
+    "https://support.microsoft.com/en-us/excel/convert-numbers-to-different-number-systems",
+    "https://support.microsoft.com/en-us/excel/functions/bitand-function",
+    "https://support.microsoft.com/en-us/excel/functions/bitlshift-function",
+    "https://support.microsoft.com/en-us/excel/functions/bitrshift-function"
+  ]
+}

@@ -3,6 +3,10 @@ namespace OfficeIMO.Excel {
         // One context per workbook calculation, or per standalone sheet calculation.
         // Referenced sheets already borrow these objects when resolving dependencies.
         internal sealed class FormulaCalculationContext : IDisposable {
+            internal FormulaCalculationContext(bool workbookPass = false) => IsWorkbookPass = workbookPass;
+
+            internal bool IsWorkbookPass { get; }
+
             internal FormulaEvaluationResults Cache { get; } = new();
             internal Dictionary<long, int> DepthCache { get; } = new();
             internal HashSet<long> Stack { get; } = new();
@@ -19,7 +23,36 @@ namespace OfficeIMO.Excel {
             private long _sharedStringMutationVersion;
             private FormulaDefinedNameResolutionCatalog? _definedNames;
             private long _definedNameMutationVersion;
+            internal bool? UsesUnicodeTextPositions { get; set; }
+            internal bool CircularGroupCandidate { get; set; }
+            internal bool CircularGroupsAttempted { get; set; }
+            internal HashSet<long>? CircularSweepInputs { get; set; }
+            internal HashSet<long>? CircularGroupCells { get; set; }
+            internal Dictionary<long, (FormulaArgumentValue? Value, int? Depth)>? IterationPreview { get; set; }
+
+            private FormulaIterationOptions? _iterationOptions;
+            private bool _readIterationOptions;
+            private ExcelFormulaDependencyGraph? _iterationGraph;
+            private DateTime? _localCalculationTime;
             internal bool IsDisposed { get; private set; }
+            internal DateTime LocalCalculationTime => _localCalculationTime ??= DateTime.Now;
+
+            internal void RememberPreviewCacheEntry(long key) {
+                if (IterationPreview == null || IterationPreview.ContainsKey(key)) return;
+                IterationPreview.Add(key, (Cache.TryGetValue(key, out var value) ? value : null,
+                    DepthCache.TryGetValue(key, out int depth) ? depth : null));
+            }
+
+            internal FormulaIterationOptions? GetIterationOptions(ExcelDocument document) {
+                if (!_readIterationOptions) {
+                    _iterationOptions = ReadIterationOptions(document);
+                    _readIterationOptions = true;
+                }
+                return _iterationOptions;
+            }
+
+            internal ExcelFormulaDependencyGraph GetIterationDependencyGraph(ExcelDocument document) =>
+                _iterationGraph ??= document.InspectFormulas(evaluateSupport: false).DependencyGraph;
 
             /// <summary>
             /// Sizes the per-cell caches for the formulas a sheet is about to evaluate. Growing them one doubling at a
@@ -95,16 +128,18 @@ namespace OfficeIMO.Excel {
             if (result.Number.HasValue && (double.IsNaN(result.Number.Value) || double.IsInfinity(result.Number.Value)))
                 result = FormulaArgumentValue.Error("#NUM!");
             // A number's own spelling is digits, signs and letters only.
-            return result.IsTextNumberSpelling || result.Text == null || IsFormulaTextXmlSafe(result.Text);
+            return result.IsTextNumberSpelling || result.Text == null || result.PreservesTextCodeUnits || HasWellFormedFormulaText(result.Text);
         }
 
         // Legacy text indexing counts UTF-16 units. A slice through a surrogate pair
         // is not a supported calculated text result; leave that shape to the spreadsheet host.
-        private static bool IsFormulaTextXmlSafe(string text) {
+        // The text cache encodes control and other XML-illegal characters as SpreadsheetML XStrings.
+        private static bool HasWellFormedFormulaText(string text) {
+#if NET8_0_OR_GREATER
+            if (text.AsSpan().IndexOfAnyInRange('\uD800', '\uDFFF') < 0) return true;
+#endif
             for (int index = 0; index < text.Length; index++) {
                 char character = text[index];
-                if ((character < ' ' && character != '\t' && character != '\n' && character != '\r')
-                    || character == '\uFFFE' || character == '\uFFFF') return false;
                 if (char.IsHighSurrogate(character)) {
                     if (++index == text.Length || !char.IsLowSurrogate(text[index])) return false;
                 } else if (char.IsLowSurrogate(character)) {

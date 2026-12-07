@@ -463,8 +463,10 @@ namespace OfficeIMO.Excel {
                     if (row == plan.Owner.Top && column == plan.Owner.Left) continue;
                     if (plan.Array != null && row <= plan.Bottom && column <= plan.Right) continue;
                     long key = DynamicCellKey(row, column);
+                    if (index.DynamicCells.ContainsKey(key)) continue;
                     if (!index.Cells.TryGetValue(key, out ExcelFormulaCell cell) || !IsOwnedDynamicSpillCachedCell(cell, key)) continue;
                     ExcelFormulaCellRecord record = cell.Record!;
+                    if (IsNativeVolatileSpillCacheMarker(cell)) GridCell(cell).CellFormula?.Remove();
                     record.SetValue(null, null);
                     record.ClearInlineString();
                     record.ClearValueMetaIndex();
@@ -483,8 +485,15 @@ namespace OfficeIMO.Excel {
             return cell.HasContent;
         }
 
+        // Excel writes a formula element with no expression and ca="1" on some
+        // volatile spill children. It carries a recalculation flag, not a formula.
+        private static bool IsNativeVolatileSpillCacheMarker(ExcelFormulaCell cell) =>
+            cell.CalculateCell == true && cell.FormulaKind == ExcelFormulaKind.Normal
+            && cell.FormulaReference == null && cell.SharedIndex == null && string.IsNullOrEmpty(cell.FormulaText);
+
         private bool IsOwnedDynamicSpillCachedCell(ExcelFormulaCell cell, long key, FormulaArgumentValue? expected = null) {
-            if (cell.HasFormula || cell.HasCellMetaIndex || cell.HasInlineString) return false;
+            if (cell.HasFormula && !IsNativeVolatileSpillCacheMarker(cell) || cell.HasCellMetaIndex || cell.HasInlineString)
+                return false;
             // An explicitly cleared child has no content that can block the spill.
             if (!cell.HasValue && cell.ValueMetaIndex == null) return true;
             if (DynamicSpillCacheSnapshots.TryGetValue(key, out DynamicSpillCacheSnapshot? snapshot))
@@ -768,10 +777,19 @@ namespace OfficeIMO.Excel {
             }
 
             string? value = null;
+            bool seenMarker = false;
             int cellDepth = reader.Depth;
             if (!reader.IsEmptyElement) {
                 while (reader.Read() && reader.Depth > cellDepth) {
                     if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != cellDepth + 1) continue;
+                    if (value == null && !seenMarker && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "f")
+                        && ReadSpillAttribute(reader, "ca") is "1" or "true"
+                        && ReadSpillAttribute(reader, "t") is null or "normal"
+                        && ReadSpillAttribute(reader, "ref") == null && ReadSpillAttribute(reader, "si") == null
+                        && TryReadSpillText(reader, out string marker) && marker.Length == 0) {
+                        seenMarker = true;
+                        continue;
+                    }
                     if (value != null || !reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "v")
                         || !TryReadSpillText(reader, out value)) return false;
                 }

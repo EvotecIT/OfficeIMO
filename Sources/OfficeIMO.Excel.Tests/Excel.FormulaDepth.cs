@@ -1301,6 +1301,7 @@ namespace OfficeIMO.Tests {
             document.AddSheet("Q4");
             ExcelSheet tokens = document.AddSheet("Tokens");
             tokens.Cell(1, 1).Formula("[Other.xlsx]Data!A1+First:Last!A1+'First:Last'!A1+Q1:Q4!A1");
+            tokens.Cell(2, 1).Formula("SUM('First:Last'!A1)");
             document.SetNamedRange("Data", "Data!A1", save: false);
             document.SetNamedRange("First", "First!A1", save: false);
 
@@ -1308,6 +1309,8 @@ namespace OfficeIMO.Tests {
             ExcelFormulaDependencyNode node = Assert.IsType<ExcelFormulaDependencyNode>(graph.FindNode("Tokens", "A1"));
             Assert.Equal(new[] { "First!A1", "Last!A1", "Q1!A1", "Q4!A1" }, node.Dependencies);
             Assert.Empty(node.FormulaDependencies);
+            ExcelFormulaDependencyNode quoted = Assert.IsType<ExcelFormulaDependencyNode>(graph.FindNode("Tokens", "A2"));
+            Assert.Equal(new[] { "First!A1", "Last!A1" }, quoted.Dependencies);
             Assert.Equal(0, graph.EdgeCount);
             Assert.False(graph.HasCircularReferences);
         }

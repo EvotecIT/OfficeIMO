@@ -1,34 +1,55 @@
+using System.Globalization;
+
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private static bool IsDistributionFunction(string function) => function is
-            "NORM.DIST" or "NORM.INV" or "NORM.S.DIST" or "NORM.S.INV"
-            or "T.DIST" or "T.DIST.2T" or "T.DIST.RT" or "T.INV" or "T.INV.2T"
-            or "CHISQ.DIST" or "CHISQ.DIST.RT" or "CHISQ.INV" or "CHISQ.INV.RT"
-            or "NORMDIST" or "NORMINV" or "NORMSDIST" or "NORMSINV" or "TDIST" or "TINV" or "CHIDIST" or "CHIINV";
+        private static bool IsDistributionFunction(string function) => function[0] switch {
+            'N' => function is "NORM.DIST" or "NORM.INV" or "NORM.S.DIST" or "NORM.S.INV"
+                or "NORMDIST" or "NORMINV" or "NORMSDIST" or "NORMSINV",
+            'T' => function is "T.DIST" or "T.DIST.2T" or "T.DIST.RT" or "T.INV" or "T.INV.2T" or "TDIST" or "TINV",
+            'C' => function is "CHISQ.DIST" or "CHISQ.DIST.RT" or "CHISQ.INV" or "CHISQ.INV.RT" or "CHIDIST" or "CHIINV",
+            'F' => function is "FISHER" or "FISHERINV",
+            'P' => function == "PHI",
+            'G' => function == "GAUSS",
+            'S' => function == "STANDARDIZE",
+            _ => false
+        };
 
         private static int DistributionArgumentCount(string function) => function switch {
             "NORM.DIST" or "NORMDIST" => 4,
-            "NORM.INV" or "NORMINV" or "T.DIST" or "CHISQ.DIST" or "TDIST" => 3,
-            "NORM.S.INV" or "NORMSDIST" or "NORMSINV" => 1,
+            "NORM.INV" or "NORMINV" or "T.DIST" or "CHISQ.DIST" or "TDIST" or "STANDARDIZE" => 3,
+            "NORM.S.INV" or "NORMSDIST" or "NORMSINV" or "FISHER" or "FISHERINV" or "PHI" or "GAUSS" => 1,
             _ => 2
         };
 
-        // Numeric operands only: text, blanks and ranges stay unsupported rather than being coerced differently from Excel.
+        // The scalar transforms have their own qualified numeric-text coercion.
         private bool TryEvaluateDistributionValue(string function, string args, out FormulaArgumentValue result) {
             result = default;
             IReadOnlyList<string> tokens = SplitFormulaArguments(args, preserveEmpty: true);
             int count = DistributionArgumentCount(function);
             if (tokens.Count != count) return false;
+            bool scalarTransform = function is "FISHER" or "FISHERINV" or "PHI" or "GAUSS" or "STANDARDIZE";
             var numbers = new double[count];
             FormulaArgumentValue firstError = default;
             for (int index = 0; index < count; index++) {
-                if (string.IsNullOrWhiteSpace(tokens[index])) return false;
+                if (!scalarTransform && string.IsNullOrWhiteSpace(tokens[index])) return false;
                 if (!TryResolveFormulaValueArgument(tokens[index], out FormulaArgumentValue value)) return false;
+                if (scalarTransform && value.IsUnevaluatedFormulaCache) return false;
+                if (scalarTransform && !value.IsError && !value.Number.HasValue) {
+                    if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(
+                        value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double converted))
+                        value = FormulaArgumentValue.FromNumber(converted);
+                    else
+                        value = FormulaArgumentValue.Error("#VALUE!");
+                }
                 if (value.IsError) {
                     if (!firstError.IsError) firstError = value;
                     continue;
                 }
-                if (!IsFiniteFormulaNumber(value)) return false;
+                if (!IsFiniteFormulaNumber(value)) {
+                    if (!scalarTransform) return false;
+                    if (!firstError.IsError) firstError = FormulaArgumentValue.Error("#NUM!");
+                    continue;
+                }
                 numbers[index] = value.Number!.Value;
             }
             if (firstError.IsError) {
@@ -70,6 +91,19 @@ namespace OfficeIMO.Excel {
                 case "NORM.S.INV":
                 case "NORMSINV":
                     return n[0] <= 0 || n[0] >= 1 ? double.NaN : ExcelFormulaDistributions.NormalInverse(n[0]);
+                case "FISHER":
+                    return FisherTransform(n[0]);
+                case "FISHERINV":
+                    return Math.Tanh(n[0]);
+                case "PHI": {
+                    const double MinimumNormalNumber = 2.2250738585072014E-308;
+                    double density = ExcelFormulaDistributions.NormalDensity(n[0]);
+                    return density < MinimumNormalNumber ? 0 : density;
+                }
+                case "GAUSS":
+                    return ExcelFormulaDistributions.CenteredNormalProbability(n[0]);
+                case "STANDARDIZE":
+                    return n[2] <= 0 ? double.NaN : (n[0] - n[1]) / n[2];
             }
 
             // The t and chi-squared functions truncate their degrees of freedom.
@@ -119,6 +153,16 @@ namespace OfficeIMO.Excel {
                 default:
                     return double.NaN;
             }
+        }
+
+        private static double FisherTransform(double value) {
+            if (Math.Abs(value) >= 1) return double.NaN;
+            double numerator = 1 + value;
+            double denominator = 1 - value;
+            // Excel rounds the positive ratio midpoint adjacent to one back to one.
+            const double HalfUlpAtOne = 1.1102230246251565E-16;
+            if (numerator == 1 && numerator - denominator == HalfUlpAtOne) return 0;
+            return 0.5 * Math.Log(numerator / denominator);
         }
     }
 }

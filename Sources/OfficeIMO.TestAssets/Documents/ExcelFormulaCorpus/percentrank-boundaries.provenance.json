@@ -1,0 +1,8 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "fileVersion": "16.0.20625.20142",
+  "file": "percentrank-boundaries.xlsx",
+  "sha256": "5c2743a73f464f77bbbfacb34ba5b8684b0e5da17f48b734d3c5e18c6c4f6c40",
+  "regeneration": "https://github.com/EvotecIT/OfficeIMO/blob/1612d09fe7695cbd76b797294db17adb6024fe22/Build/Verification/New-ExcelSelectionRankOracle.ps1",
+  "method": "38 legacy PERCENTRANK values compared with the formula caches saved by Excel. The accompanying modern formulas are controls."
+}

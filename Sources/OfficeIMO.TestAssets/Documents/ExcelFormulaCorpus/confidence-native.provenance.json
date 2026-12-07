@@ -1,0 +1,13 @@
+{
+  "producer": "Microsoft 365 Excel Desktop for Windows x64, version 16.0.20625.20142",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX).",
+  "originalWorkbook": "f-weibull-confidence-native.xlsx",
+  "sha256": "fb43be916283fe29c96aae42f6f7a29bddd3dcc7d96f7cd4631dec72ced26bbe",
+  "evidenceCommit": "1ff679e965cae54fe7048c6aebfffac51b40cbf0",
+  "coverage": "176 of 183 Formula2 caches on the Confidence worksheet, including CONFIDENCE, CONFIDENCE.NORM, CONFIDENCE.T and dependent result controls. B36, B40, B87, B91, B138 and B142 exercise regional decimal text. B118 is an extreme Student tail (alpha 1e-300 at sample size 1e9) where the numerical expansion disagrees with Excel. Three large-sample Student cases use 4e-10 relative tolerance. All other numeric results use 2e-14.",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/functions/confidence-norm-function",
+    "https://support.microsoft.com/en-us/excel/functions/confidence-t-function"
+  ]
+}

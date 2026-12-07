@@ -324,7 +324,7 @@ namespace OfficeIMO.Excel {
         public int RecalculateSupportedFormulas() {
             return Locking.ExecuteWrite(EnsureLock(), () => {
                 ExcelSheet? pendingSheet = MaterializePendingDirectCellValueSheetIfNeeded();
-                using var context = new ExcelSheet.FormulaCalculationContext();
+                using var context = new ExcelSheet.FormulaCalculationContext(workbookPass: true);
                 int count = 0;
                 if (pendingSheet != null) count += pendingSheet.RecalculateSupportedFormulas(context);
                 foreach (var sheet in GetSheetsForLockedOperation()) {
@@ -347,7 +347,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Inspects formula cells across all worksheets without changing workbook contents.
         /// </summary>
-        public ExcelFormulaInspection InspectFormulas() {
+        public ExcelFormulaInspection InspectFormulas() => InspectFormulas(evaluateSupport: true);
+
+        internal ExcelFormulaInspection InspectFormulas(bool evaluateSupport) {
             var formulas = new List<ExcelFormulaCellInfo>();
             var names = new List<string>();
             foreach (ExcelFormulaSheetEntry entry in FormulaWorkbookModel.SheetEntries()) {
@@ -356,7 +358,7 @@ namespace OfficeIMO.Excel {
             // Each sheet is found through the model the workbook reads at that moment: inspecting one sheet can open
             // the SDK package (a saved pivot table, say), and the sheets after it are then read through the model.
             foreach (string name in names) {
-                if (FindSheetForFormulas(name) is { } sheet) formulas.AddRange(sheet.GetFormulaCells());
+                if (FindSheetForFormulas(name) is { } sheet) formulas.AddRange(sheet.GetFormulaCells(evaluateSupport));
             }
 
             return new ExcelFormulaInspection(formulas);

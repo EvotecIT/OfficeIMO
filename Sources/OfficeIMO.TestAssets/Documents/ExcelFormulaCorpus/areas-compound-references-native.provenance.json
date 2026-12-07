@@ -1,0 +1,12 @@
+{
+  "producer": "Microsoft Excel for Windows 16.0.20625.20142",
+  "method": "Excel Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX). Typed values were extracted from the unmodified worksheet parts. A read-only reopen verified the original file hash.",
+  "originalFile": "Excel-Formula2-AREAS-Colon.xlsx",
+  "sha256": "41b0f20a316b8aee3d2a0034cc5de0549073ca64025f45b22bac0f5533e8c1eb",
+  "evidenceCommit": "24ceb363c573c738af4a54ac7fa685c2589cec78",
+  "coverage": "48 formula caches for compound range endpoints, repeated sheet qualifiers, defined names, intersections, unions, quoted parentheses, and typed reference errors.",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/functions/areas-function",
+    "https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/3d025add-118d-4413-9856-ab65712ec1b0"
+  ]
+}

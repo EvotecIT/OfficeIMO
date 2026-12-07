@@ -28,9 +28,18 @@ namespace OfficeIMO.Excel {
         /// returned as the same read-only array, so an aggregate over a shared column neither reads nor copies it again.
         /// </summary>
         private bool TryResolveFormulaRange(string token, out IReadOnlyList<FormulaArgumentValue> values,
-            ref int remainingCellBudget, out bool isReference) {
+            ref int remainingCellBudget, out bool isReference, bool coerceResultScalars = false) {
             values = Array.Empty<FormulaArgumentValue>();
             isReference = false;
+            if (_formulaLexicalScope != null && TryGetLexicalValue(token, out FormulaLexicalValue lexical)
+                && !lexical.Reference.HasValue) {
+                if (lexical.Array == null) return false;
+                isReference = true;
+                if (lexical.Array.Values.Length > remainingCellBudget) return false;
+                remainingCellBudget -= lexical.Array.Values.Length;
+                values = GetArrayRangeArguments(lexical.Array, coerceResultScalars);
+                return true;
+            }
             bool resolved = TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet,
                 out int r1, out int c1, out int r2, out int c2, out FormulaArgumentValue referenceError);
             if (!resolved) {
@@ -43,14 +52,24 @@ namespace OfficeIMO.Excel {
                     if (!TryEvaluateArrayValue(expression, 0, out FormulaArrayValue array)
                         || array.Values.Length > remainingCellBudget) return false;
                     remainingCellBudget -= array.Values.Length;
-                    values = array.Values;
+                    values = GetArrayRangeArguments(array, coerceResultScalars);
+                    return true;
+                }
+                if (expression.IndexOf('(') >= 0
+                    && !ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(expression, out _)
+                    && TryGetLambdaInvocation(expression, out FormulaLambda lambda, out string arguments)) {
+                    isReference = true;
+                    if (!TryEvaluateLambdaArrayResult(lambda, arguments, 0, out FormulaArrayValue array)
+                        || array.Values.Length > remainingCellBudget) return false;
+                    remainingCellBudget -= array.Values.Length;
+                    values = GetArrayRangeArguments(array, coerceResultScalars);
                     return true;
                 }
                 if (TryResolveDefinedNameArray(expression, 0, out FormulaArrayValue namedArray)) {
                     isReference = true;
                     if (namedArray.Values.Length > remainingCellBudget) return false;
                     remainingCellBudget -= namedArray.Values.Length;
-                    values = namedArray.Values;
+                    values = GetArrayRangeArguments(namedArray, coerceResultScalars);
                     return true;
                 }
                 return false;
@@ -126,6 +145,19 @@ namespace OfficeIMO.Excel {
                 && !Array.Exists(values, static value => value.IsUnresolvedFormula)) {
                 context.Ranges[(sheet.FormulaSheetKey, r1, c1, r2, c2)] = (values, frame.MaximumChildDepth);
             }
+        }
+
+        private static IReadOnlyList<FormulaArgumentValue> GetArrayRangeArguments(FormulaArrayValue array, bool coerceResultScalars) {
+            if (array.IsScalarArgument) return coerceResultScalars
+                ? new[] { CoerceScalarAggregateArgument(array.Values[0]) } : array.Values;
+            // An array element keeps its logical type, but numeric aggregates exclude it like a referenced logical.
+            FormulaArgumentValue[] values = array.Values;
+            for (int index = 0; index < values.Length; index++) {
+                if (!values[index].IsBoolean || values[index].SourceCellKind == ExcelCellDataKind.Boolean) continue;
+                if (ReferenceEquals(values, array.Values)) values = (FormulaArgumentValue[])array.Values.Clone();
+                values[index] = values[index].AsReferencedValue();
+            }
+            return values;
         }
 
         private static bool TryGetFormulaRangeCellCount(int r1, int c1, int r2, int c2, out int cellCount) {

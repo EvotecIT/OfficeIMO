@@ -1,0 +1,16 @@
+{
+  "producer": "Microsoft Excel for Windows 16.0 build 20625",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Excel Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX). Excel opened a read-only copy with link updates suppressed, cleared AreasCases!B53:B54, broke the synthetic workbook link, recalculated fully and saved this portable copy. Snapshot verification found no external relationships, linked workbook parts, machine paths or populated personal metadata.",
+  "originalFile": "Excel-Formula2-Portable.xlsx",
+  "sha256": "b09eb779c11cd612a190be189cd3d9062113d2d931ed07a6fc0b2060a607bdbf",
+  "evidenceCommit": "37c426404052ee6fb1d6ab6ad127ee5d9cf5d1cb",
+  "originalEvidenceCommit": "a924f1fa5472f57ea1dd57f9e7762102c1e4e0c5",
+  "originalSha256": "a7a7c527d3845991d65d4aa622f2e83b5dc38e89857a0a2887e7182ae9c5791a",
+  "coverage": "Named, qualified, table, row, column, union and intersection references and typed hyperlink labels, errors and length limits. Cases for regional date and number text, nested REPT limits and table totals are retained for separate coverage. All link targets are synthetic.",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/functions/hyperlink-function",
+    "https://support.microsoft.com/en-us/excel/functions/areas-function",
+    "https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/3d025add-118d-4413-9856-ab65712ec1b0"
+  ]
+}

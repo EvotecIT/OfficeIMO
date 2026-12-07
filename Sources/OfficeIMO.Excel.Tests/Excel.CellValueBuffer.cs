@@ -268,7 +268,7 @@ namespace OfficeIMO.Tests {
             }, options: null);
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
-            Assert.Equal((uint)reopened.Sheets[0].EnumerateCells().Count(), (uint)(rows * 3 + 1));
+            Assert.Equal((uint)(rows * 3 + 1), (uint)reopened.Sheets[0].EnumerateCells().Count());
             Assert.Equal("0.000", reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!
                 .Elements<NumberingFormat>().Single(format => format.NumberFormatId!.Value == FormatOf(reopened, "B" + (rows + 1)).NumberFormatId!.Value).FormatCode!.Value);
         }

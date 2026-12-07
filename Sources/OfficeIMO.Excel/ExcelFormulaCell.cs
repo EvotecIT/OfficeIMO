@@ -259,13 +259,14 @@ namespace OfficeIMO.Excel {
     /// <summary>A table as structured references resolve it.</summary>
     internal sealed class ExcelFormulaTable {
         internal ExcelFormulaTable(string? name, string? displayName, string? reference, uint headerRowCount,
-            uint totalsRowCount, bool totalsRowShown, IReadOnlyList<string?> columnNames) {
+            uint? totalsRowCount, bool totalsRowShown, IReadOnlyList<string?> columnNames) {
             Name = name;
             DisplayName = displayName;
             Reference = reference;
             HeaderRowCount = headerRowCount;
-            TotalsRowCount = totalsRowCount;
-            TotalsRowShown = totalsRowShown;
+            // The row count represents the active layout. Keep the explicit visibility
+            // flag as a fallback for older table markup with no row count.
+            TotalsRowCount = totalsRowCount ?? (totalsRowShown ? 1U : 0U);
             ColumnNames = columnNames;
         }
 
@@ -274,7 +275,6 @@ namespace OfficeIMO.Excel {
         internal string? Reference { get; }
         internal uint HeaderRowCount { get; }
         internal uint TotalsRowCount { get; }
-        internal bool TotalsRowShown { get; }
         internal IReadOnlyList<string?> ColumnNames { get; }
     }
 }
