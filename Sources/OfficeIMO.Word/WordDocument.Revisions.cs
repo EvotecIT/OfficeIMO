@@ -139,10 +139,14 @@ namespace OfficeIMO.Word {
                 .ToArray();
 
             if (matches.Count != 0) MarkRevisionMutation();
+            var paragraphJoins = new List<OfficeXmlNode>();
             foreach (RevisionCandidate match in matches) {
                 if (match.Element.Parent.Exists && match.Element.IsInside(match.Story)) {
-                    ApplyRevisionOperation(operation, match, filter);
+                    ApplyRevisionOperation(operation, match, filter, paragraphJoins);
                 }
+            }
+            foreach (OfficeXmlNode paragraph in paragraphJoins) {
+                if (paragraph.IsAttached) RemoveParagraphMark(paragraph);
             }
 
             return new WordRevisionOperationReport(operation, matchedInfo);

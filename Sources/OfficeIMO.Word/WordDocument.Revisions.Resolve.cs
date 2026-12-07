@@ -54,21 +54,21 @@ namespace OfficeIMO.Word {
             return false;
         }
 
-        private static void ApplyRevisionOperation(WordRevisionOperationKind operation, RevisionCandidate candidate, WordRevisionFilter filter) {
+        private static void ApplyRevisionOperation(WordRevisionOperationKind operation, RevisionCandidate candidate, WordRevisionFilter filter, List<OfficeXmlNode> paragraphJoins) {
             OfficeXmlNode element = candidate.Element;
             bool accept = operation == WordRevisionOperationKind.Accept;
-            if (ResolveMarker(element, accept, candidate.Story)) return;
+            if (ResolveMarker(element, accept, candidate.Story, paragraphJoins)) return;
 
             switch (candidate.RevisionType) {
                 case WordReviewRevisionType.Insertion:
                 case WordReviewRevisionType.MoveTo:
-                    if (accept) PromoteRevisionRuns(candidate, restoreDeletedText: false, operation, filter);
+                    if (accept) PromoteRevisionRuns(candidate, restoreDeletedText: false, operation, filter, paragraphJoins);
                     else element.RemoveKeepingLeadingMarkup();
                     break;
                 case WordReviewRevisionType.Deletion:
                 case WordReviewRevisionType.MoveFrom:
                     if (accept) element.RemoveKeepingLeadingMarkup();
-                    else PromoteRevisionRuns(candidate, restoreDeletedText: true, operation, filter);
+                    else PromoteRevisionRuns(candidate, restoreDeletedText: true, operation, filter, paragraphJoins);
                     break;
                 default:
                     ResolvePropertyChange(element, accept);
@@ -81,7 +81,7 @@ namespace OfficeIMO.Word {
         /// numbering reference, a custom XML element or a move range. Returns false for content revisions and property
         /// changes, which the caller handles.
         /// </summary>
-        private static bool ResolveMarker(OfficeXmlNode element, bool accept, OfficeXmlNode story) {
+        private static bool ResolveMarker(OfficeXmlNode element, bool accept, OfficeXmlNode story, List<OfficeXmlNode> paragraphJoins) {
             string name = element.LocalName;
             bool inserted = name is "ins" or "moveTo";
             bool deleted = name is "del" or "moveFrom";
@@ -92,7 +92,8 @@ namespace OfficeIMO.Word {
                 if (parent.Is(W, "rPr") && parent.Parent.Is(W, "pPr") && parent.Parent.Parent.Is(W, "p")) {
                     OfficeXmlNode paragraph = parent.Parent.Parent;
                     element.RemoveKeepingLeadingMarkup();
-                    if (removesItem) RemoveParagraphMark(paragraph);
+                    // Joined once every other change is resolved, when what is left of the paragraph is known.
+                    if (removesItem) paragraphJoins.Add(paragraph);
                     return true;
                 }
                 if (parent.Is(W, "trPr")) {
@@ -181,9 +182,11 @@ namespace OfficeIMO.Word {
         };
 
         /// <summary>
-        /// Joins a paragraph whose mark is removed with the paragraph after it, as Word does: what is left of its content
-        /// moves to the start of the next paragraph, which keeps its own properties. A paragraph that ends a section, or
-        /// has no paragraph after it in the same container, keeps its mark.
+        /// Joins a paragraph whose mark was removed with the paragraph after it, as Word does: what is left of its content
+        /// moves to the start of the next paragraph. The joined paragraph keeps the first paragraph's properties when
+        /// any of its content is left, and the next paragraph's otherwise; the mark that is left, its run properties and
+        /// any section break stay the next paragraph's. A paragraph that ends a section, or has no paragraph after it in
+        /// the same container, keeps its mark.
         /// </summary>
         private static void RemoveParagraphMark(OfficeXmlNode paragraph) {
             OfficeXmlNode properties = paragraph.Child(W, "pPr");
@@ -191,6 +194,19 @@ namespace OfficeIMO.Word {
             OfficeXmlNode next = paragraph.NextSibling;
             while (next.Exists && next.NamespaceId == W && ParagraphNeighborMarkers.Contains(next.LocalName)) next = next.NextSibling;
             if (!next.Is(W, "p")) return;
+
+            if (properties.Exists && HasVisibleRunContent(paragraph)) {
+                OfficeXmlNode nextProperties = next.Child(W, "pPr");
+                if (nextProperties.IsNone) nextProperties = next.InsertBefore(next.CreateElement(W, "pPr"), next.FirstChild);
+                foreach (OfficeXmlNode child in nextProperties.Elements().ToArray()) {
+                    if (!IsParagraphMarkProperty(child)) child.RemoveKeepingLeadingMarkup();
+                }
+                OfficeXmlNode markProperties = nextProperties.FirstChild;
+                while (markProperties.Exists && !IsParagraphMarkProperty(markProperties)) markProperties = markProperties.NextSibling;
+                foreach (OfficeXmlNode child in properties.Elements().ToArray()) {
+                    if (!IsParagraphMarkProperty(child)) MoveReviewNode(child, nextProperties, markProperties);
+                }
+            }
 
             OfficeXmlNode before = next.FirstChild;
             while (before.Exists && before.Is(W, "pPr")) before = before.NextSibling;
@@ -200,6 +216,18 @@ namespace OfficeIMO.Word {
             }
             // Markers between the two paragraphs keep their place before the joined paragraph.
             paragraph.RemoveKeepingLeadingMarkup();
+        }
+
+        private static bool IsParagraphMarkProperty(OfficeXmlNode child) =>
+            child.NamespaceId == W && child.LocalName is "rPr" or "sectPr" or "pPrChange";
+
+        private static bool HasVisibleRunContent(OfficeXmlNode paragraph) {
+            foreach (OfficeXmlNode run in paragraph.Descendants(W, "r")) {
+                for (OfficeXmlNode child = run.FirstChild; child.Exists; child = child.NextSibling) {
+                    if (!child.Is(W, "rPr")) return true;
+                }
+            }
+            return false;
         }
 
         private static void RemoveTableRow(OfficeXmlNode row) {
@@ -270,7 +298,7 @@ namespace OfficeIMO.Word {
         };
 
         private static void PromoteRevisionRuns(RevisionCandidate candidate, bool restoreDeletedText,
-            WordRevisionOperationKind operation, WordRevisionFilter filter) {
+            WordRevisionOperationKind operation, WordRevisionFilter filter, List<OfficeXmlNode> paragraphJoins) {
             OfficeXmlNode[] children = candidate.Element.Elements().ToArray();
             LiftRevision(candidate.Element, restoreDeletedText: false);
             foreach (OfficeXmlNode promoted in children) {
@@ -288,13 +316,13 @@ namespace OfficeIMO.Word {
                 if (!element.IsInside(candidate.Story) || !TryGetResolvableRevision(element, out WordReviewRevisionType type) ||
                     IsInsidePropertyChange(element, candidate.Story)) return;
                 var nested = new RevisionCandidate(element, type, candidate.LocationKind, candidate.PartUri, candidate.Story);
-                if (MatchesFilter(nested, filter)) FinalizeNestedRevision(nested, operation);
+                if (MatchesFilter(nested, filter)) FinalizeNestedRevision(nested, operation, paragraphJoins);
             }
         }
 
-        private static void FinalizeNestedRevision(RevisionCandidate revision, WordRevisionOperationKind operation) {
+        private static void FinalizeNestedRevision(RevisionCandidate revision, WordRevisionOperationKind operation, List<OfficeXmlNode> paragraphJoins) {
             bool accept = operation == WordRevisionOperationKind.Accept;
-            if (ResolveMarker(revision.Element, accept, revision.Story)) return;
+            if (ResolveMarker(revision.Element, accept, revision.Story, paragraphJoins)) return;
             switch (revision.RevisionType) {
                 case WordReviewRevisionType.Insertion:
                 case WordReviewRevisionType.MoveTo:
