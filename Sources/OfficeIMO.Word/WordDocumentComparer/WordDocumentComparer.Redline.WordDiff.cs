@@ -21,9 +21,10 @@ namespace OfficeIMO.Word {
         /// the paragraph untouched, when either paragraph holds content the word diff doesn't split (fields, hyperlinks,
         /// content controls, existing revisions).
         /// </summary>
-        private static bool TryRewriteParagraphWithWordDiff(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
-            if (!TryReadWordDiffTokens(sourceParagraph, out List<OfficeXmlNode> sourceRuns, out List<WordDiffToken> sourceTokens) ||
-                !TryReadWordDiffTokens(targetParagraph, out List<OfficeXmlNode> targetRuns, out List<WordDiffToken> targetTokens)) {
+        private static bool TryRewriteParagraphWithWordDiff(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options,
+            WordPartView? sourceMainPart = null, WordPartView? targetMainPart = null) {
+            if (!TryReadWordDiffTokens(sourceParagraph, sourceMainPart, options, out List<OfficeXmlNode> sourceRuns, out List<WordDiffToken> sourceTokens) ||
+                !TryReadWordDiffTokens(targetParagraph, targetMainPart, options, out List<OfficeXmlNode> targetRuns, out List<WordDiffToken> targetTokens)) {
                 return false;
             }
 
@@ -105,12 +106,12 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Tracks the change from <paramref name="sourceParagraph"/> to <paramref name="targetParagraph"/>: changed
+        /// Tracks the change from <paramref name="source"/> to <paramref name="target"/>: changed
         /// words when the word diff can split both, otherwise the whole content of each with its structure.
         /// </summary>
-        private static void RewriteChangedParagraph(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
-            if (!TryRewriteParagraphWithWordDiff(sourceParagraph, targetParagraph, options)) {
-                RewriteParagraphWithTrackedContent(sourceParagraph, targetParagraph, options);
+        private static void RewriteChangedParagraph(RedlineParagraphEntry source, RedlineParagraphEntry target, WordComparisonOptions options) {
+            if (!TryRewriteParagraphWithWordDiff(source.Paragraph, target.Paragraph, options, source.MainPart, target.MainPart)) {
+                RewriteParagraphWithTrackedContent(source.Paragraph, target.Paragraph, options);
             }
         }
 
@@ -263,9 +264,10 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Splits a paragraph's runs into words, whitespace, punctuation and single non-text items (tabs, breaks,
-        /// pictures), each remembering its run. Paragraphs with other content are not split.
+        /// pictures), each remembering its run. Paragraphs with other content are not split. With the main part, a note
+        /// reference is keyed by its note's content, so a renumbered note with the same content stays unchanged.
         /// </summary>
-        private static bool TryReadWordDiffTokens(OfficeXmlNode paragraph, out List<OfficeXmlNode> runs, out List<WordDiffToken> tokens) {
+        private static bool TryReadWordDiffTokens(OfficeXmlNode paragraph, WordPartView? mainPart, WordComparisonOptions options, out List<OfficeXmlNode> runs, out List<WordDiffToken> tokens) {
             runs = new List<OfficeXmlNode>();
             tokens = new List<WordDiffToken>();
             foreach (OfficeXmlNode child in paragraph.Children()) {
@@ -280,6 +282,11 @@ namespace OfficeIMO.Word {
                         foreach (OfficeTextToken word in OfficeTextTokenizer.Words(content.InnerText)) {
                             tokens.Add(new WordDiffToken("t\u001f" + word.Text, word.Text, default, runIndex));
                         }
+                    } else if (mainPart != null && content.LocalName is "footnoteReference" or "endnoteReference") {
+                        string note = content.LocalName == "footnoteReference"
+                            ? GetFootnoteReferenceSignature(mainPart, GetNoteId(content), options)
+                            : GetEndnoteReferenceSignature(mainPart, GetNoteId(content), options);
+                        tokens.Add(new WordDiffToken(content.LocalName + "\u001f" + note, null, content, runIndex));
                     } else {
                         tokens.Add(new WordDiffToken(content.LocalName + "\u001f" + GetElementSignature(content), null, content, runIndex));
                     }
@@ -334,8 +341,9 @@ namespace OfficeIMO.Word {
         private static void MarkWordDiffFormattingChange(OfficeXmlNode run, OfficeXmlNode sourceRun, WordComparisonOptions options) {
             OfficeXmlNode properties = run.Child(W, "rPr");
             OfficeXmlNode sourceProperties = sourceRun.Child(W, "rPr");
-            string targetSignature = properties.IsNone ? string.Empty : GetElementSignature(properties, RunFormatSignatureRules.WithStyle);
-            string sourceSignature = sourceProperties.IsNone ? string.Empty : GetElementSignature(sourceProperties, RunFormatSignatureRules.WithStyle);
+            RunFormatSignatureRules rules = options.CompareRunStyleIds ? RunFormatSignatureRules.WithStyle : RunFormatSignatureRules.WithoutStyle;
+            string targetSignature = properties.IsNone ? string.Empty : GetElementSignature(properties, rules);
+            string sourceSignature = sourceProperties.IsNone ? string.Empty : GetElementSignature(sourceProperties, rules);
             if (string.Equals(targetSignature, sourceSignature, StringComparison.Ordinal)) return;
 
             if (properties.IsNone) {

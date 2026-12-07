@@ -47,7 +47,7 @@ namespace OfficeIMO.Word {
                             if (finding.SourceIndex is int modifiedSourceIndex &&
                                 modifiedSourceIndex >= 0 &&
                                 modifiedSourceIndex < sourceParagraphs.Count) {
-                                RewriteChangedParagraph(sourceParagraphs[modifiedSourceIndex].Paragraph, modifiedParagraph, options);
+                                RewriteChangedParagraph(sourceParagraphs[modifiedSourceIndex], targetParagraphs[modifiedIndex], options);
                             } else {
                                 RewriteParagraphWithTrackedText(modifiedParagraph, finding.SourceText, finding.TargetText, options);
                             }
@@ -63,7 +63,7 @@ namespace OfficeIMO.Word {
                             !IsContentControlParagraph(targetParagraphs[insertedIndex].Paragraph)) {
                             OfficeXmlNode insertedParagraph = targetParagraphs[insertedIndex].Paragraph;
                             if (pairedInsertions.TryGetValue(insertedIndex, out RedlineParagraphEntry? replacedParagraph)) {
-                                RewriteChangedParagraph(replacedParagraph.Paragraph, insertedParagraph, options);
+                                RewriteChangedParagraph(replacedParagraph, targetParagraphs[insertedIndex], options);
                             } else if (movedTo.TryGetValue(insertedIndex, out string? moveName)) {
                                 TrackMovedToParagraph(insertedParagraph, moveName, options);
                             } else {
@@ -319,7 +319,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode targetParagraph = targetParagraphs[paragraphIndex].Paragraph;
                 if (TryGetDetailedSourceParagraphIndex(finding, out int sourceParagraphIndex) &&
                     sourceParagraphIndex >= 0 && sourceParagraphIndex < sourceParagraphs.Count) {
-                    RewriteChangedParagraph(sourceParagraphs[sourceParagraphIndex].Paragraph, targetParagraph, options);
+                    RewriteChangedParagraph(sourceParagraphs[sourceParagraphIndex], targetParagraphs[paragraphIndex], options);
                     rewrittenParagraphs.Add(paragraphIndex);
                 } else {
                     ApplyRunFinding(targetParagraph, runIndex, finding, options);
@@ -442,7 +442,7 @@ namespace OfficeIMO.Word {
         private static List<RedlineParagraphEntry> GetRedlineParagraphEntries(WordPackageView document) {
             var entries = new List<RedlineParagraphEntry>();
             WordPartView? mainPart = document.Main;
-            AddRedlineParagraphEntries(entries, BodyPartKey, BodyOf(mainPart), BodyPartOrderBase);
+            AddRedlineParagraphEntries(entries, BodyPartKey, BodyOf(mainPart), BodyPartOrderBase, mainPart);
 
             if (mainPart == null) {
                 return entries;
@@ -475,7 +475,7 @@ namespace OfficeIMO.Word {
             return entries;
         }
 
-        private static void AddRedlineParagraphEntries(List<RedlineParagraphEntry> entries, string partKey, OfficeXmlNode container, int orderBase) {
+        private static void AddRedlineParagraphEntries(List<RedlineParagraphEntry> entries, string partKey, OfficeXmlNode container, int orderBase, WordPartView? mainPart = null) {
             if (container.IsNone) {
                 return;
             }
@@ -491,7 +491,7 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                entries.Add(new RedlineParagraphEntry(partKey, container, paragraph, localIndex));
+                entries.Add(new RedlineParagraphEntry(partKey, container, paragraph, localIndex, mainPart));
                 localIndex++;
             }
         }
@@ -719,14 +719,18 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class RedlineParagraphEntry {
-            internal RedlineParagraphEntry(string partKey, OfficeXmlNode container, OfficeXmlNode paragraph, int localIndex) {
+            internal RedlineParagraphEntry(string partKey, OfficeXmlNode container, OfficeXmlNode paragraph, int localIndex, WordPartView? mainPart) {
                 PartKey = partKey;
+                MainPart = mainPart;
                 Container = container;
                 Paragraph = paragraph;
                 LocalIndex = localIndex;
             }
 
             internal string PartKey { get; }
+
+            /// <summary>The main document part for a body paragraph, whose note references it resolves; otherwise null.</summary>
+            internal WordPartView? MainPart { get; }
 
             internal OfficeXmlNode Container { get; }
 

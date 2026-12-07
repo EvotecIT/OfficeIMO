@@ -252,6 +252,8 @@ namespace OfficeIMO.Word {
             child.NamespaceId == W && child.LocalName is "rPr" or "sectPr" or "pPrChange";
 
         private static bool HasVisibleRunContent(OfficeXmlNode paragraph) {
+            // An equation's runs are m:r, so it counts as content on its own.
+            if (paragraph.Descendants(OfficeXmlNamespaces.Math, "oMath").Any()) return true;
             foreach (OfficeXmlNode run in paragraph.Descendants(W, "r")) {
                 for (OfficeXmlNode child = run.FirstChild; child.Exists; child = child.NextSibling) {
                     if (!child.Is(W, "rPr")) return true;

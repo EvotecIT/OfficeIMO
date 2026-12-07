@@ -962,6 +962,98 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareKeepsARenumberedFootnoteReferenceWhenItsNoteIsUnchanged() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_renumbered_note.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Intro.").AddFootNote("Removed note.");
+                doc.AddParagraph("The figure is final.").AddFootNote("Shared note.");
+                doc.Save();
+            }
+
+            // The shared note gets a lower id once the first note is gone.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_renumbered_note.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("Intro.");
+                doc.AddParagraph("The figure is draft.").AddFootNote("Shared note.");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            foreach (bool accept in new[] { true, false }) {
+                using WordDocument resolved = WordDocument.Load(outputPath);
+                if (accept) resolved.AcceptRevisions();
+                else resolved.RejectRevisions();
+                Paragraph figure = WordPartXml.Body(resolved).Elements<Paragraph>().Single(paragraph => paragraph.InnerText.Contains("The figure is"));
+                Assert.Single(figure.Descendants<FootnoteReference>());
+            }
+        }
+
+        [Fact]
+        public void CompareLeavesCharacterStylesOutOfWordRedlinesWhenRunStyleIdsAreIgnored() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_ignored_run_style.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Alpha beta").CharacterStyleId = "ReviewMark";
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_ignored_run_style.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("Alpha gamma").CharacterStyleId = "DraftMark";
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { CompareRunStyleIds = false });
+
+            using (WordDocument compared = WordDocument.Load(outputPath)) {
+                Assert.Empty(WordPartXml.Body(compared).Descendants<RunPropertiesChange>());
+            }
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal("Alpha beta", WordPartXml.Body(rejected).Elements<Paragraph>().First().InnerText);
+            }
+        }
+
+        private static readonly string[] KeptParagraphs = { "First paragraph stays in place", "Second paragraph stays in place", "Third paragraph stays in place" };
+
+        [Fact]
+        public void CompareTracksAnInsertedPictureBeforeAMovedPicture() {
+            string alpha = Path.Combine(_directoryWithImages, "EvotecLogo.png");
+            string beta = Path.Combine(_directoryWithImages, "Kulek.jpg");
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_moved_picture.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Alpha caption for the moved picture").AddImage(alpha, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                foreach (string text in KeptParagraphs) doc.AddParagraph(text);
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_moved_picture.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                foreach (string text in KeptParagraphs) doc.AddParagraph(text);
+                doc.AddParagraph("Beta caption for the new picture").AddImage(beta, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                doc.AddParagraph("Alpha caption for the moved picture").AddImage(alpha, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Paragraph[] paragraphs = WordPartXml.Body(rejected).Elements<Paragraph>().Where(paragraph => paragraph.InnerText.Length > 0).ToArray();
+                Assert.Equal(new[] { "Alpha caption for the moved picture" }.Concat(KeptParagraphs), paragraphs.Select(paragraph => paragraph.InnerText));
+                Assert.Single(paragraphs[0].Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Assert.Single(WordPartXml.Body(rejected).Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+            }
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(2, WordPartXml.Body(accepted).Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Count());
+            }
+        }
+
+        [Fact]
         public void CompareKeepsTheStyleOfADeletedParagraph() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_deleted_heading.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {

@@ -186,6 +186,21 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Null(cell.Descendants(W + "cellMerge").FirstOrDefault());
     }
 
+    [Fact]
+    public void AcceptingAJoinAfterAnEquationKeepsTheEquationParagraphProperties() {
+        XNamespace m = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+        byte[] bytes = ResolveBody(accept: true,
+            new XElement(W + "p",
+                new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "center")), new XElement(W + "rPr", Change("del", "1"))),
+                new XElement(m + "oMath", new XElement(m + "r", new XElement(m + "t", "x=1")))),
+            new XElement(W + "p", new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "right"))), Run("Next")));
+
+        using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        XElement paragraph = Assert.Single(Part(package, "word/document.xml").Element(W + "body")!.Elements(W + "p"));
+        Assert.Single(paragraph.Elements(m + "oMath"));
+        Assert.Equal("center", (string?)paragraph.Element(W + "pPr")!.Element(W + "jc")!.Attribute(W + "val"));
+    }
+
     private static byte[] ResolveBody(bool accept, params XElement[] content) {
         var created = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {

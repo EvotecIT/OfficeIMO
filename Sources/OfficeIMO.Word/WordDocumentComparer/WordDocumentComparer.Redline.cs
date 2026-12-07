@@ -71,6 +71,7 @@ namespace OfficeIMO.Word {
             // Read before any rewrite, so hyperlinks are numbered as the comparison numbered them.
             List<OfficeXmlNode> sourceHyperlinks = GetRedlineHyperlinks(source);
             List<OfficeXmlNode> targetHyperlinks = GetRedlineHyperlinks(target);
+            HashSet<OfficeXmlNode> targetMoveSources = GetRedlineMoveSources(target);
             HashSet<int> rewrittenParagraphs = ApplyParagraphFindings(
                 source,
                 target,
@@ -80,7 +81,7 @@ namespace OfficeIMO.Word {
                 out IReadOnlyList<RedlineParagraphEntry> targetParagraphs);
             ApplyRunFindings(sourceParagraphs, targetParagraphs, result, options, rewrittenParagraphs);
             ApplyContentControlFindings(source, target, result, options);
-            ApplyImageFindings(source, target, result, options);
+            ApplyImageFindings(source, target, result, options, targetMoveSources);
 
             ApplyTableCellFindings(source, target, result, options);
             ApplyTableRowFindings(source, target, result, options);
