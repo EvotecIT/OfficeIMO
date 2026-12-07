@@ -73,7 +73,7 @@ internal static class OpenXmlDifferentialProbe {
         }
         if (saveRoundTrip && family is ReaderInputKind.Word or ReaderInputKind.Excel or ReaderInputKind.PowerPoint) {
             Start(OpenXmlSaveRoundTripLane.Name);
-            evidence.Lanes.Add(OpenXmlSaveRoundTripLane.Compare(snapshot, family, ReadSystemPackagingView, TypeName, Message));
+            evidence.Lanes.Add(OpenXmlSaveRoundTripLane.Compare(snapshot, sourceName, family, ReadSystemPackagingView, TypeName, Message));
         }
         evidence.Outcome = CorpusOpenXmlOutcomes.Worst(evidence.Lanes.Select(lane => lane.Outcome));
         return evidence;
@@ -168,12 +168,18 @@ internal static class OpenXmlDifferentialProbe {
         }
     }
 
-    // The owned layer reports Strict relationship types with their transitional spelling, as the SDK's typed parts do.
+    // The owned layer reports Strict relationship types with their Transitional spelling, including the document
+    // property and thumbnail types whose names differ.
+#if OFFICEIMO_OWNED_OPENXML
+    private static string NormalizeRelationshipType(string type) =>
+        OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.NormalizeRelationshipType(type);
+#else
     private static string NormalizeRelationshipType(string type) {
         const string strict = "http://purl.oclc.org/ooxml/officeDocument/relationships/";
         const string transitional = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
         return type.StartsWith(strict, StringComparison.Ordinal) ? transitional + type.Substring(strict.Length) : type;
     }
+#endif
 
     private static OpenSettings Office2007Settings() => new() {
         MarkupCompatibilityProcessSettings = new MarkupCompatibilityProcessSettings(

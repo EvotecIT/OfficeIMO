@@ -118,6 +118,8 @@ To run it locally, outside the repository:
 pwsh -NoProfile -File Build/Run-OpenXmlCorpus.ps1 -OutputDirectory <scratch>/openxml-corpus
 ```
 
+Add `-SaveRoundTrip` (`--save-round-trip` on the runner) to also save every package unchanged. The `save-round-trip` lane loads each file into its Word, Excel or PowerPoint document, saves it to a new file with the same extension, and compares the result with the input: parts, content types and relationships through System.IO.Packaging, binary parts by hash, and in each XML part the number of elements per namespace, `mc:AlternateContent` blocks, `extLst` extensions by URI and custom XML elements. Strict input compares in its Transitional spelling, the form it is saved in. Differences a save makes on purpose show up too: Word adds section properties to a body without them and normalizes nested-table cells, PowerPoint refreshes `docProps/app.xml` and adds missing core properties, and a package whose main part does not match its extension is converted. Signed documents are reported as errors because saving them is blocked by default. The lane is not part of the workflow job; run it before a release and after changes to a package writer.
+
 ## Word fidelity against Microsoft Word
 
 [neurotic_docx_bench](https://github.com/jandira-tech/neurotic_docx_bench) scores Word tools against what Microsoft Word itself produces from the same documents. Its documents come from a public Hugging Face dataset (ODC-By 1.0); the harness is AGPL-3.0. Neither is copied into this repository: `Build/Run-WordFidelityBenchmark.ps1` checks out the harness at a pinned commit into the output directory, and the harness's fixture set `v1` pins the dataset revision and checks every file against its SHA-256 manifest.

@@ -19,7 +19,7 @@ internal static class OpenXmlSaveRoundTripLane {
 
     private const string MarkupCompatibilityNamespace = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 
-    public static CorpusOpenXmlLane Compare(byte[] snapshot, ReaderInputKind family,
+    public static CorpusOpenXmlLane Compare(byte[] snapshot, string sourceName, ReaderInputKind family,
         Func<byte[], OpenXmlPackageView> readView, Func<Exception, string> typeName, Func<Exception, string?> message) {
         var lane = new CorpusOpenXmlLane { Name = Name };
         OpenXmlPackageView? expected = null;
@@ -34,7 +34,7 @@ internal static class OpenXmlSaveRoundTripLane {
 
         byte[]? saved = null;
         try {
-            saved = SaveUnchanged(snapshot, family);
+            saved = SaveUnchanged(snapshot, Path.GetExtension(sourceName), family);
         } catch (Exception exception) when (exception is not OutOfMemoryException) {
             lane.OurException = typeName(exception);
             lane.OurExceptionMessage = message(exception);
@@ -69,24 +69,32 @@ internal static class OpenXmlSaveRoundTripLane {
         return lane;
     }
 
-    // An editable load and a plain save to a new stream: what a caller does to open a file and write it back.
-    internal static byte[] SaveUnchanged(byte[] snapshot, ReaderInputKind family) {
-        using var input = new MemoryStream(snapshot, writable: false);
-        using var output = new MemoryStream();
-        switch (family) {
-            case ReaderInputKind.Word:
-                using (WordDocument document = WordDocument.Load(input)) document.Save(output);
-                break;
-            case ReaderInputKind.Excel:
-                using (ExcelDocument document = ExcelDocument.Load(input)) document.Save(output);
-                break;
-            case ReaderInputKind.PowerPoint:
-                using (PowerPointDocument document = PowerPointDocument.Load(input)) document.Save(output);
-                break;
-            default:
-                throw new NotSupportedException("The save round trip covers Word, Excel and PowerPoint packages.");
+    // An editable load of the file and a save to a new file with the same extension: what a caller does to open a
+    // file and write it back. The extension keeps the package's kind (macro-enabled, template, slide show).
+    internal static byte[] SaveUnchanged(byte[] snapshot, string extension, ReaderInputKind family) {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-corpus-save-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string input = Path.Combine(directory, "input" + extension);
+            string output = Path.Combine(directory, "output" + extension);
+            File.WriteAllBytes(input, snapshot);
+            switch (family) {
+                case ReaderInputKind.Word:
+                    using (WordDocument document = WordDocument.Load(input)) document.Save(output);
+                    break;
+                case ReaderInputKind.Excel:
+                    using (ExcelDocument document = ExcelDocument.Load(input)) document.Save(output);
+                    break;
+                case ReaderInputKind.PowerPoint:
+                    using (PowerPointDocument document = PowerPointDocument.Load(input)) document.Save(output);
+                    break;
+                default:
+                    throw new NotSupportedException("The save round trip covers Word, Excel and PowerPoint packages.");
+            }
+            return File.ReadAllBytes(output);
+        } finally {
+            Directory.Delete(directory, recursive: true);
         }
-        return output.ToArray();
     }
 
     /// <summary>
@@ -125,7 +133,7 @@ internal static class OpenXmlSaveRoundTripLane {
                 using XmlReader reader = XmlReader.Create(content, settings);
                 while (reader.Read()) {
                     if (reader.NodeType != XmlNodeType.Element) continue;
-                    Add(part, "ns " + reader.NamespaceURI);
+                    Add(part, "ns " + TransitionalNamespace(reader.NamespaceURI));
                     if (reader.LocalName == "AlternateContent" && reader.NamespaceURI == MarkupCompatibilityNamespace) Add(part, "mc:AlternateContent");
                     else if (reader.LocalName == "extLst") Add(part, "extLst");
                     else if (reader.LocalName == "ext" && reader.GetAttribute("uri") is { } uri) Add(part, "ext " + uri);
@@ -136,6 +144,11 @@ internal static class OpenXmlSaveRoundTripLane {
                 _binaryHashes[part] = "unparsed";
             }
         }
+
+        // A Strict package is saved in its Transitional form, so namespaces compare in their Transitional spelling.
+        private static string TransitionalNamespace(string uri) =>
+            OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.TryGetKnownId(uri, out int id) &&
+            OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.KnownUri(id) is { } transitional ? transitional : uri;
 
         private void Add(string part, string key) {
             string full = part + "\n" + key;
