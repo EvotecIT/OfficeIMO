@@ -120,7 +120,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(expression)
-                || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)) {
+                || IsConditionalArrayCall(expression) || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)) {
                 if (!TryEvaluateArrayValue(expression, depth + 1, out FormulaArrayValue array, preserveScalarValue: true)) return false;
                 binding = array.IsScalarArgument
                     ? new FormulaLexicalValue(array.Values[0])

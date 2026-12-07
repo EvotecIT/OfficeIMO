@@ -73,10 +73,13 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateIfValue(string args, out FormulaArgumentValue result) {
             result = default;
             var tokens = SplitFormulaArguments(args, preserveEmpty: true);
-            if (tokens.Count < 2 || tokens.Count > 3 || !TryEvaluateCondition(tokens[0], out bool condition, out FormulaArgumentValue error)) return false;
-            if (error.IsError) { result = error; return true; }
-            if (!condition && tokens.Count == 2) { result = FormulaArgumentValue.Boolean(false); return true; }
-            if (!TryResolveFormulaBranchArgument(tokens[condition ? 1 : 2], out result)) {
+            if (tokens.Count < 2 || tokens.Count > 3
+                || !TryResolveFormulaArgument(tokens[0], out FormulaArgumentValue operand) || operand.IsUnresolvedFormula) return false;
+            FormulaArgumentValue condition = CoerceIfCondition(operand);
+            if (condition.IsError) { result = condition; return true; }
+            bool conditionMet = condition.Number!.Value != 0;
+            if (!conditionMet && tokens.Count == 2) { result = FormulaArgumentValue.Boolean(false); return true; }
+            if (!TryResolveFormulaBranchArgument(tokens[conditionMet ? 1 : 2], out result)) {
                 return false;
             }
 
@@ -257,10 +260,10 @@ namespace OfficeIMO.Excel {
                 // Scalar literals have one row and one column. Do not turn an
                 // unresolved reference or unsupported array into a scalar value.
                 string literal = tokens[0].Trim();
-                bool hasLexicalArray = _formulaLexicalScope != null
+                bool hasLexicalArray = IsConditionalArrayCall(literal) || (_formulaLexicalScope != null
                     ? literal.StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(literal)
                     : ExcelFormulaExpressionParser.TryParseFunctionCall(literal, out ExcelFormulaFunctionCallSyntax? call)
-                        && GetArrayFunctionName(call!.Name) == "LET";
+                        && GetArrayFunctionName(call!.Name) == "LET");
                 if (hasLexicalArray) {
                     if (!TryEvaluateArrayValue(literal, 0, out FormulaArrayValue array, preserveScalarValue: true)
                         || _formulaEvaluationDepthFrames?.Count > 0

@@ -204,7 +204,8 @@ namespace OfficeIMO.Excel {
         }
 
         private bool IsSupportedArrayExpression(string expression) {
-            if (TryGetSpillAnchorOperand(expression, out _) || IsSupportedArrayCall(expression) || expression.TrimStart().StartsWith("{", StringComparison.Ordinal)
+            if (TryGetSpillAnchorOperand(expression, out _) || IsSupportedArrayCall(expression)
+                || IsConditionalArrayCall(expression) || expression.TrimStart().StartsWith("{", StringComparison.Ordinal)
                 || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)
                 || expression.IndexOf('(') >= 0 && TryGetLambdaInvocation(expression, out _, out _)) return true;
             if (TryParseQualifiedFormulaRange(expression, out _, out _, out _, out _, out _)
@@ -282,6 +283,7 @@ namespace OfficeIMO.Excel {
             if (IsInformationProjection(function)) return TryEvaluateInformationArray(function, call!.Arguments, depth, out array);
             if (IsLegacyCharacterFunction(function)) return TryEvaluateLegacyCharacterArray(function, call!.Arguments, depth, out array);
             if (IsTrimRangeFunction(function)) return TryEvaluateTrimRange(call!, depth, out array);
+            if (function == "IF") return TryEvaluateIfArray(call!.Arguments, depth, out array);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);
