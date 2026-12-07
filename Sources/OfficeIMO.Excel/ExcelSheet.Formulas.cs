@@ -455,6 +455,15 @@ namespace OfficeIMO.Excel {
                     if (function is "GCD" or "LCM") return TryEvaluateIntegerAggregateValue(function, args, out result);
                     if (function == "PROB") return TryEvaluateProbabilityValue(args, out result);
                     if (function == "SUMPRODUCT") return TryEvaluateSumProductValue(args, out result);
+                    if (function is "PEARSON" or "STEYX") return TryEvaluatePairedStatistics(function, args, out result);
+                    if (function is "FREQUENCY" or "MODE.MULT") {
+                        bool evaluated = function == "FREQUENCY"
+                            ? TryEvaluateFrequency(args, out FormulaArrayValue array)
+                            : TryEvaluateModeMultiple(args, out array);
+                        if (!evaluated) return false;
+                        result = array.Values[0];
+                        return true;
+                    }
                     if (function is "IPMT" or "PPMT") return TryEvaluatePaymentSplitValue(function, args, out result);
                     if (IsDepreciationFunction(function)) return TryEvaluateDepreciationFunction(function, args, out result);
                     if (function is "RATE" or "IRR" or "XIRR" or "XNPV") return TryEvaluateCashFlowValue(function, args, out result);
