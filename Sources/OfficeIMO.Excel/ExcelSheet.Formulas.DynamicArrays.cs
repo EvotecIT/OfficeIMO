@@ -126,8 +126,22 @@ namespace OfficeIMO.Excel {
         private bool TryResolveDynamicArrayChild(int row, int column, out FormulaArgumentValue result) {
             result = default;
             var context = GetFixedArraySheetIndex();
-            if (!context.PlanningDynamicOwners && !context.DynamicOwnersPlanned) PlanDynamicArrayOwners();
             long key = DynamicCellKey(row, column);
+            if (_formulaCalculationContext?.CircularSweepInputs != null) {
+                // A spill child is not a scalar dependency in the circular group's graph.
+                // Leave planning to the ordinary calculation pass.
+                bool occupied = context.Cells.TryGetValue(key, out ExcelFormulaCell stored) && stored.HasContent;
+                if (context.DynamicCells.ContainsKey(key) || context.DynamicRetiredCells.Contains(key)
+                    || context.DynamicOwners.Any(owner => row >= owner.Top && column >= owner.Left
+                        && (row <= owner.Bottom && column <= owner.Right
+                            || !occupied && (long)(row - owner.Top + 1) * (column - owner.Left + 1) <= MaxResolvedFormulaRangeCells))) {
+                    BlockCurrentFormulaByDependencyGuard();
+                    result = FormulaArgumentValue.UnresolvedFormula();
+                    return true;
+                }
+                return false;
+            }
+            if (!context.PlanningDynamicOwners && !context.DynamicOwnersPlanned) PlanDynamicArrayOwners();
             if (context.DynamicCells.TryGetValue(key, out result)) return true;
             if (context.PlanningDynamicOwners && !context.DynamicOwnersPlanned) {
                 bool occupied = context.Cells.TryGetValue(key, out ExcelFormulaCell existing) && existing.HasContent;

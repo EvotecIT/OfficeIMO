@@ -126,10 +126,12 @@ namespace OfficeIMO.Excel {
                     recalculatedCells.Capacity = formulaCells.Count;
                     foreach (var cell in formulaCells) {
                         _formulaEvaluationGuardState.DependencyGuardBlocked = false;
-                        if (!TryEvaluateFormulaCellValue(cell, out FormulaArgumentValue result)) {
+                        if (!TryEvaluateFormulaCellValue(cell, out FormulaArgumentValue result)
+                            && !TryRecoverCircularFormulaCell(cell, out result)) {
                             allFormulasEvaluated = false;
                             if (_formulaEvaluationGuardState.DependencyGuardBlocked) {
-                                if (ClearFormulaCachedValue(cell)) changed = true;
+                                if (!PreserveUnsolvedCircularGroupCache(cell, context)
+                                    && ClearFormulaCachedValue(cell)) changed = true;
 
                                 if (cell.CalculateCell != true) {
                                     cell.SetCalculateCell(true);
@@ -253,7 +255,8 @@ namespace OfficeIMO.Excel {
 
                 long cacheKey = GetFormulaEvaluationCacheKey(reference);
                 if (_formulaEvaluationCache.TryGetValue(cacheKey, out FormulaArgumentValue cachedResult)) {
-                    if (!_formulaEvaluationDepthCache.TryGetValue(cacheKey, out int cachedDepth)
+                    if (_formulaCalculationContext?.CircularSweepInputs is { } inputs && !inputs.Contains(cacheKey)
+                        || !_formulaEvaluationDepthCache.TryGetValue(cacheKey, out int cachedDepth)
                         || _formulaEvaluationStack.Count + cachedDepth > _excelDocument.Calculation.MaximumDependencyDepth) {
                         BlockCurrentFormulaByDependencyGuard();
                         return false;
@@ -269,16 +272,20 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
 
-                if (_formulaEvaluationStack.Count >= _excelDocument.Calculation.MaximumDependencyDepth) {
+                if (_formulaEvaluationStack.Count >= _excelDocument.Calculation.MaximumDependencyDepth
+                    || _formulaCalculationContext?.CircularSweepInputs != null) {
                     BlockCurrentFormulaByDependencyGuard();
                     return false;
                 }
 
                 if (!_formulaEvaluationStack.Add(cacheKey)) {
-                    if (ReferenceEquals(dependencyCaller, this) && reference == previousCellReference
-                        && _formulaEvaluationDepthFrames.Count > 0
-                        && TryGetDirectIterationValue(cell, reference, _formulaEvaluationDepthFrames.Peek(), out result))
-                        return true;
+                    if (ReferenceEquals(dependencyCaller, this) && reference == previousCellReference) {
+                        if (_formulaEvaluationDepthFrames.Count > 0
+                            && TryGetDirectIterationValue(cell, reference, _formulaEvaluationDepthFrames.Peek(), out result))
+                            return true;
+                    } else if (_formulaCalculationContext != null) {
+                        _formulaCalculationContext.CircularGroupCandidate = true;
+                    }
                     BlockCurrentFormulaByDependencyGuard();
                     return false;
                 }
