@@ -15,6 +15,7 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfCreateOptions pdfOptions = options?.PdfOptions?.Clone() ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
             pdfOptions.UseFontUnitTextLayout = true;
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
+            pdfOptions.SubstituteUncoveredText = true;
             if (options?.IncludeLayoutPageLabels == true) {
                 pdfOptions.IncludePageLabels = true;
                 pdfOptions.IncludeLayoutPageNumberLabels = true;

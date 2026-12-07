@@ -224,8 +224,48 @@ internal static partial class PdfWriter {
             return plannedRuns;
         }
 
+        if (options?.SubstituteUncoveredText == true && SubstituteUncoveredRunText(run, baseFont, options, fallbackSet) is { } substituted) {
+            return ResolveRunFallbackExpansion(substituted, baseFont, options) ?? new[] { substituted };
+        }
+
         return null;
     }
+
+    // Text elements that neither the run's font nor a fallback covers are drawn as their covered compatibility
+    // form or a missing-glyph mark, as Word draws a box for a character no font has, and each substitution is
+    // reported. Returns null when every element is covered.
+    private static PdfTextRun? SubstituteUncoveredRunText(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options,
+        PdfEmbeddedFontFallbackSet? fallbackSet) {
+        string text = run.Text ?? string.Empty;
+        var builder = new System.Text.StringBuilder(text.Length);
+        bool changed = false;
+        foreach (string element in OfficeIMO.Drawing.OfficeTextElements.Enumerate(text)) {
+            if (element.Length == 1 && IsFallbackLayoutSeparator(element[0]) || IsCovered(element)) {
+                builder.Append(element);
+                continue;
+            }
+            string compatibility = element.Normalize(System.Text.NormalizationForm.FormKC);
+            string replacement = !string.Equals(compatibility, element, StringComparison.Ordinal) && IsCovered(compatibility)
+                ? compatibility
+                : IsCovered(MissingGlyphMark) ? MissingGlyphMark : "?";
+            builder.Append(replacement);
+            if (string.Equals(replacement, element, StringComparison.Ordinal)) continue;
+            changed = true;
+            options.AddLayoutDiagnostic("uncovered-text-substituted", "text",
+                "No available font covers " + DescribeTextElement(element) + "; it is drawn as " + DescribeTextElement(replacement) + ".",
+                PdfLayoutDiagnosticKind.SimplifiedContent);
+        }
+        return changed ? run.WithText(builder.ToString()) : null;
+
+        bool IsCovered(string value) =>
+            CanWriteRunWithSelectedFont(run.WithText(value), baseFont, options)
+            || fallbackSet?.PlanText(value, shapingMode: options.TextShapingModeSnapshot).IsFullyCovered == true;
+    }
+
+    private const string MissingGlyphMark = "\u25A1";
+
+    private static string DescribeTextElement(string element) =>
+        "U+" + (char.IsSurrogatePair(element, 0) ? char.ConvertToUtf32(element, 0) : element[0]).ToString("X4", System.Globalization.CultureInfo.InvariantCulture) + " '" + element + "'";
 
     private static bool TryPlanFallbackRunsPreservingSelectedFont(
         PdfTextRun run,
