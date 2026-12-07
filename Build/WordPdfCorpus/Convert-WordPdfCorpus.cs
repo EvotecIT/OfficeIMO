@@ -25,8 +25,12 @@ if (args.Length == 0) {
 
 string? outputFolder = null, reportPath = null;
 for (int i = 1; i < args.Length; i++) {
-    if (args[i] == "--out" && i + 1 < args.Length) outputFolder = args[++i];
-    else if (args[i] == "--report" && i + 1 < args.Length) reportPath = args[++i];
+    if (args[i] is not ("--out" or "--report") || i + 1 >= args.Length) {
+        Console.Error.WriteLine($"Unknown option or missing value: {args[i]}");
+        return 2;
+    }
+    if (args[i] == "--out") outputFolder = args[++i];
+    else reportPath = args[++i];
 }
 
 var inputs = new List<(string Name, string Path)>();
@@ -42,7 +46,15 @@ if (Directory.Exists(args[0])) {
     }
 }
 
-if (outputFolder != null) Directory.CreateDirectory(outputFolder);
+if (outputFolder != null) {
+    // Same-named documents in different folders would overwrite each other's PDF.
+    string? duplicate = inputs.GroupBy(input => input.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(group => group.Count() > 1)?.Key;
+    if (duplicate != null) {
+        Console.Error.WriteLine($"Two inputs share the output name '{duplicate}'; name them in a list file to write PDFs.");
+        return 2;
+    }
+    Directory.CreateDirectory(outputFolder);
+}
 
 var failures = new List<Dictionary<string, string>>();
 var total = Stopwatch.StartNew();

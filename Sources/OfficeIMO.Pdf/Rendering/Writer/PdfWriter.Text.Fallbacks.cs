@@ -234,27 +234,28 @@ internal static partial class PdfWriter {
     }
 
     // Text elements that neither the run's font nor a fallback covers are drawn as their covered compatibility
-    // form or a missing-glyph mark, as Word draws a box for a character no font has, and each substitution is
-    // reported. Returns null when every element is covered.
+    // form or a missing-glyph mark (left out when even '?' has no glyph), as Word draws a box for a character
+    // no font has, and each substitution is reported. Returns null when every element is covered.
     private static PdfTextRun? SubstituteUncoveredRunText(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options,
         PdfEmbeddedFontFallbackSet? familyFallbacks, PdfEmbeddedFontFallbackSet? fallbackSet) {
         string text = run.Text ?? string.Empty;
         var builder = new System.Text.StringBuilder(text.Length);
         bool changed = false;
         foreach (string element in OfficeIMO.Drawing.OfficeTextElements.Enumerate(text)) {
-            if (element.Length == 1 && IsFallbackLayoutSeparator(element[0]) || IsCovered(element)) {
+            if (element.All(IsFallbackLayoutSeparator) || IsCovered(element)) {
                 builder.Append(element);
                 continue;
             }
             string compatibility = element.Normalize(System.Text.NormalizationForm.FormKC);
             string replacement = !string.Equals(compatibility, element, StringComparison.Ordinal) && IsCovered(compatibility)
                 ? compatibility
-                : IsCovered(MissingGlyphMark) ? MissingGlyphMark : "?";
+                : IsCovered(MissingGlyphMark) ? MissingGlyphMark : IsCovered("?") ? "?" : string.Empty;
             builder.Append(replacement);
             if (string.Equals(replacement, element, StringComparison.Ordinal)) continue;
             changed = true;
             options.AddLayoutDiagnostic("uncovered-text-substituted", "text",
-                "No available font covers " + DescribeTextElement(element) + "; it is drawn as " + DescribeTextElement(replacement) + ".",
+                "No available font covers " + DescribeTextElement(element) + (replacement.Length == 0
+                    ? "; it is left out." : "; it is drawn as " + DescribeTextElement(replacement) + "."),
                 PdfLayoutDiagnosticKind.SimplifiedContent);
         }
         return changed ? run.WithText(builder.ToString()) : null;
