@@ -69,10 +69,15 @@ namespace OfficeIMO.Verification.PowerPoint {
             int expectedSlideCount;
             bool[] slidesWithVisibleContent;
             try {
+                // The inspection only reads the slide model, so embedded payloads such as OLE
+                // objects are inventoried rather than rejected. Desktop PowerPoint opens the
+                // file itself with macros disabled.
+                OfficePackageSecurityOptions inspection = OfficePackageSecurityOptions.UntrustedDefaults;
+                inspection.EmbeddedPayloads = OfficePackageContentPolicy.Allow;
                 using PowerPointDocument source = PowerPointDocument.Load(
                     fullPath, new PowerPointLoadOptions {
                         AccessMode = DocumentAccessMode.ReadOnly,
-                        PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults
+                        PackageSecurity = inspection
                     });
                 expectedSlideCount = source.Slides.Count;
                 slidesWithVisibleContent = source.Slides
@@ -89,6 +94,9 @@ namespace OfficeIMO.Verification.PowerPoint {
             object? application = null;
             object? presentations = null;
             object? presentation = null;
+            // PowerPoint is single-instance: never quit an instance the user already had open.
+            bool ownsApplication = System.Diagnostics.Process.GetProcessesByName("POWERPNT").Length == 0;
+            bool presentationClosed = false;
             try {
                 application = Activator.CreateInstance(powerPointType);
                 if (application == null) throw new InvalidOperationException("PowerPoint application could not be created.");
@@ -102,7 +110,11 @@ namespace OfficeIMO.Verification.PowerPoint {
                 presentation = InvokeMethod(presentations, "Open", fullPath, -1, 0, 0);
                 InvokeMethod(presentation, "Export", fullOutput, "PNG", 0, 0);
                 InvokeMethod(presentation, "Close");
-                InvokeMethod(application, "Quit");
+                presentationClosed = true;
+                if (ownsApplication) {
+                    InvokeMethod(application, "Quit");
+                    ownsApplication = false;
+                }
                 string[] images = GetSlideImagesInOrder(fullOutput);
                 return !ValidateSlideImages(images, expectedSlideCount,
                         slidesWithVisibleContent,
@@ -115,8 +127,8 @@ namespace OfficeIMO.Verification.PowerPoint {
                 return new PowerPointReferenceRenderResult(PowerPointReferenceRenderStatus.Failed,
                     "PowerPoint Desktop reference rendering failed: " + GetRootMessage(ex));
             } finally {
-                TryCloseDocument(presentation);
-                TryQuitApplication(application);
+                if (!presentationClosed) TryCloseDocument(presentation);
+                if (ownsApplication) TryQuitApplication(application);
                 ReleaseComObject(presentation);
                 ReleaseComObject(presentations);
                 ReleaseComObject(application);

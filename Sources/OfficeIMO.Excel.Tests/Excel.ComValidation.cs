@@ -191,10 +191,14 @@ namespace OfficeIMO.Tests
         }
 
         private static string DescribeExcelComFailure(Exception ex) {
-            Exception actual = ex is TargetInvocationException { InnerException: not null } target
-                ? target.InnerException!
-                : ex;
-            return actual.GetType().Name + ": " + actual.Message;
+            var parts = new List<string>();
+            for (Exception? current = ex; current is not null; current = current.InnerException) {
+                if (current is not TargetInvocationException) {
+                    parts.Add(current.GetType().Name + ": " + current.Message);
+                }
+            }
+
+            return parts.Count == 0 ? ex.GetType().Name + ": " + ex.Message : string.Join(" <- ", parts);
         }
 
         [Fact]
