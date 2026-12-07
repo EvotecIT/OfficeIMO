@@ -85,7 +85,10 @@ public sealed class OfficeZipWriterZip64Tests {
         // The classic end record defers the directory offset to the ZIP64 end record.
         byte[] end = new byte[22];
         archive.Position = archive.Length - end.Length;
-        archive.ReadExactly(end);
+        for (int offset = 0, count; offset < end.Length; offset += count) {
+            count = archive.Read(end, offset, end.Length - offset);
+            Assert.True(count > 0);
+        }
         Assert.Equal(uint.MaxValue, BitConverter.ToUInt32(end, 16));
 
         // Our reader validates each local header and data descriptor, then streams the payload.
@@ -102,12 +105,14 @@ public sealed class OfficeZipWriterZip64Tests {
             Assert.Equal(Encoding.ASCII.GetString(trailing), text.ReadToEnd());
         }
 
-        // System.IO.Compression checks the CRC-32 itself when a stream is read to its end.
+        // System.IO.Compression on .NET checks the CRC-32 itself when a stream is read to its end.
         archive.Position = 0;
         using var zip = new ZipArchive(archive, ZipArchiveMode.Read, leaveOpen: true);
         ZipArchiveEntry zipLarge = zip.GetEntry("large.bin")!;
         Assert.Equal(largeSize, zipLarge.Length);
+#if NET
         Assert.Equal(large.Crc32, zipLarge.Crc32);
+#endif
         read = 0;
         using (Stream content = zipLarge.Open()) {
             for (int count; (count = content.Read(buffer, 0, buffer.Length)) > 0; read += count) { }
