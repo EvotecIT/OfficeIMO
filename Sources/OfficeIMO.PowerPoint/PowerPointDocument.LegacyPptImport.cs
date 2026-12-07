@@ -80,7 +80,7 @@ namespace OfficeIMO.PowerPoint {
 
             /// <summary>The package the scratch presentation's parts are added to.</summary>
             internal OfficeOpcEditablePackage Package => _document.EditablePackage
-                ?? throw new InvalidOperationException("The scratch presentation's package is held by the Open XML SDK now; parts must be added before the projection opens it.");
+                ?? throw new InvalidOperationException("The scratch presentation's package is not open for editing; parts can only be added while it is.");
 
             internal bool HasPending => _pendingParts.Count > 0 || _pendingRelationships.Count > 0;
 
