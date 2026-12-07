@@ -6,7 +6,8 @@ namespace OfficeIMO.Word;
 
 /// <summary>
 /// Reads the plain text of a DOCX with one forward pass over its main part, without building the Word document model
-/// or parsing whole parts. It writes the lines the Reader's text-and-metadata projection writes, in its order: each
+/// or an XML tree of any part. The pass still reads the main part to its end, so the whole part is checked for
+/// well-formedness. It writes the lines the Reader's text-and-metadata projection writes, in its order: each
 /// section's paragraphs and tables, then that section's headers and footers, then the text of the footnotes and
 /// endnotes the document refers to. A table is a column line followed by its rows with tab-separated cells.
 /// </summary>
