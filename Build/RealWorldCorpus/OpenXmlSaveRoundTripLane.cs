@@ -116,12 +116,19 @@ internal static class OpenXmlSaveRoundTripLane {
                 if (name.Length == 0 || name.EndsWith('/') || string.Equals(name, "[Content_Types].xml", StringComparison.OrdinalIgnoreCase)) continue;
                 string part = OpenXmlPackageView.Identity("/" + name);
                 if (OpenXmlPackageView.IsRelationshipsPart(part)) continue;
-                using var content = new MemoryStream();
-                using (Stream entryStream = entry.Open()) entryStream.CopyTo(content);
-                if (!IsXmlPart(name) || !inventory.TryAddMarkup(part, content.ToArray())) {
-                    // Binary parts, and markup a strict reader rejects, compare by their bytes.
-                    inventory._binaryHashes[part] = Convert.ToHexString(SHA256.HashData(content.ToArray()));
+                if (!IsXmlPart(name)) {
+                    using Stream binary = entry.Open();
+                    inventory._binaryHashes[part] = Convert.ToHexString(SHA256.HashData(binary));
+                    continue;
                 }
+                byte[] content;
+                using (Stream entryStream = entry.Open()) {
+                    using var buffer = new MemoryStream();
+                    entryStream.CopyTo(buffer);
+                    content = buffer.ToArray();
+                }
+                // Markup a strict reader rejects compares by its bytes.
+                if (!inventory.TryAddMarkup(part, content)) inventory._binaryHashes[part] = Convert.ToHexString(SHA256.HashData(content));
             }
             return inventory;
         }
