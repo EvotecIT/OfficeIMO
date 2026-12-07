@@ -699,6 +699,13 @@ namespace OfficeIMO.Tests {
             }
 
             AssertTrackedChangesRoundTrip(outputPath, "The quick brown fox jumps.", "The slow brown fox jumps high.");
+
+            // With formatting findings kept report-only, the text changes carry no formatting revisions.
+            string textOnlyPath = Path.ChangeExtension(targetPath, ".text-only.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, textOnlyPath, new WordComparisonOptions { TrackFormattingFindings = false });
+            using (WordDocument textOnly = WordDocument.Load(textOnlyPath)) {
+                Assert.Empty(WordPartXml.Body(textOnly).Descendants<RunPropertiesChange>());
+            }
             using (WordDocument rejected = WordDocument.Load(outputPath)) {
                 rejected.RejectRevisions();
                 WordParagraph brown = rejected.Paragraphs.Single(paragraph => paragraph.Text == "brown");
@@ -766,6 +773,13 @@ namespace OfficeIMO.Tests {
 
             string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using (WordDocument compared = WordDocument.Load(outputPath)) {
+                // Deleted runs hold deleted text, as Word writes them.
+                Body body = WordPartXml.Body(compared);
+                Assert.All(body.Descendants<DeletedRun>(), deleted => Assert.Empty(deleted.Descendants<Text>()));
+                Assert.Contains(body.Descendants<DeletedText>(), text => text.Text == "the portal");
+            }
 
             // Both sides keep their hyperlink and the formatting of each run.
             AssertResolvedParagraph(outputPath, accept: true, "Visit the portal now", "https://example.com/portal", run => run.InnerText == " now" && run.RunProperties?.Italic != null);

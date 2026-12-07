@@ -124,6 +124,10 @@ namespace OfficeIMO.Word {
                     return true;
                 }
                 case "cellMerge":
+                    // The change records the vertical merge before (vMergeOrig) and after (vMerge) it.
+                    ApplyVerticalMerge(parent, element.Attribute(W, accept ? "vMerge" : "vMergeOrig"));
+                    element.RemoveKeepingLeadingMarkup();
+                    return true;
                 case "numberingChange":
                     element.RemoveKeepingLeadingMarkup();
                     return true;
@@ -221,12 +225,25 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode before = next.FirstChild;
             while (before.Exists && before.Is(W, "pPr")) before = before.NextSibling;
+            var markers = new List<OfficeXmlNode>();
+            for (OfficeXmlNode marker = paragraph.NextSibling; marker.Exists && marker != next; marker = marker.NextSibling) markers.Add(marker);
             foreach (OfficeXmlNode child in paragraph.Elements().ToArray()) {
                 if (child.Is(W, "pPr")) continue;
                 MoveReviewNode(child, next, before);
             }
-            // Markers between the two paragraphs keep their place before the joined paragraph.
+            // Markers between the two paragraphs go where the two contents meet, so bookmark and comment ranges keep
+            // their order.
+            foreach (OfficeXmlNode marker in markers) MoveReviewNode(marker, next, before);
             paragraph.RemoveKeepingLeadingMarkup();
+        }
+
+        /// <summary>Sets a cell's vertical merge from a <c>w:cellMerge</c> value: <c>rest</c> starts a merge, <c>cont</c> continues one, none leaves the cell unmerged.</summary>
+        private static void ApplyVerticalMerge(OfficeXmlNode cellProperties, string? value) {
+            if (!cellProperties.Is(W, "tcPr")) return;
+            cellProperties.RemoveChildren(W, "vMerge", keepLeadingMarkup: true);
+            if (value is not ("rest" or "cont")) return;
+            OfficeXmlNode merge = cellProperties.InsertOrdered(cellProperties.CreateElement(W, "vMerge"), WTcPrView.Order);
+            if (value == "rest") merge.SetAttribute(W, "val", "restart");
         }
 
         private static bool IsParagraphMarkProperty(OfficeXmlNode child) =>

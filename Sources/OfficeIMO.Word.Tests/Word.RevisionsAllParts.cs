@@ -122,6 +122,58 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Single(documentBody.Descendants(W + "bookmarkStart"), bookmark => (string?)bookmark.Attribute(W + "name") == "Kept");
     }
 
+    [Fact]
+    public void JoiningParagraphsKeepsRangeMarkersBetweenThemInOrder() {
+        byte[] bytes = ResolveBody(accept: true,
+            new XElement(W + "p", new XElement(W + "pPr", new XElement(W + "rPr", Change("del", "1"))),
+                new XElement(W + "bookmarkStart", new XAttribute(W + "id", "2"), new XAttribute(W + "name", "Span")), Run("First")),
+            new XElement(W + "bookmarkEnd", new XAttribute(W + "id", "2")),
+            new XElement(W + "p", Run("Second")));
+
+        using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        XElement paragraph = Part(package, "word/document.xml").Element(W + "body")!.Elements(W + "p").First();
+        string[] order = paragraph.Elements().Select(element => element.Name.LocalName == "r" ? (string)element : element.Name.LocalName).ToArray();
+        Assert.Equal(new[] { "bookmarkStart", "First", "bookmarkEnd", "Second" }, order.Where(item => item != "pPr").ToArray());
+    }
+
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(false, "")]
+    public void ResolvingACellMergeChangeAppliesTheRecordedVerticalMerge(bool accept, string? expectedMerge) {
+        byte[] bytes = ResolveBody(accept,
+            new XElement(W + "tbl", new XElement(W + "tblPr"), new XElement(W + "tblGrid", new XElement(W + "gridCol")),
+                new XElement(W + "tr", new XElement(W + "tc", new XElement(W + "tcPr", new XElement(W + "vMerge", new XAttribute(W + "val", "restart"))), new XElement(W + "p", Run("Top")))),
+                new XElement(W + "tr", new XElement(W + "tc",
+                    new XElement(W + "tcPr", Change("cellMerge", "3", new XAttribute(W + "vMergeOrig", "cont"))),
+                    new XElement(W + "p", Run("Bottom"))))));
+
+        using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        XElement cell = Part(package, "word/document.xml").Descendants(W + "tc").Last();
+        XElement? merge = cell.Element(W + "tcPr")?.Element(W + "vMerge");
+        // Accepting keeps the split cell; rejecting restores the merge with the cell above.
+        Assert.Equal(expectedMerge, merge == null ? null : (string?)merge.Attribute(W + "val") ?? string.Empty);
+        Assert.Null(cell.Descendants(W + "cellMerge").FirstOrDefault());
+    }
+
+    private static byte[] ResolveBody(bool accept, params XElement[] content) {
+        var created = new MemoryStream();
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddParagraph("placeholder");
+            document.Save(created);
+        }
+        created.Position = 0;
+        EditPart(created, "word/document.xml", root => {
+            XElement body = root.Element(W + "body")!;
+            body.Elements(W + "p").Remove();
+            body.AddFirst(content);
+        });
+
+        using WordDocument loaded = WordDocument.Load(created);
+        if (accept) loaded.AcceptRevisions();
+        else loaded.RejectRevisions();
+        return loaded.ToBytes();
+    }
+
     private static XElement Part(ZipArchive package, string name) {
         using Stream stream = package.GetEntry(name)!.Open();
         return XDocument.Load(stream).Root!;

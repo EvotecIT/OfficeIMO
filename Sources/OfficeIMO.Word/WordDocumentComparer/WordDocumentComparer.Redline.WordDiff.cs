@@ -69,6 +69,10 @@ namespace OfficeIMO.Word {
             WordDiffPieceKind wrapperKind = WordDiffPieceKind.Equal;
             int wrapperAnchor = -1;
             foreach (WordDiffPiece piece in pieces) {
+                // A deleted picture or reference isn't copied (its relationships belong to the source part) and an inserted
+                // one is kept as it is: the image and note comparisons track them.
+                bool anchored = IsAnchoredToken(piece.Tokens[0]);
+                if (anchored && piece.Kind == WordDiffPieceKind.Deleted) continue;
                 bool replacesRun = piece.Anchor < targetRuns.Count;
                 OfficeXmlNode parent = replacesRun ? targetRuns[piece.Anchor].Parent : trailingParent;
                 OfficeXmlNode before = replacesRun ? targetRuns[piece.Anchor] : trailingPlace;
@@ -76,10 +80,10 @@ namespace OfficeIMO.Word {
                     ? CreateWordDiffRun(targetParagraph, sourceRuns[piece.SourceRun], piece.Tokens, deleted: true)
                     : CreateWordDiffRun(targetParagraph, targetRuns[piece.TargetRun], piece.Tokens, deleted: false);
 
-                if (piece.Kind == WordDiffPieceKind.Equal) {
+                if (piece.Kind == WordDiffPieceKind.Equal || anchored) {
                     wrapper = default;
                     OfficeXmlNode placed = parent.InsertBefore(run, before);
-                    if (options.CompareRunFormatting) MarkWordDiffFormattingChange(placed, sourceRuns[piece.SourceRun], options);
+                    if (piece.Kind == WordDiffPieceKind.Equal && options.CompareRunFormatting && options.TrackFormattingFindings) MarkWordDiffFormattingChange(placed, sourceRuns[piece.SourceRun], options);
                     continue;
                 }
 
@@ -241,7 +245,9 @@ namespace OfficeIMO.Word {
 
         private static void AddPiece(List<WordDiffPiece> pieces, WordDiffPieceKind kind, WordDiffToken token, int sourceRun, int targetRun) {
             WordDiffPiece? last = pieces.Count == 0 ? null : pieces[pieces.Count - 1];
-            if (last != null && last.Kind == kind && last.SourceRun == sourceRun && last.TargetRun == targetRun) {
+            // Pictures and note or comment references stand alone, so they are never copied along with changed words.
+            if (last != null && last.Kind == kind && last.SourceRun == sourceRun && last.TargetRun == targetRun &&
+                !IsAnchoredToken(token) && !last.Tokens.Any(IsAnchoredToken)) {
                 last.Tokens.Add(token);
                 return;
             }
@@ -250,6 +256,9 @@ namespace OfficeIMO.Word {
             piece.Tokens.Add(token);
             pieces.Add(piece);
         }
+
+        private static bool IsAnchoredToken(WordDiffToken token) =>
+            token.Text == null && AnchoredRunContent.Contains(token.Element.LocalName);
 
         /// <summary>
         /// Splits a paragraph's runs into words, whitespace, punctuation and single non-text items (tabs, breaks,

@@ -80,7 +80,8 @@ namespace OfficeIMO.Word {
 
         private static void PrepareDeletedCopy(OfficeXmlNode holder, WordPartView? sourcePart, WordPartView? targetPart, bool deletedText) {
             foreach (OfficeXmlNode element in holder.DescendantElements(excludeUnknownContent: false).ToArray()) {
-                if (!element.IsAttached) continue;
+                // The holder is detached, so check that the element is still in it rather than attached to a part.
+                if (!element.IsInside(holder)) continue;
                 if (element.NamespaceId == W && DeletedCopyDroppedElements.Contains(element.LocalName)) {
                     element.Remove();
                 } else if (element.NamespaceId == W && AnchoredRunContent.Contains(element.LocalName) && element.Parent.Is(W, "r")) {
