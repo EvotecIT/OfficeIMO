@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel {
         private void MarkFormulaSheetRecalculated(long mutationVersion) =>
             _excelDocument.MarkFormulaSheetRecalculated(FormulaSheetKey, mutationVersion);
 
-        private void SetFormulaCachedValue(ExcelFormulaCell handle, FormulaArgumentValue result) {
+        private void SetFormulaCachedValue(ExcelFormulaCell handle, FormulaArgumentValue result, bool recalculated = true) {
             ExcelFormulaCellRecord cell = handle.Record!;
             // Each write leaves an equal value and type as they are.
             if (cell.ValueMetaIndex != null) cell.ClearValueMetaIndex();
@@ -77,7 +77,10 @@ namespace OfficeIMO.Excel {
             }
 
             if (result.IsError) {
-                SetFormulaCachedText(cell, result.ErrorCode ?? "#VALUE!", ExcelCellValueType.Error);
+                // Excel retains the pending error during calculation and saves it as #N/A.
+                string error = result.ErrorCode ?? "#VALUE!";
+                if (recalculated && error == "#GETTING_DATA") error = "#N/A";
+                SetFormulaCachedText(cell, error, ExcelCellValueType.Error);
                 return;
             }
 

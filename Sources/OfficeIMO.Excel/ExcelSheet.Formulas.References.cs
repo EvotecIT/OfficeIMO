@@ -1007,6 +1007,7 @@ namespace OfficeIMO.Excel {
                 case "#N/A":
                     errorCode = "#N/A";
                     return true;
+                case "#GETTING_DATA":
                 case "#CALC!":
                 case "#SPILL!":
                     errorCode = value.ToUpperInvariant();
