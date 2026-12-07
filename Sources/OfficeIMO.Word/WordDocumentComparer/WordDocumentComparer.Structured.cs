@@ -892,7 +892,23 @@ namespace OfficeIMO.Word {
                 GetCellText(sourceCell),
                 GetCellText(targetCell),
                 TableCellFormattingChangedMessage),
-                GetTableChildDocumentOrder(tableDocumentOrder, targetCell));
+                GetIndexedTableChildDocumentOrder(result, tableDocumentOrder, targetCell));
+        }
+
+        // Each table's descendant order, indexed once per comparison: a style change can report every cell of a table.
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordComparisonResult, Dictionary<OfficeXmlNode, Dictionary<OfficeXmlNode, int>>> TableDescendantOrders = new();
+
+        private static int GetIndexedTableChildDocumentOrder(WordComparisonResult result, int tableDocumentOrder, OfficeXmlNode child) {
+            OfficeXmlNode table = AncestorW(child, "tbl");
+            if (table.IsNone) return tableDocumentOrder;
+            Dictionary<OfficeXmlNode, Dictionary<OfficeXmlNode, int>> tables = TableDescendantOrders.GetOrCreateValue(result);
+            if (!tables.TryGetValue(table, out Dictionary<OfficeXmlNode, int>? order)) {
+                order = new Dictionary<OfficeXmlNode, int>();
+                int offset = 1;
+                foreach (OfficeXmlNode descendant in Descendants(table)) order[descendant] = offset++;
+                tables.Add(table, order);
+            }
+            return order.TryGetValue(child, out int position) ? tableDocumentOrder + position : tableDocumentOrder;
         }
 
         /// <summary>

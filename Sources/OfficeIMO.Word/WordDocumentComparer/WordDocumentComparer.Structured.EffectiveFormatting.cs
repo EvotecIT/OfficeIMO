@@ -71,7 +71,8 @@ namespace OfficeIMO.Word {
 
             EffectiveFormattingContext context = GetEffectiveFormattingContext(GetMainDocumentPart(part));
             var effectiveProperties = new List<OfficeXmlNode>();
-            OfficeXmlNode paragraph = cell.Child(W, "p");
+            // The first paragraph places the cell in its table, also when it sits in a content control.
+            OfficeXmlNode paragraph = CellParagraphs(cell).FirstOrDefault();
             if (!paragraph.IsNone) {
                 foreach (OfficeXmlNode tableProperties in TableStyleSources(paragraph, context, "tcPr")) {
                     MergePropertyChildren(effectiveProperties, tableProperties, IncludeEffectiveCellProperty);
@@ -94,9 +95,16 @@ namespace OfficeIMO.Word {
                 return string.Empty;
             }
 
+            // Sources merge in cascade order, so the same set of properties can arrive in different orders: compare it by name.
             var builder = new StringBuilder(container).Append('>');
-            foreach (OfficeXmlNode property in properties) {
-                builder.Append(GetElementSignature(property));
+            foreach (OfficeXmlNode property in properties.OrderBy(property => property.NamespaceUri, StringComparer.Ordinal).ThenBy(property => property.LocalName, StringComparer.Ordinal)) {
+                if (property.NamespaceId == W && PerEdgeProperties.Contains(property.LocalName)) {
+                    builder.Append(property.LocalName).Append('{');
+                    foreach (string edge in property.Children().ToList().Select(edge => GetElementSignature(edge)).OrderBy(edge => edge, StringComparer.Ordinal)) builder.Append(edge);
+                    builder.Append('}');
+                } else {
+                    builder.Append(GetElementSignature(property));
+                }
             }
 
             return builder.ToString();
@@ -144,11 +152,31 @@ namespace OfficeIMO.Word {
 
                 string localName = child.LocalName;
                 string namespaceUri = child.NamespaceUri;
-                target.RemoveAll(existing =>
+                int index = target.FindIndex(existing =>
                     string.Equals(existing.LocalName, localName, StringComparison.Ordinal) &&
                     string.Equals(existing.NamespaceUri, namespaceUri, StringComparison.Ordinal));
-                target.Add(child);
+                if (index < 0) {
+                    target.Add(child);
+                } else if (child.NamespaceId == W && PerEdgeProperties.Contains(localName)) {
+                    target[index] = MergeEdges(target[index], child);
+                } else {
+                    target[index] = child;
+                }
             }
+        }
+
+        // Cell borders and margins override edge by edge: a cell that sets its top border keeps the style's left one.
+        private static readonly HashSet<string> PerEdgeProperties = new(StringComparer.Ordinal) { "tcBorders", "tcMar" };
+
+        private static OfficeXmlNode MergeEdges(OfficeXmlNode inherited, OfficeXmlNode overrides) {
+            OfficeXmlNode merged = inherited.Clone();
+            foreach (OfficeXmlNode edge in overrides.Children().ToList()) {
+                foreach (OfficeXmlNode existing in merged.Children().ToList()) {
+                    if (existing.LocalName == edge.LocalName && existing.NamespaceUri == edge.NamespaceUri) existing.Remove();
+                }
+                merged.Append(ReferenceEquals(merged.Tree, edge.Tree) ? edge.Clone() : new OfficeXmlNode(merged.Tree!, merged.Tree!.ImportElement(edge.Tree!, edge.Node)));
+            }
+            return merged;
         }
 
         private static bool IncludeEffectiveParagraphProperty(OfficeXmlNode element) {

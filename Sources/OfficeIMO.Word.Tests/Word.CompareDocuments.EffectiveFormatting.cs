@@ -83,15 +83,53 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(result.Findings, finding => IsCellFormattingFinding(finding) && finding.TargetText == "Body");
         }
 
-        [Fact]
-        public void CompareAppliesConditionalTableStyleCellShading() {
-            string source = CreateEffectiveFormattingDocument("table_shading_source", main => AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerFill: "D9E2F3"));
-            string target = CreateEffectiveFormattingDocument("table_shading_target", main => AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerFill: "FBE4D5"));
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareAppliesConditionalTableStyleCellShading(bool inContentControl) {
+            string source = CreateEffectiveFormattingDocument($"table_shading_source_{inContentControl}", main => {
+                AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerFill: "D9E2F3");
+                if (inContentControl) WrapCellParagraphsInContentControls(main);
+            });
+            string target = CreateEffectiveFormattingDocument($"table_shading_target_{inContentControl}", main => {
+                AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerFill: "FBE4D5");
+                if (inContentControl) WrapCellParagraphsInContentControls(main);
+            });
 
             WordComparisonResult result = WordDocumentComparer.Compare(source, target);
 
             Assert.Contains(result.Findings, finding => IsCellFormattingFinding(finding) && finding.TargetText == "Header");
             Assert.DoesNotContain(result.Findings, finding => IsCellFormattingFinding(finding) && finding.TargetText == "Body");
+        }
+
+        [Fact]
+        public void CompareResolvesCellBordersEdgeByEdge() {
+            // The header cell sets its own top border; its left border still comes from the style.
+            string source = CreateEffectiveFormattingDocument("table_border_source", main => {
+                AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerCellProperties: new TableCellBorders(new LeftBorder { Val = BorderValues.Single, Size = 8, Color = "1F4E79" }));
+                SetHeaderCellProperties(main, new TableCellBorders(new TopBorder { Val = BorderValues.Single, Size = 8, Color = "000000" }));
+            });
+            string target = CreateEffectiveFormattingDocument("table_border_target", main => {
+                AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerCellProperties: new TableCellBorders(new LeftBorder { Val = BorderValues.Single, Size = 8, Color = "C00000" }));
+                SetHeaderCellProperties(main, new TableCellBorders(new TopBorder { Val = BorderValues.Single, Size = 8, Color = "000000" }));
+            });
+
+            Assert.Contains(WordDocumentComparer.Compare(source, target).Findings, finding => IsCellFormattingFinding(finding) && finding.TargetText == "Header");
+        }
+
+        [Fact]
+        public void CompareTreatsARepeatedStyleCellPropertyAsUnchanged() {
+            TableCellProperties StyleCell() => new TableCellProperties(
+                new Shading { Val = ShadingPatternValues.Clear, Fill = "D9E2F3" },
+                new TableCellVerticalAlignment { Val = TableVerticalAlignmentValues.Center });
+            string source = CreateEffectiveFormattingDocument("table_repeated_source", main => AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerCellProperties: StyleCell()));
+            // The header cell repeats the style's shading, which changes the order the properties merge in but not the result.
+            string target = CreateEffectiveFormattingDocument("table_repeated_target", main => {
+                AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerCellProperties: StyleCell());
+                SetHeaderCellProperties(main, new Shading { Val = ShadingPatternValues.Clear, Fill = "D9E2F3" });
+            });
+
+            Assert.DoesNotContain(WordDocumentComparer.Compare(source, target).Findings, IsCellFormattingFinding);
         }
 
         [Fact]
@@ -223,11 +261,15 @@ namespace OfficeIMO.Tests {
             body.InsertAt(table, 0);
         }
 
-        private static void AddConditionalTableStyle(MainDocumentPart main, bool bold, bool firstRowLook, string? headerFill = null) {
+        private static void AddConditionalTableStyle(MainDocumentPart main, bool bold, bool firstRowLook, string? headerFill = null, OpenXmlElement? headerCellProperties = null) {
             var firstRow = new TableStyleProperties { Type = TableStyleOverrideValues.FirstRow };
             firstRow.Append(new RunPropertiesBaseStyle(new Bold { Val = bold }));
             if (headerFill != null) {
                 firstRow.Append(new TableStyleConditionalFormattingTableCellProperties(new Shading { Val = ShadingPatternValues.Clear, Fill = headerFill }));
+            } else if (headerCellProperties is TableCellProperties cellProperties) {
+                firstRow.Append(new TableStyleConditionalFormattingTableCellProperties(cellProperties.ChildElements.Select(child => child.CloneNode(true))));
+            } else if (headerCellProperties != null) {
+                firstRow.Append(new TableStyleConditionalFormattingTableCellProperties(headerCellProperties));
             }
             Styles styles = main.StyleDefinitionsPart!.Styles!;
             styles.Append(new Style(new StyleName { Val = "Compare Header Table" }, firstRow) {
@@ -235,6 +277,20 @@ namespace OfficeIMO.Tests {
             });
             styles.Save();
             AddTableWithStyle(main, "CompareHeaderTable", rows: 2, firstRowLook);
+        }
+
+        private static void SetHeaderCellProperties(MainDocumentPart main, OpenXmlElement property) {
+            TableCell header = main.Document!.Body!.Descendants<TableCell>().First();
+            header.TableCellProperties ??= new TableCellProperties();
+            header.TableCellProperties.Append(property);
+        }
+
+        private static void WrapCellParagraphsInContentControls(MainDocumentPart main) {
+            foreach (TableCell cell in main.Document!.Body!.Descendants<TableCell>().ToList()) {
+                Paragraph paragraph = cell.Elements<Paragraph>().First();
+                paragraph.Remove();
+                cell.Append(new SdtBlock(new SdtProperties(new Tag { Val = "Cell" }), new SdtContentBlock(paragraph)));
+            }
         }
 
         private static void AddBandedTableStyle(MainDocumentPart main, int rowBandSize) {
