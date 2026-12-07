@@ -285,8 +285,9 @@ namespace OfficeIMO.Excel {
             out int c1,
             out int r2,
             out int c2) {
-            if (ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(token, out ExcelFormulaFunctionCallSyntax? call)
-                && (call!.Name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
+            ExcelFormulaExpressionParser.TryParseFunctionCall(token, out ExcelFormulaFunctionCallSyntax? call);
+            if (call != null
+                && (call.Name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
                     || call.Name.Equals("INDIRECT", StringComparison.OrdinalIgnoreCase)
                     || call.Name.Equals("INDEX", StringComparison.OrdinalIgnoreCase))) {
                 if (call.Name.Equals("INDIRECT", StringComparison.OrdinalIgnoreCase)) {
@@ -306,6 +307,14 @@ namespace OfficeIMO.Excel {
                 if (resolved && error.IsError && !_formulaReferenceError.IsError) _formulaReferenceError = error;
                 return resolved && !error.IsError;
             }
+            if (call != null && IsTrimRangeFunction(GetArrayFunctionName(call.Name))
+                && TryResolveTrimmedReferenceCall(call, out TrimSource trimmed, out FormulaArgumentValue trimError)) {
+                sheet = trimmed.Sheet ?? this;
+                r1 = trimmed.Top; c1 = trimmed.Left; r2 = trimmed.Bottom; c2 = trimmed.Right;
+                if (trimError.IsError && !_formulaReferenceError.IsError) _formulaReferenceError = trimError;
+                return !trimError.IsError;
+            }
+
             if (TryParseQualifiedFormulaRange(token, out sheet, out r1, out c1, out r2, out c2)) {
                 return true;
             }

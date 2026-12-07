@@ -177,7 +177,8 @@ namespace OfficeIMO.Excel {
         private static bool IsSupportedArrayCall(string expression) {
             if (!ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)) return false;
             string name = GetArrayFunctionName(call!.Name);
-            return ExcelFormulaCapabilities.IsArrayFunction(name) || name == "INDEX" || name == "XLOOKUP";
+            return ExcelFormulaCapabilities.IsArrayFunction(name) || name == "INDEX" || name == "XLOOKUP"
+                || IsTrimRangeFunction(name);
         }
 
         private bool IsSupportedArrayExpression(string expression) {
@@ -196,7 +197,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryEvaluateArrayValue(string expression, int depth, out FormulaArrayValue array,
-            bool preserveScalarValue = false) {
+            bool preserveScalarValue = false, bool preserveTransposeBlanks = false) {
             array = null!;
             if (!HasSufficientFormulaExecutionStack() || depth >= 32 || expression.Length > MaxSupportedFormulaLength) return false;
             if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal)) {
@@ -225,6 +226,7 @@ namespace OfficeIMO.Excel {
             }
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
+            if (IsTrimRangeFunction(function)) return TryEvaluateTrimRange(call!, depth, out array);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);
@@ -256,7 +258,7 @@ namespace OfficeIMO.Excel {
                 array = new FormulaArrayValue(1, 1, new[] { scalar.HasValue || preserveScalarValue ? scalar : new FormulaArgumentValue(0, null) });
                 return true;
             }
-            if (IsArrayShapingFunction(function)) return TryEvaluateArrayShaping(function, call!.Arguments, depth, out array);
+            if (IsArrayShapingFunction(function)) return TryEvaluateArrayShaping(function, call!.Arguments, depth, out array, preserveTransposeBlanks);
             var args = SplitFormulaArguments(call!.Arguments);
             if (function == "SEQUENCE") return TryEvaluateSequence(args, out array);
             if (args.Count < 1 || !TryEvaluateArrayValue(args[0], depth + 1, out FormulaArrayValue input)) return false;

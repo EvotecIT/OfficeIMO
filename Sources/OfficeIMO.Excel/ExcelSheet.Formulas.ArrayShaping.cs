@@ -3,7 +3,8 @@ namespace OfficeIMO.Excel {
         private static bool IsArrayShapingFunction(string function) =>
             function is "TRANSPOSE" or "MMULT" or "SORTBY" or "VSTACK" or "HSTACK" or "TEXTSPLIT";
 
-        private bool TryEvaluateArrayShaping(string function, string arguments, int depth, out FormulaArrayValue array) {
+        private bool TryEvaluateArrayShaping(string function, string arguments, int depth, out FormulaArrayValue array,
+            bool preserveTransposeBlanks) {
             array = null!;
             // Positions matter for these calls, so empty arguments are kept in place.
             IReadOnlyList<string> args = SplitFormulaArguments(arguments, preserveEmpty: true);
@@ -12,14 +13,16 @@ namespace OfficeIMO.Excel {
             var inputs = new FormulaArrayValue[args.Count];
             int cells = 0;
             int count = function == "SORTBY" ? 1 : args.Count;
+            bool preserveBlanks = function == "TRANSPOSE" && preserveTransposeBlanks;
             for (int index = 0; index < count; index++) {
-                if (string.IsNullOrWhiteSpace(args[index]) || !TryEvaluateArrayValue(args[index], depth + 1, out inputs[index])) return false;
+                if (string.IsNullOrWhiteSpace(args[index]) || !TryEvaluateArrayValue(args[index], depth + 1, out inputs[index],
+                    preserveScalarValue: preserveBlanks, preserveTransposeBlanks: preserveBlanks)) return false;
                 cells += inputs[index].Values.Length;
                 if (cells > MaxResolvedFormulaRangeCells) return false;
             }
             switch (function) {
                 case "TRANSPOSE":
-                    return args.Count == 1 && TryTransposeArray(inputs[0], out array);
+                    return args.Count == 1 && TryTransposeArray(inputs[0], preserveBlanks, out array);
                 case "MMULT":
                     return args.Count == 2 && TryMultiplyArrays(inputs[0], inputs[1], out array);
                 case "SORTBY":
@@ -29,11 +32,13 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool TryTransposeArray(FormulaArrayValue input, out FormulaArrayValue array) {
+        private static bool TryTransposeArray(FormulaArrayValue input, bool preserveBlanks, out FormulaArrayValue array) {
             var values = new FormulaArgumentValue[input.Values.Length];
             for (int row = 0; row < input.Rows; row++)
-                for (int column = 0; column < input.Columns; column++)
-                    values[column * input.Rows + row] = NormalizeArrayOutput(input.Values[row * input.Columns + column]);
+                for (int column = 0; column < input.Columns; column++) {
+                    FormulaArgumentValue value = input.Values[row * input.Columns + column];
+                    values[column * input.Rows + row] = preserveBlanks ? value : NormalizeArrayOutput(value);
+                }
             array = new FormulaArrayValue(input.Columns, input.Rows, values);
             return true;
         }
