@@ -10,6 +10,9 @@ namespace OfficeIMO.Word.OpenXml;
 /// Translates a Strict Open XML Word package into its Transitional form when it is loaded, the form every save of a
 /// Strict document has always written: Transitional namespaces and relationship types, no conformance attribute,
 /// paragraph indentation named start and end, and each translated relationship listed after the ones that kept their type.
+/// Values that Strict (ISO/IEC 29500-1, Strict conformance) spells differently take their Transitional form too:
+/// <c>w:jc</c> start and end become left and right, a Strict percentage such as <c>50%</c> becomes fiftieths of a
+/// percent in a WordprocessingML width, thousandths in DrawingML and a whole number in a chart.
 /// </summary>
 internal static class WordStrictPackage {
     private const string StrictNamespacePrefix = "http://purl.oclc.org/ooxml/";
@@ -77,6 +80,7 @@ internal static class WordStrictPackage {
         var writerOptions = new XmlWriterSettings { Encoding = new UTF8Encoding(false), OmitXmlDeclaration = true };
         string wordprocessing = OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.WordprocessingML)!;
         string drawing = OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.DrawingML)!;
+        string chart = OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.Chart)!;
         bool changed = false;
         using (XmlWriter writer = XmlWriter.Create(output, writerOptions)) {
             while (reader.Read()) {
@@ -90,6 +94,12 @@ internal static class WordStrictPackage {
                         bool document = strictWord && reader.LocalName == "document";
                         bool indentation = strictWord && reader.LocalName == "ind";
                         bool graphicData = elementNamespace == drawing && reader.LocalName == "graphicData";
+                        bool justification = strictWord && reader.LocalName == "jc";
+                        // How a Strict percentage is scaled in this element's Transitional form, or 0 to keep the value.
+                        int percentScale = elementNamespace == reader.NamespaceURI ? 0
+                            : elementNamespace == drawing ? 1000
+                            : elementNamespace == chart ? 1
+                            : 0;
                         bool empty = reader.IsEmptyElement;
                         writer.WriteStartElement(reader.Prefix, reader.LocalName, elementNamespace);
                         if (reader.MoveToFirstAttribute()) {
@@ -109,6 +119,11 @@ internal static class WordStrictPackage {
                                         continue;
                                     }
                                     if (indentation) localName = TransitionalIndentationName(localName);
+                                    if (justification && localName == "val") value = TransitionalJustification(value, ref changed);
+                                    // ST_MeasurementOrPercent: tblW, tcW, tblInd, wBefore, wAfter, tblCellSpacing and the cell margins.
+                                    if (strictWord && localName == "w") value = TransitionalPercentage(value, 50, ref changed);
+                                } else if (percentScale != 0 && reader.NamespaceURI.Length == 0) {
+                                    value = TransitionalPercentage(value, percentScale, ref changed);
                                 }
                                 writer.WriteAttributeString(reader.Prefix, localName, attributeNamespace, value);
                             } while (reader.MoveToNextAttribute());
@@ -149,6 +164,26 @@ internal static class WordStrictPackage {
         "rightChars" => "endChars",
         _ => name
     };
+
+    // Strict justification names the leading and trailing edges; Transitional readers know them as left and right.
+    private static string TransitionalJustification(string value, ref bool changed) {
+        string transitional = value switch {
+            "start" => "left",
+            "end" => "right",
+            _ => value
+        };
+        changed |= !ReferenceEquals(transitional, value);
+        return transitional;
+    }
+
+    // A Strict percentage ("50%", "-12.5%") as the whole number of 1/scale percent units Transitional stores.
+    private static string TransitionalPercentage(string value, int scale, ref bool changed) {
+        if (value.Length < 2 || value[value.Length - 1] != '%') return value;
+        if (!decimal.TryParse(value.Substring(0, value.Length - 1), System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out decimal percent)) return value;
+        changed = true;
+        return decimal.Round(percent * scale, MidpointRounding.AwayFromZero).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     private static string ProjectNamespace(string uri, ref bool changed) {
         if (!uri.StartsWith(StrictNamespacePrefix, StringComparison.Ordinal) ||
