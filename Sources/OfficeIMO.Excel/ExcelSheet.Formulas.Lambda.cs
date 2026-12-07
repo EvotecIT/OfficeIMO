@@ -136,8 +136,8 @@ namespace OfficeIMO.Excel {
             }
             var inputs = new FormulaLexicalValue[tokens.Count];
             for (int index = 0; index < tokens.Count; index++) {
-                if (string.IsNullOrWhiteSpace(tokens[index])) continue;
-                if (!TryEvaluateLexicalBinding(tokens[index], depth, out inputs[index])) return false;
+                if (string.IsNullOrWhiteSpace(tokens[index])) inputs[index] = FormulaLexicalValue.Omitted;
+                else if (!TryEvaluateLexicalBinding(tokens[index], depth, out inputs[index])) return false;
             }
             return TryInvokeLambda(lambda, inputs, arrayContext, out value);
         }
@@ -174,6 +174,10 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateLambdaResult(string expression, bool arrayContext, int depth, out FormulaLexicalValue value) {
             value = default;
             if (depth >= 32 || !HasSufficientFormulaExecutionStack()) return false;
+            if (TryGetLexicalValue(expression, out FormulaLexicalValue binding) && binding.IsOmitted) {
+                value = binding;
+                return true;
+            }
             if (TryGetLambdaValue(expression, out FormulaLambda returned)) {
                 value = new FormulaLexicalValue(FormulaArgumentValue.Error("#CALC!"), lambda: returned);
                 return true;
@@ -181,14 +185,17 @@ namespace OfficeIMO.Excel {
             if (expression.IndexOf('(') >= 0
                 && TryGetLambdaInvocation(expression, out FormulaLambda nested, out string nestedArguments))
                 return TryEvaluateLambdaCall(nested, nestedArguments, arrayContext, depth, out value);
-            if (ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)
-                && GetArrayFunctionName(call!.Name) == "LET") {
-                FormulaLexicalScope? prior = _formulaLexicalScope;
-                try {
-                    return TryEnterLetScope(call.Arguments, depth, out string calculation)
-                        && TryEvaluateLambdaResult(calculation, arrayContext, depth + 1, out value);
-                } finally {
-                    _formulaLexicalScope = prior;
+            if (ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)) {
+                string function = GetArrayFunctionName(call!.Name);
+                if (function == "IF") return TryEvaluateLexicalIf(call.Arguments, arrayContext, depth, out value);
+                if (function == "LET") {
+                    FormulaLexicalScope? prior = _formulaLexicalScope;
+                    try {
+                        return TryEnterLetScope(call.Arguments, depth, out string calculation)
+                            && TryEvaluateLambdaResult(calculation, arrayContext, depth + 1, out value);
+                    } finally {
+                        _formulaLexicalScope = prior;
+                    }
                 }
             }
             if (arrayContext) {

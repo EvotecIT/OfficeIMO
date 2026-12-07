@@ -1,0 +1,9 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "file": "isomitted-lambda-native.xlsx",
+  "sha256": "71a861f81f3d0f791234172bab16ef972321a92d1f5fecdc642e4e70cee57109",
+  "method": "Native Formula2 entries and saved cache cells from the original Excel workbook. The comparison covers omitted positional arguments, forwarding, lexical binding, closures, supplied errors and array helpers. The omitted-position workbook also includes a sheet-local name referenced outside its scope and six input rejections.",
+  "cases": 96,
+  "evidenceCommit": "59d7a00952173fb53ab3dbd2a518a05716aa3f05"
+}
