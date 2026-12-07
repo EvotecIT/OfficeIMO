@@ -199,6 +199,13 @@ namespace OfficeIMO.Tests {
             TableCell cell = Assert.Single(WordPartXml.Body(result).Descendants<TableCell>());
             Assert.Contains(cell.Descendants<InsertedRun>(), run => run.InnerText == "Final");
             Assert.Single(cell.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+
+            // The text sharing the picture's run is tracked once, so accepting or rejecting leaves one version of it.
+            foreach ((bool accept, string expected) in new[] { (true, "Final"), (false, "Draft") }) {
+                using WordDocument reviewed = WordDocument.Load(outputPath);
+                if (accept) reviewed.AcceptRevisions(); else reviewed.RejectRevisions();
+                Assert.Equal(expected, string.Concat(reviewed.Tables[0].Rows[0].Cells[0].Paragraphs.Select(paragraph => paragraph.Text)));
+            }
         }
 
         [Fact]

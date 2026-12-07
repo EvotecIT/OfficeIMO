@@ -510,10 +510,11 @@ namespace OfficeIMO.Word {
         private static void RewriteCellWithTrackedText(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonOptions options) {
             OfficeXmlNode properties = cell.Child(W, "tcPr");
             properties = properties.IsNone ? default : properties.Clone(preserveMarkup: true);
-            // Only the cell's text changed, so its pictures and embedded objects stay, after the revised text.
+            // The cell's pictures and embedded objects stay after the revised text. Their runs keep only the objects:
+            // the text beside them is already written as tracked text.
             List<OfficeXmlNode> objectRuns = cell.Descendants(W, "r")
                 .Where(static run => run.Child(W, "drawing").Exists || run.Child(W, "pict").Exists || run.Child(W, "object").Exists)
-                .Select(static run => run.Clone(preserveMarkup: true)).ToList();
+                .Select(static run => CloneObjectRun(run)).ToList();
             RemoveAllChildren(cell);
             if (!properties.IsNone) {
                 cell.Append(properties);
@@ -522,11 +523,28 @@ namespace OfficeIMO.Word {
             AppendCellTrackedParagraphs(cell, sourceText, targetText, options);
             if (objectRuns.Count > 0) {
                 OfficeXmlNode objectParagraph = cell.CreateElement(W, "p");
-                foreach (OfficeXmlNode run in objectRuns) objectParagraph.Append(run);
+                // An inserted or deleted cell takes its objects with it, so they carry the same revision.
+                OfficeXmlNode container = objectParagraph;
+                if (sourceText == null || targetText == null) {
+                    container = objectParagraph.CreateElement(W, sourceText == null ? "ins" : "del");
+                    SetRevisionAttributes(container, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                    objectParagraph.Append(container);
+                }
+                foreach (OfficeXmlNode run in objectRuns) container.Append(run);
                 cell.Append(objectParagraph);
             }
             EnsureCellHasParagraph(cell);
             RemoveEmptyWordColorAttributes(cell);
+        }
+
+        private static OfficeXmlNode CloneObjectRun(OfficeXmlNode run) {
+            OfficeXmlNode copy = run.CreateElement(W, "r");
+            foreach (OfficeXmlNode child in run.Children()) {
+                if (child.Is(W, "rPr") || child.Is(W, "drawing") || child.Is(W, "pict") || child.Is(W, "object")) {
+                    copy.Append(child.Clone(preserveMarkup: true));
+                }
+            }
+            return copy;
         }
 
         private static void InsertDeletedCell(OfficeXmlNode row, IReadOnlyList<OfficeXmlNode> existingCells, int cellIndex, OfficeXmlNode sourceCell, string sourceText, WordComparisonOptions options) {
