@@ -51,7 +51,7 @@ public sealed partial class CsvRowWriter
     private bool TryWriteProjectedObject(object item)
     {
         if (_bufferedPropertyProjector == null) return false;
-        _rowBuffer.Clear();
+        _rowBuffer?.Clear();
         _propertyCharacterCount = 0;
         if (_propertyUtf8Writer != null) StartProjectedUtf8Row();
         _propertyTextValues.AsSpan().Clear();
@@ -81,7 +81,7 @@ public sealed partial class CsvRowWriter
         }
         else
         {
-            CsvWriter.WriteBufferedRecordLine(_writer, _rowBuffer, _options.NewLine);
+            CsvWriter.WriteBufferedRecordLine(_writer, RowBuffer, _options.NewLine);
         }
         return true;
     }
@@ -93,7 +93,7 @@ public sealed partial class CsvRowWriter
         {
             var range = _propertyFormattedRanges![index];
             if (range.Length > 0)
-                _propertyTextValues[index] = _rowBuffer.ToString(range.Start, range.Length);
+                _propertyTextValues[index] = RowBuffer.ToString(range.Start, range.Length);
         }
         string newLine = _options.NewLine;
         if (_propertyFallbackPrefixLength > 0)
@@ -103,7 +103,7 @@ public sealed partial class CsvRowWriter
             else if (_propertyCharacters != null)
                 _writer.Write(_propertyCharacters.AsSpan(0, _propertyFallbackPrefixLength));
             else
-                _writer.Write(_rowBuffer.ToString(0, _propertyFallbackPrefixLength));
+                _writer.Write(RowBuffer.ToString(0, _propertyFallbackPrefixLength));
         }
         if (_propertyFallbackColumn > 0) _writer.Write(_delimiter);
         var remaining = new ArraySegment<string?>(_propertyTextValues, _propertyFallbackColumn,
@@ -121,17 +121,17 @@ public sealed partial class CsvRowWriter
             _propertyFormattedRanges![ordinal] = default;
             return;
         }
-        long worstCaseLength = (long)_rowBuffer.Length + (text?.Length ?? 0) * 2L + 3;
-        if (worstCaseLength > _rowBuffer.Capacity)
+        long worstCaseLength = (long)RowBuffer.Length + (text?.Length ?? 0) * 2L + 3;
+        if (worstCaseLength > RowBuffer.Capacity)
         {
             _propertyFallbackColumn = ordinal;
-            _propertyFallbackPrefixLength = _rowBuffer.Length;
+            _propertyFallbackPrefixLength = RowBuffer.Length;
             _propertyTextValues![ordinal] = text;
             _propertyFormattedRanges![ordinal] = default;
             return;
         }
-        if (ordinal > 0) _rowBuffer.Append(_delimiter);
-        if (text != null) CsvWriter.WriteEscapedDefault(_rowBuffer, text, _delimiter);
+        if (ordinal > 0) RowBuffer.Append(_delimiter);
+        if (text != null) CsvWriter.WriteEscapedDefault(RowBuffer, text, _delimiter);
     }
 
     /// <summary>Formats an invariant built-in scalar through the existing constrained formatter.</summary>
@@ -140,14 +140,28 @@ public sealed partial class CsvRowWriter
     {
         if (writer._propertyFallbackColumn < 0)
         {
-            if (ordinal > 0) writer._rowBuffer.Append(writer._delimiter);
-            CsvWriter.AppendKnownValueDefault(writer._rowBuffer, value, writer._delimiter, CultureInfo.InvariantCulture);
+            if (ordinal > 0) writer.RowBuffer.Append(writer._delimiter);
+            CsvWriter.AppendKnownValueDefault(writer.RowBuffer, value, writer._delimiter, CultureInfo.InvariantCulture);
             return;
         }
         writer._propertyTextValues![ordinal] = null;
-        int start = writer._rowBuffer.Length;
-        CsvWriter.AppendKnownValueDefault(writer._rowBuffer, value, writer._delimiter, CultureInfo.InvariantCulture);
-        writer._propertyFormattedRanges![ordinal] = (start, writer._rowBuffer.Length - start);
+        int start = writer.RowBuffer.Length;
+        CsvWriter.AppendKnownValueDefault(writer.RowBuffer, value, writer._delimiter, CultureInfo.InvariantCulture);
+        writer._propertyFormattedRanges![ordinal] = (start, writer.RowBuffer.Length - start);
+    }
+
+    /// <summary>
+    /// The text a Boolean or nullable Boolean value formats to, <see cref="bool.TrueString"/> or
+    /// <see cref="bool.FalseString"/> and null for a missing value; null when the value isn't a Boolean.
+    /// </summary>
+    [RequiresUnreferencedCode("Reads nullable Boolean members through expressions.")]
+    private static Expression? BooleanText(ParameterExpression value, Type scalarType)
+    {
+        if (scalarType != typeof(bool)) return null;
+        Expression scalar = scalarType == value.Type ? value : Expression.Property(value, "Value");
+        Expression text = Expression.Condition(scalar, Expression.Constant(bool.TrueString), Expression.Constant(bool.FalseString));
+        return scalarType == value.Type ? text
+            : Expression.Condition(Expression.Property(value, "HasValue"), text, Expression.Constant(null, typeof(string)));
     }
 
     /// <summary>Roots the concrete scalar staging method for the selected row representation.</summary>
@@ -193,10 +207,17 @@ public sealed partial class CsvRowWriter
             _ => nameof(StageProjectedText),
         };
         MethodInfo textMethod = typeof(CsvRowWriter).GetMethod(textMethodName, BindingFlags.NonPublic | BindingFlags.Instance)!;
-        // A string formats to itself, so it is staged without the formatting call.
-        Expression text = Expression.Call(writer, textMethod, Expression.Constant(ordinal),
-            value.Type == typeof(string) ? value : formattedText);
         Type scalarType = Nullable.GetUnderlyingType(value.Type) ?? value.Type;
+        // A string formats to itself and a Boolean to its fixed text in every culture, so neither is boxed for the
+        // formatting call.
+        Expression? boolean = BooleanText(value, scalarType);
+        Expression text = Expression.Call(writer, textMethod, Expression.Constant(ordinal),
+            value.Type == typeof(string) ? value : boolean ?? formattedText);
+        if (boolean != null)
+        {
+            usesTypedValue = true;
+            return text;
+        }
         MethodInfo? scalarMethod = CsvWriter.GetPropertyScalarStageMethod(scalarType, staging);
         // UTF-8 staging also beats the text projector for rows of text, whose characters it would transcode.
         usesTypedValue = scalarMethod != null || staging == ProjectedStaging.Utf8;

@@ -262,22 +262,21 @@ faster OfficeIMO figure and the best other library from either suite.
 | Read PackageAssets, plain | 18.7 ms / 45.7 MB | Sep 18.4 ms | Sep 45.7 MB | 1.02 | 1.00 |
 | Read PackageAssets, quoted | 19.4 ms / 45.7 MB | Sep 21.7 ms | Sep 45.7 MB | 0.89 | 1.00 |
 | Read PackageAssets, spaces and quotes | 27.2 ms / 61.2 MB | Sep 26.8 ms | Sep 61.2 MB | 1.02 | 1.00 |
-| Write typed rows, 50,000 x 10 | 4.85 ms / 22.4 MB | CsvHelper 34 4.26 ms | CsvHelper 34 20.9 MB | 1.14 | 1.07 |
+| Write typed rows, 50,000 x 10 | 4.77 ms / 21.2 MB | CsvHelper 34 4.47 ms | CsvHelper 34 20.9 MB | 1.07 | 1.02 |
 
 Writing objects, data readers and data tables (`CsvWriteComparisonBenchmarks`
 and `CsvWriteModernBenchmarks`: quoted text, numbers and dates at 50,000 rows,
 and 10,000 wide rows) is faster in every lane: quoted text 4.38 ms against
 CsvHelper 34's 8.91 ms, numbers 4.14 ms against 5.69 ms, dates 3.75 ms against
 5.95 ms and wide rows 2.50 ms against 3.00 ms. Allocation matches the others
-when writing text. Writing UTF-8 to a stream, OfficeIMO allocates 4.6 to 6.7 KB per call, against 0.5 to 3 KB for
+when writing text. Writing UTF-8 to a stream, OfficeIMO allocates 2.5 to 4.5 KB per call, against 0.5 to 3 KB for
 CsvHelper 34 and 2 KB for ExcelReader.NET.
 
 **Where OfficeIMO is slower or allocates more:**
 
-- **Typed writes (1.14x, 7% more allocation).** Each `bool` property was boxed
-  for formatting, 1.2 MB over 50,000 rows. The rest of the allocation is the
+- **Typed writes (1.07x, 2% more allocation).** The difference is the
   benchmark's output `MemoryStream` growing to 8 MB for OfficeIMO's 5.8 MB of
-  output; writing to `Stream.Null` instead, the two writers take about the
+  output. Writing to `Stream.Null` instead, the two writers take about the
   same time.
 - **PackageAssets, plain and with spaces (1.02x).** Within run-to-run
   variation since the Arm64 reader builds its field masks with vector

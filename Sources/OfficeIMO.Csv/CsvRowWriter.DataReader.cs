@@ -70,7 +70,7 @@ public sealed partial class CsvRowWriter
             : TextDelimiterDataReaderFlushThreshold;
         if (usesBatchedRecords)
         {
-            _rowBuffer.Clear();
+            _rowBuffer?.Clear();
         }
 
         var rowValues = new object[fieldCount];
@@ -87,18 +87,18 @@ public sealed partial class CsvRowWriter
         void BufferCompletedRow()
         {
             batch ??= ArrayPool<char>.Shared.Rent(flushThreshold);
-            int rowLength = _rowBuffer.Length;
+            int rowLength = RowBuffer.Length;
             if (rowLength > batch.Length - batchLength) FlushBatch();
             if (rowLength > batch.Length)
             {
-                CsvWriter.FlushBufferedContent(_writer, _rowBuffer);
+                CsvWriter.FlushBufferedContent(_writer, RowBuffer);
                 cancellationToken.ThrowIfCancellationRequested();
             }
             else
             {
-                _rowBuffer.CopyTo(0, batch, batchLength, rowLength);
+                RowBuffer.CopyTo(0, batch, batchLength, rowLength);
                 batchLength += rowLength;
-                _rowBuffer.Clear();
+                _rowBuffer?.Clear();
                 if (batchLength >= flushThreshold)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -128,7 +128,7 @@ public sealed partial class CsvRowWriter
                 if (usesBatchedRecords)
                 {
                     CsvWriter.AppendDataReaderRecordBuffered(
-                        _rowBuffer, rowValues, _delimiterText, _options.NewLine, _options.Culture,
+                        RowBuffer, rowValues, _delimiterText, _options.NewLine, _options.Culture,
                         _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns,
                         _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
                     BufferCompletedRow();
@@ -158,7 +158,7 @@ public sealed partial class CsvRowWriter
             if (usesBatchedRecords)
             {
                 // Drop the unfinished row and deliver the completed ones.
-                _rowBuffer.Clear();
+                _rowBuffer?.Clear();
                 FlushBatch();
             }
 

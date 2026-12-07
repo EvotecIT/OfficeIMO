@@ -106,6 +106,13 @@ public sealed partial class CsvRowWriter
         MethodInfo formattedValue =
             typeof(CsvRowWriter).GetMethod(nameof(StageProjectedFormattedValue), BindingFlags.NonPublic | BindingFlags.Instance)!;
         Type scalarType = Nullable.GetUnderlyingType(value.Type) ?? value.Type;
+        if (BooleanText(value, scalarType) is { } boolean)
+        {
+            // A missing value stages null, which writes the configured null marker as any missing value does.
+            usesTypedValue = true;
+            MethodInfo booleanText = typeof(CsvRowWriter).GetMethod(nameof(StageProjectedFormattedText), BindingFlags.NonPublic | BindingFlags.Instance)!;
+            return Expression.Call(writer, booleanText, ordinalConstant, boolean);
+        }
         MethodInfo? scalarMethod = scalarType == typeof(DateTime)
             ? typeof(CsvRowWriter).GetMethod(nameof(StageProjectedFormattedDate), BindingFlags.NonPublic | BindingFlags.Static)
             : scalarType == typeof(DateTimeOffset) ? null : CsvWriter.GetPropertyScalarStageMethod(scalarType, ProjectedStaging.Characters);
