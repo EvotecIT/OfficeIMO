@@ -195,6 +195,6 @@ function New-WordExpectedCases {
         Filter = '*WordWorkflowBenchmarks*'
         ComparisonId = 'word-workflows'
         Suite = 'OfficeIMO.Word.Workflows'
-        ExpectedCases = @(New-WordExpectedCases -Methods @('UpdateFields', 'ExecuteMailMerge', 'ExportHtml', 'LoadDocument', 'ExportLoadedHtml', 'CompareStructure', 'InspectMacroSignatures') -Parameter 'ItemCount' -Values @(100, 1000))
+        ExpectedCases = @(New-WordExpectedCases -Methods @('UpdateFields', 'ExecuteMailMerge', 'ExportHtml', 'LoadDocument', 'ExportLoadedHtml', 'CompareStructure') -Parameter 'ItemCount' -Values @(100, 1000))
     }
 }

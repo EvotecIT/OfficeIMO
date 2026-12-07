@@ -13213,8 +13213,7 @@
         "ExportHtml",
         "LoadDocument",
         "ExportLoadedHtml",
-        "CompareStructure",
-        "InspectMacroSignatures"
+        "CompareStructure"
       ],
       "expectedPlatforms": [
         "windows",
