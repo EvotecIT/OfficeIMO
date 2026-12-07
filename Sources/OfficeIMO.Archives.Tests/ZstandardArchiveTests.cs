@@ -12,6 +12,8 @@ public sealed class ZstandardArchiveTests {
     [InlineData("mixed-window1k.zst", "mixed.bin")]
     [InlineData("mixed-blocks.zst", "mixed.bin")]
     [InlineData("empty.zst", "empty.bin")]
+    // Matches at offsets 1 to 40 that overlap their own output.
+    [InlineData("periods-level19.zst", "periods.bin")]
     // Through a 1 KiB window the output outgrows the first history buffer, so later matches read slid history.
     [InlineData("text4-window1k.zst", "text.txt x4")]
     public void DecodesFramesWrittenByTheReferenceTool(string fixture, string input) {

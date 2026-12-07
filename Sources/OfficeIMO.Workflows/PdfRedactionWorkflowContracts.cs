@@ -115,6 +115,7 @@ public sealed class PdfRedactionRecipeRegion {
 }
 
 /// <summary>Versioned, reusable PDF redaction recipe.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfRedactionRecipe {
     /// <summary>Stable recipe schema.</summary>
     public const string CurrentSchema = "officeimo.pdf.redaction.recipe.v1";
@@ -143,6 +144,7 @@ public sealed class PdfRedactionRecipe {
 }
 
 /// <summary>Redaction-specific resource limits.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfRedactionWorkflowLimits {
     /// <summary>Maximum input bytes.</summary>
     public long MaximumInputBytes { get; set; } = 256L * 1024L * 1024L;
@@ -255,6 +257,7 @@ public sealed class PdfRedactionWorkflowCandidate {
 }
 
 /// <summary>Runtime-only request for one redaction workflow.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfRedactionWorkflowRequest {
     /// <summary>Caller request identifier.</summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");

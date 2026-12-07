@@ -18,6 +18,7 @@ public sealed record WebArticleEpubResult(
     EpubPublication Publication, IReadOnlyList<WebArticleMetadata> Articles, OfficeConversionReport Report);
 
 /// <summary>Retrieval and publication settings for an article collection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WebArticleEpubOptions {
     /// <summary>Book title. Defaults to the article title for a single source and Web articles for a collection.</summary>
     public string? Title { get; set; }

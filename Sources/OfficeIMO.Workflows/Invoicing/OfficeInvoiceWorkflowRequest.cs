@@ -86,6 +86,7 @@ public sealed class OfficeInvoiceWorkflowRequest {
 }
 
 /// <summary>Bounds the retained input and output of sequential invoice batch processing.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeInvoiceWorkflowBatchOptions {
     /// <summary>Maximum requests, from one to 10,000. Defaults to 256.</summary>
     public int MaximumRequests { get; set; } = 256;

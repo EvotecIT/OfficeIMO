@@ -46,7 +46,7 @@ internal sealed partial class ReportRtfWriter {
             throw new ReportException("REPORT_WORK_LIMIT", "RTF", "The serialized RTF exceeds the run work limit.", ex);
         }
         token.ThrowIfCancellationRequested();
-        destination.Write(bytes, 0, bytes.Length);
+        ReportResult.WriteBytes(destination, bytes, token);
         return new OfficeConversionReport("Prepared report", "RTF", path, source.FlowSections.Count, timer.Elapsed, writer._diagnostics);
     }
 
@@ -86,6 +86,8 @@ internal sealed partial class ReportRtfWriter {
             OfficeConversionLossKind.Approximation);
         if (losses.Geometry) AddLoss(losses, "DECORATION", "Drawn rules, boxes, frames and shadows are omitted.", OfficeConversionLossKind.Omission);
         if (losses.PageFields) AddLoss(losses, "PAGE_FIELDS", "Page-dependent text, including page numbers and page totals, is omitted.",
+            OfficeConversionLossKind.Omission);
+        if (losses.ToolTips) AddLoss(losses, "TOOLTIPS", "Tooltips on items without a hyperlink are omitted.",
             OfficeConversionLossKind.Omission);
         if (losses.MaskedText) AddLoss(losses, "MASKED_TEXT", "Text masked by matching foreground and background colors is omitted.",
             OfficeConversionLossKind.Omission);
@@ -136,6 +138,7 @@ internal sealed partial class ReportRtfWriter {
     private static void RecordTextLoss(PlacedReportText text, SectionLosses losses) {
         losses.PageFields |= text.DependsOnPage;
         losses.MaskedText |= text.ReadingTextIsMasked && text.Value.Length != 0;
+        losses.ToolTips |= HasStandaloneToolTip(text);
         losses.FixedText |= text.HasFixedTextOverflow && text.ReadingValue.Length != 0;
         losses.Geometry |= text.Appearance is { Frame: true } or { Shadow: true }
             || text.Decoration.Top != ReportLineStyle.None || text.Decoration.Bottom != ReportLineStyle.None;
@@ -152,6 +155,9 @@ internal sealed partial class ReportRtfWriter {
         var targetParagraph = LinkResult(source, destination, location);
         foreach (var part in source.ReadingRuns) WriteTextRun(source, targetParagraph, part, location);
     }
+
+    // RTF carries a screen tip only on a hyperlink field.
+    private static bool HasStandaloneToolTip(PlacedReportItem item) => item.Hyperlink is null && item.ToolTip is { Length: > 0 };
 
     private static RtfParagraph LinkResult(PlacedReportItem source, RtfParagraph destination, string location) {
         if (source.Hyperlink is not { } target) return destination;
@@ -189,6 +195,7 @@ internal sealed partial class ReportRtfWriter {
         }
         ChargeImage(2 * picture.Bytes.LongLength, losses.Location);
         losses.Bitmap |= picture.Normalized;
+        losses.ToolTips |= HasStandaloneToolTip(source);
         var image = LinkResult(source, destination, losses.Location).AddImage(picture.Format, picture.Bytes);
         image.SourceWidth = picture.Width;
         image.SourceHeight = picture.Height;
@@ -258,6 +265,7 @@ internal sealed partial class ReportRtfWriter {
         internal bool Geometry { get; set; }
         internal bool PageFields { get; set; }
         internal bool MaskedText { get; set; }
+        internal bool ToolTips { get; set; }
         internal bool FixedText { get; set; }
         internal bool Bitmap { get; set; }
         internal bool DetailTable { get; set; }

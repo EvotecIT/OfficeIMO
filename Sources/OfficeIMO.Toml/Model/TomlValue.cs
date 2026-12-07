@@ -55,7 +55,8 @@ public sealed class TomlValue : TomlNode {
     /// <exception cref="ArgumentNullException"><paramref name="value"/> is null; TOML has no null.</exception>
     /// <exception cref="ArgumentException"><paramref name="value"/> is a collection or an unsupported type; replace the
     /// node through its parent with <see cref="TomlTable.Set"/> or <see cref="TomlArray.Set"/>.</exception>
-    public TomlValue SetValue(object value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal TomlValue SetValue(object value) {
         if (value is null) throw new ArgumentNullException(nameof(value), "TOML has no null value.");
         if (!TomlValueConverter.TryCreateScalar(value, out TomlNodeKind kind, out object normalized)) {
             throw new ArgumentException("A " + value.GetType().Name + " is not a TOML string, number, boolean or date-time.", nameof(value));

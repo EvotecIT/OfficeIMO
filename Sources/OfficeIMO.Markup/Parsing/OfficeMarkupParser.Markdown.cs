@@ -77,10 +77,10 @@ public static partial class OfficeMarkupParser {
                 return WithLazySourceText(new OfficeMarkupParagraphBlock(ToPlainText(paragraph.Inlines)), markdownBlock);
 
             case UnorderedListBlock unordered:
-                return MapList(unordered.Items, ordered: false, start: 1, profile, diagnostics, markdownBlock, markdownOptions);
+                return MapList(unordered.Items.AsReadOnlyList(), ordered: false, start: 1, profile, diagnostics, markdownBlock, markdownOptions);
 
             case OrderedListBlock ordered:
-                return MapList(ordered.Items, ordered: true, start: ordered.Start, profile, diagnostics, markdownBlock, markdownOptions);
+                return MapList(ordered.Items.AsReadOnlyList(), ordered: true, start: ordered.Start, profile, diagnostics, markdownBlock, markdownOptions);
 
             case CodeBlock code when IsMermaid(code.Language):
                 return WithLazySourceText(new OfficeMarkupDiagramBlock("mermaid", code.Content), markdownBlock);

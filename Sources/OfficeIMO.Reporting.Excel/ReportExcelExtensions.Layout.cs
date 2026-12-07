@@ -28,6 +28,8 @@ public static partial class ReportExcelExtensions {
     /// Allow can reduce the font size of captions and editable numbers to clear a horizontal rule at the authored lower edge.
     /// Allow can move a horizontal rule up to three points above a plain numeric cell when the shifted stroke clears neighboring content.
     /// Allow also permits rectangular cell fills with square corners for rounded boxes whose paint order can be preserved.
+    /// A page size that matches no worksheet paper size stops the export; Allow fits that page to the printer's default
+    /// paper and reports the substitution.
     /// Visible framed shadows are preserved as worksheet drawings. Incompatible cell values or
     /// overlaps that cannot be separated stop the export. An I/O failure during workbook emission can leave partial stream output.
     /// </remarks>
@@ -70,10 +72,23 @@ public static partial class ReportExcelExtensions {
             }
             var layout = new ReportExcelTextLayout(page, name, textMeasurer, lossPolicy, diagnostics, verdanaFaces, cancellationToken);
             page = layout.AdjustPage(ref work, cancellationToken, out var authoredRuleEdges);
-            WritePage(sheet, page, name, report.Culture, layout, authoredRuleEdges, imageFormats, ref work, cancellationToken);
+            ExcelPaperSize? paper = MatchPaper(page);
+            WritePage(sheet, page, name, paper, report.Culture, layout, authoredRuleEdges, imageFormats, ref work, cancellationToken);
+            if (paper is null) {
+                // Excel stores a paper code, not custom dimensions, so fitting the page to another paper changes its scale.
+                const string message = "No worksheet paper size matches the report page; printing fits the page to the printer's default paper.";
+                if (lossPolicy == OfficeConversionLossPolicy.Block) {
+                    throw new ReportException("REPORT_XLSX_PAPER_SIZE", name, message);
+                }
+                diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_PAPER_SIZE", OfficeDiagnosticSeverity.Warning, message, name,
+                    lossKind: OfficeConversionLossKind.Approximation));
+            }
         }
         cancellationToken.ThrowIfCancellationRequested();
-        workbook.Save(destination);
+        using var package = new MemoryStream();
+        workbook.Save(package);
+        cancellationToken.ThrowIfCancellationRequested();
+        ReportResult.WriteBytes(destination, package.ToArray(), cancellationToken);
         return new OfficeConversionReport("Prepared report", "XLSX layout", path, report.Pages.Count, timer.Elapsed, diagnostics);
     }
 
@@ -107,7 +122,7 @@ public static partial class ReportExcelExtensions {
         }
     }
 
-    private static void WritePage(ExcelSheet sheet, ReportPage page, string location, CultureInfo culture,
+    private static void WritePage(ExcelSheet sheet, ReportPage page, string location, ExcelPaperSize? paper, CultureInfo culture,
         ReportExcelTextLayout textLayout, IReadOnlyDictionary<int, double>? authoredRuleEdges, Dictionary<byte[], OfficeImageInfo> imageFormats,
         ref long remainingWork, CancellationToken token) {
         var grid = ReportExcelPageGrid.Create(sheet, page, location, token);
@@ -115,7 +130,7 @@ public static partial class ReportExcelExtensions {
         ReportExcelPaintOrder.ValidateCellFills(page, location, ref remainingWork, token);
         sheet.View.ShowGridlines = false;
         grid.ApplyDimensions(sheet, token);
-        ConfigurePrint(sheet.PageSetup, grid.PrintArea(sheet), page);
+        ConfigurePrint(sheet.PageSetup, grid.PrintArea(sheet), page, paper);
         for (int index = 0; index < page.Items.Count; index++) {
             token.ThrowIfCancellationRequested();
             switch (page.Items[index]) {
@@ -139,18 +154,23 @@ public static partial class ReportExcelExtensions {
         }
     }
 
-    private static void ConfigurePrint(ExcelSheetPageSetup setup, string printArea, ReportPage page) {
+    /// <summary>Finds the worksheet paper size with the page's dimensions in its printed orientation.</summary>
+    private static ExcelPaperSize? MatchPaper(ReportPage page) {
         bool landscape = page.Width > page.Height;
-        setup.Orientation = landscape ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
         foreach (ExcelPaperSize paper in Enum.GetValues(typeof(ExcelPaperSize))) {
             if (!ExcelSheetPageSetup.TryGetPageSize(paper, out var dimensions)) continue;
             dimensions = landscape ? dimensions.Landscape() : dimensions.Portrait();
             if (Math.Abs(dimensions.Width.ToPoints() - page.Width) < .75
                 && Math.Abs(dimensions.Height.ToPoints() - page.Height) < .75) {
-                setup.PaperSize = paper;
-                break;
+                return paper;
             }
         }
+        return null;
+    }
+
+    private static void ConfigurePrint(ExcelSheetPageSetup setup, string printArea, ReportPage page, ExcelPaperSize? paper) {
+        setup.Orientation = page.Width > page.Height ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
+        if (paper is { } size) setup.PaperSize = size;
         var zero = OfficeLength.Zero;
         setup.Margins(zero, zero, zero, zero, zero, zero);
         setup.FitToWidth = 1;
@@ -214,10 +234,17 @@ public static partial class ReportExcelExtensions {
 
     private static void WriteFill(ExcelSheet sheet, ReportExcelPageGrid.CellRectangle cells, int fill, string location,
         ref long remainingWork, CancellationToken token) {
-        long cellCount = (long)(cells.Right - cells.Left + 1) * (cells.Bottom - cells.Top + 1);
+        int columns = cells.Right - cells.Left + 1;
+        long cellCount = (long)columns * (cells.Bottom - cells.Top + 1);
         SpendLayoutWork(ref remainingWork, cellCount, location);
-        token.ThrowIfCancellationRequested();
-        sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Right).FillColor(Rgb(fill));
+        var color = Rgb(fill);
+        // Fill whole rows in bounded chunks so cancellation is observed while a large background is styled.
+        int rowsPerChunk = Math.Max(1, FillChunkCells / columns);
+        for (int top = cells.Top; top <= cells.Bottom; top += rowsPerChunk) {
+            token.ThrowIfCancellationRequested();
+            int bottom = (int)Math.Min(cells.Bottom, (long)top + rowsPerChunk - 1);
+            sheet.Range(top, cells.Left, bottom, cells.Right).FillColor(color);
+        }
     }
 
     private static void WriteBox(ExcelSheet sheet, ReportExcelPageGrid.CellRectangle cells, PlacedReportFilledBox box,
@@ -274,6 +301,8 @@ public static partial class ReportExcelExtensions {
             throw new ReportException("REPORT_XLSX_LAYOUT", location, "A rule's geometry exceeds the worksheet drawing range.", ex);
         }
     }
+
+    private const int FillChunkCells = 4096;
 
     private static OfficeColor Rgb(int rgb) => OfficeColor.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
 

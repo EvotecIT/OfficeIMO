@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Format-neutral representation of an email or Outlook item.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class EmailDocument {
     private readonly List<EmailHeader> _headers = new List<EmailHeader>();
     private readonly List<EmailRecipient> _recipients = new List<EmailRecipient>();

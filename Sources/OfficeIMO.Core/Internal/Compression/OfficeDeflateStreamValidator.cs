@@ -219,7 +219,15 @@ namespace OfficeIMO.Core.Internal {
             ref bool outputLimitExceeded,
             CancellationToken cancellationToken) {
             int decodedSymbols = 0;
-            while (literalLength.TryDecode(reader, out int symbol)) {
+#if NET8_0_OR_GREATER
+            using var fast = new FastBlockTables();
+            fast.Build(literalLength, distance);
+#endif
+            while (true) {
+#if NET8_0_OR_GREATER
+                if (fast.Ready && TryCountBlockFast(reader, fast, ref outputCount, maximumOutputBytes, ref decodedSymbols, cancellationToken)) return true;
+#endif
+                if (!literalLength.TryDecode(reader, out int symbol)) return false;
                 if ((decodedSymbols++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
                 if (symbol < 256) {
                     if (outputCount >= maximumOutputBytes) {
@@ -238,7 +246,6 @@ namespace OfficeIMO.Core.Internal {
                 }
                 outputCount += matchLength;
             }
-            return false;
         }
 
         private static bool TryReadMatch(DeflateBitReader reader, HuffmanTable distances, int symbol,

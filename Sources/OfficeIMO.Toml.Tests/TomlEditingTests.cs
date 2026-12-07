@@ -51,7 +51,7 @@ public class TomlEditingTests {
         string key = toml.Substring(0, 1);
         Assert.Equal(toml, Edit(toml, doc => {
             TomlValue node = doc.Root[key].AsValue();
-            node.SetValue(value ?? node.Value);
+            node.Value(value ?? node.Value);
         }));
     }
 
@@ -66,7 +66,7 @@ public class TomlEditingTests {
     [InlineData("f = 1.5\n", double.NaN, "f = nan\n")]
     public void AChangedValueKeepsItsStyleWhenTheStyleCanHoldIt(string toml, object value, string expected) {
         if (value is "2001-02-03") value = new DateTimeOffset(2001, 2, 3, 7, 32, 0, TimeSpan.Zero);
-        Assert.Equal(expected, Edit(toml, doc => doc.Root[doc.Root.Keys.First()].AsValue().SetValue(value)));
+        Assert.Equal(expected, Edit(toml, doc => doc.Root[doc.Root.Keys.First()].AsValue().Value(value)));
     }
 
     [Fact]

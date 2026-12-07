@@ -11,7 +11,7 @@ public sealed class DefinitionListDefinition : MarkdownObject {
     private readonly List<MarkdownSourceSpan> _continuationIndentSourceSpans = new List<MarkdownSourceSpan>();
 
     /// <summary>Structured child blocks that belong to this definition body.</summary>
-    public List<IMarkdownBlock> ChildBlocks => _blocks;
+    public IList<IMarkdownBlock> ChildBlocks => _blocks;
     /// <summary>Source spans for blank separator lines that belong to this definition body.</summary>
     public IReadOnlyList<MarkdownSourceSpan> BlankLineSourceSpans {
         get {

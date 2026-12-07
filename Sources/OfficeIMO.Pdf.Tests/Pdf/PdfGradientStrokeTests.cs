@@ -122,7 +122,7 @@ public sealed class PdfGradientStrokeTests {
         if (radial) shape.StrokeRadialGradient = radialGradient;
         else shape.StrokeGradient = gradient;
         shape.StrokeOpacity=.5; shape.StrokeLineCap=OfficeStrokeLineCap.Round;
-        shape.SetStrokeDashArray(new[]{6D,3D},2D);
+        shape.StrokeDashArray(new[]{6D,3D},2D);
         if(transformed)shape.Transform=OfficeTransform.Scale(1.2,.8);
         byte[] bytes=PdfDocument.Create(new PdfCreateOptions{ BackgroundColor = null,PageSetup = {
             Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(80)),

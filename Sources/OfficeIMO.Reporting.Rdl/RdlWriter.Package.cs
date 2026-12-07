@@ -110,7 +110,11 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_SUBREPORT", item.Site.ObjectName,
                 "The child requires an inline section without its own pagination, page furniture, or nested subreports.");
         }
-        var inline = section with { Width = item.PrintableWidth(parentWidth), LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0 };
+        // The parent places the child within its printable width, so the child's own printer allowance does not apply.
+        var inline = section with {
+            Width = item.PrintableWidth(parentWidth), LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0,
+            RightMarginOverlap = 0
+        };
         return new ReportDefinition(source.Profile, source.Datasets, [inline], source.DefaultCulture, source.PrintDiagnostic, source.Parameters);
     }
 

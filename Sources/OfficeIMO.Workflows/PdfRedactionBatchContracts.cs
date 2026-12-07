@@ -14,6 +14,7 @@ public enum PdfRedactionBatchPublicationPolicy {
 }
 
 /// <summary>Serializable, deterministic file-set request for a PDF redaction batch.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfRedactionBatchRequest {
     /// <summary>Stable request schema.</summary>
     public const string CurrentSchema = "officeimo.pdf.redaction.batch-request.v1";

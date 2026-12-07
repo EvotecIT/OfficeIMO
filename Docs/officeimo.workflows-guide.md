@@ -2350,7 +2350,7 @@ OfficeWorkflowResult unencryptedCopy = await OfficeWorkflow
     .RunAsync(cancellationToken: cancellationToken);
 ```
 
-Typed requests use `ProtectPdf` with `OutputEncryption`, or `RemovePdfProtection`, and `PdfOwnerPassword` for existing protection. The owner password takes precedence over `PdfPassword` for these operations. To replace existing protection, use `ProtectPdf(...).WithPdfOwnerPassword(currentOwnerPassword)`. Settings are copied before execution; passwords are not included in results or reports.
+Typed requests use `ProtectPdf` with `OutputEncryption`, or `RemovePdfProtection`, and `PdfOwnerPassword` for existing protection. The owner password takes precedence over `PdfPassword` for these operations. To replace existing protection, use `ProtectPdf(...).PdfOwnerPassword(currentOwnerPassword)`. Settings are copied before execution; passwords are not included in results or reports.
 
 These operations create separate copies, preserve their sources, and use the PDF engine's authorization and rewrite-preservation policy. Existing signatures or other protected document structures may prevent a rewrite. AES-256 is the default; AES-128 and explicitly selected legacy RC4 follow the canonical encryption options. Output verification checks the document-open password, page count, encryption state, permissions, metadata protection, and preservation report before publication. A null PDF metadata-encryption flag means the standard default of encrypted metadata.
 
@@ -2373,7 +2373,7 @@ foreach (OfficeWorkflowDiagnostic item in archive.Diagnostics.Where(item => item
 }
 ```
 
-The typed request uses `ConvertToPdfA` with optional `PdfAConversion` settings; without them the library defaults apply (PDF/A-2b, attachments removed, installed fonts as substitutes). For an encrypted source, pass its owner password with `WithPdfPassword`; the PDF/A copy is written without encryption. Settings are copied before execution.
+The typed request uses `ConvertToPdfA` with optional `PdfAConversion` settings; without them the library defaults apply (PDF/A-2b, attachments removed, installed fonts as substitutes). For an encrypted source, pass its owner password with `PdfPassword(...)`; the PDF/A copy is written without encryption. Settings are copied before execution.
 
 The runner calls `PdfDocument.ConvertToPdfA` and copies its report into the result. Every change becomes a `PdfA.<change kind>` diagnostic, with Warning severity when it removed or approximated content. When the source cannot be converted without changing its content, the workflow fails with `UnsupportedInput`, publishes nothing, and lists one `PdfA.<refusal reason>` Error per violation. Each diagnostic carries `location` and, for indirect objects, `objectNumber` details. `ConversionEvidence` holds the same report with the profile and change and violation counts as facts.
 

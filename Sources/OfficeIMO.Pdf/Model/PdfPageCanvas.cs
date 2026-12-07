@@ -531,7 +531,7 @@ public sealed partial class PdfPageCanvas {
         return rotated;
     }
 
-    private static System.Collections.ObjectModel.ReadOnlyCollection<PdfTextRun> ApplyTextBoxDefaults(List<PdfTextRun> runs, PdfCanvasTextBoxStyle style) {
+    internal static System.Collections.ObjectModel.ReadOnlyCollection<PdfTextRun> ApplyTextBoxDefaults(IReadOnlyList<PdfTextRun> runs, PdfCanvasTextBoxStyle style) {
         var styled = new List<PdfTextRun>(runs.Count);
         for (int i = 0; i < runs.Count; i++) {
             PdfTextRun run = runs[i];
@@ -766,17 +766,13 @@ internal sealed class PdfCanvasTextBoxItem : PdfCanvasItem {
     public double RotationAngle { get; }
     public Action<PdfLayoutDiagnostic>? DiagnosticHandler { get; }
 
-    private PdfCreateOptions? _layoutOptions;
-    private IReadOnlyList<PdfTextRun>? _layoutRuns;
-
     // Truncated boxes leave out trailing paragraphs that cannot be shown, so their text is neither checked nor written.
+    // The selection is recomputed on every call: the retained run and the document font settings stay mutable after a
+    // previous analysis, and either can change which paragraphs fit.
     public IReadOnlyList<PdfTextRun> GetLayoutRuns(PdfCreateOptions options, System.Threading.CancellationToken cancellationToken) {
         if (!Style.TruncateWrappedLines || Runs.Count != 1) return Runs;
-        if (_layoutRuns is not null && ReferenceEquals(_layoutOptions, options)) return _layoutRuns;
         var run = PdfWriter.OmitUnencodableCanvasOverflow(Runs[0], Width, Height, Style, options, cancellationToken);
-        _layoutRuns = ReferenceEquals(run, Runs[0]) ? Runs : new[] { run };
-        _layoutOptions = options;
-        return _layoutRuns;
+        return ReferenceEquals(run, Runs[0]) ? Runs : new[] { run };
     }
 }
 

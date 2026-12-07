@@ -31,7 +31,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
     private const int MaximumOperations = 1_000_000;
     private const int MaximumRecords = 4096;
 
-    private OfficeOpenTypeMarkPositioning(byte[] data, OfficeOpenTypeReader reader,
+    internal OfficeOpenTypeMarkPositioning(byte[] data, OfficeOpenTypeReader reader,
         OfficeOpenTypeGlyphFilter filter, CancellationToken cancellationToken) {
         _data = data; _filter = filter; _cancellationToken = cancellationToken;
         if (!reader.TryGetTable("GPOS", out _start, out int length)) { _start = _end = -1; return; }
@@ -51,7 +51,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
     /// <remarks>Uncovered marks and unsupported layout remain declined; missing font anchors are never invented.</remarks>
     internal static bool TryGetAttachments(byte[] fontData, IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens,
         string? language, OfficeTextFeatureSettings settings, CancellationToken cancellationToken,
-        out OfficeOpenTypeMarkAttachment[] attachments) {
+        out OfficeOpenTypeMarkAttachment[] attachments, bool positionIndicInLookupOrder = false) {
         ArgumentNullException.ThrowIfNull(fontData);
         ArgumentNullException.ThrowIfNull(tokens);
         ArgumentNullException.ThrowIfNull(settings);
@@ -62,7 +62,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
             OfficeOpenTypeGlyphFilter? filter = OfficeOpenTypeGlyphFilter.TryCreate(fontData);
             if (reader == null || filter == null) return false;
             var owner = new OfficeOpenTypeMarkPositioning(fontData, reader, filter, cancellationToken);
-            return owner.Position(tokens, language, settings, attachments);
+            return owner.Position(tokens, language, settings, attachments, positionIndicInLookupOrder);
         } catch (Exception exception) when (exception is InvalidDataException or OverflowException
             or ArgumentOutOfRangeException or IndexOutOfRangeException) {
             attachments = Array.Empty<OfficeOpenTypeMarkAttachment>();
@@ -71,23 +71,23 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
     }
 
     private bool Position(IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens, string? language,
-        OfficeTextFeatureSettings settings, OfficeOpenTypeMarkAttachment[] result) {
+        OfficeTextFeatureSettings settings, OfficeOpenTypeMarkAttachment[] result, bool positionIndicInLookupOrder) {
         bool hasMarks = false;
         var scripts = new string[tokens.Count];
         string inherited = "DFLT";
         for (int index = 0; index < tokens.Count; index++) {
             Charge();
             OfficeOpenTypeSubstitution.GlyphToken token = tokens[index];
+            string script = Script(token.Scalar);
             // CGJ is a Unicode nonspacing mark, but its retained, nonpainting
             // source token has no anchor. Normalization owns its ordering barrier.
             bool mark = !OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar)
-                && (OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar)
+                && (!OfficeSoutheastAsianProfiles.UsesManagedPositioning(script) && OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar)
                     || _filter.GetGlyphClass(token.GlyphId, token.Scalar, token.LigatureComponentTextIndexes?.Count > 1, Charge) == 3);
             hasMarks |= mark;
             result[index] = new OfficeOpenTypeMarkAttachment(-1, 0, 0, mark);
-            string script = Script(token.Scalar);
             if (script != "DFLT" && !mark) inherited = script;
-            scripts[index] = mark ? inherited : script;
+            scripts[index] = mark && !OfficeSoutheastAsianProfiles.UsesManagedPositioning(script) ? inherited : script;
         }
         // Leading inherited marks belong to the next supported script, if any.
         string following = "DFLT";
@@ -104,6 +104,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
         foreach (string feature in new[] { "mark", "mkmk" }) {
             if (!Enabled(settings, feature)) continue;
             foreach (string script in scriptSet) {
+                if (positionIndicInLookupOrder && OfficeSoutheastAsianProfiles.UsesManagedPositioning(script)) continue;
                 foreach (int lookupIndex in Lookups(script, language, feature, settings)) {
                     if (!active.TryGetValue(lookupIndex, out HashSet<string>? selected)) {
                         selected = new HashSet<string>(StringComparer.Ordinal); active.Add(lookupIndex, selected);
@@ -119,7 +120,8 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
         if (marksEnabled) {
             for (int index = 0; index < result.Length; index++) {
                 Charge();
-                if (!result[index].IsMark || result[index].ParentGlyphIndex >= 0) continue;
+                if (!result[index].IsMark || result[index].ParentGlyphIndex >= 0 ||
+                    positionIndicInLookupOrder && OfficeSoutheastAsianProfiles.UsesManagedPositioning(scripts[index])) continue;
                 if (!interpretedMarks[index]) return false;
                 // Applying an understood font program can legitimately do nothing:
                 // Source Sans Pro covers acutecomb but not precomposed a-dotbelow
@@ -186,13 +188,14 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
     }
 
     private static bool Enabled(OfficeTextFeatureSettings settings, string tag) => !settings.TryGetValue(tag, out int value) || value != 0;
-    private static string Script(int scalar) => scalar is >= 0x0590 and <= 0x05FF ? "hebr"
+    private static string Script(int scalar) => OfficeIndicProfiles.ScriptTag(scalar) ?? OfficeSoutheastAsianProfiles.ScriptTag(scalar) ?? (scalar is >= 0x0590 and <= 0x05FF ? "hebr"
         : scalar is >= 0x0600 and <= 0x06FF or >= 0x0750 and <= 0x077F or >= 0x08A0 and <= 0x08FF ? "arab"
-        : scalar is >= 0x0041 and <= 0x024F or >= 0x1E00 and <= 0x1EFF ? "latn" : "DFLT";
+        : scalar is >= 0x0041 and <= 0x024F or >= 0x1E00 and <= 0x1EFF ? "latn" : "DFLT");
     private static string? LanguageTag(string? language) {
         string? primary = language?.Split('-')[0].ToLowerInvariant();
         return primary switch { "ar" => "ARA ", "fa" => "FAR ", "ur" => "URD ", "he" or "iw" => "IWR ",
-            "en" => "ENG ", "de" => "DEU ", "fr" => "FRA ", "tr" => "TRK ", _ => null };
+            "en" => "ENG ", "de" => "DEU ", "fr" => "FRA ", "tr" => "TRK ",
+            "hi" => "HIN ", "mr" => "MAR ", "ne" => "NEP ", "sa" => "SAN ", _ => null };
     }
 
     private void Charge() {

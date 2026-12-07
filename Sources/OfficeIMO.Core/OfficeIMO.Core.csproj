@@ -7,6 +7,7 @@
     <Description>Shared zero-dependency document, security, drawing, color, image, and font primitives for OfficeIMO projects.</Description>
     <VersionPrefix>3.6.2</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <OfficeIMOFluent>true</OfficeIMOFluent>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <Company>Evotec</Company>
@@ -145,6 +146,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Raster/Avif/OfficeAv1QuantizerMatrices.bin" LogicalName="OfficeIMO.Core.Av1QuantizerMatrices" />
+    <EmbeddedResource Include="Typography/LineBreaking/thai.trie.gz" LogicalName="OfficeIMO.Core.LineBreaking.thai" />
+    <EmbeddedResource Include="Typography/LineBreaking/lao.trie.gz" LogicalName="OfficeIMO.Core.LineBreaking.lao" />
     <EmbeddedResource Include="Typography/Hyphenation/*.patterns" LogicalName="OfficeIMO.Core.Hyphenation.%(Filename)" />
     <None Include="Typography/Hyphenation/manifest.json" Pack="true" PackagePath="Typography/Hyphenation/" />
   </ItemGroup>

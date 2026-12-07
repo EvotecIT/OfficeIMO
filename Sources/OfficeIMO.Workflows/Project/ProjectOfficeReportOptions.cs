@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Workflows;
 
 /// <summary>Controls chart pages and editable data in Word and PowerPoint reports.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ProjectOfficeReportOptions {
     /// <summary>Include rendered charts for visual views. Table views already contain editable tables and are not duplicated as pictures.</summary>
     public bool IncludeCharts { get; set; } = true;

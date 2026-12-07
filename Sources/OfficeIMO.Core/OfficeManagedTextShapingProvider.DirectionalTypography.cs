@@ -100,7 +100,10 @@ public sealed partial class OfficeManagedTextShapingProvider {
             request.CancellationToken.ThrowIfCancellationRequested();
             int parent = attachments[index].ParentGlyphIndex;
             if (parent >= index) throw new InvalidDataException("A mark attachment must refer to an earlier logical glyph.");
-            int cluster = parent < 0 ? tokens[index].ClusterStart : logicalClusters[parent];
+            // A mark from a separate Indic source cluster can attach to an earlier
+            // consonant without changing the source cluster of its own glyph.
+            int cluster = parent < 0 || OfficeIndicProfiles.IsIndic(tokens[index].Scalar)
+                ? tokens[index].ClusterStart : logicalClusters[parent];
             logicalClusters[index] = cluster;
             if (!byCluster.TryGetValue(cluster, out int group)) {
                 group = groups.Count; byCluster.Add(cluster, group); groups.Add(new List<int>());

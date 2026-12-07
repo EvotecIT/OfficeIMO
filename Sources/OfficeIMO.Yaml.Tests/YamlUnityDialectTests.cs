@@ -73,7 +73,7 @@ public class YamlUnityDialectTests {
     [Fact]
     public void RenamingAStrippedAnchorKeepsTheMarker() {
         using YamlDocument document = YamlDocument.Parse(Scene, Unity);
-        document.Documents[2].Root.SetAnchor("700009");
+        document.Documents[2].Root.Anchor("700009");
 
         Assert.Contains("--- !u!1 &700009 stripped\n", document.ToString());
     }
@@ -81,7 +81,7 @@ public class YamlUnityDialectTests {
     [Fact]
     public void EditedTagsUseTheDocumentsTagHandles() {
         using YamlDocument document = YamlDocument.Parse("%TAG !e! tag:example.com,2026:\n--- !e!item &a\nname: x\n");
-        document.Root!.SetTag("tag:example.com,2026:widget");
+        document.Root!.Tag("tag:example.com,2026:widget");
 
         Assert.Equal("%TAG !e! tag:example.com,2026:\n--- !e!widget &a\nname: x\n", document.ToString());
     }

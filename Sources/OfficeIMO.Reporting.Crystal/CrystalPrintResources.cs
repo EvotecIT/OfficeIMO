@@ -16,14 +16,18 @@ internal sealed class CrystalPrintResources {
     private int _remainingBytes;
     private OfficeOlePropertySection? _summary;
 
+    // A parent report passes its pixel budget to embedded children, so decoded pictures share one limit.
     internal CrystalPrintResources(OfficeCompoundFileReader.ReadSession compound, OfficeLegacyImportLimits limits,
-        int decodedBytes, CancellationToken token, string streamPrefix = "") {
+        int decodedBytes, CancellationToken token, string streamPrefix = "", PixelBudget? pixels = null) {
         (_compound, _limits, _token) = (compound, limits, token);
         _streamPrefix = streamPrefix;
         _availableBytes = _remainingBytes = limits.MaxResourceBytes - decodedBytes;
+        Pixels = pixels ?? new PixelBudget(limits.MaxImagePixels);
     }
 
     internal int BytesRead => _availableBytes - _remainingBytes;
+
+    internal PixelBudget Pixels { get; }
 
     internal string ReadTitle() => ReadSummaryText(2, "The report title is missing from the summary information.");
 
@@ -58,8 +62,21 @@ internal sealed class CrystalPrintResources {
         string path = "Embedding " + ordinal.ToString(CultureInfo.InvariantCulture) + "/CONTENTS";
         byte[] bytes = ReadBytes(path);
         if (!OfficeImageReader.TryIdentifyByContent(bytes, null, _token, out var info)
-            || info.Format != OfficeImageFormat.Bmp
-            || !OfficeBmpReader.TryDecode(bytes, _token, out _)) {
+            || info.Format != OfficeImageFormat.Bmp || info.Width < 1 || info.Height < 1) {
+            throw Missing(path, "The embedded report picture is outside the supported bitmap profile.");
+        }
+        // Charge the identified raster before decoding it, so neither limit is exceeded by the decoder's allocation.
+        long pixels = (long)info.Width * info.Height;
+        if (pixels > Pixels.Remaining) {
+            throw new OfficeInspectionResourceLimitException("crystal-print-resources", nameof(_limits.MaxImagePixels), _limits.MaxImagePixels);
+        }
+        long rasterBytes = pixels * 4;
+        if (rasterBytes > _remainingBytes) {
+            throw new OfficeInspectionResourceLimitException("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
+        }
+        Pixels.Remaining -= pixels;
+        _remainingBytes -= (int)rasterBytes;
+        if (!OfficeBmpReader.TryDecode(bytes, _token, out _)) {
             throw Missing(path, "The embedded report picture is outside the supported bitmap profile.");
         }
         image = (bytes, info);
@@ -81,6 +98,12 @@ internal sealed class CrystalPrintResources {
         source.ReadExactly(bytes);
         _remainingBytes -= bytes.Length;
         return bytes;
+    }
+
+    /// <summary>Tracks decoded picture pixels across every report compiled from one container.</summary>
+    internal sealed class PixelBudget {
+        internal PixelBudget(int maximum) => Remaining = maximum;
+        internal long Remaining { get; set; }
     }
 
     private static ReportException Missing(string path, string message) => new("CRYSTAL_PRINT_UNSUPPORTED", path, message);

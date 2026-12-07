@@ -39,7 +39,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(0, reportFooter.StrokeRgb);
 
         using var workbook = new MemoryStream();
-        result.SaveAsLayoutXlsx(workbook);
+        result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow);
         workbook.Position = 0;
         using (var zip = new ZipArchive(workbook, ZipArchiveMode.Read)) {
             XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -170,7 +170,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(OfficeStrokeLineCap.Butt, dotted.Shape.StrokeLineCap);
 
         using var workbook = new MemoryStream();
-        result.SaveAsLayoutXlsx(workbook);
+        result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow);
         workbook.Position = 0;
         using var zip = new ZipArchive(workbook, ZipArchiveMode.Read);
         using var drawing = zip.GetEntry("xl/drawings/drawing1.xml")!.Open();

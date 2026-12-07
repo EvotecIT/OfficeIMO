@@ -1,0 +1,30 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "version": "16.0",
+  "build": "20625",
+  "fileVersion": "16.0.20625.20142",
+  "generatedUtc": "2026-12-06T19:52:11Z",
+  "generator": "Build/Verification/New-ExcelFormulaFollowups.ps1",
+  "file": "financial-precision-and-errors.xlsx",
+  "sha256": "18b913a79f81786daf369f167e5e2b34ba34a4b25a1d2c938cb71caee024505f",
+  "sheets": [
+    {
+      "name": "Results",
+      "part": "xl/worksheets/sheet1.xml",
+      "kind": "worksheet"
+    }
+  ],
+  "definedNames": {},
+  "externalLinks": [],
+  "cacheCount": 22,
+  "columns": [
+    "cell",
+    "case",
+    "inputFormula",
+    "savedFormula2",
+    "xmlFormula",
+    "cacheType",
+    "xmlValue",
+    "formula2RejectedHResult"
+  ]
+}

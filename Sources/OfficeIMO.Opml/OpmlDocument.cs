@@ -37,11 +37,13 @@ public sealed partial class OpmlDocument {
     public OpmlVersion Version => DeclaredVersion == "2.0" ? OpmlVersion.Opml20 : OpmlVersion.Opml10;
     /// <summary>True after a typed or extension mutation.</summary>
     public bool IsModified => HasChanges;
-    /// <summary>Typed standard head values.</summary>
+    /// <summary>Typed standard head values. Each read returns a view that writes through to the document.</summary>
+    [PowerForge.Fluent.Fluent]
     public OpmlHead Head => new OpmlHead(this, HeadElement);
     /// <summary>Top-level outlines in document order.</summary>
     public IReadOnlyList<OpmlOutline> Outlines => BodyElement.Elements("outline").Select(e => new OpmlOutline(this, e)).ToArray();
     /// <summary>Underlying XML for advanced lossless extension inspection.</summary>
+    [PowerForge.Fluent.NoFluent]
     public XDocument Xml => _xml;
 
     private XElement Root => _xml.Root ?? throw new InvalidDataException("The OPML document has no root element.");

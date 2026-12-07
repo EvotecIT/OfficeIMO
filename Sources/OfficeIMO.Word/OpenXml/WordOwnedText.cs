@@ -7,7 +7,8 @@ namespace OfficeIMO.Word.OpenXml;
 /// <summary>
 /// Run text on owned trees, with the rules of <see cref="WordParagraph.Text"/>: tabs read as <c>\t</c>, text-wrapping
 /// breaks and carriage returns as <c>\n</c>, other breaks as U+2028, and text without <c>xml:space="preserve"</c> loses
-/// its edge whitespace. Runs holding anything these rules don't cover (drawings, fields, comment references and the
+/// its edge whitespace. Written U+2028 marks the position of an existing page or column break; when the run has no such
+/// break, it is kept as a literal character. Runs holding anything these rules don't cover (drawings, fields, comment references and the
 /// like) are read by the visible-text traversal.
 /// </summary>
 internal static class WordOwnedText {
@@ -143,7 +144,9 @@ internal static class WordOwnedText {
         }
 
         string normalized = value.Replace("\r\n", "\n").Replace("\r", "\n");
-        List<(string Text, bool EndsWithTextWrappingBreak)> segments = BuildSegments(normalized);
+        // U+2028 stands for a page or column break read from this text. Without such a break to restore, it is literal text.
+        List<(string Text, bool EndsWithTextWrappingBreak)> segments = BuildSegments(normalized,
+            breakPlaceholders: preservedBreaks.Count != 0);
         int emitted = 0;
         int preservedIndex = 0;
 
@@ -252,9 +255,9 @@ internal static class WordOwnedText {
         return units;
     }
 
-    private static List<(string Text, bool EndsWithTextWrappingBreak)> BuildSegments(string source) {
+    private static List<(string Text, bool EndsWithTextWrappingBreak)> BuildSegments(string source, bool breakPlaceholders) {
         var result = new List<(string, bool)>();
-        foreach (string block in source.Split(NonTextBreakPlaceholder)) {
+        foreach (string block in breakPlaceholders ? source.Split(NonTextBreakPlaceholder) : new[] { source }) {
             string[] lines = block.Split('\n');
             for (int index = 0; index < lines.Length; index++) {
                 result.Add((lines[index], index < lines.Length - 1));

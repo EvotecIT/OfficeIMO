@@ -22,6 +22,20 @@ public sealed class OpmlEditedFidelityTests {
         Assert.Equal("Before\rAfter", outline.GetAttribute(XName.Get("notes", "urn:producer")));
     }
 
+    // Head returns a new view on every read, so its configure method must still write through to the document.
+    [Fact]
+    public void HeadConfigurationWritesThroughToTheDocument() {
+        OpmlDocument document = OpmlDocument.Create();
+        document.Head(head => head.Title("Feeds").OwnerName("Editor"))
+            .AddOutline("News").XmlUrl("https://example.com/feed.xml").Type("rss");
+
+        OpmlDocument reopened = OpmlDocument.Parse(document.ToOpml());
+
+        Assert.Equal(("Feeds", "Editor"), (reopened.Head.Title, reopened.Head.OwnerName));
+        OpmlOutline outline = Assert.Single(reopened.Outlines);
+        Assert.Equal(("News", "rss", "https://example.com/feed.xml"), (outline.Text, outline.Type, outline.XmlUrl));
+    }
+
     [Fact]
     public void EditingAHeadScalarPreservesNestedProducerMarkupInPlace() {
         const string input = """

@@ -198,6 +198,7 @@ internal sealed class CrystalSavedIndexCatalog {
             if (storedColumnCount == columnCount) {
                 columns = new int[columnCount];
                 for (int column = 0; column < columns.Length; column++) columns[column] = record.ReadInt32();
+                unqualifiedColumnLayout |= !MatchesExtendedStringBoundaries(fields, width, columns);
             } else {
                 if (fields.Count <= 8) {
                     throw new InvalidDataException("The Crystal saved index has invalid batch bounds or column metadata.");
@@ -345,6 +346,23 @@ internal sealed class CrystalSavedIndexCatalog {
             if (Fields[i].Type == CrystalSavedFieldType.Currency && Fields[i].Name == source) return i;
         }
         return null;
+    }
+
+    // An extended declaration is qualified only when its unpacked end matches the declared end after earlier compaction.
+    private static bool MatchesExtendedStringBoundaries(List<Field> fields, int width, int[] columns) {
+        int compactedBytes = 0;
+        int triple = 0;
+        foreach (var field in fields) {
+            if (field.Type != CrystalSavedFieldType.String) continue;
+            int declaredEnd = field.Offset + field.FixedStringWidth;
+            if (field.RequiresSavedStringBoundary
+                && (columns[triple] != declaredEnd - compactedBytes || columns[triple + 1] != width - declaredEnd)) {
+                return false;
+            }
+            compactedBytes += columns[triple] - columns[triple + 2];
+            triple += 3;
+        }
+        return true;
     }
 
     private static int[]? ReadSparseStringDirectory(CrystalRecordReader record, List<Field> fields, int width,

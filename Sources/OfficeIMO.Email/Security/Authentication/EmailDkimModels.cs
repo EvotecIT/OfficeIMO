@@ -200,6 +200,7 @@ public sealed class EmailDkimVerificationResult {
 }
 
 /// <summary>Resource limits and policy for DKIM and ARC verification.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailAuthenticationOptions {
     /// <summary>Maximum raw message size processed. Larger messages are not verified.</summary>
     public long MaxMessageBytes { get; set; } = 64L * 1024 * 1024;

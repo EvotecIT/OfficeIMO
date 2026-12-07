@@ -94,12 +94,40 @@ public sealed class PstMutationPlanTests {
 
         var document = new EmailDocument();
         document.Attachments.Add(first);
-        var itemPatch = new EmailStoreItemPatch().SetReadState(true)
+        var itemPatch = new EmailStoreItemPatch().ReadState(true)
             .PatchAttachments(new EmailAttachmentPatch().RemoveAt(0).RemoveAt(99));
 
         Assert.Throws<ArgumentOutOfRangeException>(() => itemPatch.Apply(document));
         Assert.Null(document.MessageMetadata.IsRead);
         Assert.Same(first, Assert.Single(document.Attachments));
+    }
+
+    [Fact]
+    public void ItemPatchVerbsStageValidatedChangesThatApplyToTheMessage() {
+        DateTimeOffset start = new DateTimeOffset(2026, 10, 1, 8, 0, 0, TimeSpan.Zero);
+        var patch = new EmailStoreItemPatch()
+            .ReadState(true)
+            .Importance(EmailMessageImportance.High)
+            .Sensitivity(2)
+            .Categories(new[] { "Review", "review", "Legal" })
+            .FollowUp("Call", start, start.AddDays(1), OutlookFollowUpIcon.Red)
+            .Reminder(new OutlookReminder().Set().DeltaMinutes(15));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => patch.Sensitivity(4));
+        Assert.Throws<ArgumentException>(() => patch.FollowUp(start: start, due: start.AddDays(-1)));
+        Assert.Equal(6, patch.ChangeCount);
+
+        var document = new EmailDocument { MessageClass = "IPM.Note" };
+        Assert.Equal(6, patch.Apply(document));
+        EmailMessageMetadata metadata = document.MessageMetadata;
+        Assert.True(metadata.IsRead);
+        Assert.Equal(EmailMessageImportance.High, metadata.Importance);
+        Assert.Equal(2, metadata.Sensitivity);
+        Assert.Equal(new[] { "Review", "Legal" }, metadata.Categories);
+        Assert.Equal(OutlookFollowUpStatus.Flagged, metadata.FollowUp.Status);
+        Assert.Equal(start.AddDays(1), metadata.FollowUp.Due);
+        Assert.True(metadata.Reminder.IsSet);
+        Assert.Equal(15, metadata.Reminder.DeltaMinutes);
     }
 
     [Fact]
@@ -197,9 +225,9 @@ public sealed class PstMutationPlanTests {
                     project.Id, transaction.RootFolderId, includeDescendants: true,
                     conflictPolicy: EmailStorePstCopyConflictPolicy.AllowDuplicate);
                 var patch = new EmailStoreItemPatch()
-                    .SetReadState(true)
-                    .SetImportance(EmailMessageImportance.High)
-                    .SetCategories(new[] { "Automation", "Premium" });
+                    .ReadState(true)
+                    .Importance(EmailMessageImportance.High)
+                    .Categories(new[] { "Automation", "Premium" });
                 EmailStorePstMutationSelectionReport selection = transaction.PatchItems(
                     new EmailStoreTableQuery(filter: EmailStoreFields.Subject.StartsWith("Batch"), pageSize: 1),
                     patch);

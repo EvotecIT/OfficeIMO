@@ -1,0 +1,28 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "version": "16.0",
+  "build": "20625",
+  "fileVersion": "16.0.20625.20142",
+  "windowsAnsiCodePage": "1252",
+  "generatedUtc": "2026-12-06T19:16:39Z",
+  "generator": "Build/Verification/New-ExcelCommonAnd3DOracles.ps1",
+  "file": "three-d-after-endpoint-delete.xlsx",
+  "sha256": "4e5656a1c8e09dba5092c0ae7156f62094bed096a9a6120d355bab33f6fb5130",
+  "sheets": [
+    "3D Results",
+    "Feb",
+    "March",
+    "Added Month"
+  ],
+  "hiddenSheets": [
+    "March"
+  ],
+  "definedNames": {
+    "AcrossDivError": "'Feb:Added Month'!$B$2",
+    "AcrossMonthCell": "'Feb:Added Month'!$A$1",
+    "AcrossMonths": "'Feb:Added Month'!$A$1:$A$4"
+  },
+  "cachedCellCount": 106,
+  "sourceCommit": "62771a87d62ba3a305721a35d4acebb92c768fd7",
+  "procedure": "Enter the formulas using Excel COM Formula2 and defined names through invariant RefersTo. Run CalculateFullRebuild and save original Excel XML caches."
+}

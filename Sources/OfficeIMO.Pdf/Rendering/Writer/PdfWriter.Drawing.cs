@@ -206,7 +206,7 @@ internal static partial class PdfWriter {
             shape.Transform ??= OfficeIMO.Drawing.OfficeTransform.Identity;
             shape.StrokeWidth = strokeWidth;
             shape.StrokeDashStyle = OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid;
-            shape.SetStrokeDashArray(null);
+            OfficeIMO.Drawing.OfficeShapeFluent.StrokeDashArray(shape, null);
             shape.ClipPath = null;
             DrawTransformedShape(sb, shape, hasFill ? color : (global::OfficeIMO.OfficeColor?)null, hasStroke ? color : (global::OfficeIMO.OfficeColor?)null, null, x, bottomY);
         } else if (shape.Kind == OfficeIMO.Drawing.OfficeShapeKind.Line) {

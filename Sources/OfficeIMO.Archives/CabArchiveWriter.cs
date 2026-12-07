@@ -27,7 +27,9 @@ public sealed class CabArchiveWriter : ArchiveWriter {
     /// written by <see cref="Finish"/> or Dispose; file content is copied when it is added.</summary>
     public CabArchiveWriter(Stream destination, CabArchiveWriterOptions? options = null, bool leaveOpen = false) {
         CabArchiveWriterOptions settings = options ?? new CabArchiveWriterOptions();
-        _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) => Create(output, entries, settings));
+        ArchiveCompressionLevel level = settings.CompressionLevel;
+        _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) =>
+            Write(output, entries, ValidateOptions(settings), level, CancellationToken.None, CancellationToken.None));
     }
 
     /// <inheritdoc />
@@ -59,8 +61,10 @@ public sealed class CabArchiveWriter : ArchiveWriter {
     /// Cancellation is checked before publication. Once writing begins, an I/O failure can leave a partial write
     /// on the caller-owned stream.</summary>
     public static void Create(Stream destination, IEnumerable<ArchiveWriteEntry> entries,
-        CabArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) =>
-        Write(destination, entries, ValidateOptions(options), cancellationToken, CancellationToken.None);
+        CabArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) {
+        CabArchiveWriterOptions settings = ValidateOptions(options);
+        Write(destination, entries, settings, settings.CompressionLevel, cancellationToken, CancellationToken.None);
+    }
 
     /// <summary>Atomically creates a cabinet at a new path. An existing destination causes an I/O error.</summary>
     public static void Create(string destinationPath, IEnumerable<ArchiveWriteEntry> entries,
@@ -94,7 +98,8 @@ public sealed class CabArchiveWriter : ArchiveWriter {
     private static void WriteFile(string target, IEnumerable<ArchiveWriteEntry> entries, CabArchiveWriterOptions options,
         CancellationToken token) {
         ArgumentNullException.ThrowIfNull(entries);
-        OfficeFileCommit.Write(target, destination => Write(destination, entries, options, token, token),
+        ArchiveCompressionLevel level = options.CompressionLevel;
+        OfficeFileCommit.Write(target, destination => Write(destination, entries, options, level, token, token),
             token, OfficeFileCommit.ConflictPolicy.FailIfExists);
     }
 
@@ -109,7 +114,7 @@ public sealed class CabArchiveWriter : ArchiveWriter {
         CancellationToken token) => ArchiveWriteSource.FromDirectory(sourceDirectory, options, token).Where(entry => !entry.IsDirectory);
 
     private static void Write(Stream destination, IEnumerable<ArchiveWriteEntry> entries, CabArchiveWriterOptions options,
-        CancellationToken token, CancellationToken publicationToken) {
+        ArchiveCompressionLevel level, CancellationToken token, CancellationToken publicationToken) {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(entries);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
@@ -118,7 +123,7 @@ public sealed class CabArchiveWriter : ArchiveWriter {
 
         using var fileTable = new MemoryStream();
         using var fileRecords = new BinaryWriter(fileTable, Encoding.UTF8, leaveOpen: true);
-        using var folder = new MsZipFolder();
+        using var folder = new MsZipFolder(level);
         foreach (Member member in members) {
             token.ThrowIfCancellationRequested();
             int offset = folder.ExpandedBytes;
@@ -202,7 +207,7 @@ public sealed class CabArchiveWriter : ArchiveWriter {
         private readonly byte[] _frameHeader = new byte[8];
         private int _pending;
 
-        internal MsZipFolder() => _deflater = new ArchiveDeflateEncoder(_payload);
+        internal MsZipFolder(ArchiveCompressionLevel level) => _deflater = new ArchiveDeflateEncoder(_payload, level);
 
         internal int ExpandedBytes { get; private set; }
         internal int FrameCount { get; private set; }

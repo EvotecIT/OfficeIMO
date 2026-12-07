@@ -2010,30 +2010,6 @@ static OfficeIMO.Pdf.PdfFormFieldCreateOptionsFluent.WidgetFlags(this OfficeIMO.
 static OfficeIMO.Pdf.PdfFormFieldCreateOptionsFluent.Width(this OfficeIMO.Pdf.PdfFormFieldCreateOptions! pdfFormFieldCreateOptions, double value) -> OfficeIMO.Pdf.PdfFormFieldCreateOptions!
 static OfficeIMO.Pdf.PdfFormFieldCreateOptionsFluent.X(this OfficeIMO.Pdf.PdfFormFieldCreateOptions! pdfFormFieldCreateOptions, double value) -> OfficeIMO.Pdf.PdfFormFieldCreateOptions!
 static OfficeIMO.Pdf.PdfFormFieldCreateOptionsFluent.Y(this OfficeIMO.Pdf.PdfFormFieldCreateOptions! pdfFormFieldCreateOptions, double value) -> OfficeIMO.Pdf.PdfFormFieldCreateOptions!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.AlternateName<TSelf>(this TSelf! pdfFormFieldStyle, string? value) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BackgroundColor<TSelf>(this TSelf! pdfFormFieldStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BorderColor<TSelf>(this TSelf! pdfFormFieldStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BorderDashPattern<TSelf>(this TSelf! pdfFormFieldStyle, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>? value) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BorderStyle<TSelf>(this TSelf! pdfFormFieldStyle, OfficeIMO.Pdf.PdfFormFieldBorderStyle value) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BorderWidth<TSelf>(this TSelf! pdfFormFieldStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.Comb<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.CommitsOnSelectionChange<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.CornerRadius<TSelf>(this TSelf! pdfFormFieldStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.DoesNotScroll<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.DoesNotSpellCheck<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.EditableChoice<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.FileSelect<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.MappingName<TSelf>(this TSelf! pdfFormFieldStyle, string? value) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.MarkColor<TSelf>(this TSelf! pdfFormFieldStyle, OfficeIMO.OfficeColor value) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.MaxLength<TSelf>(this TSelf! pdfFormFieldStyle, int? value) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.Multiline<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.NoExport<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.Password<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.ReadOnly<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.Required<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.SortedChoice<TSelf>(this TSelf! pdfFormFieldStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.TextAlignment<TSelf>(this TSelf! pdfFormFieldStyle, OfficeIMO.Pdf.PdfFormFieldTextAlignment? value) -> TSelf!
-static OfficeIMO.Pdf.PdfFormFieldStyleFluent.TextColor<TSelf>(this TSelf! pdfFormFieldStyle, OfficeIMO.OfficeColor value) -> TSelf!
 static OfficeIMO.Pdf.PdfFormFillerOptionsFluent.AppearanceFont(this OfficeIMO.Pdf.PdfFormFillerOptions! pdfFormFillerOptions, string! familyName, byte[]! regular) -> OfficeIMO.Pdf.PdfFormFillerOptions!
 static OfficeIMO.Pdf.PdfFormFillerOptionsFluent.AppearanceFontFallbacks(this OfficeIMO.Pdf.PdfFormFillerOptions! pdfFormFillerOptions, OfficeIMO.Pdf.PdfEmbeddedFontFallbackSet! fallbackSet) -> OfficeIMO.Pdf.PdfFormFillerOptions!
 static OfficeIMO.Pdf.PdfFormFillerOptionsFluent.AppearanceFontFamily(this OfficeIMO.Pdf.PdfFormFillerOptions! pdfFormFillerOptions, OfficeIMO.Pdf.PdfEmbeddedFontFamily! fontFamily) -> OfficeIMO.Pdf.PdfFormFillerOptions!
@@ -2412,51 +2388,7 @@ static OfficeIMO.Pdf.PdfPageSetupMarginsFluent.Top(this OfficeIMO.Pdf.PdfPageSet
 static OfficeIMO.Pdf.PdfPanelBorderFluent.Color(this OfficeIMO.Pdf.PdfPanelBorder! pdfPanelBorder, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfPanelBorder!
 static OfficeIMO.Pdf.PdfPanelBorderFluent.Offset(this OfficeIMO.Pdf.PdfPanelBorder! pdfPanelBorder, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelBorder!
 static OfficeIMO.Pdf.PdfPanelBorderFluent.Width(this OfficeIMO.Pdf.PdfPanelBorder! pdfPanelBorder, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelBorder!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.Align<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeAlignment value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.Background<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.BorderColor<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.BorderWidth<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.BottomBorder<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.Pdf.PdfPanelBorder? value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.BottomBorder<TSelf>(this TSelf! pdfPanelStyle, System.Action<OfficeIMO.Pdf.PdfPanelBorder!>! configure) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.CornerRadius<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.FragmentBottomInset<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.KeepTogether<TSelf>(this TSelf! pdfPanelStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.KeepWithNext<TSelf>(this TSelf! pdfPanelStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.LeftBorder<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.Pdf.PdfPanelBorder? value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.LeftBorder<TSelf>(this TSelf! pdfPanelStyle, System.Action<OfficeIMO.Pdf.PdfPanelBorder!>! configure) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.LeftInset<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.MaxWidth<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.PaddingX<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.PaddingY<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.RepeatFragmentDecoration<TSelf>(this TSelf! pdfPanelStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.RightBorder<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.Pdf.PdfPanelBorder? value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.RightBorder<TSelf>(this TSelf! pdfPanelStyle, System.Action<OfficeIMO.Pdf.PdfPanelBorder!>! configure) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.RightInset<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.SpacingAfter<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.SpacingBefore<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.TopBorder<TSelf>(this TSelf! pdfPanelStyle, OfficeIMO.Pdf.PdfPanelBorder? value) -> TSelf!
-static OfficeIMO.Pdf.PdfPanelStyleFluent.TopBorder<TSelf>(this TSelf! pdfPanelStyle, System.Action<OfficeIMO.Pdf.PdfPanelBorder!>! configure) -> TSelf!
 static OfficeIMO.Pdf.PdfParagraphFluent.RunDefaults(this OfficeIMO.Pdf.PdfParagraph! pdfParagraph, System.Action<OfficeIMO.Pdf.PdfTextRunDefaults!>! configure) -> OfficeIMO.Pdf.PdfParagraph!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.DefaultTabStopWidth<TSelf>(this TSelf! pdfParagraphStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.FirstLineIndent<TSelf>(this TSelf! pdfParagraphStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.FontSize<TSelf>(this TSelf! pdfParagraphStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.JustificationMode<TSelf>(this TSelf! pdfParagraphStyle, OfficeIMO.Pdf.PdfJustificationMode value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.JustifyExplicitLineBreaks<TSelf>(this TSelf! pdfParagraphStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.JustifyLastLine<TSelf>(this TSelf! pdfParagraphStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.KeepTogether<TSelf>(this TSelf! pdfParagraphStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.KeepWithNext<TSelf>(this TSelf! pdfParagraphStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.LeftIndent<TSelf>(this TSelf! pdfParagraphStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.LineHeight<TSelf>(this TSelf! pdfParagraphStyle, double? value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.LineSpacing<TSelf>(this TSelf! pdfParagraphStyle, OfficeIMO.Pdf.PdfLineSpacing? value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.MinimumOrphanLines<TSelf>(this TSelf! pdfParagraphStyle, int value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.MinimumWidowLines<TSelf>(this TSelf! pdfParagraphStyle, int value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.RightIndent<TSelf>(this TSelf! pdfParagraphStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.SpacingAfter<TSelf>(this TSelf! pdfParagraphStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.SpacingBefore<TSelf>(this TSelf! pdfParagraphStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.TabStop<TSelf>(this TSelf! pdfParagraphStyle, OfficeIMO.Pdf.PdfTabStop! item) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.TabStops<TSelf>(this TSelf! pdfParagraphStyle, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfTabStop!>! items) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.TextWhitespaceMode<TSelf>(this TSelf! pdfParagraphStyle, OfficeIMO.Pdf.PdfTextWhitespaceMode? value) -> TSelf!
-static OfficeIMO.Pdf.PdfParagraphStyleFluent.WidowControl<TSelf>(this TSelf! pdfParagraphStyle, bool value = true) -> TSelf!
 static OfficeIMO.Pdf.PdfPortfolioFieldFluent.DisplayName(this OfficeIMO.Pdf.PdfPortfolioField! pdfPortfolioField, string! value) -> OfficeIMO.Pdf.PdfPortfolioField!
 static OfficeIMO.Pdf.PdfPortfolioFieldFluent.Editable(this OfficeIMO.Pdf.PdfPortfolioField! pdfPortfolioField, bool value = true) -> OfficeIMO.Pdf.PdfPortfolioField!
 static OfficeIMO.Pdf.PdfPortfolioFieldFluent.Order(this OfficeIMO.Pdf.PdfPortfolioField! pdfPortfolioField, int value) -> OfficeIMO.Pdf.PdfPortfolioField!
@@ -2650,8 +2582,6 @@ static OfficeIMO.Pdf.PdfStaticFormRecognitionOptionsFluent.MaxPages(this OfficeI
 static OfficeIMO.Pdf.PdfStaticFormRecognitionOptionsFluent.MaxProposals(this OfficeIMO.Pdf.PdfStaticFormRecognitionOptions! pdfStaticFormRecognitionOptions, int value) -> OfficeIMO.Pdf.PdfStaticFormRecognitionOptions!
 static OfficeIMO.Pdf.PdfStaticFormRecognitionOptionsFluent.MinimumConfidence(this OfficeIMO.Pdf.PdfStaticFormRecognitionOptions! pdfStaticFormRecognitionOptions, double value) -> OfficeIMO.Pdf.PdfStaticFormRecognitionOptions!
 static OfficeIMO.Pdf.PdfStaticFormRecognitionOptionsFluent.PageSelection(this OfficeIMO.Pdf.PdfStaticFormRecognitionOptions! pdfStaticFormRecognitionOptions, OfficeIMO.Pdf.PdfPageSelection? value) -> OfficeIMO.Pdf.PdfStaticFormRecognitionOptions!
-static OfficeIMO.Pdf.PdfStructuredBandFluent.Line(this OfficeIMO.Pdf.PdfStructuredBand! pdfStructuredBand, string! item) -> OfficeIMO.Pdf.PdfStructuredBand!
-static OfficeIMO.Pdf.PdfStructuredBandFluent.Lines(this OfficeIMO.Pdf.PdfStructuredBand! pdfStructuredBand, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Pdf.PdfStructuredBand!
 static OfficeIMO.Pdf.PdfStructuredBandFluent.YBottom(this OfficeIMO.Pdf.PdfStructuredBand! pdfStructuredBand, double value) -> OfficeIMO.Pdf.PdfStructuredBand!
 static OfficeIMO.Pdf.PdfStructuredBandFluent.YTop(this OfficeIMO.Pdf.PdfStructuredBand! pdfStructuredBand, double value) -> OfficeIMO.Pdf.PdfStructuredBand!
 static OfficeIMO.Pdf.PdfStructuredHeadingFluent.FontSize(this OfficeIMO.Pdf.PdfStructuredHeading! pdfStructuredHeading, double value) -> OfficeIMO.Pdf.PdfStructuredHeading!
@@ -2669,9 +2599,6 @@ static OfficeIMO.Pdf.PdfStructuredListItemFluent.Line(this OfficeIMO.Pdf.PdfStru
 static OfficeIMO.Pdf.PdfStructuredListItemFluent.Line(this OfficeIMO.Pdf.PdfStructuredListItem! pdfStructuredListItem, System.Action<OfficeIMO.Pdf.PdfStructuredLine!>! configure) -> OfficeIMO.Pdf.PdfStructuredListItem!
 static OfficeIMO.Pdf.PdfStructuredListItemFluent.Marker(this OfficeIMO.Pdf.PdfStructuredListItem! pdfStructuredListItem, string! value) -> OfficeIMO.Pdf.PdfStructuredListItem!
 static OfficeIMO.Pdf.PdfStructuredListItemFluent.Text(this OfficeIMO.Pdf.PdfStructuredListItem! pdfStructuredListItem, string! value) -> OfficeIMO.Pdf.PdfStructuredListItem!
-static OfficeIMO.Pdf.PdfStructuredParagraphFluent.Line(this OfficeIMO.Pdf.PdfStructuredParagraph! pdfStructuredParagraph, OfficeIMO.Pdf.PdfStructuredLine! item) -> OfficeIMO.Pdf.PdfStructuredParagraph!
-static OfficeIMO.Pdf.PdfStructuredParagraphFluent.Line(this OfficeIMO.Pdf.PdfStructuredParagraph! pdfStructuredParagraph, System.Action<OfficeIMO.Pdf.PdfStructuredLine!>! configure) -> OfficeIMO.Pdf.PdfStructuredParagraph!
-static OfficeIMO.Pdf.PdfStructuredParagraphFluent.Lines(this OfficeIMO.Pdf.PdfStructuredParagraph! pdfStructuredParagraph, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfStructuredLine!>! items) -> OfficeIMO.Pdf.PdfStructuredParagraph!
 static OfficeIMO.Pdf.PdfStructuredParagraphFluent.Text(this OfficeIMO.Pdf.PdfStructuredParagraph! pdfStructuredParagraph, string! value) -> OfficeIMO.Pdf.PdfStructuredParagraph!
 static OfficeIMO.Pdf.PdfStructuredParagraphFluent.XEnd(this OfficeIMO.Pdf.PdfStructuredParagraph! pdfStructuredParagraph, double value) -> OfficeIMO.Pdf.PdfStructuredParagraph!
 static OfficeIMO.Pdf.PdfStructuredParagraphFluent.XStart(this OfficeIMO.Pdf.PdfStructuredParagraph! pdfStructuredParagraph, double value) -> OfficeIMO.Pdf.PdfStructuredParagraph!
@@ -2679,12 +2606,7 @@ static OfficeIMO.Pdf.PdfStructuredParagraphFluent.YBottom(this OfficeIMO.Pdf.Pdf
 static OfficeIMO.Pdf.PdfStructuredParagraphFluent.YTop(this OfficeIMO.Pdf.PdfStructuredParagraph! pdfStructuredParagraph, double value) -> OfficeIMO.Pdf.PdfStructuredParagraph!
 static OfficeIMO.Pdf.PdfStructuredTableColumnFluent.From(this OfficeIMO.Pdf.PdfStructuredTableColumn! pdfStructuredTableColumn, double value) -> OfficeIMO.Pdf.PdfStructuredTableColumn!
 static OfficeIMO.Pdf.PdfStructuredTableColumnFluent.To(this OfficeIMO.Pdf.PdfStructuredTableColumn! pdfStructuredTableColumn, double value) -> OfficeIMO.Pdf.PdfStructuredTableColumn!
-static OfficeIMO.Pdf.PdfStructuredTableFluent.Column(this OfficeIMO.Pdf.PdfStructuredTable! pdfStructuredTable, OfficeIMO.Pdf.PdfStructuredTableColumn! item) -> OfficeIMO.Pdf.PdfStructuredTable!
-static OfficeIMO.Pdf.PdfStructuredTableFluent.Column(this OfficeIMO.Pdf.PdfStructuredTable! pdfStructuredTable, System.Action<OfficeIMO.Pdf.PdfStructuredTableColumn!>! configure) -> OfficeIMO.Pdf.PdfStructuredTable!
-static OfficeIMO.Pdf.PdfStructuredTableFluent.Columns(this OfficeIMO.Pdf.PdfStructuredTable! pdfStructuredTable, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfStructuredTableColumn!>! items) -> OfficeIMO.Pdf.PdfStructuredTable!
 static OfficeIMO.Pdf.PdfStructuredTableFluent.Kind(this OfficeIMO.Pdf.PdfStructuredTable! pdfStructuredTable, string! value) -> OfficeIMO.Pdf.PdfStructuredTable!
-static OfficeIMO.Pdf.PdfStructuredTableFluent.Row(this OfficeIMO.Pdf.PdfStructuredTable! pdfStructuredTable, string![]! item) -> OfficeIMO.Pdf.PdfStructuredTable!
-static OfficeIMO.Pdf.PdfStructuredTableFluent.Rows(this OfficeIMO.Pdf.PdfStructuredTable! pdfStructuredTable, System.Collections.Generic.IEnumerable<string![]!>! items) -> OfficeIMO.Pdf.PdfStructuredTable!
 static OfficeIMO.Pdf.PdfStructuredTableFluent.YBottom(this OfficeIMO.Pdf.PdfStructuredTable! pdfStructuredTable, double value) -> OfficeIMO.Pdf.PdfStructuredTable!
 static OfficeIMO.Pdf.PdfStructuredTableFluent.YTop(this OfficeIMO.Pdf.PdfStructuredTable! pdfStructuredTable, double value) -> OfficeIMO.Pdf.PdfStructuredTable!
 static OfficeIMO.Pdf.PdfTabStopFluent.Alignment(this OfficeIMO.Pdf.PdfTabStop! pdfTabStop, OfficeIMO.Pdf.PdfTabAlignment value) -> OfficeIMO.Pdf.PdfTabStop!
@@ -2726,95 +2648,6 @@ static OfficeIMO.Pdf.PdfTablePageSummaryFluent.ContinuationHeaderRow(this Office
 static OfficeIMO.Pdf.PdfTablePageSummaryFluent.ContinuationHeaderRows(this OfficeIMO.Pdf.PdfTablePageSummary! pdfTablePageSummary, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfTableCell![]!>! items) -> OfficeIMO.Pdf.PdfTablePageSummary!
 static OfficeIMO.Pdf.PdfTablePageSummaryFluent.PageFooterRow(this OfficeIMO.Pdf.PdfTablePageSummary! pdfTablePageSummary, OfficeIMO.Pdf.PdfTableCell![]! item) -> OfficeIMO.Pdf.PdfTablePageSummary!
 static OfficeIMO.Pdf.PdfTablePageSummaryFluent.PageFooterRows(this OfficeIMO.Pdf.PdfTablePageSummary! pdfTablePageSummary, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfTableCell![]!>! items) -> OfficeIMO.Pdf.PdfTablePageSummary!
-static OfficeIMO.Pdf.PdfTableStyleFluent.Alignment<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeAlignment item) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.Alignments<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeAlignment>! items) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.AllowRowBreakAcrossPages<TSelf>(this TSelf! pdfTableStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.AlternativeText<TSelf>(this TSelf! pdfTableStyle, string? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.AutoFitColumns<TSelf>(this TSelf! pdfTableStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.BodyColumnFill<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? item) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.BodyColumnFills<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeColor?>! items) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.BorderColor<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.BorderWidth<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.Caption<TSelf>(this TSelf! pdfTableStyle, string? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CaptionAlign<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeAlignment value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CaptionColor<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CaptionFontSize<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CaptionSpacingAfter<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellAlignments<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.OfficeAlignment>? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellBorders<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellBorder!>? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellDataBars<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellDataBar!>? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellFills<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.OfficeColor>? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellHeaderScopes<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCanvasTableHeaderScope>? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellIcons<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellIcon!>? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingBottom<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingLeft<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingRight<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingTop<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingX<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingY<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddings<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellPadding!>? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellSpacing<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CellVerticalAlignments<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellVerticalAlign>? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnMaxWidth<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? item) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnMaxWidths<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength?>! items) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnMinWidth<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? item) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnMinWidths<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength?>! items) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnWidth<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? item) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnWidthWeight<TSelf>(this TSelf! pdfTableStyle, double item) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnWidthWeights<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.IEnumerable<double>! items) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnWidths<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength?>! items) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.ConsumesVerticalFlow<TSelf>(this TSelf! pdfTableStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.CornerRadius<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.FixedRowHeight<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? item) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.FixedRowHeights<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength?>! items) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.FontSize<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.FooterBold<TSelf>(this TSelf! pdfTableStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.FooterFill<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.FooterFontSize<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.FooterRowCount<TSelf>(this TSelf! pdfTableStyle, int value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.FooterSeparatorColor<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.FooterSeparatorWidth<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.FooterTextColor<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderBold<TSelf>(this TSelf! pdfTableStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderFill<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderFontSize<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderRowCount<TSelf>(this TSelf! pdfTableStyle, int value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderSeparatorColor<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderSeparatorWidth<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderTextColor<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.HorizontalOffset<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.KeepTogether<TSelf>(this TSelf! pdfTableStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.KeepWithNext<TSelf>(this TSelf! pdfTableStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.LeftIndent<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.LineHeight<TSelf>(this TSelf! pdfTableStyle, double? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.MaxWidth<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.MinRowHeight<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.MinimumBodyRowsOnFirstPage<TSelf>(this TSelf! pdfTableStyle, int value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.MinimumBodyRowsOnLastPage<TSelf>(this TSelf! pdfTableStyle, int value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.MinimumShrinkFontSize<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.PageContinuationSpacingBefore<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.PageSummary<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.Pdf.PdfTablePageSummary? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.PageSummary<TSelf>(this TSelf! pdfTableStyle, System.Action<OfficeIMO.Pdf.PdfTablePageSummary!>! configure) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.Position<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.Pdf.PdfTablePosition? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.PreferredWidth<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.PreserveWidth<TSelf>(this TSelf! pdfTableStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.RepeatFooterRows<TSelf>(this TSelf! pdfTableStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.RepeatHeaderRowCount<TSelf>(this TSelf! pdfTableStyle, int? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.RightAlignNumeric<TSelf>(this TSelf! pdfTableStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.RowAllowBreakAcrossPage<TSelf>(this TSelf! pdfTableStyle, bool? item) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.RowAllowBreakAcrossPages<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.IEnumerable<bool?>! items) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.RowBaselineOffset<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.RowMinHeight<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength? item) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.RowMinHeights<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength?>! items) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.RowSeparatorColor<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.RowSeparatorWidth<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.RowStripeFill<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.ShrinkTextToFit<TSelf>(this TSelf! pdfTableStyle, bool value = true) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.SpacingAfter<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.SpacingBefore<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeLength value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.TextColor<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.OfficeColor? value) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.VerticalAlignment<TSelf>(this TSelf! pdfTableStyle, OfficeIMO.Pdf.PdfCellVerticalAlign item) -> TSelf!
-static OfficeIMO.Pdf.PdfTableStyleFluent.VerticalAlignments<TSelf>(this TSelf! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfCellVerticalAlign>! items) -> TSelf!
 static OfficeIMO.Pdf.PdfTextEditOptionsFluent.AllowTextRenderingMode3(this OfficeIMO.Pdf.PdfTextEditOptions! pdfTextEditOptions, bool value = true) -> OfficeIMO.Pdf.PdfTextEditOptions!
 static OfficeIMO.Pdf.PdfTextEditOptionsFluent.Color(this OfficeIMO.Pdf.PdfTextEditOptions! pdfTextEditOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTextEditOptions!
 static OfficeIMO.Pdf.PdfTextEditOptionsFluent.Font(this OfficeIMO.Pdf.PdfTextEditOptions! pdfTextEditOptions, OfficeIMO.Pdf.PdfStandardFont? value) -> OfficeIMO.Pdf.PdfTextEditOptions!
@@ -3125,3 +2958,199 @@ static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.TruncateWrappedLines(this Offic
 static OfficeIMO.Pdf.PdfStandardFontMetrics.GetLeftInkOverhang(string! text, OfficeIMO.Pdf.PdfStandardFont font, double fontSize) -> double
 static OfficeIMO.Pdf.PdfStandardFontMetrics.GetTopInkOverhang(string! text, OfficeIMO.Pdf.PdfStandardFont font, double fontSize) -> double
 static OfficeIMO.Pdf.PdfStandardFontMetrics.MeasureWidth(string! text, OfficeIMO.Pdf.PdfStandardFont font, double fontSize) -> double
+*REMOVED*OfficeIMO.Pdf.PdfStructuredBand.Lines.get -> System.Collections.Generic.List<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredHeadingPage.Headings.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredHeading!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredListItemPage.ListItems.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredListItem!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredPage.Bands.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredBand!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredPage.Headings.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredHeading!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredPage.LeaderRows.get -> System.Collections.Generic.List<string![]!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredPage.Lines.get -> System.Collections.Generic.List<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredPage.LinesDetailed.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredLine!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredPage.ListItems.get -> System.Collections.Generic.List<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredPage.ListNodes.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredListItem!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredPage.Paragraphs.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredParagraph!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredPage.Tables.get -> System.Collections.Generic.List<string![]!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredPage.TablesDetailed.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredTable!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredPage.Toc.get -> System.Collections.Generic.List<(string! Title, int Page)>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredParagraph.Lines.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredLine!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredParagraphPage.Paragraphs.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredParagraph!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredTable.Columns.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredTableColumn!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredTable.Rows.get -> System.Collections.Generic.List<string![]!>!
+*REMOVED*OfficeIMO.Pdf.PdfStructuredTablePage.Tables.get -> System.Collections.Generic.List<OfficeIMO.Pdf.PdfStructuredTable!>!
+OfficeIMO.Pdf.PdfStructuredBand.Lines.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Pdf.PdfStructuredHeadingPage.Headings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredHeading!>!
+OfficeIMO.Pdf.PdfStructuredListItemPage.ListItems.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredListItem!>!
+OfficeIMO.Pdf.PdfStructuredPage.Bands.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredBand!>!
+OfficeIMO.Pdf.PdfStructuredPage.Headings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredHeading!>!
+OfficeIMO.Pdf.PdfStructuredPage.LeaderRows.get -> System.Collections.Generic.IReadOnlyList<string![]!>!
+OfficeIMO.Pdf.PdfStructuredPage.Lines.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Pdf.PdfStructuredPage.LinesDetailed.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredLine!>!
+OfficeIMO.Pdf.PdfStructuredPage.ListItems.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Pdf.PdfStructuredPage.ListNodes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredListItem!>!
+OfficeIMO.Pdf.PdfStructuredPage.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredParagraph!>!
+OfficeIMO.Pdf.PdfStructuredPage.Tables.get -> System.Collections.Generic.IReadOnlyList<string![]!>!
+OfficeIMO.Pdf.PdfStructuredPage.TablesDetailed.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredTable!>!
+OfficeIMO.Pdf.PdfStructuredPage.Toc.get -> System.Collections.Generic.IReadOnlyList<(string! Title, int Page)>!
+OfficeIMO.Pdf.PdfStructuredParagraph.Lines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredLine!>!
+OfficeIMO.Pdf.PdfStructuredParagraphPage.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredParagraph!>!
+OfficeIMO.Pdf.PdfStructuredTable.Columns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredTableColumn!>!
+OfficeIMO.Pdf.PdfStructuredTable.Rows.get -> System.Collections.Generic.IReadOnlyList<string![]!>!
+OfficeIMO.Pdf.PdfStructuredTablePage.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfStructuredTable!>!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.AlternateName(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, string? value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BackgroundColor(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BorderColor(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BorderDashPattern(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>? value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BorderStyle(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, OfficeIMO.Pdf.PdfFormFieldBorderStyle value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.BorderWidth(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.Comb(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.CommitsOnSelectionChange(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.CornerRadius(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.DoesNotScroll(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.DoesNotSpellCheck(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.EditableChoice(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.FileSelect(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.MappingName(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, string? value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.MarkColor(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, OfficeIMO.OfficeColor value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.MaxLength(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, int? value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.Multiline(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.NoExport(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.Password(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.ReadOnly(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.Required(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.SortedChoice(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, bool value = true) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.TextAlignment(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, OfficeIMO.Pdf.PdfFormFieldTextAlignment? value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfFormFieldStyleFluent.TextColor(this OfficeIMO.Pdf.PdfFormFieldStyle! pdfFormFieldStyle, OfficeIMO.OfficeColor value) -> OfficeIMO.Pdf.PdfFormFieldStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.Align(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.Background(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.BorderColor(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.BorderWidth(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.BottomBorder(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.Pdf.PdfPanelBorder? value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.BottomBorder(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, System.Action<OfficeIMO.Pdf.PdfPanelBorder!>! configure) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.CornerRadius(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.FragmentBottomInset(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.KeepTogether(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, bool value = true) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.KeepWithNext(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, bool value = true) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.LeftBorder(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.Pdf.PdfPanelBorder? value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.LeftBorder(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, System.Action<OfficeIMO.Pdf.PdfPanelBorder!>! configure) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.LeftInset(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.MaxWidth(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.PaddingX(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.PaddingY(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.RepeatFragmentDecoration(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, bool value = true) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.RightBorder(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.Pdf.PdfPanelBorder? value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.RightBorder(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, System.Action<OfficeIMO.Pdf.PdfPanelBorder!>! configure) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.RightInset(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.SpacingAfter(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.SpacingBefore(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.TopBorder(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.Pdf.PdfPanelBorder? value) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfPanelStyleFluent.TopBorder(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, System.Action<OfficeIMO.Pdf.PdfPanelBorder!>! configure) -> OfficeIMO.Pdf.PdfPanelStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.DefaultTabStopWidth(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.FirstLineIndent(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.FontSize(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.JustificationMode(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.Pdf.PdfJustificationMode value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.JustifyExplicitLineBreaks(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, bool value = true) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.JustifyLastLine(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, bool value = true) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.KeepTogether(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, bool value = true) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.KeepWithNext(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, bool value = true) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.LeftIndent(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.LineHeight(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, double? value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.LineSpacing(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.Pdf.PdfLineSpacing? value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.MinimumOrphanLines(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, int value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.MinimumWidowLines(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, int value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.RightIndent(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.SpacingAfter(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.SpacingBefore(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.TabStop(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.Pdf.PdfTabStop! item) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.TabStops(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfTabStop!>! items) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.TextWhitespaceMode(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.Pdf.PdfTextWhitespaceMode? value) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfParagraphStyleFluent.WidowControl(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, bool value = true) -> OfficeIMO.Pdf.PdfParagraphStyle!
+static OfficeIMO.Pdf.PdfStructuredBandFluent.Lines(this OfficeIMO.Pdf.PdfStructuredBand! pdfStructuredBand, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Pdf.PdfStructuredBand!
+static OfficeIMO.Pdf.PdfTableStyleFluent.Alignment(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeAlignment item) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.Alignments(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeAlignment>! items) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.AllowRowBreakAcrossPages(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool value = true) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.AlternativeText(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, string? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.AutoFitColumns(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool value = true) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.BodyColumnFill(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? item) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.BodyColumnFills(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeColor?>! items) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.BorderColor(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.BorderWidth(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.Caption(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, string? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CaptionAlign(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CaptionColor(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CaptionFontSize(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CaptionSpacingAfter(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellAlignments(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.OfficeAlignment>? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellBorders(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellBorder!>? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellDataBars(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellDataBar!>? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellFills(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.OfficeColor>? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellHeaderScopes(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCanvasTableHeaderScope>? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellIcons(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellIcon!>? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingBottom(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingLeft(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingRight(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingTop(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingX(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddingY(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellPaddings(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellPadding!>? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellSpacing(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CellVerticalAlignments(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.Dictionary<(int Row, int Column), OfficeIMO.Pdf.PdfCellVerticalAlign>? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnMaxWidth(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? item) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnMaxWidths(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength?>! items) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnMinWidth(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? item) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnMinWidths(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength?>! items) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnWidth(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? item) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnWidthWeight(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, double item) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnWidthWeights(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<double>! items) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.ColumnWidths(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength?>! items) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.ConsumesVerticalFlow(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool value = true) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.CornerRadius(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.FixedRowHeight(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? item) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.FixedRowHeights(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength?>! items) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.FontSize(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.FooterBold(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool value = true) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.FooterFill(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.FooterFontSize(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.FooterRowCount(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, int value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.FooterSeparatorColor(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.FooterSeparatorWidth(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.FooterTextColor(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderBold(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool value = true) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderFill(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderFontSize(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderRowCount(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, int value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderSeparatorColor(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderSeparatorWidth(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.HeaderTextColor(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.HorizontalOffset(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.KeepTogether(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool value = true) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.KeepWithNext(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool value = true) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.LeftIndent(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.LineHeight(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, double? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.MaxWidth(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.MinRowHeight(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.MinimumBodyRowsOnFirstPage(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, int value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.MinimumBodyRowsOnLastPage(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, int value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.MinimumShrinkFontSize(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.PageContinuationSpacingBefore(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.PageSummary(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.Pdf.PdfTablePageSummary? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.PageSummary(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Action<OfficeIMO.Pdf.PdfTablePageSummary!>! configure) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.Position(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.Pdf.PdfTablePosition? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.PreferredWidth(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.PreserveWidth(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool value = true) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RepeatFooterRows(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool value = true) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RepeatHeaderRowCount(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, int? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RightAlignNumeric(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool value = true) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RowAllowBreakAcrossPage(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool? item) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RowAllowBreakAcrossPages(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<bool?>! items) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RowBaselineOffset(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RowMinHeight(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength? item) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RowMinHeights(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength?>! items) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RowSeparatorColor(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RowSeparatorWidth(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.RowStripeFill(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.ShrinkTextToFit(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, bool value = true) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.SpacingAfter(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.SpacingBefore(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.TextColor(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.VerticalAlignment(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.Pdf.PdfCellVerticalAlign item) -> OfficeIMO.Pdf.PdfTableStyle!
+static OfficeIMO.Pdf.PdfTableStyleFluent.VerticalAlignments(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfCellVerticalAlign>! items) -> OfficeIMO.Pdf.PdfTableStyle!

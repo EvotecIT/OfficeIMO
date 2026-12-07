@@ -35,7 +35,7 @@ public sealed class PdfShapeBoundsResourceTests {
         shape.StrokeColor = OfficeColor.Blue;
         shape.StrokeWidth = 20000;
         shape.StrokeLineCap = OfficeStrokeLineCap.Round;
-        shape.SetStrokeDashArray(new[] { .0625, .0625 });
+        shape.StrokeDashArray(new[] { .0625, .0625 });
         var report = new PdfConversionReport();
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
@@ -63,7 +63,7 @@ public sealed class PdfShapeBoundsResourceTests {
         shape.StrokeWidth = 1000;
         shape.StrokeLineCap = OfficeStrokeLineCap.Round;
         shape.Transform = OfficeTransform.Scale(100, 100);
-        shape.SetStrokeDashArray(new[] { 1D / 1024, 1D / 1024 });
+        shape.StrokeDashArray(new[] { 1D / 1024, 1D / 1024 });
         byte[] bytes = PdfDocument.Create().Compose(c => c.Content(body => body.Shape(shape, linkUri: "https://example.test/shape"))).ToBytes();
 
         var annotation = Assert.Single(PdfDocument.Load(bytes).Inspect().LinkAnnotations);

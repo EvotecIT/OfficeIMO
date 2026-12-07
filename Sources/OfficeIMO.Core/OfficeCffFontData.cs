@@ -205,7 +205,14 @@ internal sealed partial class OfficeCffFontData {
         if (!isCff2 && !reader.TryGetTable("CFF ", out tableOffset, out tableLength)) {
             throw new InvalidDataException("The OpenType font does not contain CFF outlines.");
         }
-        byte[] data = reader.Data;
+        return ParseTable(reader.Data, tableOffset, tableLength, isCff2, reader.GlyphCount, reader, variations);
+    }
+
+    internal static OfficeCffFontData ParseNameKeyedCff1(byte[] data, int glyphCount) =>
+        ParseTable(data, 0, data.Length, isCff2: false, glyphCount, reader: null, variations: null, requireNameKeyed: true);
+
+    private static OfficeCffFontData ParseTable(byte[] data, int tableOffset, int tableLength, bool isCff2, int glyphCount,
+        OfficeOpenTypeReader? reader, OfficeFontVariationModel? variations, bool requireNameKeyed = false) {
         int tableEnd = checked(tableOffset + tableLength);
         var parse = new CffParseContext(data, tableEnd);
         if (tableLength < (isCff2 ? 5 : 4)) throw new InvalidDataException("The CFF table header is truncated.");
@@ -237,21 +244,23 @@ internal sealed partial class OfficeCffFontData {
             globalSubroutines = parse.ReadIndex(ref cursor, 2);
         }
 
+        bool cidKeyed = !isCff2 && topDictionary.ContainsOperation(0x0C1E);
+        if (requireNameKeyed && cidKeyed) throw new InvalidDataException("A name-keyed CFF font is required.");
         int charStringsRelative = topDictionary.GetRequiredInteger(17, "CharStrings");
         int charStringsOffset = checked(tableOffset + charStringsRelative);
         EnsureRange(charStringsOffset, 1, tableOffset, tableEnd, "The CFF CharStrings INDEX offset is invalid.");
         CffIndex charStrings = parse.ReadIndexAt(charStringsOffset, isCff2 ? 4 : 2);
-        if (charStrings.Count <= 0 || charStrings.Count != reader.GlyphCount) {
+        if (charStrings.Count <= 0 || charStrings.Count != glyphCount) {
             throw new InvalidDataException("The CFF CharStrings count does not match the OpenType glyph count.");
         }
 
         OfficeCffVariationStore? variationStore = null;
         if (isCff2 && topDictionary.TryGetInteger(24, out int variationStoreRelative)) {
             variationStore = OfficeCffVariationStore.Parse(
-                reader,
+                reader!,
                 checked(tableOffset + variationStoreRelative),
                 tableEnd,
-                variations);
+                variations!);
         }
         int maximumOperandStack = isCff2 && topDictionary.TryGetInteger(25, out int declaredMaximumStack)
             ? declaredMaximumStack
@@ -261,7 +270,7 @@ internal sealed partial class OfficeCffFontData {
         }
 
         int[]? standardEncodingGlyphs = null;
-        if (!isCff2) {
+        if (!isCff2 && !cidKeyed) {
             int charsetValue = topDictionary.TryGetInteger(15, out int selectedCharset) ? selectedCharset : 0;
             if (charsetValue < 0) throw new InvalidDataException("The CFF charset offset is invalid.");
             standardEncodingGlyphs = OfficeCffCharset.BuildStandardEncodingGlyphMap(

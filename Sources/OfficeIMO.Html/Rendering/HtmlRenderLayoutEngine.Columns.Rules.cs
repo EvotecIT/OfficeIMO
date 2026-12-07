@@ -85,7 +85,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         line.StrokeLineCap = original.StrokeLineCap;
         line.StrokeLineJoin = original.StrokeLineJoin;
         line.StrokeMiterLimit = original.StrokeMiterLimit;
-        line.SetStrokeDashArray(original.StrokeDashArray, original.StrokeDashOffset);
+        line.StrokeDashArray(original.StrokeDashArray, original.StrokeDashOffset);
         return rule.CopyStackingContextTo(new HtmlRenderShape(line, rule.X, rule.Y,
             rule.PaintOrder, source: rule.Source, layoutY: rule.LayoutY, layoutHeight: rule.LayoutHeight));
     }

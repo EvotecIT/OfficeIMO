@@ -16,6 +16,7 @@ public enum EmailShareFields {
 }
 
 /// <summary>Explicit field selection for an independent plain-text artifact; this is not complete anonymization.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailShareCopyOptions {
     /// <summary>Original envelope fields to retain. None are retained by default.</summary>
     public EmailShareFields RetainedFields { get; set; }

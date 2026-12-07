@@ -77,7 +77,7 @@ internal sealed partial class PublisherNativeShapeMapper {
             8 => new double[] { 4, 3, 1, 3 }, 9 => new double[] { 8, 3, 1, 3 },
             10 => new double[] { 8, 3, 1, 3, 1, 3 }, _ => Array.Empty<double>()
         };
-        shape.SetStrokeDashArray(pattern.Select(length => length * shape.StrokeWidth));
+        shape.StrokeDashArray(pattern.Select(length => length * shape.StrokeWidth));
         if (reportLoss && value != 0) _context.Add("PUB_LINE_DASH_APPROXIMATED", "Native dash order and spacing use stroke-relative lengths; device-dependent spacing and Publisher rendering are not qualified.",
             OfficeConversionLossKind.Approximation, PublisherEscherReader.ShapeLocation(id));
     }

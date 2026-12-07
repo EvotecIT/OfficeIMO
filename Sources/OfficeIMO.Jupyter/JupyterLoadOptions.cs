@@ -1,6 +1,7 @@
 namespace OfficeIMO.Jupyter;
 
 /// <summary>Sets hard resource limits for reading a Jupyter notebook.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class JupyterLoadOptions {
     /// <summary>Gets a fresh set of resource limits for external input.</summary>
     public static JupyterLoadOptions UntrustedDefaults => new();

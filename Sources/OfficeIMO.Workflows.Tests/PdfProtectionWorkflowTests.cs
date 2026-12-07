@@ -102,7 +102,7 @@ public sealed class PdfProtectionWorkflowTests {
             Assert.False(info.Security.EncryptMetadata); Assert.Equal(original, File.ReadAllBytes(source));
             string changed = Path.Combine(root, "changed.pdf");
             var reprotected = await OfficeWorkflow.ProtectPdf(protectedPath, new("new-reader") { OwnerPassword = "new-owner" })
-                .WithPdfPassword("reader-secret").WithPdfOwnerPassword("owner-secret").To(changed).RunAsync();
+                .PdfPassword("reader-secret").PdfOwnerPassword("owner-secret").To(changed).RunAsync();
             Assert.True(reprotected.Succeeded, reprotected.Summary);
             Assert.Equal(2, PdfDocument.Load(changed, new PdfLoadOptions { Password = "new-reader" }).Inspect().PageCount);
             var removed = await OfficeWorkflow.RemovePdfProtection(changed, "new-owner").To(Path.Combine(root, "clear.pdf")).RunAsync();
@@ -140,7 +140,7 @@ public sealed class PdfProtectionWorkflowTests {
             File.WriteAllBytes(source, CreatePdf()); File.WriteAllText(output, "keep");
             using var cts = new CancellationTokenSource(); if (cancelled) cts.Cancel();
             var result = await OfficeWorkflow.ProtectPdf(source, new("reader")).To(output)
-                .WithLimits(1000000, 10).OnConflict(OfficePublicationPolicy.Replace).RunAsync(cancellationToken: cts.Token);
+                .Limits(1000000, 10).OnConflict(OfficePublicationPolicy.Replace).RunAsync(cancellationToken: cts.Token);
             Assert.Equal(cancelled ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, result.Status);
             Assert.Equal("keep", File.ReadAllText(output)); Assert.Equal(2, Directory.GetFiles(root).Length);
         });

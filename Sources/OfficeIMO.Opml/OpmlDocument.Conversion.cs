@@ -6,6 +6,7 @@ using System.Xml.Linq;
 
 namespace OfficeIMO.Opml;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class OpmlDocument {
     /// <summary>Converts this document to the shared recursive document model.</summary>
     public OpmlConversionResult<OfficeDocumentModel> ToOfficeDocumentModel(string? sourcePath = null) =>

@@ -57,7 +57,7 @@ public sealed partial class PdfLogicalPage {
             ? new HashSet<PdfTextSpan>(structured.Headings.SelectMany(static heading => heading.Line.Spans))
             : null;
         LogicalTableSourceIndex tableSourceIndex = LogicalTableSourceIndex.Create(
-            analysis is null ? structured.TablesDetailed : null,
+            analysis is null ? structured.MutableTablesDetailed : null,
             projectedTableCandidates,
             projectedTableSourceRuns);
 
@@ -173,7 +173,7 @@ public sealed partial class PdfLogicalPage {
 
         // Visual primitive counts, artifact counts and vector figures serve converters
         // and table-scope reports, not the logical projection. Each reparses page content, so they run on first use.
-        List<PdfStructuredTable> detectedTables = structured.TablesDetailed;
+        List<PdfStructuredTable> detectedTables = structured.MutableTablesDetailed;
         IReadOnlyList<PdfFontInspectionDiagnostic> textDecodingDiagnostics = pageAnalysis.TextDecodingDiagnostics;
         Func<CancellationToken, PdfLogicalVisualPrimitiveCounts>? visualCountsSource = includeImages
             ? visualCancellationToken => ReadVisualPrimitiveCounts(page, detectedTables, recoverDecodableText,
@@ -191,11 +191,11 @@ public sealed partial class PdfLogicalPage {
             geometry,
             elements.AsReadOnly(),
             textBlocks.AsReadOnly(),
-            BuildHeadings(pageNumber, structured.Headings, textBlocks, semanticByTextBlock, semanticIndex, textBlockLookup, textBlockSourceIndex),
+            BuildHeadings(pageNumber, structured.MutableHeadings, textBlocks, semanticByTextBlock, semanticIndex, textBlockLookup, textBlockSourceIndex),
             analysis is null
-                ? BuildParagraphs(pageNumber, structured.Paragraphs, textBlocks, textBlockSourceIndex!)
+                ? BuildParagraphs(pageNumber, structured.MutableParagraphs, textBlocks, textBlockSourceIndex!)
                 : BuildParagraphsFromSemanticRegions(pageNumber, textBlocks, semanticByTextBlock),
-            BuildListItems(pageNumber, structured.ListNodes, textBlocks, semanticByTextBlock, textBlockLookup, textBlockSourceIndex, pageAnalysis, links),
+            BuildListItems(pageNumber, structured.MutableListNodes, textBlocks, semanticByTextBlock, textBlockLookup, textBlockSourceIndex, pageAnalysis, links),
             tables.AsReadOnly(),
             images.AsReadOnly(),
             links.AsReadOnly(),

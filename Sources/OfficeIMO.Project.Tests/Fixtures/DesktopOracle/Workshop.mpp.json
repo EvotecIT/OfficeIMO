@@ -1,0 +1,26 @@
+{
+    "Version":  "16.0",
+    "Build":  "16.0.20625.20142",
+    "Sha256":  "e1d3731b2b2e095f5766f2e279293a5ce760823c8cac91a1ca7b1b6db8395f7d",
+    "Tasks":  [
+                  {
+                      "Name":  "Count stock",
+                      "UniqueId":  1,
+                      "DurationMinutes":  480,
+                      "Start":  "2026-02-02T08:00:00",
+                      "Finish":  "2026-02-02T17:00:00",
+                      "Notes":  ""
+                  },
+                  {
+                      "Name":  "Verify stock",
+                      "UniqueId":  2,
+                      "DurationMinutes":  240,
+                      "Start":  "2026-02-03T08:00:00",
+                      "Finish":  "2026-02-03T12:00:00",
+                      "Notes":  "Check birch and maple separately."
+                  }
+              ],
+    "Predecessor":  "1",
+    "AssignmentUnits":  0.5,
+    "Resource":  "Inventory clerk"
+}

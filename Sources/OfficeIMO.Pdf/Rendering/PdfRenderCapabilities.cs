@@ -37,10 +37,10 @@ public sealed class PdfRenderCapability {
 /// <summary>A page-specific rendering decision or fidelity limitation.</summary>
 public sealed class PdfRenderCapabilityDiagnostic {
     internal PdfRenderCapabilityDiagnostic(PdfRenderCapability capability, string? subject = null,
-        PdfStandardFont? standardFontFamily = null) {
+        PdfStandardFont? standardFont = null) {
         Capability = capability;
         Subject = subject;
-        StandardFontFamily = standardFontFamily;
+        StandardFont = standardFont;
     }
 
     /// <summary>Manifest entry that defines this diagnostic.</summary>
@@ -62,8 +62,9 @@ public sealed class PdfRenderCapabilityDiagnostic {
     /// unembedded and every viewer draws with an installed equivalent. False for other substitutions, where the
     /// document's own font program could not be used.
     /// </summary>
-    public bool IsStandardFontSubstitution => StandardFontFamily.HasValue;
-    internal PdfStandardFont? StandardFontFamily { get; }
+    public bool IsStandardFontSubstitution => StandardFont.HasValue;
+    // The exact standard face the PDF requested, including its bold and italic style.
+    internal PdfStandardFont? StandardFont { get; }
     /// <summary>Human-readable diagnostic text.</summary>
     public string Message => string.IsNullOrWhiteSpace(Subject)
         ? Capability.Message

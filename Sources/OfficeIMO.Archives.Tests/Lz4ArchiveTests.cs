@@ -1,3 +1,4 @@
+using OfficeIMO.Archives.Compression;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 
@@ -140,6 +141,46 @@ public sealed class Lz4ArchiveTests {
         Assert.Equal("LZ4", error.Format);
         Assert.Equal(offset, error.Offset);
         Assert.Equal(expected, error.Expected);
+    }
+
+    [Fact]
+    public void DecodesOverlappingAndShortMatchesAtEveryDistanceUpToTheBlockEnd() {
+        // One block whose matches cover distances 1 to 40 and lengths from 4 to 70, so overlapping matches, word-sized
+        // copies and the last bytes of an exactly sized output are all decoded.
+        var random = new Random(3);
+        var block = new List<byte>();
+        var expected = new List<byte>();
+        int[] lengths = { 4, 7, 8, 9, 15, 16, 17, 31, 33, 64, 70 };
+        void Literals(int count, int matchLength) {
+            block.Add((byte)(Math.Min(count, 15) << 4 | Math.Min(matchLength - 4, 15)));
+            if (count >= 15) block.Add((byte)(count - 15));
+            for (int index = 0; index < count; index++) {
+                byte value = (byte)random.Next(256);
+                block.Add(value);
+                expected.Add(value);
+            }
+        }
+        for (int distance = 1; distance <= 40; distance++) {
+            foreach (int length in lengths) {
+                Literals(distance <= expected.Count ? random.Next(3) : distance, length);
+                block.Add((byte)distance);
+                block.Add(0);
+                if (length - 4 >= 15) block.Add((byte)(length - 4 - 15));
+                for (int index = 0; index < length; index++) expected.Add(expected[expected.Count - distance]);
+            }
+        }
+        Literals(12, 4);
+        byte[] packed = block.ToArray(), data = expected.ToArray();
+
+        Assert.Equal(data, Lz4FrameDecoder.DecodeRaw(packed, data.Length, default));
+
+        byte[] frame = ReadFixture("raw.lz4").Take(7)
+            .Concat(BitConverter.GetBytes(packed.Length)).Concat(packed)
+            .Concat(new byte[4])
+            .Concat(BitConverter.GetBytes(XxHash32.Compute(data, 0, data.Length))).ToArray();
+        using var output = new MemoryStream();
+        Lz4Archive.Decompress(new MemoryStream(frame), output);
+        Assert.Equal(data, output.ToArray());
     }
 
     [Fact]

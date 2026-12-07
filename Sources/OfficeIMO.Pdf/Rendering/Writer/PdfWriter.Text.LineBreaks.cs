@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.TextAnalysis;
 
 namespace OfficeIMO.Pdf;
 
@@ -38,7 +39,7 @@ internal static partial class PdfWriter {
         double firstMaxWidth,
         double subsequentMaxWidth,
         bool allowFinalOverflow = false,
-        Func<string, double>? measureFirstChunk = null,
+        Func<string, double>? firstChunkBoundary = null,
         bool appendHyphen = false,
         bool allowSingleChunk = false,
         System.Threading.CancellationToken cancellationToken = default) {
@@ -50,50 +51,55 @@ internal static partial class PdfWriter {
         var chunks = new System.Collections.Generic.List<PdfTextTokenChunk>();
         long remainingMeasurementWork = Math.Max(4096L, 64L * token.Length);
         int position = 0;
+        int nextBreakpoint = 0;
         while (position < token.Length) {
-            cancellationToken.ThrowIfCancellationRequested();
-            int selectedBreak = -1;
-            string selectedText = string.Empty;
-            double selectedWidth = 0D;
             double currentMaxWidth = Math.Max(0D, chunks.Count == 0 ? firstMaxWidth : subsequentMaxWidth);
-
-            foreach (int candidate in EnumerateTokenBreakCandidates(breakpoints, position, token.Length)) {
-                cancellationToken.ThrowIfCancellationRequested();
-                long length = candidate - position + (appendHyphen && candidate < token.Length ? 1 : 0);
-                long cost = length * (chunks.Count == 0 && measureFirstChunk != null ? 2 : 1);
-                if (cost > remainingMeasurementWork) return null;
-                remainingMeasurementWork -= cost;
-                string chunkText = token.Substring(position, candidate - position);
-                if (appendHyphen && candidate < token.Length) chunkText += "-";
-                if (chunkText.Length == 0) {
-                    continue;
-                }
-
-                double chunkWidth = measure(chunkText);
-                double fitWidth = chunks.Count == 0 && measureFirstChunk != null ? measureFirstChunk(chunkText) : chunkWidth;
-                if (fitWidth <= currentMaxWidth) {
-                    selectedBreak = candidate;
-                    selectedText = chunkText;
-                    selectedWidth = chunkWidth;
-                } else if (allowFinalOverflow && candidate == token.Length && chunks.Count > 0 && selectedBreak < 0) {
-                    selectedBreak = candidate;
-                    selectedText = chunkText;
-                    selectedWidth = chunkWidth;
-                } else if (selectedBreak >= 0) {
-                    break;
-                }
-            }
-
-            if (selectedBreak <= position || selectedText.Length == 0) {
+            if (!TrySelectTokenChunk(token, breakpoints, measure, currentMaxWidth,
+                chunks.Count == 0 ? firstChunkBoundary : null, appendHyphen, allowFinalOverflow && chunks.Count > 0,
+                ref position, ref nextBreakpoint, ref remainingMeasurementWork, cancellationToken, out PdfTextTokenChunk chunk))
                 return null;
-            }
-
-            chunks.Add(new PdfTextTokenChunk(selectedText, selectedWidth));
-            position = selectedBreak;
+            chunks.Add(chunk);
         }
 
         return chunks.Count > 1 || allowSingleChunk ? chunks : null;
     }
+
+    private static bool TrySelectTokenChunk(string token, int[] breakpoints,
+        Func<string, double> measure, double maxWidth, Func<string, double>? boundaryAdvance,
+        bool appendHyphen, bool allowFinalOverflow, ref int position, ref int nextBreakpoint,
+        ref long remainingMeasurementWork, System.Threading.CancellationToken cancellationToken,
+        out PdfTextTokenChunk chunk) {
+        chunk = default;
+        int selected = -1;
+        for (int index = nextBreakpoint; index <= breakpoints.Length; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int candidate = index == breakpoints.Length ? token.Length : breakpoints[index];
+            bool hyphen = appendHyphen && candidate < token.Length;
+            long cost = (candidate - position + (hyphen ? 1L : 0L)) * (boundaryAdvance != null ? 2L : 1L);
+            if (cost > remainingMeasurementWork) break;
+            remainingMeasurementWork -= cost;
+            string text = token.Substring(position, candidate - position);
+            if (hyphen) text += "-";
+            double width = measure(text);
+            if (width + (boundaryAdvance?.Invoke(text) ?? 0D) <= maxWidth ||
+                allowFinalOverflow && candidate == token.Length && selected < 0) {
+                selected = index;
+                chunk = new PdfTextTokenChunk(text, width);
+            } else if (selected >= 0) {
+                break;
+            }
+        }
+        if (selected < 0) return false;
+        position = selected == breakpoints.Length ? token.Length : breakpoints[selected];
+        nextBreakpoint = selected + 1;
+        return true;
+    }
+
+    // The basic Latin path keeps its scalar loop. Other text uses the same pinned
+    // extended-grapheme boundaries as shaping, even when a whole grapheme overflows.
+    private static IReadOnlyList<int>? GetEmergencyWrapBoundaries(string token) =>
+        OfficeTextElements.HasOnlyIndependentCodeUnits(token)
+            ? null : UnicodeTextSegmenter.GetGraphemeClusterBoundaries(token);
 
     private static int[] GetValidSoftLineBreakpoints(string token, PdfCreateOptions? options) {
         Func<string, IReadOnlyList<int>>? callback = options?.TextLineBreakCallbackSnapshot;
@@ -106,24 +112,13 @@ internal static partial class PdfWriter {
             return Array.Empty<int>();
         }
 
+        int[]? boundaries = GetEmergencyWrapBoundaries(token)?.ToArray();
         return points
-            .Where(point => IsValidTokenBreakIndex(token, point))
+            .Where(point => IsValidTokenBreakIndex(token, point, boundaries))
             .Distinct()
             .OrderBy(point => point)
             .ToArray();
     }
-
-    private static System.Collections.Generic.IEnumerable<int> EnumerateTokenBreakCandidates(int[] breakpoints, int position, int tokenLength) {
-        for (int index = 0; index < breakpoints.Length; index++) {
-            int point = breakpoints[index];
-            if (point > position) {
-                yield return point;
-            }
-        }
-
-        yield return tokenLength;
-    }
-
 
     // Largest prefix ending at a UAX #14 opportunity (or a hyphenation point, which adds a hyphen)
     // that fits the space left on the line.

@@ -44,6 +44,7 @@ internal sealed class CrystalPositionedSubreports {
         var independent = new List<ReportLinkedChild>();
         var saved = new Dictionary<ReportSubreportSite, DataTable>();
         var placements = new List<(ReportSubreportItem, ReportDefinition)>();
+        // A child's own print limit or invalid layout keeps its code; other failures make the child unsupported.
         try {
             foreach (var invocation in _invocations) {
                 token.ThrowIfCancellationRequested();
@@ -69,7 +70,8 @@ internal sealed class CrystalPositionedSubreports {
             }
             return new ReportPositionedSubreports(_links ?? new ReportLinkedDataPlan([], independent), placements, bands, saved,
                 section.MeasurementWidth);
-        } catch (ReportException exception) when (exception.Code is not ("CRYSTAL_PRINT_UNSUPPORTED" or CrystalDefinitionPayload.FormatKeyRequiredCode)) {
+        } catch (ReportException exception) when (exception.Code is not ("CRYSTAL_PRINT_UNSUPPORTED" or "CRYSTAL_PRINT_LIMIT"
+            or "CRYSTAL_PRINT_INVALID" or CrystalDefinitionPayload.FormatKeyRequiredCode)) {
             throw Unsupported(exception.Location, exception.Message, exception);
         }
     }
