@@ -27,6 +27,7 @@ public static class OneNoteMarkdownProjection {
         ArgumentNullException.ThrowIfNull(element);
         OneNoteMarkdownExportOptions operation = new OneNoteMarkdownExportOptions { AssetUriResolver = assetUriResolver }.CloneValidated();
         OneNoteMarkdownModelValidator.ValidateElement(element, operation);
+        using ProjectionScope scope = new ProjectionScope(operation);
         var builder = new StringBuilder();
         AppendMarkdown(builder, element, operation.AssetUriResolver);
         return builder.ToString().TrimEnd();
@@ -53,6 +54,7 @@ public static class OneNoteMarkdownProjection {
             AssetUriResolver = assetUriResolver
         }.CloneValidated();
         OneNoteMarkdownModelValidator.ValidatePageContent(page, operation);
+        using ProjectionScope scope = new ProjectionScope(operation);
         var builder = new StringBuilder();
         AppendPage(builder, page, operation.HeadingLevel, null, operation.AssetUriResolver);
         return builder.ToString().TrimEnd();
