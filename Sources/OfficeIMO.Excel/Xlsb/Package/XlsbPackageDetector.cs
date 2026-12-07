@@ -62,6 +62,12 @@ namespace OfficeIMO.Excel.Xlsb.Package {
             } catch (XmlException) {
                 workbookPartName = null;
                 return false;
+            } catch (ArgumentException) {
+                // On .NET Framework, ZipArchive rejects entry names that are not valid paths (a NUL character, for
+                // example) while it reads the central directory. Detection then reports the package as not XLSB, and
+                // the Open XML reader, which does not go through ZipArchive, decides what it can read.
+                workbookPartName = null;
+                return false;
             }
         }
 
