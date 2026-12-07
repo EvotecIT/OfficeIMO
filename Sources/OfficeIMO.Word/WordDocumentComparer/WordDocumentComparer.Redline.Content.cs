@@ -91,6 +91,18 @@ namespace OfficeIMO.Word {
             return content;
         }
 
+        // A binding stays on a deleted copy when the target still holds the custom XML it points at, so rejecting the
+        // change restores a bound control; otherwise it would name data the target doesn't have.
+        private static bool HasBindingStore(WordPartView? main, OfficeXmlNode binding) {
+            string? storeItemId = binding.Attribute(W, "storeItemID");
+            if (string.IsNullOrWhiteSpace(storeItemId) || main == null) return false;
+            return main.Parts(WordPackageView.CustomXmlRelationshipType).Any(part =>
+                string.Equals(WordXmlNodes.Attribute(part.FirstPart(WordPackageView.CustomXmlPropertiesRelationshipType)?.Root ?? default, CustomXmlPropertiesNamespace, "itemID"),
+                    storeItemId, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private const string CustomXmlPropertiesNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/customXml";
+
         private static void PrepareDeletedCopy(OfficeXmlNode holder, WordPartView? sourcePart, WordPartView? targetPart, bool deletedText) {
             ExpandSimpleFields(holder);
             foreach (OfficeXmlNode element in holder.DescendantElements(excludeUnknownContent: false).ToArray()) {
@@ -98,7 +110,8 @@ namespace OfficeIMO.Word {
                 if (!element.IsInside(holder)) continue;
                 if (element.NamespaceId == W && DeletedCopyDroppedElements.Contains(element.LocalName)) {
                     element.Remove();
-                } else if (element.Parent.Is(W, "sdtPr") && DeletedCopyDroppedControlProperties.Contains(element.LocalName)) {
+                } else if (element.Parent.Is(W, "sdtPr") && DeletedCopyDroppedControlProperties.Contains(element.LocalName) &&
+                           !(element.LocalName == "dataBinding" && HasBindingStore(targetPart?.Package.Main, element))) {
                     element.Remove();
                 } else if (element.NamespaceId == W && AnchoredRunContent.Contains(element.LocalName) && element.Parent.Is(W, "r") &&
                            (deletedText || !PictureRunContent.Contains(element.LocalName))) {

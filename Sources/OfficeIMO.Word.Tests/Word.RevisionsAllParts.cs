@@ -231,6 +231,29 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal("center", (string?)paragraph.Element(W + "pPr")!.Element(W + "jc")!.Attribute(W + "val"));
     }
 
+    [Theory]
+    [InlineData(true, "center")]
+    [InlineData(false, "right")]
+    public void AcceptingAJoinCountsOnlyTheRenderedBranchOfAlternateContent(bool equationInFallback, string expectedAlignment) {
+        // The choice needs a namespace Word doesn't understand, so the fallback is the branch Word renders.
+        XNamespace m = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+        XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+        XElement equation = new(m + "oMath", new XElement(m + "r", new XElement(m + "t", "x=1")));
+        XElement bookmark = new(W + "bookmarkStart", new XAttribute(W + "id", "7"), new XAttribute(W + "name", "Mark"));
+        XElement alternate = new(mc + "AlternateContent", new XAttribute(XNamespace.Xmlns + "mc", mc.NamespaceName), new XAttribute(XNamespace.Xmlns + "x", "urn:example:unsupported"),
+            new XElement(mc + "Choice", new XAttribute("Requires", "x"), equationInFallback ? bookmark : equation),
+            new XElement(mc + "Fallback", equationInFallback ? equation : bookmark));
+        byte[] bytes = ResolveBody(accept: true,
+            new XElement(W + "p",
+                new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "center")), new XElement(W + "rPr", Change("del", "1"))),
+                alternate),
+            new XElement(W + "p", new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "right"))), Run("Next")));
+
+        using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        XElement paragraph = Assert.Single(Part(package, "word/document.xml").Element(W + "body")!.Elements(W + "p"));
+        Assert.Equal(expectedAlignment, (string?)paragraph.Element(W + "pPr")!.Element(W + "jc")!.Attribute(W + "val"));
+    }
+
     private static byte[] ResolveBody(bool accept, params XElement[] content) {
         var created = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {

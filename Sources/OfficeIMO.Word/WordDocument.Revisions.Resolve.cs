@@ -258,20 +258,14 @@ namespace OfficeIMO.Word {
             child.NamespaceId == W && child.LocalName is "rPr" or "sectPr" or "pPrChange";
 
         private static bool HasVisibleRunContent(OfficeXmlNode paragraph) {
-            // An equation's runs are m:r, so it counts as content on its own. Content in an inactive mc:Fallback doesn't.
-            if (paragraph.Descendants(OfficeXmlNamespaces.Math, "oMath").Any(equation => !IsInactiveFallback(equation, paragraph))) return true;
-            foreach (OfficeXmlNode run in paragraph.Descendants(W, "r")) {
-                if (IsInactiveFallback(run, paragraph)) continue;
-                for (OfficeXmlNode child = run.FirstChild; child.Exists; child = child.NextSibling) {
+            // Only the branch of each mc:AlternateContent that Word renders counts. An equation's runs are m:r, so it
+            // counts as content on its own.
+            foreach (OfficeXmlNode node in WordStoryContent.Descendants(paragraph)) {
+                if (node.Is(OfficeXmlNamespaces.Math, "oMath")) return true;
+                if (!node.Is(W, "r")) continue;
+                for (OfficeXmlNode child = node.FirstChild; child.Exists; child = child.NextSibling) {
                     if (!child.Is(W, "rPr")) return true;
                 }
-            }
-            return false;
-        }
-
-        private static bool IsInactiveFallback(OfficeXmlNode node, OfficeXmlNode paragraph) {
-            for (OfficeXmlNode ancestor = node.Parent; ancestor.Exists && ancestor != paragraph; ancestor = ancestor.Parent) {
-                if (ancestor.Is(OfficeXmlNamespaces.MarkupCompatibility, "Fallback")) return true;
             }
             return false;
         }

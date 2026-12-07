@@ -98,6 +98,8 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode deletedControl = sourceControls[sourceIndex].ContentControl.Clone(preserveMarkup: true);
             WordPackageView.CopyGridNormalizationState(sourceControls[sourceIndex].ContentControl, deletedControl);
+            OfficeXmlNode binding = deletedControl.Child(W, "sdtPr").Child(W, "dataBinding");
+            if (binding.Exists && !HasBindingStore(targetDocument.Main, binding)) binding.Remove();
             SdtKind deletedKind = GetSdtKind(sourceControls[sourceIndex].ContentControl);
             if (!RewriteContentControlWithTrackedText(deletedControl, deletedKind, GetContentControlRedlineText(sourceControls, sourceIndex, finding.SourceText), null, options)) {
                 return false;

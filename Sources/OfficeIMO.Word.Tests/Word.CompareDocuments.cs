@@ -1045,6 +1045,52 @@ namespace OfficeIMO.Tests {
             Assert.Contains(WordPartXml.Body(rejected).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Client: Contoso approved");
         }
 
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        [InlineData(false, true)]
+        public void CompareKeepsADeletedControlBindingOnlyWhenTheTargetHasItsData(bool targetHasData, bool inChangedParagraph) {
+            const string storeItemId = "{33333333-4444-5555-6666-777777777777}";
+            const string schemaUri = "urn:officeimo:test:client";
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_source_bound_control_{targetHasData}_{inChangedParagraph}.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                AddClientCustomXmlPart(doc, storeItemId, schemaUri, "Alice");
+                doc.AddParagraph("Intro");
+                SdtBlock bound = CreateBoundClientContentControl(storeItemId, schemaUri, "Alice");
+                if (inChangedParagraph) {
+                    // A run control in a paragraph that changes: its source content goes in as a deleted copy.
+                    var run = new SdtRun(bound.SdtProperties!.CloneNode(true), new SdtContentRun(new Run(new Text("Alice"))));
+                    WordPartXml.EditBody(doc, body => body.Append(new Paragraph(new Run(new Text("Client: ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }), run, new Run(new Text(" approved") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }))));
+                } else {
+                    WordPartXml.EditBody(doc, body => body.Append(bound));
+                }
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_target_bound_control_{targetHasData}_{inChangedParagraph}.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                if (targetHasData) AddClientCustomXmlPart(doc, storeItemId, schemaUri, "Alice");
+                doc.AddParagraph("Intro");
+                if (inChangedParagraph) doc.AddParagraph("Client: pending approval");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            SdtProperties properties = Assert.Single(WordPartXml.Body(rejected).Descendants<SdtProperties>());
+            Assert.Equal("Client.Name", properties.GetFirstChild<Tag>()!.Val!.Value);
+            DataBinding? binding = properties.GetFirstChild<DataBinding>();
+            if (targetHasData) {
+                Assert.Equal(storeItemId, binding?.StoreItemId?.Value);
+            } else {
+                Assert.Null(binding);
+            }
+        }
+
         [Fact]
         public void CompareLeavesCharacterStylesOutOfWordRedlinesWhenRunStyleIdsAreIgnored() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_ignored_run_style.docx");
