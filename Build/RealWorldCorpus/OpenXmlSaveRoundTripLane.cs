@@ -132,21 +132,22 @@ internal static class OpenXmlSaveRoundTripLane {
         // Counts the part's markup, or returns false, adding nothing, when a strict reader rejects it.
         private bool TryAddMarkup(string part, byte[] content) {
             var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, IgnoreComments = true, IgnoreWhitespace = true };
-            var counts = new List<string>();
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            void Count(string key) => counts[key] = counts.TryGetValue(key, out int count) ? count + 1 : 1;
             try {
                 using XmlReader reader = XmlReader.Create(new MemoryStream(content, writable: false), settings);
                 while (reader.Read()) {
                     if (reader.NodeType != XmlNodeType.Element) continue;
-                    counts.Add("ns " + TransitionalNamespace(reader.NamespaceURI));
-                    if (reader.LocalName == "AlternateContent" && reader.NamespaceURI == MarkupCompatibilityNamespace) counts.Add("mc:AlternateContent");
-                    else if (reader.LocalName == "extLst") counts.Add("extLst");
-                    else if (reader.LocalName == "ext" && reader.GetAttribute("uri") is { } uri) counts.Add("ext " + uri);
-                    else if (reader.LocalName is "customXml" or "customXmlPr") counts.Add(reader.LocalName);
+                    Count("ns " + TransitionalNamespace(reader.NamespaceURI));
+                    if (reader.LocalName == "AlternateContent" && reader.NamespaceURI == MarkupCompatibilityNamespace) Count("mc:AlternateContent");
+                    else if (reader.LocalName == "extLst") Count("extLst");
+                    else if (reader.LocalName == "ext" && reader.GetAttribute("uri") is { } uri) Count("ext " + uri);
+                    else if (reader.LocalName is "customXml" or "customXmlPr") Count(reader.LocalName);
                 }
             } catch (XmlException) {
                 return false;
             }
-            foreach (string key in counts) Add(part, key);
+            foreach ((string key, int count) in counts) _markup[part + "\n" + key] = count;
             return true;
         }
 
