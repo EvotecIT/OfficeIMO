@@ -200,11 +200,12 @@ internal static partial class PdfWriter {
                     prepared.WithLeadingAdvance(first.Advance + delta));
                 advance += delta;
             }
-            List<RichSeg> fragments = ConsumePreservedSpaceFragments(pendingSpaceFragments, advance);
             // Frame preparation can move the tab. Resolve the destination only
-            // after it completes, rather than evaluating an AddRange receiver first.
-            lines[lines.Count - 1].AddRange(fragments);
-            foreach (RichSeg fragment in fragments) RegisterRetainedTabLeaderMetrics(fragment);
+            // after it completes, then append the fragments to it directly.
+            List<RichSeg> destination = lines[lines.Count - 1];
+            int firstAppended = destination.Count;
+            ConsumePreservedSpaceFragments(pendingSpaceFragments, advance, destination);
+            for (int index = firstAppended; index < destination.Count; index++) RegisterRetainedTabLeaderMetrics(destination[index]);
             lineWidth += advance;
         }
         RichSeg PrepareRetainedTabFrame(RichSeg tab, double followingWidth = 0D,
