@@ -1,0 +1,40 @@
+B26	3e-13	Unequal large degrees near the center
+B27	3e-13	Unequal large degrees near the center
+B28	3e-12	Unequal billion-scale degrees near the center
+B41	exclude	Regional decimal text
+B45	exclude	Regional decimal text
+B64	3e-14	High-denominator right-tail probability
+B69	3e-13	Unequal large degrees near the center
+B70	3e-13	Unequal large degrees near the center
+B71	3e-12	Unequal billion-scale degrees near the center
+B79	8e-14	Finite probability near 1e-300
+B84	exclude	Regional decimal text
+B88	exclude	Regional decimal text
+B107	3e-14	High-denominator right-tail probability
+B112	3e-13	Unequal large degrees near the center
+B113	3e-13	Unequal large degrees near the center
+B114	3e-12	Unequal billion-scale degrees near the center
+B122	8e-14	Finite probability near 1e-300
+B127	exclude	Regional decimal text
+B131	exclude	Regional decimal text
+B146	exclude	Asymmetric very-large-degree quantile differs from Excel
+B147	exclude	Asymmetric very-large-degree quantile differs from Excel
+B149	1.1e-13	High-denominator left-tail quantile
+B150	1.1e-13	High-denominator left-tail quantile
+B174	exclude	Regional decimal text
+B178	exclude	Regional decimal text
+B193	exclude	Asymmetric very-large-degree quantile differs from Excel
+B194	exclude	Asymmetric very-large-degree quantile differs from Excel
+B196	exclude	Asymmetric very-large-degree quantile differs from Excel
+B197	exclude	Asymmetric very-large-degree quantile differs from Excel
+B213	exclude	Extreme right-tail quantile differs from Excel
+B221	exclude	Regional decimal text
+B225	exclude	Regional decimal text
+B240	exclude	Asymmetric very-large-degree quantile differs from Excel
+B241	exclude	Asymmetric very-large-degree quantile differs from Excel
+B243	exclude	Asymmetric very-large-degree quantile differs from Excel
+B244	exclude	Asymmetric very-large-degree quantile differs from Excel
+B260	exclude	Extreme right-tail quantile differs from Excel
+B268	exclude	Regional decimal text
+B272	exclude	Regional decimal text
+B351	exclude	Reciprocal identity leaves a nonzero binary64 residual

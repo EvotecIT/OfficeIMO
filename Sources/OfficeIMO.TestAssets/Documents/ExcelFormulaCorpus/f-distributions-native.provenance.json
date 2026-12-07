@@ -1,0 +1,15 @@
+{
+  "producer": "Microsoft 365 Excel Desktop for Windows x64, version 16.0.20625.20142",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX).",
+  "originalWorkbook": "f-weibull-confidence-native.xlsx",
+  "sha256": "fb43be916283fe29c96aae42f6f7a29bddd3dcc7d96f7cd4631dec72ced26bbe",
+  "evidenceCommit": "1ff679e965cae54fe7048c6aebfffac51b40cbf0",
+  "coverage": "353 of 378 Formula2 caches on worksheet F cover density, left and right tails, both inverses, and the two compatibility names. See f-distributions-qualification.tsv for regional decimal-text cases, quantile mismatches, the reciprocal residual, and the relative tolerances for 15 large-degree or tiny-tail results.",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/functions/f-dist-function",
+    "https://support.microsoft.com/en-us/excel/functions/f-dist-rt-function",
+    "https://support.microsoft.com/en-us/excel/functions/f-inv-function",
+    "https://support.microsoft.com/en-us/excel/functions/f-inv-rt-function"
+  ]
+}
