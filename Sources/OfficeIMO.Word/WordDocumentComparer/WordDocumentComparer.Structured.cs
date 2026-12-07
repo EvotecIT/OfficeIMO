@@ -925,13 +925,10 @@ namespace OfficeIMO.Word {
                 string? previous = null;
                 foreach (OfficeXmlNode run in EnumerateComparableDescendants(paragraph)) {
                     if (!run.Is(W, "r") || AncestorW(run, "p") != paragraph) continue;
-                    string runText = GetRunText(run);
-                    string text = options.IgnoreWhitespace ? string.Concat(runText.Where(character => !char.IsWhiteSpace(character))) : runText;
-                    if (text.Length == 0) {
-                        // A run with no text can still show something whose formatting counts, such as a note reference mark.
-                        if (runText.Length > 0 || !run.Children().ToList().Any(child => child.NamespaceId == W && VisibleNonTextRunContent.Contains(child.LocalName))) continue;
-                        text = "\uFFFC";
-                    }
+                    // Note reference marks and pictures are formatted too, so they count as content.
+                    string text = GetRunText(run, markObjects: true);
+                    if (options.IgnoreWhitespace) text = string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
+                    if (text.Length == 0) continue;
                     if (options.IgnoreCase) text = text.ToUpperInvariant();
                     string signature = options.CompareRunFormatting ? GetRunFormatSignature(run, part, paragraph, options) : string.Empty;
                     if (!string.Equals(signature, previous, StringComparison.Ordinal)) {
@@ -943,10 +940,6 @@ namespace OfficeIMO.Word {
             }
             return builder.ToString();
         }
-
-        private static readonly HashSet<string> VisibleNonTextRunContent = new(StringComparer.Ordinal) {
-            "footnoteReference", "endnoteReference", "drawing", "pict", "object", "sym"
-        };
 
         private static string GetCellMatchKey(OfficeXmlNode cell, WordPartView? part) {
             return GetCellShape(cell) + CellParagraphSeparator + GetCellMatchText(cell, part);

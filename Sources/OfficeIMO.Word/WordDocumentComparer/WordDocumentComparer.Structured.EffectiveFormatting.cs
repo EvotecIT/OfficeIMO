@@ -178,7 +178,18 @@ namespace OfficeIMO.Word {
             List<OfficeXmlAttribute> attributes = overrides.Attributes().ToList();
             if (attributes.Any(attribute => attribute.NamespaceUri != overrides.NamespaceUri)) return overrides;
             OfficeXmlNode merged = inherited.Clone();
-            foreach (OfficeXmlAttribute attribute in attributes) merged.SetAttribute(W, attribute.LocalName, attribute.Value);
+            foreach (OfficeXmlAttribute attribute in attributes) {
+                // A first-line indent and a hanging indent are one setting: setting either replaces the other.
+                string? partner = attribute.LocalName switch {
+                    "firstLine" => "hanging",
+                    "hanging" => "firstLine",
+                    "firstLineChars" => "hangingChars",
+                    "hangingChars" => "firstLineChars",
+                    _ => null
+                };
+                if (partner != null) merged.RemoveAttribute(W, partner);
+                merged.SetAttribute(W, attribute.LocalName, attribute.Value);
+            }
             return merged;
         }
 

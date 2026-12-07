@@ -241,9 +241,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void CompareKeepsTheStyleRightIndentUnderANumberingLevel() {
             // The bullet level sets the left and hanging indents; the right indent still comes from the paragraph style.
-            string Create(string name, string right) => CreateEffectiveFormattingDocument(name, main => {
+            string Create(string name, string right, string? firstLine = null) => CreateEffectiveFormattingDocument(name, main => {
                 Styles styles = main.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(new StyleName { Val = "Compare Indented" }, new StyleParagraphProperties(new Indentation { Right = right })) {
+                styles.Append(new Style(new StyleName { Val = "Compare Indented" }, new StyleParagraphProperties(new Indentation { Right = right, FirstLine = firstLine })) {
                     Type = StyleValues.Paragraph, StyleId = "CompareIndented", CustomStyle = true
                 });
                 styles.Save();
@@ -252,6 +252,8 @@ namespace OfficeIMO.Tests {
             }, list: true);
 
             Assert.True(HasParagraphFormattingFinding(Create("numbering_right_source", "0"), Create("numbering_right_target", "720")));
+            // The level's hanging indent replaces the style's first-line indent, so a different one there doesn't show.
+            Assert.False(HasParagraphFormattingFinding(Create("numbering_first_line_source", "0", "0"), Create("numbering_first_line_target", "0", "360")));
         }
 
         [Fact]
@@ -300,6 +302,35 @@ namespace OfficeIMO.Tests {
             }
 
             Assert.Contains(WordDocumentComparer.Compare(Create("cell_note_source", "000000"), Create("cell_note_target", "C00000")).Findings, IsCellFormattingFinding);
+        }
+
+        [Fact]
+        public void CompareTreatsANoteReferenceInItsOwnRunOrInTheTextRunAlike() {
+            string Create(string name, bool ownRun) {
+                string path = Path.Combine(_directoryWithFiles, $"compare_effective_{name}.docx");
+                using (WordDocument document = WordDocument.Create(path)) {
+                    WordParagraph paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
+                    paragraph.Text("Cell");
+                    paragraph.AddFootNote("Note.");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                FootnoteReference reference = package.MainDocumentPart!.Document!.Body!.Descendants<FootnoteReference>().First();
+                Run referenceRun = reference.Ancestors<Run>().First();
+                referenceRun.RunProperties?.Remove();
+                if (!ownRun) {
+                    // The same reference, unformatted, moved into the run that holds the text.
+                    Run textRun = referenceRun.Parent!.Elements<Run>().First(run => run.InnerText == "Cell");
+                    textRun.RunProperties?.Remove();
+                    reference.Remove();
+                    textRun.Append(reference);
+                    referenceRun.Remove();
+                }
+                package.MainDocumentPart.Document.Save();
+                return path;
+            }
+
+            Assert.DoesNotContain(WordDocumentComparer.Compare(Create("cell_note_split", true), Create("cell_note_joined", false)).Findings, IsCellFormattingFinding);
         }
 
         private string CreateEffectiveFormattingDocument(string name, Action<MainDocumentPart> edit, bool list = false) {
