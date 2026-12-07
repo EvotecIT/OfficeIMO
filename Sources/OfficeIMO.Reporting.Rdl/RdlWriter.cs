@@ -109,7 +109,15 @@ internal sealed partial class RdlWriter {
         if (_version == "2008") root.Add(WriteSection(definition.Sections[0], "Report"));
         else root.Add(new XElement(_ns + "ReportSections", definition.Sections.Select((section, index) =>
             new XElement(_ns + "ReportSection", WriteSection(section, "Section " + (index + 1).ToString(CultureInfo.InvariantCulture))))));
-        if (definition.Sections.Any(section => section.ConsumeContainerWhitespace)) root.Add(new XElement(_ns + "ConsumeContainerWhitespace", true));
+        if (definition.Sections.Any(section => section.ConsumeContainerWhitespace)) {
+            root.Add(new XElement(_ns + "ConsumeContainerWhitespace", true));
+            // RDL stores the setting once for the report, so sections that kept their trailing whitespace lose it.
+            if (definition.Sections.Any(section => !section.ConsumeContainerWhitespace)) {
+                _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CONTAINER_WHITESPACE", OfficeDiagnosticSeverity.Warning,
+                    "RDL applies ConsumeContainerWhitespace to every section, so sections that kept trailing whitespace can paginate differently.",
+                    "Report", lossKind: OfficeConversionLossKind.Approximation));
+            }
+        }
         return root;
     }
 
