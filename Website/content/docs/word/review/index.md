@@ -113,7 +113,7 @@ Compare-OfficeDocument -ReferencePath .\policy-v1.docx -DifferencePath .\policy-
 
 ## Write the differences as tracked changes
 
-Give `Compare` an output path and it also writes a DOCX for reviewers who work in Word, like Word's own Compare. By default it copies the new version and applies the differences to it as tracked changes. `WordComparisonOutputMode.Report` writes a review document with a summary, a findings table, and tracked snippets instead.
+Give `Compare` an output path and it also writes a DOCX for reviewers who work in Word, like Word's own Compare. By default it copies the new version and applies the differences to it as tracked changes. `WordComparisonOutputMode.Report` writes a review document with a summary, a findings table, and tracked snippets instead. Changed shapes appear in the tracked-changes copy as tracked text rather than as drawing revisions, so rejecting them doesn't restore the original drawing; `result.Limitations` then includes `redline-shape-in-place-text-fallback`.
 
 ### C#
 
