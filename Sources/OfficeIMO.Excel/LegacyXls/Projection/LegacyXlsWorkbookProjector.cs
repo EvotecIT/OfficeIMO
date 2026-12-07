@@ -391,27 +391,16 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     currentSheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(legacySheet.DefaultColumnWidth.Value), save: false);
                 }
 
+                // COLINFO records describe column ranges. Each uncovered part of a range becomes one column
+                // definition; columns past the Open XML limit cannot be represented.
+                var coveredColumns = new List<(int Start, int End)>();
                 foreach (LegacyXlsColumnLayout column in legacySheet.Columns) {
                     cancellationToken.ThrowIfCancellationRequested();
                     uint projectedColumnStyleIndex = column.StyleIndex is ushort style ? ProjectStyle(style) : 0U;
-
-                    for (int columnIndex = column.StartColumn; columnIndex <= column.EndColumn; columnIndex++) {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        if (column.Width > 0) {
-                            currentSheet.SetColumnWidth(columnIndex, ExcelColumnWidth.Characters(column.Width));
-                        }
-
-                        if (column.Hidden) {
-                            currentSheet.SetColumnHidden(columnIndex, true);
-                        }
-
-                        if (column.OutlineLevel > 0 || column.Collapsed) {
-                            currentSheet.SetColumnOutline(columnIndex, column.OutlineLevel, column.Collapsed, save: false);
-                        }
-
-                        if (projectedColumnStyleIndex != 0U) {
-                            currentSheet.SetColumnStyleIndex(columnIndex, projectedColumnStyleIndex, save: false);
-                        }
+                    int lastColumn = Math.Min(column.EndColumn, ExcelA1.MaxColumns);
+                    foreach ((int start, int end) in UncoveredColumns(column.StartColumn, lastColumn, coveredColumns)) {
+                        currentSheet.SetLegacyColumnRange(start, end, column.Width, column.Hidden,
+                            column.OutlineLevel, column.Collapsed, projectedColumnStyleIndex);
                     }
                 }
 
@@ -1870,5 +1859,29 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             return start == end ? start : start + ":" + end;
         }
 
+        /// <summary>Returns the parts of [start, end] not yet covered and records the whole range as covered.</summary>
+        private static List<(int Start, int End)> UncoveredColumns(int start, int end, List<(int Start, int End)> covered) {
+            var result = new List<(int Start, int End)>();
+            if (start < 1 || end < start) return result;
+            int next = start;
+            foreach ((int coveredStart, int coveredEnd) in covered) {
+                if (coveredEnd < next) continue;
+                if (coveredStart > end) break;
+                if (coveredStart > next) result.Add((next, coveredStart - 1));
+                next = Math.Max(next, coveredEnd + 1);
+                if (next > end) break;
+            }
+            if (next <= end) result.Add((next, end));
+
+            covered.Add((start, end));
+            covered.Sort((left, right) => left.Start.CompareTo(right.Start));
+            for (int index = covered.Count - 1; index > 0; index--) {
+                if (covered[index].Start <= covered[index - 1].End + 1) {
+                    covered[index - 1] = (covered[index - 1].Start, Math.Max(covered[index - 1].End, covered[index].End));
+                    covered.RemoveAt(index);
+                }
+            }
+            return result;
+        }
     }
 }

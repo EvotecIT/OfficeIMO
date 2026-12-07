@@ -1,0 +1,37 @@
+name: Cancel runs for closed pull requests
+
+# New pushes already cancel a PR's earlier runs through each workflow's
+# concurrency group. Closing or merging a PR doesn't, so its last runs keep
+# going. This stops pull_request runs still queued or running for its head commit.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: write
+
+jobs:
+  cancel:
+    name: Cancel pull request runs
+    # Fork PRs get a read-only token, so they can't cancel runs.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Cancel queued and running runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          SELF_RUN: ${{ github.run_id }}
+        run: |
+          cancelled=0
+          for status in queued in_progress waiting pending requested; do
+            for id in $(gh run list --branch "$HEAD_BRANCH" --event pull_request --status "$status" \
+                          --limit 200 --json databaseId --jq '.[].databaseId'); do
+              [ "$id" = "$SELF_RUN" ] && continue
+              gh run cancel "$id" && cancelled=$((cancelled + 1)) || true
+            done
+          done
+          echo "Cancelled $cancelled run(s) for $HEAD_BRANCH." >> "$GITHUB_STEP_SUMMARY"

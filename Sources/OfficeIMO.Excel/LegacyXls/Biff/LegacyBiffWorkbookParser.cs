@@ -856,7 +856,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 byte family = record.Payload[11];
                 byte characterSet = record.Payload[12];
                 int nameOffset = 14;
-                string name = ReadShortUnicodeOrByteString(record.Payload, ref nameOffset);
+                // Font names become stylesheet attributes, so characters XML cannot carry are replaced.
+                string name = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(ReadShortUnicodeOrByteString(record.Payload, ref nameOffset));
 
                 workbook.MutableFonts.Add(new LegacyXlsFont(
                     fontIndex,

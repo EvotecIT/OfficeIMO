@@ -1,0 +1,63 @@
+name: Parser fuzzing (manual)
+
+# Coverage-guided fuzzing of the OfficeIMO readers. It runs only when started by hand; pull requests never run it.
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: Comma-separated fuzz targets, or "all" (see Docs/officeimo.fuzzing.md)
+        default: all
+      seconds:
+        description: Seconds per target
+        default: '300'
+      engine:
+        description: Local (in-process) or LibFuzzer (libfuzzer-dotnet)
+        type: choice
+        options: [Local, LibFuzzer]
+        default: Local
+
+permissions:
+  contents: read
+
+env:
+  LIBFUZZER_DOTNET_COMMIT: bd39d4e88d715ab460a929943645be2a186cde52
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build libfuzzer-dotnet
+        if: inputs.engine == 'LibFuzzer'
+        run: |
+          git clone https://github.com/Metalnem/libfuzzer-dotnet "$RUNNER_TEMP/libfuzzer-dotnet"
+          git -C "$RUNNER_TEMP/libfuzzer-dotnet" checkout --quiet "$LIBFUZZER_DOTNET_COMMIT"
+          clang -fsanitize=fuzzer "$RUNNER_TEMP/libfuzzer-dotnet/libfuzzer-dotnet.cc" -o "$RUNNER_TEMP/libfuzzer-dotnet/libfuzzer-dotnet"
+      - name: Fuzz
+        shell: pwsh
+        env:
+          TARGETS: ${{ inputs.targets }}
+          SECONDS_PER_TARGET: ${{ inputs.seconds }}
+          ENGINE: ${{ inputs.engine }}
+        run: |
+          $arguments = @{
+            OutputPath = Join-Path $env:RUNNER_TEMP 'officeimo-fuzz'
+            Target     = $env:TARGETS
+            Seconds    = [int]$env:SECONDS_PER_TARGET
+            Parallel   = 2
+            Engine     = $env:ENGINE
+          }
+          if ($env:ENGINE -eq 'LibFuzzer') {
+            $arguments.LibFuzzerDotnet = Join-Path $env:RUNNER_TEMP 'libfuzzer-dotnet/libfuzzer-dotnet'
+          }
+          ./Build/Fuzzing/Invoke-Fuzzing.ps1 @arguments
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: parser-fuzzing-findings
+          path: ${{ runner.temp }}/officeimo-fuzz/findings
+          if-no-files-found: ignore

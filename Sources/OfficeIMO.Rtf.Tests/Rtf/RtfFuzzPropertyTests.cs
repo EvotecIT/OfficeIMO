@@ -131,6 +131,25 @@ public class RtfFuzzPropertyTests {
         }
     }
 
+    [Fact]
+    public void Unavailable_Ansi_Code_Page_Decodes_As_Windows_1252() {
+        // Reduced from a fuzzed file. Code page 1 does not exist; decoding 0x98 used to ask the platform for it.
+        byte[] rtf = Encoding.GetEncoding(28591).GetBytes("\\ansicpg1\\deff0{\\fonttbl\\f0q{}\\fcharset128}\u0098\\f\0");
+
+        RtfDocument document = RtfDocument.Load(rtf);
+
+        Assert.Contains("\u02DC", string.Concat(document.Paragraphs.Select(paragraph => paragraph.ToPlainText())));
+    }
+
+    [Fact]
+    public void Row_Controls_Inside_Nested_Table_Properties_Do_Not_End_The_Outer_Row() {
+        const string rtf = "{\\rtf1\\ansi\\itap2{\\*\\nesttableprops\\trowd\\cellx1000\\row}Body\\par}";
+
+        RtfReadResult result = RtfDocument.ParseResult(rtf, RtfLoadOptions.UntrustedDefaults);
+
+        Assert.Contains("Body", string.Concat(result.Document.Blocks.Select(BlockText)));
+    }
+
     private static string BlockText(IRtfBlock block) {
         if (block is RtfParagraph paragraph) return paragraph.ToPlainText();
         if (block is RtfTable table) {

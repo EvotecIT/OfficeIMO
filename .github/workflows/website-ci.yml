@@ -31,7 +31,7 @@ jobs:
           suite: website
   website-build:
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.selected == 'true'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.changes.outputs.selected == 'true'
     uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-ci.yml@34edcdbb84469b623bb225cc16835106886da170
     with:
       website_root: Website

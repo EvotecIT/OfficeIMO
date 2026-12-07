@@ -80,3 +80,6 @@ revision. Both files are unchanged output from that producer.
 | `Independent Proof.one` | 14,504 | `CC317FBD322B375831FDA8AB73165CB9B6D7E742DD593637537C006D2E53C532` |
 
 Tag fixture source: https://github.com/AlienTechSoftware/notecraft/blob/90bbfda4b2f5f5a0d44e639f54ea46f70e5d4acc/crates/import/tests/fixtures/tags/tags-and-todo.one
+
+`Fuzzing/root-reference-size.one.gz` is a damaged section the parser fuzzer produced by mutating the sections in
+this folder, then shrank and compressed. It keeps the terms of the fixtures it came from and is test input only.

@@ -10,9 +10,15 @@ internal sealed class ExcelLegacySheetBindings {
 
     internal ExcelLegacySheetBindings(ExcelDocument document, IReadOnlyDictionary<string, int>? nativeIndexes = null) {
         _original = Read(document).ToDictionary(binding => binding.Part.Name,
-            binding => new OriginalSheet(binding.Name, nativeIndexes == null ? binding.Index : nativeIndexes[binding.Name],
+            binding => new OriginalSheet(binding.Name, nativeIndexes == null ? binding.Index : NativeIndex(nativeIndexes, binding.Name),
                 binding.Part.Kind == ExcelPartKind.Worksheet, binding.CodeName, binding.Index), StringComparer.Ordinal);
     }
+
+    // The projection renames sheets whose native names are empty, duplicated or invalid, and those cannot be bound back.
+    private static int NativeIndex(IReadOnlyDictionary<string, int> nativeIndexes, string name) =>
+        nativeIndexes.TryGetValue(name, out int index)
+            ? index
+            : throw new NotSupportedException("The projected sheet name does not match a native sheet name.");
 
     internal IReadOnlyList<Binding> ReadCurrent(ExcelDocument document) => Read(document).Select(binding => {
         _original.TryGetValue(binding.Part.Name, out OriginalSheet? original);

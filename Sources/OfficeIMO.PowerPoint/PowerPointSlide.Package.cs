@@ -186,7 +186,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidOperationException("The slide is no longer part of the presentation.");
             }
             if (package.TryGetBinaryLength(part, out long length) && length == 0) {
-                throw new InvalidOperationException("Slide is null.");
+                throw new InvalidDataException("The PowerPoint slide part is empty.");
             }
             OfficeXmlTree slide = package.GetXml(part);
             if (!slide.IsElement(slide.Root, OfficeXmlNamespaces.PresentationML, "sld")) {

@@ -108,7 +108,7 @@ internal static class MimeHeaderParser {
 
             Flush();
             int colon = line.IndexOf(':');
-            if (colon <= 0) {
+            if (colon <= 0 || string.IsNullOrWhiteSpace(line.Substring(0, colon))) {
                 if (line.Length > 0) {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_HEADER_MALFORMED",
                         "A header line without a valid field name was ignored.", EmailDiagnosticSeverity.Warning,

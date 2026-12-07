@@ -41,6 +41,7 @@ jobs:
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           FULL_CI: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           python3 - <<'PY'
           import fnmatch, functools, importlib.util, json, os, subprocess
@@ -48,7 +49,12 @@ jobs:
 
           build, force_full = True, False
           changed = []
-          if os.environ['GITHUB_EVENT_NAME'] == 'pull_request':
+          # Draft PRs skip builds and tests; marking the PR ready for review
+          # runs the full selection. The full-ci label still forces a run.
+          draft = os.environ.get('DRAFT') == 'true' and os.environ['FULL_CI'] != 'true'
+          if draft:
+              build = False
+          elif os.environ['GITHUB_EVENT_NAME'] == 'pull_request':
               # Compare the synthetic merge with its base, including old and new
               # paths of renames. No API pagination or changed-file limit.
               changed = subprocess.check_output([
@@ -93,5 +99,7 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f'build={str(build).lower()}\nforce_full={str(force_full).lower()}\n')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              if draft:
+                  summary.write('Draft pull request: builds and tests run when it is marked ready for review.\n')
               summary.write(f'Build/test inputs: **{build}**. Full graph override: **{force_full}**. Changed paths: {len(changed)}.\n')
           PY
