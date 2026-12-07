@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 
 namespace OfficeIMO.Data.Parquet;
@@ -59,7 +60,7 @@ public enum ParquetType {
 }
 
 /// <summary>Represents a decimal that can exceed the precision or scale of System.Decimal.</summary>
-public sealed class ParquetDecimal {
+public sealed class ParquetDecimal : IFormattable {
     /// <summary>Creates a decimal from its exact unscaled integer and nonnegative scale.</summary>
     public ParquetDecimal(BigInteger unscaledValue, int scale) {
         if (scale < 0) throw new ArgumentOutOfRangeException(nameof(scale));
@@ -71,6 +72,20 @@ public sealed class ParquetDecimal {
     public BigInteger UnscaledValue { get; }
     /// <summary>Gets the number of decimal places.</summary>
     public int Scale { get; }
+
+    /// <summary>Returns the exact value in invariant notation, such as <c>-12.3400</c>.</summary>
+    public override string ToString() => ToString(null, CultureInfo.InvariantCulture);
+
+    /// <summary>Returns the exact value using the provider's negative sign and decimal separator; the format is ignored.</summary>
+    public string ToString(string? format, IFormatProvider? formatProvider) {
+        var numbers = NumberFormatInfo.GetInstance(formatProvider);
+        string text = BigInteger.Abs(UnscaledValue).ToString(CultureInfo.InvariantCulture);
+        if (Scale > 0) {
+            if (text.Length <= Scale) text = new string('0', Scale - text.Length + 1) + text;
+            text = text.Substring(0, text.Length - Scale) + numbers.NumberDecimalSeparator + text.Substring(text.Length - Scale);
+        }
+        return UnscaledValue.Sign < 0 ? numbers.NegativeSign + text : text;
+    }
 }
 
 /// <summary>Defines an immutable Parquet schema field.</summary>
@@ -111,6 +126,18 @@ public sealed class ParquetField {
     internal int Repetition { get; }
     internal ParquetField As(string name, int repetition) =>
         new(name, Type, repetition, Physical, Length, Precision, Scale, IsAdjustedToUtc, Children.ToArray());
+
+    /// <summary>
+    /// The field as the writer stores it: a deprecated INT96 timestamp, read as a UTC timestamp, becomes an INT64 UTC
+    /// microsecond timestamp, so a schema taken from a reader can be written back.
+    /// </summary>
+    internal ParquetField Writable() {
+        if (Physical == 3) return new(Name, ParquetType.TimestampMicros, Repetition, 2, 0, 0, 0, true, Array.Empty<ParquetField>());
+        if (Children.Count == 0) return this;
+        var children = Children.Select(child => child.Writable()).ToArray();
+        return children.SequenceEqual(Children)
+            ? this : new(Name, Type, Repetition, Physical, Length, Precision, Scale, IsAdjustedToUtc, children);
+    }
 
     /// <summary>Creates a primitive field. Decimal requires precision and scale. FixedBinary requires a length.
     /// Use a length of 12 for a timestamp with a signed 96-bit carrier.</summary>
