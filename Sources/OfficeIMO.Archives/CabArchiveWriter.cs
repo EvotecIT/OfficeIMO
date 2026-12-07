@@ -27,9 +27,11 @@ public sealed class CabArchiveWriter : ArchiveWriter {
     /// written by <see cref="Finish"/> or Dispose; file content is copied when it is added.</summary>
     public CabArchiveWriter(Stream destination, CabArchiveWriterOptions? options = null, bool leaveOpen = false) {
         CabArchiveWriterOptions settings = options ?? new CabArchiveWriterOptions();
-        ArchiveCompressionLevel level = settings.CompressionLevel;
         _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) =>
-            Write(output, entries, ValidateOptions(settings), level, CancellationToken.None, CancellationToken.None));
+            Write(output, entries, ValidateOptions(settings), settings.CompressionLevel, CancellationToken.None, CancellationToken.None),
+            (_, totalBytes) => {
+                if (totalBytes > MaximumFolderBytes) throw new InvalidDataException("The files exceed the CAB folder size limit.");
+            });
     }
 
     /// <inheritdoc />
