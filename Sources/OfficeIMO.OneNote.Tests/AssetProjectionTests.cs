@@ -63,6 +63,32 @@ public sealed class AssetProjectionTests {
     }
 
     [Fact]
+    public void MergedInkFollowsStrokeEditsBetweenExports() {
+        OneNoteSection section = LoadFixture();
+        OfficeInkStroke stroke = section.Pages[0].DirectContent.OfType<OneNoteInk>().First().Strokes[0];
+
+        OneNoteInk first = ResolveDrawing(section);
+        Assert.Same(first, ResolveDrawing(section));
+
+        stroke.Color = OfficeColor.FromRgb(0x12, 0x34, 0x56);
+        OneNoteInk edited = ResolveDrawing(section);
+
+        Assert.NotSame(first, edited);
+        Assert.Contains("#123456", edited.ToSvg(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static OneNoteInk ResolveDrawing(OneNoteSection section) {
+        OneNoteInk? drawing = null;
+        section.ToMarkdown(new OneNoteMarkdownExportOptions {
+            AssetUriResolver = element => {
+                if (element is OneNoteInk ink) drawing = ink;
+                return "drawing.svg";
+            }
+        }).ToMarkdown();
+        return Assert.IsType<OneNoteInk>(drawing);
+    }
+
+    [Fact]
     public void InkSvgIsCroppedToStrokeBoundsInPoints() {
         var ink = new OneNoteInk();
         var stroke = new OfficeInkStroke { Width = 0.1, Height = 0.1, Color = OfficeColor.FromRgb(0x33, 0x66, 0x99) };
