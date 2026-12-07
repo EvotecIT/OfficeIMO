@@ -437,8 +437,8 @@ namespace OfficeIMO.PowerPoint {
                     break;
                 case LegacyPptShapeKind.Table:
                     if (ownerPart.Document is { } document) {
-                        // The table projection builds through the SDK. While the masters still add parts through the
-                        // package, a placeholder holds the table's place until the slides are projected.
+                        // Master tables are projected late: while the masters still add parts to the package, a
+                        // placeholder holds the table's place until the slides are projected.
                         projected = AddLegacyLateTable(LegacyPptImportParts.For(document), ownerPart, parent, source, shapeId);
                         RegisterLegacyShapeId(source, projected, projectedShapeIds);
                         return projected;

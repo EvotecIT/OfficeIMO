@@ -3,11 +3,11 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.PowerPoint.OpenXml;
 
 /// <summary>
-/// Text of DrawingML text bodies on a package tree, read and written as <see cref="PowerPointParagraph"/> and
-/// <see cref="PowerPointTextContent"/> do it on SDK elements.
+/// Text of DrawingML text bodies on a package tree, read and written with the results <see cref="PowerPointParagraph"/>
+/// and <see cref="PowerPointTextContent"/> give.
 /// </summary>
 internal static class PowerPointTreeText {
-    /// <summary>The body's paragraphs joined with line breaks; false when a run holds text the SDK reads differently.</summary>
+    /// <summary>The body's paragraphs joined with line breaks; false when a run's text is declined (see TryReadText).</summary>
     internal static bool TryReadBody(OfficeXmlTree tree, int body, out string text) {
         text = string.Empty;
         System.Text.StringBuilder? builder = null;
@@ -50,7 +50,7 @@ internal static class PowerPointTreeText {
         return true;
     }
 
-    // The text of an a:t with one text node at most; the SDK reads only part of several (text and CDATA side by side).
+    // The text of an a:t with one text node at most; several (text and CDATA side by side) decline.
     private static bool TryReadText(OfficeXmlTree tree, int element, out string text) {
         text = string.Empty;
         if (element == OfficeXmlTree.NoNode) return true;
@@ -136,7 +136,7 @@ internal static class PowerPointTreeText {
     // Child elements of CT_TextCharacterProperties that come after a:latin.
     private static readonly string[] AfterLatin = { "ea", "cs", "sym", "hlinkClick", "hlinkMouseOver", "rtl", "extLst" };
 
-    /// <summary>Replaces the Latin typeface of an <c>a:rPr</c>, as SetFontFamily does; false when it holds markup the SDK orders differently.</summary>
+    /// <summary>Replaces the Latin typeface of an <c>a:rPr</c>, as SetFontFamily does; false when it holds non-DrawingML elements.</summary>
     internal static bool CanOrderLatin(OfficeXmlTree tree, int properties) {
         for (int child = tree.FirstChildOf(properties); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
             if (tree.KindOf(child) == OfficeXmlTreeNodeKind.Element && tree.NamespaceOf(child) != OfficeXmlNamespaces.DrawingML) return false;

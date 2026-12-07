@@ -155,7 +155,7 @@ namespace OfficeIMO.PowerPoint {
                 if (ids == null) return false;
                 ids.RemoveAt(index);
 
-                // The slide's parts that nothing else reaches go with it, as the SDK deletes them.
+                // The slide's parts that nothing else reaches go with it.
                 string presentationRelationships = OfficeOpcPartNames.GetRelationshipsPartName(slides.Main);
                 int presentationRelationship = FindRelationship(package.GetXml(presentationRelationships), relationship);
                 if (presentationRelationship == OfficeXmlTree.NoNode) return false;

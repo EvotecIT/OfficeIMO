@@ -60,7 +60,7 @@ namespace OfficeIMO.PowerPoint {
             "powerpoint-slide-" + slideNumber.ToString(CultureInfo.InvariantCulture);
 
         /// <summary>
-        /// A target the runtime can't parse, such as <c>mailto:one@</c>, held under a placeholder as the SDK holds it:
+        /// A target the runtime can't parse, such as <c>mailto:one@</c>, held under a placeholder:
         /// it reads back as the original text.
         /// </summary>
         private sealed class UnparsedTargetUri : Uri {

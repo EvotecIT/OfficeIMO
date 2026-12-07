@@ -169,7 +169,7 @@ namespace OfficeIMO.PowerPoint {
                 return;
             }
 
-            // Schema order, as the SDK writes the attributes of a new element.
+            // The attributes of a new element go in schema order.
             reflection.SetInt64Attribute("blurRad", resolvedBlur.ToEmus());
             reflection.SetInt32Attribute("stA", ToAlphaValue(startOpacityPercent));
             reflection.SetInt32Attribute("stPos", ToPercentValue(startPositionPercent));

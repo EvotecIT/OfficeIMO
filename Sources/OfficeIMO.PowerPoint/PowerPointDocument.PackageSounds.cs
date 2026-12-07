@@ -39,7 +39,7 @@ namespace OfficeIMO.PowerPoint {
             string part;
             do {
                 last++;
-                // The SDK uses an absolute media part name and writes the supplied suffix without a dot.
+                // An absolute media part name, with the supplied suffix appended as given (no dot added).
                 part = "/media/mediadata" + (last == 1 ? string.Empty : last.ToString(CultureInfo.InvariantCulture)) + suffix;
             } while (package.PartExists(part));
             _packageMediaSequence[contentType] = last;

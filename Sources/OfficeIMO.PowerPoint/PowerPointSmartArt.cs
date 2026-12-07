@@ -629,7 +629,7 @@ namespace OfficeIMO.PowerPoint {
             if (string.IsNullOrWhiteSpace(dataPartId)) {
                 throw new InvalidOperationException("SmartArt data relationship was not found.");
             }
-            // An id the slide has no relationship for is an argument error, as the SDK reports it.
+            // An id the slide has no relationship for is an argument error.
             if (!HostPartRef.TryGetRelationship(dataPartId!, out _)) {
                 throw new ArgumentOutOfRangeException(nameof(dataPartId), "The slide has no relationship with the SmartArt data id.");
             }

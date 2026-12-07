@@ -58,7 +58,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        // xsd:dateTime as the SDK writes a DateTimeValue.
+        // xsd:dateTime with the value's own kind (round-trip format).
         private static string FormatLegacyCommentDate(DateTime value) =>
             System.Xml.XmlConvert.ToString(value, System.Xml.XmlDateTimeSerializationMode.RoundtripKind);
 

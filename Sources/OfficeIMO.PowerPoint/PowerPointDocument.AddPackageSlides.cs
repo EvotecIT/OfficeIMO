@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint {
         private const string SlideMasterRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideMaster";
         private const string SlideLayoutRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideLayout";
 
-        // The last number given to a new part of each content type, as the SDK counts them in an open package.
+        // The last number given to a new part of each content type, counted on from the parts the package was loaded with.
         private Dictionary<string, int>? _packagePartSequence;
         private bool _continueSlidePartSequenceAfterClear;
         private HashSet<string>? _reservedClearedSlideTargets;
@@ -129,7 +129,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// The layouts of a master read from the package, in relationship order as the SDK lists them, with each one's
+        /// The layouts of a master read from the package, in relationship order, with each one's
         /// name, type token and relationship id; null when the model has to read them, or reports a missing master.
         /// </summary>
         private List<(string Name, string? Type, string? RelationshipId)>? TryReadPackageLayouts(int masterIndex) {
@@ -227,7 +227,7 @@ namespace OfficeIMO.PowerPoint {
             return used;
         }
 
-        // The SDK's name for a new part. It numbers the parts of a content type on from how many the package had when it
+        // The name for a new part. It numbers the parts of a content type on from how many the package had when it
         // opened, skipping names in use; a deleted part's name is free again.
         private string NextPartName(OfficeOpcEditablePackage package, string contentType, string prefix, string extension,
             int? existingPartCount = null) {
@@ -249,7 +249,7 @@ namespace OfficeIMO.PowerPoint {
             return name;
         }
 
-        // The SDK's name for a part created with a requested name: that name while the package has no part of the content
+        // The name for a part created with a requested name: that name while the package has no part of the content
         // type, otherwise the name with the content type's next free number appended. Either way the number moves on.
         private string UniquePartName(OfficeOpcEditablePackage package, string contentType, string requested) {
             _packagePartSequence ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);

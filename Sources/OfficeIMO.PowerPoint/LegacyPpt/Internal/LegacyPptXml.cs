@@ -58,16 +58,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         }
 
         /// <summary>
-        /// Elements below <paramref name="element"/> in document order, at any depth, extension content included, as the
-        /// SDK's untyped <c>Descendants()</c> walked them.
+        /// Elements below <paramref name="element"/> in document order, at any depth, extension content included.
         /// </summary>
         internal static IEnumerable<OfficeXmlNode> EveryDescendant(this OfficeXmlNode element) =>
             Walk(element, skipExtensions: false);
 
         /// <summary>
         /// The descendants with this name, in document order, without the content of extension lists (<c>extLst</c>).
-        /// It replaces the SDK's typed <c>Descendants&lt;T&gt;()</c>, which did not see markup inside extension
-        /// metadata, so a name that also appears there must not match it.
+        /// Markup inside extension metadata is left out, so a name that also appears there doesn't match.
         /// </summary>
         internal static List<OfficeXmlNode> SchemaDescendants(this OfficeXmlNode element, int namespaceId, string localName) {
             var result = new List<OfficeXmlNode>();
