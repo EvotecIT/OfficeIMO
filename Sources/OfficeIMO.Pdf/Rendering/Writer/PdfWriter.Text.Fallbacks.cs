@@ -161,7 +161,8 @@ internal static partial class PdfWriter {
 
     // Returns null when the run is kept as-is (no fallback needed); otherwise the expanded runs.
     // Mirrors the original branch order exactly so output is unchanged.
-    private static System.Collections.Generic.IReadOnlyList<PdfTextRun>? ResolveRunFallbackExpansion(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions? options) {
+    private static System.Collections.Generic.IReadOnlyList<PdfTextRun>? ResolveRunFallbackExpansion(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions? options,
+        bool substituteUncovered = true) {
         if (run.InlineElement != null) {
             return null;
         }
@@ -169,7 +170,7 @@ internal static partial class PdfWriter {
             // The parts no longer hold uncovered mathematical letters, so each resolves without splitting again.
             var expanded = new System.Collections.Generic.List<PdfTextRun>(mathParts.Count);
             foreach (PdfTextRun part in mathParts) {
-                expanded.AddRange(ResolveRunFallbackExpansion(part, baseFont, options) ?? new[] { part });
+                expanded.AddRange(ResolveRunFallbackExpansion(part, baseFont, options, substituteUncovered) ?? new[] { part });
             }
             return expanded;
         }
@@ -224,9 +225,8 @@ internal static partial class PdfWriter {
             return plannedRuns;
         }
 
-        if (options?.SubstituteUncoveredText == true && SubstituteUncoveredRunText(run, baseFont, options,
-                options.TryGetEffectiveRenderingProfileFallbacks(run.FontFamily, run.Bold, run.Italic, out PdfEmbeddedFontFallbackSet? familyFallbacks) ? familyFallbacks : null,
-                fallbackSet) is { } substituted) {
+        if (substituteUncovered && options?.SubstituteUncoveredText == true &&
+            SubstituteUncoveredRunText(run, baseFont, options) is { } substituted) {
             return ResolveRunFallbackExpansion(substituted, baseFont, options) ?? new[] { substituted };
         }
 
@@ -236,8 +236,7 @@ internal static partial class PdfWriter {
     // Text elements that neither the run's font nor a fallback covers are drawn as their covered compatibility
     // form or a missing-glyph mark (left out when even '?' has no glyph), as Word draws a box for a character
     // no font has, and each substitution is reported. Returns null when every element is covered.
-    private static PdfTextRun? SubstituteUncoveredRunText(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options,
-        PdfEmbeddedFontFallbackSet? familyFallbacks, PdfEmbeddedFontFallbackSet? fallbackSet) {
+    private static PdfTextRun? SubstituteUncoveredRunText(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options) {
         string text = run.Text ?? string.Empty;
         var builder = new System.Text.StringBuilder(text.Length);
         bool changed = false;
@@ -260,10 +259,14 @@ internal static partial class PdfWriter {
         }
         return changed ? run.WithText(builder.ToString()) : null;
 
-        bool IsCovered(string value) =>
-            CanWriteRunWithSelectedFont(run.WithText(value), baseFont, options)
-            || familyFallbacks?.PlanText(value, shapingMode: options.TextShapingModeSnapshot).IsFullyCovered == true
-            || fallbackSet?.PlanText(value, shapingMode: options.TextShapingModeSnapshot).IsFullyCovered == true;
+        // Covered means the run's font writes the text, or the fallbacks expand it into runs that can be written,
+        // which also requires a free font resource for a slot-based fallback.
+        bool IsCovered(string value) {
+            PdfTextRun probe = run.WithText(value);
+            return CanWriteRunWithSelectedFont(probe, baseFont, options)
+                || ResolveRunFallbackExpansion(probe, baseFont, options, substituteUncovered: false) is { } parts
+                && parts.All(part => part.InlineElement != null || CanWriteRunWithSelectedFont(part, baseFont, options, allowLayoutControls: true));
+        }
     }
 
     private const string MissingGlyphMark = "\u25A1";
