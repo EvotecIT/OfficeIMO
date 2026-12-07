@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: new[] { "Name" });
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" });
 
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: new[] { "Value" });
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Value"] = "123.45" });
 
@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: new[] { "EventTime" });
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["EventTime"] = "2026-08-01T10:00:00Z" });
 
@@ -165,7 +165,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: new[] { "Value" });
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Value"] = "-1" });
 
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: Array.Empty<string>());
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string>());
 

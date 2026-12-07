@@ -213,7 +213,7 @@ namespace OfficeIMO.Tests {
             Assert.Same(paragraph, field.Paragraph);
             Assert.Equal(WordFieldType.Time, field.FieldType);
             Assert.True(field.UpdateField);
-            WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
+            WordFieldUpdateResult result = Assert.Single(document.UpdateFields(new WordFieldUpdateOptions {
                 CurrentDateTime = time,
                 DateTimeFieldsOnly = true
             }).Results);

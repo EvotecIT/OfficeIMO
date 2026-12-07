@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph().AddField(WordFieldType.Date, customFormat: "yyyy-MM-dd");
             document.AddParagraph().AddField(WordFieldType.Time, customFormat: "HH:mm:ss");
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+            WordFieldUpdateReport report = document.UpdateFields();
 
             Assert.All(report.Results, result => {
                 Assert.Equal(WordFieldUpdateStatus.Updated, result.Status);
@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph().AddField(WordFieldType.Date, customFormat: "yyyy-MM-dd");
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions {
                 CurrentDateTime = new DateTime(2026, 8, 2, 12, 34, 56)
             });
 

@@ -160,26 +160,6 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal static void UpdatePageCounters(WordDocument document) {
-            var state = new FieldEvaluationState();
-            List<MutableFieldCandidate> candidates = EnumerateFields(document);
-            state.LockedTocFields.AddRange(candidates.Where(IsLockedToc));
-            foreach (MutableFieldCandidate candidate in candidates) {
-                WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
-                if (parsed.Diagnostics.Count > 0 ||
-                    parsed.FieldType is not (WordFieldType.Page or WordFieldType.NumPages) ||
-                    candidate.IsLocked || IsInsideLockedToc(candidate, state.LockedTocFields)) {
-                    continue;
-                }
-
-                if (TryEvaluate(document, candidate, parsed, state, DateTime.Now, out string? value, out WordFieldUpdateStatus status, out _, out _) &&
-                    status == WordFieldUpdateStatus.Updated) {
-                    SetResultText(document, candidate, value!);
-                }
-            }
-
-        }
-
         private static WordFieldUpdateResult UpdateField(
             WordDocument document,
             MutableFieldCandidate candidate,

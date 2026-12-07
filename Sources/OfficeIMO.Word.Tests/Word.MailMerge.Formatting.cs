@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Stale", choice.InnerText);
             Assert.Equal("Inactive", fallback.InnerText);
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document,
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(document,
                 new Dictionary<string, string> { ["Customer"] = "Alice" });
 
             Assert.Equal(WordMailMergeFieldStatus.Merged, Assert.Single(report.Fields).Status);
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
                 new Dictionary<string, string> { ["Name"] = "Grace" }
             };
 
-            WordMailMergeBatchResult result = WordMailMerge.ExecuteBatchWithReport(
+            WordMailMergeBatchResult result = WordMailMerge.ExecuteBatch(
                 templatePath,
                 records,
                 (index, _) => Path.Combine(_directoryWithFiles, $"MailMergeBatchReport-{index}.docx"));
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> {
                     ["SimpleName"] = "Simple value",
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests {
                     new Run(new Text("stale")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End }))))));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["ClientName"] = "Northwind" },
                 removeFields: false);
@@ -283,7 +283,7 @@ namespace OfficeIMO.Tests {
                 new Paragraph(new SimpleField(new Run(new Text("date"))) { Instruction = " MERGEFIELD DueDate \\@ \"yyyy-MM-dd\" " }),
                 new Paragraph(new SimpleField(new Run(new Text("missing"))) { Instruction = " MERGEFIELD Missing " })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> {
                     ["Name"] = "Northwind traders",
@@ -312,7 +312,7 @@ namespace OfficeIMO.Tests {
                 Instruction = " MERGEFIELD EventTime \\@ \"yyyy-MM-dd HH:mm zzz\" "
             })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> {
                     ["EventTime"] = "2026-07-31T10:00:00+02:00"
@@ -332,7 +332,7 @@ namespace OfficeIMO.Tests {
                 Instruction = " MERGEFIELD EventTime \\@ \"h:mm A/P\" "
             })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> {
                     ["EventTime"] = "2026-07-31T22:00:00+02:00"
@@ -356,7 +356,7 @@ namespace OfficeIMO.Tests {
                     Instruction = " MERGEFIELD Escaped \\@ \"h:mm \\A\\/P A/P\" "
                 })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> {
                     ["Quoted"] = "2026-07-31T22:00:00+02:00",
@@ -382,7 +382,7 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End })),
                 new Paragraph(new SimpleField(new Run(new Text("name"))) { Instruction = " MERGEFIELD Name " })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" });
 
@@ -403,7 +403,7 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" MERGEFIELD ")))));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string>());
 
@@ -428,7 +428,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: new[] { "Simple", "Complex" });
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> {
                     ["Simple"] = "simple value",
@@ -453,7 +453,7 @@ namespace OfficeIMO.Tests {
                 Instruction = " MERGEFIELD Name \\b \"Dear \" "
             })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" });
 
@@ -478,7 +478,7 @@ namespace OfficeIMO.Tests {
                 new Run(new Text(" / ")),
                 new SimpleField(new Run(new Text("second placeholder"))) { Instruction = " MERGEFIELD Second " })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["First"] = "one", ["Second"] = "two" },
                 removeFields: false);
@@ -500,7 +500,7 @@ namespace OfficeIMO.Tests {
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End }),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Outer"] = "outer value", ["Inner"] = "inner value" });
 
@@ -519,7 +519,7 @@ namespace OfficeIMO.Tests {
                 new SimpleField(new Run(new Text("inner placeholder"))) { Instruction = " MERGEFIELD Inner " },
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Outer"] = "outer value", ["Inner"] = "inner value" },
                 removeFields: false);
@@ -547,7 +547,7 @@ namespace OfficeIMO.Tests {
                     Instruction = " MERGEFIELD Outer "
                 })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Outer"] = "outer value", ["Inner"] = "inner value" });
 
@@ -580,7 +580,7 @@ namespace OfficeIMO.Tests {
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
                 mergeFieldNames: new[] { "Outer", "Inner" });
-            WordMailMergeExecutionReport execution = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport execution = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Outer"] = "outer value", ["Inner"] = "inner value" },
                 removeFields: false);
@@ -606,7 +606,7 @@ namespace OfficeIMO.Tests {
                     Instruction = " MERGEFIELD Name "
                 })));
 
-            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+            WordMailMergeExecutionReport report = WordMailMerge.Execute(
                 document,
                 new Dictionary<string, string> { ["Name"] = "Ada" },
                 removeFields: false);

@@ -78,7 +78,7 @@ public class WordWorkflowBenchmarks {
     public int UpdateFields() {
         using var stream = new MemoryStream(_fieldDocument, writable: false);
         using WordDocument document = WordDocument.Load(stream);
-        return document.UpdateFieldsAndGetReport().UpdatedCount;
+        return document.UpdateFields().UpdatedCount;
     }
 
     [Benchmark]
@@ -86,7 +86,7 @@ public class WordWorkflowBenchmarks {
     public int ExecuteMailMerge() {
         using var stream = new MemoryStream(_mergeDocument, writable: false);
         using WordDocument document = WordDocument.Load(stream);
-        return WordMailMerge.ExecuteWithReport(document, _mergeValues).MergedCount;
+        return WordMailMerge.Execute(document, _mergeValues).MergedCount;
     }
 
     [Benchmark]

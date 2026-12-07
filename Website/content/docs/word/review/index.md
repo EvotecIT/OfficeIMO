@@ -40,7 +40,7 @@ document.Save();
 
 ## Read comments and tracked changes
 
-`InspectReview` returns a snapshot. Keep `UnsupportedMetadata` in mind: it lists review data in the file that the model does not map.
+`InspectReview` returns a `WordReviewReport` snapshot with comments, comment threads and revisions; pass accept/reject operation reports to include them, and use `ToJson()` or `ToMarkdown()` to export it. Keep `UnsupportedMetadata` in mind: it lists review data in the file that the model does not map.
 
 ### C#
 
@@ -48,7 +48,7 @@ document.Save();
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Load("proposal-reviewed.docx");
-WordReviewInfo review = document.InspectReview();
+WordReviewReport review = document.InspectReview();
 
 Console.WriteLine($"{review.CommentCount} comments, {review.UnresolvedCommentCount} open, {review.RevisionCount} revisions");
 foreach (WordCommentInfo comment in review.Comments) {

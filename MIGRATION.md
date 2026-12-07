@@ -191,6 +191,11 @@
   - `HtmlMarkdownExportOptions`: `DocumentTransforms`, `ElementBlockConverters`, `InlineElementConverters`, `VisualElementRoundTripHints` and `ElementFilters` are `IList<...>`, `ExcludeSelectors` and `PassThroughTags` are `ISet<string>`, and `TagAliases` is `IDictionary<string, string>`.
 - **Sealed Word HTML options.** `WordHtmlExportOptions` and `HtmlWordExportOptions` are sealed. Wrap or copy an options object instead of deriving from it.
 - **`OneNoteVisualHtmlExportOptions.PageRendering`.** Setting it to `null` and converting throws `ArgumentNullException` instead of `InvalidOperationException`.
+- **Word: one method for mail merge, field updates and review inspection.**
+  - `WordMailMerge.ExecuteWithReport(...)` → `WordMailMerge.Execute(...)`, which now returns the `WordMailMergeExecutionReport`.
+  - `WordMailMerge.ExecuteBatchWithReport(...)` → `WordMailMerge.ExecuteBatch(...)`, which now returns `WordMailMergeBatchResult`. Use `.OutputPaths` where you used the list of paths.
+  - `UpdateFieldsAndGetReport(...)` → `UpdateFields(...)`, which now returns the `WordFieldUpdateReport`. `UpdateFields()` with no options now refreshes every supported field, as `UpdateFieldsAndGetReport()` did, instead of only `PAGE` and `NUMPAGES`. To refresh only date fields, pass `new WordFieldUpdateOptions { DateTimeFieldsOnly = true }`.
+  - `InspectReviewReport(actions)` → `InspectReview(actions)`. `InspectReview` now returns `WordReviewReport`, which replaces `WordReviewInfo` and has the same members plus comment threads, actions, `ToJson()` and `ToMarkdown()`. `WordReviewReport.From(...)` is removed.
 
 ## ChartForgeX 5 in Office visual adapters
 

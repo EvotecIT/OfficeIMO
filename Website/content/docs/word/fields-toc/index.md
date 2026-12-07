@@ -133,7 +133,7 @@ New-OfficeWord -Path .\fields.docx {
 
 ## Update page number fields in code
 
-`UpdateFields` recalculates PAGE and NUMPAGES results so the saved file shows sensible numbers even before Word refreshes it. When the document has a table of contents, it also sets the refresh-on-open flag.
+`UpdateFields` recalculates PAGE, NUMPAGES and the other fields OfficeIMO can evaluate, so the saved file shows sensible values even before Word refreshes it, and returns a report for every field. A table of contents keeps its refresh-on-open flag unless you pass options that regenerate it.
 
 ### C#
 

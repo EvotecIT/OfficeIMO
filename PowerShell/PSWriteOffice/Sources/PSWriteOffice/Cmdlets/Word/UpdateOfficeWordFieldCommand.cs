@@ -6,7 +6,7 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Updates fields in a Word document.</summary>
-/// <para>Refreshes page number fields and queues table-of-contents updates.</para>
+/// <para>Refreshes every field OfficeIMO can evaluate, such as PAGE, NUMPAGES, DATE, DOCPROPERTY and REF. Tables of contents stay flagged for Word to rebuild on open unless -TableOfContents is set.</para>
 /// <example>
 ///   <summary>Update fields before saving a generated report.</summary>
 ///   <prefix>PS&gt; </prefix>
@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///     Add-OfficeWordTableOfContents
 ///     Update-OfficeWordField
 /// }</code>
-///   <para>Updates PAGE and NUMPAGES fields and marks TOC fields as dirty before saving.</para>
+///   <para>Refreshes the supported fields and leaves the table of contents for Word to rebuild on open.</para>
 /// </example>
 /// <example>
 ///   <summary>Write table-of-contents page numbers from the PDF layout.</summary>
@@ -38,7 +38,7 @@ public sealed class UpdateOfficeWordFieldCommand : PSCmdlet
     [Parameter]
     public SwitchParameter TableOfContents { get; set; }
 
-    /// <summary>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks. Implies a full refresh of supported fields.</summary>
+    /// <summary>PDF export options whose layout, fonts and resource policy supply the page numbers of PAGEREF, NUMPAGES and body PAGE fields, including table-of-contents entries. Header and footer PAGE fields keep their stored result and SECTIONPAGES counts explicit breaks.</summary>
     [Parameter]
     public WordPdfExportOptions? LayoutOptions { get; set; }
 

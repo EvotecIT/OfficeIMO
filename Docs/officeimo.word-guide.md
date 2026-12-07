@@ -804,7 +804,7 @@ contents.UpdateField = true;
 contents.Paragraph.Style = WordParagraphStyles.Normal;
 ```
 
-`UpdateFields()` refreshes only the `PAGE` and `NUMPAGES` page counters. `UpdateFields(WordFieldUpdateOptions)` evaluates the full deterministic field subset, and by default leaves tables of contents for Word to rebuild on open. To write final entries without Word, regenerate them and take page numbers from OfficeIMO's own page layout, the engine behind PDF conversion:
+`UpdateFields()` evaluates the full deterministic field subset and returns a `WordFieldUpdateReport` with the outcome of every field. Options narrow or extend the refresh; by default it leaves tables of contents for Word to rebuild on open. To write final entries without Word, regenerate them and take page numbers from OfficeIMO's own page layout, the engine behind PDF conversion:
 
 ```csharp
 document.UpdateFields(new WordFieldUpdateOptions {
@@ -910,7 +910,7 @@ merge.AddField(totalField);
 For a strict merge, use the structured result rather than assuming every field was bound:
 
 ```csharp
-WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
+WordMailMergeExecutionReport report = WordMailMerge.Execute(
     document,
     new Dictionary<string, string> {
         ["CustomerName"] = "Ada Lovelace",
@@ -920,7 +920,7 @@ WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
 report.EnsureComplete();
 ```
 
-The report distinguishes merged fields, missing values, and unsupported formatting. `ExecuteBatchWithReport(...)` retains the same evidence for every output record.
+The report distinguishes merged fields, missing values, and unsupported formatting. `ExecuteBatch(...)` retains the same evidence for every output record.
 
 ### OPC package signatures
 

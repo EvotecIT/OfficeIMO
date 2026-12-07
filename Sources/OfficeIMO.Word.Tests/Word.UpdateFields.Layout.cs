@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
             document.AddTableOfContent();
             document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
             string before = WordPartXml.Document(document).OuterXml;
-            Assert.Throws<InvalidOperationException>(() => document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
+            Assert.Throws<InvalidOperationException>(() => document.UpdateFields(new WordFieldUpdateOptions {
                 UpdateTablesOfContents = true, UseLayoutPagination = true
             }));
             Assert.Equal(before, WordPartXml.Document(document).OuterXml);
@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
                 var titleField = new SimpleField(new Run(new Text("old"))) { Instruction = "DATE" };
                 block.GetFirstChild<SdtContentBlock>()!.PrependChild(new Paragraph(titleField));
             });
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions {
                 UpdateTablesOfContents = regenerate, CurrentDateTime = new DateTime(2020, 2, 3)
             });
             Assert.Equal(WordFieldUpdateStatus.Updated, report.Results.Single(x => x.FieldType == WordFieldType.Date).Status);
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
             section.AddPageNumbering(10);
             section.AddParagraph("Target").AddBookmark("RestartTarget");
             section.AddParagraph("Reference").AddField(WordFieldType.PageRef, parameters: new List<string> { "RestartTarget" });
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions { UseLayoutPagination = true }.WithPdfLayoutPagination());
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions { UseLayoutPagination = true }.WithPdfLayoutPagination());
             Assert.Equal("10", report.Results.Single(x => x.FieldType == WordFieldType.PageRef).ResultText);
         }
 
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph("Pages: ").AddField(WordFieldType.NumPages);
             string bookmarksBefore = string.Join(",", WordPartXml.Body(document).Descendants<BookmarkStart>().Select(_ => _.Name?.Value));
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions().WithPdfLayoutPagination());
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions().WithPdfLayoutPagination());
 
             WordFieldUpdateResult page = report.Results.Single(x => x.FieldType == WordFieldType.Page);
             WordFieldUpdateResult pages = report.Results.Single(x => x.FieldType == WordFieldType.NumPages);
@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
             section.AddParagraph("Target").AddBookmark("RomanTarget");
             section.AddParagraph("Reference").AddField(WordFieldType.PageRef, parameters: new List<string> { "RomanTarget" });
             section.AddParagraph("Arabic override").AddField(WordFieldType.PageRef, WordFieldFormat.Arabic, parameters: new List<string> { "RomanTarget" });
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions { UseLayoutPagination = true }.WithPdfLayoutPagination());
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions { UseLayoutPagination = true }.WithPdfLayoutPagination());
             var references = report.Results.Where(x => x.FieldType == WordFieldType.PageRef).ToList();
             Assert.Equal(new[] { "x", "10" }, references.Select(x => x.ResultText));
         }
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
             section.AddPageNumbering(10, format);
             section.AddParagraph("Target").AddBookmark("OrdinalTarget");
             section.AddParagraph("Reference").AddField(WordFieldType.PageRef, parameters: new List<string> { "OrdinalTarget" });
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions { UseLayoutPagination = true }.WithPdfLayoutPagination());
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions { UseLayoutPagination = true }.WithPdfLayoutPagination());
             Assert.Equal(WordFieldUpdateStatus.Unsupported, report.Results.Single(x => x.FieldType == WordFieldType.PageRef).Status);
         }
 
@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
                     new FieldChar { FieldCharType = FieldCharValues.End }, new FieldChar { FieldCharType = FieldCharValues.End }));
             });
             string before = paragraph.Xml().OuterXml;
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions { CurrentDateTime = new DateTime(2020, 2, 3) });
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions { CurrentDateTime = new DateTime(2020, 2, 3) });
             Assert.Equal(WordFieldUpdateStatus.Skipped, report.Results.Single(x => x.FieldType == WordFieldType.Date).Status);
             Assert.Equal(before, paragraph.Xml().OuterXml);
         }
@@ -158,7 +158,7 @@ namespace OfficeIMO.Tests {
                 begin.FieldLock = true;
             });
             string before = document.TableOfContent!.Xml().OuterXml;
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions {
                 UpdateTablesOfContents = !tablesOfContentsOnly,
                 TablesOfContentsOnly = tablesOfContentsOnly
             });
@@ -184,7 +184,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Appendix target").AddBookmark("AppendixTarget");
                 document.AddParagraph("See page ").AddField(WordFieldType.PageRef, parameters: new List<string> { "AppendixTarget" });
 
-                WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
+                WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions {
                     UpdateTablesOfContents = true,
                     UseLayoutPagination = true
                 }.WithPdfLayoutPagination());
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph("Short ").AddField(WordFieldType.PageRef, parameters: new List<string> { "ShortCellTarget" });
             document.AddParagraph("Long ").AddField(WordFieldType.PageRef, parameters: new List<string> { "LongCellTarget" });
 
-            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions { UseLayoutPagination = true }.WithPdfLayoutPagination());
+            WordFieldUpdateReport report = document.UpdateFields(new WordFieldUpdateOptions { UseLayoutPagination = true }.WithPdfLayoutPagination());
 
             WordFieldUpdateResult shortCell = report.Results.Single(_ => _.InstructionText.Contains("ShortCellTarget"));
             Assert.Equal(WordFieldUpdateStatus.Updated, shortCell.Status);

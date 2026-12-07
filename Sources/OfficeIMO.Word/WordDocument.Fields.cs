@@ -9,19 +9,15 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Updates deterministic field results supported by OfficeIMO and returns structured per-field diagnostics.
+        /// Refreshes every field result OfficeIMO can evaluate deterministically and returns per-field diagnostics.
         /// </summary>
+        /// <param name="options">Options controlling which fields are refreshed and how. Omit to refresh every supported field
+        /// with the current local date and time.</param>
         /// <returns>A report describing updated, skipped, unsupported and malformed fields.</returns>
-        public WordFieldUpdateReport UpdateFieldsAndGetReport() {
-            return WordFieldUpdater.Update(this, WordFieldUpdateOptions.Default);
-        }
-
-        /// <summary>
-        /// Updates deterministic field results supported by OfficeIMO and returns structured per-field diagnostics.
-        /// </summary>
-        /// <param name="options">Options controlling deterministic field refresh behavior.</param>
-        /// <returns>A report describing updated, skipped, unsupported and malformed fields.</returns>
-        public WordFieldUpdateReport UpdateFieldsAndGetReport(WordFieldUpdateOptions options) {
+        /// <remarks>Locked fields and fields inside a locked table of contents keep their results. A table of contents is
+        /// regenerated only when <see cref="WordFieldUpdateOptions.UpdateTablesOfContents"/> or
+        /// <see cref="WordFieldUpdateOptions.TablesOfContentsOnly"/> is set; otherwise it stays flagged for Word to rebuild on open.</remarks>
+        public WordFieldUpdateReport UpdateFields(WordFieldUpdateOptions? options = null) {
             return WordFieldUpdater.Update(this, options ?? WordFieldUpdateOptions.Default);
         }
     }
