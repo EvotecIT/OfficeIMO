@@ -119,8 +119,8 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         // The series name, category, value and bubble size sources the replacement workbook rewrites: direct children of
-        // a series of a chart group in the plot area, where the SDK typed them. Same-named elements kept inside extension
-        // content were unknown elements to the SDK, and the replacement leaves them as they are.
+        // a series of a chart group in the plot area. Same-named elements kept inside extension content are not series
+        // sources, and the replacement leaves them as they are.
         private static bool IsRewrittenSeriesSource(OfficeXmlNode element) {
             if (element.NamespaceId != NsC || element.LocalName is not ("tx" or "cat" or "val" or "xVal" or "yVal" or "bubbleSize")) return false;
             OfficeXmlNode series = element.Parent;

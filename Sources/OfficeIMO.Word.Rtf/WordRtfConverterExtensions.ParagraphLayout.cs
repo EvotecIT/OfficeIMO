@@ -105,7 +105,7 @@ public static partial class WordRtfConverterExtensions {
         }
     }
 
-    /// <summary>Puts an on/off property with an explicit value in place, as assigning a typed SDK property does; null removes it.</summary>
+    /// <summary>Puts an on/off property with an explicit value in its schema place, replacing any existing one; null removes it.</summary>
     private static void SetParagraphToggle(OfficeXmlNode properties, string localName, bool? value) {
         if (value.HasValue) {
             WordXmlEdits.ReplaceChild(properties, localName, WPPrView.Order, FormatOnOff(value.Value));

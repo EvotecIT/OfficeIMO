@@ -69,7 +69,7 @@ public sealed class ReaderOptions {
 
     /// <summary>
     /// OpenXML security: maximum characters allowed per part when opening OpenXML packages (best-effort).
-    /// When null, the OpenXML SDK default is used.
+    /// When null, no per-part limit applies.
     /// </summary>
     public long? OpenXmlMaxCharactersInPart { get; set; } = DefaultOpenXmlMaxCharactersInPart;
 

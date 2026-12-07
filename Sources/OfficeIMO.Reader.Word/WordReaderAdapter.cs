@@ -27,8 +27,8 @@ internal static class WordReaderAdapter {
         return ReadModel(path, readerOptions, options, cancellationToken);
     }
 
-    // The Word model loads the Open XML SDK; keeping it out of the method above lets a streamed read finish without
-    // the JIT loading the SDK for this method's locals.
+    // Builds the full Word model. It is kept out of the method above, and not inlined, so a streamed read finishes
+    // without the JIT compiling the model path.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static OfficeDocumentReadResult ReadModel(string path, ReaderOptions readerOptions, ReaderWordOptions options,
         CancellationToken cancellationToken) {

@@ -24,8 +24,7 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         /// <summary>
-        /// Writes a new chart into the part's chart space root, which the host provides (an SDK host's forwarder makes a
-        /// fresh one). Its child elements are replaced.
+        /// Writes a new chart into the part's chart space root, which the host provides. Its child elements are replaced.
         /// </summary>
         internal static void PopulateSharedChart(IOfficeChartPart chartPart, string embeddedRelId, OfficeChartData data,
             OfficeChartType defaultKind, OfficeTheme? theme = null) {
@@ -99,8 +98,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 AppendSharedChartContent(replacement, data, defaultKind);
                 PreserveSharedChartFormatting(
                     plotArea, replacement, preservedSeriesIndexes);
-                // The plot area's own fill (c:spPr) is not carried over: the SDK types it as a class the earlier
-                // filter didn't match, so data updates have always dropped it, and output stays as it was.
+                // The plot area's own fill (c:spPr) is not carried over: data updates have always dropped it, and output
+                // stays as it was.
                 foreach (OfficeXmlNode child in plotArea.Children()) {
                     if (child.Is(NsC, "dTable") || child.Is(NsC, "extLst")) {
                         replacement.Append(child.Clone());
@@ -531,7 +530,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         /// <summary>
         /// The layer that holds a series: its parent's local name, or for a detached series the layer of
-        /// <paramref name="kind"/>, which stands in for the SDK series class the caller built.
+        /// <paramref name="kind"/>, the chart type the caller built the series for.
         /// </summary>
         private static string? SeriesLayer(OfficeXmlNode series, OfficeChartType? kind) {
             OfficeXmlNode parent = series.Parent;
