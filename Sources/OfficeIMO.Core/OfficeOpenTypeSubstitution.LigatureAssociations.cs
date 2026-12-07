@@ -21,6 +21,27 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         return inputs.Count > 1 ? new LigatureAssociation(glyphs[first].LookupIdentity, inputs.ToArray()) : glyphs[first].LigatureIdentity;
     }
 
+    // An unfiltered lookup may consume a ligature whose associated marks
+    // survived the earlier filtered substitution and follow its last input.
+    private void RemapUnfilteredLigatureMarks(List<GlyphToken> glyphs, int start, int count, ref int operations) {
+        GlyphToken ligature = glyphs[start];
+        int end = start + count;
+        object? previous = glyphs[end - 1].LigatureIdentity;
+        if (previous == null || end == glyphs.Count || ligature.LigatureIdentity is not LigatureAssociation association) return;
+        OfficeOpenTypeGlyphFilter? filter = OfficeOpenTypeGlyphFilter.TryCreate(_reader.Data);
+        if (filter == null) throw new InvalidDataException("A GSUB ligature has no usable glyph classification.");
+        int inspections = 0;
+        Action charge = () => ChargeOperations(ref inspections, 1);
+        for (int index = end; index < glyphs.Count; index++) {
+            ChargeOperations(ref operations, 1);
+            GlyphToken mark = glyphs[index];
+            if (filter.GetGlyphClass(mark.GlyphId, mark.Scalar, mark.LigatureComponentTextIndexes?.Count > 1, charge) != 3) break;
+            if (ReferenceEquals(mark.LigatureIdentity, previous) && association.TryAssociate(mark, ref operations, out int component))
+                glyphs[index] = mark.WithLigatureAttachment(ligature, component);
+        }
+        ChargeOperations(ref operations, inspections);
+    }
+
     /// <summary>One non-mark input's contribution to a font-designed ligature.</summary>
     private readonly struct LigatureAssociationInput {
         internal LigatureAssociationInput(object? identity, int order, int componentOffset, int componentCount) {

@@ -39,7 +39,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
                         !TryMapBlankControl(font, scalar, request, blankGlyphs, out glyph)) return false;
                 }
                 Category category = OfficeUnicodeTextData.GetIndicSyllabicCategory(scalar);
-                if (component == 0 && !OfficeIndicSyllables.IsMark(category) && category != Category.Joiner)
+                if (component == 0 && !OfficeIndicSyllables.IsMark(category) && category != Category.Joiner &&
+                    !OfficeOpenTypeGlyphFilter.IsUnicodeMark(scalar))
                     clusterStart = textIndex;
                 var token = new OfficeOpenTypeSubstitution.GlyphToken(glyph, component == 0 ? source : string.Empty,
                     textIndex, scalar, isUnicodeContinuation: component != 0, clusterStart: clusterStart);

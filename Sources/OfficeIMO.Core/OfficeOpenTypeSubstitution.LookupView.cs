@@ -86,6 +86,31 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             return cells;
         }
 
+        // Preserve the full-buffer cursor across a change in glyph-class visibility.
+        // Rebuild after the completed match, while its contextual slots are still stable
+        // during execution of the nested records.
+        internal int RefreshVisibility(int index, bool after, CancellationToken cancellationToken, ref int operations) {
+            if ((_flags & FilteringFlags) == 0) return after ? index + 1 : index;
+            SyncCells(ref operations);
+            Cell boundary = _visible[index];
+            _visible.Clear();
+            Glyphs.Clear();
+            int cursor = 0;
+            int inspections = 0;
+            Action charge = () => ChargeOperations(ref inspections, 1);
+            foreach (Cell cell in _full) {
+                cancellationToken.ThrowIfCancellationRequested();
+                bool visible = !OfficeTextElements.IsVariationSelector(cell.Token.Scalar) &&
+                    !_filter.IsIgnored(cell.Token, _flags, _markSet, charge);
+                if (cell == boundary) cursor = Glyphs.Count + (after && visible ? 1 : 0);
+                if (!visible) continue;
+                _visible.Add(cell);
+                Glyphs.Add(cell.Token);
+            }
+            ChargeOperations(ref operations, checked(_full.Count + inspections));
+            return cursor;
+        }
+
         internal bool NeedsSeparateFilter(ushort flags, int set) =>
             (_flags & FilteringFlags) != 0 || (flags & FilteringFlags) != 0 || _markSet != set;
 
@@ -111,7 +136,6 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                 if (_parent != null) _parent.InsertAfter(anchor, inserted, _parentSlots, ref operations);
                 return;
             }
-            AssociateSkippedMarks(index, removed, ref operations);
             for (int component = index + removed - 1; component > index; component--) {
                 ChargeOperations(ref operations, _full.Count + _visible.Count);
                 Cell cell = _visible[component];
@@ -121,28 +145,33 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             }
         }
 
-        private void AssociateSkippedMarks(int index, int removed, ref int operations) {
+        internal void AssociateSkippedMarks(int index, int consumed, ref int operations) {
             GlyphToken ligature = Glyphs[index];
             if (ligature.LigatureIdentity is not LigatureAssociation association) return;
             ChargeOperations(ref operations, checked(_full.Count * 2));
             int first = _full.IndexOf(_visible[index]);
-            int last = _full.IndexOf(_visible[index + removed - 1]);
+            int last = _full.IndexOf(_visible[index + consumed - 1]);
+            object? previousIdentity = Glyphs[index + consumed - 1].LigatureIdentity;
             int nextVisible = index + 1;
             int inspections = 0;
             Action charge = () => ChargeOperations(ref inspections, 1);
-            for (int position = first + 1; position < last; position++) {
+            for (int position = first + 1; position < _full.Count; position++) {
+                if (position > last && previousIdentity == null) break;
                 ChargeOperations(ref operations, 1);
                 Cell cell = _full[position];
-                if (cell == _visible[nextVisible]) {
-                    nextVisible++;
+                int visible = nextVisible < _visible.Count && cell == _visible[nextVisible] ? nextVisible++ : -1;
+                if (position <= last && visible >= 0) continue;
+                GlyphToken mark = visible >= 0 ? Glyphs[visible] : cell.Token;
+                if (_filter.GetGlyphClass(mark.GlyphId, mark.Scalar, mark.LigatureComponentTextIndexes?.Count > 1, charge) != 3) {
+                    if (position > last) break;
                     continue;
                 }
-                GlyphToken mark = cell.Token;
-                if (_filter.GetGlyphClass(mark.GlyphId, mark.Scalar, mark.LigatureComponentTextIndexes?.Count > 1, charge) != 3 ||
+                // A mark on the consumed final ligature can follow all the matched inputs.
+                // Keep unrelated trailing marks and their source ownership intact.
+                if (position > last && !ReferenceEquals(mark.LigatureIdentity, previousIdentity) ||
                     !association.TryAssociate(mark, ref operations, out int component)) continue;
-                cell.Token = new GlyphToken(mark.GlyphId, mark.UnicodeText, mark.TextIndex, mark.Scalar,
-                    mark.IsUnicodeContinuation, ligature.ClusterStart, mark.LigatureComponentTextIndexes,
-                    ligature.LigatureIdentity, component, mark.LookupOrder, mark.LookupIdentity);
+                cell.Token = mark.WithLigatureAttachment(ligature, component);
+                if (visible >= 0) Glyphs[visible] = cell.Token;
             }
             ChargeOperations(ref operations, inspections);
         }

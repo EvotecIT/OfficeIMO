@@ -370,7 +370,7 @@ internal static class OfficeTextElements {
         || IsInRange(scalar, 0x1EE00, 0x1EEFF);
 
     internal static bool IsShapingRequiredScriptScalar(int scalar) =>
-        scalar >= 0x0900 && (
+        scalar >= 0x0900 && !OfficeIndicProfiles.IsSharedIndic(scalar) && (
         IsInRange(scalar, 0x0900, 0x0DFF) // Indic scripts
         || IsInRange(scalar, 0x0E00, 0x0FFF) // Thai, Lao, Tibetan
         || IsInRange(scalar, 0x1000, 0x109F) // Myanmar

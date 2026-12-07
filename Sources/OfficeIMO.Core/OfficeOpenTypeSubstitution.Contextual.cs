@@ -266,7 +266,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         List<GlyphToken> glyphs,
         int subtable,
         CancellationToken cancellationToken,
-        ref int operations, int sourceLimit) {
+        ref int operations, int sourceLimit, LookupView? view) {
         Ensure(subtable, 6);
         if (_reader.ReadUInt16(subtable) != 1) return;
         int coverage = Relative(subtable, _reader.ReadUInt16(subtable + 2), 4);
@@ -300,6 +300,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             if (matches) {
                 ValidateSelectedReplacement(replacement);
                 glyphs[index] = glyphs[index].WithGlyph(replacement);
+                if (view != null) index = view.RefreshVisibility(index, after: false, cancellationToken, ref operations);
             }
         }
     }
