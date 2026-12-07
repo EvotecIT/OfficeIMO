@@ -6,7 +6,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Security;
 
 /// <summary>Dependency-light structural inspection and optional-provider validation for OPC package signatures.</summary>
-internal static class OfficePackageSignatureService {
+internal static partial class OfficePackageSignatureService {
     private const string OriginRelationshipType =
         "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin";
     private const string SignatureRelationshipType =
@@ -19,15 +19,17 @@ internal static class OfficePackageSignatureService {
         "application/vnd.openxmlformats-officedocument.extended-properties+xml";
     private static readonly XNamespace DigitalSignatureNamespace = XmlDigitalSignatureAlgorithms.Namespace;
 
-    /// <summary>Creates an OPC XML signature in a saved package and returns structured failure evidence.</summary>
-    public static OfficePackageSigningResult TrySign(
+    /// <summary>
+    /// Creates an OPC XML signature in a saved package. Throws for caller errors; reports every other failure in the result.
+    /// </summary>
+    public static OfficePackageSigningResult Sign(
         string filePath,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
         OfficePackageSigningOptions? options = null) {
         ArgumentNullException.ThrowIfNull(securityProvider);
         options ??= new OfficePackageSigningOptions();
-        options.ValidateBeforeCommit ??= (stagingPath, _, _) => {
+        options.ValidateBeforeCommit ??= (stagingPath, signaturePartUri, _) => {
             var validationOptions = new OfficePackageSignatureValidationOptions {
                 ValidateCertificateTrust = false
             };
@@ -41,24 +43,16 @@ internal static class OfficePackageSignatureService {
             validationOptions.Inspection.MaxCertificateBytes = options.MaxCertificateBytes;
             validationOptions.Inspection.MaxTotalCertificateBytes = options.MaxTotalCertificateBytes;
             OfficePackageSignatureValidationReport report = Validate(stagingPath, securityProvider, validationOptions);
-            return report.IsCryptographicallyValid
+            // Only the created signature is checked: an existing broken signature must not block a countersignature.
+            string createdPart = signaturePartUri.TrimStart('/');
+            bool createdSignatureValid = report.SignatureInfo.SignatureDiscoveryComplete && report.Signatures.Any(signature =>
+                string.Equals(signature.SignaturePart.Uri.TrimStart('/'), createdPart, StringComparison.OrdinalIgnoreCase) &&
+                signature.IsCryptographicallyIntact);
+            return createdSignatureValid
                 ? null
                 : "The created OPC package signature failed bounded cryptographic validation readback.";
         };
         return OfficePackageSignatureWriter.Sign(filePath, signingCertificate, securityProvider, options);
-    }
-
-    /// <summary>Creates an OPC XML signature and throws if creation or validation readback fails.</summary>
-    public static OfficePackageSigningResult Sign(
-        string filePath,
-        IOfficeSecurityProvider securityProvider,
-        X509Certificate2 signingCertificate,
-        OfficePackageSigningOptions? options = null) {
-        OfficePackageSigningResult result = TrySign(filePath, securityProvider, signingCertificate, options);
-        if (!result.Succeeded) {
-            throw new InvalidOperationException(string.Join(" ", result.Details));
-        }
-        return result;
     }
 
     /// <summary>Inspects a saved OPC package without loading a host-specific document model.</summary>
@@ -142,7 +136,7 @@ internal static class OfficePackageSignatureService {
         ArgumentNullException.ThrowIfNull(securityProvider);
         options ??= new OfficePackageSignatureValidationOptions();
         options.Inspection.VerifyDigests = true;
-        options.Inspection.Validate();
+        options.Validate();
         if (packageBytes.LongLength > options.Inspection.MaxPackageBytes) {
             throw new InvalidDataException("The OPC package exceeds the configured byte limit.");
         }
@@ -155,10 +149,11 @@ internal static class OfficePackageSignatureService {
         OfficePackageSignatureInfo info = Inspect(archive, options.Inspection);
         var results = new List<OfficePackageSignaturePartValidationResult>(info.SignatureParts.Count);
         var findings = new List<string>(info.Findings);
+        var timestampBudget = new TimestampValidationBudget(options.MaxTimestampTokens, options.MaxTimestampBytes);
 
         foreach (OfficePackageSignaturePartInfo part in info.SignatureParts) {
             OfficePackageSignaturePartValidationResult result = ValidatePart(
-                archive, part, securityProvider, options);
+                part, securityProvider, options, timestampBudget);
             results.Add(result);
             findings.AddRange(result.Findings.Select(finding => finding.Message));
         }
@@ -330,91 +325,6 @@ internal static class OfficePackageSignatureService {
         totalBytes += bytes;
     }
 
-    private static OfficePackageSignaturePartValidationResult ValidatePart(
-        OfficePackageSignatureArchive archive,
-        OfficePackageSignaturePartInfo part,
-        IOfficeSecurityProvider provider,
-        OfficePackageSignatureValidationOptions options) {
-        var findings = new List<SecurityFinding>();
-        if (part.HasParseError) {
-            findings.Add(new SecurityFinding(SecurityFindingSeverity.Error,
-                "OpcSignatureMalformed", part.ParseError ?? "The XML signature part is malformed."));
-            return Result(part, OfficePackageSignatureValidationState.Failed,
-                OfficePackageSignatureValidationState.NotChecked,
-                OfficePackageSignatureValidationState.NotChecked, options.ValidateCertificateTrust,
-                IsRevocationRequired(options), findings);
-        }
-
-        var certificates = new List<X509Certificate2>();
-        try {
-            foreach (byte[] encoded in part.CertificateBytes) certificates.Add(OfficePackageCertificateLoader.Load(encoded));
-            if (certificates.Count == 0) {
-                findings.Add(new SecurityFinding(SecurityFindingSeverity.Error,
-                    "OpcSignerCertificateMissing", "The signature does not embed a signer certificate."));
-                return Result(part, OfficePackageSignatureValidationState.Failed,
-                    OfficePackageSignatureValidationState.NotPresent,
-                    OfficePackageSignatureValidationState.NotPresent, options.ValidateCertificateTrust,
-                    IsRevocationRequired(options), findings);
-            }
-
-            byte[] signatureXml = part.SignatureBytes;
-            if (signatureXml.Length == 0) {
-                throw new InvalidDataException("The inspected XML signature bytes are unavailable for bounded validation.");
-            }
-            var request = new XmlDigitalSignatureVerificationRequest(signatureXml, certificates) {
-                MaxSignatureBytes = options.Inspection.MaxSignatureBytes,
-                MaxReferences = options.Inspection.MaxSignedReferences,
-                MaxTotalDigestWorkBytes = options.Inspection.MaxTotalDigestBytes
-            };
-            XmlDigitalSignatureVerificationResult xml = provider.VerifyXmlSignature(request);
-            findings.AddRange(xml.Findings);
-            OfficePackageSignatureValidationState crypto = Map(xml.Status);
-            if (xml.MatchingCertificates.Count == 0) {
-                return Result(part, crypto,
-                    OfficePackageSignatureValidationState.NotPresent,
-                    OfficePackageSignatureValidationState.NotPresent, options.ValidateCertificateTrust,
-                    IsRevocationRequired(options), findings);
-            }
-
-            X509Certificate2 signer = xml.MatchingCertificates[0];
-            if (!options.ValidateCertificateTrust) {
-                return Result(part, crypto,
-                    OfficePackageSignatureValidationState.NotChecked,
-                    OfficePackageSignatureValidationState.NotChecked, false, false, findings);
-            }
-            CertificateTrustValidationResult trust = provider.ValidateCertificate(
-                signer, ExcludeSigner(certificates, signer), options.CertificateValidation,
-                CertificateValidationPurpose.DocumentSigning);
-            findings.AddRange(trust.Findings);
-            return Result(part, crypto,
-                Map(trust.Validation.ChainStatus),
-                Map(trust.Validation.RevocationStatus), true, IsRevocationRequired(options), findings);
-        } catch (Exception exception) when (exception is InvalidDataException or IOException or System.Security.Cryptography.CryptographicException or NotSupportedException) {
-            findings.Add(new SecurityFinding(SecurityFindingSeverity.Error,
-                "OpcSignatureValidationFailed", exception.Message));
-            return Result(part, OfficePackageSignatureValidationState.Failed,
-                OfficePackageSignatureValidationState.NotChecked,
-                OfficePackageSignatureValidationState.NotChecked, options.ValidateCertificateTrust,
-                IsRevocationRequired(options), findings);
-        } finally {
-            foreach (X509Certificate2 certificate in certificates) certificate.Dispose();
-        }
-    }
-
-    private static OfficePackageSignaturePartValidationResult Result(
-        OfficePackageSignaturePartInfo part,
-        OfficePackageSignatureValidationState cryptographicStatus,
-        OfficePackageSignatureValidationState certificateStatus,
-        OfficePackageSignatureValidationState revocationStatus,
-        bool certificateTrustRequired,
-        bool revocationRequired,
-        IReadOnlyList<SecurityFinding> findings) =>
-        new(part, cryptographicStatus, certificateStatus, revocationStatus,
-            certificateTrustRequired, revocationRequired, findings.ToArray());
-
-    private static bool IsRevocationRequired(OfficePackageSignatureValidationOptions options) =>
-        options.ValidateCertificateTrust && options.CertificateValidation.RevocationMode != X509RevocationMode.NoCheck;
-
     private static OfficePackageSignatureTimestampInfo[] ReadTimestamps(XElement signature) {
         XNamespace packageSignature = "http://schemas.openxmlformats.org/package/2006/digital-signature";
         var timestamps = new List<OfficePackageSignatureTimestampInfo>();
@@ -444,7 +354,8 @@ internal static class OfficePackageSignatureService {
         OfficePackageSignatureInspectionOptions options,
         OfficePackageCertificateByteBudget certificateBudget) {
         var certificates = new List<byte[]>();
-        foreach (XElement element in signature.Descendants(DigitalSignatureNamespace + "X509Certificate")) {
+        // Only KeyInfo carries signer certificates; X509Certificate elements in signed Object content are business data.
+        foreach (XElement element in signature.Elements(DigitalSignatureNamespace + "KeyInfo").Descendants(DigitalSignatureNamespace + "X509Certificate")) {
             if (certificates.Count >= options.MaxCertificates) {
                 throw new InvalidDataException("The XML signature contains more certificates than the configured limit.");
             }
@@ -502,12 +413,6 @@ internal static class OfficePackageSignatureService {
         }
         return certificates;
     }
-
-    private static IReadOnlyList<X509Certificate2> ExcludeSigner(
-        IReadOnlyList<X509Certificate2> certificates,
-        X509Certificate2 signer) => certificates
-        .Where(certificate => !certificate.RawData.SequenceEqual(signer.RawData))
-        .ToArray();
 
     private static HashSet<string> ReadSignatureRelationships(
         OfficePackageSignatureArchive archive,
