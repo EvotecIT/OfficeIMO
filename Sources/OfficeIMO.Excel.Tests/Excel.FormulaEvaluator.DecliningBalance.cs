@@ -6,21 +6,22 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
-        [Fact]
-        public void FormulaEvaluator_DecliningBalanceMatchesExcelTypedCaches() {
-            const string fixture = "declining-balance.xlsx";
+        [Theory]
+        [InlineData("declining-balance.xlsx", "DB", 50)]
+        [InlineData("declining-balance.xlsx", "VDB", 51)]
+        [InlineData("fractional-dollars-ispmt.xlsx", "DB-VDB", 32)]
+        public void FormulaEvaluator_DecliningBalanceMatchesExcelTypedCaches(string fixture, string sheetName, int count) {
             string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", fixture);
-            string output = Path.Combine(_directoryWithFiles, fixture);
+            string output = Path.Combine(_directoryWithFiles, sheetName + "-" + fixture);
             using (var document = ExcelDocument.Load(source)) {
                 document.ClearCachedFormulaResults();
-                Assert.True(document.Calculate() >= 101);
+                document.Calculate();
                 document.Save(output);
             }
 
             using var native = SpreadsheetDocument.Open(source, false);
             using var recalculated = SpreadsheetDocument.Open(output, false);
-            AssertDecliningBalanceCaches(native, recalculated, "DB", 50);
-            AssertDecliningBalanceCaches(native, recalculated, "VDB", 51);
+            AssertDecliningBalanceCaches(native, recalculated, sheetName, count);
         }
 
         private static void AssertDecliningBalanceCaches(SpreadsheetDocument native, SpreadsheetDocument recalculated,

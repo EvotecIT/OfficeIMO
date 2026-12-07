@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
             double depreciation;
             if (fixedRate) {
                 double month = Math.Truncate(end);
-                double period = Math.Max(1, Math.Truncate(start));
+                double period = Math.Truncate(start);
                 double lastFullPeriod = Math.Truncate(life);
                 bool hasPartialLastPeriod = month < 12;
                 if (life == 0 || start <= 0 || month < 1 || month > 12
@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel {
             if (cost == 0) return 0;
             double rate = Math.Round(1 - Math.Pow(salvage / cost, 1 / life), 3, MidpointRounding.AwayFromZero);
             double firstPeriod = cost * rate * (month / 12);
-            if (period == 1) return firstPeriod;
+            if (period == 0 || period == 1 && lastFullPeriod > 0) return firstPeriod;
             double remaining = cost - firstPeriod;
             for (int year = 2; year < period; year++) remaining -= remaining * rate;
             double periodFraction = period > lastFullPeriod ? (12 - month) / 12 : 1;
@@ -84,15 +84,17 @@ namespace OfficeIMO.Excel {
             if (decliningOnly || start == Math.Truncate(start)) {
                 return SumVariableDecliningBalance(cost, salvage, life, start, end, rate, decliningOnly);
             }
+            if (cost < salvage && start >= 1) return 0;
 
-            // With switching enabled, Excel starts a new schedule at a fractional
-            // lower bound, using the balance after its partial first schedule.
-            double alreadyDepreciated = SumVariableDecliningBalance(cost, salvage, life, 0, start, rate, decliningOnly: false);
+            // Excel establishes the balance with declining depreciation alone before
+            // starting a new schedule at a fractional lower bound.
+            double alreadyDepreciated = SumVariableDecliningBalance(cost, salvage, life, 0, start, rate, decliningOnly: true);
             return SumVariableDecliningBalance(cost - alreadyDepreciated, salvage, life - start, 0, end - start, rate, decliningOnly: false);
         }
 
         private static double SumVariableDecliningBalance(double balance, double salvage, double life,
             double start, double end, double rate, bool decliningOnly) {
+            if (decliningOnly && balance < salvage) return 0;
             double total = 0;
             double? straightLine = null;
             for (int period = 0; period < end && balance != salvage; period++) {
