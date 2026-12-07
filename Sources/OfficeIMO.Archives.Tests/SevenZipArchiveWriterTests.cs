@@ -64,7 +64,10 @@ public sealed class SevenZipArchiveWriterTests {
         for (int index = 0; index < 65536; index++) plain[index] = (byte)(index % 199);
         for (int index = 2 * 65536; index < plain.Length; index++) plain[index] = (byte)(index % 71);
         ArchiveWriteEntry[] entries = { ArchiveWriteEntry.File("mixed.bin", plain) };
-        var options = new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2 };
+        var options = new SevenZipArchiveWriterOptions {
+            Compression = ArchiveCompression.Lzma2,
+            CompressionLevel = ArchiveCompressionLevel.Fastest
+        };
         using var first = new MemoryStream();
         using var repeated = new MemoryStream();
         SevenZipArchiveWriter.Create(first, entries, options);
@@ -74,8 +77,21 @@ public sealed class SevenZipArchiveWriterTests {
         Assert.InRange(encoded.Length, 65536, 72000);
         Assert.Equal(0xe0, encoded[32]);
         int firstPacked = (encoded[35] << 8) + encoded[36] + 1;
-        Assert.Equal(1, encoded[38 + firstPacked]);
+        Assert.Equal(2, encoded[38 + firstPacked]);
         Assert.Equal(plain, Assert.Single(ArchiveReader.ReadSevenZip(encoded)).Data);
+    }
+
+    [Theory]
+    [MemberData(nameof(ArchiveDeflateEncoderTests.Levels), MemberType = typeof(ArchiveDeflateEncoderTests))]
+    public void LzmaModesRoundTripAtEveryCompressionLevel(ArchiveCompressionLevel level) {
+        byte[] plain = ArchiveDeflateEncoderTests.Sample("text");
+        ArchiveWriteEntry[] entries = { ArchiveWriteEntry.File("zeros", Array.Empty<byte>()), ArchiveWriteEntry.File("text", plain) };
+        foreach (ArchiveCompression method in new[] { ArchiveCompression.Lzma, ArchiveCompression.Lzma2 }) {
+            using var encoded = new MemoryStream();
+            SevenZipArchiveWriter.Create(encoded, entries, new() { Compression = method, CompressionLevel = level });
+            var members = ArchiveReader.ReadSevenZip(encoded.ToArray());
+            Assert.Equal(plain, members.Single(member => member.RelativePath == "text").Data);
+        }
     }
 
     [Theory]

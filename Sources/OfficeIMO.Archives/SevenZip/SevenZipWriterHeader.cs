@@ -9,13 +9,13 @@ internal static class SevenZipWriterHeader {
     internal readonly record struct SolidFolder(long Size, long PackedSize, uint Crc, uint PackedCrc);
 
     internal static MemoryStream Create(IReadOnlyList<Member> members, SevenZipCompressionMethod method,
-        SolidFolder? solidFolder, CancellationToken token) {
+        SevenZip.LzmaArchiveEncoder? encoder, SolidFolder? solidFolder, CancellationToken token) {
         var output = new MemoryStream();
         try {
             using var writer = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
             writer.Write((byte)0x01); // Header
             Member[] packed = members.Where(member => member.Size != 0).ToArray();
-            if (packed.Length != 0) WriteStreams(writer, packed, method, solidFolder, token);
+            if (packed.Length != 0) WriteStreams(writer, packed, method, encoder, solidFolder, token);
             if (members.Count != 0) WriteFiles(writer, members, token);
             writer.Write((byte)0); // End
             return output;
@@ -40,7 +40,7 @@ internal static class SevenZipWriterHeader {
     }
 
     private static void WriteStreams(BinaryWriter writer, IReadOnlyList<Member> packed, SevenZipCompressionMethod method,
-        SolidFolder? solidFolder, CancellationToken token) {
+        SevenZip.LzmaArchiveEncoder? encoder, SolidFolder? solidFolder, CancellationToken token) {
         int folderCount = solidFolder.HasValue ? 1 : packed.Count;
         writer.Write((byte)0x04); // MainStreamsInfo
         writer.Write((byte)0x06); // PackInfo
@@ -66,7 +66,13 @@ internal static class SevenZipWriterHeader {
                 writer.Write((byte)0x21); // One-byte method ID and one property field.
                 writer.Write((byte)0x21); // LZMA2
                 WriteNumber(writer, 1);
-                writer.Write(SevenZip.Lzma2ArchiveEncoder.DictionaryProperty);
+                writer.Write(encoder!.DictionaryProperty);
+            } else if (method == SevenZipCompressionMethod.Lzma) {
+                writer.Write((byte)0x23); // Three-byte method ID and one property field.
+                writer.Write((byte)0x03); writer.Write((byte)0x01); writer.Write((byte)0x01);
+                WriteNumber(writer, 5);
+                writer.Write(SevenZip.LzmaArchiveEncoder.ModelProperties);
+                writer.Write((uint)encoder!.DictionaryBytes);
             } else {
                 writer.Write((byte)1); // One-byte method ID, one input and one output.
                 writer.Write((byte)0); // Copy

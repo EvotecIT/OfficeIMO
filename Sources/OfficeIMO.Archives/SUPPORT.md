@@ -17,12 +17,12 @@
 | `GZipArchive.Decompress` / `Compress` / `CreateWriter` | gzip | Concatenated members, per-member CRC-32 and length, optional header CRC; output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes` and charged as selected bytes; writing uses the deterministic managed Deflate encoder. |
 | `ZstandardArchive.Decompress` / `DecompressWithDictionary` | Zstandard | RFC 8878 frames, concatenated and skippable frames, raw, RLE and compressed blocks, trained and raw-content dictionaries; content size and XXH64 checksum verified. Windows, including a single-segment frame's content size, and dictionary content are bounded by `MaxWindowBytes` (default 64 MiB); output by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`, charged as selected bytes. Malformed input raises `ArchiveCorruptionException` with the offset. |
 | `XzArchive.Decompress` | xz | Concatenated streams and stream padding. Blocks use LZMA2 with up to three Delta, x86, ARM or ARM64 filters, each reset per block. Verifies CRC-32, CRC-64 and SHA-256 checks after inverse filtering and checks block sizes, index and footer. PowerPC, IA-64, ARM Thumb, SPARC and RISC-V filters and other check types are unsupported. Dictionaries are bounded by `MaxWindowBytes`. Output limits match Zstandard. |
-| `XzArchive.Compress` / `CreateWriter` | xz | One deterministic stream with a CRC-32 Block Check and a 64 KiB LZMA2 dictionary. Nonempty input uses one Block with fixed chunk boundaries. Empty input uses zero Blocks. Output is forward-only. `ArchiveCompression.Xz` in `TarArchiveWriterOptions` uses that writer. |
+| `XzArchive.Compress` / `CreateWriter` | xz | One deterministic stream with a CRC-32 Block Check and a level-selected 64 KiB to 64 MiB LZMA2 dictionary. Nonempty input uses one Block with fixed chunk boundaries. Empty input uses zero Blocks. Output is forward-only. `ArchiveCompression.Xz` in `TarArchiveWriterOptions` uses that writer. |
 | `LzipArchive.Decompress` | lzip | Version 1 members, concatenated; CRC-32, data size and member size verified; trailing data rejected. Dictionaries are bounded by `MaxWindowBytes`; output as for Zstandard. |
 | `Lz4Archive.Decompress` / `Compress` / `CreateWriter` | LZ4 | Modern frames, independent and linked blocks, concatenation and skippable frames, and optional block and content checksums. History is bounded to 64 KiB. Legacy framing and preset dictionary IDs are unsupported. The writer emits deterministic independent 64 KiB blocks, with block and content checksums. |
 | `ZstandardArchive.Compress` / `CreateWriter` | Zstandard | Deterministic checksummed frames with level-selected windows from 64 KiB to 8 MiB, cross-block matches, repeat offsets and data-dependent entropy tables. |
 | `BZip2Archive.Decompress` / `Compress` / `CreateWriter` | bzip2 | Concatenated nonrandomized members with block and stream checksums. Header levels 1–9, block workspace, compressed input, decoded output and work are bounded. The writer emits one deterministic BZh1 member with fixed raw block boundaries. `ArchiveCompression.BZip2` in `TarArchiveWriterOptions` uses that writer. |
-| `SevenZipArchiveWriter` | 7z | Independent Copy or LZMA2 streams by default. `Solid` groups nonempty files in one checksummed folder of up to 256 MiB. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload for independent streams and 32 MiB of encoded names. Path creation is atomic. |
+| `SevenZipArchiveWriter` | 7z | Independent streams using Copy, LZMA or LZMA2. Copy is the default. `Solid` groups nonempty files in one checksummed folder of up to 256 MiB. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload for independent streams and 32 MiB of encoded names. Path creation is atomic. |
 | `ZipArchiveWriter` / `ZipArchiveEditor` | ZIP | Stored, Deflate, or unencrypted bzip2 (method 12), Zstandard (method 93) or XZ (method 95), with data descriptors and ZIP64 sizes and offsets. Stored and Deflate support optional WinZip AES-256 AE-2. Unencrypted creation is reproducible. Transactional editing preserves retained payloads in unsigned single-disk ZIPs whose end record and declared comment reach EOF. |
 | `CabArchiveWriter` | CAB | One MSZIP folder, up to 65,535 files, a cabinet size limit of 2,147,483,647 bytes and an uncompressed folder limit of 65,535 × 32 KiB. Relative names up to 255 UTF-8 bytes, DOS timestamps, per-frame checksums, atomic file creation. |
 | `ArArchiveWriter` | ar | Flat regular files with BSD inline names when needed. It emits no linker index. |
@@ -140,10 +140,9 @@ inputs observe MaxWindowBytes and spill to private temporary files above 8 MiB.
 Intermediate I/O and reconstruction count toward decompression work. The
 expanded byte count covers the final folder once.
 The writer emits plain headers and one stream per nonempty file by default.
-Copy is the default compression method. LZMA2 and `Solid` are independent
-options. A solid folder has packed, folder and member checksums. Empty files
+Copy is the default compression method. LZMA and LZMA2 can each be used with `Solid`. A solid folder has packed, folder and member checksums. Empty files
 and directories occupy only metadata. Solid LZMA2 emits one complete stream.
-Its 64 KiB encoder chunks can cross member boundaries.
+The LZMA2 encoder can match across chunks and across member boundaries in a solid folder.
 Extraction preserves authored modification times and unfiltered empty directories.
 Unix execute bits can be restored on supported Unix runtimes.
 

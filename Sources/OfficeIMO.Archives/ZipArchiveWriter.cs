@@ -454,7 +454,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
                 if (Record.Method == ZipEncryption.Xz && _framed == null) {
                     _cancellationToken.ThrowIfCancellationRequested();
                     if ((Record.Flags & 8) != 0) _owner.WriteLocalHeader(Record);
-                    _framed = new XzWriteStream(Target, leaveOpen: true, _cancellationToken);
+                    _framed = new XzWriteStream(Target, leaveOpen: true, _owner._compressionLevel, _cancellationToken);
                 }
                 if (_encoder != null) _encoder.Write(buffer, offset, count);
                 else (_framed ?? _encrypted ?? Target).Write(buffer, offset, count);
