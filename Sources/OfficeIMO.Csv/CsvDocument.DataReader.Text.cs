@@ -53,6 +53,12 @@ public sealed partial class CsvDocument
         ArgumentNullException.ThrowIfNull(text);
 
         options = options?.Clone() ?? new CsvReaderOptions();
+        // Entry points that did not bind a read still count skipped records, so MaxParseErrors applies.
+        if (options.ParseErrors is null && options.ParseErrorAction == CsvParseErrorAction.SkipRow)
+        {
+            options.ParseErrors = new List<CsvParseError>();
+        }
+
         if (options.MaxInputBytes <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(options),

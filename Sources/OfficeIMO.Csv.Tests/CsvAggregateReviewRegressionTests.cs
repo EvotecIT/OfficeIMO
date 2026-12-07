@@ -213,5 +213,16 @@ public sealed class CsvAggregateReviewRegressionTests {
 
     private static List<string> MergeErrors(List<string> left, List<string> right) { left.AddRange(right); return left; }
     private static ParallelRowMappingOptions Options() => new() { MaxDegreeOfParallelism = 3, BatchSize = 1 };
+
+    [Fact]
+    public void ParallelTextRoutesEnforceMaxParseErrorsWhenSkippingRows() {
+        var load = new CsvReaderOptions { ParseErrorAction = CsvParseErrorAction.SkipRow, MaxFieldLength = 4, MaxParseErrors = 0 };
+        const string text = "Name\nabcde\nOK\n";
+        Assert.Throws<CsvParseException>(() =>
+            CsvDocument.ReadTextRowsAsParallel<string>(text, _ => row => row.GetString(0), load, Options()).ToArray());
+        Assert.Throws<CsvParseException>(() =>
+            CsvDocument.AggregateTextRowsAsParallel<int>(text, static () => 0, _ => (ref int count, CsvRecord row) => count++,
+                static (left, right) => left + right, load, Options()));
+    }
 }
 #endif
