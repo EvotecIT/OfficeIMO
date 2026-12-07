@@ -463,6 +463,7 @@ namespace OfficeIMO.Excel {
                     if (function[0] == 'G' && IsGammaFunction(function)) return TryEvaluateGammaValue(function, args, out result);
                     if (function[0] is 'D' or 'E' or 'G' && IsEngineeringScalar(function))
                         return TryEvaluateEngineeringScalar(function, args, out result);
+                    if (function[0] == 'D' && IsDatabaseFunction(function)) return TryEvaluateDatabaseFunction(function, args, out result);
                     if (function == "PROB") return TryEvaluateProbabilityValue(args, out result);
                     if (function == "SUMPRODUCT") return TryEvaluateSumProductValue(args, out result);
                     if (function is "PEARSON" or "STEYX") return TryEvaluatePairedStatistics(function, args, out result);
