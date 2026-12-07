@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 /// <summary>
@@ -19,12 +21,25 @@ public sealed class PdfParagraph {
 
     /// <summary>
     /// Paragraph alignment, with Start and End reported as Left and Right. A Start or End paragraph whose
-    /// first strong character is right-to-left is laid out right-to-left, so its Start edge is on the right.
+    /// base direction is right-to-left has its Start edge on the right.
     /// </summary>
     public OfficeAlignment Alignment { get; }
 
     /// <summary>Start or End when the alignment follows the paragraph's resolved direction; otherwise null.</summary>
     internal OfficeAlignment? LogicalAlignment { get; }
+
+    /// <summary>Base direction used for bidi ordering and logical Start and End alignment.</summary>
+    public OfficeTextDirection BaseDirection { get; private set; }
+
+    /// <summary>Sets the paragraph base direction. Auto resolves the direction from the paragraph text.</summary>
+    public PdfParagraph WithBaseDirection(OfficeTextDirection direction) {
+        if (direction is not (OfficeTextDirection.Auto or OfficeTextDirection.LeftToRight or OfficeTextDirection.RightToLeft)) {
+            throw new ArgumentOutOfRangeException(nameof(direction), direction, "Paragraph base direction must be horizontal.");
+        }
+
+        BaseDirection = direction;
+        return this;
+    }
 
     /// <summary>Formatting copied into each run that this paragraph creates afterwards.</summary>
     public PdfTextRunDefaults RunDefaults { get; }

@@ -134,7 +134,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         Action<string, string, bool, bool> recorder) =>
         new(options.RecordGlyphUsage, options.ThrowOnMissingGlyph, options.SkipLayoutControls, options.ReportControlCharacters,
             options.Source, options.FontName, options.ShapingMode, options.ShapingProvider, recorder, options.Language,
-            options.FeatureSettings, options.Direction, options.PreservesPaintedGlyphs);
+            options.FeatureSettings, options.Direction, options.PreservesPaintedGlyphs, options.ParagraphBidiLevels);
 
     /// <summary>
     /// A bounded set of shaped runs keyed by text and every option that shaping reads. Lookups take no lock;
@@ -179,6 +179,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
             private readonly IOfficeTextShapingProvider? _shapingProvider;
             private readonly PdfTextShapingMode _shapingMode;
             private readonly OfficeTextDirection _direction;
+            private readonly byte[]? _paragraphBidiLevels;
             private readonly int _flags;
 
             internal Key(string text, PdfTextShapingOptions options) {
@@ -190,6 +191,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
                 _shapingProvider = options.ShapingProvider;
                 _shapingMode = options.ShapingMode;
                 _direction = options.Direction;
+                _paragraphBidiLevels = options.ParagraphBidiLevels;
                 _flags = (options.RecordGlyphUsage ? 1 : 0) | (options.ThrowOnMissingGlyph ? 2 : 0) |
                     (options.SkipLayoutControls ? 4 : 0) | (options.ReportControlCharacters ? 8 : 0) |
                     (options.PreservesPaintedGlyphs ? 16 : 0);
@@ -204,7 +206,10 @@ internal sealed partial class PdfTrueTypeFontProgram {
                 string.Equals(_source, other._source, StringComparison.Ordinal) &&
                 string.Equals(_fontName, other._fontName, StringComparison.Ordinal) &&
                 string.Equals(_language, other._language, StringComparison.Ordinal) &&
-                _featureSettings.Equals(other._featureSettings);
+                _featureSettings.Equals(other._featureSettings) &&
+                (ReferenceEquals(_paragraphBidiLevels, other._paragraphBidiLevels) ||
+                    _paragraphBidiLevels != null && other._paragraphBidiLevels != null &&
+                    _paragraphBidiLevels.AsSpan().SequenceEqual(other._paragraphBidiLevels));
 
             public override bool Equals(object? obj) => obj is Key other && Equals(other);
 
@@ -215,6 +220,8 @@ internal sealed partial class PdfTrueTypeFontProgram {
                     hash = hash * 31 + (int)_direction;
                     hash = hash * 31 + _flags;
                     hash = hash * 31 + (_language == null ? 0 : StringComparer.Ordinal.GetHashCode(_language));
+                    if (_paragraphBidiLevels != null)
+                        foreach (byte level in _paragraphBidiLevels) hash = hash * 31 + level;
                     return hash;
                 }
             }

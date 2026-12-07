@@ -684,8 +684,10 @@ OfficeIMO.Pdf.PdfParagraph.AddRuns(System.Collections.Generic.IEnumerable<Office
 OfficeIMO.Pdf.PdfParagraph.AddTab(OfficeIMO.Pdf.PdfTabLeaderStyle leader = OfficeIMO.Pdf.PdfTabLeaderStyle.None, OfficeIMO.Pdf.PdfTabAlignment alignment = OfficeIMO.Pdf.PdfTabAlignment.Left) -> OfficeIMO.Pdf.PdfTextRun!
 OfficeIMO.Pdf.PdfParagraph.AddText(string! text) -> OfficeIMO.Pdf.PdfTextRun!
 OfficeIMO.Pdf.PdfParagraph.Alignment.get -> OfficeIMO.OfficeAlignment
+OfficeIMO.Pdf.PdfParagraph.BaseDirection.get -> OfficeIMO.Drawing.OfficeTextDirection
 OfficeIMO.Pdf.PdfParagraph.RunDefaults.get -> OfficeIMO.Pdf.PdfTextRunDefaults!
 OfficeIMO.Pdf.PdfParagraph.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextRun!>!
+OfficeIMO.Pdf.PdfParagraph.WithBaseDirection(OfficeIMO.Drawing.OfficeTextDirection direction) -> OfficeIMO.Pdf.PdfParagraph!
 *REMOVED*OfficeIMO.Pdf.PdfParagraphBuilder
 *REMOVED*OfficeIMO.Pdf.PdfParagraphBuilder.Align.get -> OfficeIMO.Pdf.PdfAlign
 *REMOVED*OfficeIMO.Pdf.PdfParagraphBuilder.BackgroundColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Pdf.PdfParagraphBuilder!

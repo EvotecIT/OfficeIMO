@@ -98,9 +98,11 @@ internal static partial class PdfWriter {
                 // already is zero. Only a missing after-spacing inherits zero
                 // from the ordinary cell contract rather than page defaults.
                 style.SpacingAfter ??= global::OfficeIMO.OfficeLength.Points(0D);
+                var inheritedColor = row < tableStyle.HeaderRowCount ? tableStyle.HeaderTextColor
+                    : row >= rows.Heights.Length - tableStyle.FooterRowCount ? tableStyle.FooterTextColor
+                    : tableStyle.TextColor;
                 return (IPdfBlock)new RichParagraphBlock(paragraph.Runs.Select(run => run.WithInheritedFontStyle(rows.Bold[row], false)),
-                    paragraph.Align, paragraph.DefaultColor ?? (row < tableStyle.HeaderRowCount ? tableStyle.HeaderTextColor :
-                        row >= rows.Heights.Length - tableStyle.FooterRowCount ? tableStyle.FooterTextColor : tableStyle.TextColor), style);
+                    paragraph, style, inheritedColor);
             }).ToArray();
         }
     }

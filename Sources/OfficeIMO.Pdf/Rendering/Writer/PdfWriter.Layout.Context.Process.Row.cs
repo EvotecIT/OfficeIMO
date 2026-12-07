@@ -263,8 +263,8 @@ internal static partial class PdfWriter {
                             var sliceHeights = new System.Collections.Generic.List<double>();
                             for (int k = 0; k < take; k++) { sliceLines.Add(lines[start + k]); sliceHeights.Add(heights[start + k]); }
                             // Resolved once per paragraph; every page fragment slices the same levels.
-                            par.BidiLevels ??= ResolveRichParagraphBidiLevels(lines);
-                            var sliceBidiLevels = new System.ArraySegment<int?>(par.BidiLevels, start, take);
+                            par.BidiLevels ??= ResolveRichParagraphBidiLevels(lines, pblock.ExplicitBidiLevel);
+                            var sliceBidiLevels = new System.ArraySegment<BidiParagraphLine?>(par.BidiLevels, start, take);
                             if (start == 0 && paragraphStyle?.AnchoredCanvas is { } paragraphCanvas) RenderParagraphCanvas(paragraphCanvas, yCol);
                             RecordFlowPlacement(yCol);
                             pageDirty = true;

@@ -221,7 +221,8 @@ public sealed class OfficeTextShapingRequest {
         object? fontProgramCacheKey = null,
         OfficeTextFeatureSettings? featureSettings = null,
         bool applyDefaultLatinLigatures = false,
-        bool resolvedDirectionalRun = false) {
+        bool resolvedDirectionalRun = false,
+        byte[]? paragraphBidiLevels = null) {
         Text = text ?? throw new ArgumentNullException(nameof(text));
         ArgumentNullException.ThrowIfNull(fontData);
         if (unitsPerEm <= 0) {
@@ -252,6 +253,7 @@ public sealed class OfficeTextShapingRequest {
         _featureSettings = featureSettings ?? OfficeTextFeatureSettings.Default;
         ApplyDefaultLatinLigatures = applyDefaultLatinLigatures;
         ResolvedDirectionalRun = resolvedDirectionalRun;
+        ParagraphBidiLevels = paragraphBidiLevels;
     }
 
     /// <summary>Original UTF-16 text to shape.</summary>
@@ -268,6 +270,9 @@ public sealed class OfficeTextShapingRequest {
 
     /// <summary>The internal caller already resolved this slice's uniform UAX #9 write direction.</summary>
     internal bool ResolvedDirectionalRun { get; }
+
+    /// <summary>Scalar levels resolved in the surrounding line before this styled slice was separated.</summary>
+    internal byte[]? ParagraphBidiLevels { get; }
 
     internal object? FontProgramCacheKeyForShaping => _fontProgramCacheKey;
 

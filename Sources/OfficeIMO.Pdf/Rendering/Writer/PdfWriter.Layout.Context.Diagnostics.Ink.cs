@@ -36,13 +36,14 @@ internal static partial class PdfWriter {
             IReadOnlyList<double>? widths = null, PdfStandardFont? baselineFont = null,
             OfficeTransform? localTransform = null, TableCellContentFrame? secondClip = null,
             double? firstLineX = null, double? firstLineWidth = null, List<double>? topGaps = null,
-            bool hasFollowingParagraphLines = false, IReadOnlyList<int?>? bidiLevels = null) {
+            bool hasFollowingParagraphLines = false, IReadOnlyList<BidiParagraphLine?>? bidiLevels = null) {
             if (!currentOpts.HasDiagnosticsReport || _diagnosticPaintHidden) return;
             // Match WriteRichParagraph's fragment top before expanding rows or
             // applying any later line's gap, baseline or orientation placement.
             double paragraphStartTop = firstBaseline + GetAscenderForOptions(
                 baselineFont ?? ChooseNormal(currentOpts.DefaultFont), fontSize, currentOpts);
             PdfLineSpacing? paragraphLineSpacing = (block.Style ?? currentOpts.DefaultParagraphStyleSnapshot)?.LineSpacing;
+            IReadOnlyList<BidiParagraphLine?> paragraphLevels = bidiLevels ?? ResolveRichParagraphBidiLevels(lines, block.ExplicitBidiLevel);
             RichPaintRows? paintRows = ExpandRichPaintRows(lines, heights, leading, textX, textWidth,
                 firstLineX, firstLineWidth, offsets, widths, topGaps);
             if (paintRows != null) {
@@ -71,7 +72,7 @@ internal static partial class PdfWriter {
             inspection.Begin(transform, clipsToFrame, targetClips);
             string? unmeasuredReason = null;
             double baseline = firstBaseline;
-            IReadOnlyList<int?> lineBidiLevels = MapBidiLevelsToPaintRows(bidiLevels, paintRows) ?? ResolveRichParagraphBidiLevels(lines);
+            IReadOnlyList<BidiParagraphLine?> lineBidiLevels = MapBidiLevelsToPaintRows(paragraphLevels, paintRows);
             try {
                 // Ink inspection consumes clips synchronously; keep separate scratch builders for its prefix comparisons.
                 List<OfficeTextInkClip>? intrinsicClipBuilder = null;
@@ -91,20 +92,22 @@ internal static partial class PdfWriter {
                 for (int index = 0; index < lines.Count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     List<RichSeg> line = lines[index];
-                    int? bidiLevel = lineBidiLevels[index];
+                    BidiParagraphLine? bidiLevel = lineBidiLevels[index];
                     double lineY = AdjustRichLineBaseline(baseline - (topGaps?[index] ?? 0D), line, currentOpts, fontSize, baselineFont);
                     double available = ResolveRichLineWidth(textWidth, firstLineWidth, widths, index);
                     double origin = ResolveRichLineXOrigin(textX, firstLineX, offsets, index);
                     OfficeAlignment alignment = ResolveRichLineAlignment(ResolveParagraphAlignment(block), alignments, index);
-                    RichLineJustification justification = PlanRichLineJustification(line, alignment,
+                    List<RichSeg> paintLine = SplitInterleavedBidiSegments(line, bidiLevel, block.ExplicitBidiLevel.HasValue, currentOpts);
+                    RichLineJustification justification = PlanRichLineJustification(paintLine, alignment,
                         block.Style ?? currentOpts.DefaultParagraphStyleSnapshot, available,
                         index == lines.Count - 1 && !hasFollowingParagraphLines, currentOpts);
                     line = justification.Segments;
-                    double advance = justification.Width;
                     double wordSpacing = justification.WordSpacing;
+                    BidiLineLayout? bidi = bidiLevel != null ? CreateBidiLineLayout(line, bidiLevel, wordSpacing,
+                        block.ExplicitBidiLevel.HasValue, DiagnosticTextOptions) : null;
+                    double advance = justification.Width + (bidi?.WidthAdjustment ?? 0D);
                     double dx = alignment == OfficeAlignment.Center || justification.AlignCenter ? Math.Max(0D, (available - advance) / 2D)
                         : alignment == OfficeAlignment.Right || justification.AlignRight ? Math.Max(0D, available - advance) : 0D;
-                    BidiLineLayout? bidi = bidiLevel.HasValue ? CreateBidiLineLayout(line, bidiLevel.Value, wordSpacing) : null;
                     double cursor = dx;
                     // Paragraph frames may differ on the first line or alongside floats.
                     TableCellContentFrame effectiveFrame = clipsToFrame ? frame
@@ -128,7 +131,7 @@ internal static partial class PdfWriter {
                         double x = origin + cursor;
                         double size = EffectiveRichFontSize(segment.FontSize, segment.Baseline);
                         double runY = lineY + TextRiseForBaseline(segment.FontSize, segment.Baseline) + segment.LineAlignmentRise;
-                        double width = GetRichSegmentWidth(segment);
+                        double width = bidi?.Widths[partIndex] ?? GetRichSegmentWidth(segment);
                         if (segment.BackgroundColor.HasValue && (width > 0D || gap > 0D)) {
                             double px = Math.Max(1.4D, size * .14D), py = Math.Max(.45D, size * .05D);
                             double ascent = GetAscenderForOptions(segment.Font, segment.NamedFont, size, currentOpts);
@@ -178,13 +181,12 @@ internal static partial class PdfWriter {
                                 Paint(paint.Contours, imageClips);
                             }
                         } else if (segment.InlineElement == null && !segment.IsLineBoxStrut) {
-                            if (summarizing && positiveDiagonal) ProveSegmentGlyphLoss(segment, segment.Text, x, runY, inspection.ProveGlyphLossCallback);
-                            foreach (var glyph in DiagnosticGlyphContours(segment, segment.Text, x, runY, inspection.ContainsGlyphCallback)) Paint(glyph.Contours, nominalGlyphBounds: glyph.NominalBounds);
+                            PdfTextShowCommand? bidiCommand = bidi?.Commands?[partIndex];
+                            if (summarizing && positiveDiagonal) ProveSegmentGlyphLoss(segment, segment.Text, x, runY, inspection.ProveGlyphLossCallback, bidiCommand);
+                            foreach (var glyph in DiagnosticGlyphContours(segment, segment.Text, x, runY, inspection.ContainsGlyphCallback, bidiCommand)) Paint(glyph.Contours, nominalGlyphBounds: glyph.NominalBounds);
                             if (segment.Underline) {
                                 if (segment.UnderlineStyle == OfficeTextDecorationStyle.Words) {
-                                    PdfTextShowCommand command = segment.KerningCommand ?? EncodeTextShowCommand(segment.Text,
-                                        segment.Font, segment.NamedFont, currentOpts, segment.FeatureSettings, segment.TextDirection,
-                                        segment.FontMetricScale, preservesPaintedGlyphs: segment.PreservesPaintedGlyphs);
+                                    PdfTextShowCommand command = bidiCommand ?? EncodeRichSegmentText(segment, currentOpts, null, null);
                                     var wordSpans = new List<(double Start, double End)>();
                                     VisitRichWordDecorationAdvances(segment, command, currentOpts, (start, end) => wordSpans.Add((start, end)));
                                     foreach (var span in wordSpans)

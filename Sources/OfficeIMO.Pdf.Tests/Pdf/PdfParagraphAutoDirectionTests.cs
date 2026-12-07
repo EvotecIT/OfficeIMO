@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.TestAssets;
 using Xunit;
@@ -32,6 +33,123 @@ public class PdfParagraphAutoDirectionTests {
         (Letter[] letters, double left, _) = Render(Hebrew, align);
 
         Assert.InRange(letters.Min(static letter => letter.StartBaseLine.X) - left, -Tolerance, Tolerance);
+    }
+
+    [Theory]
+    [InlineData(OfficeTextDirection.RightToLeft, "AAAA " + Hebrew)]
+    [InlineData(OfficeTextDirection.LeftToRight, Hebrew + " AAAA")]
+    public void AuthoredDirectionOverridesTheFirstStrongCharacter(OfficeTextDirection direction, string text) {
+        PdfCreateOptions options = CreateOptions();
+        PdfDocument document = PdfDocument.Create(options);
+        PdfParagraph paragraph = document.AddParagraph(text);
+        paragraph.WithBaseDirection(direction);
+        paragraph.AddLineBreak();
+        paragraph.AddText("AAAA");
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        var lines = pdf.GetPage(1).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value))
+            .GroupBy(static letter => Math.Round(letter.StartBaseLine.Y, 2)).ToArray();
+        Assert.Equal(2, lines.Length);
+        foreach (var line in lines) {
+            double gap = direction == OfficeTextDirection.RightToLeft
+                ? options.PageWidth.ToPoints() - options.MarginRight.ToPoints() - line.Max(static letter => letter.EndBaseLine.X)
+                : line.Min(static letter => letter.StartBaseLine.X) - options.MarginLeft.ToPoints();
+            Assert.InRange(gap, -Tolerance, Tolerance);
+        }
+    }
+
+    [Theory]
+    [InlineData("123!", "!123", false)]
+    [InlineData("123!", "!123", true)]
+    [InlineData("123.45!", "!123.45", false)]
+    [InlineData("123.45!", "!123.45", true)]
+    [InlineData("A123!", "!A123", false)]
+    public void AuthoredRightToLeftDirectionKeepsDigitsTogetherAndMovesTrailingPunctuation(
+        string logical, string visual, bool embedFont) {
+        var options = new PdfCreateOptions();
+        if (embedFont) {
+            options.FontFamily(new PdfEmbeddedFontFamily("Directional Figures",
+                ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '!', '.', '1', '2', '3', '4', '5', 'A')));
+        }
+        var document = PdfDocument.Create(options);
+        document.AddParagraph(logical).WithBaseDirection(OfficeTextDirection.RightToLeft);
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        string painted = string.Concat(pdf.GetPage(1).Letters
+            .OrderBy(static letter => letter.StartBaseLine.X).Select(static letter => letter.Value));
+        Assert.Equal(visual, painted);
+        Assert.Equal(logical, PdfDocument.Load(bytes).ExtractText().Trim());
+    }
+
+    [Theory]
+    [InlineData("A", "123!", "!A123")]
+    [InlineData("!A", "B?", "?AB!")]
+    public void AuthoredRightToLeftDirectionResolvesWeakAndNeutralCharactersAcrossStyles(
+        string first, string second, string visual) {
+        var document = PdfDocument.Create();
+        PdfParagraph paragraph = document.AddParagraph().WithBaseDirection(OfficeTextDirection.RightToLeft);
+        paragraph.AddText(first).SetBold();
+        paragraph.AddText(second);
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        string painted = string.Concat(pdf.GetPage(1).Letters
+            .OrderBy(static letter => letter.StartBaseLine.X).Select(static letter => letter.Value));
+        Assert.Equal(visual, painted);
+        Assert.Equal(first + second, PdfDocument.Load(bytes).ExtractText().Trim());
+    }
+
+    [Fact]
+    public void DetectedRightToLeftDirectionKeepsDigitsTogetherAndMovesTrailingPunctuation() {
+        var options = new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Directional Figures",
+            ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '!', '1', '2', '3', 0x05D0, 0x05D1)));
+        var document = PdfDocument.Create(options);
+        document.AddParagraph("אב 123!");
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        string painted = string.Concat(pdf.GetPage(1).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value))
+            .OrderBy(static letter => letter.StartBaseLine.X).Select(static letter => letter.Value));
+        Assert.Equal("!123בא", painted);
+    }
+
+    [Fact]
+    public void AuthoredRightToLeftStartUsesTheMirroredGlyphAdvance() {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithScalarAdvances(new Dictionary<int, ushort> {
+            ['('] = 900, [')'] = 250, ['1'] = 600, ['2'] = 600, ['3'] = 600
+        });
+        var options = new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Directional Figures", font));
+        var document = PdfDocument.Create(options);
+        document.AddParagraph("123)").WithBaseDirection(OfficeTextDirection.RightToLeft);
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        double right = options.PageWidth.ToPoints() - options.MarginRight.ToPoints();
+        Assert.InRange(right - pdf.GetPage(1).Letters.Max(static letter => letter.EndBaseLine.X), -Tolerance, Tolerance);
+        Assert.Equal("123)", PdfDocument.Load(bytes).ExtractText().Trim());
+    }
+
+    [Fact]
+    public void AuthoredRightToLeftDirectionKeepsNeutralResolutionAcrossSoftWraps() {
+        var options = new PdfCreateOptions {
+            PageSetup = {
+                Size = new PdfPageSize(OfficeLength.Points(187), OfficeLength.Points(792)),
+                Margins = { Left = OfficeLength.Points(72), Right = OfficeLength.Points(72) }
+            }
+        };
+        var document = PdfDocument.Create(options);
+        document.AddParagraph("A 123! BBBB").WithBaseDirection(OfficeTextDirection.RightToLeft);
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        var lines = pdf.GetPage(1).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value))
+            .GroupBy(static letter => Math.Round(letter.StartBaseLine.Y, 2))
+            .OrderByDescending(static line => line.Key).ToArray();
+        Assert.Equal(2, lines.Length);
+        Assert.Equal("A123!", string.Concat(lines[0].OrderBy(static letter => letter.StartBaseLine.X)
+            .Select(static letter => letter.Value)));
+        Assert.Equal("BBBB", string.Concat(lines[1].Select(static letter => letter.Value)));
     }
 
     [Fact]

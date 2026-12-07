@@ -165,13 +165,13 @@ internal static partial class PdfWriter {
             int lineIndex = 0;
             // Levels per line for the whole paragraph, so later page fragments and rewrapped remainders
             // keep the direction resolved from the paragraph's first strong character.
-            int?[]? paragraphBidiLevels = null;
+            BidiParagraphLine?[]? paragraphBidiLevels = null;
             List<List<RichSeg>>? paragraphBidiLines = null;
             bool bidiContinuesParagraph = false;
             // Any other rewrap starts again from the paragraph's first line, so its levels resolve afresh.
-            int?[] CurrentParagraphBidiLevels() {
+            BidiParagraphLine?[] CurrentParagraphBidiLevels() {
                 if (paragraphBidiLevels == null || !ReferenceEquals(paragraphBidiLines, lines) || paragraphBidiLevels.Length != lines.Count) {
-                    paragraphBidiLevels = ResolveRichParagraphBidiLevels(lines);
+                    paragraphBidiLevels = ResolveRichParagraphBidiLevels(lines, rpb.ExplicitBidiLevel);
                     paragraphBidiLines = lines;
                     bidiContinuesParagraph = false;
                 }
@@ -181,10 +181,10 @@ internal static partial class PdfWriter {
                 if (lineIndex >= lines.Count) return (null, false);
                 CurrentParagraphBidiLevels();
                 bool continues = lineIndex > 0 ? !lines[lineIndex - 1].Any(segment => segment.EndsWithHardBreak) : bidiContinuesParagraph;
-                return (paragraphBidiLevels![lineIndex], continues);
+                return (paragraphBidiLevels![lineIndex]?.Level, continues);
             }
             void ResetParagraphBidiLevels((int? Level, bool Continues) carried) {
-                paragraphBidiLevels = ResolveContinuedRichParagraphBidiLevels(lines, carried.Level, carried.Continues);
+                paragraphBidiLevels = ResolveContinuedRichParagraphBidiLevels(lines, carried.Level, carried.Continues, rpb.ExplicitBidiLevel);
                 paragraphBidiLines = lines;
                 bidiContinuesParagraph = carried.Continues;
             }
@@ -366,7 +366,7 @@ internal static partial class PdfWriter {
                     sliceLines.Add(lines[lineIndex + k]);
                     sliceHeights.Add(lineHeights[lineIndex + k]);
                 }
-                var sliceBidiLevels = new System.ArraySegment<int?>(CurrentParagraphBidiLevels(), lineIndex, take);
+                var sliceBidiLevels = new System.ArraySegment<BidiParagraphLine?>(CurrentParagraphBidiLevels(), lineIndex, take);
 
                 bool sliceStartsAtFirstLine = firstLogicalLine;
                 double firstLineTop = y - (floatingLineGaps?[lineIndex] ?? 0D);

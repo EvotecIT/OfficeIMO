@@ -141,7 +141,7 @@ internal static partial class PdfWriter {
         }
     }
 
-    private static void WriteRichParagraph(StringBuilder sb, RichParagraphBlock block, System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> lines, System.Collections.Generic.List<double> lineHeights, PdfCreateOptions opts, double startY, double fontSize, double defaultLeading, System.Collections.Generic.List<LinkAnnotation> annots, double? xOverride = null, double? widthOverride = null, double? firstLineXOverride = null, double? firstLineWidthOverride = null, string? structureType = null, int? markedContentId = null, LayoutResult.Page? structurePage = null, System.Collections.Generic.IReadOnlyList<OfficeAlignment?>? lineAlignments = null, System.Collections.Generic.IReadOnlyList<double>? lineXOffsets = null, System.Collections.Generic.IReadOnlyList<double>? lineWidths = null, bool suppressActualText = false, System.Collections.Generic.IReadOnlyList<double>? lineTopGaps = null, PdfStandardFont? baselineFont = null, string? foregroundGraphicsState = null, string? decorationGraphicsState = null, bool captureInlineForms = true, bool hasFollowingParagraphLines = false, LayoutResult.Page? fontPage = null, double paragraphSpacingAfter = 0D, TableCellContentFrame? barClipFrame = null, double paragraphSpacingBefore = 0D, Action<Action>? foregroundGroup = null, bool suppressInlineAccessibility = false, System.Collections.Generic.IReadOnlyList<int?>? paragraphBidiLevels = null) {
+    private static void WriteRichParagraph(StringBuilder sb, RichParagraphBlock block, System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> lines, System.Collections.Generic.List<double> lineHeights, PdfCreateOptions opts, double startY, double fontSize, double defaultLeading, System.Collections.Generic.List<LinkAnnotation> annots, double? xOverride = null, double? widthOverride = null, double? firstLineXOverride = null, double? firstLineWidthOverride = null, string? structureType = null, int? markedContentId = null, LayoutResult.Page? structurePage = null, System.Collections.Generic.IReadOnlyList<OfficeAlignment?>? lineAlignments = null, System.Collections.Generic.IReadOnlyList<double>? lineXOffsets = null, System.Collections.Generic.IReadOnlyList<double>? lineWidths = null, bool suppressActualText = false, System.Collections.Generic.IReadOnlyList<double>? lineTopGaps = null, PdfStandardFont? baselineFont = null, string? foregroundGraphicsState = null, string? decorationGraphicsState = null, bool captureInlineForms = true, bool hasFollowingParagraphLines = false, LayoutResult.Page? fontPage = null, double paragraphSpacingAfter = 0D, TableCellContentFrame? barClipFrame = null, double paragraphSpacingBefore = 0D, Action<Action>? foregroundGroup = null, bool suppressInlineAccessibility = false, System.Collections.Generic.IReadOnlyList<BidiParagraphLine?>? paragraphBidiLevels = null) {
         List<List<RichSeg>> logicalRows = lines;
         RichPaintRows? paintRows = ExpandRichPaintRows(lines, lineHeights, defaultLeading,
             xOverride ?? opts.MarginLeft.ToPoints(), widthOverride ?? opts.PageWidth.ToPoints() - opts.MarginLeft.ToPoints() - opts.MarginRight.ToPoints(),
@@ -189,13 +189,26 @@ internal static partial class PdfWriter {
         double backgroundYOffset = 0D;
         double xOrigin = xOverride ?? opts.MarginLeft.ToPoints();
         // A page or column fragment keeps the direction its whole paragraph resolved to.
-        System.Collections.Generic.IReadOnlyList<int?> bidiParagraphLevels = MapBidiLevelsToPaintRows(paragraphBidiLevels, paintRows) ?? ResolveRichParagraphBidiLevels(lines);
+        System.Collections.Generic.IReadOnlyList<BidiParagraphLine?> bidiParagraphLevels =
+            MapBidiLevelsToPaintRows(paragraphBidiLevels ?? ResolveRichParagraphBidiLevels(logicalRows, block.ExplicitBidiLevel), paintRows);
         var justification = new RichLineJustification[lines.Count];
+        BidiLineLayout?[]? bidiLayouts = null;
+        string?[]? reorderedLineActualText = null;
         for (int index = 0; index < lines.Count; index++) {
-            justification[index] = PlanRichLineJustification(lines[index], ResolveRichLineAlignment(ResolveParagraphAlignment(block), lineAlignments, index),
+            List<RichSeg> paintLine = SplitInterleavedBidiSegments(lines[index], bidiParagraphLevels[index], block.ExplicitBidiLevel.HasValue, opts);
+            if (!ReferenceEquals(paintLine, lines[index])) {
+                reorderedLineActualText ??= new string[lines.Count];
+                reorderedLineActualText[index] = GetReorderedLineActualText(lines[index]);
+            }
+            justification[index] = PlanRichLineJustification(paintLine, ResolveRichLineAlignment(ResolveParagraphAlignment(block), lineAlignments, index),
                 block.Style ?? opts.DefaultParagraphStyleSnapshot,
                 ResolveRichLineWidth(widthUsed, firstLineWidthOverride, lineWidths, index),
                 index == lines.Count - 1 && !hasFollowingParagraphLines, opts);
+            if (bidiParagraphLevels[index] is { } level) {
+                bidiLayouts ??= new BidiLineLayout?[lines.Count];
+                RichLineJustification plan = justification[index];
+                bidiLayouts[index] = CreateBidiLineLayout(plan.Segments, level, plan.WordSpacing, block.ExplicitBidiLevel.HasValue, opts);
+            }
         }
         for (int li = 0; li < lines.Count; li++) {
             var segs = justification[li].Segments;
@@ -217,14 +230,14 @@ internal static partial class PdfWriter {
             double lineXOrigin = ResolveRichLineXOrigin(xOrigin, firstLineXOverride, lineXOffsets, li);
             OfficeAlignment lineAlign = ResolveRichLineAlignment(ResolveParagraphAlignment(block), lineAlignments, li);
             double wordSpacing = justification[li].WordSpacing;
-            double lineWForAlign = justification[li].Width;
+            BidiLineLayout? backgroundBidi = bidiLayouts?[li];
+            double lineWForAlign = justification[li].Width + (backgroundBidi?.WidthAdjustment ?? 0D);
             double dx = 0;
             if (lineAlign == OfficeAlignment.Center || justification[li].AlignCenter) dx = Math.Max(0, (lineWidthUsed - lineWForAlign) / 2);
             else if (lineAlign == OfficeAlignment.Right) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
             else if (justification[li].AlignRight) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
 
             double xCursor = dx;
-            BidiLineLayout? backgroundBidi = bidiParagraphLevels[li].HasValue ? CreateBidiLineLayout(segs, bidiParagraphLevels[li]!.Value, wordSpacing) : null;
             for (int si = 0; si < segs.Count; si++) {
                 var s = segs[si];
                 double leadingAdvance = 0D;
@@ -234,7 +247,7 @@ internal static partial class PdfWriter {
                     xCursor += leadingAdvance;
                 }
 
-                double wSeg = GetRichSegmentWidth(s);
+                double wSeg = backgroundBidi?.Widths[si] ?? GetRichSegmentWidth(s);
                 if (backgroundBidi != null) {
                     // Word and gap occupy separate visual positions; highlight each.
                     if (s.BackgroundColor.HasValue && (!captureInlineForms || s.FormField == null) && leadingAdvance > 0D) {
@@ -312,7 +325,8 @@ internal static partial class PdfWriter {
             double wordSpacing = justification[li].WordSpacing;
             // Tw applies only to single-byte code 32. Composite-font lines are positioned explicitly.
             double pdfWordSpacing = wordSpacing != 0D && !segs.All(seg => UsesSimpleFontText(seg, opts)) ? 0D : wordSpacing;
-            double lineWForAlign = justification[li].Width;
+            BidiLineLayout? bidi = bidiLayouts?[li];
+            double lineWForAlign = justification[li].Width + (bidi?.WidthAdjustment ?? 0D);
             double dx = 0;
             if (lineAlign == OfficeAlignment.Center || justification[li].AlignCenter) dx = Math.Max(0, (lineWidthUsed - lineWForAlign) / 2);
             else if (lineAlign == OfficeAlignment.Right) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
@@ -322,9 +336,13 @@ internal static partial class PdfWriter {
                 .WordSpacing(pdfWordSpacing);
 
             double xCursor = dx;
-            // Right-to-left text keeps logical content order; words move to their UAX #9 positions.
-            BidiLineLayout? bidi = bidiParagraphLevels[li].HasValue ? CreateBidiLineLayout(segs, bidiParagraphLevels[li]!.Value, wordSpacing) : null;
             double currentTextRise = 0;
+            string? lineActualText = suppressActualText ? null : reorderedLineActualText?[li];
+            bool suppressRunActualText = suppressActualText || lineActualText != null;
+            if (lineActualText != null) {
+                content.BreakTextRun();
+                sb.Append("/Span << /ActualText ").Append(PdfSyntaxEscaper.TextString(lineActualText)).Append(" >> BDC\n");
+            }
             for (int si = 0; si < segs.Count; si++) {
                 var s = segs[si];
                 // Line-box struts size the line but paint nothing, so they select no font.
@@ -421,7 +439,7 @@ internal static partial class PdfWriter {
                             ApplyRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                             content
                                 .TextMatrix(lineXOrigin + xCursor, lineY)
-                                .ShowText(EncodeTextShowCommand(leader, s.Font, s.NamedFont, opts, s.FeatureSettings, s.TextDirection, s.FontMetricScale), runFontSize, textRise, suppressActualText);
+                            .ShowText(EncodeTextShowCommand(leader, s.Font, s.NamedFont, opts, s.FeatureSettings, s.TextDirection, s.FontMetricScale), runFontSize, textRise, suppressRunActualText);
                             ResetRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                             if (artifactLeader) {
                                 content.EndText();
@@ -440,11 +458,11 @@ internal static partial class PdfWriter {
                     } else if (!s.LeadingSpaceIsExpandable) {
                         content
                             .TextMatrix(lineXOrigin + xCursor, lineY)
-                            .ShowText(EncodeTextShowCommand(" ", s.Font, s.NamedFont, opts, s.FeatureSettings, fontMetricScale: s.FontMetricScale), runFontSize, textRise, suppressActualText);
+                            .ShowText(EncodeTextShowCommand(" ", s.Font, s.NamedFont, opts, s.FeatureSettings, fontMetricScale: s.FontMetricScale), runFontSize, textRise, suppressRunActualText);
                         xCursor += gap;
                         content.TextMatrix(lineXOrigin + xCursor, lineY);
                     } else {
-                        content.ShowText(EncodeTextShowCommand(" ", s.Font, s.NamedFont, opts, s.FeatureSettings, fontMetricScale: s.FontMetricScale), runFontSize, textRise, suppressActualText);
+                        content.ShowText(EncodeTextShowCommand(" ", s.Font, s.NamedFont, opts, s.FeatureSettings, fontMetricScale: s.FontMetricScale), runFontSize, textRise, suppressRunActualText);
                         xCursor += gap;
                         // A separator can inherit metrics from the previous run. Its
                         // measured advance also handles CID spaces to which Tw does not apply.
@@ -499,7 +517,7 @@ internal static partial class PdfWriter {
                     continue;
                 }
 
-                double wSeg = GetRichSegmentWidth(s);
+                double wSeg = bidi?.Widths[si] ?? GetRichSegmentWidth(s);
                 if (captureInlineForms && s.FormField != null) {
                     if (structurePage == null) throw new InvalidOperationException("Inline form text requires an active output page.");
                     if (bidi != null) xCursor = dx + bidi.VisualX[si];
@@ -529,8 +547,7 @@ internal static partial class PdfWriter {
                     content.TextMatrix(lineXOrigin + xCursor, lineY);
                 }
                 double segmentStartX = xCursor;
-                PdfTextShowCommand textCommand = s.KerningCommand ?? EncodeTextShowCommand(s.Text, s.Font, s.NamedFont, opts, s.FeatureSettings, s.TextDirection, s.FontMetricScale,
-                    preservesPaintedGlyphs: s.PreservesPaintedGlyphs);
+                PdfTextShowCommand textCommand = bidi?.Commands?[si] ?? EncodeRichSegmentText(s, opts, null, null);
                 // Imported layout uses design-unit advances while PDF widths are
                 // rounded. Anchor each run before those differences accumulate
                 // across paint boundaries or reach later inline decorations.
@@ -560,7 +577,7 @@ internal static partial class PdfWriter {
 
                     content
                         .FillColor(color ?? global::OfficeIMO.OfficeColor.Black)
-                        .ShowText(textCommand, runFontSize, textRise, suppressActualText);
+                        .ShowText(textCommand, runFontSize, textRise, suppressRunActualText);
                     ResetRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                     content.EndText();
                     AppendMarkedContentEnd(sb, linkMarkedContentId);
@@ -575,7 +592,7 @@ internal static partial class PdfWriter {
 
                     currentTextRise = 0;
                 } else {
-                    content.ShowText(textCommand, runFontSize, textRise, suppressActualText);
+                    content.ShowText(textCommand, runFontSize, textRise, suppressRunActualText);
                     ResetRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                 }
 
@@ -626,7 +643,12 @@ internal static partial class PdfWriter {
                     currentTextRise = separatorTextRise;
                 }
 
-                content.ShowText(EncodeTextShowCommand(" ", last.Font, last.NamedFont, opts, last.FeatureSettings, fontMetricScale: last.FontMetricScale), separatorFontSize, separatorTextRise, suppressActualText);
+                content.ShowText(EncodeTextShowCommand(" ", last.Font, last.NamedFont, opts, last.FeatureSettings, fontMetricScale: last.FontMetricScale), separatorFontSize, separatorTextRise, suppressRunActualText);
+            }
+
+            if (lineActualText != null) {
+                content.BreakTextRun();
+                sb.Append("EMC\n");
             }
 
             if (Math.Abs(currentTextRise) > 0.0001) {
