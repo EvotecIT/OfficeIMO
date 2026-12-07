@@ -510,12 +510,21 @@ namespace OfficeIMO.Word {
         private static void RewriteCellWithTrackedText(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonOptions options) {
             OfficeXmlNode properties = cell.Child(W, "tcPr");
             properties = properties.IsNone ? default : properties.Clone(preserveMarkup: true);
+            // Only the cell's text changed, so its pictures and embedded objects stay, after the revised text.
+            List<OfficeXmlNode> objectRuns = cell.Descendants(W, "r")
+                .Where(static run => run.Child(W, "drawing").Exists || run.Child(W, "pict").Exists || run.Child(W, "object").Exists)
+                .Select(static run => run.Clone(preserveMarkup: true)).ToList();
             RemoveAllChildren(cell);
             if (!properties.IsNone) {
                 cell.Append(properties);
             }
 
             AppendCellTrackedParagraphs(cell, sourceText, targetText, options);
+            if (objectRuns.Count > 0) {
+                OfficeXmlNode objectParagraph = cell.CreateElement(W, "p");
+                foreach (OfficeXmlNode run in objectRuns) objectParagraph.Append(run);
+                cell.Append(objectParagraph);
+            }
             EnsureCellHasParagraph(cell);
             RemoveEmptyWordColorAttributes(cell);
         }
