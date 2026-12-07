@@ -615,13 +615,14 @@ public sealed partial class PdfDocument {
     }
 
 
-    private PdfDocument MergeWith(PdfDocument document, PdfLoadOptions targetReadOptions) {
-        byte[] input = GetBytesForOperation();
+    private PdfDocument MergeWith(PdfDocument document, PdfLoadOptions targetReadOptions, CancellationToken cancellationToken = default) {
+        byte[] input = GetBytesForOperation(cancellationToken);
         PdfMergeResult result = PdfMerger.MergeOwned(
-            new[] { input, document.GetBytesForOperation() },
+            new[] { input, document.GetBytesForOperation(cancellationToken) },
             new[] { targetReadOptions, document.ReadOptions },
-            new[] { GetOpenedReadDocumentFactory(targetReadOptions), document.GetOpenedReadDocumentFactory() });
-        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument);
+            new[] { GetOpenedReadDocumentFactory(targetReadOptions, cancellationToken), document.GetOpenedReadDocumentFactory(cancellationToken) },
+            cancellationToken);
+        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument, cancellationToken);
     }
 
     /// <summary>
