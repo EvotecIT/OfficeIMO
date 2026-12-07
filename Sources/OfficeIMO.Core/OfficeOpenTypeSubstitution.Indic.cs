@@ -143,7 +143,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
 
     private (int GlyphCount, int SourceLength) GetIndicReph(List<GlyphToken> glyphs, string script, List<ArabicFeatureLookup> basic,
         ScriptShapingContext context) {
-        if (glyphs.Count < 3 || glyphs[0].Scalar != OfficeIndicProfiles.Ra(script) || IndicCategory(glyphs[1]) != Category.Virama)
+        if (glyphs.Count < 3 || !OfficeIndicProfiles.IsRa(glyphs[0].Scalar, script) || IndicCategory(glyphs[1]) != Category.Virama)
             return default;
         bool explicitReph = OfficeIndicProfiles.IsExplicitReph(glyphs[0].Scalar, glyphs[2].Scalar, script);
         if (!explicitReph && (script == "tel2" || OfficeIndicSyllables.IsJoinControl(IndicCategory(glyphs[2]))))

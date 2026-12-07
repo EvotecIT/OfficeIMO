@@ -151,7 +151,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 clientColorPalette,
                 gelFrame,
                 record.Type == 0x1041 && record.Payload.Length >= 18 ? BiffRecordReader.ReadUInt16(record.Payload, 0) : (ushort?)null,
-                ReadSeriesText(record)));
+                ReadSeriesText(record),
+                record.Type == 0x1019 && record.Payload.Length >= 4 ? BiffRecordReader.ReadUInt16(record.Payload, 2) : (ushort?)null));
             return true;
         }
 
@@ -160,8 +161,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int offset = 3;
             int count = record.Payload[2];
             int width = (record.Payload[3] & 1) != 0 ? 2 : 1;
+            // Chart text reaches chart XML, which cannot hold control characters.
             return count * width <= record.Payload.Length - 4
-                ? BiffStringReader.ReadUnicodeStringNoCch(record.Payload, ref offset, count)
+                ? OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(BiffStringReader.ReadUnicodeStringNoCch(record.Payload, ref offset, count))
                 : null;
         }
 

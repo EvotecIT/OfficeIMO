@@ -15,7 +15,7 @@ public sealed partial class PdfDocument {
         Guard.NotNull(document, nameof(document));
         if (options is null) {
             cancellationToken.ThrowIfCancellationRequested();
-            return MergeWith(document, ReadOptions);
+            return MergeWith(document, ReadOptions, cancellationToken);
         }
         return MergeResult(options, new[] { this, document }, cancellationToken).RequireValue();
     }

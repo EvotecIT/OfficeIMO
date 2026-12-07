@@ -20,7 +20,7 @@ public sealed partial class CsvDocument
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        using var rows = EnumerateRawRows().GetEnumerator();
+        using var rows = EnumerateRawRows(probe: true).GetEnumerator();
         return InferSchema(rows, sampleSize, sampledRows: null, cancellationToken: cancellationToken);
     }
 

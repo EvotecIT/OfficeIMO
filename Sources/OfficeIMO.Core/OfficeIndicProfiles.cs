@@ -45,5 +45,9 @@ internal static class OfficeIndicProfiles {
     internal static bool IsExplicitReph(int ra, int joiner, string tag) =>
         tag == "tel2" && ra == 0x0C30 && joiner == 0x200D;
 
-    internal static int Ra(string tag) => tag switch { "bng2" => 0x09B0, "gur2" => 0x0A30, "gjr2" => 0x0AB0, "ory2" => 0x0B30, "tml2" => 0x0BB0, "tel2" => 0x0C30, "knd2" => 0x0CB0, "mlm2" => 0x0D30, _ => 0x0930 };
+    // Bengali-script text uses both the Bengali RA and the Assamese RA.
+    internal static bool IsRa(int scalar, string tag) => tag switch {
+        "bng2" => scalar is 0x09B0 or 0x09F0, "gur2" => scalar == 0x0A30, "gjr2" => scalar == 0x0AB0,
+        "ory2" => scalar == 0x0B30, "tml2" => scalar == 0x0BB0, "tel2" => scalar == 0x0C30,
+        "knd2" => scalar == 0x0CB0, "mlm2" => scalar == 0x0D30, _ => scalar == 0x0930 };
 }

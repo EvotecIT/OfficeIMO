@@ -141,7 +141,8 @@ internal static class OfficeCompatibilitySourceCarrier {
             exception is EndOfStreamException
             || exception is IOException
             || exception is InvalidDataException
-            || exception is NotSupportedException) {
+            || exception is NotSupportedException
+            || exception is ArgumentException) {
             error = exception.Message;
             return false;
         }
@@ -177,7 +178,9 @@ internal static class OfficeCompatibilitySourceCarrier {
             exception is EndOfStreamException
             || exception is IOException
             || exception is InvalidDataException
-            || exception is NotSupportedException) {
+            || exception is NotSupportedException
+            // .NET Framework's ZipArchive rejects entry names that are not valid paths (a NUL character, for example).
+            || exception is ArgumentException) {
             return false;
         }
     }

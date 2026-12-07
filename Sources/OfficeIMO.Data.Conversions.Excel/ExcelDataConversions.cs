@@ -193,9 +193,9 @@ public static partial class ExcelDataConversions {
     internal static IReadOnlyList<string> SheetNames(ExcelDocument document) => document.Sheets.Select(sheet => sheet.Name).ToArray();
 
     /// <summary>Opens a workbook file or stream for the file routes.</summary>
-    internal static OfficeConversionException RequestInvalid(string message, string target) =>
-        new(message, new OfficeConversionReport("Excel", target, diagnostics: new[] {
-            new OfficeDiagnostic(OfficeDiagnosticCodes.ConversionRequestInvalid, OfficeDiagnosticSeverity.Error, message, format: "Excel")
+    internal static OfficeConversionException RequestInvalid(string message, string target, string source = "Excel") =>
+        new(message, new OfficeConversionReport(source, target, diagnostics: new[] {
+            new OfficeDiagnostic(OfficeDiagnosticCodes.ConversionRequestInvalid, OfficeDiagnosticSeverity.Error, message, format: source)
         }));
 
     /// <summary>Writes the rows of a tree source as a workbook through the streaming writer.</summary>

@@ -5,6 +5,7 @@
       "Build\\CompatibilityCatalog\\OfficeIMO.CompatibilityCatalog.Tool.csproj",
       "Build\\OfficeInteroperabilityArtifacts\\OfficeIMO.OfficeInteroperabilityArtifacts.Tool.csproj",
       "Build\\RealWorldCorpus\\OfficeIMO.RealWorldCorpus.Tool.csproj",
+      "Build\\WordFidelityBenchmark\\OfficeIMO.WordFidelityBenchmark.Tool.csproj",
       "Sources\\OfficeIMO.Adf\\OfficeIMO.Adf.csproj",
       "Sources\\OfficeIMO.All.AotSmoke\\OfficeIMO.All.AotSmoke.csproj",
       "Sources\\OfficeIMO.Archives\\OfficeIMO.Archives.csproj",

@@ -13,6 +13,16 @@ using PdfDocument = OfficeIMO.Pdf.PdfDocument;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed class ScopedReportTests {
+    [Fact]
+    public void ExactSummaryAddsEveryAcceptedIntegerType() {
+        var sum = new OfficeIMO.Reporting.Model.ReportNumericSum();
+        sum.Add(9007199254740993L, "Amount");
+        sum.Add((short)2, "Amount");
+        sum.Add(3UL, "Amount");
+        sum.Add(1, "Amount");
+        Assert.Equal(9007199254740999m, sum.Value(floating: false, "Amount"));
+    }
+
     [Theory]
     [InlineData("2008")]
     [InlineData("2010")]

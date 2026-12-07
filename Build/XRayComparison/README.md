@@ -34,7 +34,9 @@ a 10,000-row XLSX with currency, percent and date formats. `cases` lists them.
 - Word recall is the share of reference word tokens (NFKC, lower-case, letters and digits) found in
   the output; numeric tokens are reported separately because X-Ray applies cell number formats.
   Precision is the share of output word tokens present in the reference.
-- Table cell recall compares reference table cells with the cells each library reports.
+- Table cell recall compares reference table cells with the cells each library reports. XLSX reference cells hold
+  stored values, so a cell a library shows with its number format (a date, percentage or currency) counts as missed.
+- DOCX reference text includes each header and footer part once.
 - XLSX outputs also count currency (`$1,234.56`), percent (`3.2%`) and ISO date (`2026-01-31`) cells.
 - Office to PDF checks page count, embedded fonts, word recall of the `pdftotext` output against the
   source and writes a page-1 PNG for each side to look at.

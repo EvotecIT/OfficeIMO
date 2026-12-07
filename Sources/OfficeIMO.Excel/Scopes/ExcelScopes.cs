@@ -15,7 +15,7 @@ public partial class ExcelDocument {
     /// using ExcelDocument book = ExcelDocument.Create("Orders.xlsx", b => b
     ///     .Sheet("Orders", s => s
     ///         .Cell("A1", c => c.Value("Revenue").Bold())
-    ///         .Table(orders, row: 3, configure: t => t.Name("Orders"))));
+    ///         .Table(orders, new OfficeTableOptions { Name = "Orders" }, row: 3)));
     /// book.Save();
     /// </code>
     /// </example>

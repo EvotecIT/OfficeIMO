@@ -299,8 +299,15 @@ public static class OfficeRasterContainerInspector {
                 bytes,
                 options.CancellationToken,
                 requireManagedFrame: true,
-                validateMetadata: false)) return false;
-        if (validateDecodedPayload && (!OfficeJpegCodec.TryDecode(
+                validateMetadata: false)) {
+            // A JPEG cut off inside its scan data is accepted only when the request allows it and the data present decodes.
+            if (!options.JpegAllowTruncatedData || !OfficeJpegCodec.TryDecode(
+                    bytes,
+                    options.CancellationToken,
+                    checked(options.RetainedManagedBytes + 128L),
+                    out OfficeRasterImage? partial,
+                    new OfficeJpegDecodeOptions(allowTruncated: true)) || partial == null) return false;
+        } else if (validateDecodedPayload && (!OfficeJpegCodec.TryDecode(
                 bytes,
                 options.CancellationToken,
                 checked(options.RetainedManagedBytes + 128L),

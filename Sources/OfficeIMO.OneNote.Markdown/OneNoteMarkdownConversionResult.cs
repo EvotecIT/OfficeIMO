@@ -205,12 +205,17 @@ internal static class OneNoteMarkdownDiagnosticCollector {
         }
     }
 
-    // Paragraph tags project to task syntax and symbols; due dates, exact tag colors and tags on other content do not.
+    // Paragraph tags project to task syntax and symbols; due dates, exact tag colors, custom labels behind a symbol and tags on other content do not.
     private static bool HasUnrepresentedTags(OneNoteElement element) {
         if (element.Tags.Count == 0) return false;
         if (element is not OneNoteParagraph) return true;
-        return element.Tags.Any(static tag => tag.DueUtc.HasValue || tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue);
+        return element.Tags.Any(static tag => tag.DueUtc.HasValue || tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue || HasHiddenLabel(tag));
     }
+
+    // A custom tag emitted as its icon symbol or task box drops its label. Built-in tags keep their meaning
+    // through the symbol even when OneNote stores a localized label.
+    private static bool HasHiddenLabel(OneNoteTag tag) =>
+        tag.Kind == OneNoteTagKind.Custom && tag.Symbol != null && !string.IsNullOrWhiteSpace(tag.Label);
 
     private static void AddSourceDiagnostics(List<OneNoteMarkdownDiagnostic> target, IEnumerable<OneNoteDiagnostic> sourceDiagnostics, string fallbackSource) {
         foreach (OneNoteDiagnostic diagnostic in sourceDiagnostics) {

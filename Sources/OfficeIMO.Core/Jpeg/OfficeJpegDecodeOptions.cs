@@ -1,15 +1,7 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>
-/// JPEG decoding options.
-/// </summary>
-/// <example>
-/// <code>
-/// var options = new OfficeJpegDecodeOptions(highQualityChroma: true, allowTruncated: true);
-/// OfficeRasterImage image = OfficeJpegCodec.Decode(data, options);
-/// </code>
-/// </example>
-public readonly struct OfficeJpegDecodeOptions {
+/// <summary>JPEG decoding options used inside the raster pipeline; callers set these through <see cref="OfficeRasterDecodeOptions"/>.</summary>
+internal readonly struct OfficeJpegDecodeOptions {
     /// <summary>
     /// Enables higher-quality chroma upsampling when components are subsampled.
     /// </summary>

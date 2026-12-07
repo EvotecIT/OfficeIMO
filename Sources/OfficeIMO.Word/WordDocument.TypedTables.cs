@@ -46,6 +46,7 @@ public partial class WordDocument {
         AddTable((IEnumerable<IReadOnlyList<string>>)rows, options);
 
     /// <summary>Adds existing rows of text. The first row is the header when headers are enabled.</summary>
+    [PowerForge.Fluent.FluentScope]
     public WordTable AddTable(IEnumerable<IReadOnlyList<string>> rows, OfficeTableOptions? options = null) {
         ArgumentNullException.ThrowIfNull(rows);
         var data = rows.Select(row => row?.ToArray() ?? throw new ArgumentException("Table rows must not be null.", nameof(rows))).ToArray();

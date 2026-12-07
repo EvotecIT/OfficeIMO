@@ -255,8 +255,8 @@ internal sealed partial class ZstandardBlockEncoder {
                 input++;
                 continue;
             }
-            // Look ahead while the next position finds a longer match.
-            while (input < lastStart && length < _nice) {
+            // Look ahead while the next position can still find a longer match.
+            while (input < lastStart && length < _nice && length < end - input - 1) {
                 int nextLength = Find(input + 1, end, rep, ref indexed, out int nextDistance);
                 if (nextLength <= length) break;
                 input++;

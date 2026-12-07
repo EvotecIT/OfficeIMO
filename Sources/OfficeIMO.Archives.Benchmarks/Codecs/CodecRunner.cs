@@ -31,19 +31,25 @@ internal static class CodecRunner {
             EncodeLane reference = codecEncoders.Single(lane => lane.Library == CodecLanes.ReferenceEncoder(codec) && lane.Level == "default");
             foreach (CodecInput input in inputs) {
                 var outputs = new byte[codecEncoders.Length][];
+                var readsReference = new bool[codecDecoders.Length];
                 for (int index = 0; index < codecEncoders.Length; index++) {
                     outputs[index] = codecEncoders[index].Encode(input.Data);
-                    foreach (DecodeLane decoder in codecDecoders) Check(decoder, outputs[index], input, codecEncoders[index], notes);
+                    for (int lane = 0; lane < codecDecoders.Length; lane++) {
+                        bool read = Check(codecDecoders[lane], outputs[index], input, codecEncoders[index], notes);
+                        if (ReferenceEquals(codecEncoders[index], reference)) readsReference[lane] = read;
+                    }
                 }
                 Console.Error.WriteLine($"validated {codec} {input.Name}: {codecEncoders.Length} encoders x {codecDecoders.Length} decoders");
                 if (validateOnly) continue;
 
                 int repeat = LaneTimer.RepeatFor(input.Data.Length), rounds = LaneTimer.RoundsFor(input.Data.Length);
                 byte[] compressed = reference.Encode(input.Data);
+                // A comparison decoder that could not read the reference output is listed in the notes, not timed.
+                DecodeLane[] timedDecoders = codecDecoders.Where((_, lane) => readsReference[lane]).ToArray();
                 LaneTimer.Measurement[] decoded = LaneTimer.Measure(
-                    codecDecoders.Select(decoder => (Action)(() => decoder.Decode(compressed, input.Data.Length))).ToArray(), rounds, repeat);
-                for (int index = 0; index < codecDecoders.Length; index++) {
-                    decodeRows.AppendLine(Row(codec, input.Name, codecDecoders[index].Library, decoded[index], input.Data.Length));
+                    timedDecoders.Select(decoder => (Action)(() => decoder.Decode(compressed, input.Data.Length))).ToArray(), rounds, repeat);
+                for (int index = 0; index < timedDecoders.Length; index++) {
+                    decodeRows.AppendLine(Row(codec, input.Name, timedDecoders[index].Library, decoded[index], input.Data.Length));
                 }
                 LaneTimer.Measurement[] encoded = LaneTimer.Measure(
                     codecEncoders.Select(encoder => (Action)(() => encoder.Encode(input.Data))).ToArray(), rounds, repeat);
@@ -66,15 +72,19 @@ internal static class CodecRunner {
         return 0;
     }
 
-    private static void Check(DecodeLane decoder, byte[] compressed, CodecInput input, EncodeLane encoder, ISet<string> notes) {
+    /// <summary>Returns whether the decoder gave back the input. OfficeIMO failures stop the run; a comparison
+    /// decoder's failure is noted.</summary>
+    private static bool Check(DecodeLane decoder, byte[] compressed, CodecInput input, EncodeLane encoder, ISet<string> notes) {
         if (decoder.Library == "OfficeIMO") {
             Require(decoder, compressed, input, encoder);
-            return;
+            return true;
         }
         try {
             Require(decoder, compressed, input, encoder);
+            return true;
         } catch (InvalidDataException exception) {
             notes.Add($"{decoder.Library} cannot read {encoder.Codec} written by {encoder.Library} at {encoder.Level}: {(exception.InnerException ?? exception).Message}");
+            return false;
         }
     }
 

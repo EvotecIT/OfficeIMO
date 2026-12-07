@@ -136,6 +136,12 @@ public static class PdfInvoicePresentation {
         }
         const NumberStyles amountStyles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands;
         number = number.Trim();
+        // Cultures such as fr-FR group digits with a narrow no-break space, which text extraction reads as an
+        // ordinary space and producers often print as a no-break space; any space then stands for the group separator.
+        string groupSeparator = culture.NumberFormat.NumberGroupSeparator;
+        if (groupSeparator.Length == 1 && char.IsWhiteSpace(groupSeparator[0])) {
+            number = new string(number.Select(c => char.IsWhiteSpace(c) ? groupSeparator[0] : c).ToArray());
+        }
         if (!decimal.TryParse(number, amountStyles, culture, out decimal amount) ||
             !HasExactAmountSpelling(number, amount, culture) ||
             (currencySuffix is not null && string.IsNullOrWhiteSpace(currency))) return PdfInvoicePresentationStatus.Unresolved;

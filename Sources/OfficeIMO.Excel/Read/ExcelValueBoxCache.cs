@@ -44,6 +44,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Returns a boxed <paramref name="value"/>, shared with earlier cells that held the same date and time.</summary>
         internal object Box(DateTime value) {
+            // Two local times in a repeated daylight-saving hour share ticks but not the instant, so local values are not shared.
+            if (value.Kind == DateTimeKind.Local) return value;
             long ticks = value.Ticks;
             long day = ticks / TimeSpan.TicksPerDay;
             long time = ticks - day * TimeSpan.TicksPerDay;
