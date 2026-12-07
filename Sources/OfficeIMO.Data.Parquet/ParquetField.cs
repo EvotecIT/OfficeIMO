@@ -122,6 +122,12 @@ public sealed class ParquetField {
     /// <summary>Gets the immediate schema children, including physical LIST and MAP wrappers.</summary>
     public IReadOnlyList<ParquetField> Children { get; }
 
+    /// <summary>
+    /// The largest decimal precision read or written, far above the 38 digits of Spark and the 76 of Arrow's decimal256.
+    /// It bounds the text a decimal formats to, so a file cannot declare a scale that pads a value to gigabytes.
+    /// </summary>
+    internal const int MaximumDecimalPrecision = 1000;
+
     internal int Physical { get; }
     internal int Repetition { get; }
     internal ParquetField As(string name, int repetition) =>
@@ -131,10 +137,12 @@ public sealed class ParquetField {
     /// The field as the writer stores it: a deprecated INT96 timestamp, read as a UTC timestamp, becomes an INT64 UTC
     /// microsecond timestamp, so a schema taken from a reader can be written back.
     /// </summary>
-    internal ParquetField Writable() {
+    internal ParquetField Writable(int depth = 0) {
+        // The same 32-level limit the schema applies; checked here first because this walk runs before it.
+        if (depth >= 32) throw Wire.Invalid("Schema nesting exceeds 32 levels.");
         if (Physical == 3) return new(Name, ParquetType.TimestampMicros, Repetition, 2, 0, 0, 0, true, Array.Empty<ParquetField>());
         if (Children.Count == 0) return this;
-        var children = Children.Select(child => child.Writable()).ToArray();
+        var children = Children.Select(child => child.Writable(depth + 1)).ToArray();
         return children.SequenceEqual(Children)
             ? this : new(Name, Type, Repetition, Physical, Length, Precision, Scale, IsAdjustedToUtc, children);
     }
@@ -162,8 +170,8 @@ public sealed class ParquetField {
             physical = 7;
         }
         if (physical == 7 && length <= 0) throw new ArgumentOutOfRangeException(nameof(length));
-        if (type == ParquetType.Decimal && (precision <= 0 || scale < 0 || scale > precision))
-            throw new ArgumentException("Decimal requires positive precision and a scale between zero and precision.");
+        if (type == ParquetType.Decimal && (precision <= 0 || precision > MaximumDecimalPrecision || scale < 0 || scale > precision))
+            throw new ArgumentException("Decimal requires a precision from 1 to " + MaximumDecimalPrecision.ToString(CultureInfo.InvariantCulture) + " and a scale between zero and precision.");
         return new ParquetField(name, type, nullable ? 1 : 0, physical, length, precision, scale, adjustedToUtc, Array.Empty<ParquetField>());
     }
 
