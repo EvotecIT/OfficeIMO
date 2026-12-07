@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             RemovePrimaryStyleThemeAttributes(targetPath);
             AddEffectsStyleThemeColor(targetPath, "OfficeIMOEffectiveBase", ThemeColorValues.Accent2);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Limitations, limitation =>
                 limitation.Code == "effective-formatting-theme-resolution" &&
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
             CreateDocumentWithComparisonTableStyle(targetPath, includeConditionalBaseStyle: false);
             AddEffectsConditionalTableStyle(targetPath, "OfficeIMOTableBase");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Limitations, limitation =>
                 limitation.Code == "effective-formatting-conditional-table-styles" &&

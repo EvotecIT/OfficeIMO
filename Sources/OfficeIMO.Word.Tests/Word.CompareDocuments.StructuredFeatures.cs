@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_field_diff.docx");
             CreateDocumentWithSimpleField(targetPath, " TITLE ", "Quarterly report");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding field = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Field &&
@@ -42,7 +42,10 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_body_field_inserted.docx");
             CreateDocumentWithSimpleField(targetPath, " AUTHOR ", "Alice");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Field }
             });
 
@@ -79,7 +82,10 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Field }
             });
 
@@ -116,7 +122,7 @@ namespace OfficeIMO.Tests {
                 xpath: "/root/customer/name",
                 text: "Contoso");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding contentControl = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.ContentControl &&
@@ -170,8 +176,8 @@ namespace OfficeIMO.Tests {
                 }
             };
 
-            WordComparisonResult firstResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
-            WordComparisonResult secondResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
+            WordComparisonResult firstResult = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
+            WordComparisonResult secondResult = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
 
             string[] firstSequence = firstResult.Findings.Select(FormatFindingSequenceEntry).ToArray();
             string[] secondSequence = secondResult.Findings.Select(FormatFindingSequenceEntry).ToArray();

@@ -6,7 +6,7 @@ namespace OfficeIMO.Word {
             WordPackageView sourceDocument,
             WordPackageView targetDocument,
             WordComparisonResult result,
-            WordComparisonRedlineOptions options,
+            WordComparisonOptions options,
             out IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
             out IReadOnlyList<RedlineParagraphEntry> targetParagraphs) {
             sourceParagraphs = GetRedlineParagraphEntries(sourceDocument);
@@ -84,7 +84,7 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
             IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
             WordComparisonResult result,
-            WordComparisonRedlineOptions options) {
+            WordComparisonOptions options) {
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) ||
                     finding.Scope != WordComparisonScope.Paragraph ||
@@ -116,7 +116,7 @@ namespace OfficeIMO.Word {
                    string.Equals(finding.Message, "Paragraph effective formatting changed.", StringComparison.Ordinal);
         }
 
-        private static void ApplyParagraphFormattingFinding(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonRedlineOptions options) {
+        private static void ApplyParagraphFormattingFinding(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
             OfficeXmlNode properties = targetParagraph.Child(W, "pPr");
             if (properties.IsNone) {
                 properties = targetParagraph.InsertOrdered(targetParagraph.CreateElement(W, "pPr"), WPView.Order);
@@ -130,7 +130,7 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
             IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
             WordComparisonResult result,
-            WordComparisonRedlineOptions options,
+            WordComparisonOptions options,
             HashSet<int> rewrittenParagraphs) {
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) ||
@@ -157,7 +157,7 @@ namespace OfficeIMO.Word {
             int paragraphIndex,
             int runIndex,
             WordComparisonFinding finding,
-            WordComparisonRedlineOptions options) {
+            WordComparisonOptions options) {
             int sourceParagraphIndex = TryGetDetailedSourceParagraphIndex(finding, out int detailedSourceParagraphIndex)
                 ? detailedSourceParagraphIndex
                 : FindSourceParagraphIndex(sourceParagraphs, targetParagraph, paragraphIndex);
@@ -230,7 +230,7 @@ namespace OfficeIMO.Word {
         /// A <c>w:rPrChange</c> or <c>w:pPrChange</c> recording <paramref name="sourceProperties"/> as the previous
         /// properties, without their own revision record, made for <paramref name="properties"/> to hold.
         /// </summary>
-        private static OfficeXmlNode CreatePropertiesChange(OfficeXmlNode properties, string changeName, OfficeXmlNode sourceProperties, WordComparisonRedlineOptions options) {
+        private static OfficeXmlNode CreatePropertiesChange(OfficeXmlNode properties, string changeName, OfficeXmlNode sourceProperties, WordComparisonOptions options) {
             OfficeXmlNode change = properties.CreateElement(W, changeName);
             string previousName = changeName == "rPrChange" ? "rPr" : "pPr";
             OfficeXmlNode previousProperties = change.CreateElement(W, previousName);
@@ -243,7 +243,7 @@ namespace OfficeIMO.Word {
             }
 
             change.Append(previousProperties);
-            SetRevisionAttributes(change, options.Author, options.DateTime ?? DateTime.Now);
+            SetRevisionAttributes(change, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             return change;
         }
 
@@ -324,7 +324,7 @@ namespace OfficeIMO.Word {
             return HasAncestorW(paragraph, "sdt") || HasDescendant(paragraph, W, "sdt");
         }
 
-        private static void InsertDeletedParagraph(WordPackageView targetDocument, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, RedlineParagraphEntry sourceEntry, int targetLocalIndex, string deletedText, WordComparisonRedlineOptions options) {
+        private static void InsertDeletedParagraph(WordPackageView targetDocument, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, RedlineParagraphEntry sourceEntry, int targetLocalIndex, string deletedText, WordComparisonOptions options) {
             RedlineParagraphEntry? firstTargetPartEntry = targetParagraphs.FirstOrDefault(entry => string.Equals(entry.PartKey, sourceEntry.PartKey, StringComparison.Ordinal));
             // The paragraph is made before its place is known, as before, so revision ids are handed out in the same order.
             OfficeXmlNode context = firstTargetPartEntry?.Container ?? BodyOf(targetDocument.Main);
@@ -354,7 +354,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static OfficeXmlNode CreateDeletedParagraph(OfficeXmlNode context, string deletedText, WordComparisonRedlineOptions options) {
+        private static OfficeXmlNode CreateDeletedParagraph(OfficeXmlNode context, string deletedText, WordComparisonOptions options) {
             OfficeXmlNode paragraph = context.CreateElement(W, "p");
             paragraph.Append(CreateDeletedRun(paragraph, deletedText, options));
             return paragraph;

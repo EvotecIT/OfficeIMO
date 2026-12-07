@@ -50,7 +50,10 @@ namespace OfficeIMO.Tests {
             string numberId = CreateNumberingSignatureDocument(sourcePath, "Second item");
             CreateNumberingSignatureDocument(targetPath, "Second item changed");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = compareGeneratedIds
             });
 

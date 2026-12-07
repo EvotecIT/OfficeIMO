@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding comment = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Comment &&
@@ -65,7 +65,10 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareComments = false,
                 CompareRevisions = false
             });
@@ -92,10 +95,13 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult defaultResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult defaultResult = WordDocumentComparer.Compare(sourcePath, targetPath);
             Assert.Contains(defaultResult.Findings, finding => finding.Scope == WordComparisonScope.Comment);
 
-            WordComparisonResult ignoredResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult ignoredResult = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareCommentAuthors = false,
                 CompareCommentText = false,
                 CompareCommentResolvedState = false,
@@ -122,10 +128,13 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult defaultResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult defaultResult = WordDocumentComparer.Compare(sourcePath, targetPath);
             Assert.Contains(defaultResult.Findings, finding => finding.Scope == WordComparisonScope.Revision);
 
-            WordComparisonResult ignoredResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult ignoredResult = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareRevisionAuthors = false,
                 CompareRevisionText = false,
                 CompareGeneratedIds = false
@@ -149,7 +158,10 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = false,
                 CompareVolatileMetadata = false,
                 IncludedScopes = new HashSet<WordComparisonScope> {
@@ -182,7 +194,10 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = false,
                 CompareVolatileMetadata = false,
                 CompareCommentTargets = false,
@@ -220,7 +235,7 @@ namespace OfficeIMO.Tests {
                 CompareVolatileMetadata = false
             };
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Comment &&
@@ -258,7 +273,7 @@ namespace OfficeIMO.Tests {
                 CompareVolatileMetadata = false
             };
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Revision &&
@@ -316,7 +331,7 @@ namespace OfficeIMO.Tests {
                 CompareVolatileMetadata = false
             };
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Revision &&
@@ -349,7 +364,7 @@ namespace OfficeIMO.Tests {
                 CompareVolatileMetadata = false
             };
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
 
             AssertInsertedRelatedPartRevisionFinding(result, "Header", "Insertion", "Word COM header inserted revision");
             AssertInsertedRelatedPartRevisionFinding(result, "Footer", "Insertion", "Word COM footer inserted revision");
@@ -390,7 +405,7 @@ namespace OfficeIMO.Tests {
                 CompareVolatileMetadata = false
             };
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
 
             AssertInsertedRelatedPartCommentFinding(result, "Header", "Imported corpus header comment target", "Imported corpus header comment.");
             AssertInsertedRelatedPartCommentFinding(result, "Footer", "Imported corpus footer comment target", "Imported corpus footer comment.");
@@ -429,8 +444,8 @@ namespace OfficeIMO.Tests {
                 CompareVolatileMetadata = false
             };
 
-            WordComparisonResult firstResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
-            WordComparisonResult secondResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
+            WordComparisonResult firstResult = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
+            WordComparisonResult secondResult = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
 
             string[] firstSequence = firstResult.Findings.Select(FormatReviewFindingSequenceEntry).ToArray();
             string[] secondSequence = secondResult.Findings.Select(FormatReviewFindingSequenceEntry).ToArray();
@@ -479,7 +494,7 @@ namespace OfficeIMO.Tests {
                 CompareVolatileMetadata = false
             };
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Comment &&
@@ -519,7 +534,7 @@ namespace OfficeIMO.Tests {
                 CompareVolatileMetadata = false
             };
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Revision &&
@@ -563,7 +578,7 @@ namespace OfficeIMO.Tests {
                 CompareVolatileMetadata = false
             };
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
 
             AssertRelatedPartReviewFinding(result, WordComparisonScope.Comment, "Header", "Source header comment.", "Target header comment.");
             AssertRelatedPartReviewFinding(result, WordComparisonScope.Comment, "Footer", "Source footer comment.", "Target footer comment.");

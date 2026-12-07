@@ -41,8 +41,11 @@ public partial class Word {
             using WordDocument source = WordDocument.Create();
             source.AddParagraph("Original text");
             string output = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");
-            WordComparisonResult comparison = WordDocumentComparer.CreateRedlineDocument(source, target, output,
-                new WordComparisonRedlineOptions { Mode = WordComparisonRedlineMode.InPlaceTarget });
+            WordComparisonResult comparison = WordDocumentComparer.Compare(
+                source,
+                target,
+                output,
+                new WordComparisonOptions { OutputMode = WordComparisonOutputMode.TrackedChanges });
             Assert.NotEmpty(comparison.Findings);
             using WordprocessingDocument saved = WordprocessingDocument.Open(output, false);
             AssertSharedData(saved);
@@ -84,8 +87,11 @@ public partial class Word {
                 document.Save(source);
             }
             string output = Path.Combine(_directoryWithFiles, "redline.docx");
-            WordDocumentComparer.CreateRedlineDocument(source, input, output,
-                new WordComparisonRedlineOptions { Mode = WordComparisonRedlineMode.InPlaceTarget });
+            WordDocumentComparer.Compare(
+                source,
+                input,
+                output,
+                new WordComparisonOptions { OutputMode = WordComparisonOutputMode.TrackedChanges });
             using WordprocessingDocument saved = WordprocessingDocument.Open(output, false);
             AssertSharedData(saved);
             Assert.NotEmpty(saved.MainDocumentPart!.Document.Descendants<W.InsertedRun>());
@@ -110,8 +116,11 @@ public partial class Word {
             using WordDocument source = WordDocument.Create();
             source.AddParagraph("Before text");
             string output = Path.Combine(_directoryWithFiles, "strict-redline.docx");
-            WordDocumentComparer.CreateRedlineDocument(source, target, output,
-                new WordComparisonRedlineOptions { Mode = WordComparisonRedlineMode.InPlaceTarget });
+            WordDocumentComparer.Compare(
+                source,
+                target,
+                output,
+                new WordComparisonOptions { OutputMode = WordComparisonOutputMode.TrackedChanges });
             using WordprocessingDocument saved = WordprocessingDocument.Open(output, false);
             AssertSharedData(saved);
             Assert.NotNull(saved.ExtendedFilePropertiesPart!.Properties);

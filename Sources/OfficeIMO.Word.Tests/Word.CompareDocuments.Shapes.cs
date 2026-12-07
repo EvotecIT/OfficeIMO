@@ -11,10 +11,10 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "Compare.Shape.Target.docx");
             CreateShapeComparisonPair(sourcePath, targetPath);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
-                new WordComparisonOptions { CompareGeneratedIds = false });
+                options: new WordComparisonOptions { CompareGeneratedIds = false });
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Shape &&
@@ -27,10 +27,10 @@ namespace OfficeIMO.Tests {
             Assert.All(result.Findings.Where(finding => finding.Scope == WordComparisonScope.Shape), finding =>
                 Assert.StartsWith("body/shape[", finding.DetailedLocation, System.StringComparison.Ordinal));
 
-            WordComparisonResult disabled = WordDocumentComparer.CompareStructure(
+            WordComparisonResult disabled = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
-                new WordComparisonOptions { CompareShapes = false, CompareGeneratedIds = false });
+                options: new WordComparisonOptions { CompareShapes = false, CompareGeneratedIds = false });
             Assert.DoesNotContain(disabled.Findings, finding => finding.Scope == WordComparisonScope.Shape);
         }
 
@@ -42,13 +42,13 @@ namespace OfficeIMO.Tests {
             string inPlacePath = Path.Combine(_directoryWithFiles, "Redline.Shape.InPlace.docx");
             CreateShapeComparisonPair(sourcePath, targetPath);
 
-            WordComparisonResult report = WordDocumentComparer.CreateRedlineDocument(
+            WordComparisonResult report = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 reportPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.ReportArtifact,
-                    ComparisonOptions = new WordComparisonOptions { CompareGeneratedIds = false }
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.Report,
+                    CompareGeneratedIds = false
                 });
             Assert.Contains(report.Findings, finding => finding.Scope == WordComparisonScope.Shape);
             using (WordDocument artifact = WordDocument.Load(reportPath)) {
@@ -57,13 +57,13 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(artifact.ValidateDocument());
             }
 
-            WordComparisonResult inPlace = WordDocumentComparer.CreateRedlineDocument(
+            WordComparisonResult inPlace = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 inPlacePath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    ComparisonOptions = new WordComparisonOptions { CompareGeneratedIds = false }
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    CompareGeneratedIds = false
                 });
             Assert.Contains(inPlace.Limitations, limitation =>
                 limitation.Code == "redline-shape-in-place-text-fallback");
@@ -88,16 +88,16 @@ namespace OfficeIMO.Tests {
                 target.Save();
             }
 
-            WordComparisonResult suppressed = WordDocumentComparer.CompareStructure(
+            WordComparisonResult suppressed = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
-                new WordComparisonOptions { CompareGeneratedIds = false });
+                options: new WordComparisonOptions { CompareGeneratedIds = false });
             Assert.DoesNotContain(suppressed.Findings, finding => finding.Scope == WordComparisonScope.Shape);
 
-            WordComparisonResult included = WordDocumentComparer.CompareStructure(
+            WordComparisonResult included = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
-                new WordComparisonOptions { CompareGeneratedIds = true });
+                options: new WordComparisonOptions { CompareGeneratedIds = true });
             Assert.Contains(included.Findings, finding =>
                 finding.Scope == WordComparisonScope.Shape &&
                 finding.ChangeKind == WordComparisonChangeKind.Modified);
@@ -121,10 +121,10 @@ namespace OfficeIMO.Tests {
                 target.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
-                new WordComparisonOptions { CompareGeneratedIds = false });
+                options: new WordComparisonOptions { CompareGeneratedIds = false });
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Shape &&

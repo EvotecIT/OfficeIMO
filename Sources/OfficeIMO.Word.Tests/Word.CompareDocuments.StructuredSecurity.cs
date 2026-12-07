@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -158,7 +158,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -232,7 +232,7 @@ namespace OfficeIMO.Tests {
             }
 
             var options = new WordComparisonOptions();
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, options);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, options: options);
             using WordDocument source = WordDocument.Load(sourcePath);
             using WordDocument target = WordDocument.Load(targetPath);
             object comparisonWorkBudget = CreateComparisonWorkBudget(1);

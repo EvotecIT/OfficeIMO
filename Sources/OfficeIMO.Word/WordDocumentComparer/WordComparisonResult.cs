@@ -152,7 +152,7 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>
-    /// Machine-readable comparison result produced by <see cref="WordDocumentComparer.CompareStructure(string, string)"/>.
+    /// Machine-readable comparison result produced by <see cref="WordDocumentComparer.Compare(string, string, string?, WordComparisonOptions?)"/>.
     /// </summary>
     public sealed partial class WordComparisonResult {
         private readonly List<WordComparisonFinding> _findings = new();

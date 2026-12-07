@@ -30,8 +30,11 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         WordParagraph held = target.AddParagraph("Pending target edit");
         string output = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
         try {
-            WordComparisonResult findings = WordDocumentComparer.CreateRedlineDocument(source, target, output,
-                new WordComparisonRedlineOptions { Mode = WordComparisonRedlineMode.InPlaceTarget });
+            WordComparisonResult findings = WordDocumentComparer.Compare(
+                source,
+                target,
+                output,
+                new WordComparisonOptions { OutputMode = WordComparisonOutputMode.TrackedChanges });
             Assert.Contains(findings.Findings, finding => finding.Scope == WordComparisonScope.Table &&
                 finding.ChangeKind == WordComparisonChangeKind.Deleted);
 
@@ -76,8 +79,11 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using WordDocument target = WordDocument.Load(targetFixture);
         string output = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
         try {
-            WordComparisonResult findings = WordDocumentComparer.CreateRedlineDocument(source, target, output,
-                new WordComparisonRedlineOptions { Mode = WordComparisonRedlineMode.InPlaceTarget });
+            WordComparisonResult findings = WordDocumentComparer.Compare(
+                source,
+                target,
+                output,
+                new WordComparisonOptions { OutputMode = WordComparisonOutputMode.TrackedChanges });
             Assert.Contains(findings.Findings, finding => finding.Scope == WordComparisonScope.Image && finding.ChangeKind == WordComparisonChangeKind.Deleted);
             using var package = ZipFile.OpenRead(output);
             using Stream xml = package.GetEntry(part)!.Open();
@@ -102,8 +108,11 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
 
         string output = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
         try {
-            WordDocumentComparer.CreateRedlineDocument(source, target, output,
-                new WordComparisonRedlineOptions { Mode = WordComparisonRedlineMode.InPlaceTarget });
+            WordDocumentComparer.Compare(
+                source,
+                target,
+                output,
+                new WordComparisonOptions { OutputMode = WordComparisonOutputMode.TrackedChanges });
             using var package = ZipFile.OpenRead(output);
             using Stream xml = package.GetEntry("word/document.xml")!.Open();
             XDocument main = XDocument.Load(xml);

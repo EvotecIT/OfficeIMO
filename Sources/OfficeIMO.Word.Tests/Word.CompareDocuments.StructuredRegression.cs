@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding modified = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding image = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Image &&
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding cell = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.TableCell &&
@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Equal(2, result.Findings.Count);
             WordComparisonFinding inserted = Assert.Single(result.Findings, finding =>
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding image = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Image &&
@@ -180,7 +180,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding inserted = Assert.Single(result.Findings);
             Assert.Equal(WordComparisonScope.Paragraph, inserted.Scope);
@@ -207,7 +207,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Equal(2, result.Findings.Count);
             Assert.Equal(WordComparisonScope.TableCell, result.Findings[0].Scope);
@@ -265,7 +265,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
             WordComparisonFinding[] cellFindings = result.Findings
                 .Where(finding => finding.Scope == WordComparisonScope.TableCell)
                 .ToArray();
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Equal(2, result.Findings.Count);
             Assert.Equal(WordComparisonScope.TableCell, result.Findings[0].Scope);
@@ -318,7 +318,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
             WordComparisonFinding[] cellFindings = result.Findings
                 .Where(finding => finding.Scope == WordComparisonScope.TableCell)
                 .ToArray();
@@ -346,7 +346,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding inserted = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.TableRow &&
@@ -387,7 +387,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Equal(600, result.Findings.Count(finding =>
                 finding.Scope == WordComparisonScope.TableRow &&
@@ -416,7 +416,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -446,7 +446,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Table &&
@@ -475,7 +475,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.TableRow &&
@@ -515,7 +515,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding cell = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.TableCell &&
@@ -539,7 +539,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Image &&
@@ -566,7 +566,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding image = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Image &&
@@ -593,7 +593,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding image = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Image &&
@@ -615,7 +615,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
             WordComparisonFinding[] paragraphFindings = result.Findings
                 .Where(finding => finding.Scope == WordComparisonScope.Paragraph)
                 .ToArray();

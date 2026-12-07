@@ -71,8 +71,8 @@ public class WordRtfWorkflowTests {
 
         Assert.True(result.WorkflowResult.HasChanges);
         Assert.NotEmpty(result.WorkflowResult.Findings);
-        Assert.Equal("source.rtf", result.WorkflowResult.SourcePath);
-        Assert.Equal("target.rtf", result.WorkflowResult.TargetPath);
+        Assert.Equal("source", result.WorkflowResult.SourcePath);
+        Assert.Equal("target", result.WorkflowResult.TargetPath);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "RtfWordCompareCompleted");
     }
 

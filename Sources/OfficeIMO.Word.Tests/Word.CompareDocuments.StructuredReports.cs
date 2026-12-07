@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Equal(WordComparisonReportWriter.ToJson(result), result.ToJson());
             Assert.Equal(WordComparisonReportWriter.ToMarkdown(result), result.ToMarkdown());
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.False(result.HasChanges);
             Assert.False(result.HasLimitations);

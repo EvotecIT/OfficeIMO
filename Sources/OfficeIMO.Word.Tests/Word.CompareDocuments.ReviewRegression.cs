@@ -18,7 +18,10 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_field_insert_before_target.docx");
             CreateFieldRegressionDocument(targetPath, (" TITLE ", "Plan"), (" AUTHOR ", "Alice"));
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Field }
             });
 
@@ -35,7 +38,10 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_control_insert_before_target.docx");
             CreateContentControlRegressionDocument(targetPath, ("New", "New.Tag", "Inserted value"), ("Stable", "Stable.Tag", "Stable value"));
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
             });
 
@@ -60,7 +66,10 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = false,
                 IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Bookmark }
             });
@@ -84,7 +93,10 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = false,
                 IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Bookmark }
             });
@@ -113,7 +125,10 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = false,
                 IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Bookmark }
             });
@@ -135,7 +150,10 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_style_numbered_list_target.docx");
             CreateStyleNumberedListDocument(targetPath, "Styled item");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = false,
                 IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.List }
             });
@@ -153,7 +171,10 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_revision_insert_before_target.docx");
             CreateRevisionRegressionDocument(targetPath, "New", "Keep");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = false,
                 CompareVolatileMetadata = false,
                 IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Revision }
@@ -181,7 +202,10 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = false,
                 CompareVolatileMetadata = false,
                 CompareRevisionText = false,
@@ -201,11 +225,12 @@ namespace OfficeIMO.Tests {
             CreateFieldRegressionDocument(targetPath, (" TITLE ", "Plan"));
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_report_artifact_feature_output.docx");
-            WordComparisonResult result = WordDocumentComparer.CreateRedlineDocument(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.Report,
                     TrackTextFindings = false,
                     TrackFeatureFindings = true
                 });
@@ -234,13 +259,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_run_format_insert_before_output.docx");
-            WordComparisonResult result = WordDocumentComparer.CreateRedlineDocument(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             Assert.Contains(result.Findings, finding => finding.Message == "Run formatting changed.");
@@ -268,13 +293,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_image_only_paragraph_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -301,13 +326,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_paragraph_format_output.docx");
-            WordComparisonResult result = WordDocumentComparer.CreateRedlineDocument(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             Assert.Contains(result.Findings, finding => finding.Message == "Paragraph style id changed.");
@@ -333,13 +358,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_run_format_after_deleted_output.docx");
-            WordComparisonResult result = WordDocumentComparer.CreateRedlineDocument(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             Assert.Contains(result.Findings, finding => finding.Message == "Paragraph deleted.");
@@ -368,13 +393,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_duplicate_run_format_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -406,13 +431,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_resegmented_run_format_output.docx");
-            WordComparisonResult result = WordDocumentComparer.CreateRedlineDocument(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             Assert.Contains(result.Findings, finding => finding.Message == "Run formatting changed.");
@@ -444,13 +469,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_image_order_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -476,13 +501,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_image_sectpr_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordprocessingDocument package = WordprocessingDocument.Open(outputPath, false);
@@ -509,13 +534,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_header_image_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordprocessingDocument package = WordprocessingDocument.Open(outputPath, false);
@@ -545,13 +570,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_header_empty_part_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordprocessingDocument package = WordprocessingDocument.Open(outputPath, false);
@@ -577,13 +602,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_table_order_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -609,13 +634,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_nested_table_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -642,13 +667,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_table_before_cell_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -674,13 +699,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_header_sdt_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordprocessingDocument package = WordprocessingDocument.Open(outputPath, false);
@@ -706,13 +731,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_footnote_sdt_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordprocessingDocument package = WordprocessingDocument.Open(outputPath, false);
@@ -743,13 +768,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_image_hyperlink_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordprocessingDocument package = WordprocessingDocument.Open(outputPath, false);
@@ -781,16 +806,14 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_paragraph_hyperlink_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests",
-                    ComparisonOptions = new WordComparisonOptions {
-                        IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Paragraph }
-                    }
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests",
+                    IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Paragraph }
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -816,16 +839,14 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_trailing_deleted_run_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests",
-                    ComparisonOptions = new WordComparisonOptions {
-                        IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Run }
-                    }
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests",
+                    IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Run }
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -849,16 +870,14 @@ namespace OfficeIMO.Tests {
             CreateNestedContentControlDocument(targetPath, "Outer new", "Child new");
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_nested_sdt_parent_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests",
-                    ComparisonOptions = new WordComparisonOptions {
-                        IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
-                    }
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests",
+                    IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -881,16 +900,14 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_nested_sdt_deleted_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests",
-                    ComparisonOptions = new WordComparisonOptions {
-                        IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
-                    }
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests",
+                    IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -908,10 +925,10 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_footnote_id_target.docx");
             CreateFootnoteIdRegressionDocument(targetPath, (9, "Stable anchor", "Stable footnote"));
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
-                new WordComparisonOptions {
+                options: new WordComparisonOptions {
                     IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Paragraph }
                 });
 
@@ -937,10 +954,10 @@ namespace OfficeIMO.Tests {
             CreateFootnoteIdRegressionDocument(targetPath, (9, "Stable anchor", "Stable footnote"));
             AppendImageToFootnote(targetPath, 9, Path.Combine(_directoryWithImages, "EvotecLogo.png"));
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
-                new WordComparisonOptions {
+                options: new WordComparisonOptions {
                     IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Image }
                 });
 
@@ -1102,18 +1119,16 @@ namespace OfficeIMO.Tests {
             CreateRevisionRegressionDocument(targetPath, "New review text");
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_review_in_place_output.docx");
-            WordComparisonResult result = WordDocumentComparer.CreateRedlineDocument(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "Redline Bot",
-                    ComparisonOptions = new WordComparisonOptions {
-                        CompareGeneratedIds = false,
-                        CompareVolatileMetadata = false,
-                        IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Revision }
-                    }
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "Redline Bot",
+                    CompareGeneratedIds = false,
+                    CompareVolatileMetadata = false,
+                    IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Revision }
                 });
 
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Revision);
@@ -1142,13 +1157,13 @@ namespace OfficeIMO.Tests {
             AddDigitalSignatureMetadata(targetPath, CreateSignatureXml());
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_signed_target_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -1197,13 +1212,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_paragraph_order_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -1236,13 +1251,13 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_paragraph_gap_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests"
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests"
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
@@ -1267,16 +1282,14 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_deleted_control_delimiter_output.docx");
-            WordComparisonResult result = WordDocumentComparer.CreateRedlineDocument(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests",
-                    ComparisonOptions = new WordComparisonOptions {
-                        IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
-                    }
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests",
+                    IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
                 });
 
             Assert.Contains(result.Findings, finding =>
@@ -1297,16 +1310,14 @@ namespace OfficeIMO.Tests {
             CreateContentControlRegressionDocument(targetPath, ("Customer; text=metadata", "Customer.Tag; text=metadata", "New value"));
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_modified_control_metadata_delimiter_output.docx");
-            WordComparisonResult result = WordDocumentComparer.CreateRedlineDocument(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests",
-                    ComparisonOptions = new WordComparisonOptions {
-                        IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
-                    }
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests",
+                    IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
                 });
 
             Assert.Contains(result.Findings, finding =>

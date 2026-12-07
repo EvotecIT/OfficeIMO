@@ -114,12 +114,7 @@ public static class WordRtfWorkflowExtensions {
         RtfConversionResult<WordDocument> targetConversion = target.ConvertToWordWithEvidence();
         using WordDocument sourceWord = sourceConversion.Value;
         using WordDocument targetWord = targetConversion.Value;
-        WordComparisonResult comparison = WordDocumentComparer.CompareStructure(
-            sourceWord,
-            targetWord,
-            options,
-            sourceLabel: "source.rtf",
-            targetLabel: "target.rtf");
+        WordComparisonResult comparison = WordDocumentComparer.Compare(sourceWord, targetWord, options: options);
         var report = new RtfConversionReport();
         report.Merge(sourceConversion.Report);
         report.Merge(targetConversion.Report);

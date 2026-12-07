@@ -16,7 +16,7 @@ The opt-in `DrawingLayout_AnchoredGroupMatchesDesktopWordGeometryWhenRequested` 
 
 ## Structured comparison and redline output
 
-`WordDocumentComparer.CompareStructure` can include the bounded Wordprocessing DrawingML shape/group scope through `WordComparisonOptions.CompareShapes`. It reports shape insertion, deletion, content mutation, layout mutation, and movement between body, header, footer, footnote, and endnote parts.
+`WordDocumentComparer.Compare` can include the bounded Wordprocessing DrawingML shape/group scope through `WordComparisonOptions.CompareShapes`. It reports shape insertion, deletion, content mutation, layout mutation, and movement between body, header, footer, footnote, and endnote parts.
 
 Report redlines include the shape evidence. In-place redlines use a tracked textual fallback and record `Redline.Shape.InPlaceTextFallback`; they do not claim a native drawing replacement or move revision. Effective formatting remains distinct from direct formatting, and detected relocation remains distinct from a native Word move revision until those contracts can be implemented without guessing.
 

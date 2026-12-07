@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding bookmark = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Bookmark &&
@@ -69,7 +69,10 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareBookmarks = false,
                 CompareHyperlinks = false,
                 CompareLists = false
@@ -105,7 +108,10 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = false
             });
 
@@ -125,13 +131,19 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_list_generated_ids_target.docx");
             CreateRawNumberedParagraphDocument(targetPath, 202, "Imported list item");
 
-            WordComparisonResult relaxed = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult relaxed = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = false
             });
 
             Assert.DoesNotContain(relaxed.Findings, finding => finding.Scope == WordComparisonScope.List);
 
-            WordComparisonResult strict = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult strict = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = true
             });
 
