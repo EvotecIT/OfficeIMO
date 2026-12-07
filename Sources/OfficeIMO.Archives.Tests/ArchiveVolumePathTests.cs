@@ -119,6 +119,22 @@ public sealed class ArchiveVolumePathTests {
         Assert.Empty(ArchiveExtractor.ExtractVolumes(new[] { new MemoryStream(zip.ToArray()) }, output.Destination).Files);
     }
 
+    [Fact]
+    public void PrefixScanOfANonseekableVolumeStopsAtTheInputLimit() {
+        var input = new PackageContainerWriterTests.NonSeekablePayload(new byte[64 * 1024]);
+        var options = new ArchiveInspectionOptions { MaxZipPrefixBytes = 1024 * 1024 * 1024, MaxInputBytes = 4096 };
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.OpenVolumes(new Stream[] { input }, options));
+        Assert.Equal("MaxInputBytes", error.LimitName);
+    }
+
+    [Fact]
+    public void AStreamListedTwiceKeepsItsOriginalPosition() {
+        using var volume = new MemoryStream(Encoding.ASCII.GetBytes("not an archive at all"));
+        volume.Position = 3;
+        Assert.Throws<NotSupportedException>(() => ArchiveInspector.OpenVolumes(new Stream[] { volume, volume }));
+        Assert.Equal(3, volume.Position);
+    }
+
     private static string[] FixturePaths(string directory, string pattern) =>
         Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Fixtures", directory), pattern)
             .OrderBy(path => path, StringComparer.Ordinal).ToArray();
