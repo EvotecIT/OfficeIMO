@@ -77,7 +77,7 @@ public sealed class ParquetReader : DbDataReader {
         while (_row == _groupRows) {
             // Release the finished group before the next one loads, and at the end of the file.
             _loaded = null;
-            Array.Clear(_rowColumns, 0, _rowColumns.Length);
+            ReleaseRow();
             if (_groupIndex == _groups.Length) return false;
             Load(_footer.Groups[_groups[_groupIndex]], token);
             _groupIndex++;
@@ -291,8 +291,15 @@ public sealed class ParquetReader : DbDataReader {
         _closed = true;
         _current = null;
         _loaded = null;
-        Array.Clear(_rowColumns, 0, _rowColumns.Length);
+        ReleaseRow();
         if (!_options.LeaveOpen) _source.Dispose();
+    }
+
+    // The reused row arrays and slices reference the group's decoded columns, so they are cleared with it.
+    private void ReleaseRow() {
+        Array.Clear(_rowColumns, 0, _rowColumns.Length);
+        Array.Clear(_values, 0, _values.Length);
+        foreach (var slices in _slices) Array.Clear(slices, 0, slices.Length);
     }
 
     /// <inheritdoc />
