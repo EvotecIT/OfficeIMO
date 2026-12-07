@@ -12,11 +12,11 @@ Values are stored as sorted range starts with one value per range, plus a direct
 so a lookup is an array read for Latin-1 and a binary search otherwise.
 
 Usage (Python 3, no third-party packages):
-    python Build/Generate-UnicodeSegmentationData.py <directory containing the UCD 16.0.0 files>
+    python Build/Generate-UnicodeSegmentationData.py <directory containing the UCD 17.0.0 files>
 
 Required files (relative to the directory, with or without their UCD subfolder):
     auxiliary/WordBreakProperty.txt, auxiliary/GraphemeBreakProperty.txt, DerivedCoreProperties.txt and
-    emoji/emoji-data.txt. Download them from https://www.unicode.org/Public/16.0.0/ucd/.
+    emoji/emoji-data.txt. Download them from https://www.unicode.org/Public/17.0.0/ucd/.
 
 The conformance files auxiliary/WordBreakTest.txt and auxiliary/GraphemeBreakTest.txt are vendored separately under
 Sources/OfficeIMO.Drawing.Tests/TestAssets/Unicode and are not read by this script.
@@ -26,7 +26,7 @@ import re
 import sys
 from pathlib import Path
 
-UNICODE_VERSION = "16.0.0"
+UNICODE_VERSION = "17.0.0"
 WORD_BREAK = ["Other", "CR", "LF", "Newline", "Extend", "ZWJ", "Regional_Indicator", "Format", "Katakana",
               "Hebrew_Letter", "ALetter", "Single_Quote", "Double_Quote", "MidNumLet", "MidLetter", "MidNum",
               "Numeric", "ExtendNumLet", "WSegSpace"]
@@ -73,7 +73,7 @@ def main():
     }
     for name, path in files.items():
         header = "\n".join(path.read_text(encoding="utf-8").splitlines()[:12])
-        if UNICODE_VERSION not in header and f"Emoji Version {UNICODE_VERSION[:-2]}" not in header:
+        if UNICODE_VERSION not in header and f"# Version: {UNICODE_VERSION[:-2]}" not in header:
             raise ValueError(f"{name} is not from Unicode {UNICODE_VERSION}")
 
     word = [0] * 0x110000

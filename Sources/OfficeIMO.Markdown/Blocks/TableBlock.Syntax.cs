@@ -139,7 +139,7 @@ public sealed partial class TableBlock {
             var headerCells = HeaderCells;
             var headerRow = HeaderRow;
             var headerChildren = BuildTableCellSyntaxChildren(
-                PrepareRowCells(Headers, columnCount),
+                PrepareRowCells(Headers.AsReadOnlyList(), columnCount),
                 headerCells,
                 new MarkdownSourceSpan(line, line));
             nodes.Add(new MarkdownSyntaxNode(

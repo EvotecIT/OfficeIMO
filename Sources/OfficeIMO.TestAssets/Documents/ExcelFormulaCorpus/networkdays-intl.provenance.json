@@ -1,0 +1,22 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "version": "16.115.2",
+  "regeneration": "Build/Verification/New-ExcelNetworkDaysIntlOracle.applescript",
+  "procedure": "Set formulas with Excel Formula2, calculate the Workdays sheet, and save through Excel as XLSX. The files are the original Excel output.",
+  "workbooks": [
+    {
+      "dateSystem": "1900",
+      "file": "networkdays-intl-1900.xlsx",
+      "sha256": "22127de690c1cae16ea8f0d12d354018ecad664501a0f43eb04dd7c04d6c3c85",
+      "generatedUtc": "2026-12-06T16:07:02Z",
+      "cases": 40
+    },
+    {
+      "dateSystem": "1904",
+      "file": "networkdays-intl-1904.xlsx",
+      "sha256": "331c094e7c4a44b01fc090fb4722c91a9780ab23d08e43d2b478cd4b03824503",
+      "generatedUtc": "2026-12-06T16:07:44Z",
+      "cases": 40
+    }
+  ]
+}

@@ -144,7 +144,9 @@ internal sealed partial class RdlReader {
         internal override bool ForceLiteralSource => constant;
 
         internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) => kind switch {
-            ExpressionKind.Field => ReportScope.Field(scope.Rows.FirstOrDefault(), field!),
+            // The field is checked against the dataset schema at load. A scope with no rows, such as a static cell
+            // over an empty dataset, has no value to show, so the cell renders blank as it does in SSRS.
+            ExpressionKind.Field => scope.Rows.Count == 0 ? null : ReportScope.Field(scope.Rows[0], field!),
             ExpressionKind.Sum => EvaluateSum(scope, cancellationToken),
             _ => Source,
         };

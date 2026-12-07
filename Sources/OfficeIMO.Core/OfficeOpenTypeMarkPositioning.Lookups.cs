@@ -40,8 +40,19 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
         }
     }
 
+    internal bool TryApplyAt(IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens, OfficeOpenTypeMarkAttachment[] result,
+        int index, int type, int subtable, ushort flags, int markSet, int lookupIndex) {
+        Ensure(subtable, 12);
+        if (U16(subtable) != 1) throw new InvalidDataException("Unsupported GPOS mark attachment format.");
+        if (!result[index].IsMark || !TryAttach(tokens, result, null, index, type, subtable, flags, markSet)) return false;
+        OfficeOpenTypeMarkAttachment attached = result[index];
+        result[index] = new OfficeOpenTypeMarkAttachment(attached.ParentGlyphIndex, attached.DeltaX,
+            attached.DeltaY, isMark: true, attachmentLookup: lookupIndex);
+        return true;
+    }
+
     private bool TryAttach(IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens,
-        OfficeOpenTypeMarkAttachment[] result, bool[] interpretedMarks, int index, int type, int subtable, ushort flags, int markSet) {
+        OfficeOpenTypeMarkAttachment[] result, bool[]? interpretedMarks, int index, int type, int subtable, ushort flags, int markSet) {
         int markCoverage = Relative(subtable, U16(subtable + 2), 4);
         int markIndex = Coverage(markCoverage, tokens[index].GlyphId);
         if (markIndex < 0) return false;
@@ -60,7 +71,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
         // Validate the selected mark anchor before considering a missing parent;
         // unsupported device/variation anchors cannot masquerade as a no-op.
         (int markX, int markY) = markAnchor == 0 ? (0, 0) : Anchor(markAnchor);
-        interpretedMarks[index] = true;
+        if (interpretedMarks != null) interpretedMarks[index] = true;
         if (markAnchor == 0) return false;
         int parent = FindParent(tokens, result, index, type, flags, markSet);
         if (parent < 0) return false;

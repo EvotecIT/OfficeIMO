@@ -297,7 +297,7 @@ internal static partial class PdfType1FontConverter {
             foreach (var segment in _segments) {
                 double[] points = segment.Points;
                 if (segment.Kind == 0) {
-                    if (!widthWritten) { WriteNumber(output, width); widthWritten = true; }
+                    if (!widthWritten) { PdfType2CharStringNumber.Write(output, width); widthWritten = true; }
                     WriteDelta(output, points[0], points[1], ref currentX, ref currentY);
                     output.WriteByte(21);
                 } else if (segment.Kind == 1) {
@@ -310,49 +310,20 @@ internal static partial class PdfType1FontConverter {
                     output.WriteByte(8);
                 }
             }
-            if (!widthWritten) WriteNumber(output, width);
+            if (!widthWritten) PdfType2CharStringNumber.Write(output, width);
             output.WriteByte(14);
             return output.ToArray();
         }
 
         private static void WriteDelta(MemoryStream output, double x, double y, ref double currentX, ref double currentY) {
             double qx = Quantize(x), qy = Quantize(y);
-            WriteNumber(output, qx - currentX);
-            WriteNumber(output, qy - currentY);
+            PdfType2CharStringNumber.Write(output, qx - currentX);
+            PdfType2CharStringNumber.Write(output, qy - currentY);
             currentX = qx;
             currentY = qy;
         }
 
         private static double Quantize(double value) => Math.Round(value * 65536D) / 65536D;
-    }
-
-    private static void WriteNumber(MemoryStream output, double value) {
-        if (value == Math.Truncate(value) && value >= -32768D && value <= 32767D) {
-            int integer = (int)value;
-            if (integer >= -107 && integer <= 107) {
-                output.WriteByte((byte)(integer + 139));
-            } else if (integer >= 108 && integer <= 1131) {
-                integer -= 108;
-                output.WriteByte((byte)((integer >> 8) + 247));
-                output.WriteByte((byte)integer);
-            } else if (integer >= -1131 && integer <= -108) {
-                integer = -integer - 108;
-                output.WriteByte((byte)((integer >> 8) + 251));
-                output.WriteByte((byte)integer);
-            } else {
-                output.WriteByte(28);
-                output.WriteByte((byte)(integer >> 8));
-                output.WriteByte((byte)integer);
-            }
-            return;
-        }
-        double clamped = Math.Max(-32768D, Math.Min(32767.99D, value));
-        int fixedValue = (int)Math.Round(clamped * 65536D);
-        output.WriteByte(255);
-        output.WriteByte((byte)(fixedValue >> 24));
-        output.WriteByte((byte)(fixedValue >> 16));
-        output.WriteByte((byte)(fixedValue >> 8));
-        output.WriteByte((byte)fixedValue);
     }
 
     private sealed class Interpreter {

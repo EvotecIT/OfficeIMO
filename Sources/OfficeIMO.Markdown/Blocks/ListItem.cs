@@ -14,7 +14,7 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
     /// <summary>Inlines representing item content.</summary>
     public InlineSequence Content => _leadParagraphBlock.Inlines;
     /// <summary>Additional paragraphs inside the list item (multi-paragraph list items).</summary>
-    public List<InlineSequence> AdditionalParagraphs => Rare.AdditionalParagraphs ??= new List<InlineSequence>();
+    public IList<InlineSequence> AdditionalParagraphs => Rare.AdditionalParagraphs ??= new List<InlineSequence>();
     /// <summary>
     /// MarkdownParagraph blocks owned by this list item.
     /// This exposes list-item paragraph content as blocks for AST-style consumers.
@@ -26,7 +26,7 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
         }
     }
     /// <summary>Nested block content inside the list item (e.g., nested ordered/unordered lists, code blocks).</summary>
-    public List<IMarkdownBlock> NestedBlocks => _nestedBlocks ??= new List<IMarkdownBlock>();
+    public IList<IMarkdownBlock> NestedBlocks => _nestedBlocks ??= new List<IMarkdownBlock>();
     /// <summary>Ordered AST-style view of all list-item child blocks, including lead paragraphs.</summary>
     public IReadOnlyList<IMarkdownBlock> ChildBlocks {
         get {

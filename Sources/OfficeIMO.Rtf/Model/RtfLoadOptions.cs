@@ -76,7 +76,7 @@ public sealed class RtfReadLimits {
         MaxSemanticBlocks = null
     };
 
-    /// <summary>Maximum nested group depth accepted by the syntax parser and semantic binder.</summary>
+    /// <summary>Maximum nesting depth for RTF groups and semantic tables.</summary>
     public int MaxDepth { get; set; } = DefaultMaxDepth;
 
     /// <summary>Maximum source bytes accepted by byte, file, and stream APIs.</summary>

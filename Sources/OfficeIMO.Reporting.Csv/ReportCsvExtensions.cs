@@ -8,7 +8,10 @@ namespace OfficeIMO.Reporting.Csv;
 /// <summary>Writes prepared report data through the OfficeIMO CSV engine.</summary>
 public static class ReportCsvExtensions {
     /// <summary>Writes the named dataset to a caller-owned CSV stream and leaves the stream open.</summary>
-    /// <remarks>Uses strict UTF-8 without a BOM, CRLF records, invariant values, round-trip dates and empty fields for nulls.</remarks>
+    /// <remarks>
+    /// Uses strict UTF-8 without a BOM, CRLF records, invariant values, round-trip dates and empty fields for nulls.
+    /// Text that a spreadsheet could run as a formula is prefixed with an apostrophe; numeric values are written unchanged.
+    /// </remarks>
     public static OfficeConversionReport SaveAsCsv(this ReportResult report, string datasetName, Stream destination,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
@@ -41,7 +44,8 @@ public static class ReportCsvExtensions {
         using var writer = CsvRowWriter.CreateStream(destination, new CsvSaveOptions {
             Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
             NewLine = "\r\n",
-            DateTimeFormat = "O"
+            DateTimeFormat = "O",
+            FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape
         }, leaveOpen: true);
         writer.WriteDataReader(rows, token);
     }

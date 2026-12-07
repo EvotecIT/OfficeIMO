@@ -33,7 +33,7 @@ public sealed class PdfImageExportOptions : OfficeImageExportOptions {
     /// to <see cref="OfficeImageExportOptions.Fonts"/> under the family's PDF name.
     /// </remarks>
     /// <param name="family">Helvetica, Times or Courier, given as any face of the family.</param>
-    /// <param name="faces">Faces to draw with. Missing styles fall back the way <see cref="OfficeImageExportOptions.Fonts"/> resolves them.</param>
+    /// <param name="faces">Faces to draw with. Missing styles fall back the way <see cref="OfficeImageExportOptions.Fonts"/> resolves them, and text in those styles is still reported as an approximation.</param>
     /// <returns>These options.</returns>
     public PdfImageExportOptions UseStandardFontFaces(PdfStandardFont family, PdfEmbeddedFontFamily faces) {
         Guard.NotNull(faces, nameof(faces));
@@ -44,15 +44,29 @@ public sealed class PdfImageExportOptions : OfficeImageExportOptions {
             _ => "Helvetica"
         };
         Fonts.Add(pdfFamily, faces.RegularSnapshot);
-        if (faces.BoldSnapshot is { } bold) Fonts.Add(pdfFamily, bold, OfficeFontStyle.Bold);
-        if (faces.ItalicSnapshot is { } italic) Fonts.Add(pdfFamily, italic, OfficeFontStyle.Italic);
-        if (faces.BoldItalicSnapshot is { } boldItalic) Fonts.Add(pdfFamily, boldItalic, OfficeFontStyle.Bold | OfficeFontStyle.Italic);
-        (_standardFontFaces ??= new Dictionary<PdfStandardFont, string>())[normal] = faces.FamilyName;
+        AddStandardFontFace(normal, bold: false, italic: false, faces.FamilyName);
+        if (faces.BoldSnapshot is { } bold) {
+            Fonts.Add(pdfFamily, bold, OfficeFontStyle.Bold);
+            AddStandardFontFace(normal, bold: true, italic: false, faces.FamilyName);
+        }
+        if (faces.ItalicSnapshot is { } italic) {
+            Fonts.Add(pdfFamily, italic, OfficeFontStyle.Italic);
+            AddStandardFontFace(normal, bold: false, italic: true, faces.FamilyName);
+        }
+        if (faces.BoldItalicSnapshot is { } boldItalic) {
+            Fonts.Add(pdfFamily, boldItalic, OfficeFontStyle.Bold | OfficeFontStyle.Italic);
+            AddStandardFontFace(normal, bold: true, italic: true, faces.FamilyName);
+        }
         return this;
     }
 
-    internal string? GetStandardFontFaces(PdfStandardFont? family) =>
-        family is { } value && _standardFontFaces is { } faces && faces.TryGetValue(value, out string? name) ? name : null;
+    // Keyed by the exact standard face, so a style drawn from another face (synthetic bold or italic) stays a loss.
+    private void AddStandardFontFace(PdfStandardFont family, bool bold, bool italic, string name) =>
+        (_standardFontFaces ??= new Dictionary<PdfStandardFont, string>())[
+            PdfStandardFontMapper.GetStyledFont(family, bold, italic)] = name;
+
+    internal string? GetStandardFontFaces(PdfStandardFont? face) =>
+        face is { } value && _standardFontFaces is { } faces && faces.TryGetValue(value, out string? name) ? name : null;
 
     internal PdfImageExportOptions Clone() {
         PdfImageExportOptions clone = CopyImageExportOptionsTo(new PdfImageExportOptions());

@@ -3,7 +3,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>Samples of the Unicode 16.0.0 conformance files for UAX #9 and UAX #14.</summary>
+/// <summary>Samples of the Unicode 17.0.0 conformance files for UAX #9 and UAX #14.</summary>
 public class DrawingUnicodeConformanceTests {
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "TestAssets", "Unicode", name);
 
@@ -66,6 +66,8 @@ public class DrawingUnicodeConformanceTests {
     }
 
     [Theory]
+    [InlineData("-א", new int[0])]
+    [InlineData("֊word", new int[0])]
     [InlineData("state-of-the-art", new[] { 6, 9, 13 })]
     [InlineData("a/b", new[] { 2 })]
     [InlineData("a​b", new[] { 2 })]
@@ -74,4 +76,8 @@ public class DrawingUnicodeConformanceTests {
     [InlineData("你好。世界", new[] { 1, 3, 4 })]
     public void PublicBreakPositionsFollowUax14(string text, int[] expected) =>
         Assert.Equal(expected, OfficeTextLineBreaks.GetBreakPositions(text));
+
+    [Fact]
+    public void ExplicitHyphenBreakRemainsAvailableWithImplicitBreaksDisabled() =>
+        Assert.Equal(new[] { 2 }, OfficeTextLineBreaks.GetBreakPositions("ա֊բ", allowCjkBreaks: false));
 }

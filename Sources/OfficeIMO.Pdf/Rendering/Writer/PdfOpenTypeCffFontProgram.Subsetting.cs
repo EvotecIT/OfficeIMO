@@ -79,14 +79,7 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
         string[] removedTables = originalTables.Except(embeddedTables, StringComparer.Ordinal).ToArray();
         string[] removedLayoutTables = removedTables.Where(table => OpenTypeLayoutTables.Contains(table)).ToArray();
         if (!ContainsRequiredCompactTables(tables)) {
-            return new PdfOpenTypeCffCompactFontFile(
-                _data.ToArray(),
-                isCompact: false,
-                originalTables,
-                originalTables,
-                Array.Empty<string>(),
-                Array.Empty<string>(),
-                charStringSubset);
+            return BuildWholeOpenTypeFontFilePlan(charStringSubset);
         }
 
         byte[] compact = BuildOpenTypeFile(tables);
@@ -101,10 +94,10 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
                 charStringSubset);
         }
 
-        return BuildWholeOpenTypeFontFilePlan();
+        return BuildWholeOpenTypeFontFilePlan(charStringSubset);
     }
 
-    private PdfOpenTypeCffCompactFontFile BuildWholeOpenTypeFontFilePlan() {
+    private PdfOpenTypeCffCompactFontFile BuildWholeOpenTypeFontFilePlan(PdfCffCharStringSubset? attemptedSubset = null) {
         string[] originalTables = _tables.Keys.OrderBy(tag => tag, StringComparer.Ordinal).ToArray();
         return new PdfOpenTypeCffCompactFontFile(
             _data.ToArray(),
@@ -113,7 +106,7 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
             originalTables,
             Array.Empty<string>(),
             Array.Empty<string>(),
-            charStringSubset: null);
+            charStringSubset: attemptedSubset?.IsSubset == false ? attemptedSubset : null);
     }
 
     private static bool ContainsRequiredCompactTables(IReadOnlyList<SubsetTable> tables) {

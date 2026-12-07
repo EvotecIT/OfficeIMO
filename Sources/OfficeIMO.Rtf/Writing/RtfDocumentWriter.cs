@@ -56,7 +56,7 @@ internal static partial class RtfDocumentWriter {
             builder.Append(";}");
         }
 
-        WriteFontTable(builder, document, options, unicodeSkipCount);
+        WriteFontTable(builder, document, options, context);
         WriteFileTable(builder, document, unicodeSkipCount);
         WriteXmlNamespaceTable(builder, document, unicodeSkipCount);
         WriteColorTable(builder, document);
@@ -485,7 +485,7 @@ internal static partial class RtfDocumentWriter {
         builder.Append(value.Value ? '1' : '0');
     }
 
-    private static void WriteImage(StringBuilder builder, RtfImage image, RtfWriteContext? context = null) {
+    private static void WriteImage(StringBuilder builder, RtfImage image, RtfWriteContext context) {
         builder.Append(@"{\pict");
         builder.Append(image.Format switch {
             RtfImageFormat.Png => @"\pngblip",
@@ -511,9 +511,9 @@ internal static partial class RtfDocumentWriter {
         builder.Append('}');
     }
 
-    private static void WriteHexBytes(StringBuilder builder, byte[] data, RtfWriteContext? context = null) {
+    private static void WriteHexBytes(StringBuilder builder, byte[] data, RtfWriteContext context) {
         for (int i = 0; i < data.Length; i++) {
-            if ((i & 4095) == 0) context?.CheckOutput(builder);
+            if ((i & 4095) == 0) context.CheckOutput(builder);
             builder.Append(data[i].ToString("x2", CultureInfo.InvariantCulture));
             if ((i + 1) % 32 == 0) {
                 builder.AppendLine();

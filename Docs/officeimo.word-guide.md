@@ -258,8 +258,7 @@ using OfficeIMO.Word;
 Milestone[] milestones = [new("Discovery", "Product", "Done"), new("Pilot", "Operations", "At risk")];
 
 using var document = WordDocument.Create("Milestones.docx");
-var options = new OfficeTableOptions { Name = "Milestones" };
-options.Order.AddRange(["Status", "Name"]);
+var options = new OfficeTableOptions { Name = "Milestones", Order = { "Status", "Name" } };
 options.Exclude.Add("Owner");
 options.HeaderRenames["Name"] = "Milestone";
 document.AddTable(milestones, options);

@@ -2629,3 +2629,7 @@ OfficeIMO.Word.WordImage.HyperlinkTooltip.get -> string?
 OfficeIMO.Word.WordImage.HyperlinkTooltip.set -> void
 OfficeIMO.Word.WordImageScope.HyperlinkTooltip(string? value) -> OfficeIMO.Word.WordImageScope!
 static OfficeIMO.Word.WordImageFluent.HyperlinkTooltip(this OfficeIMO.Word.WordImage! wordImage, string? value) -> OfficeIMO.Word.WordImage!
+OfficeIMO.Word.WordParagraph.FontSizeComplexScript.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordParagraph.FontSizeComplexScript.set -> void
+OfficeIMO.Word.WordParagraphScope.FontSizeComplexScript(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
+static OfficeIMO.Word.WordParagraphFluent.FontSizeComplexScript(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!

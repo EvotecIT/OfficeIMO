@@ -133,9 +133,7 @@ internal sealed partial class RdlWriter {
             _ => field
         };
         // An invariant key keeps distinct text values separate even when the renderer's collation treats them as equal.
-        string key = type == typeof(string)
-            ? $"If(IsNothing({field}), Nothing, {PositionedOrdinalTextKey(field)})"
-            : field;
+        string key = type == typeof(string) ? PositionedOrdinalTextKey(field) : field;
         return (field, new XElement(_ns + "Group", new XAttribute("Name", AnonymousName("CrossTabGroup")),
                 new XElement(_ns + "GroupExpressions", new XElement(_ns + "GroupExpression", "=" + key))),
             new XElement(_ns + "SortExpressions", Sort(field), key == field ? null : Sort(key)));

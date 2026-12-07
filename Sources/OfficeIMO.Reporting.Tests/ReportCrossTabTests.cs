@@ -101,7 +101,7 @@ public sealed class ReportCrossTabTests {
         Assert.Equal(new object?[] { "A", 13d, 2d, 4d, 7d }, ScalarValues(logical[2]));
 
         using var workbook = new MemoryStream();
-        result.SaveAsLayoutXlsx(workbook);
+        result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow);
         workbook.Position = 0;
         using var archive = new ZipArchive(workbook, ZipArchiveMode.Read);
         using var worksheet = archive.GetEntry("xl/worksheets/sheet2.xml")!.Open();

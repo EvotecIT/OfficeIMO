@@ -110,20 +110,34 @@ namespace OfficeIMO.Word {
             set => NativeFontSizePoints = value?.ToPoints();
         }
 
+        /// <summary>
+        /// Gets or sets the font size of complex-script text, such as Arabic or Hebrew, in points with Word's native
+        /// half-point precision. <see cref="FontSize"/> applies to other text.
+        /// </summary>
+        public global::OfficeIMO.OfficeLength? FontSizeComplexScript {
+            get => ReadHalfPoints("szCs") is double points ? global::OfficeIMO.OfficeLength.Points(points) : null;
+            set => WriteHalfPoints("szCs", value?.ToPoints());
+        }
+
         /// <summary>Gets or sets native point values without a whole-EMU round trip.</summary>
         internal double? NativeFontSizePoints {
-            get => int.TryParse(ChildValue(RunPropertiesNode, "sz"), System.Globalization.NumberStyles.Integer,
+            get => ReadHalfPoints("sz");
+            set => WriteHalfPoints("sz", value);
+        }
+
+        private double? ReadHalfPoints(string name) =>
+            int.TryParse(ChildValue(RunPropertiesNode, name), System.Globalization.NumberStyles.Integer,
                 System.Globalization.CultureInfo.InvariantCulture, out int halfPoints) ? halfPoints / 2D : null;
-            set {
-                string? halfPoints = null;
-                if (value != null) {
-                    if (double.IsNaN(value.Value) || double.IsInfinity(value.Value) || value.Value < 0D || value.Value > int.MaxValue / 2D) {
-                        throw new ArgumentOutOfRangeException(nameof(value));
-                    }
-                    halfPoints = checked((int)Math.Round(value.Value * 2D, MidpointRounding.AwayFromZero)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        private void WriteHalfPoints(string name, double? value) {
+            string? halfPoints = null;
+            if (value != null) {
+                if (double.IsNaN(value.Value) || double.IsInfinity(value.Value) || value.Value < 0D || value.Value > int.MaxValue / 2D) {
+                    throw new ArgumentOutOfRangeException(nameof(value));
                 }
-                SyncPageNumberFormatting(SetRunValue("sz", halfPoints), "sz");
+                halfPoints = checked((int)Math.Round(value.Value * 2D, MidpointRounding.AwayFromZero)).ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
+            SyncPageNumberFormatting(SetRunValue(name, halfPoints), name);
         }
 
         /// <summary>

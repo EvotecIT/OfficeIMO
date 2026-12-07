@@ -20,7 +20,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     private bool _structuredCellsAreOwned;
 
     /// <summary>Optional header cells.</summary>
-    public List<string> Headers { get; } = new List<string>();
+    public IList<string> Headers { get; } = new List<string>();
     /// <summary>Typed header cell content.</summary>
     public IReadOnlyList<TableCell> HeaderCells => GetOrBuildHeaderCells();
     /// <summary>Typed header row, or <c>null</c> when the table has no header.</summary>
@@ -28,7 +28,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     /// <summary>Parsed inline representation of the current header cells.</summary>
     public IReadOnlyList<InlineSequence> HeaderInlines => BuildHeaderInlines();
     /// <summary>Data rows.</summary>
-    public List<IReadOnlyList<string>> Rows { get; } = new List<IReadOnlyList<string>>();
+    public IList<IReadOnlyList<string>> Rows { get; } = new List<IReadOnlyList<string>>();
     /// <summary>Typed row cell content.</summary>
     public IReadOnlyList<IReadOnlyList<TableCell>> RowCells => GetOrBuildRowCells();
     /// <summary>Typed body rows.</summary>
@@ -91,11 +91,11 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     /// <summary>Parsed inline representation of the current data rows.</summary>
     public IReadOnlyList<IReadOnlyList<InlineSequence>> RowInlines => BuildRowInlines();
     /// <summary>Optional column alignments per column (used when headers are present).</summary>
-    public List<MarkdownColumnAlignment> Alignments { get; } = new List<MarkdownColumnAlignment>();
+    public IList<MarkdownColumnAlignment> Alignments { get; } = new List<MarkdownColumnAlignment>();
     /// <summary>Optional fixed physical column widths. Null entries are sized by weights or defaults.</summary>
-    public List<OfficeLength?> ColumnWidths { get; } = new List<OfficeLength?>();
+    public IList<OfficeLength?> ColumnWidths { get; } = new List<OfficeLength?>();
     /// <summary>Optional relative column width weights. Missing columns default to 1.0 in consumers that support widths.</summary>
-    public List<double> ColumnWidthWeights { get; } = new List<double>();
+    public IList<double> ColumnWidthWeights { get; } = new List<double>();
     /// <summary>Number of rows skipped due to table limits.</summary>
     public int SkippedRowCount { get; internal set; }
     /// <summary>Number of columns skipped due to table limits.</summary>
@@ -203,7 +203,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             var sb = new StringBuilder();
             var escapedHeaders = PrepareEscapedMarkdownRow(
                 useStructuredCells ? StructuredHeaders : null,
-                Headers,
+                Headers.AsReadOnlyList(),
                 columnCount,
                 preserveMarkdownEscapes);
             AppendTableAttributesToFirstCell(escapedHeaders);
@@ -288,7 +288,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             var currentStructuredHeaders = structuredCellsAreCurrent ? StructuredHeaders : null;
             var htmlHeaders = GetHtmlRowCells(currentStructuredHeaders, columnCount, UseHeaderColumnCountForRendering)
                 ?? GetHtmlRowCells(headerCells, columnCount);
-            int headerRenderCount = Math.Min(GetPreparedCellCount(Headers, columnCount), htmlHeaders.Count);
+            int headerRenderCount = Math.Min(GetPreparedCellCount(Headers.AsReadOnlyList(), columnCount), htmlHeaders.Count);
             for (int i = 0; i < headerRenderCount; i++) {
                 AppendCellHtml(sb, "th", htmlHeaders[i], GetHtmlAlignment(i, numericColumns));
             }

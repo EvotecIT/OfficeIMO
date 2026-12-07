@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 /// Describes visual and layout options for table rendering.
 /// Attach an instance to a table block or use the presets in <see cref="PdfTableStyles"/>.
 /// </summary>
-public partial class PdfTableStyle {
+public sealed partial class PdfTableStyle {
     private OfficeAlignment _captionAlign = OfficeAlignment.Left;
     private System.Collections.Generic.List<OfficeAlignment>? _alignments;
     private System.Collections.Generic.List<PdfCellVerticalAlign>? _verticalAlignments;

@@ -42,7 +42,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     }
 
     private bool CanApplyLookup(int lookupIndex, int depth, ref int inspections, CancellationToken cancellationToken, bool allowGlyphCountChanges = true,
-        OfficeOpenTypeGlyphFilter? glyphFilter = null, int inheritedFlags = -1, int inheritedSet = -1, MarkFilterUse? markFilters = null) {
+        OfficeOpenTypeGlyphFilter? glyphFilter = null, int inheritedFlags = -1, int inheritedSet = -1, MarkFilterUse? markFilters = null, bool independentFilters = false) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth >= MaximumLookupRecursion || ++inspections > MaximumPreflightInspections) return false;
         Ensure(_lookupList, 2);
@@ -52,6 +52,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int lookup = Relative(_lookupList, _reader.ReadUInt16(_lookupList + 2 + lookupIndex * 2), 6);
         int lookupType = _reader.ReadUInt16(lookup);
         int lookupFlags = _reader.ReadUInt16(lookup + 2);
+        if (markFilters != null && (lookupFlags & 0xFF1E) != 0) markFilters.RequiresGlyphFiltering = true;
         if (lookupType < 1 || lookupType > 8) return false;
         int subtableCount = _reader.ReadUInt16(lookup + 4);
         if (subtableCount > MaximumSubtablesPerLookup) return false;
@@ -84,7 +85,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                 subtable = Relative(subtable, (int)relative, 2);
             }
             if (effectiveType < 1 || effectiveType > 8 || effectiveType == 7) return false;
-            if (ownView && effectiveType > 3) return false;
+            if (ownView && !independentFilters && effectiveType > 3) return false;
             int format = _reader.ReadUInt16(subtable);
             if (effectiveType == 1 && format != 1 && format != 2 ||
                 effectiveType is 2 or 3 or 4 && format != 1) return false;
@@ -94,7 +95,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             if (effectiveType == 8 && _reader.ReadUInt16(subtable) != 1) return false;
             if ((effectiveType == 5 || effectiveType == 6)
                 && !CanApplyContextLookupRecords(effectiveType, subtable, depth, ref inspections, cancellationToken, allowGlyphCountChanges,
-                    glyphFilter, lookupFlags, set, markFilters)) return false;
+                    glyphFilter, lookupFlags, set, markFilters, independentFilters)) return false;
         }
         return true;
     }
@@ -102,10 +103,11 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     /// <summary>Records whether an accepted lookup skips marks, so its caller must check runs for marks.</summary>
     internal sealed class MarkFilterUse {
         internal bool Used { get; set; }
+        internal bool RequiresGlyphFiltering { get; set; }
     }
 
     private bool CanApplyContextLookupRecords(int lookupType, int subtable, int depth, ref int inspections, CancellationToken cancellationToken,
-        bool allowGlyphCountChanges, OfficeOpenTypeGlyphFilter? glyphFilter, int inheritedFlags, int inheritedSet, MarkFilterUse? markFilters) {
+        bool allowGlyphCountChanges, OfficeOpenTypeGlyphFilter? glyphFilter, int inheritedFlags, int inheritedSet, MarkFilterUse? markFilters, bool independentFilters) {
         int counted = inspections;
         List<OfficeOpenTypeContextRules.Match> rules = ContextRules(() => {
             if (++counted > MaximumPreflightInspections) throw new InvalidDataException("GSUB preflight exceeded the managed inspection limit.");
@@ -117,10 +119,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             for (int record = 0; record < rule.RecordCount; record++) {
                 int sequenceIndex = _reader.ReadUInt16(rule.Records + record * 4);
                 int nestedLookup = _reader.ReadUInt16(rule.Records + record * 4 + 2);
-                // Later records address original input slots. Until slot tracking is supported,
-                // decline any earlier record (including nested contexts) that can change their positions.
                 if (sequenceIndex >= rule.InputCount || !CanApplyLookup(nestedLookup, depth + 1, ref inspections, cancellationToken,
-                    allowGlyphCountChanges && record == rule.RecordCount - 1, glyphFilter, inheritedFlags, inheritedSet, markFilters)) return false;
+                    allowGlyphCountChanges, glyphFilter, inheritedFlags, inheritedSet, markFilters, independentFilters)) return false;
             }
         }
         return true;
@@ -148,7 +148,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         return true;
     }
 
-    private int ApplyMultiple(List<GlyphToken> glyphs, int index, int subtable, ref int operations) {
+    private int ApplyMultiple(List<GlyphToken> glyphs, int index, int subtable, ContextSlots? slots, LookupView? view, ref int operations) {
         Ensure(subtable, 6);
         if (_reader.ReadUInt16(subtable) != 1) return 0;
         int coverage = Relative(subtable, _reader.ReadUInt16(subtable + 2), 4);
@@ -169,7 +169,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         var replacements = new GlyphToken[replacementCount];
         for (int replacementIndex = 0; replacementIndex < replacementCount; replacementIndex++) {
             int glyphId = _reader.ReadUInt16(sequence + 2 + replacementIndex * 2);
-            if (glyphId <= 0 || glyphId >= _reader.GlyphCount) return 0;
+            ValidateSelectedReplacement(glyphId);
             replacements[replacementIndex] = replacementIndex == 0
                 ? source.WithGlyph(glyphId)
                 : new GlyphToken(glyphId, string.Empty, source.TextIndex, source.Scalar, isUnicodeContinuation: true, clusterStart: source.ClusterStart,
@@ -178,6 +178,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         }
         glyphs.RemoveAt(index);
         glyphs.InsertRange(index, replacements);
+        slots?.Replace(index, 1, replacementCount, ref operations);
+        view?.Replace(index, 1, replacementCount, ref operations);
         return replacementCount;
     }
 
@@ -188,10 +190,10 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int featureValue,
         CancellationToken cancellationToken,
         ref int operations,
-        int recursionDepth) {
+        int recursionDepth, ContextSlots? slots, LookupView? view) {
         Ensure(subtable, 6);
         int format = _reader.ReadUInt16(subtable);
-        if (format is 1 or 2) return ApplyContextRule(glyphs, index, subtable, chained: false, featureValue, cancellationToken, ref operations, recursionDepth);
+        if (format is 1 or 2) return ApplyContextRule(glyphs, index, subtable, chained: false, featureValue, cancellationToken, ref operations, recursionDepth, slots, view);
         if (format != 3) return 0;
         int glyphCount = _reader.ReadUInt16(subtable + 2);
         int recordCount = _reader.ReadUInt16(subtable + 4);
@@ -201,9 +203,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             int coverage = Relative(subtable, _reader.ReadUInt16(subtable + 6 + input * 2), 4);
             if (CoverageIndex(coverage, glyphs[index + input].GlyphId, ref operations) < 0) return 0;
         }
-        int countBefore = glyphs.Count;
-        ApplyLookupRecords(glyphs, index, subtable + 6 + glyphCount * 2, recordCount, featureValue, cancellationToken, ref operations, recursionDepth);
-        return Math.Max(1, glyphCount + glyphs.Count - countBefore);
+        return ApplyLookupRecords(glyphs, index, glyphCount, subtable + 6 + glyphCount * 2, recordCount,
+            featureValue, cancellationToken, ref operations, recursionDepth, slots, view);
     }
 
     private int ApplyChainedContextual(
@@ -213,10 +214,10 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int featureValue,
         CancellationToken cancellationToken,
         ref int operations,
-        int recursionDepth) {
+        int recursionDepth, ContextSlots? slots, LookupView? view) {
         Ensure(subtable, 4);
         int format = _reader.ReadUInt16(subtable);
-        if (format is 1 or 2) return ApplyContextRule(glyphs, index, subtable, chained: true, featureValue, cancellationToken, ref operations, recursionDepth);
+        if (format is 1 or 2) return ApplyContextRule(glyphs, index, subtable, chained: true, featureValue, cancellationToken, ref operations, recursionDepth, slots, view);
         if (format != 3) return 0;
         int cursor = subtable + 2;
         int backtrackCount = ReadBoundedCount(cursor);
@@ -250,24 +251,22 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         cursor += 2;
         if (recordCount > MaximumContextLookupRecords) throw new InvalidDataException("A GSUB chained-context rule exceeds the managed lookup-record limit.");
         Ensure(cursor, checked(recordCount * 4));
-        int countBefore = glyphs.Count;
-        ApplyLookupRecords(glyphs, index, cursor, recordCount, featureValue, cancellationToken, ref operations, recursionDepth);
-        return Math.Max(1, inputCount + glyphs.Count - countBefore);
+        return ApplyLookupRecords(glyphs, index, inputCount, cursor, recordCount,
+            featureValue, cancellationToken, ref operations, recursionDepth, slots, view);
     }
 
     private int ApplyContextRule(List<GlyphToken> glyphs, int index, int subtable, bool chained, int featureValue,
-        CancellationToken cancellationToken, ref int operations, int recursionDepth) {
+        CancellationToken cancellationToken, ref int operations, int recursionDepth, ContextSlots? slots, LookupView? view) {
         if (!TryMatchContextRule(glyphs, index, subtable, chained, ref operations, out OfficeOpenTypeContextRules.Match match)) return 0;
-        int countBefore = glyphs.Count;
-        ApplyLookupRecords(glyphs, index, match.Records, match.RecordCount, featureValue, cancellationToken, ref operations, recursionDepth);
-        return Math.Max(1, match.InputCount + glyphs.Count - countBefore);
+        return ApplyLookupRecords(glyphs, index, match.InputCount, match.Records, match.RecordCount,
+            featureValue, cancellationToken, ref operations, recursionDepth, slots, view);
     }
 
     private void ApplyReverseChaining(
         List<GlyphToken> glyphs,
         int subtable,
         CancellationToken cancellationToken,
-        ref int operations) {
+        ref int operations, int sourceLimit) {
         Ensure(subtable, 6);
         if (_reader.ReadUInt16(subtable) != 1) return;
         int coverage = Relative(subtable, _reader.ReadUInt16(subtable + 2), 4);
@@ -291,13 +290,17 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         for (int index = glyphs.Count - 1; index >= 0; index--) {
             cancellationToken.ThrowIfCancellationRequested();
             if (++operations > MaximumOperations) throw new InvalidDataException("GSUB shaping exceeded the managed operation budget.");
+            if (glyphs[index].TextIndex >= sourceLimit) continue;
             int coverageIndex = CoverageIndex(coverage, glyphs[index].GlyphId, ref operations);
             if (coverageIndex < 0 || coverageIndex >= substituteCount || index < backtrackCount || index + 1 + lookaheadCount > glyphs.Count) continue;
             bool matches = true;
             for (int i = 0; i < backtrackCount && matches; i++) matches = CoverageIndex(backtrack[i], glyphs[index - i - 1].GlyphId, ref operations) >= 0;
             for (int i = 0; i < lookaheadCount && matches; i++) matches = CoverageIndex(lookahead[i], glyphs[index + i + 1].GlyphId, ref operations) >= 0;
             int replacement = _reader.ReadUInt16(cursor + coverageIndex * 2);
-            if (matches && replacement > 0 && replacement < _reader.GlyphCount) glyphs[index] = glyphs[index].WithGlyph(replacement);
+            if (matches) {
+                ValidateSelectedReplacement(replacement);
+                glyphs[index] = glyphs[index].WithGlyph(replacement);
+            }
         }
     }
 
@@ -308,23 +311,55 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         return count;
     }
 
-    private void ApplyLookupRecords(
-        List<GlyphToken> glyphs,
-        int start,
-        int records,
-        int recordCount,
-        int featureValue,
-        CancellationToken cancellationToken,
-        ref int operations,
-        int recursionDepth) {
+    private int ApplyLookupRecords(
+        List<GlyphToken> glyphs, int start, int inputCount, int records, int recordCount, int featureValue,
+        CancellationToken cancellationToken, ref int operations, int recursionDepth, ContextSlots? enclosing, LookupView? view) {
         if (recursionDepth >= MaximumLookupRecursion) throw new InvalidDataException("GSUB contextual lookup recursion exceeded the managed limit.");
+        if (recordCount == 0) return inputCount;
+        ChargeOperations(ref operations, inputCount);
+        var slots = new ContextSlots(start, inputCount, enclosing);
         for (int record = 0; record < recordCount; record++) {
             cancellationToken.ThrowIfCancellationRequested();
             int sequenceIndex = _reader.ReadUInt16(records + record * 4);
             int lookupIndex = _reader.ReadUInt16(records + record * 4 + 2);
-            int target = start + sequenceIndex;
-            if (target < 0 || target >= glyphs.Count) continue;
-            ApplyLookupAt(glyphs, target, lookupIndex, featureValue, cancellationToken, ref operations, recursionDepth + 1);
+            if (sequenceIndex >= inputCount) throw new InvalidDataException("A GSUB lookup has an invalid input sequence index.");
+            int target = slots[sequenceIndex];
+            if (target >= 0)
+                ApplyLookupAt(glyphs, target, lookupIndex, featureValue, cancellationToken, ref operations, recursionDepth + 1, slots, view);
+        }
+        return Math.Max(1, slots.End - start);
+    }
+
+    // Each record references the matched input glyphs. Substitutions can expand one slot
+    // or consume slots into a ligature. Keep the enclosing matches aligned as well.
+    private sealed class ContextSlots {
+        private readonly int[] _positions;
+        private readonly ContextSlots? _enclosing;
+
+        internal ContextSlots(int start, int length, ContextSlots? enclosing) {
+            _positions = new int[length];
+            for (int index = 0; index < length; index++) _positions[index] = start + index;
+            End = start + length;
+            _enclosing = enclosing;
+        }
+
+        internal int this[int index] => _positions[index];
+        internal int End { get; private set; }
+
+        internal void Replace(int start, int removed, int added, ref int operations) {
+            if (removed == added) return;
+            int end = start + removed;
+            int delta = added - removed;
+            for (ContextSlots? match = this; match != null; match = match._enclosing) {
+                ChargeOperations(ref operations, match._positions.Length);
+                for (int slot = 0; slot < match._positions.Length; slot++) {
+                    int position = match._positions[slot];
+                    if (position >= end) match._positions[slot] = position + delta;
+                    else if (position > start || position == start && added == 0) match._positions[slot] = -1;
+                }
+                if (match.End >= end) match.End += delta;
+                else if (match.End > start) match.End = start + added;
+            }
         }
     }
 
@@ -335,7 +370,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int featureValue,
         CancellationToken cancellationToken,
         ref int operations,
-        int recursionDepth) {
+        int recursionDepth, ContextSlots? slots = null, LookupView? view = null) {
         Ensure(_lookupList, 2);
         int lookupCount = _reader.ReadUInt16(_lookupList);
         if (lookupIndex < 0 || lookupIndex >= lookupCount || glyphIndex < 0 || glyphIndex >= glyphs.Count) return 0;
@@ -346,6 +381,25 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int subtableCount = _reader.ReadUInt16(lookup + 4);
         if (subtableCount > MaximumSubtablesPerLookup) throw new InvalidDataException("A GSUB lookup exceeds the managed subtable limit.");
         Ensure(lookup + 6, checked(subtableCount * 2));
+        if (recursionDepth > 0 && view != null) {
+            ushort flags = _reader.ReadUInt16(lookup + 2);
+            int set = ReadMarkFilteringSet(lookup, subtableCount, flags);
+            if (view.NeedsSeparateFilter(flags, set)) {
+                LookupView child = view.Refilter(glyphIndex, flags, set, slots, cancellationToken, ref operations, out int target);
+                if (target < 0) return 0;
+                int advance = ApplyLookupSubtables(child.Glyphs, target, lookup, lookupType, subtableCount,
+                    featureValue, cancellationToken, ref operations, recursionDepth, null, child);
+                child.SyncCells(ref operations);
+                view.SyncGlyphs(ref operations);
+                return advance;
+            }
+        }
+        return ApplyLookupSubtables(glyphs, glyphIndex, lookup, lookupType, subtableCount, featureValue, cancellationToken,
+            ref operations, recursionDepth, slots, view);
+    }
+
+    private int ApplyLookupSubtables(List<GlyphToken> glyphs, int glyphIndex, int lookup, int lookupType, int subtableCount,
+        int featureValue, CancellationToken cancellationToken, ref int operations, int recursionDepth, ContextSlots? slots, LookupView? view) {
         for (int subtableIndex = 0; subtableIndex < subtableCount; subtableIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             if (++operations > MaximumOperations) throw new InvalidDataException("GSUB shaping exceeded the managed operation budget.");
@@ -356,10 +410,10 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                 int extendedType = _reader.ReadUInt16(subtable + 2);
                 uint relative = _reader.ReadUInt32(subtable + 4);
                 if (relative > int.MaxValue) continue;
-                int advance = ApplySubtableAt(glyphs, glyphIndex, extendedType, Relative(subtable, (int)relative, 2), featureValue, cancellationToken, ref operations, recursionDepth);
+                int advance = ApplySubtableAt(glyphs, glyphIndex, extendedType, Relative(subtable, (int)relative, 2), featureValue, cancellationToken, ref operations, recursionDepth, slots, view);
                 if (advance > 0) return advance;
             } else {
-                int advance = ApplySubtableAt(glyphs, glyphIndex, lookupType, subtable, featureValue, cancellationToken, ref operations, recursionDepth);
+                int advance = ApplySubtableAt(glyphs, glyphIndex, lookupType, subtable, featureValue, cancellationToken, ref operations, recursionDepth, slots, view);
                 if (advance > 0) return advance;
             }
         }
@@ -368,14 +422,14 @@ internal sealed partial class OfficeOpenTypeSubstitution {
 
     private int ApplySubtableAt(
         List<GlyphToken> glyphs, int index, int lookupType, int subtable, int featureValue,
-        CancellationToken cancellationToken, ref int operations, int recursionDepth) {
+        CancellationToken cancellationToken, ref int operations, int recursionDepth, ContextSlots? slots, LookupView? view) {
         if (index < 0 || index >= glyphs.Count) return 0;
         if (lookupType == 1) return ApplySingle(glyphs, index, subtable, ref operations) ? 1 : 0;
-        if (lookupType == 2) return ApplyMultiple(glyphs, index, subtable, ref operations);
+        if (lookupType == 2) return ApplyMultiple(glyphs, index, subtable, slots, view, ref operations);
         if (lookupType == 3) return ApplyAlternate(glyphs, index, subtable, featureValue, ref operations) ? 1 : 0;
-        if (lookupType == 4) return ApplyLigature(glyphs, index, subtable, ref operations) ? 1 : 0;
-        if (lookupType == 5) return ApplyContextual(glyphs, index, subtable, featureValue, cancellationToken, ref operations, recursionDepth);
-        if (lookupType == 6) return ApplyChainedContextual(glyphs, index, subtable, featureValue, cancellationToken, ref operations, recursionDepth);
+        if (lookupType == 4) return ApplyLigature(glyphs, index, subtable, slots, view, ref operations) ? 1 : 0;
+        if (lookupType == 5) return ApplyContextual(glyphs, index, subtable, featureValue, cancellationToken, ref operations, recursionDepth, slots, view);
+        if (lookupType == 6) return ApplyChainedContextual(glyphs, index, subtable, featureValue, cancellationToken, ref operations, recursionDepth, slots, view);
         return 0;
     }
 }

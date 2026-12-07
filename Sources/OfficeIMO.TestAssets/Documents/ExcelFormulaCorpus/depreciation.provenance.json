@@ -1,0 +1,10 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "version": "16.115.2",
+  "generatedUtc": "2026-12-06T16:31:15Z",
+  "file": "depreciation.xlsx",
+  "sha256": "5756c7e2bb52e5bf42a6b54ad13e0ec92ba713f39bbf992dcd51fd5d2f2dfdc3",
+  "cases": 55,
+  "regeneration": "Build/Verification/New-ExcelDepreciationOracle.applescript",
+  "procedure": "Set formulas with Excel Formula2, calculate the Depreciation sheet, and save in Excel as XLSX. The file is the original Excel output."
+}

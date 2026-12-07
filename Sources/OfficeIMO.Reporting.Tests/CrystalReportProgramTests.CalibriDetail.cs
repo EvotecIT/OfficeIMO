@@ -37,7 +37,9 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("Calibri", item.Appearance.FontFamily);
         Assert.Equal(grows, item.Rectangle.Height > 12.5);
         using var rendered = new MemoryStream();
-        result.SaveAsPdf(rendered);
+        var exported = result.SaveAsPdf(rendered);
+        Assert.True(exported.HasLoss);
+        Assert.Contains(exported.Diagnostics, issue => issue.Code == strict.Code && issue.LossKind == OfficeConversionLossKind.Approximation);
         using var pdf = PdfDocument.Load(rendered.ToArray());
         string text = pdf.ExtractText();
         Assert.Contains("Shipping", text, StringComparison.Ordinal);

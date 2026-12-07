@@ -69,6 +69,7 @@ internal sealed partial class ReportDocxWriter {
         if (source.Appearance.Italic) run.Italic = true;
         if (part.TextRgb is int rgb) run.Color = Color(rgb);
         run.FontSize = OfficeLength.Points(halfPoints / 2);
+        run.FontSizeComplexScript = OfficeLength.Points(halfPoints / 2);
         if (source.Decoration.Underline) run.Underline = WordUnderlineStyle.Single;
         if (source.Appearance.BackgroundRgb is int fill) run.BackgroundColor = Color(fill);
     }

@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 /// Visual style shared by panel paragraphs and decorated flow elements.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public class PdfPanelStyle {
+public sealed class PdfPanelStyle {
     // Fixed document-format visuals share this panel's first-fragment anchor.
     internal PdfCanvasBlock? AnchoredCanvas { get; set; }
     private double _minimumContentHeight;

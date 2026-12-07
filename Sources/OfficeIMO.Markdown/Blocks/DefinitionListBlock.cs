@@ -371,7 +371,7 @@ public sealed class DefinitionListBlock : MarkdownBlock, IMarkdownBlock, ISyntax
         DefinitionListDefinition? definition) {
         IReadOnlyList<IMarkdownBlock> blocks = definition == null
             ? Array.Empty<IMarkdownBlock>()
-            : definition.ChildBlocks;
+            : definition.ChildBlocks.AsReadOnlyList();
         sb.Append(termMarkdown ?? string.Empty).Append(':');
         if (blocks.Count == 0) {
             var definitionMarkdown = definition?.Markdown;
@@ -522,7 +522,7 @@ public sealed class DefinitionListBlock : MarkdownBlock, IMarkdownBlock, ISyntax
                 var cachedMarker = FindCachedDefinitionMarker(cachedGroup, definitionIndex, cachedDefinition);
                 var definitionChildren = MarkdownBlockSyntaxBuilder.BuildCanonicalChildSyntaxNodes(
                     cachedDefinition?.Children,
-                    definition.ChildBlocks);
+                    definition.ChildBlocks.AsReadOnlyList());
 
                 if (definitionChildren.Count == 0 && !string.IsNullOrEmpty(definitionLiteral)) {
                     var fallbackInlines = BuildDefinitionInline(definition, ReaderOptions ?? new MarkdownLoadOptions(), ReaderState ?? new MarkdownReaderState());

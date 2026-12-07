@@ -41,7 +41,7 @@ public sealed class TocBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBlo
     /// <summary>True when a TOC builder already emitted the title as the preceding heading.</summary>
     public bool TitleHeadingAlreadyRendered { get; set; }
     /// <summary>Entries included in the TOC.</summary>
-    public List<Entry> Entries { get; } = new List<Entry>();
+    public IList<Entry> Entries { get; } = new List<Entry>();
 
     /// <inheritdoc />
     string IMarkdownBlock.RenderMarkdown() {

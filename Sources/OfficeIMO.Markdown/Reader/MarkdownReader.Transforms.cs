@@ -94,7 +94,7 @@ internal static partial class MarkdownReader {
             && !needsHeadingListBoundaryTransform
             && !needsCompactStrongLabelListBoundaryTransform
             && !needsListStrongArtifactTransform) {
-            return options.DocumentTransforms;
+            return options.DocumentTransforms.AsReadOnlyList();
         }
 
         var configured = options.DocumentTransforms;
@@ -139,7 +139,7 @@ internal static partial class MarkdownReader {
             && (!needsHeadingListBoundaryTransform || hasHeadingListBoundaryTransform)
             && (!needsCompactStrongLabelListBoundaryTransform || hasCompactStrongLabelListBoundaryTransform)
             && (!needsListStrongArtifactTransform || hasListStrongArtifactTransform)) {
-            return configured;
+            return configured.AsReadOnlyList();
         }
 
         var transforms = new List<IMarkdownDocumentTransform>(configured.Count + 7);

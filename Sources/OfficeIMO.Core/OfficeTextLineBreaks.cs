@@ -4,7 +4,7 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Dependency-free Unicode line-break opportunities shared by OfficeIMO renderers.</summary>
 /// <remarks>
-/// Opportunities follow the Unicode Line Breaking Algorithm (UAX #14, Unicode 16.0.0 data):
+/// Opportunities follow the Unicode Line Breaking Algorithm (UAX #14, Unicode 17.0.0 data):
 /// spaces, hyphens, solidus, zero-width space and CJK boundaries, with no-break, joiner, quote,
 /// numeric-expression and East Asian punctuation constraints. Breaks never split a surrogate pair
 /// or grapheme cluster.
@@ -26,7 +26,7 @@ internal static class OfficeTextLineBreaks {
 
     /// <summary>Returns safe UTF-16 wrap indexes, observing cancellation during Unicode boundary analysis.</summary>
     /// <param name="text">Text whose grapheme and line-break boundaries are analyzed.</param>
-    /// <param name="allowCjkBreaks">Whether implicit East Asian line-break opportunities may be returned.</param>
+    /// <param name="allowCjkBreaks">Whether implicit East and Southeast Asian line-break opportunities may be returned.</param>
     /// <param name="cancellationToken">Cancellation for the calling layout or rendering operation.</param>
     public static IReadOnlyList<int> GetBreakPositions(string? text, bool allowCjkBreaks, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -53,6 +53,7 @@ internal static class OfficeTextLineBreaks {
             scalars = OfficeUnicodeBidi.ToScalars(text, out scalarStarts);
         }
         OfficeUnicodeLineBreaker.BreakAction[] actions = OfficeUnicodeLineBreaker.Analyze(scalars, cancellationToken);
+        if (allowCjkBreaks) OfficeSaLineBreaks.Tailor(text, scalars, scalarStarts, actions, cancellationToken);
         var positions = new List<int>();
         for (int index = 1; index < scalars.Length; index++) {
             if ((index & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -121,7 +122,8 @@ internal static class OfficeTextLineBreaks {
 
     // Breaks that remain without CJK boundaries: after spaces and explicit break characters.
     private static bool IsExplicitBreakAfter(int scalar) => OfficeUnicodeTextData.GetLineBreakClass(scalar) is
-        OfficeLineBreakClass.SP or OfficeLineBreakClass.BA or OfficeLineBreakClass.HY or OfficeLineBreakClass.ZW or
+        OfficeLineBreakClass.SP or OfficeLineBreakClass.BA or OfficeLineBreakClass.HY or OfficeLineBreakClass.HH or
+        OfficeLineBreakClass.ZW or
         OfficeLineBreakClass.B2 or OfficeLineBreakClass.SY or OfficeLineBreakClass.BK or OfficeLineBreakClass.CB;
 
     private static bool IsExplicitBreakBefore(int scalar) =>
