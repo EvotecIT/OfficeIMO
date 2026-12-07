@@ -92,6 +92,11 @@ Edit the source, then regenerate. Never hand-edit the output.
 - Warnings are errors, nullable is on. Follow `.editorconfig`.
 - Keep hosts thin: Studio, the website, cmdlets, MCP tools and demos call engine
   APIs; reusable behaviour lives in the engine.
+- One public entry point per capability. Don't add a second method, options
+  class or cmdlet next to an existing one for the same job (a "simple" or
+  "structured" variant, an options class that wraps another); extend the
+  existing one with optional parameters or options. When you find such a pair,
+  keep the better implementation under the plainest name and remove the other.
 - No new external runtime dependencies without an explicit decision. Comparison
   libraries stay in benchmark projects and opt-in runners, outside the normal
   solution when their dependencies or licences would affect restore.
