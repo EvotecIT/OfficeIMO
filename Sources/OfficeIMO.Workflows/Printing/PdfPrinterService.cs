@@ -53,6 +53,18 @@ public sealed class PdfPrintDeliveryOptions {
     /// from the preview in light fills and in how colors map to gray. Other printers receive gray raster sheets, CUPS queues printed through <c>lp</c> receive
     /// rasterized PDF, and Windows queues always receive raster sheets.</remarks>
     public bool RasterizeGrayscale { get; set; }
+    /// <summary>Finishing operations, such as stapling, punching or folding. Each must be listed in <see cref="PdfPrinterCapabilities.Finishings"/>.</summary>
+    /// <remarks>IPP printers and CUPS queues reached over IPP receive them as <c>finishings</c>. Windows <c>DEVMODE</c> has no finishing fields, so Windows queues refuse them.</remarks>
+    public IList<PdfPrintFinishing> Finishings { get; set; } = new List<PdfPrintFinishing>();
+    /// <summary>Print quality, or the printer default. IPP printers must list it in <see cref="PdfPrinterCapabilities.Qualities"/>; Windows drivers must accept it.</summary>
+    public PdfPrintQuality Quality { get; set; }
+    /// <summary>Identifier from <see cref="PdfPrinterCapabilities.MediaTypes"/>, such as <c>photographic-glossy</c>, or null to keep the printer default.</summary>
+    public string? MediaTypeId { get; set; }
+    /// <summary>Prints to the edge of the paper with zero margins; requires <see cref="PdfPrinterCapabilities.SupportsBorderless"/>.</summary>
+    /// <remarks>Sheets keep the layout's own margins; set the layout margins to zero for full-bleed content. IPP printers receive <c>media-col</c> margins of 0.</remarks>
+    public bool Borderless { get; set; }
+
+    internal bool HasMediaOptions => MediaTypeId is not null || Borderless || PaperSourceId is not null;
 
     internal PdfPrintDeliveryOptions Snapshot() {
         if ((PrinterName == null || string.IsNullOrWhiteSpace(PrinterName))) throw new ArgumentException("A non-empty value is required.", nameof(PrinterName));
@@ -64,8 +76,15 @@ public sealed class PdfPrintDeliveryOptions {
         if (!OfficeRuntimeCompatibility.IsFinite(MaximumRasterDpi) || MaximumRasterDpi is < 72 or > 600) throw new ArgumentOutOfRangeException(nameof(MaximumRasterDpi));
         if (PaperSourceId is not null && ((PaperSourceId == null || string.IsNullOrWhiteSpace(PaperSourceId)) || PaperSourceId.Length > 256 || PaperSourceId.Any(char.IsControl)))
             throw new ArgumentException("The paper-source identifier is invalid.", nameof(PaperSourceId));
+        if (MediaTypeId is not null && (string.IsNullOrWhiteSpace(MediaTypeId) || MediaTypeId.Length > 255 || MediaTypeId.Any(char.IsControl)))
+            throw new ArgumentException("The media-type identifier is invalid.", nameof(MediaTypeId));
+        if (!OfficeRuntimeCompatibility.IsDefined(Quality)) throw new ArgumentOutOfRangeException(nameof(Quality));
+        PdfPrintFinishing[] finishings = (Finishings ?? new List<PdfPrintFinishing>()).Distinct().ToArray();
+        if (finishings.Length > 32) throw new ArgumentException("At most 32 finishing operations can be requested.", nameof(Finishings));
+        foreach (PdfPrintFinishing finishing in finishings)
+            if (!OfficeRuntimeCompatibility.IsDefined(finishing)) throw new ArgumentOutOfRangeException(nameof(Finishings));
         return new() { PrinterName = PrinterName, DocumentName = DocumentName, Copies = Copies, Duplex = Duplex, PaperSourceId = PaperSourceId, OutputFilePath = OutputFilePath, MaximumRasterDpi = MaximumRasterDpi,
-            RasterizeGrayscale = RasterizeGrayscale };
+            RasterizeGrayscale = RasterizeGrayscale, Finishings = finishings.ToList(), Quality = Quality, MediaTypeId = MediaTypeId, Borderless = Borderless };
     }
 }
 

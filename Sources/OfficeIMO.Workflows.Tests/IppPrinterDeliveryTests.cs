@@ -66,7 +66,7 @@ public sealed class IppPrinterDeliveryTests {
         Assert.Equal(IppDocumentKind.PwgRaster, plan.Kind);
         Assert.Equal("image/pwg-raster", plan.DocumentFormat);
         Assert.Equal(300, plan.RasterDpi);
-        Assert.Equal(color == PdfPrintColorMode.Grayscale ? PwgRasterColorSpace.Gray8 : PwgRasterColorSpace.Rgb8, plan.ColorSpace);
+        Assert.Equal(color == PdfPrintColorMode.Grayscale ? RasterColorSpace.Gray8 : RasterColorSpace.Rgb8, plan.ColorSpace);
         Assert.Equal(color == PdfPrintColorMode.Grayscale ? "monochrome" : "color", plan.JobOptions.ColorMode);
         // Multi-sheet raster copies are repeated in the document so they stay collated.
         Assert.Null(plan.JobOptions.Copies);
@@ -134,7 +134,7 @@ public sealed class IppPrinterDeliveryTests {
         Assert.True(plan.Duplex);
         Assert.True(plan.Tumble);
         // The second copy starts on a fresh sheet rather than the back of the first copy's last sheet.
-        Assert.Equal(new int?[] { 0, 1, 2, null, 0, 1, 2 }, PwgRasterJobStream.PageSequence(3, plan.SoftwareCopies, plan.Duplex));
+        Assert.Equal(new int?[] { 0, 1, 2, null, 0, 1, 2 }, RasterJobStream.PageSequence(3, plan.SoftwareCopies, plan.Duplex));
 
         plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 3, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Vector,
             new PdfPrintDeliveryOptions { PrinterName = "p", Copies = 2, Duplex = PdfPrintDuplex.SingleSided }, duplexDefault);
@@ -144,12 +144,12 @@ public sealed class IppPrinterDeliveryTests {
 
     [Fact]
     public void DuplexCopiesStartOnANewSheetAndBackSidesFollowTheSheetBackRule() {
-        Assert.Equal(new int?[] { 0, 1, 2, null, 0, 1, 2 }, PwgRasterJobStream.PageSequence(3, 2, duplex: true));
-        Assert.Equal(new int?[] { 0, 1, 0, 1 }, PwgRasterJobStream.PageSequence(2, 2, duplex: true));
-        Assert.Equal((false, true), PwgRasterJobStream.BackSideTransform("flipped", tumble: false));
-        Assert.Equal((true, false), PwgRasterJobStream.BackSideTransform("flipped", tumble: true));
-        Assert.Equal((true, true), PwgRasterJobStream.BackSideTransform("rotated", tumble: false));
-        Assert.Equal((false, false), PwgRasterJobStream.BackSideTransform("normal", tumble: true));
+        Assert.Equal(new int?[] { 0, 1, 2, null, 0, 1, 2 }, RasterJobStream.PageSequence(3, 2, duplex: true));
+        Assert.Equal(new int?[] { 0, 1, 0, 1 }, RasterJobStream.PageSequence(2, 2, duplex: true));
+        Assert.Equal((false, true), RasterJobStream.BackSideTransform("flipped", tumble: false));
+        Assert.Equal((true, false), RasterJobStream.BackSideTransform("flipped", tumble: true));
+        Assert.Equal((true, true), RasterJobStream.BackSideTransform("rotated", tumble: false));
+        Assert.Equal((false, false), RasterJobStream.BackSideTransform("normal", tumble: true));
     }
 
     [Fact]
@@ -160,10 +160,10 @@ public sealed class IppPrinterDeliveryTests {
         });
         PdfPrintJob job = PdfPrintJob.Create(document, new() { InputPath = "copies.pdf", ColorMode = PdfPrintColorMode.Grayscale });
         var plan = new IppDeliveryPlan {
-            Kind = IppDocumentKind.PwgRaster, SoftwareCopies = 2, Duplex = true, SheetBack = "rotated", RasterDpi = 72, ColorSpace = PwgRasterColorSpace.Gray8
+            Kind = IppDocumentKind.PwgRaster, SoftwareCopies = 2, Duplex = true, SheetBack = "rotated", RasterDpi = 72, ColorSpace = RasterColorSpace.Gray8
         };
-        using var reused = new PwgRasterJobStream(job, plan, default);
-        using var rendered = new PwgRasterJobStream(job, plan, keptPageBytes: 0, default);
+        using var reused = new RasterJobStream(job, plan, default);
+        using var rendered = new RasterJobStream(job, plan, keptPageBytes: 0, default);
         Assert.Equal(ReadAll(rendered), ReadAll(reused));
         Assert.Equal(3, reused.ReusedPages); // 3 sheets x 2 copies render 3 times, not 6.
         Assert.Equal(0, rendered.ReusedPages);
@@ -186,16 +186,16 @@ public sealed class IppPrinterDeliveryTests {
         raster.SetPixel(0, 0, OfficeColor.Red);
         raster.SetPixel(2, 0, OfficeColor.Blue);
 
-        byte[] rgb = PwgRasterJobStream.DevicePixels(raster, 3, false, false, 1, out int width, out int height, default);
+        byte[] rgb = RasterJobStream.DevicePixels(raster, 3, false, false, 1, out int width, out int height, default);
 
         Assert.Equal((2, 3), (width, height));
         Assert.Equal(new byte[] { 0, 0, 255 }, rgb.Take(3)); // top-left now holds the top-right corner
         Assert.Equal(new byte[] { 255, 0, 0 }, rgb.Skip((2 * width + 0) * 3).Take(3)); // bottom-left holds the top-left corner
-        byte[] mirrored = PwgRasterJobStream.DevicePixels(raster, 1, true, true, 1, out _, out _, default);
+        byte[] mirrored = RasterJobStream.DevicePixels(raster, 1, true, true, 1, out _, out _, default);
         Assert.Equal((byte)((0 * 77 + 0 * 150 + 255 * 29 + 128) >> 8), mirrored[(2 * width + 1)]); // rotated 180 degrees
 
         // Rendered at half the printer resolution, every device pixel is repeated twice along both edges.
-        byte[] doubled = PwgRasterJobStream.DevicePixels(raster, 3, false, false, 2, out int doubledWidth, out int doubledHeight, default);
+        byte[] doubled = RasterJobStream.DevicePixels(raster, 3, false, false, 2, out int doubledWidth, out int doubledHeight, default);
         Assert.Equal((4, 6), (doubledWidth, doubledHeight));
         foreach ((int x, int y) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) }) Assert.Equal(new byte[] { 0, 0, 255 }, doubled.Skip((y * doubledWidth + x) * 3).Take(3));
         Assert.Equal(new byte[] { 255, 0, 0 }, doubled.Skip((5 * doubledWidth + 1) * 3).Take(3));

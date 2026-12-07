@@ -37,4 +37,16 @@ public sealed class PdfPrinterCapabilities {
     public int? MaximumCopies { get; init; }
     /// <summary>Supported resolutions.</summary>
     public IReadOnlyList<PdfPrinterResolution> Resolutions { get; init; } = [];
+    /// <summary>Finishing operations the printer offers; empty when it offers none or does not say.</summary>
+    public IReadOnlyList<PdfPrintFinishing> Finishings { get; init; } = [];
+    /// <summary>Print qualities the printer offers; empty when it does not list them (Windows drivers are asked at submission).</summary>
+    public IReadOnlyList<PdfPrintQuality> Qualities { get; init; } = [];
+    /// <summary>Media types; pass a <see cref="PdfPrinterMediaType.Id"/> as <see cref="PdfPrintDeliveryOptions.MediaTypeId"/>.</summary>
+    public IReadOnlyList<PdfPrinterMediaType> MediaTypes { get; init; } = [];
+    /// <summary>Paper-size ranges accepted besides <see cref="Media"/>, such as custom cut sheets and roll media.</summary>
+    public IReadOnlyList<PdfPrinterCustomMediaRange> CustomMediaRanges { get; init; } = [];
+    /// <summary>Whether the printer prints to the edge of the paper (zero margins).</summary>
+    public bool? SupportsBorderless { get; init; }
+    /// <summary>Document formats an IPP printer or CUPS queue accepts, such as <c>application/pdf</c>, <c>image/pwg-raster</c>, <c>image/urf</c> or <c>application/PCLm</c>.</summary>
+    public IReadOnlyList<string> DocumentFormats { get; init; } = [];
 }

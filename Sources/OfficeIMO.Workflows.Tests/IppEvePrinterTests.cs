@@ -65,8 +65,8 @@ public sealed class IppEvePrinterTests {
         using var printer = EvePrinter.Start("-f", "image/pwg-raster", "-c", ExternalTool.Path(ExternalTool.IppEvePcl));
         using var client = new IppPrintClient(printer.Uri);
         byte[] raster = PwgRasterWriterTests.Write(
-            PwgRasterWriterTests.Pattern(PwgRasterColorSpace.Gray8, 2480 / 4, 3508 / 4, seed: 5),
-            PwgRasterWriterTests.Pattern(PwgRasterColorSpace.Rgb8, 2480 / 4, 3508 / 4, seed: 6));
+            PwgRasterWriterTests.Pattern(RasterColorSpace.Gray8, 2480 / 4, 3508 / 4, seed: 5),
+            PwgRasterWriterTests.Pattern(RasterColorSpace.Rgb8, 2480 / 4, 3508 / 4, seed: 6));
 
         IppSubmission submission = await client.PrintAsync(raster, "image/pwg-raster", new IppJobOptions { JobName = "ipp-raster" });
         IppJobInfo finished = await client.WaitForJobAsync(submission.Job.Id, JobTimeout, TimeSpan.FromMilliseconds(100));

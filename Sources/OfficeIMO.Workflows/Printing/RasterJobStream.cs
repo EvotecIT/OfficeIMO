@@ -3,32 +3,38 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Workflows;
 
 /// <summary>
-/// A forward-only PWG raster document that renders and encodes pages a few ahead on other cores while it is read, within the job's content byte limit.
+/// A forward-only raster document (PWG raster, Apple raster or PCLm) that renders and encodes pages a few ahead on other cores while it is read,
+/// within the job's content byte limit.
 /// Sheets repeated for software copies are encoded once and written again from the kept page, within the same limit.
 /// </summary>
 /// <remarks>The first page is rendered on construction, so rendering failures surface before any data reaches the printer.</remarks>
-internal sealed class PwgRasterJobStream : Stream {
+internal sealed class RasterJobStream : Stream {
     private readonly PdfPrintJob _job;
     private readonly IppDeliveryPlan _plan;
     private readonly CancellationToken _token;
     private readonly int?[] _pages;
     private readonly MemoryStream _buffer = new();
-    private readonly PwgRasterWriter _writer;
+    private readonly RasterDocumentWriter _writer;
     private readonly PrintSheetCache<EncodedPage> _encoded;
     private readonly int[] _lastUse;
     private readonly PrintSheetPrefetcher<EncodedPage> _ahead;
     private int _next;
+    private bool _finished;
     private int _lastWidth, _lastHeight;
 
-    public PwgRasterJobStream(PdfPrintJob job, IppDeliveryPlan plan, CancellationToken token)
+    public RasterJobStream(PdfPrintJob job, IppDeliveryPlan plan, CancellationToken token)
         : this(job, plan, job.MaximumContentBytes, token) { }
 
-    internal PwgRasterJobStream(PdfPrintJob job, IppDeliveryPlan plan, long keptPageBytes, CancellationToken token) {
+    internal RasterJobStream(PdfPrintJob job, IppDeliveryPlan plan, long keptPageBytes, CancellationToken token) {
         _job = job;
         _plan = plan;
         _token = token;
         _pages = PageSequence(job.Plan.Sheets.Count, plan.SoftwareCopies, plan.Duplex);
-        _writer = new PwgRasterWriter(_buffer, _pages.Length);
+        _writer = plan.Kind switch {
+            IppDocumentKind.UrfRaster => new UrfRasterWriter(_buffer, _pages.Length),
+            IppDocumentKind.Pclm => new PclmRasterWriter(_buffer, plan.StripHeight),
+            _ => new PwgRasterWriter(_buffer, _pages.Length)
+        };
         _encoded = new PrintSheetCache<EncodedPage>(keptPageBytes);
         _lastUse = new int[job.Plan.Sheets.Count * 2];
         for (int index = 0; index < _pages.Length; index++)
@@ -42,7 +48,7 @@ internal sealed class PwgRasterJobStream : Stream {
         // Preparing a page holds the rendered RGBA pixels and the device rows at the printer resolution.
         double renderDpi = (double)plan.RasterDpi / plan.RasterScale;
         long rendered = (long)(first.PaperSize.Width.ToPoints() / 72 * renderDpi) * (long)(first.PaperSize.Height.ToPoints() / 72 * renderDpi);
-        long pageBytes = rendered * (4 + (long)plan.RasterScale * plan.RasterScale * (plan.ColorSpace == PwgRasterColorSpace.Rgb8 ? 3 : 1));
+        long pageBytes = rendered * (4 + (long)plan.RasterScale * plan.RasterScale * (plan.ColorSpace == RasterColorSpace.Rgb8 ? 3 : 1));
         _ahead = new PrintSheetPrefetcher<EncodedPage>(_pages.Length, PrintSheetPrefetcher<EncodedPage>.DepthFor(pageBytes, job.MaximumContentBytes),
             (index, stop) => renderAhead[index] ? RenderPage(index, stop) : null, token);
         try {
@@ -71,7 +77,14 @@ internal sealed class PwgRasterJobStream : Stream {
 
     public override int Read(byte[] buffer, int offset, int count) {
         while (_buffer.Position == _buffer.Length) {
-            if (_next >= _pages.Length) return 0;
+            if (_next >= _pages.Length) {
+                if (_finished) return 0;
+                _finished = true;
+                _buffer.SetLength(0);
+                _writer.Finish();
+                _buffer.Position = 0;
+                continue;
+            }
             _buffer.SetLength(0);
             WriteNextPage();
         }
@@ -101,7 +114,7 @@ internal sealed class PwgRasterJobStream : Stream {
         _buffer.Position = 0;
     }
 
-    private int BytesPerPixel => _plan.ColorSpace == PwgRasterColorSpace.Rgb8 ? 3 : 1;
+    private int BytesPerPixel => _plan.ColorSpace == RasterColorSpace.Rgb8 ? 3 : 1;
 
     private (bool MirrorRows, bool ReverseRows) Transform(int index) =>
         _plan.Duplex && index % 2 == 1 ? BackSideTransform(_plan.SheetBack, _plan.Tumble) : (false, false);
@@ -120,8 +133,8 @@ internal sealed class PwgRasterJobStream : Stream {
 
     private EncodedPage Encode(int index, byte[] pixels, int width, int height, string? mediaName) {
         (bool mirrorRows, bool reverseRows) = Transform(index);
-        byte[] encoded = _writer.EncodePage(new PwgRasterPage(width, height, _plan.RasterDpi, _plan.RasterDpi, _plan.ColorSpace, pixels) {
-            PageSizeName = mediaName, Duplex = _plan.Duplex, Tumble = _plan.Tumble,
+        byte[] encoded = _writer.EncodePage(new RasterPage(width, height, _plan.RasterDpi, _plan.RasterDpi, _plan.ColorSpace, pixels) {
+            PageSizeName = mediaName, MediaType = _plan.MediaType, Duplex = _plan.Duplex, Tumble = _plan.Tumble, PrintQuality = _plan.PrintQuality,
             CrossFeedTransform = mirrorRows ? -1 : 1, FeedTransform = reverseRows ? -1 : 1
         });
         return new EncodedPage(encoded, width, height);
