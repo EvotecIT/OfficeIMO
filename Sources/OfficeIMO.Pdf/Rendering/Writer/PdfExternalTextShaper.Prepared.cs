@@ -16,6 +16,6 @@ internal static partial class PdfExternalTextShaper {
             throw new InvalidOperationException("Prepared drawing glyphs do not belong to the selected embedded PDF font.");
         return BuildGlyphRun(prepared.Text, prepared.Result, font.GlyphCount, font.UnitsPerEm,
             font.GetGlyphWidth1000, font.RecordGlyphUsage, includeActualText: false, recordClusterText: font.RecordClusterGlyphText)
-            .ToTextShowCommand().WithFontUnitLayoutAdvance(prepared.Measure(size) * 1000D / size);
+            .ToTextShowCommand().SetFontUnitLayoutAdvance(prepared.Measure(size) * 1000D / size);
     }
 }
