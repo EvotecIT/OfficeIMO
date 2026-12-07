@@ -1,0 +1,17 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "method": "Entered through Formula2, saved after independent Excel calculation passes. The TSV selects RAND and RANDARRAY anchors, exact deterministic bounds, shape, and error values. For nondeterministic numbers the test checks Excel cache type and the same bounds and whole-number invariants in both original and recalculated workbooks.",
+  "cases": 95,
+  "originals": [
+    {
+      "file": "random-functions-pass-1.xlsx",
+      "sha256": "8e59f57de2ecec05e306a9c34ab48cda5a79ac0c5d72c99f55a16cf2c3a22cca"
+    },
+    {
+      "file": "random-functions-pass-2.xlsx",
+      "sha256": "4e07f7422b0d7383d89fe6504530212a5f112457749c944e21970ad735b92c41"
+    }
+  ],
+  "evidenceCommit": "02156600573f268a8e066fb8a7f070aa9290e1d6"
+}

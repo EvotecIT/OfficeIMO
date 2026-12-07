@@ -25,24 +25,105 @@ namespace OfficeIMO.Excel {
             if (first > last) return false;
             double number = first;
             if (first != last) {
-                ulong count = (ulong)((long)last - (long)first + 1);
-                // 2^64 is not representable as ulong. Reject its remainder at the
-                // bottom of the sample space, leaving a multiple of count outcomes.
-                ulong threshold = unchecked(0UL - count) % count;
-                byte[] bytes = new byte[8];
-                ulong sample;
-                using (RandomNumberGenerator generator = RandomNumberGenerator.Create()) {
-                    do {
-                        generator.GetBytes(bytes);
-                        sample = BitConverter.ToUInt64(bytes, 0);
-                    } while (sample < threshold);
-                }
-                // Add as integers first: a cross-zero interval can have an offset
-                // above 2^53 even though its final value is exactly representable.
-                number = (long)first + (long)(sample % count);
+                using var generator = RandomNumberGenerator.Create();
+                number = NextFormulaRandomInteger(generator, new byte[8], first, last);
             }
             result = new FormulaArgumentValue(number, InvariantNumberText.Get(number));
             return true;
+        }
+
+        private static bool TryEvaluateRandomFraction(string args, out FormulaArgumentValue result) {
+            result = default;
+            if (!string.IsNullOrWhiteSpace(args)) return false;
+            using var generator = RandomNumberGenerator.Create();
+            result = FormulaArgumentValue.FromNumber(NextFormulaRandomFraction(generator, new byte[8]));
+            return true;
+        }
+
+        private bool TryEvaluateRandomArray(IReadOnlyList<string> tokens, out FormulaArrayValue array) {
+            array = null!;
+            if (tokens.Count > 5) return false;
+            Span<double> numbers = stackalloc double[] { 1, 1, 0, 1 };
+            for (int index = 0; index < Math.Min(tokens.Count, numbers.Length); index++) {
+                if (string.IsNullOrWhiteSpace(tokens[index])) continue;
+                if (!TryFinancialScalar(tokens[index], out numbers[index], out FormulaArgumentValue error)) return false;
+                if (error.IsError) {
+                    array = ArrayError(error.ErrorCode!);
+                    return true;
+                }
+            }
+            bool whole = false;
+            if (tokens.Count == 5 && !string.IsNullOrWhiteSpace(tokens[4])) {
+                if (!TryResolveFormulaArgument(tokens[4], out FormulaArgumentValue flag) || flag.IsUnresolvedFormula) return false;
+                if (flag.IsError || flag.HasValue && !flag.Number.HasValue && !bool.TryParse(flag.Text, out whole)) {
+                    array = ArrayError(flag.ErrorCode ?? "#VALUE!");
+                    return true;
+                }
+                if (flag.Number is double flagNumber) whole = flagNumber != 0;
+            }
+
+            double rows = numbers[0], columns = numbers[1], first = numbers[2], last = numbers[3];
+            if (rows < 0 || columns < 0 || first > last
+                || whole && (first != Math.Truncate(first) || last != Math.Truncate(last))) {
+                array = ArrayError("#VALUE!");
+                return true;
+            }
+            rows = Math.Truncate(rows);
+            columns = Math.Truncate(columns);
+            if (rows == 0 || columns == 0) {
+                array = ArrayError("#CALC!");
+                return true;
+            }
+            if (rows > ExcelA1.MaxRows || columns > ExcelA1.MaxColumns || rows * columns > MaxResolvedFormulaRangeCells) return false;
+
+            var values = new FormulaArgumentValue[(int)(rows * columns)];
+            double step = whole ? GetRandomArrayIntegerStep(first, last) : 1;
+            double firstIndex = whole ? Math.Ceiling(first / step) : first;
+            double lastIndex = whole ? Math.Floor(last / step) : last;
+            if (firstIndex == lastIndex) {
+                for (int index = 0; index < values.Length; index++) values[index] = FormulaArgumentValue.FromNumber(firstIndex * step);
+            } else {
+                using var generator = RandomNumberGenerator.Create();
+                byte[] sample = new byte[8];
+                for (int index = 0; index < values.Length; index++) {
+                    double number = whole ? NextFormulaRandomInteger(generator, sample, firstIndex, lastIndex) * step
+                        : InterpolateRandomBounds(first, last, NextFormulaRandomFraction(generator, sample));
+                    values[index] = FormulaArgumentValue.FromNumber(number);
+                }
+            }
+            array = new FormulaArrayValue((int)rows, (int)columns, values);
+            return true;
+        }
+
+        private static double GetRandomArrayIntegerStep(double first, double last) {
+            double maximumMagnitude = Math.Max(Math.Abs(first), Math.Abs(last));
+            // Excel samples whole RANDARRAY values at the spacing of the largest
+            // magnitude in the interval when consecutive integers are unrepresentable.
+            long bits = BitConverter.DoubleToInt64Bits(maximumMagnitude);
+            int exponent = (int)(bits >> 52) - 1023;
+            return exponent > 52 ? Math.Pow(2, exponent - 52) : 1;
+        }
+
+        private static double NextFormulaRandomFraction(RandomNumberGenerator generator, byte[] sample) {
+            generator.GetBytes(sample);
+            return (BitConverter.ToUInt64(sample, 0) >> 11) * (1d / 9007199254740992d);
+        }
+
+        private static double NextFormulaRandomInteger(RandomNumberGenerator generator, byte[] sample, double first, double last) {
+            ulong count = (ulong)((long)last - (long)first + 1);
+            // Rejection sampling leaves a multiple of count possible outcomes.
+            ulong threshold = unchecked(0UL - count) % count;
+            ulong bits;
+            do {
+                generator.GetBytes(sample);
+                bits = BitConverter.ToUInt64(sample, 0);
+            } while (bits < threshold);
+            return (long)first + (long)(bits % count);
+        }
+
+        private static double InterpolateRandomBounds(double first, double last, double sample) {
+            double width = last - first;
+            return IsFinite(width) ? first + width * sample : first * (1 - sample) + last * sample;
         }
     }
 }
