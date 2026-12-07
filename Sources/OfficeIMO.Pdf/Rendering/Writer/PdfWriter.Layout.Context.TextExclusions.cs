@@ -152,23 +152,24 @@ internal static partial class PdfWriter {
             polygonInTheWay = false;
             foreach (TextExclusionBounds region in exclusions) {
                 if (top - height >= region.Top || top <= region.Bottom) continue;
-                if (region.Kind != PdfImageTextWrapKind.TopAndBottom &&
-                    (region.Right <= left || region.Left >= left + width)) continue;
+                if (region.Kind == PdfImageTextWrapKind.TopAndBottom) {
+                    nextBoundary = Math.Max(nextBoundary, region.Bottom);
+                    intervals = new List<RichTextInterval>();
+                    continue;
+                }
+                // The side the text may use decides how far the exclusion reaches before the row is tested against it.
+                (double excludedLeft, double excludedRight) = WidenToTextSide(region.Side, region.Left, region.Right, left, width);
+                if (excludedRight <= left || excludedLeft >= left + width) continue;
                 if (region.Wrap?.Polygon != null) {
-                    if (GetPolygonTextExclusion(region, top - height, top) is not { } span ||
-                        span.Right <= left || span.Left >= left + width) continue;
+                    if (GetPolygonTextExclusion(region, top - height, top) is not { } span) continue;
+                    (double spanLeft, double spanRight) = WidenToTextSide(region.Side, span.Left, span.Right, left, width);
+                    if (spanRight <= left || spanLeft >= left + width) continue;
                     polygonInTheWay = true;
                     nextBoundary = Math.Max(nextBoundary, GetNextPolygonRowTop(region, top, height));
-                    (double spanLeft, double spanRight) = WidenToTextSide(region.Side, span.Left, span.Right, left, width);
                     intervals = SubtractTextExclusion(intervals, spanLeft, spanRight);
                     continue;
                 }
                 nextBoundary = Math.Max(nextBoundary, region.Bottom);
-                if (region.Kind == PdfImageTextWrapKind.TopAndBottom) {
-                    intervals = new List<RichTextInterval>();
-                    continue;
-                }
-                (double excludedLeft, double excludedRight) = WidenToTextSide(region.Side, region.Left, region.Right, left, width);
                 intervals = SubtractTextExclusion(intervals, excludedLeft, excludedRight);
             }
             return intervals.Count > 0 && (minimumWidth <= 0D || minimumWidth > width ||

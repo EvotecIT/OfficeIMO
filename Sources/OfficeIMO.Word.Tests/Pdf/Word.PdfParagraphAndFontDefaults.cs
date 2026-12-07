@@ -57,6 +57,21 @@ public partial class Word {
         Assert.Equal(marker, UsesMarkerFont(document, "Latin"));
     }
 
+    [Fact]
+    public void SaveAsPdf_InheritedComplexScriptRunUsesItsComplexScriptFont() {
+        using var document = WordDocument.Create();
+        WordParagraph run = document.AddParagraph("Inherited");
+        run.Edit(p => (p.GetFirstChild<W.Run>()!.RunProperties ??= new W.RunProperties()).RunFonts =
+            new W.RunFonts { ComplexScript = MarkerFontFamily });
+        WordPartXml.EditStyles(document, styles => {
+            W.RunPropertiesBaseStyle defaults = (styles.DocDefaults ??= new W.DocDefaults())
+                .RunPropertiesDefault?.RunPropertiesBaseStyle ?? throw new InvalidOperationException("No run defaults.");
+            defaults.AppendChild(new W.ComplexScript());
+        });
+
+        Assert.True(UsesMarkerFont(document, "Inherited"));
+    }
+
     [Theory]
     [InlineData(MarkerFontFamily + ", monospace", true)]
     [InlineData("\"" + MarkerFontFamily + "\", monospace", false)]

@@ -10,13 +10,14 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode properties = GetNativeRunProperties(paragraph);
             OfficeXmlNode fonts = properties.WChild("rFonts");
             NativeRunScripts scripts = GetNativeRunScripts(paragraph.Text);
-            bool complexRun = ReadNativeOnOff(properties.WChild("cs")) == true || ReadNativeOnOff(properties.WChild("rtl")) == true;
+            bool hasComplexScriptFont = !string.IsNullOrWhiteSpace(fonts.WAttr("cs")) || !string.IsNullOrWhiteSpace(fonts.WAttr("cstheme"));
+            bool complexRun = hasComplexScriptFont && IsNativeComplexScriptRun(paragraph, properties);
             bool eastAsianOnly = !scripts.Latin && (scripts.EastAsian || fonts.WAttr("hint") == "eastAsia");
             string? eastAsian = scripts.EastAsian || eastAsianOnly
-                ? FirstNonWhiteSpace(ResolveNativeThemeFontFamily(paragraph._document, fonts.WAttr("eastAsiaTheme")), fonts.WAttr("eastAsia"))
+                ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("eastAsiaTheme"), "ea"), fonts.WAttr("eastAsia"))
                 : null;
             string? complexScript = complexRun || scripts.ComplexScript
-                ? FirstNonWhiteSpace(ResolveNativeThemeFontFamily(paragraph._document, fonts.WAttr("cstheme")), fonts.WAttr("cs"))
+                ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("cstheme"), "cs"), fonts.WAttr("cs"))
                 : null;
             IEnumerable<string?> latin = EnumerateNativeLatinFontFamilies(paragraph._document, fonts);
             IEnumerable<string?> ordered = complexRun || (scripts.ComplexScript && !scripts.Latin)
@@ -29,12 +30,39 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
+        /// <summary>A run is complex script when its own, its character style's, its paragraph style's or the document's cs or rtl setting says so.</summary>
+        private static bool IsNativeComplexScriptRun(WordParagraph run, OfficeXmlNode properties) {
+            bool? direct = ReadNativeOnOff(properties.WChild("cs")) ?? ReadNativeOnOff(properties.WChild("rtl"));
+            if (direct.HasValue) return direct.Value;
+            return GetNativeDocumentDefaults(run._document).ComplexScript
+                .Merge(GetNativeParagraphStyleDefaults(run).ComplexScript)
+                .Merge(GetNativeCharacterStyleDefaults(run._document, properties).ComplexScript).Enabled == true;
+        }
+
+        /// <summary>Resolves a theme font reference to the theme's face for one script: ea for East Asian, cs for complex script.</summary>
+        private static string? ResolveNativeThemeScriptFontFamily(WordDocument? document, string? themeValue, string script) {
+            if (string.IsNullOrWhiteSpace(themeValue)) return null;
+            OfficeXmlNode fontScheme = document.ThemeNode().Child(WordXml.A, "themeElements").Child(WordXml.A, "fontScheme");
+            if (fontScheme.IsNone) return null;
+            string normalized = NormalizeNativeFontFamily(themeValue!);
+            string? collection = normalized.StartsWith("major", StringComparison.OrdinalIgnoreCase) ? "majorFont"
+                : normalized.StartsWith("minor", StringComparison.OrdinalIgnoreCase) ? "minorFont" : null;
+            return collection == null ? null : fontScheme.Child(WordXml.A, collection).Child(WordXml.A, script).Attr("typeface");
+        }
+
         private readonly record struct NativeRunScripts(bool Latin, bool EastAsian, bool ComplexScript);
 
         private static NativeRunScripts GetNativeRunScripts(string? text) {
             bool latin = false, eastAsian = false, complexScript = false;
             if (string.IsNullOrEmpty(text)) return default;
-            foreach (char value in text!) {
+            for (int index = 0; index < text!.Length; index++) {
+                char value = text[index];
+                if (char.IsHighSurrogate(value) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1])) {
+                    // Ideographs beyond the basic plane (U+20000 to U+3FFFF) are East Asian; other supplementary characters are neither script.
+                    int codePoint = char.ConvertToUtf32(value, text[++index]);
+                    eastAsian |= codePoint >= 0x20000 && codePoint <= 0x3FFFF;
+                    continue;
+                }
                 if (value < 0x0590) latin |= char.IsLetterOrDigit(value);
                 else if (value <= 0x0DFF || value >= 0x0E00 && value <= 0x0EFF ||
                          value >= 0xFB1D && value <= 0xFDFF || value >= 0xFE70 && value <= 0xFEFF) complexScript = true;
