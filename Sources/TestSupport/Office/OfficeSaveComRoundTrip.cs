@@ -1,0 +1,561 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Globalization;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>Runs a test only when desktop Office open-and-save validation is requested.</summary>
+internal sealed class OfficeSaveComFactAttribute : FactAttribute {
+    public OfficeSaveComFactAttribute() {
+        if (!OfficeSaveComRoundTrip.IsRequested()) {
+            Skip = "Set " + OfficeSaveComRoundTrip.RunVariable + "=1 to open and save OfficeIMO documents in desktop Office over COM.";
+        }
+    }
+}
+
+/// <summary>How desktop Office treated one document.</summary>
+internal enum OfficeSaveComOutcome {
+    /// <summary>Opened without repair, saved, and OfficeIMO loaded the saved copy.</summary>
+    Pass,
+    /// <summary>Office opened the document only after repairing or dropping content.</summary>
+    Repair,
+    /// <summary>Office refused the document, hung on a dialog, or the saved copy did not load in OfficeIMO.</summary>
+    Fail
+}
+
+/// <summary>One document to open in Office.</summary>
+internal sealed class OfficeSaveComCase {
+    public OfficeSaveComCase(string name, string path, int expectedPartCount, bool calibration = false) {
+        Name = name;
+        Path = path;
+        ExpectedPartCount = expectedPartCount;
+        Calibration = calibration;
+    }
+
+    /// <summary>Short scenario name.</summary>
+    public string Name { get; }
+    /// <summary>Document written by OfficeIMO.</summary>
+    public string Path { get; }
+    /// <summary>Worksheets or slides OfficeIMO wrote; Office must report the same number.</summary>
+    public int ExpectedPartCount { get; }
+    /// <summary>A deliberately damaged document used to prove that repair detection works.</summary>
+    public bool Calibration { get; }
+}
+
+/// <summary>Result for one document.</summary>
+internal sealed class OfficeSaveComResult {
+    public OfficeSaveComResult(OfficeSaveComCase source) => Case = source;
+
+    public OfficeSaveComCase Case { get; }
+    public OfficeSaveComOutcome Outcome { get; set; } = OfficeSaveComOutcome.Pass;
+    public string? SavedPath { get; set; }
+    public int? OfficePartCount { get; set; }
+    public List<string> Evidence { get; } = new();
+
+    public void Downgrade(OfficeSaveComOutcome outcome, string evidence) {
+        if (outcome > Outcome) Outcome = outcome;
+        Evidence.Add(evidence);
+    }
+}
+
+/// <summary>
+/// Opens documents in desktop Excel or PowerPoint over COM, detects repair, saves them back through Office, and
+/// reloads the Office-saved copy with OfficeIMO. Each document gets its own Office process so a hung repair dialog
+/// cannot affect the next one. Only an Office process this helper started is ever quit or killed.
+/// </summary>
+internal static class OfficeSaveComRoundTrip {
+    internal const string RunVariable = "OFFICEIMO_RUN_OFFICE_SAVE_COM_VALIDATION";
+    internal const string OutputVariable = "OFFICEIMO_OFFICE_SAVE_COM_OUTPUT";
+    internal const string CollectionName = "Desktop Office save COM validation";
+
+    private const int XlOpenXmlWorkbook = 51;
+    private const int PpSaveAsOpenXmlPresentation = 24;
+    private const int MsoFalse = 0;
+    private const int MsoAutomationSecurityForceDisable = 3;
+    private const int PpAlertsNone = 1;
+
+    private static readonly TimeSpan IdlePollInterval = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan IdleWaitLimit = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan DocumentTimeout = TimeSpan.FromSeconds(120);
+    private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(30);
+
+    internal static bool IsRequested() {
+        string? value = Environment.GetEnvironmentVariable(RunVariable);
+        return string.Equals(value, "1", StringComparison.Ordinal)
+            || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Returns the output directory for one application and target framework.</summary>
+    internal static string ResolveOutputDirectory(string application) {
+        string? root = Environment.GetEnvironmentVariable(OutputVariable);
+        if (string.IsNullOrWhiteSpace(root)) {
+            root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "OfficeIMO-OfficeSaveCom");
+        }
+
+        string directory = System.IO.Path.Combine(System.IO.Path.GetFullPath(root!), application, TargetFrameworkLabel);
+        if (Directory.Exists(directory)) {
+            foreach (string file in Directory.GetFiles(directory)) File.Delete(file);
+        }
+        Directory.CreateDirectory(directory);
+        return directory;
+    }
+
+    internal static string TargetFrameworkLabel =>
+#if NETFRAMEWORK
+        "net472";
+#else
+        "net" + Environment.Version.Major.ToString(CultureInfo.InvariantCulture) + ".0";
+#endif
+
+    /// <summary>The sibling path Office saves to.</summary>
+    internal static string SavedPath(string source, string suffix) =>
+        System.IO.Path.Combine(System.IO.Path.GetDirectoryName(source)!,
+            System.IO.Path.GetFileNameWithoutExtension(source) + suffix + System.IO.Path.GetExtension(source));
+
+    /// <summary>Opens, saves and reloads each workbook through desktop Excel.</summary>
+    internal static IReadOnlyList<OfficeSaveComResult> RunExcel(IEnumerable<OfficeSaveComCase> cases,
+        Func<string, int> reloadPartCount) =>
+        Run("EXCEL", "Excel.Application", cases, "-excel-saved", ExcelRoundTrip, reloadPartCount);
+
+    /// <summary>Opens, saves and reloads each presentation through desktop PowerPoint.</summary>
+    internal static IReadOnlyList<OfficeSaveComResult> RunPowerPoint(IEnumerable<OfficeSaveComCase> cases,
+        Func<string, int> reloadPartCount) =>
+        Run("POWERPNT", "PowerPoint.Application", cases, "-powerpoint-saved", PowerPointRoundTrip, reloadPartCount);
+
+    private delegate void RoundTripStep(OfficeSaveComCase source, string savedPath, ProcessOwnership ownership,
+        OfficeSaveComResult result);
+
+    private sealed class ProcessOwnership {
+        public int? ProcessId;
+        public bool StartedByTest;
+    }
+
+    private static IReadOnlyList<OfficeSaveComResult> Run(string processName, string progId,
+        IEnumerable<OfficeSaveComCase> cases, string savedSuffix, RoundTripStep step, Func<string, int> reloadPartCount) {
+        Assert.True(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "Desktop Office COM validation requires Windows.");
+        Assert.True(Type.GetTypeFromProgID(progId) != null, progId + " is not registered on this machine.");
+        WaitUntilNotRunning(processName);
+
+        var results = new List<OfficeSaveComResult>();
+        foreach (OfficeSaveComCase source in cases) {
+            var result = new OfficeSaveComResult(source);
+            string savedPath = SavedPath(source.Path, savedSuffix);
+            if (File.Exists(savedPath)) File.Delete(savedPath);
+            RunOne(processName, source, savedPath, step, result);
+            if (result.Outcome != OfficeSaveComOutcome.Fail && File.Exists(savedPath)) {
+                result.SavedPath = savedPath;
+                try {
+                    int reloaded = reloadPartCount(savedPath);
+                    if (reloaded != source.ExpectedPartCount) {
+                        result.Downgrade(OfficeSaveComOutcome.Repair,
+                            "OfficeIMO found " + reloaded + " part(s) in the Office-saved copy; expected " + source.ExpectedPartCount + ".");
+                    }
+                } catch (Exception exception) {
+                    result.Downgrade(OfficeSaveComOutcome.Fail, "OfficeIMO could not load the Office-saved copy: " + RootMessage(exception));
+                }
+            } else if (result.Outcome != OfficeSaveComOutcome.Fail) {
+                result.Downgrade(OfficeSaveComOutcome.Fail, "Office reported a successful save but no file was written.");
+            }
+
+            results.Add(result);
+        }
+
+        return results;
+    }
+
+    private static void RunOne(string processName, OfficeSaveComCase source, string savedPath, RoundTripStep step,
+        OfficeSaveComResult result) {
+        var ownership = new ProcessOwnership();
+        var failures = new ConcurrentQueue<Exception>();
+        var worker = new Thread(() => {
+            try {
+                step(source, savedPath, ownership, result);
+            } catch (Exception exception) {
+                failures.Enqueue(exception);
+            }
+        }) { IsBackground = true };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+
+        if (!worker.Join(DocumentTimeout)) {
+            result.Downgrade(OfficeSaveComOutcome.Fail,
+                "Office did not finish within " + DocumentTimeout.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)
+                + " s; a modal repair or error dialog is the usual cause.");
+            KillOwnedProcess(processName, ownership, result);
+            worker.Join(ExitTimeout);
+        }
+
+        while (failures.TryDequeue(out Exception? failure)) {
+            result.Downgrade(OfficeSaveComOutcome.Fail, RootMessage(failure));
+        }
+
+        WaitForOwnedProcessExit(processName, ownership, result);
+    }
+
+    private static void ExcelRoundTrip(OfficeSaveComCase source, string savedPath, ProcessOwnership ownership,
+        OfficeSaveComResult result) {
+        HashSet<int> before = ProcessIds("EXCEL");
+        object? application = null, workbooks = null, workbook = null, worksheets = null, windows = null, window = null;
+        try {
+            application = Activator.CreateInstance(Type.GetTypeFromProgID("Excel.Application")!)
+                ?? throw new InvalidOperationException("Excel.Application could not be created.");
+            RecordOwnership(ownership, before, "EXCEL", Convert.ToInt64(Get(application, "Hwnd"), CultureInfo.InvariantCulture));
+            Set(application, "DisplayAlerts", false);
+            Set(application, "Visible", false);
+            Set(application, "AutomationSecurity", MsoAutomationSecurityForceDisable);
+            workbooks = Get(application, "Workbooks")!;
+
+            DateTime openedAt = DateTime.Now;
+            object missing = Missing.Value;
+            try {
+                // Filename, UpdateLinks, ReadOnly, Format, Password, WriteResPassword, IgnoreReadOnlyRecommended,
+                // Origin, Delimiter, Editable, Notify, Converter, AddToMru, Local, CorruptLoad (xlNormalLoad).
+                workbook = Invoke(workbooks, "Open", source.Path, 0, false, missing, missing, missing, missing,
+                    missing, missing, missing, missing, missing, false, missing, 0);
+            } catch (Exception exception) {
+                result.Downgrade(OfficeSaveComOutcome.Fail, "Excel refused to open the workbook: " + RootMessage(exception));
+                return;
+            }
+
+            CheckRepairMarker(result, "workbook name", Get(workbook!, "Name"));
+            CheckRepairMarker(result, "application caption", Get(application, "Caption"));
+            windows = Get(workbook!, "Windows");
+            if (windows != null && Convert.ToInt32(Get(windows, "Count"), CultureInfo.InvariantCulture) > 0) {
+                window = Get(windows, "Item", 1);
+                CheckRepairMarker(result, "window caption", Get(window!, "Caption"));
+            }
+            foreach (string log in NewExcelRepairLogs(openedAt)) {
+                result.Downgrade(OfficeSaveComOutcome.Repair, "Excel wrote a repair log: " + log);
+            }
+
+            worksheets = Get(workbook!, "Worksheets");
+            int sheets = Convert.ToInt32(Get(worksheets!, "Count"), CultureInfo.InvariantCulture);
+            result.OfficePartCount = sheets;
+            if (sheets != source.ExpectedPartCount) {
+                result.Downgrade(OfficeSaveComOutcome.Repair,
+                    "Excel opened " + sheets + " worksheet(s); OfficeIMO wrote " + source.ExpectedPartCount + ".");
+            }
+
+            try {
+                Invoke(workbook!, "SaveAs", savedPath, XlOpenXmlWorkbook);
+            } catch (Exception exception) {
+                result.Downgrade(OfficeSaveComOutcome.Fail, "Excel could not save the workbook: " + RootMessage(exception));
+            }
+        } finally {
+            if (workbook != null) TryInvoke(workbook, "Close", false);
+            Release(window);
+            Release(windows);
+            Release(worksheets);
+            Release(workbook);
+            Release(workbooks);
+            if (application != null && ownership.StartedByTest) TryInvoke(application, "Quit");
+            Release(application);
+        }
+    }
+
+    private static void PowerPointRoundTrip(OfficeSaveComCase source, string savedPath, ProcessOwnership ownership,
+        OfficeSaveComResult result) {
+        HashSet<int> before = ProcessIds("POWERPNT");
+        object? application = null, presentations = null, presentation = null, slides = null;
+        try {
+            application = Activator.CreateInstance(Type.GetTypeFromProgID("PowerPoint.Application")!)
+                ?? throw new InvalidOperationException("PowerPoint.Application could not be created.");
+            long hwnd = 0;
+            try { hwnd = Convert.ToInt64(Get(application, "HWND"), CultureInfo.InvariantCulture); } catch (Exception) { }
+            RecordOwnership(ownership, before, "POWERPNT", hwnd);
+            if (ownership.StartedByTest) {
+                // Session settings of an instance this helper started; never applied to a user's PowerPoint.
+                Set(application, "DisplayAlerts", PpAlertsNone);
+                Set(application, "AutomationSecurity", MsoAutomationSecurityForceDisable);
+            }
+            presentations = Get(application, "Presentations")!;
+
+            try {
+                presentation = Invoke(presentations, "Open", source.Path, MsoFalse, MsoFalse, MsoFalse);
+            } catch (Exception exception) {
+                result.Downgrade(OfficeSaveComOutcome.Fail, "PowerPoint refused to open the presentation: " + RootMessage(exception));
+                return;
+            }
+
+            CheckRepairMarker(result, "presentation name", Get(presentation!, "Name"));
+            slides = Get(presentation!, "Slides");
+            int count = Convert.ToInt32(Get(slides!, "Count"), CultureInfo.InvariantCulture);
+            result.OfficePartCount = count;
+            if (count != source.ExpectedPartCount) {
+                result.Downgrade(OfficeSaveComOutcome.Repair,
+                    "PowerPoint opened " + count + " slide(s); OfficeIMO wrote " + source.ExpectedPartCount + ".");
+            }
+
+            try {
+                Invoke(presentation!, "SaveAs", savedPath, PpSaveAsOpenXmlPresentation);
+            } catch (Exception exception) {
+                result.Downgrade(OfficeSaveComOutcome.Fail, "PowerPoint could not save the presentation: " + RootMessage(exception));
+            }
+        } finally {
+            if (presentation != null) TryInvoke(presentation, "Close");
+            Release(slides);
+            Release(presentation);
+            Release(presentations);
+            if (application != null && ownership.StartedByTest) TryInvoke(application, "Quit");
+            Release(application);
+        }
+    }
+
+    private static void CheckRepairMarker(OfficeSaveComResult result, string label, object? value) {
+        string text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+        if (text.IndexOf("Repaired", StringComparison.OrdinalIgnoreCase) >= 0) {
+            result.Downgrade(OfficeSaveComOutcome.Repair, "Office marked the " + label + " as repaired: '" + text + "'.");
+        }
+    }
+
+    private static IEnumerable<string> NewExcelRepairLogs(DateTime since) {
+        var directories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string? candidate in new[] {
+                     Environment.GetEnvironmentVariable("TEMP", EnvironmentVariableTarget.User),
+                     Environment.GetEnvironmentVariable("TEMP"),
+                     System.IO.Path.GetTempPath() }) {
+            if (!string.IsNullOrWhiteSpace(candidate) && Directory.Exists(Environment.ExpandEnvironmentVariables(candidate!))) {
+                directories.Add(System.IO.Path.GetFullPath(Environment.ExpandEnvironmentVariables(candidate!)));
+            }
+        }
+
+        foreach (string directory in directories) {
+            foreach (string file in Directory.GetFiles(directory, "error*.xml")) {
+                if (File.GetLastWriteTime(file) < since.AddSeconds(-2)) continue;
+                string text;
+                try { text = File.ReadAllText(file); } catch (IOException) { continue; }
+                if (text.IndexOf("recoveryLog", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                yield return SummarizeRepairLog(text);
+            }
+        }
+    }
+
+    private static string SummarizeRepairLog(string text) {
+        var builder = new StringBuilder();
+        foreach (string tag in new[] { "removedParts", "removedRecords", "repairedRecords", "removedFeatures", "repairedParts" }) {
+            int start = 0;
+            while ((start = text.IndexOf("<" + tag.TrimEnd('s'), start, StringComparison.Ordinal)) >= 0) {
+                int close = text.IndexOf('>', start);
+                int end = text.IndexOf("</", close + 1, StringComparison.Ordinal);
+                if (close < 0 || end < 0) break;
+                if (builder.Length > 0) builder.Append(" | ");
+                builder.Append(text.Substring(close + 1, end - close - 1).Trim());
+                start = end;
+            }
+        }
+
+        return builder.Length == 0 ? text.Substring(0, Math.Min(text.Length, 400)) : builder.ToString();
+    }
+
+    private static void RecordOwnership(ProcessOwnership ownership, HashSet<int> before, string processName, long hwnd) {
+        int? processId = null;
+        if (hwnd != 0 && GetWindowThreadProcessId(new IntPtr(hwnd), out uint windowProcessId) != 0 && windowProcessId != 0) {
+            processId = (int)windowProcessId;
+        } else {
+            int[] started = ProcessIds(processName).Where(id => !before.Contains(id)).ToArray();
+            if (started.Length == 1) processId = started[0];
+        }
+
+        ownership.ProcessId = processId;
+        ownership.StartedByTest = processId.HasValue && !before.Contains(processId.Value);
+    }
+
+    private static void WaitForOwnedProcessExit(string processName, ProcessOwnership ownership, OfficeSaveComResult result) {
+        if (!ownership.StartedByTest || !ownership.ProcessId.HasValue) {
+            result.Evidence.Add("The Office process (" + (ownership.ProcessId?.ToString(CultureInfo.InvariantCulture) ?? "unknown id")
+                + ") was not started by this test, so it was left running.");
+            return;
+        }
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        Process? process = TryGetProcess(ownership.ProcessId.Value, processName);
+        if (process == null) return;
+        using (process) {
+            if (process.WaitForExit((int)ExitTimeout.TotalMilliseconds)) return;
+        }
+
+        result.Evidence.Add("The Office process this test started did not exit after Quit; it was stopped.");
+        KillOwnedProcess(processName, ownership, result);
+    }
+
+    private static void KillOwnedProcess(string processName, ProcessOwnership ownership, OfficeSaveComResult result) {
+        if (!ownership.StartedByTest || !ownership.ProcessId.HasValue) {
+            result.Evidence.Add("Office was already running before the test; it was left running.");
+            return;
+        }
+
+        Process? process = TryGetProcess(ownership.ProcessId.Value, processName);
+        if (process == null) return;
+        using (process) {
+            try {
+                process.Kill();
+                process.WaitForExit((int)ExitTimeout.TotalMilliseconds);
+            } catch (InvalidOperationException) {
+            } catch (System.ComponentModel.Win32Exception exception) {
+                result.Evidence.Add("Could not stop Office process " + ownership.ProcessId.Value + ": " + exception.Message);
+            }
+        }
+    }
+
+    private static Process? TryGetProcess(int processId, string processName) {
+        try {
+            Process process = Process.GetProcessById(processId);
+            if (string.Equals(process.ProcessName, processName, StringComparison.OrdinalIgnoreCase)) return process;
+            process.Dispose();
+        } catch (ArgumentException) {
+        } catch (InvalidOperationException) {
+        }
+
+        return null;
+    }
+
+    private static HashSet<int> ProcessIds(string processName) {
+        var ids = new HashSet<int>();
+        foreach (Process process in Process.GetProcessesByName(processName)) {
+            using (process) ids.Add(process.Id);
+        }
+        return ids;
+    }
+
+    /// <summary>Waits until no instance of the Office application is running, so another validation run keeps it.</summary>
+    private static void WaitUntilNotRunning(string processName) {
+        var elapsed = Stopwatch.StartNew();
+        while (ProcessIds(processName).Count > 0) {
+            Assert.True(elapsed.Elapsed < IdleWaitLimit,
+                processName + ".EXE was still running after " + IdleWaitLimit.TotalMinutes.ToString("0", CultureInfo.InvariantCulture)
+                + " minutes. Desktop Office validation runs only when no other session is using the application.");
+            Thread.Sleep(IdlePollInterval);
+        }
+    }
+
+    /// <summary>Writes the Markdown and JSON summary next to the documents and returns the Markdown path.</summary>
+    internal static string WriteSummary(string directory, string application, IReadOnlyList<OfficeSaveComResult> results) {
+        string stem = application.ToLowerInvariant() + "-save-com-summary";
+        var markdown = new StringBuilder();
+        markdown.AppendLine("# " + application + " open-and-save validation (" + TargetFrameworkLabel + ")");
+        markdown.AppendLine();
+        markdown.AppendLine("| File | Kind | Result | Office parts | Evidence |");
+        markdown.AppendLine("| --- | --- | --- | --- | --- |");
+        foreach (OfficeSaveComResult result in results) {
+            markdown.Append("| ").Append(System.IO.Path.GetFileName(result.Case.Path))
+                .Append(" | ").Append(result.Case.Calibration ? "calibration (damaged on purpose)" : "OfficeIMO output")
+                .Append(" | ").Append(result.Outcome.ToString().ToLowerInvariant())
+                .Append(" | ").Append(result.OfficePartCount?.ToString(CultureInfo.InvariantCulture) ?? "-")
+                .Append(" | ").Append(string.Join("<br>", result.Evidence.Select(EscapeMarkdown)))
+                .AppendLine(" |");
+        }
+
+        var json = new StringBuilder();
+        json.Append("{\n  \"application\": ").Append(JsonString(application))
+            .Append(",\n  \"targetFramework\": ").Append(JsonString(TargetFrameworkLabel))
+            .Append(",\n  \"generatedUtc\": ").Append(JsonString(DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)))
+            .Append(",\n  \"files\": [");
+        for (int index = 0; index < results.Count; index++) {
+            OfficeSaveComResult result = results[index];
+            json.Append(index == 0 ? "\n" : ",\n")
+                .Append("    {\"name\": ").Append(JsonString(result.Case.Name))
+                .Append(", \"file\": ").Append(JsonString(System.IO.Path.GetFileName(result.Case.Path)))
+                .Append(", \"calibration\": ").Append(result.Case.Calibration ? "true" : "false")
+                .Append(", \"result\": ").Append(JsonString(result.Outcome.ToString().ToLowerInvariant()))
+                .Append(", \"expectedParts\": ").Append(result.Case.ExpectedPartCount.ToString(CultureInfo.InvariantCulture))
+                .Append(", \"officeParts\": ").Append(result.OfficePartCount?.ToString(CultureInfo.InvariantCulture) ?? "null")
+                .Append(", \"savedFile\": ").Append(result.SavedPath == null ? "null" : JsonString(System.IO.Path.GetFileName(result.SavedPath)))
+                .Append(", \"evidence\": [").Append(string.Join(", ", result.Evidence.Select(JsonString))).Append("]}");
+        }
+        json.Append("\n  ]\n}\n");
+
+        string markdownPath = System.IO.Path.Combine(directory, stem + ".md");
+        File.WriteAllText(markdownPath, markdown.ToString());
+        File.WriteAllText(System.IO.Path.Combine(directory, stem + ".json"), json.ToString());
+        return markdownPath;
+    }
+
+    /// <summary>Fails unless calibration files were caught and every OfficeIMO document passed.</summary>
+    internal static void AssertResults(IReadOnlyList<OfficeSaveComResult> results, string summaryPath) {
+        string Describe(OfficeSaveComResult result) =>
+            System.IO.Path.GetFileName(result.Case.Path) + ": " + result.Outcome.ToString().ToLowerInvariant()
+            + (result.Evidence.Count == 0 ? string.Empty : " - " + string.Join(" ", result.Evidence));
+
+        string[] missedCalibration = results.Where(result => result.Case.Calibration && result.Outcome == OfficeSaveComOutcome.Pass)
+            .Select(Describe).ToArray();
+        string[] problems = results.Where(result => !result.Case.Calibration && result.Outcome != OfficeSaveComOutcome.Pass)
+            .Select(Describe).ToArray();
+        Assert.True(missedCalibration.Length == 0,
+            "Repair detection did not catch a deliberately damaged document; results cannot be trusted. Summary: " + summaryPath
+            + Environment.NewLine + string.Join(Environment.NewLine, missedCalibration));
+        Assert.True(problems.Length == 0,
+            "Desktop Office repaired or refused OfficeIMO output. Summary: " + summaryPath
+            + Environment.NewLine + string.Join(Environment.NewLine, problems));
+    }
+
+    /// <summary>Removes documents once the summary records their outcome; keeps the summary.</summary>
+    internal static void DeleteDocuments(IEnumerable<OfficeSaveComResult> results) {
+        foreach (OfficeSaveComResult result in results) {
+            if (result.Outcome != OfficeSaveComOutcome.Pass && !result.Case.Calibration) continue;
+            TryDelete(result.Case.Path);
+            if (result.SavedPath != null) TryDelete(result.SavedPath);
+        }
+    }
+
+    private static void TryDelete(string path) {
+        try {
+            if (File.Exists(path)) File.Delete(path);
+        } catch (IOException) {
+        } catch (UnauthorizedAccessException) {
+        }
+    }
+
+    private static string EscapeMarkdown(string value) => value.Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
+
+    private static string JsonString(string value) {
+        var builder = new StringBuilder("\"");
+        foreach (char character in value) {
+            switch (character) {
+                case '"': builder.Append("\\\""); break;
+                case '\\': builder.Append("\\\\"); break;
+                case '\n': builder.Append("\\n"); break;
+                case '\r': builder.Append("\\r"); break;
+                case '\t': builder.Append("\\t"); break;
+                default:
+                    if (character < ' ') builder.Append("\\u").Append(((int)character).ToString("x4", CultureInfo.InvariantCulture));
+                    else builder.Append(character);
+                    break;
+            }
+        }
+        return builder.Append('"').ToString();
+    }
+
+    private static string RootMessage(Exception exception) {
+        Exception root = exception is TargetInvocationException { InnerException: not null } invocation
+            ? invocation.InnerException!
+            : exception;
+        return root.GetType().Name + ": " + root.Message;
+    }
+
+    private static object? Get(object target, string name, params object[] arguments) =>
+        target.GetType().InvokeMember(name, BindingFlags.GetProperty, null, target, arguments.Length == 0 ? null : arguments);
+
+    private static void Set(object target, string name, object value) =>
+        target.GetType().InvokeMember(name, BindingFlags.SetProperty, null, target, new[] { value });
+
+    private static object? Invoke(object target, string name, params object[] arguments) =>
+        target.GetType().InvokeMember(name, BindingFlags.InvokeMethod, null, target, arguments.Length == 0 ? null : arguments);
+
+    private static void TryInvoke(object target, string name, params object[] arguments) {
+        try {
+            Invoke(target, name, arguments);
+        } catch (Exception exception) when (exception is COMException or TargetInvocationException or MissingMethodException) {
+        }
+    }
+
+    private static void Release(object? value) {
+        if (value != null && Marshal.IsComObject(value)) Marshal.FinalReleaseComObject(value);
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+}
