@@ -374,7 +374,7 @@ public partial class Word {
         });
 
         document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
-            MaxImagesPerParagraph = 1, TrackedChanges = WordPdfTrackedChangeView.Final
+            MaxImagesPerParagraph = 1, Markup = WordPdfMarkupView.Final
         });
     }
 

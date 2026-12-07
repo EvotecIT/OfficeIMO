@@ -8221,6 +8221,12 @@
               "type": "OfficeChartFidelity",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Markup",
+              "type": "WordPdfMarkupView",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }

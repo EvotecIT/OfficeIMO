@@ -17,6 +17,7 @@ namespace OfficeIMO.Word.Pdf {
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
             // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
             pdfOptions.SubstituteUncoveredText = options?.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None;
+            ConfigureNativeReviewMarkupOverlay(pdfOptions);
             if (options?.IncludeLayoutPageLabels == true) {
                 pdfOptions.IncludePageLabels = true;
                 pdfOptions.IncludeLayoutPageNumberLabels = true;

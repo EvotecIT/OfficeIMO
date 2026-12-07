@@ -744,6 +744,7 @@ namespace OfficeIMO.Word.Pdf {
         private static bool CanMergeNativeCellTextRuns(PdfCore.PdfTextRun left, PdfCore.PdfTextRun right) =>
             left.InlineElement == null && right.InlineElement == null &&
             ReferenceEquals(left.FormField, right.FormField) &&
+            string.Equals(left.LayoutAnchor, right.LayoutAnchor, StringComparison.Ordinal) &&
             left.LinkUri == null &&
             left.FootnoteReference == null && right.FootnoteReference == null &&
             left.LinkDestinationName == null &&
@@ -775,7 +776,7 @@ namespace OfficeIMO.Word.Pdf {
         private static PdfCore.PdfTextRun CreateNativeCellTextRun(string text, WordParagraph paragraph, NativeTableStyleDefaults? tableStyleDefaults = null, NativeDocumentDefaults? nativeDefaults = null, NativeFontMap? nativeFontMap = null, NativeResolvedTextStyle? resolvedStyle = null) {
             tableStyleDefaults ??= NativeTableStyleDefaults.Empty;
             NativeResolvedTextStyle style = resolvedStyle ?? ResolveNativeTextRunStyle(paragraph, tableRunStyleDefaults: tableStyleDefaults.RunStyle, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
-            return style.ApplyTo(new PdfCore.PdfTextRun(
+            return ApplyNativeReviewMarkup(style.ApplyTo(new PdfCore.PdfTextRun(
                 ApplyNativeTextTransform(text, paragraph, tableRunStyleDefaults: tableStyleDefaults.RunStyle, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap),
                 bold: style.Bold,
                 underline: style.Underline,
@@ -789,7 +790,7 @@ namespace OfficeIMO.Word.Pdf {
                 backgroundColor: style.BackgroundColor,
                 fontFamily: style.FontFamily,
                 underlineStyle: style.UnderlineStyle,
-                strikeStyle: style.StrikeStyle));
+                strikeStyle: style.StrikeStyle)), paragraph);
         }
 
         private static PdfCore.PdfTextRun CreateNativeCellLinkRun(string text, WordParagraph paragraph, WordHyperLink hyperlink, NativeTableStyleDefaults? tableStyleDefaults = null, NativeDocumentDefaults? nativeDefaults = null, NativeFontMap? nativeFontMap = null, NativeResolvedTextStyle? resolvedStyle = null) {
@@ -814,7 +815,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             NativeResolvedTextStyle style = resolvedStyle ?? ResolveNativeTextRunStyle(paragraph, tableRunStyleDefaults: tableStyleDefaults.RunStyle, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
-            return style.ApplyTo(new PdfCore.PdfTextRun(
+            return ApplyNativeReviewMarkup(style.ApplyTo(new PdfCore.PdfTextRun(
                 ApplyNativeTextTransform(text, paragraph, tableRunStyleDefaults: tableStyleDefaults.RunStyle, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap),
                 bold: style.Bold,
                 underline: style.Underline || linkUri != null || destinationName != null || retainLinkAppearance,
@@ -835,7 +836,7 @@ namespace OfficeIMO.Word.Pdf {
                         ? OfficeTextDecorationStyle.Single
                         : style.UnderlineStyle
                     : OfficeTextDecorationStyle.None,
-                strikeStyle: style.StrikeStyle));
+                strikeStyle: style.StrikeStyle)), paragraph);
         }
 
         private static PdfCore.PdfTextRun CreateNativeCellTabRun(IReadOnlyList<WordTabStop> tabStops, int tabIndex) {

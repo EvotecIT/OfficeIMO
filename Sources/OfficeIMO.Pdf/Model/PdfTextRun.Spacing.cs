@@ -33,6 +33,7 @@ public sealed partial class PdfTextRun {
         RelativeTabStop = source.RelativeTabStop;
         FormField = source.FormField;
         FootnoteReference = source.FootnoteReference;
+        LayoutAnchor = source.LayoutAnchor;
         PlannedFontFallback = source.PlannedFontFallback;
         return this;
     }

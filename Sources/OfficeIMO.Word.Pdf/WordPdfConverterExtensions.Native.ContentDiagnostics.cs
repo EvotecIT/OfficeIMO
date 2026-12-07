@@ -138,10 +138,10 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode comments = document.CommentsNode();
             if (comments.IsNone) return;
             int count = comments.WElements("comment").Count();
-            if (count == 0) return;
+            if (count == 0 || CurrentNativeReviewMarkup?.ShowsCommentPane == true) return;
 
             string message = count.ToString(CultureInfo.InvariantCulture) +
-                " comment(s), replies included, are not shown in the PDF. The commented text is kept without the comment balloons.";
+                " comment(s), replies included, are not shown in the PDF. The commented text is kept without the comment balloons; set Markup to AllMarkup to show them in the markup pane.";
             AddNativeExportWarning(options, "comments-omitted", "comments", message);
         }
 
@@ -174,7 +174,7 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeContentVisibleInView(WordDocument document, OfficeXmlNode element) {
             // Hidden text is not drawn in either view.
             if (IsNativeHiddenRunContent(document, element)) return false;
-            if (CurrentNativeTrackedChangeView == WordPdfTrackedChangeView.Markup) return true;
+            if (ShowsNativeRevisionMarkup) return true;
             for (OfficeXmlNode ancestor = element.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                 if (ancestor.IsTrackedChangeContainer() && ancestor.LocalName is "del" or "moveFrom") return false;
             }

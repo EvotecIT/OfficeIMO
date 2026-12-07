@@ -31,7 +31,8 @@ namespace OfficeIMO.Word.Pdf {
             try {
                 PdfCore.PdfDocument pdf;
                 // The revision view decides which paragraphs Word projects, so it opens before any story snapshot.
-                using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.TrackedChanges);
+                using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.Markup);
+                using IDisposable reviewMarkupScope = UseNativeReviewMarkup(document, operation.Markup);
                 using IDisposable runPaintScope = WordRunFormatting.BeginConversionScope(cancellationToken);
                 using IDisposable storyScope = WordHeaderFooterResolutionSnapshot.Begin(document, cancellationToken);
                 // Rendering reads each section's content many times; the body is split into sections once.

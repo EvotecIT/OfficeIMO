@@ -228,6 +228,7 @@ namespace OfficeIMO.Word.Pdf {
             nativeDefaults = nativeDefaults with {
                 RunningTextBoxStoryPeers = GetNativeRunningTextBoxStoryPeers(document, options)
             };
+            PrepareNativeReviewMarkupBalloons(nativeDefaults, nativeFontMap);
             var footnoteNumbersById = new NativeNoteNumbering(document, options);
             nativeDefaults = nativeDefaults with { NoteNumbering = footnoteNumbersById };
             nativeDefaults = nativeDefaults with {
