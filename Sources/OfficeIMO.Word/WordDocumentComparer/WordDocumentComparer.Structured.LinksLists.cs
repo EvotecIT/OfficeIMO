@@ -44,6 +44,7 @@ namespace OfficeIMO.Word {
             }
 
             var snapshots = new List<BookmarkSnapshot>();
+            var occurrences = new ParagraphOccurrenceCache(options);
             foreach (WordFieldInventory.NodeFieldRoot root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {
                 foreach (OrderedElement ordered in EnumerateDescendantsWithOrder(root.Root, GetFeatureOrderBase(root.LocationKind))) {
                     if (!ordered.Element.Is(W, "bookmarkStart")) {
@@ -68,7 +69,7 @@ namespace OfficeIMO.Word {
                         NormalizeComparisonText(text, options),
                         root.LocationKind.ToString(),
                         root.PartUri,
-                        GetBookmarkLocationSignature(bookmarkStart, options),
+                        GetBookmarkLocationSignature(bookmarkStart, options, occurrences),
                         IsInTableFeature(bookmarkStart) ? "table" : string.Empty,
                         IsInTextBoxFeature(bookmarkStart) ? "text-box" : string.Empty);
 
@@ -273,14 +274,14 @@ namespace OfficeIMO.Word {
             previousCell = cell;
         }
 
-        private static string GetBookmarkLocationSignature(OfficeXmlNode bookmarkStart, WordComparisonOptions options) {
+        private static string GetBookmarkLocationSignature(OfficeXmlNode bookmarkStart, WordComparisonOptions options, ParagraphOccurrenceCache occurrences) {
             OfficeXmlNode paragraph = AncestorW(bookmarkStart, "p");
             if (paragraph.IsNone) {
                 return GetStableElementPath(bookmarkStart);
             }
 
-            string paragraphText = NormalizeComparisonText(NormalizeFeatureText(InnerText(paragraph)), options);
-            int occurrence = GetParagraphTextOccurrence(paragraph, paragraphText, options);
+            string paragraphText = occurrences.Text(paragraph);
+            int occurrence = occurrences.Occurrence(paragraph);
             return string.Join(
                 "|",
                 "paragraph",
@@ -291,21 +292,37 @@ namespace OfficeIMO.Word {
                 IsInTextBoxFeature(paragraph) ? "text-box" : string.Empty);
         }
 
-        private static int GetParagraphTextOccurrence(OfficeXmlNode paragraph, string normalizedText, WordComparisonOptions options) {
-            OfficeXmlNode root = WordXmlNodes.Root(paragraph);
-            int occurrence = 0;
-            foreach (OfficeXmlNode candidate in DescendantsW(root, "p")) {
-                if (candidate == paragraph) {
-                    return occurrence;
+        /// <summary>
+        /// The normalized text of each paragraph of a part and how many earlier paragraphs of that part have the same
+        /// text, read in one pass per part instead of once per bookmark.
+        /// </summary>
+        private sealed class ParagraphOccurrenceCache {
+            private readonly WordComparisonOptions _options;
+            private readonly Dictionary<OfficeXmlNode, (string Text, int Occurrence)> _paragraphs = new();
+            private readonly HashSet<OfficeXmlNode> _readRoots = new();
+
+            internal ParagraphOccurrenceCache(WordComparisonOptions options) => _options = options;
+
+            internal string Text(OfficeXmlNode paragraph) => Read(paragraph).Text;
+
+            internal int Occurrence(OfficeXmlNode paragraph) => Read(paragraph).Occurrence;
+
+            private (string Text, int Occurrence) Read(OfficeXmlNode paragraph) {
+                OfficeXmlNode root = WordXmlNodes.Root(paragraph);
+                if (_readRoots.Add(root)) {
+                    var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+                    foreach (OfficeXmlNode candidate in DescendantsW(root, "p")) {
+                        string text = NormalizeComparisonText(NormalizeFeatureText(InnerText(candidate)), _options);
+                        seen.TryGetValue(text, out int count);
+                        _paragraphs[candidate] = (text, count);
+                        seen[text] = count + 1;
+                    }
                 }
 
-                string candidateText = NormalizeComparisonText(NormalizeFeatureText(InnerText(candidate)), options);
-                if (string.Equals(candidateText, normalizedText, StringComparison.Ordinal)) {
-                    occurrence++;
-                }
+                return _paragraphs.TryGetValue(paragraph, out (string Text, int Occurrence) entry)
+                    ? entry
+                    : (NormalizeComparisonText(NormalizeFeatureText(InnerText(paragraph)), _options), 0);
             }
-
-            return occurrence;
         }
 
         private static string GetHyperlinkTarget(WordPartView? part, string relationshipId) {

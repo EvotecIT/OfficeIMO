@@ -719,35 +719,29 @@ namespace OfficeIMO.Word {
         private static void AppendRedlineSummary(WordDocument document, WordComparisonResult result) {
             document.AddParagraph("Summary").SetStyle(WordParagraphStyles.Heading2);
             WordTable table = document.AddTable(4, 2);
-            SetCellText(table, 0, 0, "Metric");
-            SetCellText(table, 0, 1, "Value");
-            SetCellText(table, 1, 0, "Source");
-            SetCellText(table, 1, 1, result.SourcePath);
-            SetCellText(table, 2, 0, "Target");
-            SetCellText(table, 2, 1, result.TargetPath);
-            SetCellText(table, 3, 0, "Findings");
-            SetCellText(table, 3, 1, result.Findings.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            IReadOnlyList<WordTableRow> rows = table.Rows;
+            SetRowText(rows[0], "Metric", "Value");
+            SetRowText(rows[1], "Source", result.SourcePath);
+            SetRowText(rows[2], "Target", result.TargetPath);
+            SetRowText(rows[3], "Findings", result.Findings.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         private static void AppendRedlineFindingsTable(WordDocument document, WordComparisonResult result) {
             document.AddParagraph("Findings").SetStyle(WordParagraphStyles.Heading2);
             WordTable table = document.AddTable(result.Findings.Count + 1, 6);
-            SetCellText(table, 0, 0, "#");
-            SetCellText(table, 0, 1, "Scope");
-            SetCellText(table, 0, 2, "Change");
-            SetCellText(table, 0, 3, "Location");
-            SetCellText(table, 0, 4, "Source");
-            SetCellText(table, 0, 5, "Target");
+            // The row list is read once: each read of WordTable.Rows walks the whole table.
+            IReadOnlyList<WordTableRow> rows = table.Rows;
+            SetRowText(rows[0], "#", "Scope", "Change", "Location", "Source", "Target");
 
             for (int i = 0; i < result.Findings.Count; i++) {
                 WordComparisonFinding finding = result.Findings[i];
-                int row = i + 1;
-                SetCellText(table, row, 0, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                SetCellText(table, row, 1, finding.Scope.ToString());
-                SetCellText(table, row, 2, finding.ChangeKind.ToString());
-                SetCellText(table, row, 3, finding.Location);
-                SetCellText(table, row, 4, finding.SourceText ?? string.Empty);
-                SetCellText(table, row, 5, finding.TargetText ?? string.Empty);
+                SetRowText(rows[i + 1],
+                    i.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    finding.Scope.ToString(),
+                    finding.ChangeKind.ToString(),
+                    finding.Location,
+                    finding.SourceText ?? string.Empty,
+                    finding.TargetText ?? string.Empty);
             }
         }
 
@@ -894,8 +888,11 @@ namespace OfficeIMO.Word {
             return finding.ChangeKind != WordComparisonChangeKind.Deleted && !string.IsNullOrEmpty(finding.TargetText);
         }
 
-        private static void SetCellText(WordTable table, int row, int column, string text) {
-            table.Rows[row].Cells[column].Paragraphs[0].SetText(text);
+        private static void SetRowText(WordTableRow row, params string[] texts) {
+            IReadOnlyList<WordTableCell> cells = row.Cells;
+            for (int column = 0; column < texts.Length; column++) {
+                cells[column].Paragraphs[0].SetText(texts[column]);
+            }
         }
     }
 }
