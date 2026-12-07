@@ -165,8 +165,7 @@ public class RtfFrameLossDiagnosticTests {
                 }));
             paragraph.StyleId("ClearedTabs");
         } else {
-            paragraph.Edit(xml => xml.ParagraphProperties ??= new W.ParagraphProperties());
-            paragraph.Edit(xml => xml.ParagraphProperties.AddChild(tabs, true));
+            paragraph.Edit(xml => (xml.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(tabs, true));
         }
         string original = paragraph.Xml().OuterXml;
         RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
@@ -197,8 +196,7 @@ public class RtfFrameLossDiagnosticTests {
                 }));
             paragraph.StyleId("Positioned");
         } else {
-            paragraph.Edit(xml => xml.ParagraphProperties ??= new W.ParagraphProperties());
-            paragraph.Edit(xml => xml.ParagraphProperties.AddChild(frame, true));
+            paragraph.Edit(xml => (xml.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(frame, true));
         }
         string paragraphXml = paragraph.Xml().OuterXml;
         string stylesXml = WordPartXml.Styles(word).OuterXml;

@@ -134,7 +134,7 @@ public class RtfFuzzPropertyTests {
     [Fact]
     public void Unavailable_Ansi_Code_Page_Decodes_As_Windows_1252() {
         // Reduced from a fuzzed file. Code page 1 does not exist; decoding 0x98 used to ask the platform for it.
-        byte[] rtf = Encoding.Latin1.GetBytes("\\ansicpg1\\deff0{\\fonttbl\\f0q{}\\fcharset128}\u0098\\f\0");
+        byte[] rtf = Encoding.GetEncoding(28591).GetBytes("\\ansicpg1\\deff0{\\fonttbl\\f0q{}\\fcharset128}\u0098\\f\0");
 
         RtfDocument document = RtfDocument.Load(rtf);
 

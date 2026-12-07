@@ -187,15 +187,19 @@ namespace OfficeIMO.Visio {
 
         // System.IO.Packaging reports a malformed package (bad ZIP, content types, relationships or core properties)
         // with FileFormatException, ArgumentException or InvalidOperationException. Those describe the input rather
-        // than the call, so a load reports them as InvalidDataException like the other OfficeIMO readers.
+        // than the call, so a load reports them as InvalidDataException like the other OfficeIMO readers. The exception
+        // counts as a packaging error when it was raised inside the packaging code, before any OfficeIMO frame; on .NET
+        // Framework that code is WindowsBase, which validates through MS.Internal helpers.
         private static bool IsMalformedPackage(Exception exception) {
             if (exception is FileFormatException) return true;
             if (exception is not (ArgumentException or InvalidOperationException)) return false;
             string? trace = exception.StackTrace;
             if (trace is null) return false;
-            int lineEnd = trace.IndexOf('\n');
-            string firstFrame = lineEnd < 0 ? trace : trace.Substring(0, lineEnd);
-            return firstFrame.IndexOf(" System.IO.Packaging.", StringComparison.Ordinal) >= 0;
+            foreach (string frame in trace.Split('\n')) {
+                if (frame.IndexOf(" OfficeIMO.", StringComparison.Ordinal) >= 0) return false;
+                if (frame.IndexOf(" System.IO.Packaging.", StringComparison.Ordinal) >= 0) return true;
+            }
+            return false;
         }
 
         private static InvalidDataException MalformedPackage(Exception exception) =>

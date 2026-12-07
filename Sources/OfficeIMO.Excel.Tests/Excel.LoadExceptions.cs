@@ -272,12 +272,6 @@ namespace OfficeIMO.Tests {
             // A sheetId that is not a number reads as absent.
             yield return new object[] { "non-numeric sheetId", (Action<ZipArchive>)(archive =>
                 ReplaceEntryText(archive, "xl/workbook.xml", xml => xml.Replace("sheetId=\"1\"", "sheetId=\"one\""))) };
-            // With an inherited XML content type, an entry name XML cannot carry is not declared as a part.
-            yield return new object[] { "entry name with a NUL character", (Action<ZipArchive>)(archive => {
-                ReplaceEntryText(archive, "[Content_Types].xml", xml => xml.Replace("Extension=\"xml\" ContentType=\"application/xml\"",
-                    "Extension=\"xml\" ContentType=\"application/vnd.ms-excel.custom+xml\""));
-                WriteEntryText(archive, "custom/a\0b.xml", "<a/>");
-            }) };
         }
 
         [Theory]
@@ -288,6 +282,32 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(package));
 
             Assert.True(document.Sheets.Count > 0, description);
+            Assert.Contains(document.Sheets, sheet => sheet.Name == "Sheet1");
+        }
+
+        [Fact]
+        public void Test_LoadPackageWithNulCharacterInEntryName_KeepsReadableSheets() {
+            // With an inherited XML content type, an entry name XML cannot carry is not declared as a part.
+            // ZipArchive on .NET Framework refuses to create such a name, so the entry is written under a placeholder
+            // of the same length and renamed in the local header and the central directory.
+            byte[] package = EditBasicExcelPackage(archive => {
+                ReplaceEntryText(archive, "[Content_Types].xml", xml => xml.Replace("Extension=\"xml\" ContentType=\"application/xml\"",
+                    "Extension=\"xml\" ContentType=\"application/vnd.ms-excel.custom+xml\""));
+                WriteEntryText(archive, "custom/a~b.xml", "<a/>");
+            });
+            byte[] placeholder = Encoding.ASCII.GetBytes("custom/a~b.xml");
+            int renamed = 0;
+            for (int index = 0; index <= package.Length - placeholder.Length; index++) {
+                int matched = 0;
+                while (matched < placeholder.Length && package[index + matched] == placeholder[matched]) matched++;
+                if (matched < placeholder.Length) continue;
+                package[index + 8] = 0;
+                renamed++;
+            }
+            Assert.Equal(2, renamed);
+
+            using ExcelDocument document = ExcelDocument.Load(new MemoryStream(package));
+
             Assert.Contains(document.Sheets, sheet => sheet.Name == "Sheet1");
         }
 
