@@ -21,7 +21,7 @@ public sealed class PowerPointChartPhysicalLengthsTests {
             Assert.Equal(1908175, initialSnapshot.Height.ToEmus());
             chart.Title("Revenue")
                 .TitleTextStyle(OfficeLength.Points(12.345), bold: true, fontFamily: "Aptos")
-                .SetLegend(OfficeChartLegendPosition.Right)
+                .Legend(OfficeChartLegendPosition.Right)
                 .LegendTextStyle(OfficeLength.Points(9.125), italic: true)
                 .CategoryAxisTitle("Period")
                 .CategoryAxisTitleTextStyle(OfficeLength.Points(10.125))

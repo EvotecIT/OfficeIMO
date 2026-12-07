@@ -402,10 +402,10 @@ public partial class MarkdownDocument : MarkdownObject {
     public MarkdownDocument H6(string text) { AddHeading(text, 6); return this; }
 
     /// <summary>Adds a paragraph with plain text. Shortcut for <see cref="AddParagraph(string)"/>.</summary>
-    public MarkdownDocument P(string text) { AddParagraph(text); return this; }
+    public MarkdownDocument Paragraph(string text) { AddParagraph(text); return this; }
 
     /// <summary>Adds a paragraph composed with the inline model. Shortcut for <see cref="AddParagraph(Action{InlineSequence})"/>.</summary>
-    public MarkdownDocument P(Action<InlineSequence> build) { AddParagraph(build); return this; }
+    public MarkdownDocument Paragraph(Action<InlineSequence> build) { AddParagraph(build); return this; }
 
     /// <summary>Adds a simple block quote with a single line of text.</summary>
     public MarkdownDocument Quote(string text) => Append(new QuoteBlock(new[] { text ?? string.Empty }));
@@ -426,7 +426,7 @@ public partial class MarkdownDocument : MarkdownObject {
     }
 
     /// <summary>Adds a horizontal rule.</summary>
-    public MarkdownDocument Hr() => Append(new HorizontalRuleBlock());
+    public MarkdownDocument HorizontalRule() => Append(new HorizontalRuleBlock());
 
     /// <summary>Adds a callout/admonition block (Docs-style).</summary>
     public MarkdownDocument Callout(string kind, string title, string body) => Append(new CalloutBlock(kind, title, body));
@@ -441,13 +441,13 @@ public partial class MarkdownDocument : MarkdownObject {
     }
 
     /// <summary>Adds a bulleted list. Shortcut for <see cref="AddList(Action{MarkdownUnorderedListBuilder})"/>.</summary>
-    public MarkdownDocument Ul(Action<MarkdownUnorderedListBuilder> build) { AddList(build); return this; }
+    public MarkdownDocument BulletList(Action<MarkdownUnorderedListBuilder> build) { AddList(build); return this; }
 
     /// <summary>Adds a numbered list. Shortcut for <see cref="AddOrderedList(Action{MarkdownOrderedListBuilder})"/>.</summary>
-    public MarkdownDocument Ol(Action<MarkdownOrderedListBuilder> build) { AddOrderedList(build); return this; }
+    public MarkdownDocument NumberedList(Action<MarkdownOrderedListBuilder> build) { AddOrderedList(build); return this; }
 
     /// <summary>Adds a definition list. Shortcut for <see cref="AddDefinitionList(Action{MarkdownDefinitionListBuilder})"/>.</summary>
-    public MarkdownDocument Dl(Action<MarkdownDefinitionListBuilder> build) { AddDefinitionList(build); return this; }
+    public MarkdownDocument DefinitionList(Action<MarkdownDefinitionListBuilder> build) { AddDefinitionList(build); return this; }
 
     /// <summary>Adds a fenced code block.</summary>
     public MarkdownDocument Code(string language, string content) {
@@ -462,7 +462,7 @@ public partial class MarkdownDocument : MarkdownObject {
             cap.Caption = caption;
         } else {
             // Fallback: render as simple paragraph text
-            P(caption);
+            Paragraph(caption);
         }
         return this;
     }
@@ -491,10 +491,10 @@ public partial class MarkdownDocument : MarkdownObject {
     }
 
     /// <summary>Adds a bulleted list from item values. Shortcut for <see cref="AddList{T}(IEnumerable{T})"/>.</summary>
-    public MarkdownDocument Ul<T>(System.Collections.Generic.IEnumerable<T> items) { AddList(items); return this; }
+    public MarkdownDocument BulletList<T>(System.Collections.Generic.IEnumerable<T> items) { AddList(items); return this; }
 
     /// <summary>Adds a numbered list from item values. Shortcut for <see cref="AddOrderedList{T}(IEnumerable{T}, int)"/>.</summary>
-    public MarkdownDocument Ol<T>(System.Collections.Generic.IEnumerable<T> items, int start = 1) { AddOrderedList(items, start); return this; }
+    public MarkdownDocument NumberedList<T>(System.Collections.Generic.IEnumerable<T> items, int start = 1) { AddOrderedList(items, start); return this; }
 
     /// <summary>Renders an embeddable HTML fragment. Wraps in &lt;article class="markdown-body"&gt; by default.</summary>
     internal string RenderHtmlFragment(MarkdownHtmlExportOptions? options = null) {

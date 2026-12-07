@@ -822,7 +822,7 @@ namespace OfficeIMO.Tests
             sheet.Range("A1:H1").FillColor(global::OfficeIMO.OfficeColor.Parse("1F4E79")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
             sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
             sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
 
             sheet.Cell(2, 1).Value("Region");
             sheet.Cell(2, 2).Value("Score");
@@ -871,19 +871,19 @@ namespace OfficeIMO.Tests
             sheet.Cell(7, 4).VerticalAlignment(ExcelVerticalAlignment.Center);
             sheet.SetComment("D7", "Ready for leadership review", "Reviewer");
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(10));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(18));
-            sheet.SetColumnWidth(5, ExcelColumnWidth.Characters(4));
-            sheet.SetColumnWidth(6, ExcelColumnWidth.Characters(16));
-            sheet.SetColumnWidth(7, ExcelColumnWidth.Characters(16));
-            sheet.SetColumnWidth(8, ExcelColumnWidth.Characters(16));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(54)));
-            sheet.SetRowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
-            sheet.SetRowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(40)));
-            sheet.SetRowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
-            sheet.SetRowHeight(7, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(10));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(4, ExcelColumnWidth.Characters(18));
+            sheet.ColumnWidth(5, ExcelColumnWidth.Characters(4));
+            sheet.ColumnWidth(6, ExcelColumnWidth.Characters(16));
+            sheet.ColumnWidth(7, ExcelColumnWidth.Characters(16));
+            sheet.ColumnWidth(8, ExcelColumnWidth.Characters(16));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(54)));
+            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
+            sheet.RowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(40)));
+            sheet.RowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
+            sheet.RowHeight(7, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
 
             for (int row = 2; row <= 5; row++) {
                 for (int column = 1; column <= 4; column++) {
@@ -935,16 +935,16 @@ namespace OfficeIMO.Tests
             sheet.Cell(5, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("FCE4E4")).Color(global::OfficeIMO.OfficeColor.Parse("9C0006"));
             sheet.Cell(5, 3).Value("Owner");
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(13));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(16));
-            sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(10));
-            sheet.SetColumnWidth(5, ExcelColumnWidth.Characters(18));
-            sheet.SetColumnWidth(6, ExcelColumnWidth.Characters(18));
-            sheet.SetColumnWidth(7, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(13));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(16));
+            sheet.ColumnWidth(4, ExcelColumnWidth.Characters(10));
+            sheet.ColumnWidth(5, ExcelColumnWidth.Characters(18));
+            sheet.ColumnWidth(6, ExcelColumnWidth.Characters(18));
+            sheet.ColumnWidth(7, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             for (int row = 2; row <= 7; row++) {
-                sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(row == 3 ? 32 : 28)));
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(row == 3 ? 32 : 28)));
                 for (int column = 1; column <= 7; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
                     sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
@@ -1003,16 +1003,16 @@ namespace OfficeIMO.Tests
                 new ExcelRichTextRun("Large line") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(18D) },
                 new ExcelRichTextRun("\ntiny line stays visible") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(8D) });
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(46)));
-            sheet.SetRowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(58)));
-            sheet.SetRowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.SetRowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.SetRowHeight(7, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(48)));
-            sheet.SetRowHeight(8, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(46)));
+            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(58)));
+            sheet.RowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(7, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(48)));
+            sheet.RowHeight(8, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
             for (int row = 1; row <= 8; row++) {
                 for (int column = 1; column <= 2; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
@@ -1078,15 +1078,15 @@ namespace OfficeIMO.Tests
             sheet.Range("B5:D5").Color(global::OfficeIMO.OfficeColor.Parse("475569"));
             sheet.Range(5, 3, 5, 3).WrapText();
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(10));
-            sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(20));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(96)));
-            sheet.SetRowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.SetRowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(10));
+            sheet.ColumnWidth(4, ExcelColumnWidth.Characters(20));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(96)));
+            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
 
             for (int row = 1; row <= 5; row++) {
                 for (int column = 1; column <= 4; column++) {
@@ -1139,13 +1139,13 @@ namespace OfficeIMO.Tests
             ApplyPatternFill(sheet, 4, 4, PatternValues.DarkTrellis, "FF70AD47", "FFE2F0D9");
             ApplyPatternFill(sheet, 5, 2, PatternValues.Gray125, "FF70AD47", "FFF8FAFC");
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(13));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(15));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(15));
-            sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(15));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(13));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(15));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(15));
+            sheet.ColumnWidth(4, ExcelColumnWidth.Characters(15));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             for (int row = 2; row <= 5; row++) {
-                sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
                 for (int column = 1; column <= 4; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
                     sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
@@ -1166,7 +1166,7 @@ namespace OfficeIMO.Tests
             sheet.Range("A1:G1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
             sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
             sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
 
             string[] headers = { "Service", "Heat", "Load", "Delta", "State", "Icons", "Rule" };
             for (int column = 1; column <= headers.Length; column++) {
@@ -1192,15 +1192,15 @@ namespace OfficeIMO.Tests
                 sheet.Cell(row, 5).FillColor(global::OfficeIMO.OfficeColor.Parse(i >= 3 ? "FEE2E2" : "F8FAFC"));
             }
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(11));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(16));
-            sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(16));
-            sheet.SetColumnWidth(5, ExcelColumnWidth.Characters(13));
-            sheet.SetColumnWidth(6, ExcelColumnWidth.Characters(10));
-            sheet.SetColumnWidth(7, ExcelColumnWidth.Characters(11));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(11));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(16));
+            sheet.ColumnWidth(4, ExcelColumnWidth.Characters(16));
+            sheet.ColumnWidth(5, ExcelColumnWidth.Characters(13));
+            sheet.ColumnWidth(6, ExcelColumnWidth.Characters(10));
+            sheet.ColumnWidth(7, ExcelColumnWidth.Characters(11));
             for (int row = 2; row <= 7; row++) {
-                sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 for (int column = 1; column <= 7; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
                     sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
@@ -1238,7 +1238,7 @@ namespace OfficeIMO.Tests
             sheet.Range("A1:E1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
             sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
             sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
 
             string[] headers = { "Tier", "Five arrows", "Arrow value", "Four traffic", "Traffic value", "Five rating", "Five quarters" };
             for (int column = 1; column <= headers.Length; column++) {
@@ -1260,11 +1260,11 @@ namespace OfficeIMO.Tests
             }
 
             for (int column = 1; column <= 7; column++) {
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(column == 1 ? 13 : 12));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(column == 1 ? 13 : 12));
             }
 
             for (int row = 2; row <= 7; row++) {
-                sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 for (int column = 1; column <= 7; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
                     sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
@@ -1307,15 +1307,15 @@ namespace OfficeIMO.Tests
             sheet.Cell(4, 2).Value(1);
             sheet.Cell(4, 3).Value(-1);
             sheet.Cell(4, 4).Value(1);
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(9));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(9));
-            sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(9));
-            sheet.SetColumnWidth(5, ExcelColumnWidth.Characters(16));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.SetRowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(9));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(9));
+            sheet.ColumnWidth(4, ExcelColumnWidth.Characters(9));
+            sheet.ColumnWidth(5, ExcelColumnWidth.Characters(16));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
             for (int row = 1; row <= 4; row++)
             {
                 for (int column = 1; column <= 5; column++)
@@ -1352,12 +1352,12 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 2).Value("Only the overlapping slice is exported");
             sheet.Cell(3, 2).Value("The image anchor remains in column A");
             sheet.Range("B2:C3").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(10));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(16));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(16));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(10));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(16));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(16));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
             for (int row = 1; row <= 3; row++) {
                 for (int column = 1; column <= 3; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
@@ -1390,15 +1390,15 @@ namespace OfficeIMO.Tests
             sheet.Cell(5, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 6; column++) {
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(column == 1 || column == 6 ? 9 : 14));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(column == 1 || column == 6 ? 9 : 14));
             }
 
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.SetRowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.SetRowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
-            sheet.SetRowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(22)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(22)));
             for (int row = 1; row <= 6; row++) {
                 for (int column = 1; column <= 6; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
@@ -1425,14 +1425,14 @@ namespace OfficeIMO.Tests
             sheet.Cell(5, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 5; column++) {
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(14));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
             }
 
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
-            sheet.SetRowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
-            sheet.SetRowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             for (int row = 1; row <= 5; row++) {
                 for (int column = 1; column <= 5; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
@@ -1459,18 +1459,18 @@ namespace OfficeIMO.Tests
             sheet.Cell(9, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 5; column++) {
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(14));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
             }
 
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
-            sheet.SetRowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
-            sheet.SetRowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
-            sheet.SetRowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
-            sheet.SetRowHeight(7, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
-            sheet.SetRowHeight(8, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
-            sheet.SetRowHeight(9, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(7, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(8, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(9, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             for (int row = 1; row <= 9; row++) {
                 for (int column = 1; column <= 5; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
@@ -1497,15 +1497,15 @@ namespace OfficeIMO.Tests
             sheet.Cell(9, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 5; column++) {
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(14));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
             }
 
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
             for (int row = 2; row <= 8; row++) {
-                sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
             }
 
-            sheet.SetRowHeight(9, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(9, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             for (int row = 1; row <= 9; row++) {
                 for (int column = 1; column <= 5; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
@@ -1532,15 +1532,15 @@ namespace OfficeIMO.Tests
             sheet.Cell(5, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 6; column++) {
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(column == 1 || column == 6 ? 9 : 14));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(column == 1 || column == 6 ? 9 : 14));
             }
 
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(38)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(38)));
-            sheet.SetRowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.SetRowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.SetRowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(22)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(38)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(38)));
+            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(22)));
             for (int row = 1; row <= 6; row++) {
                 for (int column = 1; column <= 6; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));

@@ -455,7 +455,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
             for (int column = 1; column <= 4; column++) {
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(40D));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(40D));
             }
 
             sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
@@ -485,7 +485,7 @@ namespace OfficeIMO.Tests {
             FillPageBreakGrid(sheet);
             sheet.Cell(3, 4).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
             for (int column = 1; column <= 4; column++) {
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(40D));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(40D));
             }
 
             sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
@@ -514,8 +514,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(800D)));
-            sheet.SetRowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(800D)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(800D)));
+            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(800D)));
             sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
             sheet.PageSetup.FitToWidth = 0; sheet.PageSetup.FitToHeight = 1; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.AddManualRowPageBreak(2, save: false);

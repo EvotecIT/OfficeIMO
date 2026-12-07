@@ -1,3 +1,7 @@
+#if NET8_0_OR_GREATER
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+#endif
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Reads a Zstandard backward bitstream (RFC 8878, section 4.1): the stream is a little-endian number whose
@@ -29,6 +33,33 @@ internal sealed class ZstandardBackwardBits {
         return Extract(_position, count);
     }
 
+    /// <summary>
+    /// Decodes Huffman symbols into <paramref name="output"/> from <paramref name="index"/> up to <paramref name="end"/>.
+    /// Four symbols come from one 64-bit load while their codes, at most 11 bits each, lie inside the stream.
+    /// </summary>
+    internal void DecodeHuffman(byte[] symbols, byte[] lengths, int maxBits, byte[] output, int index, int end) {
+        uint mask = (1U << maxBits) - 1;
+        long position = _position;
+        while (end - index >= 4) {
+            long low = position - 4 * maxBits;
+            if (low < 0) break;
+            ulong word = Load(_start + (int)(low >> 3)) >> (int)(low & 7);
+            int bits = (int)(position - low);
+            for (int symbol = 0; symbol < 4; symbol++) {
+                uint code = (uint)(word >> (bits - maxBits)) & mask;
+                output[index++] = symbols[code];
+                bits -= lengths[code];
+            }
+            position = low + bits;
+        }
+        _position = position;
+        for (; index < end; index++) {
+            uint code = Peek(maxBits);
+            output[index] = symbols[code];
+            Skip(lengths[code]);
+        }
+    }
+
     internal uint Peek(int count) => Extract(_position - count, count);
 
     internal void Skip(int count) => _position -= count;
@@ -42,6 +73,10 @@ internal sealed class ZstandardBackwardBits {
 
     private ulong Load(int index) {
         byte[] data = _data;
+#if NET8_0_OR_GREATER
+        if (BitConverter.IsLittleEndian && index + 8 <= _end)
+            return Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(data), index));
+#endif
         if (index + 8 <= _end) {
             return data[index] | (ulong)data[index + 1] << 8 | (ulong)data[index + 2] << 16 | (ulong)data[index + 3] << 24
                 | (ulong)data[index + 4] << 32 | (ulong)data[index + 5] << 40 | (ulong)data[index + 6] << 48 | (ulong)data[index + 7] << 56;

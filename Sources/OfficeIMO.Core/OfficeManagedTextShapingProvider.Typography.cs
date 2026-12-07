@@ -195,7 +195,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             request.CancellationToken.ThrowIfCancellationRequested();
             // Positioning admits only placement on marks, from lookups after attachment.
             bool control = OfficeManagedTextShaper.IsNonPaintingControl(tokens[index].Scalar);
-            bool zero = ZeroTypographyAdvance(tokens[index], attachments[index]);
+            bool zero = ZeroTypographyAdvance(tokens[index], attachments[index], request.Text, logicalClusters[index]);
             if (zero
                 && (control && (positions[index].XPlacement != 0 || positions[index].YPlacement != 0)
                     || positions[index].XAdvance != 0 || positions[index].YAdvance != 0))
@@ -224,7 +224,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             OfficeOpenTypeSubstitution.GlyphToken token = tokens[index];
             int offsetX = checked(originX[index] - pen[index]);
             int offsetY = checked(originY[index] - penY[index]);
-            int advanceY = ZeroTypographyAdvance(token, attachments[index]) ? 0 : positions[index].YAdvance;
+            int advanceY = ZeroTypographyAdvance(token, attachments[index], request.Text, logicalClusters[index]) ? 0 : positions[index].YAdvance;
             int cluster = logicalClusters[index];
             clusters[glyphs.Count] = cluster;
             int sourceIndex = token.TextIndex;
@@ -247,9 +247,15 @@ public sealed partial class OfficeManagedTextShapingProvider {
         return new OfficeTextShapingResult(glyphs, advanceAdjustments: null, direction, clusters);
     }
 
-    private static bool ZeroTypographyAdvance(OfficeOpenTypeSubstitution.GlyphToken token, OfficeOpenTypeMarkAttachment attachment) =>
-        OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar) ||
-        attachment.IsMark && !OfficeIndicProfiles.IsIndic(token.Scalar);
+    private static bool ZeroTypographyAdvance(OfficeOpenTypeSubstitution.GlyphToken token,
+        OfficeOpenTypeMarkAttachment attachment, string source, int clusterStart) {
+        if (OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar)) return true;
+        if (!attachment.IsMark || OfficeIndicProfiles.IsIndic(token.Scalar)) return false;
+        // A shared mark follows the script of the cluster it belongs to. Some
+        // Indic spacing marks, including Vedic signs, have a font-defined advance.
+        return !OfficeIndicProfiles.IsSharedIndic(token.Scalar) ||
+            !OfficeIndicProfiles.IsIndic(ReadScalar(source, ref clusterStart));
+    }
 
     // Variable-font results keep each painted glyph's nominal advance for the selected instance;
     // retained controls and unattached marks have zero advance, as on the static route. Without GPOS,

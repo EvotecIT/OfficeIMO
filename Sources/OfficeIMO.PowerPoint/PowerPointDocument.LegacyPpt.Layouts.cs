@@ -35,7 +35,7 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 string name = GetLegacySlideLayoutName(master, representative);
-                WriteLegacySlideLayout(layoutPart.Root, name, representative,
+                WriteLegacySlideLayout(layoutPart.Root, name, representative, master.CompositeLayoutType,
                     legacy.SlideWidth, legacy.SlideHeight);
                 layoutPart.MarkEdited();
                 catalog.Add(representative, new LegacyPptLayoutTarget(masterIndex, layoutIndex));
@@ -71,9 +71,9 @@ namespace OfficeIMO.PowerPoint {
 
         // Writes a layout root for slides of one binary layout: placeholders, header and footer placeholders and settings.
         private static void WriteLegacySlideLayout(OfficeXmlNode layout, string name,
-            LegacyPptSlide source, int slideWidth, int slideHeight) {
+            LegacyPptSlide source, PowerPointSlideLayoutType? compositeLayoutType, int slideWidth, int slideHeight) {
             ClearLegacyRoot(layout);
-            layout.Set("type", MapLegacyLayoutType(source.Layout, source.LayoutPlaceholderTypes));
+            layout.Set("type", compositeLayoutType?.ToOpenXmlToken() ?? MapLegacyLayoutType(source.Layout, source.LayoutPlaceholderTypes));
             OfficeXmlNode commonSlideData = layout.AddP("cSld").Set("name", name);
             WriteLegacyLayoutPlaceholderTree(commonSlideData.AddP("spTree"), source.Shapes,
                 source.HeaderFooter, slideWidth, slideHeight);

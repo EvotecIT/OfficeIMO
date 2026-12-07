@@ -66,7 +66,7 @@ public partial class Excel {
         sheet.Cell(3, 1).Value(1e20d).NumberFormat("# ?/8;-# ?/8;0");
         sheet.Cell(4, 1).Value(-1e20d).NumberFormat("# ?/8;-# ?/8;0");
         // Wide enough that Excel would show the 21-digit values rather than "####".
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(30));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30));
         using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         Assert.Equal(new[] { "2/4", "-2/4", "100000000000000000000", "-100000000000000000000" },

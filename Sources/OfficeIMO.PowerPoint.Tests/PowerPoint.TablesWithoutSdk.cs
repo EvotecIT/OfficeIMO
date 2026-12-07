@@ -203,7 +203,7 @@ public class PowerPointTablesWithoutSdkTests {
         table.AddColumnFromTemplate(0, 1);
         table.RemoveRow(3);
         table.ColumnWidthsByRatio(2, 1, 1, 1);
-        table.SetRowHeight(0, OfficeLength.Points(30));
+        table.RowHeight(0, OfficeLength.Points(30));
         table.LastRow = true;
         table.BandedColumns = true;
         table.ApplyStyleByName("Medium Style 2 - Accent 2");

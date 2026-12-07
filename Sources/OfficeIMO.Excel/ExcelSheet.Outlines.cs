@@ -10,7 +10,8 @@ namespace OfficeIMO.Excel {
         /// <param name="outlineLevel">Outline level from 0 through 7.</param>
         /// <param name="collapsed">Whether the row is shown as collapsed.</param>
         /// <param name="save">Whether to save the worksheet XML immediately.</param>
-        public void SetRowOutline(int rowIndex, byte outlineLevel, bool collapsed = false, bool save = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetRowOutline(int rowIndex, byte outlineLevel, bool collapsed = false, bool save = true) {
             if (rowIndex <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(rowIndex), "Row index must be greater than 0.");
             }
@@ -34,7 +35,8 @@ namespace OfficeIMO.Excel {
         /// <param name="outlineLevel">Outline level from 0 through 7.</param>
         /// <param name="collapsed">Whether the column is shown as collapsed.</param>
         /// <param name="save">Whether to save the worksheet XML immediately.</param>
-        public void SetColumnOutline(int columnIndex, byte outlineLevel, bool collapsed = false, bool save = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetColumnOutline(int columnIndex, byte outlineLevel, bool collapsed = false, bool save = true) {
             if (columnIndex <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(columnIndex), "Column index must be greater than 0.");
             }

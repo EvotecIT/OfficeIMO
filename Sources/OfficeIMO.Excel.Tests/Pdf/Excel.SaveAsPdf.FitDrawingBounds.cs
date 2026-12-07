@@ -13,11 +13,11 @@ public partial class Excel {
         using var workbook = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Banner" });
         var sheet = workbook.Sheets[0];
         sheet.Cell(1, 1).Value("Banner");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
-        sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+        sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
         for (int row = 1; row <= 10; row++) {
             sheet.Cell(row, 2).Value("Row" + row);
-            sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
         }
         sheet.AddImage(1, 1, CreateMinimalRgbPng(), new OfficeIMO.Excel.ExcelImageOptions {
             ContentType = "image/png",

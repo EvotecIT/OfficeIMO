@@ -120,7 +120,7 @@ namespace OfficeIMO.Examples.Markdown {
                 .H1("Executive Summary")
                 .Toc(opts => { opts.MinLevel = 1; opts.MaxLevel = 3; opts.Ordered = false; opts.IncludeTitle = false; opts.Collapsible = true; opts.Collapsed = false; }, placeAtTop: true)
                 .H2("Overview")
-                .P(p => p
+                .Paragraph(p => p
                     .Text("This report summarizes the ")
                     .Bold("email security posture")
                     .Text($" for {domains.Count} domain(s). The table highlights the presence and status of key controls (MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, Classification) and the count of warnings/errors detected. Total across all domains: ")
@@ -143,8 +143,8 @@ namespace OfficeIMO.Examples.Markdown {
 
                 .H1("Background")
                 .H2("SPF Overview")
-                .P("Sender Policy Framework (SPF) lets a domain publish which mail servers are allowed to send on its behalf. Receiving servers can use this policy to detect and block spoofed email.")
-                .P("SPF helps reduce impersonation and phishing by ensuring messages originate from authorized infrastructure. Together with DKIM and DMARC it provides robust protection against spoofing.")
+                .Paragraph("Sender Policy Framework (SPF) lets a domain publish which mail servers are allowed to send on its behalf. Receiving servers can use this policy to detect and block spoofed email.")
+                .Paragraph("SPF helps reduce impersonation and phishing by ensuring messages originate from authorized infrastructure. Together with DKIM and DMARC it provides robust protection against spoofing.")
                 .Table(t => t
                     .Headers("Type","Meaning")
                     .Row("a","Authorize host A/AAAA addresses.")
@@ -159,17 +159,17 @@ namespace OfficeIMO.Examples.Markdown {
                     .Row("version","SPF version token (v=spf1).")
                     .AlignLeft(0).AlignLeft(1))
                 .H2("DKIM Overview")
-                .P("DomainKeys Identified Mail (DKIM) uses a cryptographic signature to prove a message was authorized by the domain and not altered in transit.")
-                .P("DKIM is one of the two mechanisms (alongside SPF) that can satisfy DMARC alignment. Strong keys and valid configuration improve deliverability and security.")
+                .Paragraph("DomainKeys Identified Mail (DKIM) uses a cryptographic signature to prove a message was authorized by the domain and not altered in transit.")
+                .Paragraph("DKIM is one of the two mechanisms (alongside SPF) that can satisfy DMARC alignment. Strong keys and valid configuration improve deliverability and security.")
                 .H2("DMARC Overview")
-                .P("Domain-based Message Authentication, Reporting, and Conformance (DMARC) lets a domain specify policy for handling spoofed mail and receive feedback reports.")
-                .P("DMARC reduces impersonation by requiring alignment of SPF and/or DKIM with the visible From domain, and enables receivers to report abuse.")
+                .Paragraph("Domain-based Message Authentication, Reporting, and Conformance (DMARC) lets a domain specify policy for handling spoofed mail and receive feedback reports.")
+                .Paragraph("DMARC reduces impersonation by requiring alignment of SPF and/or DKIM with the visible From domain, and enables receivers to report abuse.")
                 .H2("MX Overview")
-                .P("Mail Exchanger (MX) records direct where inbound mail should be delivered and influence reliability and resilience.")
-                .P("Use multiple MX preferences and ensure consistency across name servers to avoid delivery issues.")
+                .Paragraph("Mail Exchanger (MX) records direct where inbound mail should be delivered and influence reliability and resilience.")
+                .Paragraph("Use multiple MX preferences and ensure consistency across name servers to avoid delivery issues.")
                 .H2("Transport Policies")
-                .P("MTA-STS lets a domain require TLS for inbound mail and publish a policy over HTTPS.")
-                .P("TLS-RPT enables receivers to send reports about TLS negotiation failures to help identify misconfigurations.")
+                .Paragraph("MTA-STS lets a domain require TLS for inbound mail and publish a policy over HTTPS.")
+                .Paragraph("TLS-RPT enables receivers to send reports about TLS negotiation failures to help identify misconfigurations.")
             ;
 
             // Per-domain sections
@@ -190,7 +190,7 @@ namespace OfficeIMO.Examples.Markdown {
                         .Headers("Receiving","Sending")
                         .Row(string.Join(", ", d.ReceivingSignals), string.Join(", ", d.SendingSignals)))
                   .H2("Score")
-                  .P($"Overall score: {d.Score} / 10")
+                  .Paragraph($"Overall score: {d.Score} / 10")
                   .H2("Score Breakdown")
                   .Table(t => t
                         .Headers("Name","Value")
@@ -205,14 +205,14 @@ namespace OfficeIMO.Examples.Markdown {
                         .AlignLeft(0,1));
 
                 if (d.Recommendations.Length > 0) {
-                    md.H2("Recommendations").Ul(d.Recommendations);
+                    md.H2("Recommendations").BulletList(d.Recommendations);
                 }
                 if (d.Positives.Length > 0) {
-                    md.H2("Positives").Ul(d.Positives);
+                    md.H2("Positives").BulletList(d.Positives);
                 }
                 if (d.References.Length > 0) {
                     md.H2("References");
-                    md.Ul(ul => {
+                    md.BulletList(ul => {
                         foreach (var u in d.References) {
                             ul.ItemLink(u, u);
                         }

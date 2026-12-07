@@ -7,14 +7,15 @@ public sealed partial class OfficeManagedTextShapingProvider {
     // with the legacy kern table as fallback). Positions are null when no pair adjusts the run.
     internal bool TryShapeDefaultLatinTokens(OfficeTextShapingRequest request,
         out List<OfficeOpenTypeSubstitution.GlyphToken> tokens, out OfficeTextDirection direction,
-        out OfficeOpenTypeGlyphPositioning[]? positions) {
+        out OfficeOpenTypeGlyphPositioning[]? positions, bool allowExplicitFeatures = false) {
         ArgumentNullException.ThrowIfNull(request);
         tokens = null!;
         positions = null;
         direction = request.Direction;
-        if (!request.ApplyDefaultLatinLigatures || !request.FeatureSettings.IsDefault ||
+        if (!request.ApplyDefaultLatinLigatures || !allowExplicitFeatures && !request.FeatureSettings.IsDefault ||
             !TryShapeTokens(request, out IOfficeFontProgram font, out tokens, out direction)) return false;
-        positions = PositionDefaultTokens(font, tokens, request.CancellationToken);
+        if (!request.FeatureSettings.TryGetValue("kern", out int kern) || kern != 0)
+            positions = PositionDefaultTokens(font, tokens, request.CancellationToken);
         return true;
     }
 

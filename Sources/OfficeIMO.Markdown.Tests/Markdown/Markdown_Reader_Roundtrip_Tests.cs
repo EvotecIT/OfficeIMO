@@ -8,19 +8,19 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var md = MarkdownDocument.Create()
                 .FrontMatter(new { title = "Doc", tags = new [] { "a", "b" }, published = true })
                 .H1("Doc")
-                .P("Intro paragraph with a link to docs.")
+                .Paragraph("Intro paragraph with a link to docs.")
                 .H2("Install")
                 .Code("bash", "dotnet tool install -g Example")
                 .Caption("Install the global tool")
                 .H2("Features")
-                .Ul(ul => ul
+                .BulletList(ul => ul
                     .Item("Tables from sequences")
                     .Item("Callouts and TOC")
                     .ItemTask("Works offline", true))
                 .Image("https://example.com/logo.png", altText: "Logo", title: "Example").Caption("Our logo")
                 .Table(t => t.Headers("Col1", "Col2").Row("A", "1").Row("B", "2").Align(MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Right))
                 .Callout("info", "Heads up", "Early access APIs may change.")
-                .Dl(d => d.Item("Term", "Definition"));
+                .DefinitionList(d => d.Item("Term", "Definition"));
 
             var text = md.ToMarkdown();
             var parsed = OfficeIMO.Markdown.MarkdownDocument.Parse(text);
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void MarkdownWriter_Renders_Unordered_Task_List_Markers_And_Roundtrips_State() {
             var doc = MarkdownDocument.Create()
-                .Ul(ul => ul
+                .BulletList(ul => ul
                     .ItemTask("Open")
                     .ItemTask("Done", true)
                     .Item("Plain"));

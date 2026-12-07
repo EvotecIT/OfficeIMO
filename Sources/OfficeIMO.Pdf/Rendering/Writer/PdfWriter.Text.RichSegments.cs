@@ -263,6 +263,30 @@ internal static partial class PdfWriter {
         public RichSeg WithLeadingAdvance(double advance) =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, advance > 0, advance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikeStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
+        internal RichSeg WithBidiPaintSlice(string text, bool first, bool last, PdfCreateOptions options) {
+            double width = MeasureRichText(text, Font, NamedFont, FontSize, Baseline, options, FeatureSettings,
+                HorizontalTextScaling, CharacterSpacing, TextDirection, FontMetricScale);
+            var slice = new RichSeg(text, Bold, Italic, Underline, Strike, Color, BackgroundColor,
+                Uri, DestinationName, Contents, Font, FontSize, Baseline, width, first && LeadingSpace,
+                first ? LeadingAdvance : 0D, LeadingSpaceIsExpandable, endsWithHardBreak: last && EndsWithHardBreak,
+                endsWithTextSeparator: last && EndsWithTextSeparator, namedFont: NamedFont, underlineStyle: UnderlineStyle,
+                strikeStyle: StrikeStyle, decorationColor: DecorationColor, featureSettings: FeatureSettings,
+                textDirection: TextDirection, leadingUnderlineStyle: LeadingUnderlineStyle, leadingDecorationColor: LeadingDecorationColor,
+                leadingDecorationFontSize: LeadingDecorationFontSize, leadingDecorationTextRise: LeadingDecorationTextRise,
+                horizontalTextScaling: HorizontalTextScaling, characterSpacing: CharacterSpacing, fontMetricScale: FontMetricScale,
+                leadingSpaceCount: first ? LeadingSpaceCount : 0, leadingSpaceRemainder: first ? LeadingSpaceRemainder : 0D,
+                leadingSpaceUnitAdvance: first ? LeadingSpaceUnitAdvance : 0D)
+                .CopyLayoutMetadataFrom(this);
+            slice.KerningCommand = null;
+            slice.KerningAdvance = 0D;
+            slice.CompressionPlan = null;
+            slice.TextSeparatorStyle = last ? TextSeparatorStyle : null;
+            slice.LeadingIsOrdinarySpace = first && LeadingIsOrdinarySpace;
+            slice.FootnoteReference = first ? FootnoteReference : null;
+            slice.FootnoteReferenceOrigin = first && FootnoteReference != null ? FootnoteReferenceOrigin ?? this : null;
+            return slice;
+        }
+
         /// <summary>Captures one line's distribution without changing authored runs or reusable wrapped lines.</summary>
         public RichSeg WithJustification(double extraAdvance, double leadingAdvance, PdfTextShowCommand? command) {
             RichSeg copy = new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth + extraAdvance, LeadingSpace, leadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikeStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);

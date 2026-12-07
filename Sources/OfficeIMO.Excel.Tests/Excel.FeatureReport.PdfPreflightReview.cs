@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Report");
                 sheet.Cell(1, 1).Value("Ready");
                 sheet.Cell(5, 1).Formula("A1+1");
-                sheet.SetRowHidden(5, true);
+                sheet.RowHidden(5, true);
                 document.Save();
             }
 

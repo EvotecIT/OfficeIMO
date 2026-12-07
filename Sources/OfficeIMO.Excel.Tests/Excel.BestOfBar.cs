@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests
                 ExcelSheet sheet = document.AddSheet("Rows");
                 sheet.Cell(3, 1).Value("Tall");
                 sheet.Cell(4, 1).Value("Normal");
-                sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42D)));
+                sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42D)));
                 document.Save();
             }
 

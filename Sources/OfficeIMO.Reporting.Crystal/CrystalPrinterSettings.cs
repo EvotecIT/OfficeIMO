@@ -70,11 +70,11 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         return new CrystalPrinterSettings(orientation, paperSize, form, compatible, usesDeviceFonts);
     }
 
-    internal bool MatchesPageSetupTail(CrystalRecordReader setup, bool calendarMonth = false) {
+    internal bool MatchesPageSetupTail(CrystalRecordReader setup, bool allowAlternateDefaultForm = false) {
         if (FormName == DefaultFormName) {
-            bool alternateCalendarForm = calendarMonth && Orientation == 1 && PaperSize == A4
+            bool alternateForm = allowAlternateDefaultForm && Orientation == 1 && PaperSize == A4
                 && setup.Remaining == DefaultFormPageSetupTail.Length && setup.PeekByte(19) == 1;
-            return setup.Matches(alternateCalendarForm ? CalendarDefaultFormPageSetupTail : DefaultFormPageSetupTail);
+            return setup.Matches(alternateForm ? AlternateDefaultFormPageSetupTail : DefaultFormPageSetupTail);
         }
         if (setup.Remaining == 0) return true;
 
@@ -150,7 +150,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         ];
 
     private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
-    private static readonly byte[] CalendarDefaultFormPageSetupTail = CreateDefaultFormPageSetupTail(calendarMonth: true);
+    private static readonly byte[] AlternateDefaultFormPageSetupTail = CreateDefaultFormPageSetupTail(alternate: true);
     private static readonly byte[] MailingLabelPrefix = CreateMailingLabelPrefix();
     private static readonly byte[] VersionElevenDefaultPaperPrefix = CreateVersionElevenDefaultPaperPrefix();
     private static readonly byte[] LegacyEmbeddedPaperPrefix = CreateLegacyEmbeddedPaperPrefix();
@@ -164,10 +164,10 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         return tail;
     }
 
-    private static byte[] CreateDefaultFormPageSetupTail(bool calendarMonth = false) {
+    private static byte[] CreateDefaultFormPageSetupTail(bool alternate = false) {
         var tail = (byte[])PageSetupTail.Clone();
         tail[13] = 0;
-        tail[19] = calendarMonth ? (byte)1 : (byte)0;
+        tail[19] = alternate ? (byte)1 : (byte)0;
         tail[23] = 4;
         return tail;
     }

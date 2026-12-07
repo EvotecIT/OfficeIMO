@@ -467,7 +467,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
                         sheet.Cell(row, 1).Value("text " + row);
                         sheet.Cell(row, 4).Formula("B" + row + "+1");
                         sheet.Cell(row, 3).Value(row + 0.5);
-                        sheet.SetColumnWidth(6 + row % 4, ExcelColumnWidth.Characters(10 + row));
+                        sheet.ColumnWidth(6 + row % 4, ExcelColumnWidth.Characters(10 + row));
                     }
                 } finally {
                     done.Cancel();

@@ -99,11 +99,11 @@ Lead[^1]
         var parsed = MarkdownDocument.Parse("Moved **paragraph** with [a link](https://example.com).\n\n> quoted\n");
         var document = MarkdownDocument.Create()
             .H1("Title")
-            .P(inlines => inlines.Text("Lead ").Bold("bold").Text(" and ").Code("code"))
-            .Ul(list => list.Item("first").ItemTask("second", done: true))
+            .Paragraph(inlines => inlines.Text("Lead ").Bold("bold").Text(" and ").Code("code"))
+            .BulletList(list => list.Item("first").ItemTask("second", done: true))
             .Code("csharp", "var x = 1;")
             .Quote("quoted line")
-            .Ol(list => list.Item("one").Item("two"))
+            .NumberedList(list => list.Item("one").Item("two"))
             .Table(table => table.Headers("Name", "Value").Row("One", "1"));
         foreach (IMarkdownBlock block in parsed.Blocks.ToArray()) {
             document.Add(block);
@@ -113,18 +113,18 @@ Lead[^1]
 
         // Front matter becomes the first child, so every block after it moves.
         document.FrontMatter(new { title = "Report" });
-        document.P("After front matter");
+        document.Paragraph("After front matter");
 
         MarkdownInvariantAssert.SemanticTreeIsWellFormed(document);
     }
 
     [Fact]
     public void Editing_the_last_block_before_appending_the_next_keeps_its_new_inlines_bound() {
-        var document = MarkdownDocument.Create().P("before");
+        var document = MarkdownDocument.Create().Paragraph("before");
         var paragraph = (ParagraphBlock)document.Blocks[document.Blocks.Count - 1];
         paragraph.Inlines.Bold("after");
 
-        document.P("next");
+        document.Paragraph("next");
 
         MarkdownInvariantAssert.SemanticTreeIsWellFormed(document);
         var bold = Assert.IsType<BoldInline>(paragraph.Inlines.Nodes[paragraph.Inlines.Nodes.Count - 1]);
@@ -133,7 +133,7 @@ Lead[^1]
 
     [Fact]
     public void Inlines_added_to_an_earlier_block_are_bound_as_they_are_added() {
-        var document = MarkdownDocument.Create().P("first").P("second");
+        var document = MarkdownDocument.Create().Paragraph("first").Paragraph("second");
         var first = (ParagraphBlock)document.Blocks[0];
 
         first.Inlines.Italic("later");
@@ -148,12 +148,12 @@ Lead[^1]
 
     [Fact]
     public void Append_after_a_block_whose_children_failed_to_bind_binds_them() {
-        var document = MarkdownDocument.Create().P("lead");
+        var document = MarkdownDocument.Create().Paragraph("lead");
         var panel = new ThrowingPanelBlock(new ParagraphBlock(new InlineSequence().Text("inside"))) { ThrowOnChildBlocks = true };
 
         Assert.Throws<InvalidOperationException>(() => document.Add(panel));
         panel.ThrowOnChildBlocks = false;
-        document.P("after");
+        document.Paragraph("after");
 
         MarkdownInvariantAssert.SemanticTreeIsWellFormed(document);
         Assert.Same(panel, ((MarkdownObject)panel.ChildBlocks[0]).Parent);
@@ -202,8 +202,8 @@ Lead[^1]
     public void FluentDocument_RepresentativeStructure_Satisfies_SemanticTreeInvariants() {
         var document = MarkdownDocument.Create()
             .H1("Title")
-            .P("Lead paragraph")
-            .Ul(list => {
+            .Paragraph("Lead paragraph")
+            .BulletList(list => {
                 list.Item("first");
                 list.Item("second");
             })

@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
         /// </remarks>
         /// <param name="fileFormatVersion">Office version to use when selecting markup-compatibility branches.</param>
         /// <returns>Structural validation findings.</returns>
-        public List<OfficeOpenXmlValidationError> ValidateDocument(
+        public IReadOnlyList<OfficeOpenXmlValidationError> ValidateDocument(
             OfficeOpenXmlFileFormatVersion fileFormatVersion = OfficeOpenXmlFileFormatVersion.Microsoft365) {
             if (fileFormatVersion < OfficeOpenXmlFileFormatVersion.Office2007
                 || fileFormatVersion > OfficeOpenXmlFileFormatVersion.Microsoft365)

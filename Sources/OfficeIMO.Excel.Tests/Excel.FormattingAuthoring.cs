@@ -60,7 +60,7 @@ public sealed class ExcelFormattingAuthoringTests {
         sheet.Range("B1:B2").Color(translucent).FillColor(OfficeColor.Success)
             .Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Double, OfficeColor.Accent5)
             .GradientFill(OfficeColor.Accent6, translucent);
-        sheet.SetRowLayout(3, new ExcelRowLayoutOptions { FirstColumn = 1, LastColumn = 1, FontFamily = "Courier New", BackgroundColor = OfficeColor.Accent5 });
+        sheet.RowLayout(3, new ExcelRowLayoutOptions { FirstColumn = 1, LastColumn = 1, FontFamily = "Courier New", BackgroundColor = OfficeColor.Accent5 });
         document.DefineNamedStyle("Themed", new ExcelStyleDefinition { FontFamily = "Arial", Color = OfficeColor.Accent6, BackgroundColor = OfficeColor.Success });
         sheet.Cell(4, 1).Value("Named");
         sheet.ApplyNamedStyle("Themed", "A4:A4");
@@ -145,7 +145,7 @@ public sealed class ExcelFormattingAuthoringTests {
         var sheet = document.AddSheet("Chart");
         var chart = sheet.AddChart(OfficeChartType.Line, new ExcelChartData(new[] { "A", "B" },
             new[] { new ExcelChartSeries("Revenue", new[] { 1D, 2D }) }), new ExcelChartOptions { Row = 1, Column = 3 });
-        chart.SetLegend(OfficeChartLegendPosition.Left, overlay: true)
+        chart.Legend(OfficeChartLegendPosition.Left, overlay: true)
             .DataLabels(true, true, true, true, true, OfficeChartDataLabelPosition.Right, "0.00", true)
             .CategoryAxisGridlines(true, true).ValueAxisGridlines(true, true)
             .SetSeriesMarker(0, OfficeChartMarkerShape.Diamond, OfficeLength.Points(9));
@@ -173,7 +173,7 @@ public sealed class ExcelFormattingAuthoringTests {
             Assert.Equal(C.MarkerStyleValues.Diamond, marker.Symbol!.Val!.Value);
             Assert.Equal((byte)9, marker.Size!.Val!.Value);
         }
-        chart.SetLegend(overlay: false).DataLabels(sourceLinked: false)
+        chart.Legend(overlay: false).DataLabels(sourceLinked: false)
             .CategoryAxisGridlines(showMajor: false).ValueAxisGridlines(showMinor: false)
             .SetSeriesMarkerByName("Revenue", size: OfficeLength.Points(11));
         using (var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false)) {
@@ -191,7 +191,7 @@ public sealed class ExcelFormattingAuthoringTests {
             Assert.Equal(C.MarkerStyleValues.Diamond, marker.Symbol!.Val!.Value);
             Assert.Equal((byte)11, marker.Size!.Val!.Value);
         }
-        chart.HideLegend().SetLegend();
+        chart.HideLegend().Legend();
         using var restored = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
         Assert.Single(restored.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace.Descendants<C.Legend>());
     }

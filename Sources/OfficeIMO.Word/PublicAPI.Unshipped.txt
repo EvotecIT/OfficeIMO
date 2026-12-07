@@ -2633,3 +2633,67 @@ OfficeIMO.Word.WordParagraph.FontSizeComplexScript.get -> OfficeIMO.OfficeLength
 OfficeIMO.Word.WordParagraph.FontSizeComplexScript.set -> void
 OfficeIMO.Word.WordParagraphScope.FontSizeComplexScript(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
 static OfficeIMO.Word.WordParagraphFluent.FontSizeComplexScript(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+OfficeIMO.Word.WordDocumentWriter
+OfficeIMO.Word.WordDocumentWriter.Complete(OfficeIMO.Word.WordWriterSectionOptions? section = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Word.WordDocumentWriter.DefineCharacterStyle(string! id, string! name, OfficeIMO.Word.WordWriterRunOptions? formatting = null, string? basedOn = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Word.WordDocumentWriter.DefineImage(string! id, OfficeIMO.Drawing.OfficeImageFormat format, System.Func<System.IO.Stream!>! openSource, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Word.WordDocumentWriter.DefineList(bool numbered, int start = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> int
+OfficeIMO.Word.WordDocumentWriter.DefineParagraphStyle(string! id, string! name, OfficeIMO.Word.WordWriterRunOptions? formatting = null, string? basedOn = "Normal", System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Word.WordDocumentWriter.Dispose() -> void
+OfficeIMO.Word.WordDocumentWriter.WriteImage(string! id, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string? alternativeText = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Word.WordDocumentWriter.WriteParagraph(string! text, OfficeIMO.Word.WordWriterParagraphOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Word.WordDocumentWriter.WriteFormattedParagraph(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordWriterRun!>! runs, OfficeIMO.Word.WordWriterParagraphOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Word.WordDocumentWriter.WriteSectionBreak(OfficeIMO.Word.WordWriterSectionOptions! section, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Word.WordDocumentWriter.WriteTable(System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<string!>!>! rows, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Word.WordWriterOptions
+OfficeIMO.Word.WordWriterOptions.CompressionLevel.get -> System.IO.Compression.CompressionLevel
+OfficeIMO.Word.WordWriterOptions.CompressionLevel.set -> void
+OfficeIMO.Word.WordWriterOptions.MaximumResources.get -> int
+OfficeIMO.Word.WordWriterOptions.MaximumResources.set -> void
+OfficeIMO.Word.WordWriterOptions.NoClobber.get -> bool
+OfficeIMO.Word.WordWriterOptions.NoClobber.set -> void
+OfficeIMO.Word.WordWriterOptions.WordWriterOptions() -> void
+OfficeIMO.Word.WordWriterParagraphOptions
+OfficeIMO.Word.WordWriterParagraphOptions.ListId.get -> int?
+OfficeIMO.Word.WordWriterParagraphOptions.ListId.set -> void
+OfficeIMO.Word.WordWriterParagraphOptions.StyleId.get -> string?
+OfficeIMO.Word.WordWriterParagraphOptions.StyleId.set -> void
+OfficeIMO.Word.WordWriterParagraphOptions.WordWriterParagraphOptions() -> void
+OfficeIMO.Word.WordWriterRun
+OfficeIMO.Word.WordWriterRun.Options.get -> OfficeIMO.Word.WordWriterRunOptions?
+OfficeIMO.Word.WordWriterRun.Text.get -> string!
+OfficeIMO.Word.WordWriterRun.WordWriterRun(string! text, OfficeIMO.Word.WordWriterRunOptions? options = null) -> void
+OfficeIMO.Word.WordWriterRunOptions
+OfficeIMO.Word.WordWriterRunOptions.Bold.get -> bool?
+OfficeIMO.Word.WordWriterRunOptions.Bold.set -> void
+OfficeIMO.Word.WordWriterRunOptions.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Word.WordWriterRunOptions.Color.set -> void
+OfficeIMO.Word.WordWriterRunOptions.FontFamily.get -> string?
+OfficeIMO.Word.WordWriterRunOptions.FontFamily.set -> void
+OfficeIMO.Word.WordWriterRunOptions.FontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordWriterRunOptions.FontSize.set -> void
+OfficeIMO.Word.WordWriterRunOptions.Italic.get -> bool?
+OfficeIMO.Word.WordWriterRunOptions.Italic.set -> void
+OfficeIMO.Word.WordWriterRunOptions.StyleId.get -> string?
+OfficeIMO.Word.WordWriterRunOptions.StyleId.set -> void
+OfficeIMO.Word.WordWriterRunOptions.Underline.get -> bool?
+OfficeIMO.Word.WordWriterRunOptions.Underline.set -> void
+OfficeIMO.Word.WordWriterRunOptions.WordWriterRunOptions() -> void
+OfficeIMO.Word.WordWriterSectionOptions
+OfficeIMO.Word.WordWriterSectionOptions.BreakType.get -> OfficeIMO.Word.WordSectionBreakType
+OfficeIMO.Word.WordWriterSectionOptions.BreakType.set -> void
+OfficeIMO.Word.WordWriterSectionOptions.Footer.get -> string?
+OfficeIMO.Word.WordWriterSectionOptions.Footer.set -> void
+OfficeIMO.Word.WordWriterSectionOptions.Header.get -> string?
+OfficeIMO.Word.WordWriterSectionOptions.Header.set -> void
+OfficeIMO.Word.WordWriterSectionOptions.Margin.get -> OfficeIMO.OfficeLength
+OfficeIMO.Word.WordWriterSectionOptions.Margin.set -> void
+OfficeIMO.Word.WordWriterSectionOptions.Orientation.get -> OfficeIMO.OfficePageOrientation
+OfficeIMO.Word.WordWriterSectionOptions.Orientation.set -> void
+OfficeIMO.Word.WordWriterSectionOptions.PageHeight.get -> OfficeIMO.OfficeLength
+OfficeIMO.Word.WordWriterSectionOptions.PageHeight.set -> void
+OfficeIMO.Word.WordWriterSectionOptions.PageWidth.get -> OfficeIMO.OfficeLength
+OfficeIMO.Word.WordWriterSectionOptions.PageWidth.set -> void
+OfficeIMO.Word.WordWriterSectionOptions.WordWriterSectionOptions() -> void
+static OfficeIMO.Word.WordDocument.CreateWriter(string! path, OfficeIMO.Word.WordWriterOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocumentWriter!
+static OfficeIMO.Word.WordDocument.CreateWriter(System.IO.Stream! stream, OfficeIMO.Word.WordWriterOptions? options = null, bool leaveOpen = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocumentWriter!

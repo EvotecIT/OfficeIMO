@@ -5,7 +5,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Represents a chart on a slide.
         /// </summary>
-        public partial class PowerPointChart : PowerPointShape {
+        public sealed partial class PowerPointChart : PowerPointShape {
         internal PowerPointChart(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
         }
 
@@ -120,7 +120,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the legend position and visibility.
         /// </summary>
-        public PowerPointChart SetLegend(OfficeChartLegendPosition position, bool overlay = false) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetLegend(OfficeChartLegendPosition position, bool overlay = false) {
             OfficeXmlNode chart = ChartNode;
             OfficeXmlNode legend = chart.Child(CNs, "legend");
             if (legend.IsNone) {

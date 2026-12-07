@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <summary>Emit a Markdown document for further editing.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = $data | ConvertTo-OfficeMarkdown -AsDocument
-///   $doc.P('Totals above'); $doc.ToMarkdown()</code>
+///   $doc.Paragraph('Totals above'); $doc.ToMarkdown()</code>
 ///   <para>Builds a table and appends more content using the MarkdownDocument API.</para>
 /// </example>
 /// <example>

@@ -1,6 +1,7 @@
 #pragma warning disable RS0026 // A required format in the first position keeps every existing call unambiguous.
 using System.IO.Compression;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel;
 
@@ -87,7 +88,7 @@ public partial class ExcelDocument {
         // A password-protected workbook is staged in memory, so its unencrypted package never reaches the disk.
         private readonly MemoryStream? _plainPackage;
         private readonly Stream? _encryptedDestination;
-        private readonly ExcelPositionReportingWriteStream? _position;
+        private readonly OfficePositionReportingWriteStream? _position;
         private ExcelPackageArchive? _archive;
         private readonly ExcelFileFormat _format;
         private BinaryStreamingWorkbook? _binary;
@@ -129,7 +130,7 @@ public partial class ExcelDocument {
                 _stagedPath = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Package-" + Guid.NewGuid().ToString("N") + ".xlsx");
                 _output = OfficeTemporaryFile.CreateAtPath(_stagedPath, 4096, FileOptions.None);
             } else _output = output;
-            _position = _output.CanSeek ? null : new ExcelPositionReportingWriteStream(_output);
+            _position = _output.CanSeek ? null : new OfficePositionReportingWriteStream(_output);
         }
 
         internal async Task<ExcelDataSetImportResult> WriteTable<T>(string name, IAsyncEnumerable<T> rows, IReadOnlyList<string> headers,

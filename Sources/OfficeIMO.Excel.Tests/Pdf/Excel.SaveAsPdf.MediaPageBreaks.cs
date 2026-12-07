@@ -71,7 +71,7 @@ public partial class Excel {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Order");
         sheet.Cell(1, 1).Value("LeftCell"); sheet.Cell(1, 2).Value("RightCell");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(70)); sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(70));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(70)); sheet.ColumnWidth(2, ExcelColumnWidth.Characters(70));
         var data = new ExcelChartData(new[] { "A", "B" }, new[] { new ExcelChartSeries("Values", new[] { 1D, 2D }) });
         sheet.AddChart(OfficeChartType.ColumnClustered, data, new ExcelChartOptions { Row = 2, Column = 1, Width = OfficeLength.Pixels(200), Height = OfficeLength.Pixels(180), Title = "TopLeft" });
         sheet.AddChart(OfficeChartType.ColumnClustered, data, new ExcelChartOptions { Row = 2, Column = 2, Width = OfficeLength.Pixels(200), Height = OfficeLength.Pixels(180), Title = "TopRight" });

@@ -36,6 +36,22 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             for (int index = startIndex; index < paragraphRuns.Count; index++) {
                 notes.CancellationToken.ThrowIfCancellationRequested();
                 LegacyDocTextRun legacyRun = paragraphRuns[index];
+                if (legacyRun.FieldKind == LegacyDocFieldKind.TableOfContentsStart) {
+                    AddTocFieldMarker(target, "begin", legacyRun.FieldLocked);
+                    OfficeXmlTree tree = target.Tree;
+                    int run = tree.CreateElement(W, "r");
+                    int code = tree.CreateElement(W, "instrText");
+                    tree.SetAttribute(code, OfficeXmlNamespaces.Xml, "space", "preserve");
+                    tree.SetInnerText(code, legacyRun.FieldInstruction ?? " TOC ");
+                    tree.Append(run, code);
+                    tree.Append(target.Container, run);
+                    AddTocFieldMarker(target, "separate");
+                    continue;
+                }
+                if (legacyRun.FieldKind == LegacyDocFieldKind.TableOfContentsEnd) {
+                    AddTocFieldMarker(target, "end");
+                    continue;
+                }
                 if (legacyRun.Picture != null) {
                     AddPicture(target, legacyRun, bookmarks);
                     continue;
@@ -80,6 +96,16 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
 
                 AddRunContent(target, legacyRun, notes, bookmarks);
             }
+        }
+
+        private static void AddTocFieldMarker(RunTarget target, string kind, bool? locked = null) {
+            OfficeXmlTree tree = target.Tree;
+            int run = tree.CreateElement(W, "r");
+            int marker = tree.CreateElement(W, "fldChar");
+            tree.SetAttribute(marker, W, "fldCharType", kind);
+            if (locked.HasValue) tree.SetAttribute(marker, W, "fldLock", locked.Value ? "1" : "0");
+            tree.Append(run, marker);
+            tree.Append(target.Container, run);
         }
 
         private void AddRunContent(RunTarget target, LegacyDocTextRun legacyRun, LegacyDocNoteProjection notes, LegacyDocBookmarkProjection bookmarks) {

@@ -1,0 +1,283 @@
+namespace OfficeIMO.Archives.SevenZip;
+
+/// <summary>Range-encodes LZMA payloads with history shared across a 7z folder or an xz block.</summary>
+internal sealed partial class LzmaArchiveEncoder : IDisposable {
+    internal const byte ModelProperties = 93; // lc=3, lp=0, pb=2
+    private const int PositionContexts = 16;
+    private const int LiteralModelSize = 768;
+    private const int RawChunkBytes = 1 << 16;
+    private const int MaximumMatch = 273;
+
+    private readonly ushort[] _matches = new ushort[12 * PositionContexts];
+    private readonly ushort[] _repeats = new ushort[12 * 4];
+    private readonly ushort[] _shortRepeats = new ushort[12 * PositionContexts];
+    private readonly ushort[] _distanceSlots = new ushort[4 * 64];
+    private readonly ushort[] _smallDistances = new ushort[115];
+    private readonly ushort[] _alignment = new ushort[16];
+    private readonly ushort[] _literals = new ushort[8 * LiteralModelSize];
+    private readonly LengthModel _newLength = new();
+    private readonly LengthModel _repeatLength = new();
+    private readonly MemoryStream _encoded = new(RawChunkBytes);
+    private readonly MatchFinder _finder;
+    private readonly ParseNode[]? _paths;
+    private readonly Token[]? _steps;
+    private readonly int _horizon;
+    private readonly bool _lzma1;
+    private LzmaRangeEncoder? _streamCoder;
+    private ModelState _model;
+    private bool _initial = true;
+    private bool _needsProperties = true;
+    private bool _needsModelReset = true;
+
+    internal LzmaArchiveEncoder(ArchiveCompressionLevel level, bool lzma1 = false) {
+        (int dictionary, int chunk, int depth, int horizon) = ArchiveCompressionLevels.Validate(level) switch {
+            ArchiveCompressionLevel.Fastest => (1 << 16, 1 << 16, 4, 0),
+            ArchiveCompressionLevel.Fast => (1 << 20, 1 << 16, 12, 0),
+            ArchiveCompressionLevel.Best => (1 << 25, 1 << 16, 48, 1024),
+            ArchiveCompressionLevel.Smallest => (1 << 26, 1 << 16, 96, 2048),
+            _ => (1 << 23, 1 << 16, 32, 768)
+        };
+        DictionaryBytes = dictionary;
+        ChunkBytes = chunk;
+        _horizon = horizon;
+        _lzma1 = lzma1;
+        _finder = new MatchFinder(dictionary, depth, horizon != 0, chunk);
+        if (horizon != 0) {
+            _paths = new ParseNode[horizon + 1];
+            _steps = new Token[horizon];
+        }
+    }
+
+    internal int ChunkBytes { get; }
+    internal int DictionaryBytes { get; }
+    internal byte DictionaryProperty {
+        get {
+            int log = 0;
+            for (int bytes = DictionaryBytes; bytes > 1; bytes >>= 1) log++;
+            return (byte)(2 * (log - 12));
+        }
+    }
+
+    /// <summary>Writes the next plain segment as one range-coded chunk or a series of raw LZMA2 chunks.</summary>
+    internal int WriteChunk(Stream destination, byte[] input, int count, CancellationToken token) {
+        int start = _finder.Append(input, count);
+        if (_lzma1) {
+            if (_streamCoder == null) {
+                ResetModels();
+                _streamCoder = new LzmaRangeEncoder(destination);
+            }
+            Encode(_streamCoder, start, count, token);
+            return 0;
+        }
+
+        _encoded.SetLength(0);
+        if (_needsModelReset) ResetModels();
+        var coder = new LzmaRangeEncoder(_encoded);
+        Encode(coder, start, count, token);
+        coder.Finish();
+        int headerBytes = _needsProperties ? 6 : 5;
+        int rawSize = count + 3 * ((count + RawChunkBytes - 1) / RawChunkBytes);
+        if (_encoded.Length > RawChunkBytes || _encoded.Length + headerBytes >= rawSize) {
+            for (int offset = 0; offset < count;) {
+                int size = Math.Min(RawChunkBytes, count - offset);
+                destination.WriteByte(_initial ? (byte)1 : (byte)2);
+                _initial = false;
+                WriteSize(destination, size);
+                destination.Write(input, offset, size);
+                offset += size;
+            }
+            _needsModelReset = true;
+            return rawSize;
+        }
+
+        int control = _initial ? 0xe0 : _needsProperties ? 0xc0 : _needsModelReset ? 0xa0 : 0x80;
+        destination.WriteByte((byte)(control | ((count - 1) >> 16)));
+        WriteSize(destination, count);
+        WriteSize(destination, (int)_encoded.Length);
+        if (_needsProperties) destination.WriteByte(ModelProperties);
+        _encoded.WriteTo(destination);
+        _initial = false;
+        _needsProperties = _needsModelReset = false;
+        return (int)_encoded.Length + headerBytes;
+    }
+
+    internal void Finish(Stream destination) {
+        if (_lzma1) {
+            _streamCoder?.Finish();
+            _streamCoder = null;
+        } else {
+            destination.WriteByte(0);
+        }
+        _initial = _needsProperties = _needsModelReset = true;
+        _finder.Reset();
+    }
+
+    private void Encode(LzmaRangeEncoder coder, int start, int count, CancellationToken token) {
+        int end = start + count;
+        int period = count >= 512 ? FindPeriod(start, count) : 0;
+        if (period != 0) {
+            WritePeriodic(coder, start, end, period, token);
+            return;
+        }
+        for (int position = start; position < end;) {
+            token.ThrowIfCancellationRequested();
+            if (_horizon != 0) {
+                position += WriteOptimal(coder, position, Math.Min(_horizon, end - position));
+            } else {
+                Token choice = ChooseGreedy(position, end);
+                WriteToken(coder, position, choice);
+                _finder.IndexUntil(position + choice.Length);
+                position += choice.Length;
+            }
+        }
+        token.ThrowIfCancellationRequested();
+    }
+
+    private int FindPeriod(int start, int count) {
+        ReadOnlySpan<byte> source = _finder.Bytes.AsSpan(start, count);
+        // Long, fully periodic spans can be represented by one distance and maximum-length repeats.
+        // Test a short prefix before comparing the whole span.
+        for (int period = 1; period <= 64; period++) {
+            if (source.Slice(period, 8).SequenceEqual(source.Slice(0, 8))
+                && source.Slice(period).SequenceEqual(source.Slice(0, count - period))) return period;
+        }
+        return 0;
+    }
+
+    private void WritePeriodic(LzmaRangeEncoder coder, int start, int end, int period, CancellationToken token) {
+        int position = start;
+        byte[] source = _finder.Bytes;
+        bool continued = position > period && source.AsSpan(position - period, period).SequenceEqual(source.AsSpan(position, period));
+        if (!continued) {
+            int prefixEnd = position + period;
+            while (position < prefixEnd) {
+                Token prefix = ChooseGreedy(position, prefixEnd);
+                WriteToken(coder, position, prefix);
+                position += prefix.Length;
+                _finder.IndexUntil(position);
+            }
+        }
+
+        int distance = period - 1;
+        while (position < end) {
+            token.ThrowIfCancellationRequested();
+            int length = Math.Min(MaximumMatch, end - position);
+            Token step = new(length, 4, distance);
+            for (int kind = 0; kind < 4; kind++) {
+                if (_model.Distance(kind) != distance) continue;
+                if (kind == 0 || length >= 2) step = new Token(length, kind, 0);
+                break;
+            }
+            if (length == 1 && step.Kind == 4) step = new Token(1, -1, 0);
+            WriteToken(coder, position, step);
+            position += step.Length;
+        }
+        _finder.IndexPeriodic(end, period);
+    }
+
+    private Token ChooseGreedy(int position, int end) {
+        Token best = new(1, -1, 0);
+        int score = 0;
+        int maximum = Math.Min(MaximumMatch, end - position);
+        for (int rep = 0; rep < 4; rep++) {
+            int length = _finder.RepeatLength(position, _model.Distance(rep), maximum);
+            if (length < (rep == 0 ? 1 : 2) || length * 4 <= score) continue;
+            best = new Token(length, rep, 0);
+            score = length * 4;
+        }
+        if (best.Kind >= 0 && best.Length == maximum) return best;
+        Match match = _finder.Search(position, maximum);
+        if (match.Length >= 3 && match.Length * 4 - 7 > score)
+            best = new Token(match.Length, 4, match.Distance);
+        return best;
+    }
+
+    private void WriteToken(LzmaRangeEncoder coder, int at, Token token) {
+        int context = (at - 1) & 3;
+        int state = _model.State;
+        int index = state * PositionContexts + context;
+        coder.Bit(_matches, index, token.Kind < 0 ? 0 : 1);
+        if (token.Kind < 0) {
+            WriteLiteral(coder, _finder.Bytes, at, state, _model.First);
+        } else {
+            int kind = state * 4;
+            coder.Bit(_repeats, kind, token.Kind == 4 ? 0 : 1);
+            if (token.Kind == 4) {
+                _newLength.Write(coder, context, token.Length);
+                WriteDistance(coder, token.Length, (uint)token.Distance);
+            } else {
+                coder.Bit(_repeats, kind + 1, token.Kind == 0 ? 0 : 1);
+                if (token.Kind == 0) coder.Bit(_shortRepeats, index, token.Length == 1 ? 0 : 1);
+                else {
+                    coder.Bit(_repeats, kind + 2, token.Kind == 1 ? 0 : 1);
+                    if (token.Kind > 1) coder.Bit(_repeats, kind + 3, token.Kind - 2);
+                }
+                if (token.Length >= 2) _repeatLength.Write(coder, context, token.Length);
+            }
+        }
+        _model = _model.After(token);
+    }
+
+    private void WriteLiteral(LzmaRangeEncoder coder, byte[] input, int at, int state, int distance) {
+        int start = ((at == 1 ? 0 : input[at - 1]) >> 5) * LiteralModelSize;
+        int node = 1;
+        int value = input[at];
+        bool matched = state >= 7;
+        int neighbour = matched ? input[at - distance - 1] : 0;
+        for (int shift = 7; shift >= 0; shift--) {
+            int bit = (value >> shift) & 1;
+            int expected = (neighbour >> shift) & 1;
+            int model = matched ? (expected + 1) * 256 : 0;
+            coder.Bit(_literals, start + model + node, bit);
+            node = 2 * node + bit;
+            matched &= expected == bit;
+        }
+    }
+
+    private void WriteDistance(LzmaRangeEncoder coder, int length, uint distance) {
+        int tree = Math.Min(3, length - 2) * 64;
+        if (distance < 4) { coder.Tree(_distanceSlots, tree, 6, (int)distance); return; }
+        int slot = DistanceSlot(distance, out int bits);
+        uint start = (uint)(2 + slot % 2) << bits;
+        uint suffix = distance - start;
+        coder.Tree(_distanceSlots, tree, 6, slot);
+        if (slot < 14) coder.ReversedTree(_smallDistances, (int)start - slot, bits, suffix);
+        else {
+            coder.Bypass(bits - 4, suffix >> 4);
+            coder.ReversedTree(_alignment, 0, 4, suffix & 15);
+        }
+    }
+
+    private static int DistanceSlot(uint distance, out int bits) {
+        bits = 0;
+        if (distance < 4) return (int)distance;
+        bits = 1;
+        while (distance >= (4u << bits)) bits++;
+        return 2 * (bits + 1) + (int)((distance >> bits) & 1);
+    }
+
+    private static void WriteSize(Stream output, int length) {
+        int encoded = length - 1;
+        output.WriteByte((byte)(encoded >> 8));
+        output.WriteByte((byte)encoded);
+    }
+
+    private void ResetModels() {
+        Center(_matches);
+        Center(_repeats);
+        Center(_shortRepeats);
+        Center(_distanceSlots);
+        Center(_smallDistances);
+        Center(_alignment);
+        Center(_literals);
+        _newLength.Reset();
+        _repeatLength.Reset();
+        _model = default;
+    }
+
+    private static void Center(ushort[] model) {
+        for (int index = 0; index < model.Length; index++) model[index] = 1024;
+    }
+
+    public void Dispose() => _encoded.Dispose();
+}

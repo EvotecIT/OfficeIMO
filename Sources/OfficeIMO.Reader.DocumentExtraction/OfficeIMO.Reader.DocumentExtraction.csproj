@@ -6,7 +6,8 @@
          targets, while OfficeIMO.Reader.Core keeps System.Text.Json below 11 there. -->
     <TargetFrameworks>net10.0</TargetFrameworks>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
-    <IsPackable>true</IsPackable>
+    <!-- Not packed until Microsoft.Extensions.DocumentExtraction ships a stable release: a stable package can't depend on a preview one (NU5104). -->
+    <IsPackable>false</IsPackable>
     <IsPublishable>true</IsPublishable>
 
     <Company>Evotec</Company>

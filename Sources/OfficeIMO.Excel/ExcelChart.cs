@@ -382,7 +382,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Shows the legend and updates only the supplied position or overlay state.
         /// </summary>
-        public ExcelChart SetLegend(OfficeChartLegendPosition? position = null, bool? overlay = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetLegend(OfficeChartLegendPosition? position = null, bool? overlay = null) {
             OfficeXmlNode chart = ChartNode();
             OfficeXmlNode existingLegend = chart.Child(C, "legend");
             OfficeXmlNode legend = existingLegend.Exists ? existingLegend : chart.New(C, "legend");

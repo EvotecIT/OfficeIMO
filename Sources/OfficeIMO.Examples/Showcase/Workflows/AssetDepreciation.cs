@@ -8,9 +8,9 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             using var document = ExcelDocument.Create(Path.Combine(folder, "example.xlsx"));
             var sheet = document.AddSheet("Assets");
             // Widths sized to the content so the register prints on one page at full size.
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));
-            for (int column = 2; column <= 5; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(6, ExcelColumnWidth.Characters(18));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(24));
+            for (int column = 2; column <= 5; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(6, ExcelColumnWidth.Characters(18));
             sheet.Range("A1:F1").Merge(); sheet.Cell(1, 1).Value("Asset depreciation register");
             sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(22)); sheet.Cell(1, 1).Bold(true); sheet.Cell(1, 1).Color(OfficeColor.Parse("17365D"));
             sheet.Range("A2:F2").Merge(); sheet.Cell(2, 1).Value("Straight-line planning schedule / illustrative EUR values");
@@ -33,12 +33,12 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             sheet.Range("A13:F13").Merge(); sheet.Cell(13, 1).Value("Illustrative planning only; confirm accounting policy and tax treatment.");
             sheet.View.ShowGridlines = false;
             for (int row = 1; row <= 16; row++) {
-                sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(row == 1 ? 34 : row == 3 ? 12 : 25)));
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(row == 1 ? 34 : row == 3 ? 12 : 25)));
                 for (int column = 1; column <= 6; column++) {
                     if (row > 1) sheet.Cell(row, column).FontSize(OfficeLength.Points(11));
                 }
             }
-            sheet.SetRowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
             for (int column = 1; column <= 6; column++) {
                 sheet.Cell(4, column).Color(OfficeColor.Parse("FFFFFF"));
                 sheet.Cell(4, column).Bold(true);

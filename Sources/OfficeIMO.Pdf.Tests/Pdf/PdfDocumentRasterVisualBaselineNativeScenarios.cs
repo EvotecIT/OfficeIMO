@@ -291,14 +291,14 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 summary.Cell(13, 2).Value(24);
                 summary.Cell(13, 3).Value(20);
                 summary.AddChart(OfficeChartType.ColumnClustered, "A10:C13", new OfficeIMO.Excel.ExcelChartOptions { Row = 7, Column = 1, Width = OfficeLength.Pixels(300), Height = OfficeLength.Pixels(140), Title = "Revenue Chart" });
-                summary.SetColumnWidth(1, ExcelColumnWidth.Characters(16));
-                summary.SetColumnWidth(2, ExcelColumnWidth.Characters(18));
-                summary.SetColumnWidth(3, ExcelColumnWidth.Characters(28));
-                summary.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-                summary.SetRowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
-                summary.SetColumnHidden(4, true);
+                summary.ColumnWidth(1, ExcelColumnWidth.Characters(16));
+                summary.ColumnWidth(2, ExcelColumnWidth.Characters(18));
+                summary.ColumnWidth(3, ExcelColumnWidth.Characters(28));
+                summary.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+                summary.RowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
+                summary.ColumnHidden(4, true);
                 summary.Cell(2, 4).Value("HiddenColumnValue");
-                summary.SetRowHidden(8, true);
+                summary.RowHidden(8, true);
                 summary.Cell(2, 1).Border(OfficeIMO.Excel.ExcelBorderStyle.Thin, OfficeColor.Parse("445566"));
                 summary.Cell(2, 2).Border(OfficeIMO.Excel.ExcelBorderStyle.Thin, OfficeColor.Parse("445566"));
                 summary.Cell(2, 3).Border(OfficeIMO.Excel.ExcelBorderStyle.Thin, OfficeColor.Parse("445566"));
@@ -319,8 +319,8 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 details.Cell(2, 2).Value("OfficeIMO");
                 details.Cell(3, 1).Value("Status");
                 details.Cell(3, 2).Value("Linked sheet destination");
-                details.SetColumnWidth(1, ExcelColumnWidth.Characters(16));
-                details.SetColumnWidth(2, ExcelColumnWidth.Characters(30));
+                details.ColumnWidth(1, ExcelColumnWidth.Characters(16));
+                details.ColumnWidth(2, ExcelColumnWidth.Characters(30));
 
                 summary.PageSetup.PrintArea = "A1:C7";
                 summary.PageSetup.PrintTitles(firstRow: 2, lastRow: 2, firstColumn: null, lastColumn: null);

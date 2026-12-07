@@ -46,6 +46,14 @@ internal static partial class PdfWriter {
         double scale = segment.HorizontalTextScaling / 100D;
         double cursor = 0D;
         if (outline == null) {
+            if (command.ActualText != null && command.GlyphHex.Length == command.GlyphCount * 2) {
+                var painted = new char[command.GlyphCount];
+                for (int index = 0; index < painted.Length; index++) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    painted[index] = PdfWinAnsiEncoding.Decode((byte)GetGlyphPaintId(command.GlyphHex, index * 2, count: 2));
+                }
+                text = new string(painted);
+            }
             for (int index = 0; index < text.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 char value = text[index];
@@ -127,9 +135,9 @@ internal static partial class PdfWriter {
         }
     }
 
-    private static int GetGlyphPaintId(string hex, int offset) {
+    private static int GetGlyphPaintId(string hex, int offset, int count = 4) {
         int value = 0;
-        for (int index = offset; index < offset + 4; index++) {
+        for (int index = offset; index < offset + count; index++) {
             char digit = hex[index];
             value = (value << 4) | (digit <= '9' ? digit - '0' : (digit & ~32) - 'A' + 10);
         }

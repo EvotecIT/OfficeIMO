@@ -7,14 +7,14 @@ namespace OfficeIMO.Archives.Compression;
 internal sealed class XzWriteStream : Stream {
     // Magic, stream flags (Check ID 1), and CRC-32 of the flags.
     private static readonly byte[] StreamHeader = { 0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00, 0x00, 0x01, 0x69, 0x22, 0xde, 0x36 };
-    private static readonly byte[] BlockHeader = CreateBlockHeader();
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly CancellationToken _token;
-    private readonly byte[] _input = new byte[Lzma2ArchiveEncoder.ChunkBytes];
+    private readonly byte[] _input;
+    private readonly byte[] _blockHeader;
     // The Index uses at most two one-byte fields, two nine-byte VLIs and a four-byte CRC, with padding to four bytes.
     private readonly byte[] _fields = new byte[24];
-    private Lzma2ArchiveEncoder? _encoder;
+    private LzmaArchiveEncoder? _encoder;
     private int _buffered;
     private long _packedBytes;
     private long _plainBytes;
@@ -23,13 +23,16 @@ internal sealed class XzWriteStream : Stream {
     private bool _faulted;
     private bool _disposed;
 
-    internal XzWriteStream(Stream destination, bool leaveOpen, CancellationToken token = default) {
+    internal XzWriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level, CancellationToken token = default) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         _destination = destination;
         _leaveOpen = leaveOpen;
         _token = token;
         _token.ThrowIfCancellationRequested();
+        _encoder = new LzmaArchiveEncoder(level);
+        _input = new byte[_encoder.ChunkBytes];
+        _blockHeader = CreateBlockHeader(_encoder.DictionaryProperty);
         _destination.Write(StreamHeader, 0, StreamHeader.Length);
     }
 
@@ -82,13 +85,22 @@ internal sealed class XzWriteStream : Stream {
             WriteIndexAndFooter();
             _destination.Flush();
             _finished = true;
+            ReleaseEncoder();
         } catch {
             Abort();
             throw;
         }
     }
 
-    internal void Abort() => _faulted = true;
+    internal void Abort() {
+        _faulted = true;
+        ReleaseEncoder();
+    }
+
+    private void ReleaseEncoder() {
+        _encoder?.Dispose();
+        _encoder = null;
+    }
 
     protected override void Dispose(bool disposing) {
         if (disposing && !_disposed) {
@@ -96,25 +108,24 @@ internal sealed class XzWriteStream : Stream {
                 if (!_faulted) Finish();
             } finally {
                 _disposed = true;
-                _encoder?.Dispose();
+                ReleaseEncoder();
                 if (!_leaveOpen) _destination.Dispose();
             }
         }
         base.Dispose(disposing);
     }
 
-    private static byte[] CreateBlockHeader() {
+    private static byte[] CreateBlockHeader(byte dictionaryProperty) {
         // One LZMA2 filter with a one-byte dictionary property and no optional sizes.
-        byte[] header = { 2, 0, 0x21, 1, Lzma2ArchiveEncoder.DictionaryProperty, 0, 0, 0, 0, 0, 0, 0 };
+        byte[] header = { 2, 0, 0x21, 1, dictionaryProperty, 0, 0, 0, 0, 0, 0, 0 };
         ArchiveLittleEndian.Write32(header, 8, OfficePngCrc32.Compute(header, 0, 8));
         return header;
     }
 
     private void WriteChunk() {
-        if (_plainBytes == 0) _destination.Write(BlockHeader, 0, BlockHeader.Length);
-        _encoder ??= new Lzma2ArchiveEncoder();
+        if (_plainBytes == 0) _destination.Write(_blockHeader, 0, _blockHeader.Length);
         _plainBytes = checked(_plainBytes + _buffered);
-        _packedBytes = checked(_packedBytes + _encoder.WriteChunk(_destination, _input, _buffered, _token));
+        _packedBytes = checked(_packedBytes + _encoder!.WriteChunk(_destination, _input, _buffered, _token));
         _blockCrc = OfficePngCrc32.Append(_blockCrc, _input, 0, _buffered);
         _buffered = 0;
     }
@@ -133,7 +144,7 @@ internal sealed class XzWriteStream : Stream {
         _fields[1] = _plainBytes == 0 ? (byte)0 : (byte)1;
         int cursor = 2;
         if (_plainBytes != 0) {
-            cursor = WriteVli(cursor, checked(BlockHeader.Length + _packedBytes + 4));
+            cursor = WriteVli(cursor, checked(_blockHeader.Length + _packedBytes + 4));
             cursor = WriteVli(cursor, _plainBytes);
         }
         int padding = Padding(cursor);

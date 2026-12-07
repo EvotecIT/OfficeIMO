@@ -36,7 +36,8 @@ internal sealed partial class RdlWriter {
                 && valueType == typeof(decimal) => (
                     GroupCategoryLabel(),
                     PositionedCurrencySum(binding, chart.Summary.Field)),
-            OfficeChartType.Line or OfficeChartType.Funnel when chart.Group.IsCalendarMonth == (chart.ChartType == OfficeChartType.Line)
+            OfficeChartType.Line or OfficeChartType.Funnel or OfficeChartType.Pie or OfficeChartType.Doughnut
+                when chart.Group.IsCalendarMonth == (chart.ChartType == OfficeChartType.Line)
                 && chart.Summary.Operation == ReportSummaryOperation.Count && valueType == typeof(int) => (
                     chart.Group.IsCalendarMonth ? MonthChartLabel() : GroupCategoryLabel(),
                     "=" + PositionedRecordAggregate(new ReportExpressionDefinition.RecordAggregate(ReportSummaryOperation.Count,
@@ -110,7 +111,7 @@ internal sealed partial class RdlWriter {
         string label, XElement group, XElement sorting, XElement values) {
         var grouped = chart as ReportGroupedChartItem;
         bool numeric = chart is ReportNumericChartItem;
-        bool funnel = chart.ChartType == OfficeChartType.Funnel;
+        bool shape = grouped?.IsShape == true;
         bool bubble = chart.ChartType == OfficeChartType.Bubble;
         var category = new XElement(_ns + "ChartMember", group, sorting,
             new XElement(_ns + "Label", label));
@@ -123,19 +124,23 @@ internal sealed partial class RdlWriter {
         var data = new XElement(_ns + "ChartData", new XElement(_ns + "ChartSeriesCollection",
             new XElement(_ns + "ChartSeries", new XAttribute("Name", AnonymousName("Series")),
                 new XElement(_ns + "ChartDataPoints", point),
-                new XElement(_ns + "Type", funnel ? "Shape" : bubble ? "Scatter" : chart.ChartType.ToString()),
-                funnel || bubble ? new XElement(_ns + "Subtype", funnel ? "Funnel" : "Bubble") : null)));
+                new XElement(_ns + "Type", shape ? "Shape" : bubble ? "Scatter" : chart.ChartType.ToString()),
+                shape || bubble ? new XElement(_ns + "Subtype", chart.ChartType.ToString()) : null)));
         var plot = new XElement(_ns + "ChartArea", new XAttribute("Name", AnonymousName("Plot")),
-            funnel ? null : Axis("ChartCategoryAxes", "Category", chart.CategoryTitle),
-            funnel ? null : Axis("ChartValueAxes", "Value", chart.ValueTitle),
-            grouped is null || funnel ? null : Background(ReportGroupedChartItem.PlotRgb));
+            shape ? null : Axis("ChartCategoryAxes", "Category", chart.CategoryTitle),
+            shape ? null : Axis("ChartValueAxes", "Value", chart.ValueTitle),
+            grouped is null || shape ? null : Background(ReportGroupedChartItem.PlotRgb));
 
+        string appearance = chart.ChartType switch {
+            OfficeChartType.Funnel =>
+                "The editable RDL funnel keeps the stage values and order. The destination renderer supplies segment geometry, colors, and labels.",
+            OfficeChartType.Pie or OfficeChartType.Doughnut =>
+                "The editable RDL chart keeps the category values and order. The destination renderer supplies slice geometry, colors, and legend layout.",
+            _ => "The editable RDL chart uses the destination renderer's axes, colors, labels and empty-data presentation. " +
+                "The renderer can round values when plotting."
+        };
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_CHART_APPEARANCE", OfficeDiagnosticSeverity.Warning,
-            funnel
-                ? "The editable RDL funnel keeps the stage values and order. The destination renderer supplies segment geometry, colors, and labels."
-                : "The editable RDL chart uses the destination renderer's axes, colors, labels and empty-data presentation. " +
-                    "The renderer can round values when plotting.",
-            location, lossKind: OfficeConversionLossKind.Approximation));
+            appearance, location, lossKind: OfficeConversionLossKind.Approximation));
         return new XElement(_ns + "Chart", new XAttribute("Name", AnonymousName("Chart")),
             Hierarchy("ChartCategoryHierarchy", category), Hierarchy("ChartSeriesHierarchy", series), data,
             new XElement(_ns + "ChartAreas", plot),
@@ -150,7 +155,7 @@ internal sealed partial class RdlWriter {
                 ? new XElement(_ns + "Style", Border("Border", ReportLineStyle.Single, 1, Color(border))) : null);
 
         IEnumerable<XElement> Palette() {
-            if (!numeric && (grouped is null || funnel)) yield break;
+            if (!numeric && (grouped is null || shape)) yield break;
             yield return new XElement(_ns + "Palette", "Custom");
             yield return new XElement(_ns + "ChartCustomPaletteColors", new XElement(_ns + "ChartCustomPaletteColor",
                 Color(numeric ? ReportNumericChartItem.SeriesRgb : ReportGroupedChartItem.ColumnRgb)));

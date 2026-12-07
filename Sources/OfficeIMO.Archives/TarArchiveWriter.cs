@@ -44,10 +44,10 @@ public sealed class TarArchiveWriter : ArchiveWriter {
         _output = _options.Compression switch {
             ArchiveCompression.Stored => destination,
             ArchiveCompression.GZip => new GZipWriteStream(destination, new GZipWriterOptions { CompressionLevel = _options.CompressionLevel }, leaveOpen: true),
-            ArchiveCompression.Zstandard => ZstandardArchive.CreateWriter(destination, leaveOpen: true),
+            ArchiveCompression.Zstandard => ZstandardArchive.CreateWriter(destination, _options.CompressionLevel, leaveOpen: true),
             ArchiveCompression.Lz4 => Lz4Archive.CreateWriter(destination, leaveOpen: true),
             ArchiveCompression.BZip2 => BZip2Archive.CreateWriter(destination, leaveOpen: true),
-            ArchiveCompression.Xz => XzArchive.CreateWriter(destination, leaveOpen: true),
+            ArchiveCompression.Xz => XzArchive.CreateWriter(destination, _options.CompressionLevel, leaveOpen: true),
             _ => throw new ArgumentOutOfRangeException(nameof(options),
                 "TAR writing supports Stored, GZip, Zstandard, Lz4, BZip2 and Xz compression.")
         };

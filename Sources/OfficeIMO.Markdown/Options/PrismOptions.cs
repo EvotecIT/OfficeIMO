@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Options for Prism.js syntax highlighting.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownPrismOptions {
     /// <summary>Enable Prism highlighting. Default: false.</summary>
     public bool Enabled { get; set; } = false;

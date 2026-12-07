@@ -49,7 +49,7 @@ namespace OfficeIMO.Examples.Excel {
                           .SetSeriesDataLabelTextStyle(1, fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("1F4E79"))
                           .SetSeriesDataLabelShapeStyle(1, fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5));
                 comboChart.SetSeriesDataLabelLeaderLines(1, showLeaderLines: true, lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5));
-                comboChart.SetLegend(OfficeChartLegendPosition.Right)
+                comboChart.Legend(OfficeChartLegendPosition.Right)
                           .TitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: OfficeColor.Parse("1F4E79"))
                           .LegendTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
                           .CategoryAxisTitle("Quarter")

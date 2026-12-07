@@ -29,6 +29,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
         /// <summary>Gets the typed legacy layout hint, or null when the source value is undefined.</summary>
         public LegacyPptSlideLayoutType? Layout { get; internal set; }
 
+        internal PowerPointSlideLayoutType? CompositeLayoutType { get; set; }
+
         /// <summary>Gets the eight placeholder-kind slots stored in the master's SlideAtom.</summary>
         public IReadOnlyList<LegacyPptPlaceholderKind> LayoutPlaceholderTypes =>
             _layoutPlaceholderTypes;

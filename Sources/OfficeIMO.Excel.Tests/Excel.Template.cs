@@ -831,7 +831,7 @@ namespace OfficeIMO.Tests {
                 seedSheet.Cell(4, 2).Formula("'Region Template'!B3*2");
                 seedSheet.Cell(5, 2).Formula("SUM(TemplateWorkbookArea)");
                 seedSheet.Range("A1:B1").Merge();
-                seedSheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
+                seedSheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
                 seedSheet.PageSetup.FitToWidth = 1U; seedSheet.PageSetup.FitToHeight = 0U;
                 seed.SetNamedRange("TemplateWorkbookArea", "'Region Template'!A1:B3", save: false);
                 seedSheet.SetNamedRange("TemplateArea", "A1:B3", save: false);
@@ -1023,7 +1023,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet template = document.AddSheet("Template");
                 template.Cell("A1").Value("{{Region}}");
                 template.Range("A1:B1").Merge();
-                template.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
+                template.ColumnWidth(1, ExcelColumnWidth.Characters(18));
                 template.Range("A3").ConditionalFormat().Formula("A3>0");
                 template.SetHyperlink("B3", "https://example.com/help", "Help");
                 template.Cell("A4").Value("Name");

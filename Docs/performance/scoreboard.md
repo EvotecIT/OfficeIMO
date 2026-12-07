@@ -33,13 +33,13 @@ XLibur 0.901.0. XLBench's own checks pass for every library.
 |---|---|---|---|---:|---:|
 | Write.CreateAndSave (50,000 x 3) | 10.5 ms / 9.57 MB | Sylvan 23.6 ms | Sylvan 13.3 MB | 0.44 | 0.72 |
 | Read.OpenAndReadAll (50,000 x 15) | 105.7 ms / 38.4 MB | Sylvan 188.0 ms | Sylvan 27.3 MB | 0.56 | 1.41 |
-| Read.OpenAmendPropertiesAndSave | 0.286 ms / 0.419 MB | Open XML SDK 0.149 ms | Open XML SDK 0.341 MB | 1.92 | 1.23 |
+| Read.OpenAmendPropertiesAndSave | 0.088 ms / 0.311 MB | Open XML SDK 0.148 ms | Open XML SDK 0.341 MB | 0.59 | 0.91 |
 | Read.OpenRecalculateAndSave | 528.0 ms / 225.5 MB | XLibur 842.4 ms | XLibur 308.2 MB | 0.63 | 0.73 |
 | Edit.EditAndRecalculate | 3.82 ms / 2.21 MB | XLibur 4.41 ms | XLibur 2.44 MB | 0.87 | 0.91 |
 | Insert.InsertColumnsAndRecalculate | 4.51 ms / 2.14 MB | XLibur 4.83 ms | XLibur 2.42 MB | 0.93 | 0.89 |
 | Calc.ChangePricesAndRecalculate | 10.9 ms / 4.54 MB | XLibur 32.4 ms | XLibur 10.8 MB | 0.34 | 0.42 |
 | Report.CreateStockReport | 3.73 ms / 2.75 MB | XLibur 4.14 ms | XLibur 3.00 MB | 0.90 | 0.92 |
-| Template.FillTemplateAndSave | 11.2 ms / 4.90 MB | XLibur 10.8 ms | XLibur 6.90 MB | 1.03 | 0.71 |
+| Template.FillTemplateAndSave | 9.36 ms / 4.86 MB | XLibur 11.2 ms | XLibur 6.90 MB | 0.83 | 0.70 |
 | Sheets.OpenAndReadAllSheets | 46.1 ms / 9.35 MB | Sylvan 64.2 ms | Sylvan 21.6 MB | 0.72 | 0.43 |
 | Mixed.WriteFormulaColumnAndSave | 91.0 ms / 31.5 MB | XLibur 175.2 ms | XLibur 94.0 MB | 0.52 | 0.33 |
 | Mixed.WriteFormulaInlineAndSave | 21.0 ms / 14.4 MB | XLibur 155.4 ms | XLibur 94.0 MB | 0.14 | 0.15 |
@@ -63,17 +63,15 @@ faster on the rest, with allocation within 1% to 3%.
 
 **Where OfficeIMO is slower or allocates more:**
 
-- **OpenAmendPropertiesAndSave (0.14 ms slower).** The SDK rewrites
-  `docProps/core.xml` in place. OfficeIMO copies the input, normalises content
-  types at load, and rebuilds the package with deferred content types on save.
 - **OpenAndReadAll allocation.** About 20 MB of the 38.4 MB is the benchmark's
   own `ToString` of every number and date, which every library pays. Of
   OfficeIMO's remaining 18.6 MB, the input copy (5.5 MB) and the boxed `object`
   values (4.5 MB) come from the editable-document API. The streaming reader
   above avoids both.
-- **CreateAndSave is faster because it uses more cores.** OfficeIMO's Deflate
-  encoder compresses regions in parallel. It spends 38.5 ms of CPU against
-  Sylvan's 28.6 ms, so on one core the write lead is not established.
+- **CreateAndSave uses more cores, but less CPU.** OfficeIMO's Deflate encoder
+  compresses regions in parallel. Measured separately with the same 50,000 x 3
+  data, it takes 34.1 ms of CPU against Sylvan's 38.0 ms on all cores, and
+  32.3 ms against 48.7 ms with `DOTNET_PROCESSOR_COUNT=1`.
 
 ## PDF reading
 
@@ -255,23 +253,23 @@ faster OfficeIMO figure and the best other library from either suite.
 
 | Lane | OfficeIMO | Fastest other | Least-allocating other | Time gap | Alloc gap |
 |---|---|---|---|---:|---:|
-| Read generated, 50,000 x 10 | 4.38 ms / 20.8 MB | CsvHelper 34 4.42 ms | Sep 20.8 MB | 0.99 | 1.00 |
+| Read generated, 50,000 x 10 | 3.80 ms / 20.8 MB | CsvHelper 34 4.21 ms | Sep 20.8 MB | 0.90 | 1.00 |
 | Read generated, shared strings | 7.12 ms / 11.8 MB | CsvHelper 34 pooled 5.38 ms | Sep per-column pool 12.3 MB | 1.32 | 0.96 |
 | Parse generated to objects | 7.76 ms / 16.8 MB | CsvHelper 34 10.6 ms | ExcelReader.NET 16.8 MB | 0.73 | 1.00 |
 | Parse typed rows, 25,000 | 7.66 ms / 9.81 MB | Sep 11.1 ms | RecordParser 9.80 MB | 0.69 | 1.00 |
 | Parse typed rows, 100,000 | 45.3 ms / 39.3 MB | Sep 53.5 ms | Sep 39.3 MB | 0.85 | 1.00 |
-| Read MarkPflug 65K | 11.9 ms / 34.2 MB | CsvHelper 34 12.3 ms | Sep 34.2 MB | 0.97 | 1.00 |
-| Read PackageAssets, plain | 20.3 ms / 45.7 MB | Sep 18.4 ms | Sep 45.7 MB | 1.11 | 1.00 |
-| Read PackageAssets, quoted | 21.3 ms / 45.7 MB | Sep 21.7 ms | Sep 45.7 MB | 0.98 | 1.00 |
-| Read PackageAssets, spaces and quotes | 29.4 ms / 61.2 MB | Sep 26.2 ms | Sep 61.2 MB | 1.12 | 1.00 |
+| Read MarkPflug 65K | 10.9 ms / 34.2 MB | CsvHelper 34 12.3 ms | Sep 34.2 MB | 0.89 | 1.00 |
+| Read PackageAssets, plain | 18.7 ms / 45.7 MB | Sep 18.4 ms | Sep 45.7 MB | 1.02 | 1.00 |
+| Read PackageAssets, quoted | 19.4 ms / 45.7 MB | Sep 21.7 ms | Sep 45.7 MB | 0.89 | 1.00 |
+| Read PackageAssets, spaces and quotes | 27.2 ms / 61.2 MB | Sep 26.8 ms | Sep 61.2 MB | 1.02 | 1.00 |
 | Write typed rows, 50,000 x 10 | 4.85 ms / 22.4 MB | CsvHelper 34 4.26 ms | CsvHelper 34 20.9 MB | 1.14 | 1.07 |
 
 Writing objects, data readers and data tables (`CsvWriteComparisonBenchmarks`
-and `CsvWriteModernBenchmarks`, four shapes of 50,000 rows) is faster in every
-lane: quoted text 4.38 ms against CsvHelper 34's 8.91 ms, numbers 4.14 ms
-against 5.69 ms, dates 3.75 ms against 5.95 ms and a wide row 2.50 ms against
-3.00 ms. Allocation matches the others when writing text. Writing UTF-8 to a
-stream, OfficeIMO allocates 4.6 to 6.7 KB per call, against 0.5 to 3 KB for
+and `CsvWriteModernBenchmarks`: quoted text, numbers and dates at 50,000 rows,
+and 10,000 wide rows) is faster in every lane: quoted text 4.38 ms against
+CsvHelper 34's 8.91 ms, numbers 4.14 ms against 5.69 ms, dates 3.75 ms against
+5.95 ms and wide rows 2.50 ms against 3.00 ms. Allocation matches the others
+when writing text. Writing UTF-8 to a stream, OfficeIMO allocates 4.6 to 6.7 KB per call, against 0.5 to 3 KB for
 CsvHelper 34 and 2 KB for ExcelReader.NET.
 
 **Where OfficeIMO is slower or allocates more:**
@@ -286,8 +284,9 @@ CsvHelper 34 and 2 KB for ExcelReader.NET.
   benchmark's output `MemoryStream` growing to 8 MB for OfficeIMO's 5.8 MB of
   output; writing to `Stream.Null` instead, the two writers take about the
   same time.
-- **PackageAssets, plain and with spaces (1.11x and 1.12x).** Sep reads these
-  rows of 25 short fields faster. Quoted rows are even.
+- **PackageAssets, plain and with spaces (1.02x).** Within run-to-run
+  variation since the Arm64 reader builds its field masks with vector
+  instructions; the quoted rows are 11% ahead.
 
 ## Not run
 

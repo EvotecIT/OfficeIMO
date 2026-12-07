@@ -15,7 +15,7 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         for (int column = 1; column <= 6; column++) {
             sheet.Cell(1, column).Value("Column" + column);
-            sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(10D));
+            sheet.ColumnWidth(column, ExcelColumnWidth.Characters(10D));
         }
         sheet.AddImage(2, anchorColumn, CreateMinimalRgbPng(), new OfficeIMO.Excel.ExcelImageOptions {
             ContentType = "image/png",
@@ -49,7 +49,7 @@ public partial class Excel {
     public void SaveAsPdf_TerminalMediaUsesDisplayedColumnsAndRealTrailingGap() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        for (int column = 1; column <= 15; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(10D));
+        for (int column = 1; column <= 15; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(10D));
         sheet.Cell(1, 1).Value("Title"); sheet.Cell(1, 12).Value("FinalBody");
         // M lies directly after the body; O additionally includes the real empty N column.
         sheet.AddImage(2, 13, CreateMinimalRgbPng(), new OfficeIMO.Excel.ExcelImageOptions {

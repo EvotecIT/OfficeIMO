@@ -184,7 +184,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
         ExcelGridRow row = Assert.Single(sheet.GetOrCreateSheetData().Rows);
         Assert.Equal(2, row.CompactCount);
         Assert.Null(row.MarkupCells.Last().Reference);
-        sheet.SetRowHidden(1, true);
+        sheet.RowHidden(1, true);
 
         using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
         using var saved = SpreadsheetDocument.Open(bytes, false);
@@ -199,7 +199,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
             + $"xmlns:ac=\"{RowDescentNamespace}\" mc:Ignorable=\"ac\">"
             + "<sheetData><row r=\"1\" ac:dyDescent=\"0.25\"><c r=\"A1\"><v>1</v></c></row></sheetData></worksheet>";
         using var document = ExcelDocument.Load(new MemoryStream(CreatePackage(markup)));
-        document.Sheets.Single().SetRowHidden(1, true);
+        document.Sheets.Single().RowHidden(1, true);
 
         using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
         using var saved = SpreadsheetDocument.Open(bytes, false);

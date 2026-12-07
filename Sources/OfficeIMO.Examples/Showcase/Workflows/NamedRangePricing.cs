@@ -8,9 +8,9 @@ internal static class NamedRangePricing {
     internal static void Create(string folder) {
         using ExcelDocument document = ExcelDocument.Create(Path.Combine(folder, "example.xlsx"));
         ExcelSheet sheet = document.AddSheet("Quote");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(32));
-        sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(23));
-        sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(42));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(32));
+        sheet.ColumnWidth(2, ExcelColumnWidth.Characters(23));
+        sheet.ColumnWidth(3, ExcelColumnWidth.Characters(42));
         sheet.Range("A1:C1").Merge();
         sheet.Cell(1, 1).Value("A quote with readable formulas");
         sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(20));

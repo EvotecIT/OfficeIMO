@@ -150,7 +150,7 @@ public partial class Excel {
                 Name = "Hidden Logo",
                 Description = "Hidden logo"
             });
-            sheet.SetRowHidden(2, true);
+            sheet.RowHidden(2, true);
             document.Save();
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {

@@ -136,7 +136,7 @@ internal static partial class XlBenchShapeScenarios {
                 Row = 1, Column = 3 + StockSymbols, Title = ReportTitle,
                 Width = OfficeLength.Pixels(14 * 64), Height = OfficeLength.Pixels(30 * 20)
             });
-        chart.SetLegend(OfficeChartLegendPosition.Right);
+        chart.Legend(OfficeChartLegendPosition.Right);
         return Save(document);
     }
 

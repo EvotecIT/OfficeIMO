@@ -1,14 +1,14 @@
-namespace OfficeIMO.Excel {
+namespace OfficeIMO.Core.Internal.OpenXml {
     /// <summary>
     /// Keeps package creation forward-only while satisfying .NET Framework's
     /// <see cref="System.IO.Compression.ZipArchive"/> implementation, which reads
     /// <see cref="Stream.Position"/> even when the destination cannot seek.
     /// </summary>
-    internal sealed class ExcelPositionReportingWriteStream : Stream {
+    internal sealed class OfficePositionReportingWriteStream : Stream {
         private readonly Stream _destination;
         private long _position;
 
-        internal ExcelPositionReportingWriteStream(Stream destination) {
+        internal OfficePositionReportingWriteStream(Stream destination) {
             _destination = destination ?? throw new ArgumentNullException(nameof(destination));
             if (!destination.CanWrite) {
                 throw new ArgumentException("The destination stream must be writable.", nameof(destination));

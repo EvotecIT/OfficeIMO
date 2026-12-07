@@ -11,6 +11,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         PrintDate,
         DocumentProperty,
         Equation,
-        TextReference
+        TextReference,
+        TableOfContentsStart,
+        TableOfContentsEnd
     }
 }

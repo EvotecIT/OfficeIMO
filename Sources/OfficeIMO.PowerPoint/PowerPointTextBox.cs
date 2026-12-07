@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a textbox shape.
     /// </summary>
-    public partial class PowerPointTextBox : PowerPointShape {
+    public sealed partial class PowerPointTextBox : PowerPointShape {
         // The children of p:txBody and a:bodyPr, in sequence order.
         private static readonly OfficeXmlChildOrder BodyOrder = new(
             new[] { OfficeXmlNamespaces.DrawingML, OfficeXmlNamespaces.DrawingML, OfficeXmlNamespaces.DrawingML }, new[] { "bodyPr", "lstStyle", "p" });

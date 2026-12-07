@@ -125,7 +125,7 @@ namespace OfficeIMO.Examples.Excel
                 .Bold()
                 .Color(OfficeColor.Parse("FFFFFF"));
             sheet.Range("A1:F1").FillColor(OfficeColor.Parse("17365D"));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
             sheet.Range("A2:F2").Merge();
             sheet.Cell(2, 1).Value("Revenue, cost and margin by region and product line. Margin columns are formulas.");
             sheet.Cell(2, 1).Color(OfficeColor.Parse("5B6B7F"));
@@ -137,7 +137,7 @@ namespace OfficeIMO.Examples.Excel
             sheet.Range(totalRow, 1, totalRow, 6).Bold().FillColor(OfficeColor.Parse("E8EEF7"));
             sheet.Range("I5:J8").NumberFormat("#,##0");
             foreach ((int column, double width) in new[] { (1, 12d), (2, 14d), (3, 14d), (4, 14d), (5, 14d), (6, 12d), (7, 3d), (8, 12d), (9, 14d), (10, 14d) }) {
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(width));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(width));
             }
         }
     }

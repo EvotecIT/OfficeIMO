@@ -12,8 +12,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Patterns");
             sheet.Cell(1, 1).Value("Pattern");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
             using ExcelDocument filled = ApplyPatternFill(sheet, 1, 1, PatternValues.DarkGrid, "FFC00000", "FFFFE5E5");
             sheet = filled.Sheets.Single();
 
@@ -41,8 +41,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Patterns");
             sheet.Cell(1, 1).Value("Gray");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
             using ExcelDocument filled = ApplyPatternFill(sheet, 1, 1, PatternValues.Gray125, "FF00A000", "FFFFFFFF");
             sheet = filled.Sheets.Single();
 
@@ -64,8 +64,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Gradients");
             sheet.Cell(1, 1).Value("Gradient");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
             using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1, "FF0000FF", "FF00FF00", 0D);
             sheet = filled.Sheets.Single();
 
@@ -96,8 +96,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Gradients");
             sheet.Cell(1, 1).Value("Multi");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
             using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1, "FF0000FF", "FF00FF00", "FFFF0000", 0D);
             sheet = filled.Sheets.Single();
 
@@ -128,8 +128,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Gradients");
             sheet.Cell(1, 1).Value("Near");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
             using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1, 0.0000005D, 0.5D, 0.9999995D);
             sheet = filled.Sheets.Single();
 
@@ -151,8 +151,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Gradients");
             sheet.Cell(1, 1).Value("Gradient");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
             using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1);
             sheet = filled.Sheets.Single();
 

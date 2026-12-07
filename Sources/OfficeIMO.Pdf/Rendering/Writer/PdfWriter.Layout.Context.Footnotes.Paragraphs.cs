@@ -12,7 +12,7 @@ internal static partial class PdfWriter {
                 style?.TabStops.ToArray(), lineSpacing: style?.LineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.UseWordJustificationSpacing == true && paragraph.Align == OfficeAlignment.Justify ? style.JustificationMode : null, cancellationToken: cancellationToken);
             var captured = new RichParagraphBlock(paragraph.Runs, paragraph, style);
             // Resolved for the whole paragraph so a fragment continued on the next page keeps its direction.
-            int?[] bidiLevels = ResolveRichParagraphBidiLevels(wrapped.Lines);
+            BidiParagraphLine?[] bidiLevels = ResolveRichParagraphBidiLevels(wrapped.Lines, captured.ExplicitBidiLevel);
             for (int index = 0; index < wrapped.Lines.Count; index++) {
                 if (units.Count >= MaximumTextLayoutLines) throw new InvalidDataException("Footnote flow exceeded the 100,000-fragment limit.");
                 double advance = Math.Max(wrapped.LineHeights[index], GetRichLineFrameFitHeight(wrapped.Lines[index], wrapped.LineHeights[index]));
@@ -62,7 +62,7 @@ internal static partial class PdfWriter {
                 structureType: structureType, markedContentId: markedContentId, structurePage: currentPage,
                 hasFollowingParagraphLines: last.ParagraphLine + 1 < last.ParagraphLines, paragraphSpacingAfter: last.After,
                 paragraphSpacingBefore: first.Before, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
-                paragraphBidiLevels: first.ParagraphBidiLevels == null ? (IReadOnlyList<int?>?)null : new ArraySegment<int?>(first.ParagraphBidiLevels, first.ParagraphLine, count));
+                paragraphBidiLevels: first.ParagraphBidiLevels == null ? (IReadOnlyList<BidiParagraphLine?>?)null : new ArraySegment<BidiParagraphLine?>(first.ParagraphBidiLevels, first.ParagraphLine, count));
             pageDirty = true;
             top -= advance + last.After;
         }

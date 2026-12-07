@@ -1,0 +1,31 @@
+{
+    "Application":  "PowerPoint",
+    "Version":  "16.0",
+    "Build":  "16.0.20625.20142",
+    "Sha256":  "10868093713d04720efd7b21d2b0591cbb4e97ddec81e08d9dbf160a709baf28",
+    "Observations":  {
+                         "Title":  "Field guide",
+                         "Master":  "Workshop master",
+                         "MasterText":  [
+                                            "Click to edit Master title style",
+                                            "Click to edit Master text styles\rSecond level\rThird level\rFourth level\rFifth level",
+                                            "12/6/2026",
+                                            "",
+                                            "‹#›",
+                                            "Workshop series"
+                                        ],
+                         "Layout":  2,
+                         "Group":  [
+                                       "Count",
+                                       "Verify"
+                                   ],
+                         "Table":  [
+                                       "Birch",
+                                       "Maple"
+                                   ],
+                         "GroupCount":  1,
+                         "SmartArtNodes":  ["Review", "", "", "", ""],
+                         "Transition":  1793,
+                         "AdvanceTime":  6
+                     }
+}

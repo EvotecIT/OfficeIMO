@@ -9,6 +9,9 @@ namespace OfficeIMO.Word.Benchmarks;
 internal static class WordOpenXmlEvidenceRunner {
     private static readonly string[] Workloads = ["CreateParagraph", "CreateReport", "Read", "Replace"];
     private static readonly string[] Implementations = ["OfficeIMO", "OpenXmlSdk"];
+    private const string StreamingWorkload = "WriteLargeDocx";
+    private static readonly string[] StreamingImplementations = ["WordDocument", "WordDocumentWriter"];
+    private static readonly int[] StreamingSizes = [10_000, 100_000, 1_000_000];
     private static readonly OfficeEvidenceRequirement[] BudgetRequirements = [
         new("CreateParagraph|100", 100, "paragraphs"),
         new("CreateReport|100", 100, "report rows"),
@@ -37,6 +40,8 @@ internal static class WordOpenXmlEvidenceRunner {
             string? jsonPath = GetOption(args, "--json");
             string? budgetPath = GetOption(args, "--budget");
             bool verifyBudget = args.Contains("--budget", StringComparer.OrdinalIgnoreCase);
+            bool streaming = args.Contains("--streaming", StringComparer.OrdinalIgnoreCase);
+            if (streaming && verifyBudget) throw new ArgumentException("Streaming measurements do not use the format-depth budget.");
             if (verifyBudget && string.IsNullOrWhiteSpace(budgetPath)) {
                 throw new ArgumentException("--budget requires a budget JSON path.");
             }
@@ -44,10 +49,12 @@ internal static class WordOpenXmlEvidenceRunner {
                 throw new ArgumentException("Word evidence budgets require at least three isolated repetitions.");
             }
             var measurements = new List<WordOpenXmlEvidenceMeasurement>();
-            foreach (string workload in Workloads) {
-                foreach (int itemCount in new[] { 100, 1000 }) {
-                    foreach (string implementation in Implementations) {
-                        for (int iteration = 1; iteration <= repeat; iteration++) {
+            foreach (string workload in streaming ? new[] { StreamingWorkload } : Workloads) {
+                foreach (int itemCount in streaming ? StreamingSizes : new[] { 100, 1000 }) {
+                    for (int iteration = 1; iteration <= repeat; iteration++) {
+                        IEnumerable<string> implementations = streaming ? StreamingImplementations : Implementations;
+                        if (streaming && iteration % 2 == 0) implementations = implementations.Reverse();
+                        foreach (string implementation in implementations) {
                             WordOpenXmlEvidenceMeasurement measurement =
                                 RunChildProbe(workload, itemCount, implementation) with { Iteration = iteration };
                             measurements.Add(measurement);
@@ -115,6 +122,14 @@ internal static class WordOpenXmlEvidenceRunner {
         string workload,
         int itemCount,
         string implementation) {
+        if (workload == StreamingWorkload) {
+            if (!StreamingSizes.Contains(itemCount) || !StreamingImplementations.Contains(implementation, StringComparer.Ordinal))
+                throw new ArgumentException("Unknown large DOCX benchmark case.");
+            using var large = new WordLargeDocxEvidenceWorkload(itemCount, implementation == "WordDocumentWriter");
+            large.Warmup();
+            return MeasureOperation(workload, itemCount, implementation, large.Operation, 1, null, writerOnlyPeak: true);
+        }
+
         if (!Workloads.Contains(workload, StringComparer.Ordinal)) {
             throw new ArgumentOutOfRangeException(nameof(workload));
         }
@@ -126,7 +141,11 @@ internal static class WordOpenXmlEvidenceRunner {
         WordOpenXmlEvidenceOperation operation = CreateOperation(workload, itemCount, implementation);
         object warmupResult = operation.Invoke();
         operation.Validate(warmupResult);
-        int operations = itemCount == 100 ? 8 : 2;
+        return MeasureOperation(workload, itemCount, implementation, operation, itemCount == 100 ? 8 : 2, warmupResult);
+    }
+
+    private static WordOpenXmlEvidenceMeasurement MeasureOperation(string workload, int itemCount, string implementation,
+        WordOpenXmlEvidenceOperation operation, int operations, object? warmupResult, bool writerOnlyPeak = false) {
 
         GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
         long heapBefore = GC.GetTotalMemory(forceFullCollection: false);
@@ -139,6 +158,8 @@ internal static class WordOpenXmlEvidenceRunner {
         stopwatch.Stop();
         long peakManaged = sampler.Stop();
         long allocated = GC.GetTotalAllocatedBytes(precise: true) - allocatedBefore;
+        process.Refresh();
+        long writerPeak = process.PeakWorkingSet64;
         operation.Validate(result!);
 
         GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
@@ -158,7 +179,7 @@ internal static class WordOpenXmlEvidenceRunner {
             allocated / operations,
             retained,
             Math.Max(0, peakManaged - heapBefore),
-            process.PeakWorkingSet64);
+            writerOnlyPeak ? writerPeak : process.PeakWorkingSet64);
     }
 
     private static WordOpenXmlEvidenceOperation CreateOperation(

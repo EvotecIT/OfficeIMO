@@ -226,7 +226,7 @@ namespace OfficeIMO.Examples.Excel
             s.Finish(autoFitColumns: false);
             // Label and value columns wide enough for their text, and each domain on one page.
             foreach ((int column, double width) in new[] { (1, 16d), (2, 30d), (3, 22d), (4, 20d), (5, 12d), (6, 10d) }) {
-                s.Sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(width));
+                s.Sheet.ColumnWidth(column, ExcelColumnWidth.Characters(width));
             }
             s.Sheet.PageSetup.FitToWidth = 1; s.Sheet.PageSetup.FitToHeight = 1;
         }

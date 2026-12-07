@@ -16,32 +16,32 @@ namespace OfficeIMO.Examples.Excel
             var wrapOnly = document.AddSheet("WrapOnly");
             wrapOnly.Cell(1, 1).Value("Wrap Text (no auto-fit)");
             wrapOnly.Cell(3, 1).Value("Line1\nLine2\nLine3");
-            wrapOnly.Range(3, 1, 3, 1).WrapText(); wrapOnly.SetColumnWidth(1, ExcelColumnWidth.Characters(28));
+            wrapOnly.Range(3, 1, 3, 1).WrapText(); wrapOnly.ColumnWidth(1, ExcelColumnWidth.Characters(28));
             wrapOnly.Cell(5, 1).Value("Very long sentence that will wrap once the row height is increased manually or via API.");
-            wrapOnly.Range(5, 1, 5, 1).WrapText(); wrapOnly.SetColumnWidth(1, ExcelColumnWidth.Characters(28));
+            wrapOnly.Range(5, 1, 5, 1).WrapText(); wrapOnly.ColumnWidth(1, ExcelColumnWidth.Characters(28));
             // Sheet 2: wrap text plus AutoFitRows so the height adjusts
             var wrapAutoRows = document.AddSheet("Wrap+AutoFitRows");
             wrapAutoRows.Cell(1, 1).Value("Wrap Text + AutoFitRows");
             wrapAutoRows.Cell(3, 1).Value("Line1\nLine2\nLine3");
-            wrapAutoRows.Range(3, 1, 3, 1).WrapText(); wrapAutoRows.SetColumnWidth(1, ExcelColumnWidth.Characters(28));
+            wrapAutoRows.Range(3, 1, 3, 1).WrapText(); wrapAutoRows.ColumnWidth(1, ExcelColumnWidth.Characters(28));
             wrapAutoRows.Cell(5, 1).Value("Very long sentence that will wrap onto multiple lines once row heights are adjusted.");
-            wrapAutoRows.Range(5, 1, 5, 1).WrapText(); wrapAutoRows.SetColumnWidth(1, ExcelColumnWidth.Characters(28));
+            wrapAutoRows.Range(5, 1, 5, 1).WrapText(); wrapAutoRows.ColumnWidth(1, ExcelColumnWidth.Characters(28));
             wrapAutoRows.Cell(7, 1).Value("Table note");
             wrapAutoRows.Cell(8, 1).Value("Long description that benefits from wrapping to keep the table narrow and readable.");
             wrapAutoRows.Cell(8, 2).Value("Short note");
-            wrapAutoRows.Range(8, 1, 8, 1).WrapText(); wrapAutoRows.SetColumnWidth(1, ExcelColumnWidth.Characters(28));
+            wrapAutoRows.Range(8, 1, 8, 1).WrapText(); wrapAutoRows.ColumnWidth(1, ExcelColumnWidth.Characters(28));
             wrapAutoRows.AutoFitRows();
             // Sheet 3: wrap text combined with both AutoFitRows and AutoFitColumns to illustrate Excel's native behaviour
             var wrapAll = document.AddSheet("Wrap+AutoFitAll");
             wrapAll.Cell(1, 1).Value("Wrap Text + AutoFitRows + AutoFitColumns");
             wrapAll.Cell(3, 1).Value("Line1\nLine2\nLine3");
-            wrapAll.Range(3, 1, 3, 1).WrapText(); wrapAll.SetColumnWidth(1, ExcelColumnWidth.Characters(28));
+            wrapAll.Range(3, 1, 3, 1).WrapText(); wrapAll.ColumnWidth(1, ExcelColumnWidth.Characters(28));
             wrapAll.Cell(5, 1).Value("Very long sentence that demonstrates how Excel widens columns when auto-fit runs with wrap enabled.");
-            wrapAll.Range(5, 1, 5, 1).WrapText(); wrapAll.SetColumnWidth(1, ExcelColumnWidth.Characters(28));
+            wrapAll.Range(5, 1, 5, 1).WrapText(); wrapAll.ColumnWidth(1, ExcelColumnWidth.Characters(28));
             wrapAll.Cell(7, 1).Value("Auto-fit note");
             wrapAll.Cell(8, 1).Value("Auto-fitting columns widens them to the longest line even when wrap is enabled, matching Excel's UI.");
             wrapAll.Cell(8, 2).Value("Short note");
-            wrapAll.Range(8, 1, 8, 1).WrapText(); wrapAll.SetColumnWidth(1, ExcelColumnWidth.Characters(28));
+            wrapAll.Range(8, 1, 8, 1).WrapText(); wrapAll.ColumnWidth(1, ExcelColumnWidth.Characters(28));
             wrapAll.AutoFitColumns();
             wrapAll.AutoFitRows();
             // Sheet 4: wrap column stays pinned while neighbours auto-fit
@@ -56,7 +56,7 @@ namespace OfficeIMO.Examples.Excel
                 selective.Cell(r, 3).Value("This column uses auto-fit so the text decides its width.");
             }
 
-            selective.Range(2, 2, 8, 2).WrapText(); selective.SetColumnWidth(2, ExcelColumnWidth.Characters(26));
+            selective.Range(2, 2, 8, 2).WrapText(); selective.ColumnWidth(2, ExcelColumnWidth.Characters(26));
             selective.AutoFitColumnsExcept(new[] { 2 });
             // Sheet 5: ExcelReportBuilder example with column sizing helper
             var composer = document.AddSheet("ComposerSizing", ExcelSheetNameValidationMode.Sanitize).Report();

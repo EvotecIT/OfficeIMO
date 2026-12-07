@@ -19,7 +19,7 @@ public sealed class ExcelConditionalIconFidelityTests {
         ExcelSheet sheet = document.AddSheet("Directions");
         for (int row = 1; row <= count; row++) {
             sheet.Cell(row, 1).Value(row - 1);
-            sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
         }
         sheet.Range("A1:A" + count).ConditionalFormat().IconSet(iconSet, showValue: false, reverseIconOrder: false, percentThresholds: null, numberThresholds: Enumerable.Range(0, count).Select(value => (double)value).ToArray());
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
@@ -59,14 +59,14 @@ public sealed class ExcelConditionalIconFidelityTests {
     public void Symbols_RenderActualArtworkAndReserveTextInPdfAndPng(int percent, bool showValue) {
         using var document = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = document.AddSheet("Icons");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
         sheet.PageSetup.Margins(OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(0));
         sheet.PageSetup.Scale = (uint)percent;
         int[] values = { 123, 456, 789 };
         for (int row = 1; row <= 3; row++) {
             sheet.Cell(row, 1).Value(values[row - 1]);
             sheet.Cell(row, 1).HorizontalAlignment(ExcelHorizontalAlignment.Left);
-            sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
         }
         sheet.Range("A1:A3").ConditionalFormat().IconSet(ExcelIconSet.ThreeSymbols2, showValue, false, percentThresholds: null, numberThresholds: new[] { 0D, 300D, 600D });
 

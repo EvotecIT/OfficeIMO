@@ -349,7 +349,7 @@ public partial class Excel {
             }
 
             for (int row = 1; row <= 10; row++) {
-                sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36D)));
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36D)));
             }
 
             sheet.PageSetup.FitToWidth = 1U; sheet.PageSetup.FitToHeight = 1U;
@@ -516,8 +516,8 @@ public partial class Excel {
             sheet.Cell(2, 2).Value("LeftValueB");
             sheet.Cell(2, 3).Value("RightValueC");
             sheet.Cell(2, 4).Value("RightValueD");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(16));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(22));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(16));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(22));
             sheet.AddManualColumnPageBreak(2);
 
             Assert.Equal(new[] { 2 }, sheet.GetManualColumnPageBreaks());

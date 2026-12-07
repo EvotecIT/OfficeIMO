@@ -519,9 +519,9 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                 for (long column = columnRun.StartColumn; column < lastExclusive; column++) {
                     if (!columnRun.Hidden && !columnRun.Width.HasValue) continue;
                     int excelColumn = checked((int)column + 1);
-                    if (columnRun.Hidden) sheet.SetColumnHidden(excelColumn, true);
+                    if (columnRun.Hidden) sheet.ColumnHidden(excelColumn, true);
                     if (columnRun.Width.HasValue) {
-                        if (columnRun.Width.Value.TryToPoints(out double points)) sheet.SetColumnWidth(excelColumn, ExcelColumnWidth.Characters(PointsToExcelWidth(points)));
+                        if (columnRun.Width.Value.TryToPoints(out double points)) sheet.ColumnWidth(excelColumn, ExcelColumnWidth.Characters(PointsToExcelWidth(points)));
                         else unsupportedMeasurements++;
                     }
                     columnLayouts++;
@@ -595,9 +595,9 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                         materializedRowLayouts < effective.MaximumRowLayoutRows;
                     if (needsIndividualLayout && canMaterializeLayout) materializedRowLayouts++;
                     else if (needsIndividualLayout) truncated = true;
-                    if (hiddenRowRun && canMaterializeLayout) { sheet.SetRowHidden(excelRow, true); rowLayouts++; }
+                    if (hiddenRowRun && canMaterializeLayout) { sheet.RowHidden(excelRow, true); rowLayouts++; }
                     if (rowHeight.HasValue && !uniformDefaultRowHeight.HasValue && canMaterializeLayout) {
-                        if (rowHeight.Value.TryToPoints(out double points)) sheet.SetRowHeight(excelRow, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(points)));
+                        if (rowHeight.Value.TryToPoints(out double points)) sheet.RowHeight(excelRow, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(points)));
                         else unsupportedMeasurements++;
                         rowLayouts++;
                     } else if (rowHeight.HasValue && uniformDefaultRowHeight.HasValue) {

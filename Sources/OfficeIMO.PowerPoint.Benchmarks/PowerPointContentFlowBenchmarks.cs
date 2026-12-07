@@ -71,7 +71,7 @@ public class PowerPointContentFlowBenchmarks {
             foreach (PowerPointChart chart in slide.Shapes.OfType<PowerPointChart>()) {
                 chart.Title("Revenue by region");
                 chart.TitleTextStyle(fontSize: OfficeLength.Points(18), bold: true);
-                chart.SetLegend(OfficeChartLegendPosition.Bottom);
+                chart.Legend(OfficeChartLegendPosition.Bottom);
                 chart.ValueAxisTitle("EUR thousands");
                 chart.ValueAxisGridlines(showMajor: true);
                 chart.DataLabels(showValue: true);

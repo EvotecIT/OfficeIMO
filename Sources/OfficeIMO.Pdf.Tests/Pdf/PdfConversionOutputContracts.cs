@@ -139,7 +139,7 @@ public sealed class PdfConversionOutputContracts {
                 }
             }
         };
-        MarkdownDocument markdown = MarkdownDocument.Create().P(new string('x', 1000));
+        MarkdownDocument markdown = MarkdownDocument.Create().Paragraph(new string('x', 1000));
         Assert.Throws<OperationCanceledException>(() => (markdown.ToPdf(options, cancellation.Token)).ToBytes());
         Assert.True(enteredLayout);
         Assert.NotEmpty((markdown.ToPdf(options)).ToBytes());

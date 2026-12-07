@@ -7,10 +7,10 @@ internal static partial class PdfWriter {
         /// <summary>Uses the selected PDF glyphs and PDF-unit positioning, never a separately shaped text approximation.</summary>
         /// <remarks>Callers enumerate immediately and consume each glyph before advancing; embedded outlines use the writer's borrowed placement workspace.</remarks>
         private IEnumerable<(List<List<OfficePoint>> Contours, bool NominalBounds)> DiagnosticGlyphContours(RichSeg segment, string text, double x, double baseline,
-            Func<DiagnosticPaintBounds, bool>? contained = null) {
+            Func<DiagnosticPaintBounds, bool>? contained = null, PdfTextShowCommand? paintCommand = null) {
             if (string.IsNullOrWhiteSpace(text)) return Array.Empty<(List<List<OfficePoint>> Contours, bool NominalBounds)>();
             PdfCreateOptions encodingOptions = DiagnosticTextOptions;
-            PdfTextShowCommand command = DiagnosticTextCommand(segment, text);
+            PdfTextShowCommand command = paintCommand ?? DiagnosticTextCommand(segment, text);
             if (contained != null && SegmentGlyphInkContained(segment, text, x, baseline, command, contained))
                 return Array.Empty<(List<List<OfficePoint>> Contours, bool NominalBounds)>();
             return WalkDiagnosticGlyphContours(segment, text, x, baseline, encodingOptions, command, contained);
@@ -91,9 +91,10 @@ internal static partial class PdfWriter {
         /// and size to <paramref name="prove"/> until it returns true. Synthetic styles
         /// and sheared placement are left to the glyph walk.
         /// </summary>
-        private void ProveSegmentGlyphLoss(RichSeg segment, string text, double x, double baseline, Func<DiagnosticPaintBounds, IOfficeBoundedFontProgram, int, double, bool> prove) {
+        private void ProveSegmentGlyphLoss(RichSeg segment, string text, double x, double baseline,
+            Func<DiagnosticPaintBounds, IOfficeBoundedFontProgram, int, double, bool> prove, PdfTextShowCommand? paintCommand = null) {
             if (string.IsNullOrWhiteSpace(text)) return;
-            PdfTextShowCommand command = DiagnosticTextCommand(segment, text);
+            PdfTextShowCommand command = paintCommand ?? DiagnosticTextCommand(segment, text);
             text = WithoutOptionalBreaks(text);
             IOfficeBoundedFontProgram? outline = GetGlyphPaintFont(segment, currentOpts, _diagnosticFonts, DiagnosticGlyphCacheCleared);
             if (outline is not OfficeTrueTypeFont) return;

@@ -80,6 +80,12 @@
       "sha256": "4ae5351f248e1c0a1ff57b129e9f946893f5b11bac867140ec8faac2cebd203b"
     },
     {
+      "file": "periods-level19.zst",
+      "input": "inputs/periods.bin: short random runs, each followed by a random pattern of 1 to 40 bytes repeated for 4 to 200 bytes",
+      "command": "zstd -19 inputs/periods.bin -o periods-level19.zst",
+      "sha256": "166f54864526a48dc2c9aa747db493b8cf54b01d3f34c17a0c4fbbf289630881"
+    },
+    {
       "file": "concatenated.zst",
       "input": "inputs/text.txt + inputs/mixed.bin",
       "command": "text-level1.zst, a 5-byte skippable frame (magic 0x184D2A50), then mixed-level-fast.zst",

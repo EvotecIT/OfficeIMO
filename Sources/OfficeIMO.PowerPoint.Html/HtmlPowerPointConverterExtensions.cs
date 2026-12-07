@@ -341,7 +341,7 @@ public static partial class HtmlPowerPointConverterExtensions {
             if (isBubble) {
                 chart.BubbleSizing(bubbleScale, bubbleSizeMode);
                 if (showLegend) {
-                    chart.SetLegend(
+                    chart.Legend(
                         ToPowerPointLegendPosition(legendPosition),
                         overlayLegend);
                 } else {

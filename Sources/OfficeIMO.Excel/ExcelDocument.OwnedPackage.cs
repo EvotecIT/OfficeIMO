@@ -51,8 +51,22 @@ namespace OfficeIMO.Excel {
 
         private OfficeOpcEditablePackage GetEditableWorkbookPackage() {
             if (_editableWorkbookPackage != null) return _editableWorkbookPackage;
-            ApplyDeferredContentTypes();
-            return _editableWorkbookPackage = OfficeOpcEditablePackage.Open(new MemoryStream(_ownedWorkbookSnapshot!, writable: false));
+            // A deferred content-types correction goes into the editable package as its one replaced part, so the
+            // unchanged parts are still copied from the loaded bytes when it saves.
+            DeferredContentTypes? pending = Volatile.Read(ref _deferredContentTypes);
+            byte[] snapshot = _ownedWorkbookSnapshot!;
+            if (pending == null || !ReferenceEquals(snapshot, pending.Package)) {
+                ApplyDeferredContentTypes();
+                return _editableWorkbookPackage = OfficeOpcEditablePackage.Open(new MemoryStream(_ownedWorkbookSnapshot!, writable: false));
+            }
+            OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(new MemoryStream(snapshot, writable: false));
+            try {
+                package.ReplacePart(OfficeOpcEditablePackage.ContentTypesPartName, pending.ContentTypes, pending.ContentTypes.Length);
+            } catch {
+                package.Dispose();
+                throw;
+            }
+            return _editableWorkbookPackage = package;
         }
 
         private static OfficeXmlNode ReadPartRoot(OfficeOpcEditablePackage package, string partName) {

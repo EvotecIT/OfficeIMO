@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var doc = MarkdownDocument.Create().Quote(q => q
                 .Line("Intro")
                 .Quote(inner => inner.Line("Inner line 1").Line("Inner line 2"))
-                .P(p => p.Text("Conclusion section"))
+                .Paragraph(p => p.Text("Conclusion section"))
                 .Line("Closing note"));
 
             string markdown = Normalize(doc.ToMarkdown());

@@ -38,9 +38,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("InvisibleShape");
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
-                sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(30));
-                sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
+                sheet.ColumnWidth(2, ExcelColumnWidth.Characters(30));
+                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 sheet.Cell(1, 1).Value("Visible through shape");
                 document.Save();
             }
@@ -218,11 +218,11 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("CommentChart");
             for (int column = 1; column <= 10; column++) {
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(10));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(10));
             }
 
             for (int row = 1; row <= 8; row++) {
-                sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             }
 
             sheet.Cell(4, 1).Value("Month");
@@ -493,9 +493,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("OffsetShape");
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8D));
-                sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(8D));
-                sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(8D));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8D));
+                sheet.ColumnWidth(2, ExcelColumnWidth.Characters(8D));
+                sheet.ColumnWidth(3, ExcelColumnWidth.Characters(8D));
                 sheet.Cell(1, 1).Value("Only cell");
                 document.Save();
             }
@@ -523,9 +523,9 @@ namespace OfficeIMO.Tests {
                     gridFont.GetFirstChild<X.FontName>()!.Val = "OfficeIMO Missing Grid Font 28b06c8d";
                 });
                 ExcelSheet sheet = document["AbsoluteShape"];
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
-                sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(8));
-                sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
+                sheet.ColumnWidth(2, ExcelColumnWidth.Characters(8));
+                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 sheet.Cell(1, 2).Value("Shape area");
                 document.Save(filePath);
             }

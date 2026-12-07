@@ -732,7 +732,7 @@ Explain the revenue trend.
         Assert.Contains("chart1.CategoryAxisTitle(@\"Quarter\")", code, StringComparison.Ordinal);
         Assert.Contains("chart1.ValueAxisTitle(@\"Amount\")", code, StringComparison.Ordinal);
         Assert.Contains("chart1.ValueAxisNumberFormat(@\"#,##0\")", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.SetLegend(OfficeChartLegendPosition.Right)", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.Legend(OfficeChartLegendPosition.Right)", code, StringComparison.Ordinal);
         Assert.Contains("chart1.DataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)", code, StringComparison.Ordinal);
         Assert.Contains("slide1.Notes.Text", code, StringComparison.Ordinal);
         Assert.Contains("Placement: x=@\"8%\"", code, StringComparison.Ordinal);
@@ -812,7 +812,7 @@ A,120
         Assert.Contains("chart1.CategoryAxisTitle(@\"Product\")", code, StringComparison.Ordinal);
         Assert.Contains("chart1.ValueAxisTitle(@\"Revenue\")", code, StringComparison.Ordinal);
         Assert.Contains("chart1.ValueAxisNumberFormat(@\"#,##0\")", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.SetLegend(OfficeChartLegendPosition.Right)", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.Legend(OfficeChartLegendPosition.Right)", code, StringComparison.Ordinal);
         Assert.Contains("chart1.DataLabels(showValue: true", code, StringComparison.Ordinal);
         Assert.Contains("OfficeChartDataLabelPosition.OutsideEnd", code, StringComparison.Ordinal);
         Assert.Contains("chart1.ValueAxisGridlines(showMajor: true", code, StringComparison.Ordinal);

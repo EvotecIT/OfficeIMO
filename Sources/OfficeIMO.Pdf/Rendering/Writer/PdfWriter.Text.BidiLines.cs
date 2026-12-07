@@ -10,9 +10,13 @@ internal static partial class PdfWriter {
     /// text shaper.
     /// </summary>
     private sealed class BidiLineLayout {
-        internal BidiLineLayout(double[] visualX, double[] gapX) {
+        internal BidiLineLayout(double[] visualX, double[] gapX, double[] widths,
+            PdfTextShowCommand?[]? commands, double widthAdjustment) {
             VisualX = visualX;
             GapX = gapX;
+            Widths = widths;
+            Commands = commands;
+            WidthAdjustment = widthAdjustment;
         }
 
         /// <summary>Offset of each segment's text from the line start.</summary>
@@ -20,16 +24,52 @@ internal static partial class PdfWriter {
 
         /// <summary>Offset of each segment's leading gap from the line start.</summary>
         internal double[] GapX { get; }
+
+        internal double[] Widths { get; }
+        internal PdfTextShowCommand?[]? Commands { get; }
+        internal double WidthAdjustment { get; }
     }
 
-    // The paragraph level (P2–P3) of a rich paragraph with right-to-left text, else null.
-    private static int?[] ResolveRichParagraphBidiLevels(List<List<RichSeg>> lines) {
-        var levels = new int?[lines.Count];
+    private sealed record BidiParagraphLine(int Level, byte[]? ScalarLevels = null);
+
+    // Keep an authored paragraph's context through wraps, then apply L1 to each line.
+    private static BidiParagraphLine?[] ResolveRichParagraphBidiLevels(List<List<RichSeg>> lines, int? explicitLevel) {
+        var levels = new BidiParagraphLine?[lines.Count];
+        if (explicitLevel.HasValue) {
+            for (int start = 0; start < lines.Count;) {
+                var scalars = new List<int>();
+                var ranges = new List<(int Start, int End)>();
+                int end = start;
+                do {
+                    List<RichSeg> line = lines[end++];
+                    int lineStart = scalars.Count;
+                    foreach (RichSeg segment in line) {
+                        if (segment.LeadingSpace) scalars.Add(segment.LeadingIsTab ? '\t' : ' ');
+                        AddRichBidiSegmentScalars(segment, scalars, stripOptionalBreaks: true);
+                    }
+                    ranges.Add((lineStart, scalars.Count));
+                    if (line.Any(segment => segment.EndsWithHardBreak)) break;
+                    if (line.Count > 0 && line[line.Count - 1].EndsWithTextSeparator) scalars.Add(' ');
+                } while (end < lines.Count);
+
+                OfficeUnicodeBidi.Paragraph paragraph = OfficeUnicodeBidi.Resolve(scalars.ToArray(), explicitLevel);
+                for (int index = start; index < end; index++) {
+                    (int lineStart, int lineEnd) = ranges[index - start];
+                    levels[index] = new BidiParagraphLine(explicitLevel.Value, paragraph.GetLineLevels(lineStart, lineEnd));
+                }
+                start = end;
+            }
+            return levels;
+        }
+
         for (int start = 0; start < lines.Count;) {
             int end = start;
             while (end + 1 < lines.Count && !lines[end].Any(segment => segment.EndsWithHardBreak)) end++;
             int? level = ResolveRichParagraphBidiLevel(lines, start, end - start + 1);
-            for (int index = start; index <= end; index++) levels[index] = level;
+            if (level.HasValue) {
+                var line = new BidiParagraphLine(level.Value);
+                for (int index = start; index <= end; index++) levels[index] = line;
+            }
             start = end + 1;
         }
         return levels;
@@ -38,11 +78,12 @@ internal static partial class PdfWriter {
     // Levels for rewrapped remaining lines. When the first remaining line continues a paragraph that
     // started earlier, that paragraph keeps the level it resolved to; a level-less (left-to-right only)
     // start becomes level 0 once right-to-left text appears in the remainder.
-    private static int?[] ResolveContinuedRichParagraphBidiLevels(List<List<RichSeg>> lines, int? continuedLevel, bool continues) {
-        int?[] levels = ResolveRichParagraphBidiLevels(lines);
-        if (!continues) return levels;
+    private static BidiParagraphLine?[] ResolveContinuedRichParagraphBidiLevels(List<List<RichSeg>> lines, int? continuedLevel, bool continues, int? explicitLevel) {
+        BidiParagraphLine?[] levels = ResolveRichParagraphBidiLevels(lines, explicitLevel);
+        if (!continues || explicitLevel.HasValue) return levels;
         for (int index = 0; index < lines.Count; index++) {
-            levels[index] = continuedLevel ?? (levels[index].HasValue ? 0 : null);
+            levels[index] = continuedLevel is int level ? new BidiParagraphLine(level)
+                : levels[index] != null ? new BidiParagraphLine(0) : null;
             if (lines[index].Any(segment => segment.EndsWithHardBreak)) break;
         }
         return levels;
@@ -100,35 +141,115 @@ internal static partial class PdfWriter {
         return OfficeUnicodeBidi.Resolve(scalars, paragraphLevel: null).ParagraphLevel;
     }
 
-    private static BidiLineLayout? CreateBidiLineLayout(List<RichSeg> segments, int paragraphLevel, double wordSpacing) {
-        if (segments.Count == 0) return null;
+    private static bool CanReorderRichBidiLine(List<RichSeg> segments) {
         foreach (RichSeg segment in segments) {
             // Tab stops and inline objects keep logical placement.
-            if (segment.InlineElement != null || segment.LeadingIsTab || segment.LeadingTabLeader != PdfTabLeaderStyle.None) return null;
+            if (segment.InlineElement != null || segment.LeadingIsTab || segment.LeadingTabLeader != PdfTabLeaderStyle.None) return false;
         }
+        return segments.Count != 0;
+    }
 
+    private static void AddRichBidiSegmentScalars(RichSeg segment, List<int> scalars, bool stripOptionalBreaks) {
+        if (segment.InlineElement != null) {
+            scalars.Add('\uFFFC');
+            return;
+        }
+        string text = stripOptionalBreaks ? WithoutOptionalBreaks(segment.Text) : segment.Text;
+        int[] values = OfficeUnicodeBidi.ToScalars(text, out _);
+        if (segment.TextDirection == OfficeTextDirection.RightToLeft && !OfficeUnicodeBidi.ContainsRightToLeft(text)) {
+            // An explicit right-to-left run without strong characters reads as RTL text.
+            for (int index = 0; index < values.Length; index++) values[index] = 0x200F;
+        }
+        scalars.AddRange(values);
+    }
+
+    private static byte[] ResolveRichBidiLineLevels(List<RichSeg> segments, BidiParagraphLine line, bool stripOptionalBreaks,
+        out int[] gapIndex, out int[] textStart, out int[] textEnd) {
         var scalars = new List<int>();
-        var gapIndex = new int[segments.Count];
-        var textStart = new int[segments.Count];
-        var textEnd = new int[segments.Count];
+        gapIndex = new int[segments.Count];
+        textStart = new int[segments.Count];
+        textEnd = new int[segments.Count];
         for (int index = 0; index < segments.Count; index++) {
             RichSeg segment = segments[index];
             gapIndex[index] = -1;
             if (segment.LeadingSpace) {
                 gapIndex[index] = scalars.Count;
-                scalars.Add(' ');
+                scalars.Add(segment.LeadingIsTab ? '\t' : ' ');
             }
             textStart[index] = scalars.Count;
-            scalars.AddRange(OfficeUnicodeBidi.ToScalars(segment.Text, out _));
-            if (segment.TextDirection == OfficeTextDirection.RightToLeft && segment.Text.Length > 0 && !OfficeUnicodeBidi.ContainsRightToLeft(segment.Text)) {
-                // An explicit right-to-left run without strong characters reads as RTL text.
-                for (int position = textStart[index]; position < scalars.Count; position++) scalars[position] = 0x200F;
-            }
+            AddRichBidiSegmentScalars(segment, scalars, stripOptionalBreaks);
             textEnd[index] = scalars.Count;
         }
 
-        OfficeUnicodeBidi.Paragraph paragraph = OfficeUnicodeBidi.Resolve(scalars.ToArray(), paragraphLevel);
-        byte[] levels = paragraph.GetLineLevels(0, scalars.Count);
+        return line.ScalarLevels is { } resolved && resolved.Length == scalars.Count ? resolved
+            : OfficeUnicodeBidi.Resolve(scalars.ToArray(), line.Level).GetLineLevels(0, scalars.Count);
+    }
+
+    // L2 can place another style between two visual pieces of the same segment.
+    // Split only those segments, keeping their parts in logical order for PDF text extraction.
+    private static List<RichSeg> SplitInterleavedBidiSegments(List<RichSeg> segments, BidiParagraphLine? line,
+        bool retainGlyphLevels, PdfCreateOptions options) {
+        if (!retainGlyphLevels || line == null || segments.Count < 2 || !CanReorderRichBidiLine(segments)) return segments;
+        byte[] levels = ResolveRichBidiLineLevels(segments, line, true,
+            out _, out int[] starts, out int[] ends);
+        int[] visualOrder = OfficeUnicodeBidi.ReorderLine(levels);
+        var visualPositions = new int[visualOrder.Length];
+        for (int position = 0; position < visualOrder.Length; position++) visualPositions[visualOrder[position]] = position;
+
+        List<RichSeg>? result = null;
+        for (int index = 0; index < segments.Count; index++) {
+            RichSeg segment = segments[index];
+            int minimum = int.MaxValue;
+            int maximum = int.MinValue;
+            for (int position = starts[index]; position < ends[index]; position++) {
+                minimum = Math.Min(minimum, visualPositions[position]);
+                maximum = Math.Max(maximum, visualPositions[position]);
+            }
+            if (ends[index] - starts[index] < 2 || maximum - minimum + 1 == ends[index] - starts[index] ||
+                segment.PreservesPaintedGlyphs || segment.TextDirection != OfficeTextDirection.Auto) {
+                result?.Add(segment);
+                continue;
+            }
+
+            if (result == null) {
+                result = new List<RichSeg>(segments.Count + 1);
+                for (int previous = 0; previous < index; previous++) result.Add(segments[previous]);
+            }
+            OfficeUnicodeBidi.ToScalars(segment.Text, out int[] utf16Starts);
+            if (utf16Starts.Length != ends[index] - starts[index])
+                utf16Starts = Array.FindAll(utf16Starts, offset => segment.Text[offset] != '\u200B');
+            int start = starts[index];
+            for (int end = start + 1; end <= ends[index]; end++) {
+                bool last = end == ends[index];
+                if (!last && levels[end] == levels[start]) continue;
+                int utf16Start = start == starts[index] ? 0 : utf16Starts[start - starts[index]];
+                int utf16End = last ? segment.Text.Length : utf16Starts[end - starts[index]];
+                result.Add(segment.WithBidiPaintSlice(segment.Text.Substring(utf16Start, utf16End - utf16Start),
+                    start == starts[index], last, options));
+                start = end;
+            }
+        }
+        return result ?? segments;
+    }
+
+    private static string? GetReorderedLineActualText(List<RichSeg> segments) {
+        var text = new StringBuilder();
+        foreach (RichSeg segment in segments) {
+            if (segment.InlineElement != null || segment.Uri != null || segment.DestinationName != null ||
+                segment.PreservesPaintedGlyphs) return null;
+            if (segment.LeadingSpace) text.Append(' ', segment.LeadingSpaceCount);
+            text.Append(segment.Text);
+        }
+        if (segments.Any(segment => segment.EndsWithTextSeparator)) text.Append(' ');
+        return text.Length == 0 ? null : WithoutOptionalBreaks(text.ToString());
+    }
+
+    private static BidiLineLayout? CreateBidiLineLayout(List<RichSeg> segments, BidiParagraphLine line, double wordSpacing,
+        bool authoredDirection, PdfCreateOptions options) {
+        if (segments.Count == 0) return null;
+        bool anchoredLine = !CanReorderRichBidiLine(segments);
+        byte[] levels = ResolveRichBidiLineLevels(segments, line, true,
+            out int[] gapIndex, out int[] textStart, out int[] textEnd);
 
         // Items alternate gap/text in logical order; a word takes its lowest character level.
         var itemLevels = new List<int>();
@@ -140,20 +261,43 @@ internal static partial class PdfWriter {
                 itemSegment.Add(index);
                 itemIsGap.Add(true);
             }
-            int level = textEnd[index] > textStart[index] ? int.MaxValue : paragraph.ParagraphLevel;
+            int level = textEnd[index] > textStart[index] ? int.MaxValue : line.Level;
             for (int position = textStart[index]; position < textEnd[index]; position++) level = Math.Min(level, levels[position]);
             itemLevels.Add(level);
             itemSegment.Add(index);
             itemIsGap.Add(false);
         }
 
-        int[] visualOrder = OfficeUnicodeBidi.ReorderItems(itemLevels);
+        int[] visualOrder = anchoredLine ? Enumerable.Range(0, itemLevels.Count).ToArray()
+            : OfficeUnicodeBidi.ReorderItems(itemLevels);
         bool reordered = false;
         for (int index = 0; index < visualOrder.Length; index++) reordered |= visualOrder[index] != index;
-        if (!reordered) return null;
+        PdfTextShowCommand?[]? commands = null;
+        for (int index = 0; index < segments.Count; index++) {
+            RichSeg segment = segments[index];
+            if (segment.InlineElement != null || segment.TextDirection != OfficeTextDirection.Auto || segment.PreservesPaintedGlyphs) continue;
+            int start = textStart[index];
+            int end = textEnd[index];
+            bool hasOddLevel = false;
+            bool hasEvenLevel = false;
+            for (int position = start; position < end; position++) {
+                if ((levels[position] & 1) == 1) hasOddLevel = true;
+                else hasEvenLevel = true;
+            }
+            // Automatic, wholly RTL segments already use their own directional shaper.
+            if (!hasOddLevel || !authoredDirection && !hasEvenLevel) continue;
+            var slice = new byte[end - start];
+            Array.Copy(levels, start, slice, 0, slice.Length);
+            if (!authoredDirection && MatchesStandaloneBidiLevels(segment.Text, slice)) continue;
+            commands ??= new PdfTextShowCommand?[segments.Count];
+            commands[index] = EncodeRichSegmentText(segment, options, slice, line.Level);
+        }
+        if (!reordered && commands == null) return null;
 
         var visualX = new double[segments.Count];
         var gapX = new double[segments.Count];
+        var widths = new double[segments.Count];
+        double widthAdjustment = 0D;
         double x = 0D;
         foreach (int item in visualOrder) {
             RichSeg segment = segments[itemSegment[item]];
@@ -161,10 +305,30 @@ internal static partial class PdfWriter {
                 gapX[itemSegment[item]] = x;
                 x += segment.LeadingAdvance + (segment.LeadingSpaceIsExpandable ? wordSpacing * segment.LeadingSpaceCount : 0D);
             } else {
-                visualX[itemSegment[item]] = x;
-                x += GetRichSegmentWidth(segment);
+                int index = itemSegment[item];
+                double originalWidth = GetRichSegmentWidth(segment);
+                double width = commands?[index] is { } command
+                    ? MeasureEncodedRichTextWidth(command, EffectiveRichFontSize(segment.FontSize, segment.Baseline),
+                        segment.HorizontalTextScaling, segment.CharacterSpacing) : originalWidth;
+                visualX[index] = x;
+                widths[index] = width;
+                widthAdjustment += width - originalWidth;
+                x += width;
             }
         }
-        return new BidiLineLayout(visualX, gapX);
+        return new BidiLineLayout(visualX, gapX, widths, commands, widthAdjustment);
+    }
+
+    // Keep the normal scalar emission path when the paragraph adds no directional context.
+    private static bool MatchesStandaloneBidiLevels(string text, byte[] levels) {
+        int[] scalars = OfficeUnicodeBidi.ToScalars(WithoutOptionalBreaks(text), out _);
+        byte[] standalone = OfficeUnicodeBidi.Resolve(scalars, paragraphLevel: null).GetLineLevels(0, scalars.Length);
+        if (!levels.AsSpan().SequenceEqual(standalone)) return false;
+        for (int index = 0; index < scalars.Length; index++) {
+            int scalar = scalars[index];
+            if (PdfUnicodeScalarTextShaper.GetPaintedScalar(scalar, levels, index) != scalar)
+                return false;
+        }
+        return true;
     }
 }

@@ -93,10 +93,10 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
-                sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(18));
-                sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-                sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
+                sheet.ColumnWidth(2, ExcelColumnWidth.Characters(18));
+                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+                sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
 
                 ExcelImage image = sheet.AddImage("A1:B2", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "CustomSizedRange" });
 
@@ -153,10 +153,10 @@ namespace OfficeIMO.Tests {
             double originalWidth = image.Width.ToPixels();
             double originalHeight = image.Height.ToPixels();
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(30));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(30));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(30));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
 
             Assert.True(image.Width.ToPixels() > originalWidth);
             Assert.True(image.Height.ToPixels() > originalHeight);
@@ -169,13 +169,13 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Images");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(20));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(20));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(20));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(20));
             ExcelImage image = sheet.AddImage("A1:C1", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "HiddenColumnRange" });
             double visibleWidth = image.Width.ToPixels();
 
-            sheet.SetColumnHidden(2, true);
+            sheet.ColumnHidden(2, true);
 
             Assert.True(image.Width.ToPixels() < visibleWidth);
         }
@@ -187,12 +187,12 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Images");
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15)));
             ExcelImage image = sheet.AddImage("A1:A3", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "HiddenRowRange" });
 
-            sheet.SetRowHidden(2, true);
+            sheet.RowHidden(2, true);
 
             Assert.Equal(40, image.Height.ToPixels());
         }
@@ -208,10 +208,10 @@ namespace OfficeIMO.Tests {
             double originalWidth = image.Width.ToPixels();
             double originalHeight = image.Height.ToPixels();
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(30));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(30));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(30));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
 
             Assert.Equal(originalWidth, image.Width.ToPixels());
             Assert.Equal(originalHeight, image.Height.ToPixels());

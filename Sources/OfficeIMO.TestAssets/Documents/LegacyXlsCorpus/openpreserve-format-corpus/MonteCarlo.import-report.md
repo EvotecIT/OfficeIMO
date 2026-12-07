@@ -53,17 +53,18 @@ Worksheet metadata records: 37
 Worksheet future metadata records: 0
 Unsupported sheet metadata records: 0
 Unsupported sheet future metadata records: 0
-Unsupported features: 5
-Unsupported projection gaps: 0
+Unsupported features: 9
+Unsupported projection gaps: 4
 Preserved feature records: 5
 Errors: 0
-Warnings: 0
+Warnings: 4
 
 ## Diagnostics By Code
 
 | Key | Count |
 | --- | --- |
 | XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED | 4 |
+| xls-biff-feature-embedded-chart-unprojected | 4 |
 | xls-biff-feature-external-reference-unsupported | 1 |
 
 ## Formula Tokens By Name
@@ -468,12 +469,14 @@ Warnings: 0
 | Key | Count |
 | --- | --- |
 | XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED | 4 |
+| xls-biff-feature-embedded-chart-unprojected | 4 |
 | xls-biff-feature-external-reference-unsupported | 1 |
 
 ## Unsupported Features By Kind
 
 | Key | Count |
 | --- | --- |
+| Chart | 4 |
 | DrawingObject | 4 |
 | ExternalReference | 1 |
 
@@ -481,6 +484,7 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
+| Chart\|xls-biff-feature-embedded-chart-unprojected\|0x0809 | 4 |
 | DrawingObject\|XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED\|0x01B6 | 4 |
 | ExternalReference\|xls-biff-feature-external-reference-unsupported\|0x01AE | 1 |
 
@@ -488,6 +492,7 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
+| Chart\|xls-biff-feature-embedded-chart-unprojected\|Chart:Embedded | 4 |
 | DrawingObject\|XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED\|Drawing:TxO | 4 |
 | ExternalReference\|xls-biff-feature-external-reference-unsupported\|ExternalReference:ExternalWorkbook | 1 |
 
@@ -497,7 +502,27 @@ Warnings: 0
 | --- | --- |
 | XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED\|graphs1 | 2 |
 | XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED\|graphs2 | 2 |
+| xls-biff-feature-embedded-chart-unprojected\|graphs1 | 2 |
+| xls-biff-feature-embedded-chart-unprojected\|graphs2 | 2 |
 | xls-biff-feature-external-reference-unsupported\|(workbook) | 1 |
+
+## Unsupported Projection Gaps By Kind
+
+| Key | Count |
+| --- | --- |
+| Chart | 4 |
+
+## Unsupported Projection Gap Record Types
+
+| Key | Count |
+| --- | --- |
+| Chart\|xls-biff-feature-embedded-chart-unprojected\|0x0809 | 4 |
+
+## Unsupported Projection Gap Details
+
+| Key | Count |
+| --- | --- |
+| Chart\|xls-biff-feature-embedded-chart-unprojected\|Chart:Embedded | 4 |
 
 ## File Format States
 

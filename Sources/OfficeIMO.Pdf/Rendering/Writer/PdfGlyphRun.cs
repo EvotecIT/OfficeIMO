@@ -264,7 +264,7 @@ internal readonly struct PdfGlyphInfo {
 }
 
 internal readonly struct PdfTextShapingOptions {
-    public PdfTextShapingOptions(bool recordGlyphUsage, bool throwOnMissingGlyph, bool skipLayoutControls, bool reportControlCharacters, string source, string fontName, PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar, IOfficeTextShapingProvider? shapingProvider = null, Action<string, string, bool, bool>? providerShapedTextRecorder = null, string? language = null, OfficeTextFeatureSettings? featureSettings = null, OfficeTextDirection direction = OfficeTextDirection.Auto, bool preservesPaintedGlyphs = false) {
+    public PdfTextShapingOptions(bool recordGlyphUsage, bool throwOnMissingGlyph, bool skipLayoutControls, bool reportControlCharacters, string source, string fontName, PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar, IOfficeTextShapingProvider? shapingProvider = null, Action<string, string, bool, bool>? providerShapedTextRecorder = null, string? language = null, OfficeTextFeatureSettings? featureSettings = null, OfficeTextDirection direction = OfficeTextDirection.Auto, bool preservesPaintedGlyphs = false, byte[]? paragraphBidiLevels = null) {
         RecordGlyphUsage = recordGlyphUsage;
         ThrowOnMissingGlyph = throwOnMissingGlyph;
         SkipLayoutControls = skipLayoutControls;
@@ -278,6 +278,7 @@ internal readonly struct PdfTextShapingOptions {
         Language = string.IsNullOrWhiteSpace(language) ? null : language;
         FeatureSettings = preservesPaintedGlyphs ? OfficeTextFeatureSettings.Default : featureSettings ?? OfficeTextFeatureSettings.Default;
         Direction = preservesPaintedGlyphs ? OfficeTextDirection.LeftToRight : direction;
+        ParagraphBidiLevels = preservesPaintedGlyphs ? null : paragraphBidiLevels;
     }
 
     public bool RecordGlyphUsage { get; }
@@ -293,9 +294,10 @@ internal readonly struct PdfTextShapingOptions {
     public OfficeTextFeatureSettings FeatureSettings { get; }
     public OfficeTextDirection Direction { get; }
     public bool PreservesPaintedGlyphs { get; }
+    internal byte[]? ParagraphBidiLevels { get; }
 
-    public static PdfTextShapingOptions ForRendering(string fontName, PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar, IOfficeTextShapingProvider? shapingProvider = null, Action<string, string, bool, bool>? providerShapedTextRecorder = null, string? language = null, OfficeTextFeatureSettings? featureSettings = null, OfficeTextDirection direction = OfficeTextDirection.Auto, bool preservesPaintedGlyphs = false) =>
-        new PdfTextShapingOptions(recordGlyphUsage: true, throwOnMissingGlyph: true, skipLayoutControls: false, reportControlCharacters: false, source: string.Empty, fontName: fontName, shapingMode: shapingMode, shapingProvider: shapingProvider, providerShapedTextRecorder: providerShapedTextRecorder, language: language, featureSettings: featureSettings, direction: direction, preservesPaintedGlyphs: preservesPaintedGlyphs);
+    public static PdfTextShapingOptions ForRendering(string fontName, PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar, IOfficeTextShapingProvider? shapingProvider = null, Action<string, string, bool, bool>? providerShapedTextRecorder = null, string? language = null, OfficeTextFeatureSettings? featureSettings = null, OfficeTextDirection direction = OfficeTextDirection.Auto, bool preservesPaintedGlyphs = false, byte[]? paragraphBidiLevels = null) =>
+        new PdfTextShapingOptions(recordGlyphUsage: true, throwOnMissingGlyph: true, skipLayoutControls: false, reportControlCharacters: false, source: string.Empty, fontName: fontName, shapingMode: shapingMode, shapingProvider: shapingProvider, providerShapedTextRecorder: providerShapedTextRecorder, language: language, featureSettings: featureSettings, direction: direction, preservesPaintedGlyphs: preservesPaintedGlyphs, paragraphBidiLevels: paragraphBidiLevels);
 
     public static PdfTextShapingOptions ForDiagnostics(string source, string fontName, PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar, IOfficeTextShapingProvider? shapingProvider = null) =>
         new PdfTextShapingOptions(recordGlyphUsage: false, throwOnMissingGlyph: false, skipLayoutControls: true, reportControlCharacters: true, source: source, fontName: fontName, shapingMode: shapingMode, shapingProvider: shapingProvider);
@@ -313,7 +315,7 @@ internal readonly struct PdfTextShapingOptions {
         PdfTextShapingMode mode = EffectiveShapingMode(ShapingMode, text);
         return mode == ShapingMode ? this : new PdfTextShapingOptions(RecordGlyphUsage, ThrowOnMissingGlyph, SkipLayoutControls,
             ReportControlCharacters, Source, FontName, mode, ShapingProvider, ProviderShapedTextRecorder, Language,
-            FeatureSettings, Direction, PreservesPaintedGlyphs);
+            FeatureSettings, Direction, PreservesPaintedGlyphs, ParagraphBidiLevels);
     }
 }
 
@@ -333,8 +335,10 @@ internal sealed class PdfUnicodeScalarTextShaper : IPdfTextShaper {
 
         var glyphs = new List<PdfGlyphInfo>();
         var diagnostics = new List<PdfTextEncodingDiagnostic>();
+        int scalarIndex = 0;
         for (int index = 0; index < text.Length;) {
             int scalarStart = index;
+            int levelIndex = scalarIndex++;
             if (options.ShapingMode == PdfTextShapingMode.LatinLigatures &&
                 OfficeTextLigatures.TryGetLatinPresentationForm(text, scalarStart, out int ligatureScalar, out int ligatureLength) &&
                 font.TryGetGlyphId(ligatureScalar, out int ligatureGlyphId) &&
@@ -344,6 +348,7 @@ internal sealed class PdfUnicodeScalarTextShaper : IPdfTextShaper {
                 }
 
                 glyphs.Add(new PdfGlyphInfo(ligatureGlyphId, text.Substring(scalarStart, ligatureLength), scalarStart, font.GetGlyphWidth1000(ligatureGlyphId)));
+                scalarIndex += ligatureLength - 1;
                 index += ligatureLength;
                 continue;
             }
@@ -358,7 +363,9 @@ internal sealed class PdfUnicodeScalarTextShaper : IPdfTextShaper {
                 continue;
             }
 
-            if (!font.TryGetGlyphId(scalar, out int glyphId) || glyphId <= 0) {
+            int painted = PdfUnicodeScalarTextShaper.GetPaintedScalar(scalar, options.ParagraphBidiLevels, levelIndex);
+            if ((!font.TryGetGlyphId(painted, out int glyphId) || glyphId <= 0) &&
+                (painted == scalar || !font.TryGetGlyphId(scalar, out glyphId) || glyphId <= 0)) {
                 diagnostics.Add(PdfTextDiagnostics.CreateEmbeddedFontDiagnostic(scalarStart, scalar, options.Source, ResolveFontName(font, options)));
                 if (options.ThrowOnMissingGlyph) {
                     throw PdfTrueTypeFontProgram.CreateUnsupportedGlyphException(text, scalarStart, scalar);
@@ -377,9 +384,11 @@ internal sealed class PdfUnicodeScalarTextShaper : IPdfTextShaper {
         // Without shaping, right-to-left text is still painted in UAX #9 visual order (joining forms
         // and mirrored glyphs need a shaping provider). A run that is an exact reversal maps through
         // ToUnicode, which readers reorder; other reordered runs keep the logical string as ActualText.
-        bool reordered = !options.PreservesPaintedGlyphs && OfficeUnicodeBidi.ContainsRightToLeft(text) && glyphs.Count > 1;
+        bool reordered = !options.PreservesPaintedGlyphs && (options.ParagraphBidiLevels != null || OfficeUnicodeBidi.ContainsRightToLeft(text)) && glyphs.Count > 1;
         if (reordered) {
-            glyphs = ToVisualOrder(text, glyphs);
+            glyphs = ToVisualOrder(text, glyphs, options.ParagraphBidiLevels);
+            if (options.ParagraphBidiLevels != null)
+                return new PdfGlyphRun(glyphs, diagnostics, actualText: text);
             if (PdfExternalTextShaper.IsReversedLogicalRun(text, glyphs)) {
                 return new PdfGlyphRun(glyphs, diagnostics, actualText: null, OfficeTextDirection.RightToLeft, preserveGlyphUnicode: true);
             }
@@ -420,17 +429,22 @@ internal sealed class PdfUnicodeScalarTextShaper : IPdfTextShaper {
         return diagnostics;
     }
 
-    internal static List<PdfGlyphInfo> ToVisualOrder(string text, List<PdfGlyphInfo> glyphs) {
-        int[] glyphLevels = ResolveGlyphLevels(text, glyphs);
+    internal static int GetPaintedScalar(int scalar, byte[]? levels, int index) =>
+        levels != null && scalar <= char.MaxValue && (levels[index] & 1) != 0
+            ? OfficeBidiMirroring.Mirror((char)scalar)
+            : scalar;
+
+    internal static List<PdfGlyphInfo> ToVisualOrder(string text, List<PdfGlyphInfo> glyphs, byte[]? paragraphBidiLevels = null) {
+        int[] glyphLevels = ResolveGlyphLevels(text, glyphs, paragraphBidiLevels);
         int[] order = OfficeUnicodeBidi.ReorderItems(glyphLevels);
         var visual = new List<PdfGlyphInfo>(glyphs.Count);
         foreach (int index in order) visual.Add(glyphs[index]);
         return visual;
     }
 
-    internal static int[] ResolveGlyphLevels(string text, IReadOnlyList<PdfGlyphInfo> glyphs) {
+    internal static int[] ResolveGlyphLevels(string text, IReadOnlyList<PdfGlyphInfo> glyphs, byte[]? paragraphBidiLevels = null) {
         int[] scalars = OfficeUnicodeBidi.ToScalars(text, out int[] starts);
-        byte[] levels = OfficeUnicodeBidi.Resolve(scalars, paragraphLevel: null).GetLineLevels(0, scalars.Length);
+        byte[] levels = paragraphBidiLevels ?? OfficeUnicodeBidi.Resolve(scalars, paragraphLevel: null).GetLineLevels(0, scalars.Length);
         var glyphLevels = new int[glyphs.Count];
         for (int index = 0; index < glyphs.Count; index++) {
             int scalarIndex = Array.BinarySearch(starts, glyphs[index].TextIndex);

@@ -1,0 +1,20 @@
+﻿{
+    "Application":  "Word",
+    "Version":  "16.0",
+    "Build":  "16.0.20625.20142",
+    "Sha256":  "a460fef5517e6786c546b8326f7399f056a93522f32a0a36e3e70a0749493f6b",
+    "Observations":  {
+                         "Header":  "Workshop handbook",
+                         "FooterField":  "PAGE  \\* MERGEFORMAT",
+                         "Footnote":  "First-hand tally",
+                         "Endnote":  "Reviewed at the close",
+                         "Comment":  "Confirm the workshop sequence.",
+                         "Revision":  "Added during review.",
+                         "ListCount":  2,
+                         "Sections":  2,
+                         "LastOrientation":  1,
+                         "TocCount":  1,
+                         "TocText":  "Field guide\t1",
+                         "TocInstruction":  "TOC \\o \"1-1\""
+                     }
+}

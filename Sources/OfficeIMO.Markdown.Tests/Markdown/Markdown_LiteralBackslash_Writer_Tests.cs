@@ -11,7 +11,7 @@ public class Markdown_LiteralBackslash_Writer_Tests {
 
     [Fact]
     public void ModeIsOptInClonesAndDoesNotLeakIntoOtherWrites() {
-        var document = MarkdownDocument.Create().P("A #B & C");
+        var document = MarkdownDocument.Create().Paragraph("A #B & C");
         Assert.Equal("A #B & C", document.ToMarkdown().Trim());
         var options = LiteralOptions().Clone();
         Assert.Equal(MarkdownTextEscapingMode.LiteralBackslash, options.TextEscapingMode);
@@ -23,7 +23,7 @@ public class Markdown_LiteralBackslash_Writer_Tests {
     public void NativeTextHeadingAndEmphasisUseBackslashesWithoutEntitiesOrDoubleEscaping() {
         const string value = "Read (owner) <img src=x> &amp; &#60; &#x3c; A & B [link](https://example.test) *text* _value_ `code` | \\ $5 ^2!";
         const string escaped = @"Read (owner) \<img src=x\> \&amp; \&\#60; \&\#x3c; A & B \[link\](https://example.test) \*text\* \_value\_ \`code\` \| \\ $5 ^2!";
-        var document = MarkdownDocument.Create().H1(value).P(value).P(paragraph => paragraph.Bold(value));
+        var document = MarkdownDocument.Create().H1(value).Paragraph(value).Paragraph(paragraph => paragraph.Bold(value));
         string markdown = document.ToMarkdown(LiteralOptions()).Replace("\r\n", "\n");
         Assert.Equal("# " + escaped + "\n\n" + escaped + "\n\n**" + escaped + "**\n", markdown);
         string html = Markdig.Markdown.ToHtml(markdown);
@@ -62,8 +62,8 @@ public class Markdown_LiteralBackslash_Writer_Tests {
         table.Headers.Add("Value");
         table.Rows.Add(new[] { value });
         var document = MarkdownDocument.Create();
-        document.P(value);
-        document.Ul(list => list.Item(value));
+        document.Paragraph(value);
+        document.BulletList(list => list.Item(value));
         document.Add(table);
         string markdown = document.ToMarkdown(LiteralOptions());
         Assert.DoesNotContain("&#58;", markdown);
@@ -105,7 +105,7 @@ public class Markdown_LiteralBackslash_Writer_Tests {
     [InlineData("1. List", @"1\. List")]
     [InlineData("1) List", @"1\) List")]
     public void LiteralParagraphTextCannotIntroduceHeadingsOrLists(string value, string expected) {
-        string markdown = MarkdownDocument.Create().P(value).ToMarkdown(LiteralOptions());
+        string markdown = MarkdownDocument.Create().Paragraph(value).ToMarkdown(LiteralOptions());
         Assert.Equal(expected, markdown.Trim());
         Assert.Equal("<p>" + value + "</p>", Markdig.Markdown.ToHtml(markdown).Trim());
     }

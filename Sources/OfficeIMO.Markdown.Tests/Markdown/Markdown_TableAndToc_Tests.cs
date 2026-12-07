@@ -121,8 +121,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         public void Toc_Generates_On_Render() {
             var md = MarkdownDocument.Create()
                 .H1("Doc")
-                .H2("Install").P("...")
-                .H2("Usage").P("...")
+                .H2("Install").Paragraph("...")
+                .H2("Usage").Paragraph("...")
                 .TocAtTop("Contents", min: 2, max: 2);
             var text = md.ToMarkdown();
             Assert.Contains("- [Install](#install)", text);
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         public void TocHere_And_TocForSection_Work() {
             var md = MarkdownDocument.Create()
                 .H1("Doc")
-                .H2("Intro").P("...")
+                .H2("Intro").Paragraph("...")
                 .TocHere(o => { o.MinLevel = 2; o.MaxLevel = 2; })
                 .H2("Appendix").H3("Extra")
                 .TocForPreviousHeading("Appendix Contents", min: 3, max: 3);

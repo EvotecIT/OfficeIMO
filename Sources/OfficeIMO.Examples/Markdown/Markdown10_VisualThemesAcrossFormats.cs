@@ -29,9 +29,9 @@ namespace OfficeIMO.Examples.Markdown {
                     o.Layout = MarkdownTocLayout.Panel;
                     o.Title = "Contents";
                 }, placeAtTop: true)
-                .P("One Markdown AST can now drive HTML, PDF, and Word with a single shared visual theme.")
+                .Paragraph("One Markdown AST can now drive HTML, PDF, and Word with a single shared visual theme.")
                 .H2("Evidence")
-                .Ul(ul => ul
+                .BulletList(ul => ul
                     .Item("Headings use the same accent family.")
                     .Item("Tables share borders, header colors, padding, and row stripes.")
                     .Item("Code, quotes, callouts, and links follow the same palette."))

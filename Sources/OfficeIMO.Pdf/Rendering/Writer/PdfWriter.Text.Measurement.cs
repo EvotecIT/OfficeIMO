@@ -60,12 +60,17 @@ internal static partial class PdfWriter {
 
         PdfTextShowCommand command = EncodeTextShowCommand(text, font, namedFont, options, featureSettings, textDirection, fontMetricScale, horizontalTextScaling,
             preservesPaintedGlyphs);
+        return MeasureEncodedRichTextWidth(command, effectiveFontSize, horizontalTextScaling, characterSpacing);
+    }
+
+    private static double MeasureEncodedRichTextWidth(PdfTextShowCommand command, double effectiveFontSize,
+        double horizontalTextScaling, double characterSpacing) {
         double scaledWidth = command.FontUnitLayoutAdvanceWidth1000.HasValue
             ? command.FontUnitLayoutAdvanceWidth1000.Value * effectiveFontSize / 1000D
             : command.AdvanceWidth1000.GetValueOrDefault() * effectiveFontSize / 1000D * horizontalTextScaling / 100D;
         scaledWidth += GetIntrinsicGlyphTrackingAdvance(command, effectiveFontSize)
             * (command.TrackingBoundaries?.Count(boundary => boundary) ?? 0) * horizontalTextScaling / 100D;
-        double advance = scaledWidth + command.GlyphCount * characterSpacing;
+        double advance = scaledWidth + command.GlyphCount * characterSpacing + command.TotalJustificationAdvance;
         if (double.IsNaN(advance) || double.IsInfinity(advance)) {
             throw new InvalidOperationException("The requested glyph width and character spacing produce an invalid text advance.");
         }

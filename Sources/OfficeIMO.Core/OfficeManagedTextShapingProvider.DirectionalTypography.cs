@@ -5,6 +5,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
     // already-resolved slice with contrary strong text needs the full static
     // route; natural Latin requests keep their existing nominal fast paths.
     private static bool RequiresResolvedTypography(OfficeTextShapingRequest request) {
+        if (request.ParagraphBidiLevels != null) return true;
         if (!request.ResolvedDirectionalRun) return false;
         for (int at = 0; at < request.Text.Length;) {
             request.CancellationToken.ThrowIfCancellationRequested();
@@ -16,6 +17,11 @@ public sealed partial class OfficeManagedTextShapingProvider {
     }
 
     private static byte[] ResolveTypographyLevels(OfficeTextShapingRequest request, int[] scalars, out int paragraphLevel) {
+        if (request.ParagraphBidiLevels is { } resolved) {
+            if (resolved.Length != scalars.Length) throw new InvalidDataException("A shaped slice must retain its scalar bidi levels.");
+            paragraphLevel = request.Direction == OfficeTextDirection.RightToLeft ? 1 : 0;
+            return resolved;
+        }
         if (request.ResolvedDirectionalRun) {
             paragraphLevel = request.Direction == OfficeTextDirection.RightToLeft ? 1 : 0;
             var levels = new byte[scalars.Length];

@@ -21,8 +21,8 @@ public partial class Excel {
         sheet.Cell(1, 2).Value("ColumnB");
         sheet.Cell(1, 1).FillColor(OfficeColor.Parse("FF0000"));
         sheet.Cell(1, 2).FillColor(OfficeColor.Parse("0000FF"));
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14D));
-        sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(secondWidth));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14D));
+        sheet.ColumnWidth(2, ExcelColumnWidth.Characters(secondWidth));
         var options = CreateDirectionPdfOptions(layout);
         using PdfPigDocument leftToRight = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
         sheet.View.RightToLeft = true;
@@ -54,8 +54,8 @@ public partial class Excel {
         sheet.Cell(1, 3).Value("Merged");
         sheet.Range("C1:D1").Merge();
         sheet.Cell(1, 5).Value("BodyEnd");
-        for (int column = 1; column <= 5; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(14D));
-        sheet.SetColumnHidden(2, true);
+        for (int column = 1; column <= 5; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14D));
+        sheet.ColumnHidden(2, true);
         sheet.View.RightToLeft = true;
         sheet.PageSetup.PrintArea = "A1:E1";
         sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 1);
@@ -77,8 +77,8 @@ public partial class Excel {
         sheet.Cell(1, 1).Value("ImageColumn");
         sheet.Cell(1, 2).Value("OtherColumn");
         sheet.Cell(1, 1).FillColor(OfficeColor.Parse("FF0000"));
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18D));
-        sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(28D));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18D));
+        sheet.ColumnWidth(2, ExcelColumnWidth.Characters(28D));
         sheet.PageSetup.PrintArea = "A1:B3";
         sheet.AddImage(2, 1, CreateMinimalRgbPng(), new ExcelImageOptions {
             ContentType = "image/png", Width = OfficeLength.Points(18), Height = OfficeLength.Points(12),
@@ -106,8 +106,8 @@ public partial class Excel {
         ExcelSheet sheet = workbook.AddSheet("Report");
         sheet.Cell(1, 1).Value("ColumnA");
         sheet.Cell(1, 2).Value("ColumnB");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14D));
-        sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14D));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14D));
+        sheet.ColumnWidth(2, ExcelColumnWidth.Characters(14D));
         sheet.AddImage(1, 1, CreateMinimalRgbPng(), new ExcelImageOptions {
             ContentType = "image/png", Width = OfficeLength.Points(1000), Height = OfficeLength.Points(20)
         });
@@ -132,8 +132,8 @@ public partial class Excel {
         sheet.Cell(1, 2).Value("Value");
         sheet.Cell(2, 1).Value("Item");
         sheet.Cell(2, 2).Value(1);
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14D));
-        sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14D));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14D));
+        sheet.ColumnWidth(2, ExcelColumnWidth.Characters(14D));
         sheet.AddTable("A1:B2", hasHeader: true, name: "Values", style: ExcelTableStyle.TableStyleLight9);
         ExcelPdfExportOptions options = CreateDirectionPdfOptions(layout);
         // Flow tables can also have a report-wide grid. Isolate the worksheet

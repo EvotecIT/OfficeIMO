@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Shared visual profile used to keep Markdown exports visually consistent across HTML, PDF, and Word.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class MarkdownVisualTheme {
     private static readonly IReadOnlyList<MarkdownVisualThemePreset> BuiltInPresets = Array.AsReadOnly(new[] {
         new MarkdownVisualThemePreset(

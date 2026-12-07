@@ -16,12 +16,12 @@ public sealed partial class CrystalReportProgramTests {
         byte[] calendar = (byte[])normal.Clone();
         calendar[19] = 1;
 
-        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(normal), calendarMonth: true));
-        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar), calendarMonth: true));
+        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(normal), allowAlternateDefaultForm: true));
+        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar), allowAlternateDefaultForm: true));
         Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar)));
-        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(new CrystalRecordReader(calendar), calendarMonth: true));
+        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(new CrystalRecordReader(calendar), allowAlternateDefaultForm: true));
         calendar[21] = 1;
-        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar), calendarMonth: true));
+        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar), allowAlternateDefaultForm: true));
     }
 
     [Theory]

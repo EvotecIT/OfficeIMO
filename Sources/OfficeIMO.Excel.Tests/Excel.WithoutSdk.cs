@@ -819,7 +819,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(uniqueCount, (string?)savedStrings.Attribute("uniqueCount"));
             saved.Position = 0;
             using var check = ExcelDocument.Load(saved);
-            Assert.Equal(new[] { "Data", "Copy" }, check.GetSheetNames());
+            Assert.Equal(new[] { "Data", "Copy" }, check.SheetNames);
             Assert.Equal("Kept", check.GetSheet(copied.Name).EnumerateCells().First().Value);
             Assert.Equal("Kept", check.GetSheet("Data").EnumerateCells().First().Value);
             Assert.True(check.GetSheet("Copy").Cell(2, 2).GetStyle().Bold);
@@ -1126,7 +1126,7 @@ namespace OfficeIMO.Tests {
             if (batch) {
                 sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> { [1] = ExcelColumnWidth.Characters(11) });
             } else {
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(11));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(11));
             }
             byte[] saved = document.ToBytes();
 

@@ -7,9 +7,9 @@ namespace OfficeIMO.Examples.Markdown {
 
             var doc = MarkdownDocument.Create()
                 .H1("HTML Rendering")
-                .P("This demonstrates fragment vs document and style presets.")
+                .Paragraph("This demonstrates fragment vs document and style presets.")
                 .H2("List")
-                .Ul(u => u.Item("One").Item("Two").Item("Three"))
+                .BulletList(u => u.Item("One").Item("Two").Item("Three"))
                 .H2("Table")
                 .Table(t => t.Headers("Name", "Score").Row("Alice", "98").Row("Bob", "91"));
 

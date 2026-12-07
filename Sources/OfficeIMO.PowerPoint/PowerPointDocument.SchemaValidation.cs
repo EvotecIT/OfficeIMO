@@ -13,7 +13,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Gets the list of validation errors for the presentation.
         /// </summary>
-        public List<OfficeOpenXmlValidationError> DocumentValidationErrors {
+        public IReadOnlyList<OfficeOpenXmlValidationError> DocumentValidationErrors {
             get => ValidateDocument();
         }
 
@@ -40,7 +40,7 @@ namespace OfficeIMO.PowerPoint {
         /// }
         /// </code>
         /// </example>
-        public List<OfficeOpenXmlValidationError> ValidateDocument(
+        public IReadOnlyList<OfficeOpenXmlValidationError> ValidateDocument(
             OfficeOpenXmlFileFormatVersion fileFormatVersion = OfficeOpenXmlFileFormatVersion.Microsoft365) {
             ThrowIfDisposed();
             if (fileFormatVersion < OfficeOpenXmlFileFormatVersion.Office2007 || fileFormatVersion > OfficeOpenXmlFileFormatVersion.Microsoft365)

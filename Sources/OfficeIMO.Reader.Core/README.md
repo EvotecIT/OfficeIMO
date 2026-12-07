@@ -52,7 +52,7 @@ The [Reader guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/office
 | Email artifacts, stores and address books | `OfficeIMO.Reader.Email` |
 | Scanned pages and images | `OfficeIMO.Reader.Ocr` with an OCR provider |
 | Every local managed handler | `OfficeIMO.Reader.All` |
-| `Microsoft.Extensions.DocumentExtraction` provider (preview) | `OfficeIMO.Reader.DocumentExtraction` |
+| `Microsoft.Extensions.DocumentExtraction` provider (preview, not yet on NuGet) | `OfficeIMO.Reader.DocumentExtraction` |
 
 Every other `OfficeIMO.Reader.*` package follows the same rule: Core plus that format's engine. OCR processes, network clients and hosted providers stay explicit choices.
 

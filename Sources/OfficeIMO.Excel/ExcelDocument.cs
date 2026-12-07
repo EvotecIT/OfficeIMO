@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
     /// Represents an Excel document and provides methods for creating,
     /// loading and saving spreadsheets.
     /// </summary>
-    public partial class ExcelDocument : IDisposable, IAsyncDisposable {
+    public sealed partial class ExcelDocument : IDisposable, IAsyncDisposable {
         private const int StreamBufferSize = 4096;
         private OfficeCopyOnWriteStream? _packageCopyOnWriteStream;
 
@@ -524,7 +524,8 @@ namespace OfficeIMO.Excel {
 
         internal bool IsPackageDirtyWithoutPendingSaveCandidate
             => _packageDirty
-                && _unchangedPackageBytes == null
+                // The field, not the property: a deferred content-types correction does not change whether it is set.
+                && _unchangedPackageBytesValue == null
                 && _directDataSetSaveCandidate == null
                 && !_preserveDirectDataSetSaveCandidateForNextDirtyMark
                 && _directDataSetSaveCandidatePreservationDepth == 0;

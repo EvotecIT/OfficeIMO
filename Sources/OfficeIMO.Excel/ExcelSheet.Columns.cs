@@ -249,7 +249,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="columnIndex">1-based column index.</param>
         /// <param name="width">The column width.</param>
-        public void SetColumnWidth(int columnIndex, ExcelColumnWidth width) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetColumnWidth(int columnIndex, ExcelColumnWidth width) {
             double value = NormalizeColumnWidth(width.ToCharacters(this));
             if (_excelDocument.HasUnmaterializedDirectDataSetRows) {
                 _excelDocument.MaterializeDeferredDataSetImport();
@@ -272,7 +273,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="columnIndex">1-based column index.</param>
         /// <param name="hidden">True to hide the column; false to show it.</param>
-        public void SetColumnHidden(int columnIndex, bool hidden) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetColumnHidden(int columnIndex, bool hidden) {
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
                 OfficeXmlNode columns = GetWorksheetColumns();

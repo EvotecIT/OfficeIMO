@@ -46,7 +46,7 @@ public partial class Excel {
         ExcelSheet sheet = workbook.AddSheet("Formats");
         sheet.Cell(1, 1).Value(value).NumberFormat(format);
         // Wide enough that Excel would show the formatted value rather than "####".
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
         using var saved = new MemoryStream(); workbook.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         byte[] bytes = reopened.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0 }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });

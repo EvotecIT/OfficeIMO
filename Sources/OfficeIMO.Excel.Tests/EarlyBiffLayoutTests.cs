@@ -209,14 +209,14 @@ public sealed class EarlyBiffLayoutTests {
         int editedRow = edit is "Show" or "RowLayout" or "RowsLayout" or "RowLayoutClear" ? 3 : 2;
         ExcelColumnWidth height = ExcelColumnWidth.Length(OfficeLength.Points(24));
         switch (edit) {
-            case "Height": sheet.SetRowHeight(editedRow, height); break;
+            case "Height": sheet.RowHeight(editedRow, height); break;
             case "AutoFitRow": sheet.AutoFitRow(editedRow); break;
             case "AutoFitRows": sheet.AutoFitRows(); break;
-            case "RowLayout": sheet.SetRowLayout(editedRow, new ExcelRowLayoutOptions { Height = height, Hidden = false }); break;
-            case "RowsLayout": sheet.SetRowsLayout(new[] { editedRow }, new ExcelRowLayoutOptions { Height = height, Hidden = false }); break;
-            case "Clear": sheet.SetRowHeight(editedRow, default); break;
-            case "RowLayoutClear": sheet.SetRowLayout(editedRow, new ExcelRowLayoutOptions { ClearHeight = true, Hidden = false }); break;
-            case "Show": sheet.SetRowHidden(editedRow, false); break;
+            case "RowLayout": sheet.RowLayout(editedRow, new ExcelRowLayoutOptions { Height = height, Hidden = false }); break;
+            case "RowsLayout": sheet.RowsLayout(new[] { editedRow }, new ExcelRowLayoutOptions { Height = height, Hidden = false }); break;
+            case "Clear": sheet.RowHeight(editedRow, default); break;
+            case "RowLayoutClear": sheet.RowLayout(editedRow, new ExcelRowLayoutOptions { ClearHeight = true, Hidden = false }); break;
+            case "Show": sheet.RowHidden(editedRow, false); break;
             default: throw new ArgumentOutOfRangeException(nameof(edit));
         }
         using var destination = new MemoryStream();
@@ -248,8 +248,8 @@ public sealed class EarlyBiffLayoutTests {
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).Value(42.25d);
         Assert.Null(sheet.DefaultRowHeight);
-        sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24)));
-        sheet.SetRowHidden(1, false);
+        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24)));
+        sheet.RowHidden(1, false);
         using var destination = new MemoryStream();
         XDocument worksheet = SaveWorksheet(document, destination);
         destination.Position = 0;

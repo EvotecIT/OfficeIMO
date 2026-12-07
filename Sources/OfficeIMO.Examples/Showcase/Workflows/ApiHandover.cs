@@ -7,9 +7,9 @@ internal static class ApiHandover {
     internal static void Create(string folder) {
         MarkdownDocument document = MarkdownDocument.Create()
             .H1("Request API handover")
-            .P("A sample integration guide for the fictional Northwind request service.")
+            .Paragraph("A sample integration guide for the fictional Northwind request service.")
             .H2("Create a request")
-            .P("Send a title, category, and requester reference. The service returns the request identifier and initial status.")
+            .Paragraph("Send a title, category, and requester reference. The service returns the request identifier and initial status.")
             .Code("http", "POST /requests\nContent-Type: application/json\n\n{\n  \"title\": \"Prepare a new workspace\",\n  \"category\": \"equipment\",\n  \"requester\": \"team-delivery\"\n}")
             .H2("Field contract")
             .Table(table => table.Headers("Field", "Required", "Meaning")
@@ -21,7 +21,7 @@ internal static class ApiHandover {
             .Callout("note", "Integration checklist",
                 "Agree authentication, retry behavior, validation errors, and rate limits with the service owner. The payloads here describe a fictional API.")
             .H2("Support handover")
-            .P("Record the integration owner, an escalation route, and a representative successful request before enabling a production caller.")
+            .Paragraph("Record the integration owner, an escalation route, and a representative successful request before enabling a production caller.")
             .H2("Handle an unsuccessful request")
             .Table(table => table.Headers("Response", "Caller action")
                 .Row("400 - Invalid payload", "Correct the named field before sending another request")
@@ -31,7 +31,7 @@ internal static class ApiHandover {
             .H2("Record a handover example")
             .Code("text", "Environment: test\nCaller: workspace-intake\nRequest: REQ-1042\nResult: submitted\nIntegration owner: Workplace team\nService contact: Operations queue")
             .H2("Before enabling the caller")
-            .Ul(new[] { "Verify one accepted request and one rejected request.",
+            .BulletList(new[] { "Verify one accepted request and one rejected request.",
                 "Agree how to detect and prevent duplicate submissions.",
                 "Keep credentials and personal data out of diagnostic logs.",
                 "Confirm the support route and the first review date." });

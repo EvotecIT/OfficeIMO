@@ -884,8 +884,8 @@ public sealed class StudioNativeEngineTests : IDisposable {
         using (var document = OfficeIMO.Excel.ExcelDocument.Create(workbook)) {
             var sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Quarterly figures");
-            sheet.SetColumnWidth(1, OfficeIMO.Excel.ExcelColumnWidth.Characters(40)); // Search validates visible text, not clipped cell overflow.
-            sheet.SetRowHeight(1, OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.ColumnWidth(1, OfficeIMO.Excel.ExcelColumnWidth.Characters(40)); // Search validates visible text, not clipped cell overflow.
+            sheet.RowHeight(1, OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
             sheet.Cell(1, 1).VerticalAlignment(OfficeIMO.Excel.ExcelVerticalAlignment.Center);
             document.Save();
         }

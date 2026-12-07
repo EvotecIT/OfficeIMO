@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
             }
             using (var document = ExcelDocument.Load(path)) {
                 var sheet = document["Data"];
-                if (setColumnWidthFirst) sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(17));
+                if (setColumnWidthFirst) sheet.ColumnWidth(2, ExcelColumnWidth.Characters(17));
                 sheet.Cell(1, 1).Value(1);
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCellText(1, 7, out var anchor));

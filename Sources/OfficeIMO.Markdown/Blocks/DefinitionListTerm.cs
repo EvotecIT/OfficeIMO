@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Semantic definition-list term with structured inline content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class DefinitionListTerm : MarkdownObject {
     private InlineSequence _inlines;
     internal string GenericAttributeConsumedWhitespace { get; set; } = string.Empty;

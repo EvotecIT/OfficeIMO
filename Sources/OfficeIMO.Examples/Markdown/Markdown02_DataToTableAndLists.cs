@@ -26,9 +26,9 @@ namespace OfficeIMO.Examples.Markdown {
                 .H2("Sequence of Objects → Table (with alignment)")
                 .Table(t => t.FromAny(people).Align(MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Left, MarkdownColumnAlignment.Right))
                 .H2("Array → Unordered List")
-                .Ul(features)
+                .BulletList(features)
                 .H2("Array → Ordered List")
-                .Ol(features, start: 1)
+                .NumberedList(features, start: 1)
                 .H2("FromSequence with selectors")
                 .Table(t => t.FromSequence(people,
                     ("Name", x => x.Name),
@@ -48,12 +48,12 @@ namespace OfficeIMO.Examples.Markdown {
             var md = MarkdownDocument.Create()
                 .H1("Report")
                 .H2("Install")
-                .P("dotnet add package OfficeIMO.Markdown")
+                .Paragraph("dotnet add package OfficeIMO.Markdown")
                 .H2("Usage")
                 .H3("Tables")
-                .P("Create tables from objects or sequences.")
+                .Paragraph("Create tables from objects or sequences.")
                 .H3("Lists")
-                .P("Create lists from arrays or sequences.")
+                .Paragraph("Create lists from arrays or sequences.")
                 .H2("FAQ");
 
             // Insert TOC at the top, including H2..H3
@@ -161,9 +161,9 @@ namespace OfficeIMO.Examples.Markdown {
 
             var md = MarkdownDocument.Create()
                 .H1("Report")
-                .H2("Intro").P("...")
-                .H2("Usage").H3("Tables").P("...").H3("Lists").P("...")
-                .H2("Appendix").H3("Extra").P("...")
+                .H2("Intro").Paragraph("...")
+                .H2("Usage").H3("Tables").Paragraph("...").H3("Lists").Paragraph("...")
+                .H2("Appendix").H3("Extra").Paragraph("...")
                 .TocForSection("Usage", "Usage Contents", min: 3, max: 3);
 
             File.WriteAllText(path, md.ToMarkdown(), Encoding.UTF8);

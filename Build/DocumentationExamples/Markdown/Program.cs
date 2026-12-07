@@ -4,8 +4,8 @@ using OfficeIMO.Markdown;
 var document = MarkdownDocument.Create()
     .FrontMatter(new { title = "Release notes", tags = new[] { "docs", "reporting" } })
     .H1("Release notes")
-    .P("Typed Markdown builder, reader and HTML renderer for .NET.")
-    .Ul(list => list
+    .Paragraph("Typed Markdown builder, reader and HTML renderer for .NET.")
+    .BulletList(list => list
         .Item("Build Markdown with a fluent API")
         .Item("Parse Markdown into typed blocks and inlines")
         .Item("Render HTML fragments or full documents"));

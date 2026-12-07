@@ -11,6 +11,26 @@ namespace OfficeIMO.Drawing.HarfBuzz.Tests;
 
 public sealed class OfficeHarfBuzzTextShapingProviderTests {
     [Fact]
+    public void ShapesTheSameTextUsingItsSuppliedParagraphLevels() {
+        var provider = OfficeHarfBuzzTextShapingProvider.Instance;
+        byte[] font = File.ReadAllBytes(FontPath("OpenSans-Bold.ttf"));
+        OfficeFontFace face = Assert.Single(new OfficeFontFaceCollection().Add("Open Sans", font).Faces);
+
+        string VisualOrder(byte[]? levels) {
+            OfficeTextShapingResult? result = provider.ShapeText(new OfficeTextShapingRequest(
+                "!5", "Open Sans", font, false, face.Program.UnitsPerEm, OfficeTextDirection.LeftToRight, null,
+                default, fontCollectionIndex: null, variationCoordinates: null, cloneFontData: false,
+                paragraphBidiLevels: levels));
+            Assert.NotNull(result);
+            return string.Concat(result.Glyphs.Select(glyph => glyph.UnicodeText));
+        }
+
+        Assert.Equal("!5", VisualOrder(null));
+        Assert.Equal("5!", VisualOrder(new byte[] { 1, 2 }));
+        Assert.Equal("!5", VisualOrder(null));
+    }
+
+    [Fact]
     public void ShapesTheSharedCrossRendererTypographyCorpus() {
         Assert.Equal(OfficeTextShapingBackend.HarfBuzz,
             ((IOfficeTextShapingProviderMetadata)OfficeHarfBuzzTextShapingProvider.Instance).Backend);

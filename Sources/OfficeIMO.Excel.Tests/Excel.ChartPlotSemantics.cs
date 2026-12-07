@@ -87,7 +87,7 @@ public sealed class ExcelChartPlotSemanticsTests {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = Sheet(document);
         sheet.Cell(3, 2).Value(140);
-        sheet.SetRowHidden(3, true);
+        sheet.RowHidden(3, true);
         ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         using ExcelDocument edited = EditChart(document, chartSpace =>
             chartSpace.GetFirstChild<C.Chart>()!.PlotVisibleOnly!.Val = visibleOnly);
@@ -111,7 +111,7 @@ public sealed class ExcelChartPlotSemanticsTests {
             sheet.Cell(2 + index, 2).Value(10 * (index + 1));
             sheet.Cell(7 + index, 4).Value(100 * (index + 1));
         }
-        sheet.SetRowHidden(3, true);
+        sheet.RowHidden(3, true);
         ExcelChart chart = sheet.AddChartFromRanges(OfficeChartType.ColumnClustered, new[] {
             new ExcelChartSeriesRange("S1", "A2:A5", "B2:B5"), new ExcelChartSeriesRange("S2", "A2:A5", "D7:D10") },
             new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
@@ -139,7 +139,7 @@ public sealed class ExcelChartPlotSemanticsTests {
         });
         sheet = edited.Sheets[0];
         chart = Assert.Single(sheet.Charts);
-        sheet.SetColumnHidden(2, true);
+        sheet.ColumnHidden(2, true);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
 
@@ -158,7 +158,7 @@ public sealed class ExcelChartPlotSemanticsTests {
             sheet.Cell(2 + index, 1).Value("Cat" + (index + 2));
             sheet.Cell(7 + index, 4).Value(10 * (index + 7));
         }
-        sheet.SetColumnHidden(1, true);
+        sheet.ColumnHidden(1, true);
         ExcelChart chart = sheet.AddChartFromRanges(OfficeChartType.ColumnClustered, new[] {
             new ExcelChartSeriesRange("S1", "A2:A4", "D7:D9") }, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
 
@@ -180,7 +180,7 @@ public sealed class ExcelChartPlotSemanticsTests {
             sheet.Cell(6 + index, 1).Value(letters[index]);
             sheet.Cell(6 + index, 3).Value(100 * (index + 1));
         }
-        sheet.SetColumnHidden(2, true);
+        sheet.ColumnHidden(2, true);
         ExcelChart chart = sheet.AddChartFromRanges(OfficeChartType.ColumnClustered, new[] {
             new ExcelChartSeriesRange("S1", "A2:A4", "B2:B4"), new ExcelChartSeriesRange("S2", "A2:A4", "C6:C8") },
             new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
@@ -204,7 +204,7 @@ public sealed class ExcelChartPlotSemanticsTests {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = Sheet(document);
         ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        sheet.SetColumnHidden(2, true);
+        sheet.ColumnHidden(2, true);
 
         // Excel plots nothing, so the hidden values must not come back as a chart.
         Assert.False(chart.TryGetSnapshot(out _));
@@ -261,7 +261,7 @@ public sealed class ExcelChartPlotSemanticsTests {
         sheet.Cell(2, 3).Value(10);
         sheet.Cell(3, 3).Value(20);
         sheet.Cell(4, 3).Value(90);
-        sheet.SetRowHidden(3, true);
+        sheet.RowHidden(3, true);
         ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
         using ExcelDocument edited = EditChart(document, chartSpace => {
             C.LineChartSeries series = chartSpace.Descendants<C.LineChartSeries>().Single();

@@ -15,6 +15,7 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
     internal ReportRecordSummary Summary => summary;
     internal int? BorderRgb => borderRgb;
     internal bool ShowLegend => showLegend;
+    internal bool IsShape => ChartType is OfficeChartType.Funnel or OfficeChartType.Pie or OfficeChartType.Doughnut;
     internal double? SquareMarkerSize => ChartType is OfficeChartType.Line or OfficeChartType.Area ? 4 : null;
 
     protected override (OfficeChartData Data, bool HasData) ReadData(ReportScope scope, CancellationToken token) {
@@ -27,7 +28,7 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
             category.Summaries.TryGetValue(Summary.Index, out var value);
             double amount = (ChartType, value) switch {
                 (OfficeChartType.Column, decimal sum) => (double)sum,
-                (OfficeChartType.Line or OfficeChartType.Funnel, int count) => count,
+                (OfficeChartType.Line or OfficeChartType.Funnel or OfficeChartType.Pie or OfficeChartType.Doughnut, int count) => count,
                 (OfficeChartType.Area, double sum) => sum,
                 _ => throw new ReportException("REPORT_SUMMARY_MISSING", Summary.Field,
                     "The chart requires an evaluated summary of the authored type for each group.")
@@ -40,7 +41,7 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
     }
 
     protected override OfficeChartStyle ChartStyle =>
-        new(palette: ChartType == OfficeChartType.Funnel ? null : [Color(ColumnRgb)], fontFamily: FontFamily, titleFontFamily: FontFamily,
+        new(palette: IsShape ? null : [Color(ColumnRgb)], fontFamily: FontFamily, titleFontFamily: FontFamily,
             borderColor: BorderRgb is int border ? Color(border) : null, chartBorderWidth: BorderRgb.HasValue ? 1 : null,
             showBackground: showBackground, showBorder: BorderRgb.HasValue, plotAreaBackgroundColor: Color(PlotRgb),
             valueGridLineColor: OfficeColor.FromRgb(0, 0, 0), showCategoryGridLines: false, showValueGridLines: true);

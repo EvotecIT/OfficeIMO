@@ -3,8 +3,10 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// MarkdownTable of contents block generated from document headings.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class TocBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBlock {
     /// <summary>Single MarkdownTable of Contents entry.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class Entry {
         /// <summary>Heading level (1..6).</summary>
         public int Level { get; set; }

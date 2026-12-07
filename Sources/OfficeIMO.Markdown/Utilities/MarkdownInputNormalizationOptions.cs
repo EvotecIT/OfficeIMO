@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Options for lightweight markdown text normalization before parsing.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownInputNormalizationOptions {
     /// <summary>
     /// When true, removes zero-width spacing artifacts such as U+200B/U+2060/U+FEFF that can break markdown readability.

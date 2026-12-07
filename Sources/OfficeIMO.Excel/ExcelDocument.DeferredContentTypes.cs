@@ -25,6 +25,13 @@ namespace OfficeIMO.Excel {
             if (pending == null) return;
             lock (pending) {
                 if (!ReferenceEquals(_deferredContentTypes, pending)) return;
+                // Saves and edits replace these fields; once none holds the loaded package, nothing is left to correct.
+                if (!ReferenceEquals(Volatile.Read(ref _ownedWorkbookSnapshot), pending.Package)
+                    && !ReferenceEquals(_unchangedPackageBytesValue, pending.Package)
+                    && !ReferenceEquals(_packageBaselineBytesValue, pending.Package)) {
+                    Volatile.Write(ref _deferredContentTypes, null);
+                    return;
+                }
                 // The load already opened this package with the same splicer, so the rebuild cannot meet a new shape.
                 byte[] corrected = Utilities.ExcelPackageUtilities.TryBuildWithContentTypes(pending.Package, pending.ContentTypes)
                     ?? throw new InvalidDataException("The loaded workbook package could not be rebuilt with its corrected content types.");

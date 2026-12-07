@@ -45,7 +45,7 @@ public sealed class OfficeHarfBuzzTextShapingProvider : IOfficeTextShapingProvid
         // so the same word arrives here 6+ times per occurrence. Shaping is a pure function of
         // these inputs, so memoize the immutable result per font. Variable-font instances are
         // rare and would bloat the key, so they bypass the cache.
-        ShapeCacheKey? cacheKey = request.VariationCoordinatesForShaping.Count == 0 &&
+        ShapeCacheKey? cacheKey = request.ParagraphBidiLevels == null && request.VariationCoordinatesForShaping.Count == 0 &&
             request.Text.Length <= MaxCacheableTextLength
             ? new ShapeCacheKey(request.Text, language.CacheKey, request.FontCollectionIndex ?? 0, request.UnitsPerEm, request.Direction, request.FeatureSettings)
             : (ShapeCacheKey?)null;
@@ -75,7 +75,7 @@ public sealed class OfficeHarfBuzzTextShapingProvider : IOfficeTextShapingProvid
         CachedFontCollection fontCollection,
         Language? language) {
         string text = request.Text;
-        List<ShapingRun> runs = SegmentRuns(text, request.Direction, request.CancellationToken);
+        List<ShapingRun> runs = SegmentRuns(text, request.Direction, request.ParagraphBidiLevels, request.CancellationToken);
         var shaped = new (GlyphInfo[] Infos, GlyphPosition[] Positions)[runs.Count];
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             ShapingRun run = runs[runIndex];
@@ -132,7 +132,8 @@ public sealed class OfficeHarfBuzzTextShapingProvider : IOfficeTextShapingProvid
         internal Script Script { get; }
     }
 
-    private static List<ShapingRun> SegmentRuns(string text, OfficeTextDirection direction, System.Threading.CancellationToken cancellationToken) {
+    private static List<ShapingRun> SegmentRuns(string text, OfficeTextDirection direction, byte[]? paragraphBidiLevels,
+        System.Threading.CancellationToken cancellationToken) {
         int[] scalars = OfficeUnicodeBidi.ToScalars(text, out int[] starts);
         if (direction == OfficeTextDirection.TopToBottom) {
             return new List<ShapingRun> { new ShapingRun(0, text.Length, 0, direction, ResolveFirstScript(scalars)) };
@@ -142,7 +143,8 @@ public sealed class OfficeHarfBuzzTextShapingProvider : IOfficeTextShapingProvid
             OfficeTextDirection.LeftToRight => 0,
             _ => null
         };
-        byte[] levels = OfficeUnicodeBidi.Resolve(scalars, paragraphLevel, cancellationToken).GetLineLevels(0, scalars.Length);
+        byte[] levels = paragraphBidiLevels ??
+            OfficeUnicodeBidi.Resolve(scalars, paragraphLevel, cancellationToken).GetLineLevels(0, scalars.Length);
         var scripts = new Script[scalars.Length];
         Script current = Script.Invalid;
         for (int index = 0; index < scalars.Length; index++) {

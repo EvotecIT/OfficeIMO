@@ -24,9 +24,9 @@ public partial class Excel {
             sheet.Cell(1, 1).Value("ARef");
             sheet.Cell(1, 2).Value("WideColumn");
             sheet.Cell(1, 3).Value("Tail");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(32));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(8));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(32));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(8));
             sheet.PageSetup.Scale = 50;
 
             IReadOnlyList<ExcelColumnInfo> columns = sheet.GetColumnDefinitions();
@@ -71,7 +71,7 @@ public partial class Excel {
             sheet.Cell(1, 1).Value("TopRow");
             sheet.Cell(2, 1).Value("TallRow");
             sheet.Cell(3, 1).Value("AfterTall");
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
 
             ExcelRowInfo row = Assert.Single(sheet.GetRowDefinitions());
             Assert.Equal(2, row.Index);
@@ -116,8 +116,8 @@ public partial class Excel {
             sheet.Cell(1, 3).Value("C1");
             sheet.Cell(2, 1).Value("A2");
             sheet.Cell(3, 1).Value("A3");
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(32));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(32));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
             document.Save();
 
             var commonOptions = new ExcelPdfExportOptions {
@@ -167,8 +167,8 @@ public partial class Excel {
             sheet.Cell(1, 2).Value("HiddenColumnValue");
             sheet.Cell(2, 1).Value("HiddenRowValue");
             sheet.Cell(3, 1).Value("VisibleTail");
-            sheet.SetColumnHidden(2, true);
-            sheet.SetRowHidden(2, true);
+            sheet.ColumnHidden(2, true);
+            sheet.RowHidden(2, true);
 
             ExcelColumnInfo column = Assert.Single(sheet.GetColumnDefinitions());
             Assert.Equal(2, column.StartIndex);

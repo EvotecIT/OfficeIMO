@@ -26,9 +26,9 @@ internal static partial class PdfExternalTextShaper {
         Action<int, string>? recordClusterText = null, bool recordAsShaped = true) {
         var request = new OfficeTextShapingRequest(text, fontName, fontData, isCff, unitsPerEm,
             options.Direction, options.Language, default, fontCollectionIndex: null, variationCoordinates: null,
-            cloneFontData: false, applyDefaultLatinLigatures: true);
+            cloneFontData: false, featureSettings: options.FeatureSettings, applyDefaultLatinLigatures: true);
         if (!OfficeManagedTextShapingProvider.Instance.TryShapeDefaultLatinTokens(request, out var tokens, out OfficeTextDirection direction,
-            out OfficeOpenTypeGlyphPositioning[]? positions)) {
+            out OfficeOpenTypeGlyphPositioning[]? positions, allowExplicitFeatures: !recordAsShaped)) {
             glyphRun = null!;
             return false;
         }

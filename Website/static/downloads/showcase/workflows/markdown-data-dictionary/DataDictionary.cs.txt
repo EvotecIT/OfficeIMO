@@ -14,7 +14,7 @@ internal static class DataDictionary {
         };
         var document = MarkdownDocument.Create()
             .H1("Service request export dictionary")
-            .P("Schema 1.0 / one record per request / UTF-8 JSON Lines")
+            .Paragraph("Schema 1.0 / one record per request / UTF-8 JSON Lines")
             .H2("Fields")
             .Table(table => {
                 table.Headers("Field", "Type", "Constraint", "Meaning");
@@ -23,7 +23,7 @@ internal static class DataDictionary {
             .H2("Sample record")
             .Code("json", "{\n  \"request_id\": \"SR-2048\",\n  \"status\": \"active\",\n  \"owner\": \"Support\",\n  \"opened_at\": \"2026-09-01T09:00:00Z\",\n  \"age_days\": 2\n}")
             .H2("Consumer rules")
-            .Ul(list => list.Item("Treat request_id as an identifier, not a number.")
+            .BulletList(list => list.Item("Treat request_id as an identifier, not a number.")
                 .Item("Preserve unknown fields when forwarding records.")
                 .Item("Reject negative age_days and report the source record.")
                 .Item("Use opened_at for time-based analysis; age_days is a snapshot."))

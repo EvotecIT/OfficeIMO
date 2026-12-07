@@ -22,7 +22,7 @@ internal static class BudgetScenarios {
             sheet.Cell(4, column + 1).FillColor(OfficeColor.Parse("17365D"));
             sheet.Cell(4, column + 1).Color(OfficeColor.Parse("FFFFFF"));
             sheet.Cell(4, column + 1).Bold(true);
-            sheet.SetColumnWidth(column + 1, ExcelColumnWidth.Characters(column == 0 ? 25 : 20));
+            sheet.ColumnWidth(column + 1, ExcelColumnWidth.Characters(column == 0 ? 25 : 20));
         }
         string[] labels = { "Conservative", "Expected", "Growth" };
         for (int index = 0; index < labels.Length; index++) {

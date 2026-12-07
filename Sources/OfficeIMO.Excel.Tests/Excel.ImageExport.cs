@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Fonts");
             sheet.Cell(1, 1).Value("Font fallback");
             sheet.Cell(1, 1).FontFamily("OfficeIMO Missing Cell Font");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
 
             OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
 
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("ScopedFont");
             sheet.Cell(1, 1).Value("Scoped font");
             sheet.Cell(1, 1).FontFamily("OfficeIMO Scoped Cell Font");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
             var options = new ExcelImageExportOptions { ShowGridlines = false };
             options.Fonts.Add("OfficeIMO Scoped Cell Font", File.ReadAllBytes(fontPath));
 
@@ -256,10 +256,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("BuiltIns");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(16));
-            sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(16));
+            sheet.ColumnWidth(4, ExcelColumnWidth.Characters(14));
             sheet.Cell(1, 1).Value(0.1234);
             sheet.Cell(1, 2).Value(-1234);
             sheet.Cell(1, 3).Value(new DateTime(2026, 6, 24).ToOADate());
@@ -344,9 +344,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("GeneralAlign");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(16));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(16));
             sheet.Cell(1, 1).Value("Label");
             sheet.Cell(1, 2).Value(42);
             sheet.Cell(1, 3).Value(new DateTime(2026, 6, 24).ToOADate()).NumberFormat("m/d/yyyy");
@@ -369,8 +369,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Wrap");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(54)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(54)));
             sheet.Cell(1, 1).Value("Alpha\nBeta\nGamma");
             sheet.Range(1, 1, 1, 1).WrapText();
 
@@ -395,8 +395,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Clip");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(22)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(22)));
             sheet.Cell(1, 1).Value("Visible prefix SECRET-SUFFIX-MUST-NOT-LEAK");
 
             ExcelRange range = sheet.Range("A1:A1");
@@ -417,10 +417,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Spill");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(6));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(8));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(6));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(24));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(8));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.Cell(1, 1).Value("Plain text spills");
             sheet.Cell(1, 3).Value("Stop");
 
@@ -447,10 +447,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("RightSpill");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(6));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(8));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(24));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(6));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(8));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.Cell(1, 2).Value("Right aligned text spills left");
             sheet.Cell(1, 3).Value("Stop");
             sheet.Cell(1, 2).HorizontalAlignment(ExcelHorizontalAlignment.Right);
@@ -477,10 +477,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("OverlaySpill");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(6));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(12));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(6));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(12));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             sheet.Cell(1, 1).Value("Plain text stops before image overlay");
             sheet.AddImage(1, 2, CreateSolidOpaquePng(24, 18, OfficeColor.FromRgb(37, 99, 235)), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
@@ -509,11 +509,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartSpill");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(6));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(14));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(6));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(14));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
             sheet.Cell(1, 1).Value("Plain text stops before chart overlay");
             sheet.Cell(3, 1).Value("Label");
             sheet.Cell(3, 2).Value("Value");
@@ -543,9 +543,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("SourceOverlay");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(10));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(16));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(10));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(16));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             sheet.Cell(1, 1).Value("Text hidden by image should not spill");
             sheet.AddImage(1, 1, CreateSolidOpaquePng(48, 18, OfficeColor.FromRgb(37, 99, 235)), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
@@ -573,8 +573,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("AnchorOverlay");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.Cell(1, 1).Value("Covered anchor text should not show fragments");
             sheet.AddImage(1, 1, CreateSolidOpaquePng(120, 32, OfficeColor.FromRgb(37, 99, 235)), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
@@ -601,8 +601,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("TransparentOverlay");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.Cell(1, 1).Value("Visible through transparency");
             sheet.AddImage(1, 1, CreateSolidPng(120, 32, OfficeColor.Transparent), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
@@ -627,9 +627,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("NoNumberSpill");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(6));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(6));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(24));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.Cell(1, 1).Value(123456789);
 
             ExcelRange range = sheet.Range("A1:B1");
@@ -652,8 +652,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Indent");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             sheet.Cell(1, 1).Value("Indented");
             using ExcelDocument edited = ApplyCellTextIndentStyle(document, sheet.Name, "A1", 3U);
             sheet = edited.Sheets[0];
@@ -683,8 +683,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Theme");
             sheet.Cell(1, 1).Value("Theme");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
             using ExcelDocument edited = ApplyThemeBackedCellStyle(document, sheet.Name);
             sheet = edited.Sheets[0];
 
@@ -741,9 +741,9 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(row, 3).Value(row);
             }
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(12));
             sheet.Range("A1:A3").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
             sheet.Range("B1:B3").ConditionalFormat().DataBar(OfficeColor.Blue);
             sheet.Range("C1:C3").ConditionalFormat().IconSet();
@@ -795,7 +795,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value(0);
                 sheet.Cell(2, 1).Value(50);
                 sheet.Cell(3, 1).Value(100);
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
                 sheet.Range("A1:A3").ConditionalFormat().DataBar(OfficeColor.Blue);
                 document.Save();
             }
@@ -1170,7 +1170,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value(0);
                 sheet.Cell(2, 1).Value(50);
                 sheet.Cell(3, 1).Value(100);
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
                 sheet.Range("A1:A3").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Green);
                 document.Save();
             }
@@ -1277,10 +1277,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value(1);
             sheet.Cell(2, 1).Value(2);
             sheet.Cell(3, 1).Value(3);
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.Range("A1:A3").ConditionalFormat().IconSet(ExcelIconSet.ThreeTrafficLights1, showValue: false, reverseIconOrder: false);
 
             ExcelRange range = sheet.Range("A1:A3");
@@ -1412,8 +1412,8 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("DataBarOnly");
                 sheet.Cell(1, 1).Value(42);
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
-                sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 sheet.Range("A1:A1").ConditionalFormat().DataBar(OfficeColor.Blue);
                 document.Save();
             }
@@ -1445,7 +1445,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("DataBarPriority");
             sheet.Cell(1, 1).Value(20);
             sheet.Cell(2, 1).Value(10);
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
             sheet.Range("A1:A2").ConditionalFormat().DataBar(OfficeColor.Blue);
             sheet.Range("A1:A1").ConditionalFormat().DataBar(OfficeColor.Red);
 
@@ -1546,10 +1546,10 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("FiveIcons");
             for (int row = 1; row <= 5; row++) {
                 sheet.Cell(row, 1).Value(row);
-                sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             }
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
             sheet.Range("A1:A5").ConditionalFormat().IconSet(ExcelIconSet.FiveArrows, showValue: true, reverseIconOrder: false);
 
             ExcelRange range = sheet.Range("A1:A5");
@@ -1580,10 +1580,10 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("FlagIcons");
             for (int row = 1; row <= 3; row++) {
                 sheet.Cell(row, 1).Value(row);
-                sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             }
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
             sheet.Range("A1:A3").ConditionalFormat().IconSet(ExcelIconSet.ThreeFlags, showValue: true, reverseIconOrder: false);
 
             ExcelRange range = sheet.Range("A1:A3");
@@ -1616,11 +1616,11 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 2).Value(-5);
             sheet.Cell(2, 2).Value(0);
             sheet.Cell(3, 2).Value(5);
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.Range("A1:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10", fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             sheet.Range("B1:B3").ConditionalFormat().Formula("B1<0", stopIfTrue: true, fillColor: global::OfficeIMO.OfficeColor.Parse("FEE2E2"));
             sheet.Range("B1:B3").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
@@ -1670,10 +1670,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value(5);
             sheet.Cell(2, 1).Value(20);
             sheet.Cell(3, 1).Value(30);
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(16));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(16));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.Range("A1:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
             uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OwnedNode(new X.DifferentialFormat(
                 new X.Font(
@@ -1723,9 +1723,9 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("BorderRules");
             sheet.Cell(1, 1).Value(5);
             sheet.Cell(2, 1).Value(20);
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(16));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(16));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
             uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OwnedNode(new X.DifferentialFormat(
                 new X.Border(
@@ -1824,8 +1824,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).Value("Warm");
             sheet.Cell(1, 2).Value(2);
             sheet.Cell(2, 2).Value(4);
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
             sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.Equal, "\"Hot\"", fillColor: global::OfficeIMO.OfficeColor.Parse("FEE2E2"));
             sheet.Range("B1:B2").ConditionalFormat().Formula("MOD(B1,2)=0", fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             sheet.Range("B1:B2").ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Today, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
@@ -1866,7 +1866,7 @@ namespace OfficeIMO.Tests {
             }
 
             for (int column = 1; column <= 4; column++) {
-                sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
+                sheet.ColumnWidth(column, ExcelColumnWidth.Characters(15));
             }
 
             sheet.Range("A1:A4").ConditionalFormat().Text(ExcelConditionalFormatType.ContainsText, "hot",global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
@@ -1945,9 +1945,9 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(row, 3).Value(values[row - 1]);
             }
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(12));
             sheet.Range("A1:A5").ConditionalFormat().AboveAverage(fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             sheet.Range("B1:B5").ConditionalFormat().AboveAverage(aboveAverage: false, fillColor: global::OfficeIMO.OfficeColor.Parse("DBEAFE"), equalAverage: true);
             sheet.Range("C1:C5").ConditionalFormat().AboveAverage(aboveAverage: true, equalAverage: false, fillColor: global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
@@ -2019,8 +2019,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(row, 2).Value(values[row - 1]);
             }
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(14));
             sheet.Range("A1:A6").ConditionalFormat().DuplicateValues(global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
             sheet.Range("B1:B6").ConditionalFormat().UniqueValues(global::OfficeIMO.OfficeColor.Parse("DBEAFE"));
 
@@ -2122,10 +2122,10 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(row, 4).Value(bottomPercentValues[row - 1]);
             }
 
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(12));
-            sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(12));
+            sheet.ColumnWidth(4, ExcelColumnWidth.Characters(12));
             sheet.Range("A1:A5").ConditionalFormat().TopBottom(2, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             sheet.Range("B1:B5").ConditionalFormat().TopBottom(1, bottom: true, fillColor: global::OfficeIMO.OfficeColor.Parse("FEE2E2"));
             sheet.Range("C1:C5").ConditionalFormat().TopBottom(20, bottom: false, percent: true, fillColor: global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
@@ -2326,9 +2326,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ImageClip");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(8));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(8));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             sheet.Cell(1, 2).Value("Visible");
             byte[] banner = CreateSolidPng(96, 24, OfficeColor.FromRgb(220, 38, 38));
             sheet.AddImage(1, 1, banner, new OfficeIMO.Excel.ExcelImageOptions {
@@ -2377,9 +2377,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("MergedClip");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(8));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(8));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(8));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(8));
             sheet.Cell(1, 1).Value("Merged title");
             sheet.Range("A1:C1").Merge();
 
@@ -2432,13 +2432,13 @@ namespace OfficeIMO.Tests {
             byte[] banner = CreateSolidPng(32, 32, OfficeColor.FromRgb(37, 99, 235));
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("TwoCell");
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(10));
-                sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(10));
-                sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(10));
-                sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(10));
-                sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-                sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-                sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(10));
+                sheet.ColumnWidth(2, ExcelColumnWidth.Characters(10));
+                sheet.ColumnWidth(3, ExcelColumnWidth.Characters(10));
+                sheet.ColumnWidth(4, ExcelColumnWidth.Characters(10));
+                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 sheet.Cell(1, 1).Value("Two-cell");
                 document.Save();
             }
@@ -2493,9 +2493,9 @@ namespace OfficeIMO.Tests {
             byte[] banner = CreateSolidPng(80, 20, OfficeColor.FromRgb(22, 163, 74));
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("AbsoluteImage");
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
-                sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(8));
-                sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
+                sheet.ColumnWidth(2, ExcelColumnWidth.Characters(8));
+                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 document.Save();
             }
 
@@ -2518,10 +2518,10 @@ namespace OfficeIMO.Tests {
             byte[] croppedSource = CreateHorizontalCropPng();
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Crop");
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-                sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
-                sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-                sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+                sheet.ColumnWidth(2, ExcelColumnWidth.Characters(14));
+                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+                sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
                 document.Save();
             }
 
@@ -2557,11 +2557,11 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("RotateImage");
                 for (int column = 1; column <= 4; column++) {
-                    sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(14));
+                    sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
                 }
 
                 for (int row = 1; row <= 5; row++) {
-                    sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+                    sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
                 }
 
                 document.Save();
@@ -2605,11 +2605,11 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("TransformImage");
                 for (int column = 1; column <= 5; column++) {
-                    sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(14));
+                    sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
                 }
 
                 for (int row = 1; row <= 6; row++) {
-                    sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+                    sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
                 }
 
                 document.Save();
@@ -4436,10 +4436,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Top");
             sheet.Cell(1, 2).Value("Mid");
             sheet.Cell(1, 3).Value("Bot");
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(14));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(14));
             sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Top);
             sheet.Cell(1, 2).VerticalAlignment(ExcelVerticalAlignment.Center);
             sheet.Cell(1, 3).VerticalAlignment(ExcelVerticalAlignment.Bottom);
@@ -4465,10 +4465,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Top");
             sheet.Cell(1, 2).Value("Default");
             sheet.Cell(1, 3).Value("Bottom");
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(14));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(14));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(14));
             sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Top);
             sheet.Cell(1, 3).VerticalAlignment(ExcelVerticalAlignment.Bottom);
 
@@ -4491,8 +4491,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Wrap");
             sheet.Cell(1, 1).Value("Alpha Beta Gamma Delta");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(54)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(54)));
             sheet.Range(1, 1, 1, 1).WrapText();
 
             ExcelRange range = sheet.Range("A1:A1");
@@ -4515,7 +4515,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Clip");
             sheet.Cell(1, 1).Value("This text is intentionally much too long for the rendered cell");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(6));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(6));
 
             OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
 
@@ -4533,9 +4533,9 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).Value("Large");
             sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(8));
             sheet.Cell(2, 1).FontSize(global::OfficeIMO.OfficeLength.Points(18));
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
-            sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
+            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
 
             ExcelRange range = sheet.Range("A1:A2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -4561,7 +4561,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Shrink");
             sheet.Cell(1, 1).Value("Shrink To Fit");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(7));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(7));
             sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(14)).ShrinkToFit();
 
             ExcelRange range = sheet.Range("A1:A1");
@@ -4587,8 +4587,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Rotate");
             sheet.Cell(1, 1).Value("Rotated Header");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(9));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(86)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(9));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(86)));
             sheet.Cell(1, 1)
                 .TextRotation(90)
                 .Color(global::OfficeIMO.OfficeColor.Parse("010203"))
@@ -4625,9 +4625,9 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ClipRotate");
             sheet.Cell(1, 1).Value("Rotated Header");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(52)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(52)));
             sheet.Cell(1, 1).TextRotation(45);
 
             ExcelRange range = sheet.Range("A1:B1");
@@ -4646,8 +4646,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Stacked");
             sheet.Cell(1, 1).Value("Stacked");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(5));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(96)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(5));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(96)));
             sheet.Cell(1, 1)
                 .TextRotation(255)
                 .Color(global::OfficeIMO.OfficeColor.Parse("010203"))

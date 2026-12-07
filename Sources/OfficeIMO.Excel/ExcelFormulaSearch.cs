@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel {
                 options,
                 string.IsNullOrWhiteSpace(options?.Reference)
                     ? Array.Empty<string>()
-                    : _excelDocument.GetSheetNames());
+                    : _excelDocument.SheetNames);
 
         internal static IReadOnlyList<ExcelFormulaCellInfo> SearchFormulaCells(
             IEnumerable<ExcelFormulaCellInfo> formulas,
@@ -262,6 +262,6 @@ namespace OfficeIMO.Excel {
                 options,
                 string.IsNullOrWhiteSpace(options?.Reference)
                     ? Array.Empty<string>()
-                    : GetSheetNames());
+                    : SheetNames);
     }
 }

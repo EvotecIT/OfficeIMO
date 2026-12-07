@@ -71,8 +71,8 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Data");
             sheet.Cell(3, 1).Value("Keep");
             sheet.Cell(1002, 1).Value("Tail");
-            sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(25)));
-            sheet.SetRowHidden(1002, true);
+            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(25)));
+            sheet.RowHidden(1002, true);
             var heights = Enumerable.Range(1, 1000).Reverse().ToDictionary(index => index, _ => 20.123456789d);
             heights[3] = 0;
             sheet.SetImportedRowLayout(heights, new[] { 2, 1001 }, CancellationToken.None);
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
         public void WrappedRowsIgnoreZeroWidthPrefixWithoutLosingGraphemes(string visible) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(5));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(5));
             sheet.Cell(1, 1).Value(visible);
             sheet.Cell(2, 1).Value(new string('\u200B', 30000) + visible);
             sheet.Cell(1, 1).WrapText();

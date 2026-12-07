@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Markdown table-of-contents marker that preserves a semantic TOC placeholder when rendering back to Markdown.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class TocMarkerBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBlock, IContextualHtmlMarkdownBlock {
     /// <summary>Minimum heading level included by the table of contents.</summary>
     public int MinLevel { get; set; } = MarkdownTocOptions.DefaultMinLevel;

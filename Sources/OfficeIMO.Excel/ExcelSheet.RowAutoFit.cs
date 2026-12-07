@@ -301,8 +301,8 @@ namespace OfficeIMO.Excel {
         /// Automatically fits all rows based on their content.
         /// </summary>
         /// <param name="mode">Overrides how the auto-fit work is scheduled across rows.</param>
-        /// <param name="ct">Cancels the row auto-fit pass while heights are being calculated or applied.</param>
-        public void AutoFitRows(ExcelExecutionMode? mode = null, CancellationToken ct = default) {
+        /// <param name="cancellationToken">Cancels the row auto-fit pass while heights are being calculated or applied.</param>
+        public void AutoFitRows(ExcelExecutionMode? mode = null, CancellationToken cancellationToken = default) {
             // CalculateRowHeight reads shared Open XML nodes. Keep the read-and-apply pass
             // serialized even when callers request parallel execution; parallelizing the DOM
             // traversal is not safe and the public mode remains a scheduling hint.
@@ -315,7 +315,7 @@ namespace OfficeIMO.Excel {
                 var textContext = CreateAutoFitTextContext();
 
                 foreach (ExcelGridRow row in rows) {
-                    ct.ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
                     double height = CalculateRowHeight(row, textContext);
                     SetRowHeightCore(row, height);
                 }
@@ -335,7 +335,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="rowIndex">1-based row index.</param>
         /// <param name="hidden">True to hide the row; false to show it.</param>
-        public void SetRowHidden(int rowIndex, bool hidden) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetRowHidden(int rowIndex, bool hidden) {
             if (rowIndex <= 0) {
                 return;
             }
@@ -371,7 +372,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="rowIndex">1-based row index.</param>
         /// <param name="height">Row height as characters or a physical length.</param>
-        public void SetRowHeight(int rowIndex, ExcelColumnWidth height) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetRowHeight(int rowIndex, ExcelColumnWidth height) =>
             SetRowHeightValue(rowIndex, height.ToRowPoints(this), roundToHundredths: true);
 
         /// <summary>

@@ -22,7 +22,7 @@ public sealed class ExcelDataReaderAutoFitCancellationTests {
         using var reader = table.CreateDataReader();
 
         OperationCanceledException error = Assert.Throws<OperationCanceledException>(() =>
-            sheet.InsertDataReaderWithResult(reader, autoFit: true, ct: cancellation.Token));
+            sheet.InsertDataReaderWithResult(reader, autoFit: true, cancellationToken: cancellation.Token));
 
         Assert.True(measuredDate);
         Assert.Equal(cancellation.Token, error.CancellationToken);
@@ -55,7 +55,7 @@ public sealed class ExcelDataReaderAutoFitCancellationTests {
         cancellation.Cancel();
 
         OperationCanceledException error = Assert.Throws<OperationCanceledException>(() =>
-            sheet.InsertDataReaderWithResult(reader, includeHeaders: false, autoFit: true, ct: cancellation.Token));
+            sheet.InsertDataReaderWithResult(reader, includeHeaders: false, autoFit: true, cancellationToken: cancellation.Token));
 
         Assert.Equal(cancellation.Token, error.CancellationToken);
         AssertEmptySavedSheet(document);
@@ -76,7 +76,7 @@ public sealed class ExcelDataReaderAutoFitCancellationTests {
         };
 
         OperationCanceledException error = Assert.Throws<OperationCanceledException>(() =>
-            sheet.InsertDataReaderWithResult(reader, startRow: 2, autoFit: true, ct: cancellation.Token));
+            sheet.InsertDataReaderWithResult(reader, startRow: 2, autoFit: true, cancellationToken: cancellation.Token));
 
         Assert.Equal(cancellation.Token, error.CancellationToken);
         Assert.Equal(widths, sheet.GetColumnDefinitions().Select(column => (column.Width?.CharacterCount)));

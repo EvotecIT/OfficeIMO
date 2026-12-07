@@ -1,0 +1,23 @@
+﻿{
+    "Application":  "Excel",
+    "Version":  "16.0",
+    "Build":  "16.0.20625.20142",
+    "Sha256":  "3f56f7115db80d824d9680a27cd5d63d0e1b10c7c3e770a8ab67b2c25b05c795",
+    "Observations":  {
+                         "Sheets":  [
+                                        "Summary",
+                                        "Field Data"
+                                    ],
+                         "Label":  "Workshop inventory",
+                         "Merge":  "$A$1:$C$1",
+                         "CrossSheetFormula":  "=SUM(\u0027Field Data\u0027!B2:B3)",
+                         "CrossSheetResult":  13,
+                         "NamedFormula":  "=MAX(StationCount)",
+                         "NamedResult":  9,
+                         "DefinedName":  "=\u0027Field Data\u0027!$B$2:$B$3",
+                         "ConditionalFormula":  "=8",
+                         "ConditionalOperator":  5,
+                         "ValidationMinimum":  "1",
+                         "ValidationMaximum":  "12"
+                     }
+}

@@ -240,8 +240,12 @@ internal sealed partial class CrystalLayoutReader {
             "Letter page-rectangle setup");
         if (printer is { } recordedPrinter) {
             Require(pageSetupCount == 1, "Multiple or missing printer page setups");
-            bool calendarMonth = _isVersionFourteen && !_subreport && _dataset.Execution?.Group is { IsCalendarMonth: true };
-            Require(recordedPrinter.MatchesPageSetupTail(pageSetup!, calendarMonth), "Printer page setup options");
+            // These exact group profiles share the alternate portrait A4 record. The stored rectangle still owns the page size.
+            bool allowAlternateDefaultForm = _isVersionFourteen && !_subreport &&
+                (_dataset.Execution?.Group is { IsCalendarMonth: true } ||
+                    Bands(0x008d).SelectMany(band => band.Items).Any(item =>
+                        item is ReportGroupedChartItem { ChartType: OfficeChartType.Pie or OfficeChartType.Doughnut }));
+            Require(recordedPrinter.MatchesPageSetupTail(pageSetup!, allowAlternateDefaultForm), "Printer page setup options");
         }
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
             && height > Points((long)margins[2] + margins[3]), "Missing or invalid paper size");

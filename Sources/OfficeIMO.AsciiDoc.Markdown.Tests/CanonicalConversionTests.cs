@@ -76,7 +76,7 @@ public sealed class CanonicalConversionTests {
     }
     [Fact]
     public void StrictSourceFallbackPreservesEvidenceBeforeWriting() {
-        MarkdownDocument source = MarkdownDocument.Create().Hr();
+        MarkdownDocument source = MarkdownDocument.Create().HorizontalRule();
         using var stream = new MemoryStream();
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() =>
             source.SaveAsAsciiDoc(stream, new MarkdownAsciiDocExportOptions { FailOnLoss = true }));

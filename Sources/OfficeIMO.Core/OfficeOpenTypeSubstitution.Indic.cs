@@ -49,25 +49,21 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         IEnumerable<ArabicFeatureLookup> presentation, ScriptShapingContext context) {
         int firstSource = glyphs[0].TextIndex;
         NormalizeKannadaInitialRa(glyphs, script);
-        (int rephGlyph, int rephLength) = GetIndicReph(glyphs, script, basic, context);
-        bool reph = rephLength > 0;
-        int visualStart = rephLength;
-        int main = FindIndicBase(glyphs, visualStart, basic, context);
+        (int rephLength, int rephSourceLength) = GetIndicReph(glyphs, script, basic, context);
+        int main = FindIndicBase(glyphs, rephLength, basic, context);
         int baseSource = glyphs[main].TextIndex;
-        int rephSource = reph ? glyphs[0].TextIndex : -1;
-        for (int index = visualStart; index < glyphs.Count; index++) {
-            context.Charge();
-            if (!OfficeIndicSyllables.IsPreBaseMatra(glyphs[index].Scalar)) continue;
-            MoveIndicGlyph(glyphs, index, visualStart++);
-        }
+        int rephSource = rephLength != 0 ? glyphs[0].TextIndex : -1;
+        MovePreBaseMatrasToFront(glyphs, rephLength, context);
 
         int preBaseSource = -1;
+        bool rephFormed = false;
         foreach (ArabicFeatureLookup lookup in basic) {
             context.Charge();
             if (lookup.Stage == "pref") {
                 if (preBaseSource < 0) preBaseSource = ApplyIndicPreBaseConsonant(glyphs, baseSource, lookup, context);
             } else if (lookup.Stage == "rphf") {
-                if (reph) ApplyIndependentlyFilteredLookup(glyphs, lookup, context, rephSource);
+                if (rephSource >= 0)
+                    rephFormed |= ApplyIndicRephLookup(glyphs, lookup, context, rephSource, rephSourceLength);
             } else if (lookup.Stage == "half" && !glyphs.Any(glyph => glyph.Scalar == 0x200D)) {
                 int limit = FindIndicMainGlyph(glyphs, baseSource);
                 if (limit > 0)
@@ -80,7 +76,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
 
         ReorderIndicMatra(glyphs, baseSource, context);
         MoveIndicMarksBeforeSubjoined(glyphs, baseSource, script, context);
-        if (reph && glyphs.Count > 1 && glyphs[0].TextIndex == rephSource && glyphs[0].GlyphId == rephGlyph)
+        if (rephFormed && glyphs.Count > 1 && glyphs[0].TextIndex == rephSource)
             ReorderIndicReph(glyphs, baseSource, script, context);
         if (preBaseSource >= 0) ReorderIndicPreBaseConsonant(glyphs, baseSource, preBaseSource, context);
 
@@ -94,6 +90,13 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             if (glyphs.Count > MaximumIndicSyllableGlyphs) return false;
         }
         return glyphs.Count > 0;
+    }
+
+    private static void MovePreBaseMatrasToFront(List<GlyphToken> glyphs, int start, ScriptShapingContext context) {
+        for (int index = start; index < glyphs.Count; index++) {
+            context.Charge();
+            if (OfficeIndicSyllables.IsPreBaseMatra(glyphs[index].Scalar)) MoveIndicGlyph(glyphs, index, start++);
+        }
     }
 
     private int ApplyIndicPreBaseConsonant(List<GlyphToken> glyphs, int sourceIndex, ArabicFeatureLookup lookup,
@@ -138,7 +141,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     private static Category IndicCategory(GlyphToken glyph) =>
         OfficeUnicodeTextData.GetIndicSyllabicCategory(glyph.Scalar);
 
-    private (int Glyph, int Length) GetIndicReph(List<GlyphToken> glyphs, string script, List<ArabicFeatureLookup> basic,
+    private (int GlyphCount, int SourceLength) GetIndicReph(List<GlyphToken> glyphs, string script, List<ArabicFeatureLookup> basic,
         ScriptShapingContext context) {
         if (glyphs.Count < 3 || glyphs[0].Scalar != OfficeIndicProfiles.Ra(script) || IndicCategory(glyphs[1]) != Category.Virama)
             return default;
@@ -147,12 +150,31 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             return default;
         int length = explicitReph ? 3 : 2;
         if (glyphs.Count <= length) return default;
-        List<GlyphToken> pair = glyphs.GetRange(0, length);
+        int source = glyphs[0].TextIndex;
+        int sourceLength = glyphs[length].TextIndex - source;
+        var probe = new List<GlyphToken>(glyphs);
+        MovePreBaseMatrasToFront(probe, length, context);
+        bool formed = false;
         foreach (ArabicFeatureLookup lookup in basic) {
             context.Charge();
-            if (lookup.Stage is "locl" or "ccmp" or "rphf") ApplyIndicLookup(pair, lookup, context);
+            if (lookup.Stage is "locl" or "ccmp" or "nukt" or "akhn") ApplyIndicLookup(probe, lookup, context);
+            else if (lookup.Stage == "rphf")
+                formed |= ApplyIndicRephLookup(probe, lookup, context, source, sourceLength);
+            if (probe.Count > MaximumIndicSyllableGlyphs) return default;
         }
-        return pair.Count == 1 ? (pair[0].GlyphId, length) : default;
+        return formed ? (length, sourceLength) : default;
+    }
+
+    private bool ApplyIndicRephLookup(List<GlyphToken> glyphs, ArabicFeatureLookup lookup, ScriptShapingContext context,
+        int source, int sourceLength) {
+        if (glyphs.Count == 0 || glyphs[0].TextIndex != source) return false;
+        GlyphToken before = glyphs[0];
+        ApplyIndependentlyFilteredLookup(glyphs, lookup, context, source);
+        GlyphToken after = glyphs[0];
+        // The selected rphf lookup itself must change the glyph that owns RA and
+        // virama. Other glyphs are still visible as context for a chained lookup.
+        return after.TextIndex == source && after.UnicodeText.Length == sourceLength &&
+            (after.GlyphId != before.GlyphId || after.UnicodeText.Length != before.UnicodeText.Length);
     }
 
     private int FindIndicBase(List<GlyphToken> glyphs, int start, List<ArabicFeatureLookup> basic, ScriptShapingContext context) {

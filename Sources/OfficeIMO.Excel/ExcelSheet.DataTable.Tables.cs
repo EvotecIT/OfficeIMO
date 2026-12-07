@@ -244,7 +244,7 @@ namespace OfficeIMO.Excel {
         /// <param name="tableName">Existing table name or display name.</param>
         /// <param name="matchColumnsByHeader">When true, DataTable columns are matched to table columns by header text. When false, columns are appended by position.</param>
         /// <param name="mode">Optional execution mode override.</param>
-        /// <param name="ct">Cancellation token.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The updated A1 range of the table.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="dataTable"/> or <paramref name="tableName"/> is null.</exception>
         /// <exception cref="ArgumentException">Thrown when the source columns cannot be mapped to the existing table.</exception>
@@ -254,13 +254,13 @@ namespace OfficeIMO.Excel {
             string tableName,
             bool matchColumnsByHeader = true,
             ExcelExecutionMode? mode = null,
-            CancellationToken ct = default) {
+            CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(dataTable);
             ArgumentNullException.ThrowIfNull(tableName);
             ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
 
             if (!_excelDocument.IsMaterializingDeferredDataSetImport) {
-                _excelDocument.MaterializeDeferredDataSetImport(ct);
+                _excelDocument.MaterializeDeferredDataSetImport(cancellationToken);
             }
 
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
@@ -300,7 +300,7 @@ namespace OfficeIMO.Excel {
 
             EnsureAppendTargetIsEmpty(appendStartRow, appendEndRow, startColumn, endColumn, tableName);
 
-            InsertDataTable(appendTable, appendStartRow, startColumn, includeHeaders: false, mode, ct);
+            InsertDataTable(appendTable, appendStartRow, startColumn, includeHeaders: false, mode, cancellationToken);
 
             string updatedRange = ExcelA1.CellReference(startRow, startColumn) + ":" + ExcelA1.CellReference(appendEndRow, endColumn);
             WriteLock(() => {

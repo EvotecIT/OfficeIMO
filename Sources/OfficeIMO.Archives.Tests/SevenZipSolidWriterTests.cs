@@ -4,6 +4,7 @@ public sealed class SevenZipSolidWriterTests {
     [Theory]
     [InlineData(ArchiveCompression.Stored)]
     [InlineData(ArchiveCompression.Lzma2)]
+    [InlineData(ArchiveCompression.Lzma)]
     public void SolidWriterPreservesAuthoredOrderAndKeepsSelectedMembersInOneFolder(ArchiveCompression method) {
         var stamp = new DateTimeOffset(2024, 3, 14, 9, 26, 53, TimeSpan.Zero).AddTicks(1122);
         byte[] first = new byte[3072];
@@ -53,11 +54,13 @@ public sealed class SevenZipSolidWriterTests {
             Assert.Equal(plain, encoded.Skip(32).Take(plain.Length));
         } else {
             Assert.InRange(plan.CompressedPayloadBytes, 1, plain.Length - 1);
-            Assert.Equal(0xe0, encoded[32]);
-            Assert.Equal(plain.Length, (encoded[33] << 8) + encoded[34] + 1);
-            int packedChunkBytes = (encoded[35] << 8) + encoded[36] + 1;
-            Assert.Equal(6 + packedChunkBytes + 1, plan.CompressedPayloadBytes);
-            Assert.Equal(0, encoded[38 + packedChunkBytes]);
+            if (method == ArchiveCompression.Lzma2) {
+                Assert.Equal(0xe0, encoded[32]);
+                Assert.Equal(plain.Length, (encoded[33] << 8) + encoded[34] + 1);
+                int packedChunkBytes = (encoded[35] << 8) + encoded[36] + 1;
+                Assert.Equal(6 + packedChunkBytes + 1, plan.CompressedPayloadBytes);
+                Assert.Equal(0, encoded[38 + packedChunkBytes]);
+            }
         }
     }
 
@@ -67,7 +70,9 @@ public sealed class SevenZipSolidWriterTests {
         byte[] second = Enumerable.Repeat((byte)13, 51).ToArray();
         ArchiveWriteEntry[] entries = { ArchiveWriteEntry.File("first.bin", first), ArchiveWriteEntry.File("second.bin", second) };
         using var stream = new MemoryStream();
-        SevenZipArchiveWriter.Create(stream, entries, new() { Solid = true, Compression = ArchiveCompression.Lzma2 });
+        SevenZipArchiveWriter.Create(stream, entries, new() {
+            Solid = true, Compression = ArchiveCompression.Lzma2, CompressionLevel = ArchiveCompressionLevel.Fastest
+        });
         byte[] encoded = stream.ToArray();
         Assert.Equal(0xe0, encoded[32]);
         Assert.Equal(65536, (encoded[33] << 8) + encoded[34] + 1);

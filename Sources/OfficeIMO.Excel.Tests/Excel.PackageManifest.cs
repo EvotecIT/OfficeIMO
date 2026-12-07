@@ -80,9 +80,44 @@ public sealed class ExcelPackageManifestTests {
     public void Reading_a_package_whose_xml_parts_inherit_the_workbook_type_saves_the_corrected_manifest() {
         // The shape some producers write: the xml default carries the workbook type, so the correction only rewrites
         // the manifest and every part keeps its content type.
+        byte[] source = BuildPackageWhoseXmlPartsInheritTheWorkbookType();
+        Assert.True(OfficeIMO.Excel.Utilities.ExcelPackageUtilities.TryNormalizeContentTypes(source, 0, out byte[] corrected, out bool changed));
+        Assert.True(changed);
+
+        using var document = ExcelDocument.Load(new MemoryStream(source));
+        var cells = document.Sheets[0].EnumerateCells().Select(cell => (cell.Row, cell.Column, cell.Value)).ToList();
+        Assert.Equal(new (int, int, object?)[] { (1, 1, 5d), (1, 2, "x"), (2, 1, 5d) }, cells);
+
+        using var output = new MemoryStream();
+        document.Save(output);
+        Assert.Equal(corrected, output.ToArray());
+    }
+
+    [Fact]
+    public void Editing_a_property_of_a_package_whose_xml_parts_inherit_the_workbook_type_saves_the_corrected_manifest() {
+        byte[] source = BuildPackageWhoseXmlPartsInheritTheWorkbookType();
+        Assert.True(OfficeIMO.Excel.Utilities.ExcelPackageUtilities.TryNormalizeContentTypes(source, 0, out byte[] corrected, out _));
+
+        using var document = ExcelDocument.Load(new MemoryStream(source));
+        document.Properties.Title = "Edited";
+        using var output = new MemoryStream();
+        document.Save(output);
+
+        // The edit adds the core-properties part, so the saved manifest is the corrected one plus that part's override.
+        var expected = ManifestEntries(corrected);
+        var actual = ManifestEntries(output.ToArray());
+        Assert.Subset(actual, expected);
+        Assert.Contains(actual, entry => entry.StartsWith("Override /docProps/core.xml=", StringComparison.Ordinal));
+        output.Position = 0;
+        using var saved = ExcelDocument.Load(output);
+        Assert.Equal("Edited", saved.Properties.Title);
+        Assert.Equal("x", saved.Sheets[0].Cell(1, 2).GetValue<string>());
+    }
+
+    private static byte[] BuildPackageWhoseXmlPartsInheritTheWorkbookType() {
         const string spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         const string relationships = "http://schemas.openxmlformats.org/package/2006/relationships";
-        byte[] source = BuildPackage(
+        return BuildPackage(
             ("[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"utf-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
                 + "<Default Extension=\"xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\" />"
                 + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\" />"
@@ -96,16 +131,24 @@ public sealed class ExcelPackageManifestTests {
             ("xl/worksheets/sheet1.xml", $"<?xml version=\"1.0\" encoding=\"utf-8\"?><worksheet xmlns=\"{spreadsheet}\"><dimension ref=\"A1:B2\" /><sheetData>"
                 + "<row r=\"1\"><c r=\"A1\"><v>5</v></c><c r=\"B1\" t=\"inlineStr\"><is><t>x</t></is></c></row>"
                 + "<row r=\"2\"><c r=\"A2\"><v>5</v></c></row></sheetData></worksheet>"));
-        Assert.True(OfficeIMO.Excel.Utilities.ExcelPackageUtilities.TryNormalizeContentTypes(source, 0, out byte[] corrected, out bool changed));
-        Assert.True(changed);
+    }
 
-        using var document = ExcelDocument.Load(new MemoryStream(source));
-        var cells = document.Sheets[0].EnumerateCells().Select(cell => (cell.Row, cell.Column, cell.Value)).ToList();
-        Assert.Equal(new (int, int, object?)[] { (1, 1, 5d), (1, 2, "x"), (2, 1, 5d) }, cells);
+    private static HashSet<string> ManifestEntries(byte[] package) {
+        var types = XDocument.Load(new MemoryStream(ReadEntry(package, "[Content_Types].xml"))).Root!;
+        var entries = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var element in types.Elements()) {
+            string key = (string?)element.Attribute("Extension") ?? (string?)element.Attribute("PartName") ?? string.Empty;
+            entries.Add($"{element.Name.LocalName} {key}={(string?)element.Attribute("ContentType")}");
+        }
+        return entries;
+    }
 
+    private static byte[] ReadEntry(byte[] package, string name) {
+        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
+        using var input = archive.GetEntry(name)!.Open();
         using var output = new MemoryStream();
-        document.Save(output);
-        Assert.Equal(corrected, output.ToArray());
+        input.CopyTo(output);
+        return output.ToArray();
     }
 
     private static byte[] BuildPackage(params (string Name, string Xml)[] parts) {
