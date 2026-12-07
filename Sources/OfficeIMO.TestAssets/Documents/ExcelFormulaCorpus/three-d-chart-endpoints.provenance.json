@@ -1,0 +1,64 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "version": "16.0",
+  "build": "20625",
+  "fileVersion": "16.0.20625.20142",
+  "generatedUtc": "2026-12-06T19:52:11Z",
+  "generator": "Build/Verification/New-ExcelFormulaFollowups.ps1",
+  "file": "three-d-chart-endpoints.xlsx",
+  "sha256": "7fe3bee621db7dbaa0c7d947d3d0bf703cda7387b0b268b9186155cda624ec5f",
+  "sheets": [
+    {
+      "name": "Results",
+      "part": "xl/worksheets/sheet1.xml",
+      "kind": "worksheet"
+    },
+    {
+      "name": "HeadChart",
+      "part": "xl/chartsheets/sheet1.xml",
+      "kind": "chartsheet"
+    },
+    {
+      "name": "LeftData",
+      "part": "xl/worksheets/sheet2.xml",
+      "kind": "worksheet"
+    },
+    {
+      "name": "InnerChart",
+      "part": "xl/chartsheets/sheet2.xml",
+      "kind": "chartsheet"
+    },
+    {
+      "name": "RightData",
+      "part": "xl/worksheets/sheet3.xml",
+      "kind": "worksheet"
+    },
+    {
+      "name": "TailChart",
+      "part": "xl/chartsheets/sheet3.xml",
+      "kind": "chartsheet"
+    }
+  ],
+  "definedNames": {},
+  "externalLinks": [
+    {
+      "kind": "externalLinkPath",
+      "target": "HeadChart:RightData"
+    },
+    {
+      "kind": "externalLinkPath",
+      "target": "LeftData:TailChart"
+    }
+  ],
+  "cacheCount": 4,
+  "columns": [
+    "cell",
+    "case",
+    "inputFormula",
+    "savedFormula2",
+    "xmlFormula",
+    "cacheType",
+    "xmlValue",
+    "formula2RejectedHResult"
+  ]
+}

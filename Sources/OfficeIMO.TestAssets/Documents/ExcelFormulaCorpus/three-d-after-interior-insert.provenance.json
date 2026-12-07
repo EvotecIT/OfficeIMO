@@ -1,0 +1,29 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "version": "16.0",
+  "build": "20625",
+  "fileVersion": "16.0.20625.20142",
+  "windowsAnsiCodePage": "1252",
+  "generatedUtc": "2026-12-06T19:16:39Z",
+  "generator": "Build/Verification/New-ExcelCommonAnd3DOracles.ps1",
+  "file": "three-d-after-interior-insert.xlsx",
+  "sha256": "3f96eb6c37217182c97a044d594b3a49661c83444a650b0ea1d903853f925912",
+  "sheets": [
+    "3D Results",
+    "Feb",
+    "March",
+    "Added Month",
+    "April's Close"
+  ],
+  "hiddenSheets": [
+    "March"
+  ],
+  "definedNames": {
+    "AcrossDivError": "'Feb:April''s Close'!$B$2",
+    "AcrossMonthCell": "'Feb:April''s Close'!$A$1",
+    "AcrossMonths": "'Feb:April''s Close'!$A$1:$A$4"
+  },
+  "cachedCellCount": 106,
+  "sourceCommit": "62771a87d62ba3a305721a35d4acebb92c768fd7",
+  "procedure": "Enter the formulas using Excel COM Formula2 and defined names through invariant RefersTo. Run CalculateFullRebuild and save original Excel XML caches."
+}

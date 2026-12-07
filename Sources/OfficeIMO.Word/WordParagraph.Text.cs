@@ -21,7 +21,8 @@ namespace OfficeIMO.Word {
         /// <c>"\n"</c> before updating the OpenXML elements. Non text-wrapping breaks—such as page or column
         /// breaks—are represented using the Unicode line separator character (<c>'\u2028'</c>) so that text
         /// operations (for example find/replace) can preserve their positions. When the text is modified those
-        /// breaks are re-inserted at their original locations.
+        /// breaks are re-inserted at their original locations. Text written to a run without such breaks keeps
+        /// U+2028 as a literal character.
         /// Imported text nodes honor <c>xml:space</c>: insignificant XML whitespace at either edge
         /// is omitted unless the node declares <c>preserve</c>. Reading text preserves source XML.
         /// </summary>

@@ -282,7 +282,7 @@ internal static class PdfImageExportEngine {
         string diagnosticSource = pageNumber.HasValue ? "PDF page " + pageNumber.Value : "PDF page";
         for (int index = 0; index < source.Count; index++) {
             PdfRenderCapabilityDiagnostic diagnostic = source[index];
-            if (options.GetStandardFontFaces(diagnostic.StandardFontFamily) is { } faces) {
+            if (options.GetStandardFontFaces(diagnostic.StandardFont) is { } faces) {
                 diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Info,
                     diagnostic.Code, "Rendered standard PDF text with the supplied " + faces + " faces.",
                     diagnosticSource, OfficeConversionLossKind.None));

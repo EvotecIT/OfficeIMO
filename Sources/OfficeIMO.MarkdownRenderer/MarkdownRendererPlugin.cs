@@ -261,7 +261,7 @@ public sealed class MarkdownRendererPlugin {
 
         for (int i = 0; i < _registrations.Count; i++) {
             var registration = _registrations[i];
-            if (!HasAnyLanguage(options.FencedCodeBlockRenderers, registration.Languages)) {
+            if (!HasAnyLanguage(options.FencedCodeBlockRenderers.AsReadOnlyList(), registration.Languages)) {
                 options.FencedCodeBlockRenderers.Add(registration.Factory());
             }
         }
@@ -280,7 +280,7 @@ public sealed class MarkdownRendererPlugin {
         }
 
         for (int i = 0; i < _registrations.Count; i++) {
-            if (HasAnyLanguage(options.FencedCodeBlockRenderers, _registrations[i].Languages)) {
+            if (HasAnyLanguage(options.FencedCodeBlockRenderers.AsReadOnlyList(), _registrations[i].Languages)) {
                 return true;
             }
         }

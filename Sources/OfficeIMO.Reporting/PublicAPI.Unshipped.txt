@@ -133,3 +133,14 @@ static OfficeIMO.Reporting.ReportEstateFinding.operator ==(OfficeIMO.Reporting.R
 static OfficeIMO.Reporting.ReportEstateParameter.operator !=(OfficeIMO.Reporting.ReportEstateParameter? left, OfficeIMO.Reporting.ReportEstateParameter? right) -> bool
 static OfficeIMO.Reporting.ReportEstateParameter.operator ==(OfficeIMO.Reporting.ReportEstateParameter? left, OfficeIMO.Reporting.ReportEstateParameter? right) -> bool
 OfficeIMO.Reporting.ReportRunOptions.Data.set -> void
+OfficeIMO.Reporting.ReportRunOptions.SubreportResolver.get -> System.Func<OfficeIMO.Reporting.ReportSubreportRequest!, System.Threading.CancellationToken, System.Data.DataTable?>?
+OfficeIMO.Reporting.ReportRunOptions.SubreportResolver.set -> void
+OfficeIMO.Reporting.ReportSubreportRequest
+OfficeIMO.Reporting.ReportSubreportRequest.ChildId.get -> string!
+OfficeIMO.Reporting.ReportSubreportRequest.ChildName.get -> string!
+OfficeIMO.Reporting.ReportSubreportRequest.Columns.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Type!>!
+OfficeIMO.Reporting.ReportSubreportRequest.DetailRowIndex.get -> int?
+OfficeIMO.Reporting.ReportSubreportRequest.ObjectName.get -> string!
+OfficeIMO.Reporting.ReportSubreportRequest.PageNumber.get -> int?
+OfficeIMO.Reporting.ReportSubreportRequest.Parameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>!
+OfficeIMO.Reporting.ReportSubreportRequest.SectionName.get -> string!

@@ -100,8 +100,9 @@ internal static partial class PdfWriter {
                 return;
             }
 
-            for (int i = 0; i < token.Length; i++) {
-                int scalarLength = GetScalarUtf16Length(token, i);
+            IReadOnlyList<int>? boundaries = GetEmergencyWrapBoundaries(token);
+            for (int i = 0, index = 0; i < token.Length; index++) {
+                int scalarLength = boundaries == null ? 1 : boundaries[index + 1] - i;
                 string scalar = token.Substring(i, scalarLength);
                 double characterWidth = EstimateSimpleTextWidthForOptions(scalar, font, fontSize, options);
                 if (current.Length > 0 && currentWidth + characterWidth > maxWidth) {
@@ -110,7 +111,7 @@ internal static partial class PdfWriter {
 
                 current.Append(scalar);
                 currentWidth += characterWidth;
-                i += scalarLength - 1;
+                i += scalarLength;
             }
         }
 

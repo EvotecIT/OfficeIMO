@@ -71,7 +71,7 @@ internal static class MarkdownBlockRenderBuiltInExtensions {
         ArgumentNullException.ThrowIfNull(options);
 
         AddIfMissing(options.BlockRenderExtensions, CommonMarkTaskListMarkdownName, typeof(UnorderedListBlock), static (block, _) => {
-            if (block is not UnorderedListBlock list || !ContainsTaskListItem(list.Items)) {
+            if (block is not UnorderedListBlock list || !ContainsTaskListItem(((IMarkdownListBlock)list).ListItems)) {
                 return null;
             }
 
@@ -79,7 +79,7 @@ internal static class MarkdownBlockRenderBuiltInExtensions {
         });
 
         AddIfMissing(options.BlockRenderExtensions, CommonMarkTaskListMarkdownName + ".Ordered", typeof(OrderedListBlock), static (block, _) => {
-            if (block is not OrderedListBlock list || !ContainsTaskListItem(list.Items)) {
+            if (block is not OrderedListBlock list || !ContainsTaskListItem(((IMarkdownListBlock)list).ListItems)) {
                 return null;
             }
 
@@ -226,7 +226,7 @@ internal static class MarkdownBlockRenderBuiltInExtensions {
     }
 
     private static void AddIfMissing<T>(
-        List<T> extensions,
+        IList<T> extensions,
         string name,
         Type blockType,
         Func<IMarkdownBlock, object?, string?> renderer) where T : class {

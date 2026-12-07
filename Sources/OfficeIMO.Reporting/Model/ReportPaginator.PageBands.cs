@@ -80,6 +80,10 @@ internal static partial class ReportPaginator {
     private sealed record HeaderBand(ReportBand Measured, ReportPositionedBandItem? Pending);
 
     private sealed record DeferredHeader(ReportBand Placeholder, IReadOnlyList<HeaderBand> Bands) {
+        // The placeholder carries no items, so a header that paints only after pagination still makes the page non-blank.
+        internal bool PaintsLater => Placeholder.UnderlayBottom > 0
+            || Bands.Any(band => band.Pending is not null || band.Measured.Items.Count != 0);
+
         internal ReportBand Measure(ReportScope scope, double width, double height, CancellationToken token) {
             var stack = new PageBandStack();
             foreach (var band in Bands) {

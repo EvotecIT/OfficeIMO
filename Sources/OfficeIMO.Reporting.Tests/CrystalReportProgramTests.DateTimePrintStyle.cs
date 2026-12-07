@@ -54,7 +54,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.DoesNotContain("17:18", pdfText);
 
         using var xlsx = new MemoryStream();
-        output.SaveAsLayoutXlsx(xlsx);
+        output.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow);
         xlsx.Position = 0;
         using var book = new ZipArchive(xlsx, ZipArchiveMode.Read);
         XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";

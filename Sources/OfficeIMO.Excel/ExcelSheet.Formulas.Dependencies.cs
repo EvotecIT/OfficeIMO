@@ -287,7 +287,8 @@ namespace OfficeIMO.Excel {
                 && reference.Length > match.Alias.Text.Length;
             if ((!hasStructuredSuffix
                     && lexicalBindings.Any(binding => binding.Shadows(match.Alias.Text, match.Index, match.Alias.Text.Length)))
-                || !TryResolveFormulaRangeReference(reference, sourceRow, out _, out _, out _, out _, out _)) {
+                || !TryResolveFormulaRangeReference(reference, sourceRow, out _, out _, out _, out _, out _)
+                    && !TryGetFormulaSheetSpan(reference, out _, out _)) {
                 return;
             }
 
@@ -424,7 +425,9 @@ namespace OfficeIMO.Excel {
             }
 
             if (match.Reference.Qualifier is string qualifier) {
-                if (qualifier.IndexOf(':') >= 0 || qualifier.IndexOf('[') >= 0 || qualifier.IndexOf(']') >= 0) {
+                if (qualifier.IndexOf('[') >= 0 || qualifier.IndexOf(']') >= 0
+                    || qualifier.IndexOf(':') >= 0 && (match.HasSpill
+                        || !ExcelReference.TryGetThreeDimensionalSheetRange(qualifier, out _, out _))) {
                     return false;
                 }
             }

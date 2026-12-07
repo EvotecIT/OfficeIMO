@@ -344,14 +344,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             footerFurniture: true, firstPageChildCondition: "PageNumber = 1");
         var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
-        using var parent = new DataTable();
-        parent.Columns.Add("Items.Code", typeof(short));
-        parent.Rows.Add((short)101);
-        var plan = definition.Compile(ReportOutputs.Pdf);
-        var issue = Assert.Throws<ReportException>(() => plan.Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
-            SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
-        }));
+        var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
         Assert.Contains("Page-number section suppression", issue.Message);
     }
@@ -444,12 +437,14 @@ public sealed partial class CrystalReportProgramTests {
         parent.Columns.Add("Items.Code", typeof(short));
         parent.Rows.Add((short)104);
 
-        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
-            SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
-        }));
+        // The child's print blocker belongs to the parent's presentation compile, not to a later run.
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
         Assert.Contains("Inline vertical rules with authored page headers", error.Message);
+        var rows = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions {
+            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent }
+        }).Run();
+        Assert.Equal((short)104, Assert.Single(rows.Tables.Single().Rows.Cast<DataRow>())["Items.Code"]);
     }
 
     private static byte[] InlineChildVerticalRule() => [
@@ -469,7 +464,8 @@ public sealed partial class CrystalReportProgramTests {
         bool caseDistinctChildField = false, bool footerFurniture = false, int childDetailHeight = 500,
         bool firstPageOnlyParentTitle = false, int childDetailSpacer = 0, string? firstPageChildCondition = null,
         int? underlaidHeaderLeft = null, byte[]? parentParameter = null, int? legacyChildMinor = null,
-        bool pageHeaderPlacement = false, bool suppressPageHeaderForFirstRecord = false, bool emptyChildPageHeader = false) {
+        bool pageHeaderPlacement = false, bool suppressPageHeaderForFirstRecord = false, bool emptyChildPageHeader = false,
+        bool childDefaultPrinterForm = false) {
         ushort section = onDemand ? (ushort)0x008d : (ushort)0x008f;
         byte[] program = [
             .. Field("Code", CrystalSavedFieldType.Int16), .. Sort("Items.Code", 0, direction: 1),
@@ -522,7 +518,7 @@ public sealed partial class CrystalReportProgramTests {
             .. (caseDistinctChildField ? [.. Field("CoDe", CrystalSavedFieldType.Int16),
                 .. Calculated("AlternateCode", "{Items.CoDe}", CrystalSavedFieldType.Number, false, true,
                     [Reference("Items.CoDe", 0, 1)])] : Array.Empty<byte>()),
-            .. (positioned ? PrintLayout() : [])];
+            .. (positioned ? PrintLayout(childPageRecords: childDefaultPrinterForm ? DefaultPrinterFormPage() : null) : [])];
         definitionBytes = parent.Length + child.Length;
         byte[] container = OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(parent)),
@@ -540,7 +536,8 @@ public sealed partial class CrystalReportProgramTests {
         }
         return new MemoryStream(container);
 
-        byte[] PrintLayout(byte[]? footer = null, byte[]? header = null, byte[]? pageHeader = null) => RecordScopedPageLayout(
+        byte[] PrintLayout(byte[]? footer = null, byte[]? header = null, byte[]? pageHeader = null, byte[]? childPageRecords = null) => RecordScopedPageLayout(
+            pageRecords: childPageRecords,
             includePageHeader: pageHeader is not null || footerFurniture && footer is not null && !firstPageOnlyParentTitle,
             pageHeaderObject: pageHeader, pageHeaderSectionName: pageHeader is not null ? "ChildHeader" : null,
             emptyPageHeader: pageHeader is null && emptyChildPageHeader,

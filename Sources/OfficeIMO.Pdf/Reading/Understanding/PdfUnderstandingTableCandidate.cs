@@ -286,7 +286,7 @@ public sealed class PdfUnderstandingTableCandidate {
             PdfLogicalVisualBounds? visual = column.VisualBounds;
             PdfVisualBounds user = visual is null ? default : page.TransformVisualBoundsToUser(
                 visual.Left, visual.Top, visual.Right, visual.Bottom);
-            table.Columns.Add(new PdfStructuredTableColumn {
+            table.MutableColumns.Add(new PdfStructuredTableColumn {
                 From = visual is null ? column.From : user.Left,
                 To = visual is null ? column.To : user.Right,
                 VisualBounds = visual
@@ -302,7 +302,7 @@ public sealed class PdfUnderstandingTableCandidate {
                 consumeWork?.Invoke(1);
                 cells[columnIndex] = row[columnIndex];
             }
-            table.Rows.Add(cells);
+            table.MutableRows.Add(cells);
         }
         return table;
     }

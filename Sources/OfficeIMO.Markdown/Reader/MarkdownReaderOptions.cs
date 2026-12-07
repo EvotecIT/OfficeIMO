@@ -714,28 +714,28 @@ public sealed class MarkdownLoadOptions {
     /// instead of plain <see cref="CodeBlock"/> instances.
     /// Later registrations win when languages overlap.
     /// </summary>
-    public List<MarkdownFencedBlockExtension> FencedBlockExtensions => _fencedBlockExtensions ??= new();
+    public IList<MarkdownFencedBlockExtension> FencedBlockExtensions => _fencedBlockExtensions ??= new List<MarkdownFencedBlockExtension>();
     private List<MarkdownFencedBlockExtension>? _fencedBlockExtensions;
 
     /// <summary>
     /// Optional block parser extensions layered into the default reader pipeline at named placement anchors.
     /// Profiles use this to opt into OfficeIMO/GFM-style non-core block syntax such as callouts, TOC placeholders, and footnotes.
     /// </summary>
-    public List<MarkdownBlockParserExtension> BlockParserExtensions => _blockParserExtensions ??= new();
+    public IList<MarkdownBlockParserExtension> BlockParserExtensions => _blockParserExtensions ??= new List<MarkdownBlockParserExtension>();
     private List<MarkdownBlockParserExtension>? _blockParserExtensions;
 
     /// <summary>
     /// Optional ordered inline parser extensions that get a chance to recognize custom inline tokens before
     /// the built-in inline parser handles the current position.
     /// </summary>
-    public List<MarkdownInlineParserExtension> InlineParserExtensions => _inlineParserExtensions ??= new();
+    public IList<MarkdownInlineParserExtension> InlineParserExtensions => _inlineParserExtensions ??= new List<MarkdownInlineParserExtension>();
     private List<MarkdownInlineParserExtension>? _inlineParserExtensions;
 
     /// <summary>
     /// Optional ordered post-parse inline AST transforms.
     /// These run after built-in inline parsing and input normalization, before document-level transforms.
     /// </summary>
-    public List<MarkdownInlineTransformExtension> InlineTransformExtensions => _inlineTransformExtensions ??= new();
+    public IList<MarkdownInlineTransformExtension> InlineTransformExtensions => _inlineTransformExtensions ??= new List<MarkdownInlineTransformExtension>();
     private List<MarkdownInlineTransformExtension>? _inlineTransformExtensions;
 
     /// <summary>
@@ -751,7 +751,7 @@ public sealed class MarkdownLoadOptions {
     /// var document = MarkdownDocument.Parse(markdown, options);
     /// </code>
     /// </example>
-    public List<IMarkdownDocumentTransform> DocumentTransforms => _documentTransforms ??= new();
+    public IList<IMarkdownDocumentTransform> DocumentTransforms => _documentTransforms ??= new List<IMarkdownDocumentTransform>();
     private List<IMarkdownDocumentTransform>? _documentTransforms;
 
     // A clone without extensions leaves its lists unallocated until something reads them.

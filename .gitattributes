@@ -33,6 +33,9 @@ Sources/OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/**/native-*.json -te
 Sources/OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/**/*.pdf -text -diff
 Sources/OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/**/*.pub -text -diff
 
+# Microsoft Project's MSPDI oracle is checked against the exact producer bytes.
+Sources/OfficeIMO.Project.Tests/Fixtures/DesktopTaskNotes/Workshop.xml -text -whitespace
+
 # DjVu inputs and decoded/text references have manifest-bound producer bytes.
 Sources/OfficeIMO.DjVu.Tests/Fixtures/** -text -whitespace
 Sources/OfficeIMO.DjVu.Tests/Fixtures/**/*.djvu -diff

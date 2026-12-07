@@ -68,6 +68,13 @@ public sealed partial class CrystalReportProgramTests {
             Assert.True(edge.X + edge.PaintedAdvance * 311 / 278 <= right + .001);
         }
 
+        using var html = new MemoryStream();
+        result.SaveAsFixedHtml(html);
+        string markup = Encoding.UTF8.GetString(html.ToArray());
+        Assert.Contains(">" + caption + "<", markup, StringComparison.Ordinal);
+        // Long captions exceed their box by whole glyph advances, so HTML compresses them like PDF does.
+        if (caption.Length > 2) Assert.Equal(needsCompression, markup.Contains("transform:scaleX(", StringComparison.Ordinal));
+
         using var rdl = new MemoryStream();
         RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
         var xml = XDocument.Load(rdl);
@@ -84,6 +91,16 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(expected, Assert.Throws<ReportException>(() => result.SaveAsPdf(output)).Code);
         Assert.Equal(expected, Assert.Throws<ReportException>(() => result.SaveAsPdf(output, OfficeConversionLossPolicy.Allow, default)).Code);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
+    }
+
+    [Fact]
+    public void FixedHtmlLeavesATitleWithoutStandardMetricsToTheBrowser() {
+        var result = RunFixedRightHeading(ReadFixedRightHeading(267, "報告", true, 320).Compile(ReportOutputs.FixedHtml));
+        using var html = new MemoryStream();
+        result.SaveAsFixedHtml(html);
+        string markup = Encoding.UTF8.GetString(html.ToArray());
+        Assert.Contains("報告", markup);
+        Assert.DoesNotContain("transform:scaleX(", markup);
     }
 
     private static ReportDefinition ReadFixedRightHeading(int width, string caption, bool bold, int fontTwips) {

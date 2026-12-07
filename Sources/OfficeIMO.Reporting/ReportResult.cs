@@ -26,6 +26,14 @@ public sealed class ReportResult {
     /// <summary>Gets the presentation differences accepted for this run.</summary>
     public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; internal init; } = Array.Empty<OfficeDiagnostic>();
 
+    /// <summary>Gets the accepted compile-time losses with the outputs each one affects.</summary>
+    internal IReadOnlyList<ReportAcceptedLoss> AcceptedLosses { get; init; } = Array.Empty<ReportAcceptedLoss>();
+
+    /// <summary>Returns the accepted compile-time losses that apply to one output.</summary>
+    internal IEnumerable<OfficeDiagnostic> LossesFor(ReportOutputs output) =>
+        AcceptedLosses.Where(loss => (loss.Outputs & output) != 0 && loss.Diagnostic.LossKind != OfficeConversionLossKind.None)
+            .Select(loss => loss.Diagnostic);
+
     internal IReadOnlyList<ReportPage> Pages { get; }
     internal IReadOnlyList<ReportFlowSection> FlowSections { get; init; } = Array.Empty<ReportFlowSection>();
     internal CultureInfo Culture { get; init; } = CultureInfo.InvariantCulture;

@@ -57,7 +57,10 @@ public sealed class CrystalRdlExportTests {
             field => (string)field.Attribute("Name")!);
         Assert.Equal(4, fields.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         var groupElement = Assert.Single(table.Descendants(Rdl + "Group"), item => item.Element(Rdl + "GroupExpressions") is not null);
-        Assert.Contains("New System.Text.UnicodeEncoding(True, False, True)", groupElement.Element(Rdl + "GroupExpressions")!.Value);
+        string groupKey = groupElement.Element(Rdl + "GroupExpressions")!.Value;
+        Assert.Contains("New System.Text.UnicodeEncoding(True, False, True)", groupKey);
+        // A null key keeps its own group instead of failing inside GetBytes.
+        Assert.Matches(@"^=If\(IsNothing\((Fields!\w+\.Value)\), Nothing, System\.BitConverter\.ToString\(.*GetBytes\(CStr\(\1\)\)\)\)$", groupKey);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_TEXT_ENCODING"
             && item.LossKind == OfficeConversionLossKind.Omission);
         string alias = fields["Order Amount"];

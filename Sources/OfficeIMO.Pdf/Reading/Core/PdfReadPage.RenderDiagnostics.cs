@@ -1131,14 +1131,14 @@ public sealed partial class PdfReadPage {
             } else {
                 capabilityId = PdfRenderCapabilities.FontSubstitutionId;
             }
-            PdfStandardFont? standardFontFamily = capabilityId == PdfRenderCapabilities.FontSubstitutionId &&
+            PdfStandardFont? standardFont = capabilityId == PdfRenderCapabilities.FontSubstitutionId &&
                 string.Equals(font.FontSubtype, "Type1", StringComparison.Ordinal) &&
                 font.EmbeddedProgramSubtype == null &&
                 font.BaseFont.IndexOf('+') < 0 &&
-                PdfWriter.TryGetStandardFontByBaseFontName(font.BaseFont, out var standardFont)
-                ? PdfStandardFontMapper.GetFontFamily(standardFont) : null;
+                PdfWriter.TryGetStandardFontByBaseFontName(font.BaseFont, out var resolved)
+                ? resolved : null;
             AddRenderDiagnostic(diagnostics, seen, capabilityId, font.ResourceName,
-                standardFontFamily);
+                standardFont);
         }
     }
 
@@ -1636,7 +1636,7 @@ public sealed partial class PdfReadPage {
     }
 
     private static void AddRenderDiagnostic(List<PdfRenderCapabilityDiagnostic> diagnostics, HashSet<string> seen, string capabilityId, string subject,
-        PdfStandardFont? standardFontFamily = null) {
+        PdfStandardFont? standardFont = null) {
         var bounded = (BoundedRenderDiagnostics)diagnostics;
         if (bounded.TrackUnsupportedPaint &&
             (capabilityId == PdfRenderCapabilities.UnknownOperatorId ||
@@ -1651,7 +1651,7 @@ public sealed partial class PdfReadPage {
         if (characters > bounded.MaximumCharacters)
             throw PdfReadLimitException.Create(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCharacters,
                 characters);
-        string key = capabilityId + "\n" + subject + (standardFontFamily.HasValue ? "\n" + standardFontFamily.Value : "");
+        string key = capabilityId + "\n" + subject + (standardFont.HasValue ? "\n" + standardFont.Value : "");
         if (seen.Contains(key)) return;
         if (characters > bounded.MaximumCharacters - bounded.RetainedCharacters)
             throw PdfReadLimitException.Create(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCharacters,
@@ -1659,7 +1659,7 @@ public sealed partial class PdfReadPage {
         if (diagnostics.Count >= bounded.MaximumCount)
             throw PdfReadLimitException.Create(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCount, diagnostics.Count + 1L);
         seen.Add(key);
-        diagnostics.Add(new PdfRenderCapabilityDiagnostic(capability, subject, standardFontFamily));
+        diagnostics.Add(new PdfRenderCapabilityDiagnostic(capability, subject, standardFont));
         bounded.RetainedCharacters += characters;
     }
 }

@@ -418,34 +418,37 @@ public sealed class ScopedReportTests {
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
     }
 
-    [Fact]
-    public void ASecondInvalidWorksheetDoesNotReplaceTheExistingDestination() {
-        const string prefix = "LongDatasetNameWithSharedPrefix";
+    [Theory]
+    [InlineData("LongDatasetNameWithSharedPrefixWest", "LongDatasetNameWithSharedPrefixEast",
+        "LongDatasetNameWithSharedPrefix", "LongDatasetNameWithSharedPr (2)")]
+    // Shortening the second name to 31 characters leaves a trailing no-break space that the worksheet writer trims away.
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u00A0X",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "AAAAAAAAAAAAAAAAAAAAAAAAAAA (2)")]
+    public void DatasetsSharingTheirFirstWorksheetNameCharactersGetUniqueSheetsInAReusedStream(string westName, string eastName,
+        string first, string second) {
         string fixture = GetFixture().Replace("</DataSets>",
-            $"<DataSet Name=\"{prefix}West\"><Fields><Field Name=\"Value\"><DataField>Value</DataField></Field></Fields></DataSet>"
-            + $"<DataSet Name=\"{prefix}East\"><Fields><Field Name=\"Value\"><DataField>Value</DataField></Field></Fields></DataSet></DataSets>");
+            $"<DataSet Name=\"{westName}\"><Fields><Field Name=\"Value\"><DataField>Value</DataField></Field></Fields></DataSet>"
+            + $"<DataSet Name=\"{eastName}\"><Fields><Field Name=\"Value\"><DataField>Value</DataField></Field></Fields></DataSet></DataSets>");
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
         var options = CreateBindings();
-        var rows = new DataTable();
-        rows.Columns.Add("Value", typeof(int));
-        rows.Rows.Add(42);
-        options.SetData(prefix + "West", rows);
-        options.SetData(prefix + "East", rows);
+        var west = new DataTable();
+        west.Columns.Add("Value", typeof(int));
+        west.Rows.Add(42);
+        var east = west.Clone();
+        east.Rows.Add(7);
+        options.SetData(westName, west);
+        options.SetData(eastName, east);
         var result = RdlReport.Load(source).Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
 
-        byte[] existing = { 12, 34, 56, 78 };
         using var output = new MemoryStream();
-        output.Write(existing, 0, existing.Length);
-        output.Position = 0;
-        Assert.ThrowsAny<ArgumentException>(() => result.SaveAsTabularXlsx(output));
-        Assert.Equal(existing, output.ToArray());
+        output.Write(new byte[1 << 20], 0, 1 << 20);
+        result.SaveAsTabularXlsx(output);
 
-        using var directory = new DestinationDirectory();
-        string path = Path.Combine(directory.Path, "sales.xlsx");
-        File.WriteAllBytes(path, existing);
-        Assert.ThrowsAny<ArgumentException>(() => result.SaveAsTabularXlsx(path));
-        Assert.Equal(existing, File.ReadAllBytes(path));
-        Assert.Equal(path, Assert.Single(Directory.GetFileSystemEntries(directory.Path)));
+        Assert.Equal(0, output.Position);
+        using var workbook = ExcelDocument.Load(output);
+        Assert.Equal(new[] { "Sales", first, second }, workbook.Sheets.Select(sheet => sheet.Name).ToArray());
+        Assert.Equal(42, workbook.GetSheet(first).Cell(2, 1).GetValue<int>());
+        Assert.Equal(7, workbook.GetSheet(second).Cell(2, 1).GetValue<int>());
     }
 
     private sealed class DestinationDirectory : IDisposable {

@@ -3,7 +3,10 @@ namespace OfficeIMO.Reporting.Rtf;
 /// <summary>Exports evaluated reports as editable RTF documents.</summary>
 public static class ReportRtfExtensions {
     /// <summary>Writes editable RTF to a caller-owned stream and returns its layout diagnostics.</summary>
-    /// <remarks>Report sections reflow into paragraphs and tables. By default, reported content omissions stop the export.</remarks>
+    /// <remarks>
+    /// Report sections reflow into paragraphs and tables. By default, reported content omissions stop the export.
+    /// A seekable stream is replaced and rewound on success. A write failure can leave partial stream output.
+    /// </remarks>
     public static OfficeConversionReport SaveAsRtf(this ReportResult report, Stream destination,
         OfficeConversionLossPolicy lossPolicy = OfficeConversionLossPolicy.Block, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);

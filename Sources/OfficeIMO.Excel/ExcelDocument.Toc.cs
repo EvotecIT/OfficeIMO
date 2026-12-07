@@ -186,6 +186,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                UpdateSheetSpansAfterWorksheetRemoval(workbook, part, tabs, removedIndex);
                 tab.Remove();
 
                 OfficeXmlNode definedNames = root.Child(TocMarkup, "definedNames");

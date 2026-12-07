@@ -8,7 +8,7 @@ internal static partial class RtfSemanticReader {
             switch (control.Name) {
                 case "itap":
                     int level = control.Parameter.GetValueOrDefault();
-                    if (level >= 2) BeginNestedTable(level, state);
+                    if (level >= 2) BeginNestedTable(level, state, control.Position);
                     return true;
                 case "intbl":
                     _currentParagraphIsInTable = true;
