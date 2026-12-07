@@ -51,6 +51,13 @@ internal sealed partial class PdfTrueTypeFontProgram {
         internal PdfGlyphRun Run { get; }
         internal GlyphUsageRecord[] Usage { get; }
         internal (string Text, string FontName, bool Arg3, bool Arg4)[] ProviderCalls { get; }
+
+        /// <summary>
+        /// The usage generation of the program that last applied <see cref="Usage"/>. Applying usage is idempotent, so
+        /// a program whose usage generation still matches has nothing to add. Forked programs share this run and
+        /// overwrite the marker in turn, which only costs a repeated apply.
+        /// </summary>
+        internal object? UsageAppliedTo;
     }
 
     /// <summary>
@@ -83,6 +90,13 @@ internal sealed partial class PdfTrueTypeFontProgram {
         }
     }
 
+    private void ApplyRememberedGlyphUsage(ShapedRun run) {
+        object generation = Volatile.Read(ref _usageGeneration);
+        if (ReferenceEquals(Volatile.Read(ref run.UsageAppliedTo), generation)) return;
+        ApplyGlyphUsage(run.Usage);
+        Volatile.Write(ref run.UsageAppliedTo, generation);
+    }
+
     private static bool CanMemoizeShaping(string text, PdfTextShapingOptions options) =>
         text.Length > 0 && text.Length <= ShapedRunMemo.MaximumTextLength &&
         // A host provider may observe or vary its own calls; only the built-in shapers are known to be pure.
@@ -95,7 +109,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
     private PdfGlyphRun ShapeAndRecordUsage(string text, PdfTextShapingOptions options, bool allowMemo) {
         bool memoize = allowMemo && CanMemoizeShaping(text, options);
         if (memoize && _shapedRuns.TryGet(text, options, out ShapedRun? remembered)) {
-            if (options.RecordGlyphUsage) ApplyGlyphUsage(remembered!.Usage);
+            if (options.RecordGlyphUsage) ApplyRememberedGlyphUsage(remembered!);
             Action<string, string, bool, bool>? recorder = options.ProviderShapedTextRecorder;
             if (recorder != null) {
                 foreach ((string Text, string FontName, bool Arg3, bool Arg4) call in remembered!.ProviderCalls) recorder(call.Text, call.FontName, call.Arg3, call.Arg4);
@@ -124,8 +138,10 @@ internal sealed partial class PdfTrueTypeFontProgram {
         }
 
         if (memoize && !result.HasMissingGlyphs) {
-            _shapedRuns.Add(text, options, new ShapedRun(result, capture.Records.ToArray(),
-                capture.ProviderCalls?.ToArray() ?? Array.Empty<(string, string, bool, bool)>()), result.Glyphs.Count);
+            var shaped = new ShapedRun(result, capture.Records.ToArray(),
+                capture.ProviderCalls?.ToArray() ?? Array.Empty<(string, string, bool, bool)>());
+            if (options.RecordGlyphUsage) Volatile.Write(ref shaped.UsageAppliedTo, Volatile.Read(ref _usageGeneration));
+            _shapedRuns.Add(text, options, shaped, result.Glyphs.Count);
         }
         return result;
     }

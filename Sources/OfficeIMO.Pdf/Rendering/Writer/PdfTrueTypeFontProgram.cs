@@ -23,6 +23,8 @@ internal sealed partial class PdfTrueTypeFontProgram {
     private readonly PdfCanonicalGlyphText _canonicalGlyphText;
     private readonly PdfGlyphTextPins _textPins;
     private readonly object _usageLock = new();
+    // Replaced whenever usage is reset, so remembered shaped runs know to apply their usage again.
+    private object _usageGeneration = new();
     // Cached so replaying a cached glyph run does not allocate a callback per text run.
     private Action<int, string>? _recordClusterGlyphTextHoldingLock;
     private readonly PdfShortTextCache<PdfGlyphRun> _shortGlyphRuns;
@@ -305,6 +307,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
             _usedGlyphToUnicode.Clear();
             _clusterGlyphText.Clear();
             _textPins.Clear();
+            Volatile.Write(ref _usageGeneration, new object());
         }
     }
 
