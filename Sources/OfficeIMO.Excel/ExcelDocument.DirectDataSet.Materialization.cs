@@ -403,7 +403,7 @@ namespace OfficeIMO.Excel {
                 } else if (sheetModel.AutoFitColumns && sheetModel.Table.ColumnCount > 0) {
                     sheet.AutoFitColumnsFor(
                         Enumerable.Range(1, sheetModel.Table.ColumnCount),
-                        ct: cancellationToken);
+                        cancellationToken: cancellationToken);
                 }
 
                 ApplyDirectMaterializedColumnNumberFormats(sheet, sheetModel, cancellationToken);

@@ -70,7 +70,7 @@ public partial class Excel {
         sheet.Cell(1, 1).Value(1234567890123.456);
         sheet.Cell(2, 1).Value(new DateTime(2026, 10, 27));
         sheet.Cell(2, 1).NumberFormat("yyyy-mm-dd");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(6));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(6));
         using (PdfPigDocument pdf = OpenWorksheetPdf(document, CreateDeterministicFontOptions())) {
             string text = GetPageText(pdf.GetPage(1));
             Assert.DoesNotContain("1234567890123", text);
@@ -82,7 +82,7 @@ public partial class Excel {
         ExcelSheet wrappedSheet = wrappedDocument.AddSheet("Wrapped");
         wrappedSheet.Cell(1, 2).Value("Wrapped text stays inside its column");
         wrappedSheet.Cell(1, 2).WrapText();
-        wrappedSheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
+        wrappedSheet.ColumnWidth(2, ExcelColumnWidth.Characters(14));
         using PdfPigDocument wrappedPdf = OpenWorksheetPdf(wrappedDocument, CreateDeterministicFontOptions());
         var words = wrappedPdf.GetPage(1).GetWords().ToArray();
         var first = Assert.Single(words, word => word.Text == "Wrapped");
@@ -95,7 +95,7 @@ public partial class Excel {
     public void SaveAsPdf_NumericDisplaysFitBetweenTheSuppliedCellInsetsAndReportTheChange() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Inset numbers");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(13));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(13));
         sheet.Cell(1, 1).Value(Math.PI);
         sheet.Cell(2, 1).Value(new DateTime(2026, 10, 27));
         sheet.Cell(2, 1).NumberFormat("yyyy-mm-dd");
@@ -126,7 +126,7 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("General");
         sheet.Cell(1, 1).Value(Math.PI);
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
 
         using PdfPigDocument pdf = OpenWorksheetPdf(document);
         Assert.Contains("3.141592654", GetPageText(pdf.GetPage(1)));
@@ -157,7 +157,7 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Wrap");
         sheet.Cell(1, 1).Value("one two three four five six");
         sheet.Cell(1, 1).WrapText();
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(6));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(6));
         sheet.Cell(2, 1).Value("after");
 
         using PdfPigDocument pdf = OpenWorksheetPdf(document);
@@ -193,7 +193,7 @@ public partial class Excel {
         sheet.Cell(1, 1).Value(2D);
         sheet.Cell(2, 1).Value(3D);
         sheet.Cell(3, 1).Formula("SUM(A1:A2)");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
 
         using PdfPigDocument pdf = OpenWorksheetPdf(document);
         string text = GetPageText(pdf.GetPage(1));
@@ -209,7 +209,7 @@ public partial class Excel {
         sheet.Cell(1, 1).NumberFormat("000000");
         sheet.Cell(2, 1).Value(1234D);
         sheet.Cell(2, 1).NumberFormat("#,##0000000");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(16));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(16));
 
         using PdfPigDocument pdf = OpenWorksheetPdf(document);
         string text = GetPageText(pdf.GetPage(1));

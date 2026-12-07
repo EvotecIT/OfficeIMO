@@ -27,7 +27,7 @@ public partial class Excel {
         sheet.Cell(5, 3).Value("Ready");
         sheet.AddTable("B4:C5", hasHeader: hasHeader, name: "Delivery", style: ExcelTableStyle.TableStyleLight9);
         sheet.Range("A1:D5").FontFamily("Helvetica").FontSize(global::OfficeIMO.OfficeLength.Points(9));
-        for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(22));
+        for (int column = 1; column <= 4; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(22));
 
         byte[] bytes = workbook.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,

@@ -272,11 +272,11 @@ public static partial class ExcelIWorkConverter {
                         sheet.SetImportedRowLayout(table.RowHeights, table.HiddenRows, cancellationToken);
                         foreach (var column in table.ColumnWidths) {
                             cancellationToken.ThrowIfCancellationRequested();
-                            sheet.SetColumnWidth(column.Key, OfficeIMO.Excel.ExcelColumnWidth.Characters(PointsToExcelColumnWidth(column.Value)));
+                            sheet.ColumnWidth(column.Key, OfficeIMO.Excel.ExcelColumnWidth.Characters(PointsToExcelColumnWidth(column.Value)));
                         }
                         foreach (int column in table.HiddenColumns) {
                             cancellationToken.ThrowIfCancellationRequested();
-                            sheet.SetColumnHidden(column, true);
+                            sheet.ColumnHidden(column, true);
                         }
                     }
                 }

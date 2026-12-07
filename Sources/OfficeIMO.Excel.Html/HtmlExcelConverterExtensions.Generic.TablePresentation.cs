@@ -116,7 +116,7 @@ public static partial class HtmlExcelConverterExtensions {
             secondWidth = printableWidth - firstWidth;
         }
 
-        sheet.SetColumnWidth(1, OfficeIMO.Excel.ExcelColumnWidth.Characters(firstWidth));
-        sheet.SetColumnWidth(2, OfficeIMO.Excel.ExcelColumnWidth.Characters(secondWidth));
+        sheet.ColumnWidth(1, OfficeIMO.Excel.ExcelColumnWidth.Characters(firstWidth));
+        sheet.ColumnWidth(2, OfficeIMO.Excel.ExcelColumnWidth.Characters(secondWidth));
     }
 }

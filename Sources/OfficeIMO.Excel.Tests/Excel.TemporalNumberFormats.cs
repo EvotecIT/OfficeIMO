@@ -12,7 +12,7 @@ public class ExcelTemporalNumberFormatTests {
         using var workbook = ExcelDocument.Create();
         var sheet = workbook.AddSheet("ISO date");
         sheet.Cell(1, 1).Value(0d).NumberFormat(format);
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(35));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(35));
         using var saved = new MemoryStream();
         workbook.Save(saved);
         saved.Position = 0;
@@ -45,7 +45,7 @@ public class ExcelTemporalNumberFormatTests {
         workbook.DateSystem = system;
         var sheet = workbook.AddSheet("Precision");
         sheet.Cell(1, 1).Value(serial).NumberFormat(format);
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(35));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(35));
         foreach (var layout in new[] { ExcelPdfWorksheetLayoutMode.WorksheetCanvas, ExcelPdfWorksheetLayoutMode.FlowTable }) {
             using var pdf = UglyToad.PdfPig.PdfDocument.Open(workbook.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, WorksheetLayout = layout }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
             Assert.Contains(expected, string.Concat(pdf.GetPages().Select(page => page.Text)));
@@ -134,7 +134,7 @@ public class ExcelTemporalNumberFormatTests {
         using var workbook = ExcelDocument.Create();
         var sheet = workbook.AddSheet("Elapsed boundary");
         sheet.Cell(1, 1).Value(11d / 86400d).NumberFormat("[s]\"s\"");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
         using var saved = new MemoryStream(); workbook.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         foreach (var layout in new[] { ExcelPdfWorksheetLayoutMode.WorksheetCanvas, ExcelPdfWorksheetLayoutMode.FlowTable }) {
@@ -167,7 +167,7 @@ public class ExcelTemporalNumberFormatTests {
         sheet.Cell(2, 1).Value(0.1).NumberFormat("[h]\\h m\\m");
         sheet.Cell(3, 1).Value(-1.5).NumberFormat("[h]:mm;[Red]([h]:mm)");
         sheet.Cell(4, 1).Value(-0.1).NumberFormat("[h]\"h\" m\"m\"");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(35));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(35));
         byte[] pdf = workbook.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, WorksheetLayout = layout }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using var parsed = UglyToad.PdfPig.PdfDocument.Open(pdf);
         string text = string.Concat(parsed.GetPages().Select(page => page.Text));
@@ -186,7 +186,7 @@ public class ExcelTemporalNumberFormatTests {
         var sheet = workbook.AddSheet("Formats");
         sheet.Cell(1, 1).Value(new DateTime(2026, 1, 5, 13, 4, 59, 960)).NumberFormat("d.mm.yyyy hh:mm:ss.0");
         sheet.Cell(2, 1).Value(0.1).NumberFormat("[h]\"h\" m\"m\"");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(40));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(40));
         using var saved = new MemoryStream();
         workbook.Save(saved);
         saved.Position = 0;
@@ -211,7 +211,7 @@ public class ExcelTemporalNumberFormatTests {
         var sheet = workbook.AddSheet("Epoch");
         // The same calendar date is serial 1463 in the 1900 system and 1 in 1904.
         sheet.Cell(1, 1).Value(new DateTime(1904, 1, 2)).NumberFormat("[>=1000]yyyy-mm-dd\" large\";yyyy-mm-dd\" small\"");
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(40));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(40));
         string expected = system == ExcelDateSystem.NineteenHundred ? "1904-01-02 large" : "1904-01-02 small";
         Assert.Equal(expected, Assert.Single(sheet.Range("A1:A1").CreateVisualSnapshot().Cells).Text);
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(workbook.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, WorksheetLayout = layout }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

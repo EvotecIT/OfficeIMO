@@ -21,8 +21,8 @@ internal static class ProjectWorkbook {
             summary.Cell(4, column + 1).Value(headers[column]);
             summary.Cell(4, column + 1).FillColor(OfficeColor.Parse("17365D"));
             summary.Cell(4, column + 1).Color(OfficeColor.Parse("FFFFFF"));
-            summary.SetColumnWidth(column + 1, ExcelColumnWidth.Characters(column == 0 ? 30 : 22));
-            delivery.SetColumnWidth(column + 1, ExcelColumnWidth.Characters(column == 0 ? 30 : 22));
+            summary.ColumnWidth(column + 1, ExcelColumnWidth.Characters(column == 0 ? 30 : 22));
+            delivery.ColumnWidth(column + 1, ExcelColumnWidth.Characters(column == 0 ? 30 : 22));
         }
         for (int index = 0; index < labels.Length; index++) {
             int row = index + 2;

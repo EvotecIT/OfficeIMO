@@ -9,9 +9,9 @@ internal static class InventoryReorder {
         using ExcelDocument document = ExcelDocument.Create(Path.Combine(folder, "example.xlsx"));
         var sheet = document.AddSheet("Reorder");
         // Widths sized to the content so the whole plan prints on one page.
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
-        for (int column = 2; column <= 6; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(10));
-        sheet.SetColumnWidth(7, ExcelColumnWidth.Characters(13));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
+        for (int column = 2; column <= 6; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(10));
+        sheet.ColumnWidth(7, ExcelColumnWidth.Characters(13));
         sheet.Range("A1:G1").Merge();
         sheet.Cell(1, 1).Value("Inventory replenishment plan");
         sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(20)); sheet.Cell(1, 1).Bold(true); sheet.Cell(1, 1).Color(OfficeColor.Parse("17365D"));

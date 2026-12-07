@@ -118,7 +118,7 @@ namespace OfficeIMO.Excel {
             var opts = new ExcelColumnSizingOptions();
             configure?.Invoke(opts);
 
-            bool IsMatch(HashSet<string> set, string header) {
+            bool IsMatch(ISet<string> set, string header) {
                 if (string.IsNullOrEmpty(header)) return false;
                 if (set.Contains(header)) return true;
                 // Loose match: allow simple aliases like "TLS 1.3" → "TLS13"

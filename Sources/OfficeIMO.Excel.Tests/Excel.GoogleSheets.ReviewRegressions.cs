@@ -15,8 +15,8 @@ namespace OfficeIMO.Tests
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Value");
-                sheet.SetRowHeight(2000, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-                sheet.SetColumnWidth(28, ExcelColumnWidth.Characters(16));
+                sheet.RowHeight(2000, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.ColumnWidth(28, ExcelColumnWidth.Characters(16));
                 sheet.Protect();
                 var options = new GoogleSheetsSaveOptions();
                 options.Protection.UnprotectedRangesBySheet["Data"] = new List<string> { "A1:A2100" };
@@ -131,8 +131,8 @@ namespace OfficeIMO.Tests
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value(0.1D);
-                sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(1.23D)));
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(16.25D));
+                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(1.23D)));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(16.25D));
                 ExcelCellInfo cell = Assert.Single(Assert.Single(document.Inspect().Worksheets).Cells);
                 Assert.Equal("0.10000000000000001", Assert.IsType<double>(cell.Value).ToString("G17", CultureInfo.InvariantCulture));
                 CultureInfo previousCulture = CultureInfo.CurrentCulture;
@@ -263,8 +263,8 @@ namespace OfficeIMO.Tests
             try {
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20)));
-                sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(12));
+                sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20)));
+                sheet.ColumnWidth(3, ExcelColumnWidth.Characters(12));
                 sheet.Range("A1:A2").Validation().Date(ExcelDataValidationOperator.Between, new DateTime(2024, 1, 1), new DateTime(2024, 12, 31));
 
                 GoogleSheetsSyncCheckpoint baseline = GoogleSheetsDiffPlanner.CreateCheckpoint(document);
@@ -272,27 +272,27 @@ namespace OfficeIMO.Tests
                 string columnPath = "sheet/Data/column/3:3";
                 string validationPath = "sheet/Data/validation/0";
 
-                sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 GoogleSheetsSyncCheckpoint resizedRow = GoogleSheetsDiffPlanner.CreateCheckpoint(document);
                 Assert.NotEqual(baseline.ContentHashes[rowPath], resizedRow.ContentHashes[rowPath]);
 
-                sheet.SetRowHidden(2, true);
+                sheet.RowHidden(2, true);
                 GoogleSheetsSyncCheckpoint hiddenRow = GoogleSheetsDiffPlanner.CreateCheckpoint(document);
                 Assert.NotEqual(resizedRow.ContentHashes[rowPath], hiddenRow.ContentHashes[rowPath]);
 
-                sheet.SetRowOutline(2, 1);
+                sheet.RowOutline(2, 1);
                 GoogleSheetsSyncCheckpoint outlinedRow = GoogleSheetsDiffPlanner.CreateCheckpoint(document);
                 Assert.NotEqual(hiddenRow.ContentHashes[rowPath], outlinedRow.ContentHashes[rowPath]);
 
-                sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(18));
+                sheet.ColumnWidth(3, ExcelColumnWidth.Characters(18));
                 GoogleSheetsSyncCheckpoint resizedColumn = GoogleSheetsDiffPlanner.CreateCheckpoint(document);
                 Assert.NotEqual(baseline.ContentHashes[columnPath], resizedColumn.ContentHashes[columnPath]);
 
-                sheet.SetColumnHidden(3, true);
+                sheet.ColumnHidden(3, true);
                 GoogleSheetsSyncCheckpoint hiddenColumn = GoogleSheetsDiffPlanner.CreateCheckpoint(document);
                 Assert.NotEqual(resizedColumn.ContentHashes[columnPath], hiddenColumn.ContentHashes[columnPath]);
 
-                sheet.SetColumnOutline(3, 1);
+                sheet.ColumnOutline(3, 1);
                 GoogleSheetsSyncCheckpoint outlinedColumn = GoogleSheetsDiffPlanner.CreateCheckpoint(document);
                 Assert.NotEqual(hiddenColumn.ContentHashes[columnPath], outlinedColumn.ContentHashes[columnPath]);
 
@@ -300,8 +300,8 @@ namespace OfficeIMO.Tests
                 try {
                     using var alternate = ExcelDocument.Create(alternatePath);
                     ExcelSheet alternateSheet = alternate.AddSheet("Data");
-                    alternateSheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20)));
-                    alternateSheet.SetColumnWidth(3, ExcelColumnWidth.Characters(12));
+                    alternateSheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20)));
+                    alternateSheet.ColumnWidth(3, ExcelColumnWidth.Characters(12));
                     alternateSheet.Range("A1:A2").Validation().Date(ExcelDataValidationOperator.Between, new DateTime(2024, 1, 1), new DateTime(2025, 12, 31));
                     GoogleSheetsSyncCheckpoint alternateValidation = GoogleSheetsDiffPlanner.CreateCheckpoint(alternate);
                     Assert.NotEqual(baseline.ContentHashes[validationPath], alternateValidation.ContentHashes[validationPath]);

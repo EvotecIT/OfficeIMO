@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
         /// <param name="includeAutoFilter">Include table AutoFilter dropdowns when creating a table.</param>
         /// <param name="createTable">Create an Excel table over the imported range.</param>
         /// <param name="autoFit">Auto-fit imported columns after rows are written.</param>
-        /// <param name="ct">Cancellation token.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A1 range occupied by the imported reader data.</returns>
         public string InsertDataReader(
             IDataReader reader,
@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
             bool includeAutoFilter = true,
             bool createTable = true,
             bool autoFit = false,
-            CancellationToken ct = default) =>
+            CancellationToken cancellationToken = default) =>
             InsertDataReaderWithResult(
                 reader,
                 startRow,
@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel {
                 includeAutoFilter,
                 createTable,
                 autoFit,
-                ct).Range;
+                cancellationToken).Range;
 
         /// <summary>
         /// Streams rows from an <see cref="IDataReader"/> into the worksheet and returns the occupied range,
@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel {
         /// <param name="includeAutoFilter">Include table AutoFilter dropdowns when creating a table.</param>
         /// <param name="createTable">Create an Excel table over the imported range.</param>
         /// <param name="autoFit">Auto-fit imported columns after rows are written.</param>
-        /// <param name="ct">Cancellation token.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Details of the imported rows and the actual table created by OfficeIMO.</returns>
         public ExcelDataReaderInsertResult InsertDataReaderWithResult(
             IDataReader reader,
@@ -70,12 +70,12 @@ namespace OfficeIMO.Excel {
             bool includeAutoFilter = true,
             bool createTable = true,
             bool autoFit = false,
-            CancellationToken ct = default) {
+            CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(reader);
             ArgumentOutOfRangeException.ThrowIfLessThan(startRow, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(startColumn, 1);
             if (reader.FieldCount < 1) throw new ArgumentException("Data reader must expose at least one field.", nameof(reader));
-            ct.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
 
             string[] headers = BuildReaderHeaders(reader);
             Type[] fieldTypes = BuildReaderFieldTypes(reader);
@@ -95,13 +95,13 @@ namespace OfficeIMO.Excel {
                     includeAutoFilter,
                     createTable,
                     autoFit,
-                    ct,
+                    cancellationToken,
                     out ExcelDataReaderInsertResult deferredResult)) {
-                ct.ThrowIfCancellationRequested();
+                cancellationToken.ThrowIfCancellationRequested();
                 return deferredResult;
             }
 
-            _excelDocument.MaterializeDeferredDataSetImport(ct);
+            _excelDocument.MaterializeDeferredDataSetImport(cancellationToken);
 
             if (TryInsertDataReaderByAppendingRows(
                     reader,
@@ -111,10 +111,10 @@ namespace OfficeIMO.Excel {
                     fieldTypes,
                     includeHeaders,
                     canRegisterDirectSave,
-                    ct,
+                    cancellationToken,
                     out int appendedDataRows,
                     out List<object?[]>? appendedDirectRows)) {
-                ct.ThrowIfCancellationRequested();
+                cancellationToken.ThrowIfCancellationRequested();
                 int appendedOccupiedRows = appendedDataRows + (includeHeaders ? 1 : 0);
                 if (appendedOccupiedRows == 0) {
                     return new ExcelDataReaderInsertResult(Name, null, string.Empty, 0, headers.Length);
@@ -139,7 +139,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (autoFit) {
-                    AutoFitContiguousColumns(startColumn, headers.Length, ct: ct);
+                    AutoFitContiguousColumns(startColumn, headers.Length, ct: cancellationToken);
                 }
 
                 RegisterDirectDataReaderSaveCandidateIfPossible(
@@ -154,9 +154,9 @@ namespace OfficeIMO.Excel {
                     includeAutoFilter,
                     autoFit,
                     canRegisterDirectSave,
-                    ct);
+                    cancellationToken);
 
-                ct.ThrowIfCancellationRequested();
+                cancellationToken.ThrowIfCancellationRequested();
                 return new ExcelDataReaderInsertResult(Name, appendedTableName, appendedRange, appendedDataRows, headers.Length);
             }
 
@@ -165,7 +165,7 @@ namespace OfficeIMO.Excel {
             int row = startRow;
             if (includeHeaders) {
                 for (int i = 0; i < headers.Length; i++) {
-                    ct.ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
                     CellValue(row, startColumn + i, headers[i]);
                 }
 
@@ -173,12 +173,12 @@ namespace OfficeIMO.Excel {
             }
 
             int dataRows = 0;
-            bool canCancel = ct.CanBeCanceled;
+            bool canCancel = cancellationToken.CanBeCanceled;
             bool useBulkRead = CanUseBulkDataReaderValues(reader);
             object?[]? reusableValues = directRows == null ? new object?[headers.Length] : null;
             while (reader.Read()) {
                 if (canCancel) {
-                    ct.ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
                 }
 
                 object?[] values = directRows != null
@@ -186,11 +186,11 @@ namespace OfficeIMO.Excel {
                     : reusableValues ??= new object?[headers.Length];
                 FillDataReaderValues(reader, values, headers.Length, ref useBulkRead);
                 for (int i = 0; i < headers.Length; i++) {
-                    ct.ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
                     object? value = values[i];
                     int column = startColumn + i;
                     CellValue(row, column, value);
-                    ct.ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
 
                     string? numberFormat = GetReaderNumberFormat(fieldTypes[i], value);
                     if (!string.IsNullOrWhiteSpace(numberFormat)) {
@@ -209,7 +209,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            ct.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             int occupiedRows = dataRows + (includeHeaders ? 1 : 0);
             if (occupiedRows == 0) {
                 return new ExcelDataReaderInsertResult(Name, null, string.Empty, 0, headers.Length);
@@ -225,7 +225,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (autoFit) {
-                AutoFitContiguousColumns(startColumn, headers.Length, ct: ct);
+                AutoFitContiguousColumns(startColumn, headers.Length, ct: cancellationToken);
             }
 
             RegisterDirectDataReaderSaveCandidateIfPossible(
@@ -240,9 +240,9 @@ namespace OfficeIMO.Excel {
                 includeAutoFilter,
                 autoFit,
                 canRegisterDirectSave,
-                ct);
+                cancellationToken);
 
-            ct.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             return new ExcelDataReaderInsertResult(Name, actualTableName, range, dataRows, headers.Length);
         }
 

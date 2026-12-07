@@ -166,8 +166,8 @@ public sealed class SetOfficeExcelColumnCommand : PSCmdlet {
             target = ExcelA1.CellReference(1, column) + ":" + ExcelA1.CellReference(Math.Max(Math.Max(1, last), Values == null ? 1 : checked(StartRow + Values.Length - 1)), column);
         }
         if (Values != null) for (int index = 0; index < Values.Length; index++) sheet.Cell(StartRow + index, column).Value(PowerShellObjectNormalizer.NormalizeCellValueForTable(Values[index]) ?? string.Empty);
-        if (Width.HasValue) sheet.SetColumnWidth(column, Width.Value);
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Hidden))) sheet.SetColumnHidden(column, Hidden);
+        if (Width.HasValue) sheet.ColumnWidth(column, Width.Value);
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Hidden))) sheet.ColumnHidden(column, Hidden);
         var range = sheet.Range(target);
         if (NumberFormat != null) range.NumberFormat(NumberFormat);
         if (Style.HasValue) {

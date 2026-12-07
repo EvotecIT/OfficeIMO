@@ -139,7 +139,7 @@ namespace OfficeIMO.Tests {
             });
             sheet = document.Sheets[0];
 
-            sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(18));
+            sheet.ColumnWidth(3, ExcelColumnWidth.Characters(18));
             if (applyOfficeImoAutoFit) {
                 sheet.AutoFitColumnsFor(new[] { 1, 2 });
                 sheet.AutoFitRows();

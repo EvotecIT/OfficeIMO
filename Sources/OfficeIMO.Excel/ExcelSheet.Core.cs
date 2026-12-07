@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Represents a single worksheet within an <see cref="ExcelDocument"/>.
     /// </summary>
-    public partial class ExcelSheet : IDisposable {
+    public sealed partial class ExcelSheet : IDisposable {
         private OfficeXmlNode _sheetValue;
         private ExcelPartRef _worksheetPartValue;
         private ExcelPartRef _workbookPartValue;

@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel.Html;
 /// <summary>
 /// Capability-gallery helpers for Excel HTML exports.
 /// </summary>
-public static class ExcelHtmlCapabilityGalleryExtensions {
+internal static class ExcelHtmlCapabilityGalleryExtensions {
     /// <summary>
     /// Saves semantic and visual Excel HTML artifacts plus shared manifest files.
     /// </summary>

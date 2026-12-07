@@ -169,17 +169,17 @@ internal sealed record PdfFormatConversionScenario(
             sheet.Cell(row, 3).Value(PdfFormatConversionRecordManifest.AmountMarker(index));
             sheet.Cell(row, 4).Value(PdfFormatConversionRecordManifest.StatusMarker(index));
         }
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-        sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(54));
-        sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(16));
-        sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(23));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
+        sheet.ColumnWidth(2, ExcelColumnWidth.Characters(54));
+        sheet.ColumnWidth(3, ExcelColumnWidth.Characters(16));
+        sheet.ColumnWidth(4, ExcelColumnWidth.Characters(23));
         sheet.PageSetup.FitToWidth = 1;
         sheet.PageSetup.FitToHeight = 0;
         if (profile == PdfFormatConversionProfile.Structured) {
             ExcelSheet details = document.AddSheet("Structured");
             details.Cell(1, 1).Value(StructureMarker);
             details.Cell(2, 1).Value("This second worksheet verifies multi-sheet pagination and wrapped cell projection.");
-            details.SetColumnWidth(1, ExcelColumnWidth.Characters(28));
+            details.ColumnWidth(1, ExcelColumnWidth.Characters(28));
         }
         return document.ToBytes();
     }

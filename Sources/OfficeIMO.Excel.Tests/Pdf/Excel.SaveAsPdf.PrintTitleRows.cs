@@ -67,7 +67,7 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
         for (int row = 1; row <= 26; row++) {
-            sheet.Cell(row, 1).Value("Row" + row.ToString("D3")); sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30D)));
+            sheet.Cell(row, 1).Value("Row" + row.ToString("D3")); sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30D)));
         }
         sheet.PageSetup.PrintArea = "A1:A26";
         sheet.PageSetup.PrintTitles(firstRow: 3, lastRow: 4, firstColumn: null, lastColumn: null);

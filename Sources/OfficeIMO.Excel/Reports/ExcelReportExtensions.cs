@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel.Reports {
 
         private static ExcelChart ApplyContributionChartDefaults(ExcelChart chart) {
             return chart.SetTitleTextStyle(fontSize: OfficeLength.Points(12), bold: true, color: OfficeColor.Parse("1F2937"))
-                .SetLegend(OfficeChartLegendPosition.Right)
+                .Legend(OfficeChartLegendPosition.Right)
                 .SetSeriesDataLabels(0, showValue: false, showCategoryName: true, showPercent: true, position: OfficeChartDataLabelPosition.BestFit, numberFormat: "0%")
                 .SetSeriesDataLabelSeparator(0, "\n")
                 .SetSeriesDataLabelTextStyle(0, fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("374151"));
@@ -98,7 +98,7 @@ namespace OfficeIMO.Excel.Reports {
 
         private static ExcelChart ApplyVarianceWaterfallDefaults(ExcelChart chart) {
             return chart.SetTitleTextStyle(fontSize: OfficeLength.Points(12), bold: true, color: OfficeColor.Parse("1F2937"))
-                .SetLegend(OfficeChartLegendPosition.Bottom)
+                .Legend(OfficeChartLegendPosition.Bottom)
                 .SetSeriesDataLabels(0, showValue: true, position: OfficeChartDataLabelPosition.OutsideEnd, numberFormat: "#,##0")
                 .SetSeriesDataLabelTextStyle(0, fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("374151"))
                 .SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("E5E7EB"), lineWidth: OfficeLength.Points(0.5))
@@ -179,7 +179,7 @@ namespace OfficeIMO.Excel.Reports {
             if (preset.HideLegend) {
                 chart.HideLegend();
             } else {
-                chart.SetLegend(preset.LegendPosition);
+                chart.Legend(preset.LegendPosition);
             }
 
             if (preset.ShowDataLabels) {

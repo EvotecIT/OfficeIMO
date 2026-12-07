@@ -41,37 +41,37 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Apply a numeric format with fixed decimals by header name.
         /// </summary>
-        public Dictionary<string, int> NumericColumnDecimals { get; } = new Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, int> NumericColumnDecimals { get; } = new Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Apply a custom number format pattern by header name.
         /// </summary>
-        public Dictionary<string, string> NumericColumnFormats { get; } = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, string> NumericColumnFormats { get; } = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Add a data bar to a column with a specific color by header name.
         /// </summary>
-        public Dictionary<string, SixColor> DataBars { get; } = new Dictionary<string, SixColor>(System.StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, SixColor> DataBars { get; } = new Dictionary<string, SixColor>(System.StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Add an icon set to columns identified by header name (simple).
         /// </summary>
-        public HashSet<string> IconSetColumns { get; } = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        public ISet<string> IconSetColumns { get; } = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Detailed icon set options by header name.
         /// </summary>
-        public Dictionary<string, ExcelIconSetOptions> IconSets { get; } = new Dictionary<string, ExcelIconSetOptions>(System.StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, ExcelIconSetOptions> IconSets { get; } = new Dictionary<string, ExcelIconSetOptions>(System.StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Apply background colors depending on cell text for a given header name.
         /// </summary>
-        public Dictionary<string, IDictionary<string, OfficeColor>> TextBackgrounds { get; } = new Dictionary<string, IDictionary<string, OfficeColor>>(System.StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, IDictionary<string, OfficeColor>> TextBackgrounds { get; } = new Dictionary<string, IDictionary<string, OfficeColor>>(System.StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Makes cells bold when their text matches any value in the set, keyed by header name.
         /// </summary>
-        public Dictionary<string, ISet<string>> BoldByText { get; } = new Dictionary<string, ISet<string>>(System.StringComparer.OrdinalIgnoreCase);
+        public IDictionary<string, ISet<string>> BoldByText { get; } = new Dictionary<string, ISet<string>>(System.StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// When true, applies generic numeric formatting and a subtle data bar to columns

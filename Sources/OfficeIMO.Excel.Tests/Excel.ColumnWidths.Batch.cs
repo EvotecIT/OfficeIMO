@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(255D, before[0].Width?.CharacterCount);
             Assert.True(before[0].CustomWidth);
 
-            sheet.SetColumnHidden(1, true);
+            sheet.ColumnHidden(1, true);
             Assert.True(sheet.GetColumnDefinitions()[0].Hidden);
             Assert.False(before[0].Hidden);
 
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
                     }), 0);
                 });
                 var sheet = document.Sheets[0];
-                sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(width));
+                sheet.ColumnWidth(2, ExcelColumnWidth.Characters(width));
                 using var snapshot = SdkPackageSnapshot.Open(document);
                 var columns = snapshot.Worksheet("Data").Worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();
                 Assert.Equal(new uint[] { 1, 2, 3 }, columns.Select(column => column.Min!.Value));
@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value(label);
                 if (previouslyFitted) sheet.AutoFitColumns();
                 if (batch) sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> { [1] = ExcelColumnWidth.Characters(12D) });
-                else sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12D));
+                else sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12D));
                 document.Save();
             }
             using (var document = ExcelDocument.Load(filePath)) {
@@ -141,7 +141,7 @@ namespace OfficeIMO.Tests {
         public void Test_SetColumnWidths_ValidatesTheWholeBatchBeforeChangingWidths(int invalidIndex, double invalidWidth) {
             using var document = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ColumnWidths.Invalid.xlsx"));
             var sheet = document.AddSheet("Data");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20D));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20D));
             Assert.Throws<ArgumentOutOfRangeException>(() => sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> {
                 [1] = ExcelColumnWidth.Characters(30D), [invalidIndex] = ExcelColumnWidth.Characters(invalidWidth)
             }));

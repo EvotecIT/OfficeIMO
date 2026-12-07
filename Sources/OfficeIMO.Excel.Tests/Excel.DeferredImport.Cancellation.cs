@@ -74,9 +74,9 @@ namespace OfficeIMO.Tests {
             if (route == "dataset") dataSet.Tables.Add(next);
 
             OperationCanceledException error = Assert.Throws<OperationCanceledException>(() => {
-                if (route == "dataset") document.InsertDataSet(dataSet, ct: cancellation.Token);
+                if (route == "dataset") document.InsertDataSet(dataSet, cancellationToken: cancellation.Token);
                 else if (route == "replace-table") sheet.InsertDataTableAsTable(next, ct: cancellation.Token);
-                else if (route == "append-table") sheet.AppendDataTableToTable(next, "Existing", ct: cancellation.Token);
+                else if (route == "append-table") sheet.AppendDataTableToTable(next, "Existing", cancellationToken: cancellation.Token);
                 else sheet.WriteData(next, row: route == "append" ? 10 : 1, cancellationToken: cancellation.Token);
             });
 
@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
             using var reader = table.CreateDataReader();
 
             OperationCanceledException error = Assert.Throws<OperationCanceledException>(() =>
-                sheet.InsertDataReaderWithResult(reader, createTable: false, autoFit: false, ct: cancellation.Token));
+                sheet.InsertDataReaderWithResult(reader, createTable: false, autoFit: false, cancellationToken: cancellation.Token));
 
             Assert.Equal(cancellation.Token, error.CancellationToken);
             Assert.True(string.IsNullOrEmpty(sheet.Cell(2, 2).GetValue<string>()));

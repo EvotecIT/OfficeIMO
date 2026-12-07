@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
         /// <param name="includeAutoFilter">Include table AutoFilter dropdowns when creating tables.</param>
         /// <param name="autoFit">Auto-fit imported columns after each sheet is created.</param>
         /// <param name="mode">Optional execution mode override for DataTable writes.</param>
-        /// <param name="ct">Cancellation token.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Import results describing the created worksheets and ranges.</returns>
         public IReadOnlyList<ExcelDataSetImportResult> InsertDataSet(
             DataSet dataSet,
@@ -24,15 +24,15 @@ namespace OfficeIMO.Excel {
             bool includeAutoFilter = true,
             bool autoFit = false,
             ExcelExecutionMode? mode = null,
-            CancellationToken ct = default) {
+            CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(dataSet);
 
             if (!_materializingDeferredDataSetImport) {
-                MaterializeDeferredDataSetImport(ct);
+                MaterializeDeferredDataSetImport(cancellationToken);
             }
 
             if (CanDeferDirectDataSetImport(dataSet, createTables, includeHeaders, autoFit)
-                && TryRegisterDeferredDirectDataSetImport(dataSet, createTables, tableStyle, includeHeaders, includeAutoFilter, autoFit, ct, out var deferredResults)) {
+                && TryRegisterDeferredDirectDataSetImport(dataSet, createTables, tableStyle, includeHeaders, includeAutoFilter, autoFit, cancellationToken, out var deferredResults)) {
                 return deferredResults;
             }
 
@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
             bool canRegisterDirectSaveCandidate = CanRegisterDirectDataSetSaveCandidate(dataSet, createTables, includeHeaders, autoFit);
             int tableIndex = 1;
             foreach (DataTable table in dataSet.Tables) {
-                ct.ThrowIfCancellationRequested();
+                cancellationToken.ThrowIfCancellationRequested();
 
                 string requestedSheetName = string.IsNullOrWhiteSpace(table.TableName)
                     ? "Table" + tableIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)
@@ -58,13 +58,13 @@ namespace OfficeIMO.Excel {
                             style: tableStyle,
                             includeAutoFilter: includeAutoFilter,
                             mode: mode,
-                            ct: ct);
+                            ct: cancellationToken);
                         actualTableName = GetImportedTableName(sheet);
                     } else {
                         range = string.Empty;
                     }
                 } else {
-                    sheet.InsertDataTable(table, includeHeaders: includeHeaders, mode: mode, ct: ct);
+                    sheet.InsertDataTable(table, includeHeaders: includeHeaders, mode: mode, ct: cancellationToken);
                     range = BuildImportedRange(table.Rows.Count, table.Columns.Count, includeHeaders);
                 }
 

@@ -59,7 +59,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets the findings from <see cref="ValidateDocument"/>.
         /// </summary>
-        public List<OfficeOpenXmlValidationError> DocumentValidationErrors {
+        public IReadOnlyList<OfficeOpenXmlValidationError> DocumentValidationErrors {
             get {
                 return ValidateDocument();
             }

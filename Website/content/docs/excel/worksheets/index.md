@@ -202,9 +202,9 @@ using var workbook = ExcelDocument.Create("Example.xlsx");
 var sheet = workbook.AddSheet("Data");
 
 // Set column width
-sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(25));
-sheet.SetColumnWidth(2, ExcelColumnWidth.Length(OfficeLength.Centimeters(3)));
-sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24)));
+sheet.ColumnWidth(1, ExcelColumnWidth.Characters(25));
+sheet.ColumnWidth(2, ExcelColumnWidth.Length(OfficeLength.Centimeters(3)));
+sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24)));
 
 // Auto-fit (requires data to be populated first)
 sheet.AutoFitColumn(1);

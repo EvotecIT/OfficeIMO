@@ -599,7 +599,7 @@ public partial class Excel {
             sheet.Cell(7, 1).Value("Zero");
             sheet.Cell(7, 2).Value(0).NumberFormat("#,##0;(#,##0);-");
             // Wide enough that Excel would show each value rather than "####".
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(24));
 
             ExcelCellStyleInfo currencyStyle = sheet.Cell(2, 2).GetStyle();
             Assert.Equal("\"$\"#,##0.00", currencyStyle.NumberFormatCode);
@@ -648,7 +648,7 @@ public partial class Excel {
             sheet.Cell(2, 2).Value(1234).NumberFormat("#,##0" + extraSections);
             sheet.Cell(3, 1).Value("QuotedSectionSeparator");
             sheet.Cell(3, 2).Value(-12).NumberFormat("0;\"minus;literal\"0" + extraSections);
-            sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
+            sheet.ColumnWidth(2, ExcelColumnWidth.Characters(24));
 
             document.Save();
 

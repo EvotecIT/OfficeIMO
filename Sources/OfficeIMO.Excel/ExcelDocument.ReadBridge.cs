@@ -17,9 +17,9 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Returns worksheet names in workbook order.
+        /// Gets the worksheet names in workbook order.
         /// </summary>
-        public IReadOnlyList<string> GetSheetNames()
+        public IReadOnlyList<string> SheetNames
             => Sheets.Select(s => s.Name).ToList();
 
         /// <summary>

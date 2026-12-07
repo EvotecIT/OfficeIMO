@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet alias = document.Sheets[0];
             sheet.Cell(2, 1).WrapText();
             alias.Cell(3, 1).Value("Added after save");
-            alias.SetColumnWidth(1, ExcelColumnWidth.Characters(32));
+            alias.ColumnWidth(1, ExcelColumnWidth.Characters(32));
             document.Save(stream, options);
             Assert.True(sheet.Cell(2, 1).GetStyle().WrapText);
             Assert.Equal("Added after save", sheet.Cell(3, 1).GetValue<string>());

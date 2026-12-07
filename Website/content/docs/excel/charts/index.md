@@ -78,7 +78,7 @@ ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new Exc
     Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360),
     Title = "Quarterly sales"
 });
-chart.SetLegend(OfficeChartLegendPosition.Bottom)
+chart.Legend(OfficeChartLegendPosition.Bottom)
      .CategoryAxisTitle("Quarter")
      .ValueAxisTitle("Revenue (k)")
      .ValueAxisNumberFormat("#,##0", sourceLinked: false);

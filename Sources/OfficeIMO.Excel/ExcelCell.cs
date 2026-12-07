@@ -120,7 +120,6 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelCell SetValue(sbyte value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        [PowerForge.Fluent.FluentMutator]
         internal ExcelCell SetValue(bool value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
         [PowerForge.Fluent.FluentMutator]

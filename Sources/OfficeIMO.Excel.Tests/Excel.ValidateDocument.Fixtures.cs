@@ -29,7 +29,7 @@ public partial class Excel {
                     DefaultFontMaximumDigitWidth = OfficeLength.Pixels(8)
                 }).Value
                 : ExcelDocument.Load(path);
-            List<OfficeOpenXmlValidationError> actual = workbook.DocumentValidationErrors;
+            IReadOnlyList<OfficeOpenXmlValidationError> actual = workbook.DocumentValidationErrors;
             int expectedComparedCount = 0;
             bool hasMasterFindings = fixture.TryGetProperty("Findings", out JsonElement expected)
                 && expected.GetArrayLength() != 0;

@@ -203,10 +203,10 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 if (rowIndex > 1048576) break;
                 GoogleSheetsNativeDimensionProperties metadata = block.RowMetadata[offset];
                 if (metadata.PixelSize is int pixels && pixels > 0) {
-                    sheet.SetRowHeight(rowIndex, OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(pixels * 72d / 96d)));
+                    sheet.RowHeight(rowIndex, OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(pixels * 72d / 96d)));
                 }
                 if (metadata.HiddenByUser == true) {
-                    sheet.SetRowHidden(rowIndex, true);
+                    sheet.RowHidden(rowIndex, true);
                 }
             }
 
@@ -215,10 +215,10 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 if (columnIndex > 16384) break;
                 GoogleSheetsNativeDimensionProperties metadata = block.ColumnMetadata[offset];
                 if (metadata.PixelSize is int pixels && pixels > 0) {
-                    sheet.SetColumnWidth(columnIndex, OfficeIMO.Excel.ExcelColumnWidth.Characters(ConvertPixelsToExcelColumnWidth(pixels)));
+                    sheet.ColumnWidth(columnIndex, OfficeIMO.Excel.ExcelColumnWidth.Characters(ConvertPixelsToExcelColumnWidth(pixels)));
                 }
                 if (metadata.HiddenByUser == true) {
-                    sheet.SetColumnHidden(columnIndex, true);
+                    sheet.ColumnHidden(columnIndex, true);
                 }
             }
         }
@@ -269,9 +269,9 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
             foreach (KeyValuePair<int, byte> item in levels.OrderBy(item => item.Key)) {
                 if (string.Equals(dimension, "ROWS", StringComparison.Ordinal)) {
-                    sheet.SetRowOutline(item.Key, item.Value, save: false);
+                    sheet.RowOutline(item.Key, item.Value, save: false);
                 } else {
-                    sheet.SetColumnOutline(item.Key, item.Value, save: false);
+                    sheet.ColumnOutline(item.Key, item.Value, save: false);
                 }
             }
         }

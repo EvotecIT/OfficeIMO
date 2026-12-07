@@ -19,8 +19,8 @@ public sealed class ExcelLegacyStructureEditingTests {
         uint style = explicitStyle
             ? ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData()).Single().StyleIndex!.Value : 0U;
         var added = document.AddSheet("Layout only");
-        added.SetColumnWidth(2, ExcelColumnWidth.Characters(12.5));
-        added.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21)));
+        added.ColumnWidth(2, ExcelColumnWidth.Characters(12.5));
+        added.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21)));
         using ExcelDocument? styled = explicitStyle
             ? SdkMarkupEdits.EditWorksheetAndLoad(document, added.Name,
                 worksheet => worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single().Style = style)

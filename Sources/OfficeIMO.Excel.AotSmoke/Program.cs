@@ -83,9 +83,9 @@ try
             composer.AddTable(dictionaryRows, title: "Scores");
         }
 
-        sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
-        sheet.SetColumnWidth(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Centimeters(3)));
-        sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
+        sheet.ColumnWidth(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Centimeters(3)));
+        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
         document.Save();
     }
 

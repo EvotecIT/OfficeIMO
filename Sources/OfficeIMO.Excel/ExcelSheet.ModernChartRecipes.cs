@@ -148,7 +148,7 @@ namespace OfficeIMO.Excel {
                     new ExcelChartSeries("Cumulative %", cumulative, OfficeChartType.Line, OfficeChartAxisGroup.Secondary, "F59E0B")
                 });
             ExcelChart chart = AddChart(data, row, column, width.Value, height.Value, OfficeChartType.ColumnClustered, title);
-            return chart.SetLegend(OfficeChartLegendPosition.Bottom)
+            return chart.Legend(OfficeChartLegendPosition.Bottom)
                 .SetSeriesLineColor(1, OfficeColor.Parse("F59E0B"), OfficeLength.Points(2))
                 .SetSeriesMarker(1, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F59E0B"), lineColor: OfficeColor.Parse("F59E0B"))
                 .SetValueAxisNumberFormat("0%", sourceLinked: false, OfficeChartAxisGroup.Secondary)

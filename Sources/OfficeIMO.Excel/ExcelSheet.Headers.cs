@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel {
         /// Builds or returns a cached case-insensitive map of header name to 1-based column index using the first row of UsedRange.
         /// Cache reuse respects the used range, header conversion options and named-style replacements.
         /// </summary>
-        public Dictionary<string, int> GetHeaderMap(ExcelReaderOptions? options = null) {
+        public IReadOnlyDictionary<string, int> GetHeaderMap(ExcelReaderOptions? options = null) {
             var opt = options ?? DefaultHeaderReadOptions;
             return new Dictionary<string, int>(GetHeaderMapCached(opt), StringComparer.OrdinalIgnoreCase);
         }

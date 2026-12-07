@@ -20,9 +20,9 @@ public partial class Excel {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Value");
-                sheet.SetColumnHidden(2, true);
-                sheet.SetColumnHidden(2, false);
-                sheet.SetColumnOutline(3, 1);
+                sheet.ColumnHidden(2, true);
+                sheet.ColumnHidden(2, false);
+                sheet.ColumnOutline(3, 1);
                 sheet.GroupColumns(5, 6, collapsed: true);
                 sheet.ClearColumnGroup(5, 6);
                 expected = sheet.GetDefaultStoredColumnWidth();
@@ -46,7 +46,7 @@ public partial class Excel {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.GroupColumns(2, 3);
-        sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(12));
+        sheet.ColumnWidth(4, ExcelColumnWidth.Characters(12));
 
         sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(20));
 
@@ -133,7 +133,7 @@ public partial class Excel {
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value(1);
                 sheet.SetImportedBaseColumnWidth(255);
-                sheet.SetColumnHidden(2, false);
+                sheet.ColumnHidden(2, false);
                 Assert.Equal(255D, sheet.SdkWorksheetPart().Worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single().Width!.Value);
                 document.Save();
             }

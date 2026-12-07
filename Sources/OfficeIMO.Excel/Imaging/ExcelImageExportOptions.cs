@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel {
     /// Options for dependency-free Excel range, worksheet, and workbook image export.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class ExcelImageExportOptions : OfficeImageExportOptions {
+    public sealed class ExcelImageExportOptions : OfficeImageExportOptions {
         /// <summary>Default maximum number of worksheet cells materialized for one visual snapshot.</summary>
         public const int DefaultMaximumRenderedCells = 100_000;
 
@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Creates an independent options snapshot.</summary>
         public ExcelImageExportOptions Clone() => CopyExcelOptionsTo(new ExcelImageExportOptions());
 
-        internal T CopyExcelOptionsTo<T>(T target) where T : ExcelImageExportOptions {
+        private ExcelImageExportOptions CopyExcelOptionsTo(ExcelImageExportOptions target) {
             CopyImageExportOptionsTo(target);
             target.GridlineColor = GridlineColor;
             target.ShowGridlines = ShowGridlines;

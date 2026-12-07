@@ -56,21 +56,21 @@ public static partial class ProjectReportWorkflow {
     private static void FinishSheet(ExcelSheet sheet, CancellationToken token, int rows, int columns = 4, int repeatedColumns = 0) {
         sheet.UsedRange.FontFamily("Arial").FontSize(global::OfficeIMO.OfficeLength.Points(12)).Color(OfficeColor.Parse("183047"));
         sheet.Range("A1:" + sheet.Cell(1, columns).Address).Bold().FillColor(OfficeColor.Parse("183047")).Color(OfficeColor.Parse("FFFFFF"));
-        sheet.View.Freeze(1); sheet.AutoFitColumns(ct: token);
+        sheet.View.Freeze(1); sheet.AutoFitColumns(cancellationToken: token);
         for (int c = 1; c <= columns; c++) {
             token.ThrowIfCancellationRequested();
             sheet.TryGetCellText(1, c, out string? header);
             if (header == "Name" || header == "Group") {
                 sheet.Range(1, c, rows, c).WrapText();
-                sheet.SetColumnWidth(c, ExcelColumnWidth.Characters(header == "Name" ? 40 : 24));
+                sheet.ColumnWidth(c, ExcelColumnWidth.Characters(header == "Name" ? 40 : 24));
             }
-            else if (header == "Cost" || header == "Critical") sheet.SetColumnWidth(c, ExcelColumnWidth.Characters(12));
-            else if (repeatedColumns > 0 && c > repeatedColumns) sheet.SetColumnWidth(c, ExcelColumnWidth.Characters(14));
+            else if (header == "Cost" || header == "Critical") sheet.ColumnWidth(c, ExcelColumnWidth.Characters(12));
+            else if (repeatedColumns > 0 && c > repeatedColumns) sheet.ColumnWidth(c, ExcelColumnWidth.Characters(14));
         }
-        sheet.SetRowLayout(1, new ExcelRowLayoutOptions { WrapText = true, FirstColumn = 1, LastColumn = columns });
-        if (rows > 1) sheet.SetRowsLayout(Enumerable.Range(2, rows - 1).Where(row => row % 2 == 0),
+        sheet.RowLayout(1, new ExcelRowLayoutOptions { WrapText = true, FirstColumn = 1, LastColumn = columns });
+        if (rows > 1) sheet.RowsLayout(Enumerable.Range(2, rows - 1).Where(row => row % 2 == 0),
             new ExcelRowLayoutOptions { BackgroundColor = OfficeColor.Parse("F4F7FA"), FirstColumn = 1, LastColumn = columns });
-        sheet.AutoFitRows(ct: token);
+        sheet.AutoFitRows(cancellationToken: token);
         sheet.PageSetup.ApplyLayout(new ExcelPrintLayoutOptions {
             Preset = columns > 8 ? ExcelPrintLayoutPreset.Worksheet : ExcelPrintLayoutPreset.Report, PaperSize = ExcelPaperSize.A4,
             Orientation = columns <= 5 ? OfficePageOrientation.Portrait : OfficePageOrientation.Landscape,

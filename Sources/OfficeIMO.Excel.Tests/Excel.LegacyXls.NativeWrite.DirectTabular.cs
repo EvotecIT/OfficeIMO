@@ -419,7 +419,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Sparse");
             sheet.Cell(10, 1).Value("First");
-            sheet.SetRowHeight(65, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)));
+            sheet.RowHeight(65, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)));
             sheet.Cell(100, 1).Value("Last");
 
             byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  DisableFastPackageWriter = true });
@@ -446,8 +446,8 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_GeneralWriter_LeavesIndexDataBoundsEmptyForFormattingOnlySheet() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("FormattingOnly");
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18d));
-            sheet.SetRowHeight(65, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)));
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18d));
+            sheet.RowHeight(65, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)));
 
             byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  DisableFastPackageWriter = true });
 

@@ -57,11 +57,11 @@ public partial class Excel {
             sheet.Cell(1, 1).Value("ARef");
             sheet.Cell(1, 2).Value("BRef");
             if (!baseColumnWidth.HasValue && !defaultColumnWidth.HasValue) {
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
-                sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
+                sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+                sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
             }
             if (defaultColumnWidth.HasValue) sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(defaultColumnWidth.Value));
-            sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
+            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
             workbook.Save();
         }
 

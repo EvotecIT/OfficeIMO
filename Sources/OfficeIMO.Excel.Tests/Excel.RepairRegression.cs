@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests
                     sheet.Cell(r, 2).Value("Wrapped column should stay narrow even when auto-fit runs on neighbours.");
                 }
 
-                sheet.Range(2, 2, 6, 2).WrapText(); sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
+                sheet.Range(2, 2, 6, 2).WrapText(); sheet.ColumnWidth(2, ExcelColumnWidth.Characters(24));
                 sheet.AutoFitColumnsFor(new[] { 1 });
                 document.Save();
             }
