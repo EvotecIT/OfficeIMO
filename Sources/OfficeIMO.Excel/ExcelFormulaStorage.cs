@@ -19,7 +19,7 @@ internal static class ExcelFormulaStorage {
         "BINOM.DIST", "POISSON.DIST", "EXPON.DIST", "LOGNORM.DIST", "LOGNORM.INV", "SHEET", "SHEETS",
         "BETA.DIST", "BETA.INV", "GAMMA.DIST", "GAMMA.INV", "BITAND", "BITOR", "BITXOR",
         "BITLSHIFT", "BITRSHIFT", "WEIBULL.DIST", "ACOT", "ACOTH", "COT", "COTH",
-        "CSC", "CSCH", "SEC", "SECH"
+        "CSC", "CSCH", "SEC", "SECH", "CONFIDENCE.NORM", "CONFIDENCE.T"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
 
