@@ -79,12 +79,8 @@ internal static partial class PdfWriter {
         // whole when finding a table minimum. Generic technical-token wrapping
         // remains independent of this imported-grid policy.
         int[] hyphens = GetValidHyphenationBreakpoints(text, options);
-        var hyphenPoints = new System.Collections.Generic.HashSet<int>(hyphens);
-        int[] points = GetValidSoftLineBreakpoints(text, options)
-            .Concat(hyphens)
-            .Concat(OfficeIMO.Drawing.OfficeTextLineBreaks.GetBreakPositions(text)
-                .Where(point => text[point - 1] != '/'))
-            .Distinct().OrderBy(point => point).Concat(new[] { text.Length }).ToArray();
+        int[] points = MergeImportedTableWordBreakpoints(text, GetValidSoftLineBreakpoints(text, options), hyphens,
+            OfficeIMO.Drawing.OfficeTextLineBreaks.GetBreakPositions(text));
         double minimum = 0D;
         int start = 0;
         int firstSegment = 0;
@@ -119,7 +115,7 @@ internal static partial class PdfWriter {
                 }
                 segmentStart += segment.Text.Length;
             }
-            if (end < text.Length && hyphenPoints.Contains(end) && lastSegment != null)
+            if (end < text.Length && lastSegment != null && Array.IndexOf(hyphens, end) >= 0)
                 width += MeasureRichText("-", lastSegment.Font, lastSegment.NamedFont,
                     lastSegment.FontSize, lastSegment.Baseline, options, lastSegment.FeatureSettings, lastSegment.HorizontalTextScaling, lastSegment.CharacterSpacing);
             // Only the chunk containing the marker spacer occupies the hanging
@@ -128,6 +124,31 @@ internal static partial class PdfWriter {
             start = end;
         }
         return minimum;
+    }
+
+    /// <summary>
+    /// The distinct soft, hyphenation and line-break points in ascending order, then the text length. Line breaks after
+    /// a solidus are left out, so a slash token stays whole.
+    /// </summary>
+    private static int[] MergeImportedTableWordBreakpoints(string text, int[] soft, int[] hyphens,
+        System.Collections.Generic.IReadOnlyList<int> breaks) {
+        var points = new int[soft.Length + hyphens.Length + breaks.Count + 1];
+        int count = 0;
+        foreach (int point in soft) points[count++] = point;
+        foreach (int point in hyphens) points[count++] = point;
+        for (int index = 0; index < breaks.Count; index++) {
+            int point = breaks[index];
+            if (text[point - 1] != '/') points[count++] = point;
+        }
+        Array.Sort(points, 0, count);
+        int distinct = 0;
+        for (int index = 0; index < count; index++) {
+            if (distinct == 0 || points[distinct - 1] != points[index]) points[distinct++] = points[index];
+        }
+        points[distinct++] = text.Length;
+        if (distinct == points.Length) return points;
+        Array.Resize(ref points, distinct);
+        return points;
     }
 
     private static double ResolveImportedTableCellWrapWidth(TableCellLayout cell, double innerWidth,
