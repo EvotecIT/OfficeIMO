@@ -593,8 +593,11 @@ public sealed partial class PdfEmbeddedFontFamily {
         }
 
         yield return "/Library/Fonts";
-        yield return "/System/Library/Fonts";
+        // Office's bundled copy of a family wins over macOS's own top-level copy (Symbol, the
+        // only such family), not over Supplemental, whose Arial and Times New Roman Office uses.
+        yield return "/System/Library/Fonts/Supplemental";
         foreach (string root in OfficeIMO.Drawing.OfficeInstalledApplicationFonts.GetDirectories()) yield return root;
+        yield return "/System/Library/Fonts";
     }
 
     internal static System.Collections.Generic.IEnumerable<string> EnumerateTrueTypeFontFiles(string root) {
