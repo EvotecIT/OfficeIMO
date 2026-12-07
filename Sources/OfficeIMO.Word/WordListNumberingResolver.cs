@@ -216,11 +216,21 @@ internal static class WordListNumberingResolver {
 
     internal static bool TryResolve(WordParagraph paragraph, out ResolvedNumbering numbering, StyleCatalog? styleCatalog = null,
         CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
         numbering = default;
         if (paragraph == null || paragraph._document == null) return false;
+        return TryResolve(paragraph.ParagraphNode, paragraph._document, out numbering, styleCatalog, cancellationToken);
+    }
 
-        OfficeXmlNode properties = paragraph.ParagraphNode.Child(W, "pPr");
+    /// <summary>
+    /// The list a paragraph of <paramref name="document"/> belongs to: its own numbering, its style's, or the level
+    /// whose <c>w:pStyle</c> names its style. A <c>numId</c> of 0 removes numbering.
+    /// </summary>
+    internal static bool TryResolve(OfficeXmlNode paragraph, WordDocument document, out ResolvedNumbering numbering, StyleCatalog? styleCatalog = null,
+        CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        numbering = default;
+
+        OfficeXmlNode properties = paragraph.Child(W, "pPr");
         OfficeXmlNode direct = properties.Child(W, "numPr");
         int? numberId = direct.Child(W, "numId").WInt32("val");
         int? level = direct.Child(W, "ilvl").WInt32("val");
@@ -237,7 +247,7 @@ internal static class WordListNumberingResolver {
         }
 
         if (!numberId.HasValue || !level.HasValue) {
-            styleCatalog ??= GetCachedStyleCatalog(paragraph._document);
+            styleCatalog ??= GetCachedStyleCatalog(document);
             string? styleId = properties.Child(W, "pStyle").WVal();
             StyleNumbering inherited = ResolveStyleNumbering(styleCatalog, styleId, cancellationToken);
             numberId ??= inherited.NumberId;

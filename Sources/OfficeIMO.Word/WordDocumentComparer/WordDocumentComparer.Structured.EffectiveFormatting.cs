@@ -55,6 +55,34 @@ namespace OfficeIMO.Word {
             return GetPropertySetSignature("rPr", context.ResolveThemeReferences(effectiveProperties));
         }
 
+        // Cell properties that are the cell's shape, width or revisions rather than its formatting.
+        private static readonly HashSet<string> CellShapeProperties = new(StringComparer.Ordinal) {
+            "cnfStyle", "tcW", "gridSpan", "hMerge", "vMerge", "cellIns", "cellDel", "cellMerge", "tcPrChange"
+        };
+
+        /// <summary>
+        /// A cell's effective formatting (shading, borders, margins, alignment): the table style's whole-table and
+        /// conditional cell properties, then the cell's own.
+        /// </summary>
+        private static string GetEffectiveCellFormatSignature(OfficeXmlNode cell, WordPartView? part, WordComparisonOptions options) {
+            if (!options.CompareEffectiveFormatting) {
+                return string.Empty;
+            }
+
+            EffectiveFormattingContext context = GetEffectiveFormattingContext(GetMainDocumentPart(part));
+            var effectiveProperties = new List<OfficeXmlNode>();
+            OfficeXmlNode paragraph = cell.Child(W, "p");
+            if (!paragraph.IsNone) {
+                foreach (OfficeXmlNode tableProperties in TableStyleSources(paragraph, context, "tcPr")) {
+                    MergePropertyChildren(effectiveProperties, tableProperties, IncludeEffectiveCellProperty);
+                }
+            }
+            MergePropertyChildren(effectiveProperties, cell.Child(W, "tcPr"), IncludeEffectiveCellProperty);
+            return GetPropertySetSignature("tcPr", context.ResolveThemeReferences(effectiveProperties));
+        }
+
+        private static bool IncludeEffectiveCellProperty(OfficeXmlNode element) => !CellShapeProperties.Contains(element.LocalName);
+
         /// <summary>The table style's properties for a paragraph in a table cell, lowest precedence first.</summary>
         private static IEnumerable<OfficeXmlNode> TableStyleSources(OfficeXmlNode paragraph, EffectiveFormattingContext context, string propertiesName) =>
             context.StylesRoot.IsNone
@@ -158,6 +186,8 @@ namespace OfficeIMO.Word {
             private readonly OfficeXmlNode _numbering;
             private readonly Dictionary<int, OfficeXmlNode> _abstractNumbering;
             private readonly ParagraphNumberingStyleCatalog? _numberingStyles;
+            private readonly WordDocument? _document;
+            private WordListNumberingResolver.StyleCatalog? _listStyles;
 
             internal EffectiveFormattingContext(WordPartView? mainPart) {
                 StylesRoot = mainPart?.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
@@ -170,34 +200,23 @@ namespace OfficeIMO.Word {
                 _numbering = mainPart?.FirstPart(WordPackageView.NumberingRelationshipType)?.RootNamed(W, "numbering") ?? default;
                 _abstractNumbering = _numbering.IsNone ? new Dictionary<int, OfficeXmlNode>() : WordListNumberingResolver.GetCanonicalAbstractDefinitions(_numbering);
                 _numberingStyles = mainPart == null ? null : ParagraphNumberingStyleCatalog.Create(mainPart, comparisonWorkBudget: null);
+                _document = mainPart?.Package.Document;
             }
 
             internal OfficeXmlNode StylesRoot { get; }
 
             /// <summary>
-            /// The numbering level a paragraph uses, from its own numbering or its style's. A style linked to a level
-            /// (the level's <c>w:pStyle</c>) selects that level when the paragraph doesn't name one.
+            /// The numbering level a paragraph uses: its own numbering, its style's, or the level whose <c>w:pStyle</c>
+            /// names its style, resolved as lists resolve them.
             /// </summary>
             internal OfficeXmlNode NumberingLevel(OfficeXmlNode paragraph) {
-                if (_numbering.IsNone || _numberingStyles == null ||
-                    !TryResolveParagraphNumberingProperties(paragraph, _numberingStyles, comparisonWorkBudget: null, out OfficeXmlNode numbering) ||
-                    numbering.IsNone || numbering.Child(W, "numId").WInt32("val") is not int numberId || numberId == 0) {
+                if (_numbering.IsNone || _document == null ||
+                    !WordListNumberingResolver.TryResolve(paragraph, _document, out WordListNumberingResolver.ResolvedNumbering numbering, _listStyles ??= WordListNumberingResolver.CreateStyleCatalog(_document))) {
                     return default;
                 }
 
-                OfficeXmlNode instance = Instance(numberId);
-                OfficeXmlNode definition = AbstractDefinition(instance);
-                int? level = numbering.Child(W, "ilvl").WInt32("val") ?? paragraph.Child(W, "pPr").Child(W, "numPr").Child(W, "ilvl").WInt32("val");
-                if (level == null) {
-                    string? styleId = ChildVal(paragraph.Child(W, "pPr"), "pStyle");
-                    foreach (OfficeXmlNode candidate in definition.Children(W, "lvl")) {
-                        if (styleId != null && ChildVal(candidate, "pStyle") == styleId) {
-                            level = candidate.WInt32("ilvl");
-                            break;
-                        }
-                    }
-                }
-                return WordListNumberingResolver.GetEffectiveLevel(instance, definition, level ?? 0);
+                OfficeXmlNode instance = Instance(numbering.NumberId);
+                return WordListNumberingResolver.GetEffectiveLevel(instance, AbstractDefinition(instance), numbering.Level);
             }
 
             private OfficeXmlNode Instance(int numberId) {
@@ -308,11 +327,11 @@ namespace OfficeIMO.Word {
             private void ResolveColor(OfficeXmlNode node, string themeName, string tintName, string shadeName, string valueName) {
                 string? token = node.Attribute(W, themeName);
                 if (token == null) return;
-                // text1, background1, text2 and background2 go through the document's colour mapping; the others name a
-                // theme colour directly.
-                string scheme = token is "text1" or "background1" or "text2" or "background2"
-                    ? OfficeOpenXmlThemeColorResolver.MapSchemeColor(token, _colorMapping)
-                    : token;
+                // dark1, light1, dark2 and light2 name a scheme slot directly; the others (text, background, accent and
+                // hyperlink colours) go through the document's colour mapping.
+                string scheme = token is "dark1" or "light1" or "dark2" or "light2"
+                    ? token
+                    : OfficeOpenXmlThemeColorResolver.MapSchemeColor(token, _colorMapping);
                 OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(_colorScheme, scheme);
                 if (!color.HasValue) return;
                 string value = WordRunFormatting.ApplyWordThemeTransforms(color.Value, node.Attribute(W, tintName), node.Attribute(W, shadeName)).ToRgbHex();

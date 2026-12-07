@@ -78,6 +78,8 @@ namespace OfficeIMO.Word {
             string targetLabel,
             WordComparisonOptions options) {
 
+            // Analysis doesn't change either document, so each table's style state is built once for the comparison.
+            using IDisposable formattingScope = WordRunFormatting.BeginConversionScope();
             WordPackageView source = WordPackageView.For(sourceDocument);
             WordPackageView target = WordPackageView.For(targetDocument);
             WordComparisonResult result = new(sourceLabel, targetLabel);
@@ -894,18 +896,22 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// The effective formatting of a cell's paragraphs and text, with the table style's regions applied. Runs that
-        /// format alike are merged, so the same text split into different runs compares equal.
+        /// The effective formatting of a cell, its paragraphs and text, with the table style's regions applied. Runs that
+        /// format alike are merged, so the same text split into different runs compares equal. The text only places the
+        /// formatting, so it's normalized the way the cells were matched: with <see cref="WordComparisonOptions.IgnoreWhitespace"/>
+        /// whitespace is left out (it can move across run boundaries), and with <see cref="WordComparisonOptions.IgnoreCase"/> case is.
         /// </summary>
         private static string GetCellFormatSignature(OfficeXmlNode cell, WordPartView? part, WordComparisonOptions options) {
-            var builder = new StringBuilder();
+            var builder = new StringBuilder(GetEffectiveCellFormatSignature(cell, part, options));
             foreach (OfficeXmlNode paragraph in CellParagraphs(cell)) {
                 builder.Append('\u001e').Append(GetParagraphFormatSignature(paragraph, part, options));
                 string? previous = null;
                 foreach (OfficeXmlNode run in EnumerateComparableDescendants(paragraph)) {
                     if (!run.Is(W, "r") || AncestorW(run, "p") != paragraph) continue;
                     string text = GetRunText(run);
+                    if (options.IgnoreWhitespace) text = string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
                     if (text.Length == 0) continue;
+                    if (options.IgnoreCase) text = text.ToUpperInvariant();
                     string signature = options.CompareRunFormatting ? GetRunFormatSignature(run, part, paragraph, options) : string.Empty;
                     if (!string.Equals(signature, previous, StringComparison.Ordinal)) {
                         builder.Append('\u001f').Append(signature).Append('\u001d');

@@ -32,6 +32,16 @@ namespace OfficeIMO.Tests {
                 settings.Save();
             });
             Assert.True(HasRunFormattingFinding(text1, remapped));
+
+            // Accent colours go through the mapping too.
+            string accentRemapped = CreateEffectiveFormattingDocument("theme_color_accent1_remapped", main => {
+                SetFirstRunColor(main, new Color { ThemeColor = ThemeColorValues.Accent1 });
+                Settings settings = main.DocumentSettingsPart!.Settings!;
+                settings.RemoveAllChildren<ColorSchemeMapping>();
+                settings.Append(new ColorSchemeMapping { Accent1 = ColorSchemeIndexValues.Accent2 });
+                settings.Save();
+            });
+            Assert.True(HasRunFormattingFinding(accent1, accentRemapped));
         }
 
         [Fact]
@@ -74,6 +84,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareAppliesConditionalTableStyleCellShading() {
+            string source = CreateEffectiveFormattingDocument("table_shading_source", main => AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerFill: "D9E2F3"));
+            string target = CreateEffectiveFormattingDocument("table_shading_target", main => AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerFill: "FBE4D5"));
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target);
+
+            Assert.Contains(result.Findings, finding => IsCellFormattingFinding(finding) && finding.TargetText == "Header");
+            Assert.DoesNotContain(result.Findings, finding => IsCellFormattingFinding(finding) && finding.TargetText == "Body");
+        }
+
+        [Fact]
+        public void CompareIgnoresCaseAndWhitespaceInCellFormattingWhenAsked() {
+            string source = CreateEffectiveFormattingDocument("table_case_source", main => AddTableWithStyle(main, "TableGrid", rows: 2, firstRowLook: false));
+            string target = CreateEffectiveFormattingDocument("table_case_target", main => {
+                AddTableWithStyle(main, "TableGrid", rows: 2, firstRowLook: false);
+                main.Document!.Body!.Descendants<Text>().First(text => text.Text == "Header").Text = "header ";
+            });
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target, options: new WordComparisonOptions { IgnoreCase = true, IgnoreWhitespace = true });
+
+            Assert.DoesNotContain(result.Findings, IsCellFormattingFinding);
+        }
+
+        [Fact]
         public void CompareAppliesTableStyleBandingToCellText() {
             string source = CreateEffectiveFormattingDocument("table_band_source", main => AddBandedTableStyle(main, rowBandSize: 1));
             string target = CreateEffectiveFormattingDocument("table_band_target", main => AddBandedTableStyle(main, rowBandSize: 2));
@@ -106,6 +140,18 @@ namespace OfficeIMO.Tests {
             string source = CreateEffectiveFormattingDocument("numbering_style_source", main => LinkStyleToFirstLevel(main), list: true);
             string target = CreateEffectiveFormattingDocument("numbering_style_target", main => {
                 LinkStyleToFirstLevel(main);
+                EditFirstLevel(main, level => level.PreviousParagraphProperties = new PreviousParagraphProperties(new Indentation { Left = "2160" }));
+            }, list: true);
+
+            Assert.True(HasParagraphFormattingFinding(source, target));
+        }
+
+        [Fact]
+        public void CompareAppliesNumberingLevelsLinkedOnlyFromTheLevel() {
+            // The style names no numbering; the level's w:pStyle alone makes the paragraph a list item.
+            string source = CreateEffectiveFormattingDocument("numbering_level_link_source", main => LinkStyleToFirstLevel(main, styleNumbering: false), list: true);
+            string target = CreateEffectiveFormattingDocument("numbering_level_link_target", main => {
+                LinkStyleToFirstLevel(main, styleNumbering: false);
                 EditFirstLevel(main, level => level.PreviousParagraphProperties = new PreviousParagraphProperties(new Indentation { Left = "2160" }));
             }, list: true);
 
@@ -177,9 +223,12 @@ namespace OfficeIMO.Tests {
             body.InsertAt(table, 0);
         }
 
-        private static void AddConditionalTableStyle(MainDocumentPart main, bool bold, bool firstRowLook) {
+        private static void AddConditionalTableStyle(MainDocumentPart main, bool bold, bool firstRowLook, string? headerFill = null) {
             var firstRow = new TableStyleProperties { Type = TableStyleOverrideValues.FirstRow };
             firstRow.Append(new RunPropertiesBaseStyle(new Bold { Val = bold }));
+            if (headerFill != null) {
+                firstRow.Append(new TableStyleConditionalFormattingTableCellProperties(new Shading { Val = ShadingPatternValues.Clear, Fill = headerFill }));
+            }
             Styles styles = main.StyleDefinitionsPart!.Styles!;
             styles.Append(new Style(new StyleName { Val = "Compare Header Table" }, firstRow) {
                 Type = StyleValues.Table, StyleId = "CompareHeaderTable", CustomStyle = true
@@ -210,13 +259,13 @@ namespace OfficeIMO.Tests {
             numbering.Save();
         }
 
-        private static void LinkStyleToFirstLevel(MainDocumentPart main) {
+        private static void LinkStyleToFirstLevel(MainDocumentPart main, bool styleNumbering = true) {
             Numbering numbering = main.NumberingDefinitionsPart!.Numbering!;
             int numberId = numbering.Elements<NumberingInstance>().First().NumberID!.Value;
             Styles styles = main.StyleDefinitionsPart!.Styles!;
             styles.Append(new Style(
                 new StyleName { Val = "Compare Numbered" },
-                new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = numberId }))) {
+                new StyleParagraphProperties(styleNumbering ? new NumberingProperties(new NumberingId { Val = numberId }) : new KeepNext())) {
                 Type = StyleValues.Paragraph, StyleId = "CompareNumbered", CustomStyle = true
             });
             styles.Save();
