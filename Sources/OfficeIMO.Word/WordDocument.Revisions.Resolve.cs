@@ -223,6 +223,12 @@ namespace OfficeIMO.Word {
                 foreach (OfficeXmlNode child in properties.Elements().ToArray()) {
                     if (!IsParagraphMarkProperty(child)) MoveReviewNode(child, nextProperties, markProperties);
                 }
+                // A pending formatting change describes the properties that just moved, so it goes with them.
+                OfficeXmlNode formattingChange = properties.Child(W, "pPrChange");
+                if (formattingChange.Exists) {
+                    nextProperties.RemoveChildren(W, "pPrChange", keepLeadingMarkup: true);
+                    MoveReviewNode(formattingChange, nextProperties, default);
+                }
             }
 
             OfficeXmlNode before = next.FirstChild;
@@ -252,12 +258,20 @@ namespace OfficeIMO.Word {
             child.NamespaceId == W && child.LocalName is "rPr" or "sectPr" or "pPrChange";
 
         private static bool HasVisibleRunContent(OfficeXmlNode paragraph) {
-            // An equation's runs are m:r, so it counts as content on its own.
-            if (paragraph.Descendants(OfficeXmlNamespaces.Math, "oMath").Any()) return true;
+            // An equation's runs are m:r, so it counts as content on its own. Content in an inactive mc:Fallback doesn't.
+            if (paragraph.Descendants(OfficeXmlNamespaces.Math, "oMath").Any(equation => !IsInactiveFallback(equation, paragraph))) return true;
             foreach (OfficeXmlNode run in paragraph.Descendants(W, "r")) {
+                if (IsInactiveFallback(run, paragraph)) continue;
                 for (OfficeXmlNode child = run.FirstChild; child.Exists; child = child.NextSibling) {
                     if (!child.Is(W, "rPr")) return true;
                 }
+            }
+            return false;
+        }
+
+        private static bool IsInactiveFallback(OfficeXmlNode node, OfficeXmlNode paragraph) {
+            for (OfficeXmlNode ancestor = node.Parent; ancestor.Exists && ancestor != paragraph; ancestor = ancestor.Parent) {
+                if (ancestor.Is(OfficeXmlNamespaces.MarkupCompatibility, "Fallback")) return true;
             }
             return false;
         }

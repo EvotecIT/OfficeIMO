@@ -2,15 +2,24 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
-        private static void ApplyContentControlFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options) {
+        /// <summary>
+        /// Tracks content control findings. <paramref name="targetOwnControls"/> holds the target's own controls, read before
+        /// paragraphs were rewritten: deleted copies of source controls added since then aren't part of the target the
+        /// comparison numbered, and a deleted control already copied with its paragraph isn't inserted again.
+        /// </summary>
+        private static void ApplyContentControlFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnControls) {
             List<RedlineContentControlEntry> sourceControls = GetRedlineContentControlEntries(sourceDocument);
-            List<RedlineContentControlEntry> targetControls = GetRedlineContentControlEntries(targetDocument);
+            List<RedlineContentControlEntry> targetControls = GetRedlineContentControlEntries(targetDocument, targetOwnControls);
+            List<OfficeXmlNode> copiedControls = GetRedlineContentControlEntries(targetDocument)
+                .Select(entry => entry.ContentControl)
+                .Where(control => !targetOwnControls.Contains(control))
+                .ToList();
             HashSet<int> deletedSourceIndexes = GetDeletedContentControlRedlineSourceIndexes(result, options, sourceControls);
             HashSet<int> redlineTargetIndexes = GetContentControlRedlineTargetIndexes(result, options, targetControls);
             var rewrittenControls = new HashSet<int>();
 
             foreach (WordComparisonFinding finding in result.Findings) {
-                if (TryApplyDeletedContentControlFinding(finding, options, sourceControls, targetControls, deletedSourceIndexes, targetDocument)) {
+                if (TryApplyDeletedContentControlFinding(finding, options, sourceControls, targetControls, deletedSourceIndexes, targetDocument, copiedControls)) {
                     continue;
                 }
 
@@ -58,7 +67,8 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineContentControlEntry> sourceControls,
             IReadOnlyList<RedlineContentControlEntry> targetControls,
             ISet<int> deletedSourceIndexes,
-            WordPackageView targetDocument) {
+            WordPackageView targetDocument,
+            List<OfficeXmlNode> copiedControls) {
             if (!ShouldTrackFinding(finding, options) ||
                 finding.Scope != WordComparisonScope.ContentControl ||
                 finding.ChangeKind != WordComparisonChangeKind.Deleted ||
@@ -79,6 +89,13 @@ namespace OfficeIMO.Word {
                 return true;
             }
 
+            // The paragraph rewrite already wrote this control as deleted content of its paragraph.
+            int copied = copiedControls.FindIndex(copy => IsCopyOfContentControl(copy, sourceControls[sourceIndex].ContentControl));
+            if (copied >= 0) {
+                copiedControls.RemoveAt(copied);
+                return true;
+            }
+
             OfficeXmlNode deletedControl = sourceControls[sourceIndex].ContentControl.Clone(preserveMarkup: true);
             WordPackageView.CopyGridNormalizationState(sourceControls[sourceIndex].ContentControl, deletedControl);
             SdtKind deletedKind = GetSdtKind(sourceControls[sourceIndex].ContentControl);
@@ -90,7 +107,16 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        private static List<RedlineContentControlEntry> GetRedlineContentControlEntries(WordPackageView document) {
+        private static bool IsCopyOfContentControl(OfficeXmlNode copy, OfficeXmlNode source) {
+            OfficeXmlNode copyProperties = copy.Child(W, "sdtPr");
+            OfficeXmlNode sourceProperties = source.Child(W, "sdtPr");
+            return ChildVal(copyProperties, "tag") == ChildVal(sourceProperties, "tag") &&
+                   ChildVal(copyProperties, "alias") == ChildVal(sourceProperties, "alias") &&
+                   string.Equals(copy.Child(W, "sdtContent").InnerText, source.Child(W, "sdtContent").InnerText, StringComparison.Ordinal);
+        }
+
+        /// <summary>The document's content controls in order; with <paramref name="include"/>, only those it holds.</summary>
+        private static List<RedlineContentControlEntry> GetRedlineContentControlEntries(WordPackageView document, HashSet<OfficeXmlNode>? include = null) {
             WordPartView? mainPart = document.Main;
             if (mainPart == null) {
                 return new List<RedlineContentControlEntry>();
@@ -99,7 +125,7 @@ namespace OfficeIMO.Word {
             var entries = new List<RedlineContentControlEntry>();
             foreach (WordFieldInventory.NodeFieldRoot root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {
                 foreach (OrderedElement ordered in EnumerateDescendantsWithOrder(root.Root, GetFeatureOrderBase(root.LocationKind))) {
-                    if (ordered.Element.Is(W, "sdt")) {
+                    if (ordered.Element.Is(W, "sdt") && (include == null || include.Contains(ordered.Element))) {
                         entries.Add(new RedlineContentControlEntry(
                             entries.Count,
                             root.PartUri,

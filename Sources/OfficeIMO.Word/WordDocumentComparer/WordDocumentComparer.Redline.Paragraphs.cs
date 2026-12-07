@@ -442,7 +442,7 @@ namespace OfficeIMO.Word {
         private static List<RedlineParagraphEntry> GetRedlineParagraphEntries(WordPackageView document) {
             var entries = new List<RedlineParagraphEntry>();
             WordPartView? mainPart = document.Main;
-            AddRedlineParagraphEntries(entries, BodyPartKey, BodyOf(mainPart), BodyPartOrderBase, mainPart);
+            AddRedlineParagraphEntries(entries, BodyPartKey, BodyOf(mainPart), BodyPartOrderBase);
 
             if (mainPart == null) {
                 return entries;
@@ -475,7 +475,7 @@ namespace OfficeIMO.Word {
             return entries;
         }
 
-        private static void AddRedlineParagraphEntries(List<RedlineParagraphEntry> entries, string partKey, OfficeXmlNode container, int orderBase, WordPartView? mainPart = null) {
+        private static void AddRedlineParagraphEntries(List<RedlineParagraphEntry> entries, string partKey, OfficeXmlNode container, int orderBase) {
             if (container.IsNone) {
                 return;
             }
@@ -491,7 +491,7 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                entries.Add(new RedlineParagraphEntry(partKey, container, paragraph, localIndex, mainPart));
+                entries.Add(new RedlineParagraphEntry(partKey, container, paragraph, localIndex));
                 localIndex++;
             }
         }
@@ -719,18 +719,14 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class RedlineParagraphEntry {
-            internal RedlineParagraphEntry(string partKey, OfficeXmlNode container, OfficeXmlNode paragraph, int localIndex, WordPartView? mainPart) {
+            internal RedlineParagraphEntry(string partKey, OfficeXmlNode container, OfficeXmlNode paragraph, int localIndex) {
                 PartKey = partKey;
-                MainPart = mainPart;
                 Container = container;
                 Paragraph = paragraph;
                 LocalIndex = localIndex;
             }
 
             internal string PartKey { get; }
-
-            /// <summary>The main document part for a body paragraph, whose note references it resolves; otherwise null.</summary>
-            internal WordPartView? MainPart { get; }
 
             internal OfficeXmlNode Container { get; }
 

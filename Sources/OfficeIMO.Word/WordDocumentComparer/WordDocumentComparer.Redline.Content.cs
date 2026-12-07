@@ -18,8 +18,12 @@ namespace OfficeIMO.Word {
             "moveFromRangeStart", "moveFromRangeEnd", "moveToRangeStart", "moveToRangeEnd",
             "customXmlInsRangeStart", "customXmlInsRangeEnd", "customXmlDelRangeStart", "customXmlDelRangeEnd",
             "customXmlMoveFromRangeStart", "customXmlMoveFromRangeEnd", "customXmlMoveToRangeStart", "customXmlMoveToRangeEnd",
-            "del", "moveFrom", "sdtPr", "sdtEndPr"
+            "del", "moveFrom"
         };
+
+        // Content control properties that belong to the source document: its control id and its binding to the source's
+        // custom XML parts. A deleted copy keeps the rest, so rejecting the change restores the control as it was.
+        private static readonly HashSet<string> DeletedCopyDroppedControlProperties = new(StringComparer.Ordinal) { "id", "dataBinding" };
 
         // Run content that stands for something kept elsewhere (a picture, a note, a comment). It is left out of deleted
         // copies, whose references would name the source document's notes and comments; a moved picture is kept, with
@@ -93,6 +97,8 @@ namespace OfficeIMO.Word {
                 // The holder is detached, so check that the element is still in it rather than attached to a part.
                 if (!element.IsInside(holder)) continue;
                 if (element.NamespaceId == W && DeletedCopyDroppedElements.Contains(element.LocalName)) {
+                    element.Remove();
+                } else if (element.Parent.Is(W, "sdtPr") && DeletedCopyDroppedControlProperties.Contains(element.LocalName)) {
                     element.Remove();
                 } else if (element.NamespaceId == W && AnchoredRunContent.Contains(element.LocalName) && element.Parent.Is(W, "r") &&
                            (deletedText || !PictureRunContent.Contains(element.LocalName))) {
@@ -235,6 +241,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static HashSet<WordComparisonFinding> ApplyHyperlinkFindings(WordPackageView target, List<OfficeXmlNode> sourceHyperlinks, List<OfficeXmlNode> targetHyperlinks, WordComparisonResult result, WordComparisonOptions options) {
             var tracked = new HashSet<WordComparisonFinding>();
+            var changedLinkCopies = new HashSet<OfficeXmlNode>();
             DateTime date = options.RevisionDate ?? DateTime.Now;
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) || finding.Scope != WordComparisonScope.Hyperlink) continue;
@@ -260,19 +267,26 @@ namespace OfficeIMO.Word {
 
                 List<OfficeXmlNode> deleted = CreateDeletedCopies(new[] { sourceHyperlinks[sourceIndex] }, sourceHyperlinks[sourceIndex], targetLink, options, date);
                 WrapTrackedContent(targetLink, "ins", options, date);
-                foreach (OfficeXmlNode copy in deleted) targetLink.Parent.InsertBefore(copy, targetLink);
+                foreach (OfficeXmlNode copy in deleted) {
+                    targetLink.Parent.InsertBefore(copy, targetLink);
+                    changedLinkCopies.Add(copy);
+                }
                 tracked.Add(finding);
             }
 
-            // A removed link is tracked when its text went in as a deleted copy of the link.
-            var deletedLinkTexts = new HashSet<string>(GetRedlineHyperlinks(target)
-                .Where(link => HasDescendant(link, W, "del") || HasDescendant(link, W, "moveFrom"))
-                .Select(link => link.InnerText), StringComparer.Ordinal);
+            // A removed link is tracked when its text went in as a deleted copy of a link. Copies made above for changed
+            // links don't count, and each copy accounts for one removed link.
+            var deletedLinkTexts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode link in GetRedlineHyperlinks(target)) {
+                if (changedLinkCopies.Contains(link) || !(HasDescendant(link, W, "del") || HasDescendant(link, W, "moveFrom"))) continue;
+                deletedLinkTexts[link.InnerText] = deletedLinkTexts.TryGetValue(link.InnerText, out int count) ? count + 1 : 1;
+            }
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (ShouldTrackFinding(finding, options) && finding.Scope == WordComparisonScope.Hyperlink &&
                     finding.ChangeKind == WordComparisonChangeKind.Deleted &&
                     finding.SourceIndex is int deleted && deleted >= 0 && deleted < sourceHyperlinks.Count &&
-                    deletedLinkTexts.Contains(sourceHyperlinks[deleted].InnerText)) {
+                    deletedLinkTexts.TryGetValue(sourceHyperlinks[deleted].InnerText, out int remaining) && remaining > 0) {
+                    deletedLinkTexts[sourceHyperlinks[deleted].InnerText] = remaining - 1;
                     tracked.Add(finding);
                 }
             }

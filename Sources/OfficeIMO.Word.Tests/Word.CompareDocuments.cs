@@ -991,6 +991,61 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareKeepsAFootnoteReferenceWhenOnlyItsNoteTextChanged() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_changed_note.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("The figure is final.").AddFootNote("Checked in March.");
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_changed_note.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("The figure is draft.").AddFootNote("Checked in April.");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            Paragraph figure = WordPartXml.Body(rejected).Elements<Paragraph>().Single(paragraph => paragraph.InnerText.Contains("The figure is"));
+            Assert.Equal("The figure is final.", figure.InnerText);
+            Assert.Single(figure.Descendants<FootnoteReference>());
+        }
+
+        [Fact]
+        public void CompareRestoresADeletedContentControlWithItsProperties() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_deleted_control.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Intro");
+                WordParagraph client = doc.AddParagraph("Client: ");
+                client.AddStructuredDocumentTag("Contoso", "Client", "ClientName");
+                client.AddText(" approved");
+                doc.Save();
+            }
+
+            // The paragraph changes and loses the control, so its source content goes in as a deleted copy.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_deleted_control.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("Intro");
+                doc.AddParagraph("Client: pending approval");
+                doc.Save();
+            }
+
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            using WordDocument rejected = WordDocument.Load(outputPath);
+            rejected.RejectRevisions();
+            SdtRun control = Assert.Single(WordPartXml.Body(rejected).Descendants<SdtRun>());
+            Assert.Equal("ClientName", control.SdtProperties!.GetFirstChild<Tag>()!.Val!.Value);
+            Assert.Equal("Client", control.SdtProperties!.GetFirstChild<SdtAlias>()!.Val!.Value);
+            Assert.Equal("Contoso", control.InnerText);
+            Assert.Contains(WordPartXml.Body(rejected).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Client: Contoso approved");
+        }
+
+        [Fact]
         public void CompareLeavesCharacterStylesOutOfWordRedlinesWhenRunStyleIdsAreIgnored() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_ignored_run_style.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {

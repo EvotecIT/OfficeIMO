@@ -187,6 +187,36 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
     }
 
     [Fact]
+    public void AcceptingOnlyAJoinKeepsThePendingFormattingChangeOfTheJoinedParagraph() {
+        var created = new MemoryStream();
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddParagraph("placeholder");
+            document.Save(created);
+        }
+        created.Position = 0;
+        EditPart(created, "word/document.xml", root => {
+            XElement body = root.Element(W + "body")!;
+            body.Elements(W + "p").Remove();
+            body.AddFirst(
+                new XElement(W + "p",
+                    new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "center")), new XElement(W + "rPr", Change("del", "1")),
+                        Change("pPrChange", "2", new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "left"))))),
+                    Run("First")),
+                new XElement(W + "p", Run("Second")));
+        });
+
+        using WordDocument loaded = WordDocument.Load(created);
+        loaded.AcceptRevisions(new WordRevisionFilter { RevisionId = "1" });
+        // The formatting change is still pending on the joined paragraph, so rejecting it afterwards restores the alignment.
+        loaded.RejectRevisions(new WordRevisionFilter { RevisionId = "2" });
+        using var package = new ZipArchive(new MemoryStream(loaded.ToBytes()), ZipArchiveMode.Read);
+        XElement paragraph = Assert.Single(Part(package, "word/document.xml").Element(W + "body")!.Elements(W + "p"));
+        Assert.Equal("FirstSecond", string.Concat(paragraph.Descendants(W + "t").Select(text => text.Value)));
+        Assert.Equal("left", (string?)paragraph.Element(W + "pPr")!.Element(W + "jc")!.Attribute(W + "val"));
+        Assert.Null(paragraph.Descendants(W + "pPrChange").FirstOrDefault());
+    }
+
+    [Fact]
     public void AcceptingAJoinAfterAnEquationKeepsTheEquationParagraphProperties() {
         XNamespace m = "http://schemas.openxmlformats.org/officeDocument/2006/math";
         byte[] bytes = ResolveBody(accept: true,
