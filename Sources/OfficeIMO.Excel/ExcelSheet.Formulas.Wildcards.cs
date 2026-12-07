@@ -9,13 +9,13 @@ namespace OfficeIMO.Excel {
             MatchFormulaWildcard(pattern, text, 0, prefixOnly: false) == WildcardMatch.Matched;
 
         /// <summary>Returns the first index at or after <paramref name="start"/> where the wildcard pattern matches.</summary>
-        private static int FindFormulaWildcard(string pattern, string text, int start) {
+        private static int FindFormulaWildcard(string pattern, string text, int start, bool unicode = false) {
             // Every match contains the longest literal run before the first '*' at a fixed offset from its start, so
             // candidate starts come from one KMP pass over the text instead of comparing the pattern at every position.
             AnalyzeFormulaWildcardSearch(pattern, out string run, out int runOffset, out int minimumLength);
             int lastStart = text.Length - minimumLength;
             if (run.Length == 0) {
-                for (int index = start; index <= lastStart; index++) {
+                for (int index = start; index <= lastStart; index = unicode ? NextFormulaTextPosition(text, index) : index + 1) {
                     switch (MatchFormulaWildcard(pattern, text, index, prefixOnly: true)) {
                         case WildcardMatch.Matched: return index;
                         case WildcardMatch.FailedAfterStar: return -1;
@@ -34,9 +34,14 @@ namespace OfficeIMO.Excel {
 
                 int candidate = index - run.Length + 1 - runOffset;
                 if (candidate > lastStart) return -1;
-                switch (MatchFormulaWildcard(pattern, text, candidate, prefixOnly: true)) {
-                    case WildcardMatch.Matched: return candidate;
-                    case WildcardMatch.FailedAfterStar: return -1;
+                // Excel's wildcard tokens still consume UTF-16 units, but a
+                // Unicode-mode search cannot begin inside a surrogate pair.
+                if (!unicode || candidate == 0 || !char.IsLowSurrogate(text[candidate])
+                    || !char.IsHighSurrogate(text[candidate - 1])) {
+                    switch (MatchFormulaWildcard(pattern, text, candidate, prefixOnly: true)) {
+                        case WildcardMatch.Matched: return candidate;
+                        case WildcardMatch.FailedAfterStar: return -1;
+                    }
                 }
                 matched = fallback[matched - 1];
             }

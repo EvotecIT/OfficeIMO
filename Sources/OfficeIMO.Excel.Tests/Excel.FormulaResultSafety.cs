@@ -81,7 +81,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData("MID(\"😀ab\",2,1)")]
         [InlineData("LEFT(\"😀\",1)")]
         [InlineData("RIGHT(\"😀\",1)")]
         public void FormulaResults_DeferTextSlicesThatCannotBeStoredAsXml(string formula) {

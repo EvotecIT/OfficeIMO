@@ -164,7 +164,17 @@ namespace OfficeIMO.Excel {
                 lastOperationWasAddition = false;
                 if (left.IsUnresolvedFormula || right.IsUnresolvedFormula) return false;
                 if (left.IsError || right.IsError) { value = left.IsError ? left : right; return true; }
-                if (op == "&") { value = new FormulaArgumentValue(null, ScalarText(left) + ScalarText(right)); return true; }
+                if (op == "&") {
+                    string leftText = ScalarText(left), rightText = ScalarText(right);
+                    int limit = CoerceValueHelper.SharedStringCharacterLimit;
+                    bool truncated = (long)leftText.Length + rightText.Length > limit;
+                    if (leftText.Length > limit) leftText = leftText.Substring(0, limit);
+                    int remaining = limit - leftText.Length;
+                    if (rightText.Length > remaining) rightText = rightText.Substring(0, remaining);
+                    value = FormulaArgumentValue.FromExcelTextSlice(leftText + rightText, left.PreservesTextCodeUnits
+                        || right.PreservesTextCodeUnits || truncated);
+                    return true;
+                }
                 if (Precedence(op) == 1) {
                     if (!TryCompareFormulaValues(left, op, right, out bool comparison)) return false;
                     value = new FormulaArgumentValue(comparison ? 1 : 0, comparison ? "1" : "0", isBoolean: true);

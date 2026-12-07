@@ -5,7 +5,6 @@ FormulaOracle1900	Statistical!D245	unsupported	D245=missing:	_xlfn.BINOM.DIST(2,
 FormulaOracle1900	Statistical!D253	unsupported	D253=missing:	_xlfn.POISSON.DIST(2,3,FALSE)
 FormulaOracle1900	Statistical!D277	unsupported	D277=missing:, D278=missing:, D279=missing:	FREQUENCY({1,2,3,4,5},{2,4})
 FormulaOracle1900	Statistical!D285	unsupported	D285=missing:	STANDARDIZE(5,2,3)
-FormulaOracle1900	Text!D85	unsupported	D85=missing:	REPLACE("ash",2,1,"rc")
 FormulaOracle1900	Text!D133	unsupported	D133=missing:	CLEAN("a"&CHAR(9)&"b")
 FormulaOracle1900	Text!D149	unsupported	D149=missing:	CODE("A")
 FormulaOracle1900	Text!D157	unsupported	D157=missing:	CHAR(65)
