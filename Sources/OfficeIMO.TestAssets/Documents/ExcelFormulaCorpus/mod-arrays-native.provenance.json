@@ -1,0 +1,10 @@
+{
+  "producer": "Microsoft 365 Excel for Windows x64",
+  "fileVersion": "16.0.20625.20142",
+  "calculationVersion": 191029,
+  "method": "Entered through Formula2 or FormulaArray, calculated with CalculateFullRebuild, and saved directly by Microsoft Excel.",
+  "formulaCases": 93,
+  "qualifiedForThisTest": 75,
+  "originalSha256": "1bf6577ba42f4c8f8236184a46ecc196bd751d7b7ee366eaaa9a933f962a6201",
+  "evidenceCommit": "c3a1b25a2705b694135fb47d61fdb74ab9a5c38e"
+}

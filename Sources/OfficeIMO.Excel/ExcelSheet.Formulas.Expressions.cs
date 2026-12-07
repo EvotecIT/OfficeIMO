@@ -139,7 +139,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            private static bool TryNumber(FormulaArgumentValue value, out double number) {
+            internal static bool TryNumber(FormulaArgumentValue value, out double number) {
                 number = value.Number ?? 0;
                 if (value.Number.HasValue || !value.HasValue) return true;
                 return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out number);

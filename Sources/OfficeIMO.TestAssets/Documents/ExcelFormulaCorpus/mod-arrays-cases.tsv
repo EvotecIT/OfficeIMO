@@ -1,0 +1,75 @@
+Scalar	E3	positive
+Scalar	E13	negative-number
+Scalar	E23	negative-divisor
+Scalar	E33	both-negative
+Scalar	E43	unary-plus
+Scalar	E53	zero-number
+Scalar	E63	exact-negative-multiple
+Scalar	E73	zero-divisor
+Scalar	E83	omitted-number
+Scalar	E93	omitted-divisor
+Scalar	E103	both-omitted
+Scalar	E113	blank-number-reference
+Scalar	E123	blank-divisor-reference
+Scalar	E133	blank-both-references
+Arrays	E3	array-number-scalar-divisor
+Arrays	E13	scalar-number-array-divisor
+Arrays	E23	two-rectangular-constants
+Arrays	E33	two-direct-rectangular-ranges
+Arrays	E43	two-rectangular-sequences
+Arrays	E73	row-by-column-constant
+Arrays	E83	row-by-column-range
+Arrays	E93	column-by-row-sequence
+Arrays	E103	nonsingleton-width-mismatch
+Arrays	E113	nonsingleton-height-mismatch
+Arrays	E123	nonsingleton-grid-mismatch
+Arrays	E133	array-zero-divisor
+Arrays	E143	array-blank-divisor-reference
+Arrays	E153	array-omitted-divisor
+Types and Errors	E3	inline-numeric-text
+Types and Errors	E13	inline-invalid-number-text
+Types and Errors	E23	inline-invalid-divisor-text
+Types and Errors	E33	inline-empty-number-text
+Types and Errors	E43	inline-true-number
+Types and Errors	E53	inline-false-number
+Types and Errors	E63	inline-true-divisor
+Types and Errors	E73	inline-false-divisor
+Types and Errors	E83	referred-numeric-text
+Types and Errors	E93	referred-invalid-number-text
+Types and Errors	E103	referred-invalid-divisor-text
+Types and Errors	E113	referred-true-number
+Types and Errors	E123	referred-false-number
+Types and Errors	E133	referred-true-divisor
+Types and Errors	E143	referred-false-divisor
+Types and Errors	E153	referred-empty-text-number
+Types and Errors	E163	mixed-referred-number-column
+Types and Errors	E173	mixed-referred-divisor-column
+Types and Errors	E183	mixed-constant-number-grid
+Types and Errors	E193	mixed-constant-divisor-grid
+Types and Errors	E203	competing-na-then-div0
+Types and Errors	E213	competing-div0-then-na
+Types and Errors	E253	competing-coercion-then-ref
+Types and Errors	E263	competing-ref-then-coercion
+Types and Errors	E273	competing-error-then-zero
+Types and Errors	E283	competing-zero-then-error
+Types and Errors	E303	competing-errors-in-constants
+Types and Errors	E313	competing-cross-broadcast-errors
+Precision	E3	binary-fractions
+Precision	E13	decimal-fractions
+Precision	E23	decimal-fraction-negative-divisor
+Precision	E33	large-numerator
+Precision	E43	small-divisor
+Precision	E53	tiny-positive-quotient
+Precision	E63	tiny-negative-quotient
+Precision	E73	tiny-negative-divisor
+Precision	E93	large-signed-quotients
+Precision	E103	overflowing-quotient
+Precision	E113	underflowing-quotient
+Composition	E3	filter-numeric-row-mask
+Composition	E13	filter-numeric-column-mask
+Composition	E33	filter-error-mask
+Composition	E43	if-numeric-scalar
+Spill and CSE	E3	grid-clear-control
+Spill and CSE	E13	grid-blocked-by-zero
+Spill and CSE	E23	grid-blocked-by-empty-text-formula
+Spill and CSE	E33	cse-formula2-control
