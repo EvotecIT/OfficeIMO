@@ -204,18 +204,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (function == "VALUE") {
-                if (tokens.Count != 1 || !TryResolveFormulaArgument(tokens[0], out FormulaArgumentValue value)
-                    || value.IsUnresolvedFormula) return false;
-                if (value.IsError) { result = value; return true; }
-                if (!value.HasValue) { result = new FormulaArgumentValue(0d, "0"); return true; }
-                string text = FormulaValueToText(value);
-                if (value.IsBoolean || text.Length == 0) { result = FormulaArgumentValue.Error("#VALUE!"); return true; }
-                if (!TryParseValueFunctionNumber(text, out double number)) return false;
-
-                result = new FormulaArgumentValue(number, InvariantNumberText.Get(number));
-                return true;
-            }
+            if (function == "VALUE") return tokens.Count == 1 && TryEvaluateValueConversion(tokens[0], out result);
 
             if (function == "EXACT") {
                 if (tokens.Count != 2
@@ -387,17 +376,6 @@ namespace OfficeIMO.Excel {
             }
 
             return text;
-        }
-
-        private static bool TryParseValueFunctionNumber(string text, out double number) {
-            string normalized = text.Trim();
-            if (normalized.Length == 0) {
-                number = 0d;
-                return false;
-            }
-
-            normalized = normalized.Replace(",", string.Empty);
-            return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out number);
         }
 
         private static string ToProperCase(string text) {

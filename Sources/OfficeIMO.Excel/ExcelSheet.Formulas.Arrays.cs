@@ -197,7 +197,7 @@ namespace OfficeIMO.Excel {
         private static bool IsSupportedArrayCall(string expression) {
             if (!ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)) return false;
             string name = GetArrayFunctionName(call!.Name);
-            return ExcelFormulaCapabilities.IsArrayFunction(name) || name is "INDEX" or "XLOOKUP" or "REPLACE" or "MOD" or "XMATCH"
+            return ExcelFormulaCapabilities.IsArrayFunction(name) || name is "INDEX" or "XLOOKUP" or "REPLACE" or "MOD" or "XMATCH" or "VALUE"
                 || IsInformationProjection(name)
                 || IsLegacyCharacterFunction(name)
                 || IsTrimRangeFunction(name)
@@ -287,6 +287,7 @@ namespace OfficeIMO.Excel {
             if (function == "IF") return TryEvaluateIfArray(call!.Arguments, depth, out array);
             if (function == "MOD") return TryEvaluateArrayMod(call!.Arguments, depth, out array);
             if (IsRegexTextFunction(function)) return TryEvaluateRegexTextArray(function, call!.Arguments, depth, out array);
+            if (function == "VALUE") return TryEvaluateValueConversionArray(call!.Arguments, depth, out array);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);
