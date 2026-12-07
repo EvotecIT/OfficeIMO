@@ -204,8 +204,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void WriteLegacyPlaceholderShape(OfficeXmlNode target,
-            LegacyPptPlaceholder source) {
+            LegacyPptPlaceholder source, bool slideMaster = false) {
             PowerPointPlaceholderType? type = MapPlaceholder(source.Kind);
+            if (slideMaster) type = MapSlideMasterPlaceholder(type);
             string size = source.Size switch {
                 LegacyPptPlaceholderSize.Full => "full",
                 LegacyPptPlaceholderSize.Half => "half",
@@ -221,6 +222,15 @@ namespace OfficeIMO.PowerPoint {
             }
             target.Set("sz", size).Set("idx", (long)index);
         }
+
+        // PowerPoint refuses a slide master whose placeholders are not title, body, date,
+        // footer or slide number. Binary masters can carry centered-title and subtitle
+        // placeholders, which become the master's title and body.
+        private static PowerPointPlaceholderType? MapSlideMasterPlaceholder(PowerPointPlaceholderType? type) => type switch {
+            PowerPointPlaceholderType.CenteredTitle => PowerPointPlaceholderType.Title,
+            PowerPointPlaceholderType.SubTitle => PowerPointPlaceholderType.Body,
+            _ => type
+        };
 
         private static void ApplyLegacyPlaceholder(OfficeXmlNode target,
             LegacyPptShape source) {

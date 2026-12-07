@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -60,7 +59,8 @@ namespace OfficeIMO.PowerPoint {
 
             if (attachPayload != null) {
                 copiedPayload.SetAttribute(OfficeXmlNamespaces.Relationships, "id", attachPayload());
-                if (ole) copiedPayload.SetAttribute("spid", "_x0000_s" + firstId.ToString(CultureInfo.InvariantCulture));
+                // A copied spid would name the source's VML shape, which the duplicate does not have.
+                if (ole) copiedPayload.RemoveAttribute("spid");
             }
 
             parent.InsertBefore(clone, original.NextNode());

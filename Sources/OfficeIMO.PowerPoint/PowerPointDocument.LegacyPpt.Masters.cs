@@ -544,7 +544,8 @@ namespace OfficeIMO.PowerPoint {
             nonVisual.AddP("cNvSpPr").AddA("spLocks").Set("noGrp", true);
             OfficeXmlNode applicationProperties = nonVisual.AddP("nvPr");
             if (source.Placeholder != null) {
-                WriteLegacyPlaceholderShape(applicationProperties.AddP("ph"), source.Placeholder);
+                WriteLegacyPlaceholderShape(applicationProperties.AddP("ph"), source.Placeholder,
+                    slideMaster: ownerPart.Root.Is(LegacyP, "sldMaster"));
             }
             OfficeXmlNode shapeProperties = shape.AddP("spPr");
             OfficeXmlNode transform = shapeProperties.AddA("xfrm");
