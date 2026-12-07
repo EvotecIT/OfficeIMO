@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             var paragraphChanges = result.Findings
                 .Where(finding => finding.Scope == WordComparisonScope.Paragraph && finding.ChangeKind != WordComparisonChangeKind.Modified)

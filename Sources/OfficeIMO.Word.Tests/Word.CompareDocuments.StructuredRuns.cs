@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_run_text.docx");
             CreateDocumentWithSplitRuns(targetPath, "Status: ", "Approved", boldSecondRun: true);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_run_format.docx");
             CreateDocumentWithSplitRuns(targetPath, "Decision: ", "Approved", boldSecondRun: true);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.DoesNotContain(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_resegmented_run_format.docx");
             CreateDocumentWithRuns(targetPath, ("AB", false));
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.DoesNotContain(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&

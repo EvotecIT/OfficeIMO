@@ -64,7 +64,7 @@ Use structured comparison as a gate: fail the build when a controlled document c
 ```csharp
 using OfficeIMO.Word;
 
-WordComparisonResult result = WordDocumentComparer.CompareStructure("terms-approved.docx", "terms-generated.docx");
+WordComparisonResult result = WordDocumentComparer.Compare("terms-approved.docx", "terms-generated.docx");
 if (result.HasChanges) {
     foreach (WordComparisonFinding finding in result.Findings) {
         Console.WriteLine($"{finding.ChangeKind}: {finding.DetailedLocation}");

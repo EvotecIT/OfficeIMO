@@ -18,12 +18,9 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
-            Body body = WordPartXml.Body(result);
-            InsertedRun? ins = body.Descendants<InsertedRun>().FirstOrDefault();
-            Assert.NotNull(ins);
-            Assert.Equal(" World", ins!.InnerText);
-            AssertNoTempArtifact(result);
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            AssertTrackedChangesRoundTrip(outputPath, "Hello", "Hello World");
         }
 
         [Fact]
@@ -40,12 +37,9 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
-            Body body = WordPartXml.Body(result);
-            DeletedRun? del = body.Descendants<DeletedRun>().FirstOrDefault();
-            Assert.NotNull(del);
-            Assert.Equal(" World", del!.InnerText);
-            AssertNoTempArtifact(result);
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            AssertTrackedChangesRoundTrip(outputPath, "Hello World", "Hello");
         }
 
         [Fact]
@@ -63,12 +57,13 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            using WordDocument result = WordDocument.Load(outputPath);
             Body body = WordPartXml.Body(result);
             Run run = body.Descendants<Run>().First();
             Assert.NotNull(run.RunProperties);
             Assert.NotNull(run.RunProperties!.RunPropertiesChange);
-            AssertNoTempArtifact(result);
         }
 
         [Fact]
@@ -88,11 +83,12 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            using WordDocument result = WordDocument.Load(outputPath);
             Body body = WordPartXml.Body(result);
             InsertedRun? ins = body.Descendants<InsertedRun>().FirstOrDefault(r => r.InnerText == "Row2");
             Assert.NotNull(ins);
-            AssertNoTempArtifact(result);
         }
 
         [Fact]
@@ -110,12 +106,13 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            using WordDocument result = WordDocument.Load(outputPath);
             Body body = WordPartXml.Body(result);
             Table table = Assert.Single(body.Elements<Table>());
             Assert.Contains(table.Descendants<InsertedRun>(), run => run.InnerText == "Added cell");
             Assert.IsType<SectionProperties>(body.LastChild);
-            AssertNoTempArtifact(result);
         }
 
         [Fact]
@@ -135,11 +132,12 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            using WordDocument result = WordDocument.Load(outputPath);
             Body body = WordPartXml.Body(result);
             DeletedRun? del = body.Descendants<DeletedRun>().FirstOrDefault(r => r.InnerText == "Row2");
             Assert.NotNull(del);
-            AssertNoTempArtifact(result);
         }
 
         [Fact]
@@ -156,13 +154,12 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            using WordDocument result = WordDocument.Load(outputPath);
             Body body = WordPartXml.Body(result);
-            InsertedRun? ins = body.Descendants<InsertedRun>().FirstOrDefault(r => r.InnerText == "[Image]");
-            DeletedRun? del = body.Descendants<DeletedRun>().FirstOrDefault(r => r.InnerText == "[Image]");
-            Assert.NotNull(ins);
-            Assert.NotNull(del);
-            AssertNoTempArtifact(result);
+            Assert.Contains(body.Descendants<InsertedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+            Assert.Contains(body.Descendants<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
         }
 
         [Fact]
@@ -182,13 +179,14 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            using WordDocument result = WordDocument.Load(outputPath);
             Assert.Equal(2, result.Tables[0].Rows[0].CellsCount);
 
             Body body = WordPartXml.Body(result);
             InsertedRun? ins = body.Descendants<InsertedRun>().FirstOrDefault(r => r.InnerText == "Right");
             Assert.NotNull(ins);
-            AssertNoTempArtifact(result);
         }
 
         [Fact]
@@ -207,12 +205,13 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
+            string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+            using WordDocument result = WordDocument.Load(outputPath);
             WordParagraph? listParagraph = result.Paragraphs.FirstOrDefault(p => p.Text.Contains("Item 1"));
 
             Assert.NotNull(listParagraph);
             Assert.True(listParagraph!.IsListItem);
-            AssertNoTempArtifact(result);
         }
 
         [Fact]
@@ -230,7 +229,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.True(result.HasChanges);
             WordComparisonFinding modified = Assert.Single(result.Findings, finding =>
@@ -267,7 +266,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding cell = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.TableCell &&
@@ -297,7 +296,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding image = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Image &&
@@ -327,7 +326,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Equal(2, result.Findings.Count);
             WordComparisonFinding modified = Assert.Single(result.Findings, finding =>
@@ -373,7 +372,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Equal(2, result.Findings.Count);
             WordComparisonFinding cell = Assert.Single(result.Findings, finding =>
@@ -408,7 +407,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding image = Assert.Single(result.Findings);
             Assert.Equal(WordComparisonScope.Image, image.Scope);
@@ -433,10 +432,10 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
-                new WordComparisonOptions {
+                options: new WordComparisonOptions {
                     CompareRunFormatting = false
                 });
 
@@ -464,7 +463,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding cell = Assert.Single(result.Findings);
             Assert.Equal(WordComparisonScope.TableCell, cell.Scope);
@@ -491,7 +490,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding cell = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.TableCell &&
@@ -519,7 +518,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding tableFinding = Assert.Single(result.Findings);
             Assert.Equal(WordComparisonScope.Table, tableFinding.Scope);
@@ -549,7 +548,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding modified = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -583,7 +582,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Empty(result.Findings);
         }
@@ -608,7 +607,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding paragraph = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -637,7 +636,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding image = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Image &&
@@ -660,7 +659,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             WordComparisonFinding image = Assert.Single(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Image &&
@@ -668,8 +667,17 @@ namespace OfficeIMO.Tests {
             Assert.Equal("image[0]", image.Location);
         }
 
-        private static void AssertNoTempArtifact(WordDocument document) {
-            Assert.Null(document.FilePath);
+        // Accepting every tracked change must give the target text and rejecting them the source text, as in Word.
+        private static void AssertTrackedChangesRoundTrip(string comparedPath, string sourceText, string targetText) {
+            using (WordDocument accepted = WordDocument.Load(comparedPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(targetText, accepted.Paragraphs[0].Text);
+            }
+
+            using (WordDocument rejected = WordDocument.Load(comparedPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(sourceText, rejected.Paragraphs[0].Text);
+            }
         }
     }
 }

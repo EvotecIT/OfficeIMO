@@ -18,13 +18,16 @@ namespace OfficeIMO.Examples.Word {
                 doc.Save();
             }
 
-            using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
-            result.Save();
-            if (openWord) result.OpenInApplication();
-
-            WordComparisonResult structuredResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
-            foreach (WordComparisonFinding finding in structuredResult.Findings) {
+            // Lists what changed and writes a copy of the target with the differences as tracked changes.
+            string comparedPath = Path.Combine(folderPath, "CompareResult.docx");
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath, comparedPath);
+            foreach (WordComparisonFinding finding in result.Findings) {
                 Console.WriteLine($"{finding.ChangeKind} {finding.Scope} at {finding.Location}: {finding.Message}");
+            }
+
+            if (openWord) {
+                using WordDocument compared = WordDocument.Load(comparedPath);
+                compared.OpenInApplication();
             }
         }
     }

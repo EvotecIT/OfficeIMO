@@ -3,47 +3,9 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
-        /// <summary>Writes a DOCX redline for two paths using the default comparison and redline settings.</summary>
-        public static WordComparisonResult CreateRedlineDocument(string sourcePath, string targetPath, string outputPath) =>
-            CreateRedlineDocument(sourcePath, targetPath, outputPath, null);
-
-        /// <summary>Compares two documents and writes a DOCX redline document using the configured redline mode.</summary>
-        /// <param name="sourcePath">Path to the original document.</param>
-        /// <param name="targetPath">Path to the modified document.</param>
-        /// <param name="outputPath">Path where the redline DOCX should be written.</param>
-        /// <param name="options">Optional redline and comparison settings.</param>
-        /// <returns>The structured comparison result used to generate the redline document.</returns>
-        public static WordComparisonResult CreateRedlineDocument(string sourcePath, string targetPath, string outputPath, WordComparisonRedlineOptions? options) {
-            if (string.IsNullOrEmpty(sourcePath)) throw new ArgumentNullException(nameof(sourcePath));
-            if (string.IsNullOrEmpty(targetPath)) throw new ArgumentNullException(nameof(targetPath));
-            if (string.IsNullOrEmpty(outputPath)) throw new ArgumentNullException(nameof(outputPath));
-
-            ValidateRedlineOutputPath(sourcePath, targetPath, outputPath);
-            using WordDocument source = WordDocument.Load(sourcePath, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-            using WordDocument target = WordDocument.Load(targetPath, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-            return CreateRedlineDocumentCore(source, target, outputPath, options, sourcePath, targetPath);
-        }
-
-        /// <summary>Writes a redline from the current loaded models, including unsaved edits, without saving, reopening or disposing either input.</summary>
-        /// <param name="source">Caller-owned original document, already authenticated if encrypted.</param>
-        /// <param name="target">Caller-owned modified document, already authenticated if encrypted.</param>
-        /// <param name="outputPath">Destination distinct from either model's associated file.</param>
-        /// <param name="options">Native comparison and redline settings. Null selects defaults; supplied settings are not modified.</param>
-        /// <returns>The structured comparison used to generate the redline.</returns>
-        /// <remarks>InPlaceTarget clones the live target package in memory. Only the requested output is written; authenticated inputs are not staged as plaintext files.</remarks>
-        public static WordComparisonResult CreateRedlineDocument(WordDocument source, WordDocument target, string outputPath, WordComparisonRedlineOptions? options) {
-            ArgumentNullException.ThrowIfNull(source);
-            ArgumentNullException.ThrowIfNull(target);
-            if (string.IsNullOrEmpty(outputPath)) throw new ArgumentNullException(nameof(outputPath));
-            ValidateRedlineOutputPath(source.FilePath, target.FilePath, outputPath);
-            return CreateRedlineDocumentCore(source, target, outputPath, options, source.FilePath ?? "source", target.FilePath ?? "target");
-        }
-
-        private static WordComparisonResult CreateRedlineDocumentCore(WordDocument source, WordDocument target, string outputPath,
-            WordComparisonRedlineOptions? options, string sourceLabel, string targetLabel) {
-            options ??= new WordComparisonRedlineOptions();
-            WordComparisonResult result = CompareStructure(source, target, options.ComparisonOptions, sourceLabel, targetLabel);
-            if (options.Mode == WordComparisonRedlineMode.InPlaceTarget &&
+        private static void WriteOutputDocument(WordDocument source, WordDocument target, string outputPath, WordComparisonResult result,
+            WordComparisonOptions options) {
+            if (options.OutputMode == WordComparisonOutputMode.TrackedChanges &&
                 result.Findings.Any(finding => finding.Scope == WordComparisonScope.Shape)) {
                 result.AddLimitation(new WordComparisonLimitation(
                     "redline-shape-in-place-text-fallback",
@@ -54,9 +16,9 @@ namespace OfficeIMO.Word {
 
             EnsureOutputDirectory(outputPath);
 
-            if (options.Mode == WordComparisonRedlineMode.InPlaceTarget) {
-                CreateInPlaceTargetRedlineDocument(source, target, outputPath, result, options);
-                return result;
+            if (options.OutputMode == WordComparisonOutputMode.TrackedChanges) {
+                WriteTrackedChangesDocument(source, target, outputPath, result, options);
+                return;
             }
 
             using WordDocument document = WordDocument.Create(outputPath);
@@ -76,18 +38,17 @@ namespace OfficeIMO.Word {
             }
 
             document.Save();
-            return result;
         }
 
-        private static void ValidateRedlineOutputPath(string? sourcePath, string? targetPath, string outputPath) {
+        private static void ValidateOutputPath(string? sourcePath, string? targetPath, string outputPath) {
             string outputFullPath = Path.GetFullPath(outputPath);
 
             if (!string.IsNullOrEmpty(sourcePath) && OfficeIMO.Internal.OfficePathIdentity.AreEquivalent(outputFullPath, sourcePath!)) {
-                throw new InvalidOperationException("Redline output must be written to a different path than the source document.");
+                throw new InvalidOperationException("Comparison output must be written to a different path than the source document.");
             }
 
             if (!string.IsNullOrEmpty(targetPath) && OfficeIMO.Internal.OfficePathIdentity.AreEquivalent(outputFullPath, targetPath!)) {
-                throw new InvalidOperationException("Redline output must be written to a different path than the target document.");
+                throw new InvalidOperationException("Comparison output must be written to a different path than the target document.");
             }
         }
 
@@ -98,7 +59,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void CreateInPlaceTargetRedlineDocument(WordDocument sourceDocument, WordDocument targetDocument, string outputPath, WordComparisonResult result, WordComparisonRedlineOptions options) {
+        private static void WriteTrackedChangesDocument(WordDocument sourceDocument, WordDocument targetDocument, string outputPath, WordComparisonResult result, WordComparisonOptions options) {
             // A generated TOC refresh would overwrite redline edits to stored entries.
             using WordDocument document = targetDocument.CreateWritableSnapshot(preserveGeneratedToc: false);
             if (document._ownedModel is { } model) {
@@ -141,7 +102,7 @@ namespace OfficeIMO.Word {
             return inserted;
         }
 
-        private static void RewriteParagraphWithTrackedText(OfficeXmlNode paragraph, string? sourceText, string? targetText, WordComparisonRedlineOptions options) {
+        private static void RewriteParagraphWithTrackedText(OfficeXmlNode paragraph, string? sourceText, string? targetText, WordComparisonOptions options) {
             foreach (OfficeXmlNode child in paragraph.Children().ToList().Where(child => !child.Is(W, "pPr") && !ShouldPreserveParagraphRedlineChild(child)).ToList()) {
                 child.RemoveKeepingLeadingMarkup();
             }
@@ -168,7 +129,7 @@ namespace OfficeIMO.Word {
             return child.Children().ToList().Any(runChild => !runChild.Is(W, "rPr") && !runChild.Is(W, "t"));
         }
 
-        private static void ApplyRunFinding(OfficeXmlNode paragraph, int runIndex, WordComparisonFinding finding, WordComparisonRedlineOptions options) {
+        private static void ApplyRunFinding(OfficeXmlNode paragraph, int runIndex, WordComparisonFinding finding, WordComparisonOptions options) {
             List<OfficeXmlNode> runs = GetDirectParagraphRuns(paragraph);
             if (runs.Count == 0) {
                 RewriteParagraphWithTrackedText(paragraph, finding.SourceText, finding.TargetText, options);
@@ -198,7 +159,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void ApplyTableCellFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonRedlineOptions options) {
+        private static void ApplyTableCellFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options) {
             List<RedlineTableEntry> sourceTables = GetRedlineTableEntries(sourceDocument);
             List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
             HashSet<string> nestedTableParentCellKeys = GetNestedTableParentCellKeys(sourceTables, targetTables, result, options);
@@ -330,7 +291,7 @@ namespace OfficeIMO.Word {
                 : Math.Max(0, Math.Min(sourceRowIndex, targetRows.Count - 1));
         }
 
-        private static HashSet<string> GetNestedTableParentCellKeys(IReadOnlyList<RedlineTableEntry> sourceTables, IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonRedlineOptions options) {
+        private static HashSet<string> GetNestedTableParentCellKeys(IReadOnlyList<RedlineTableEntry> sourceTables, IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options) {
             var cellKeys = new HashSet<string>(StringComparer.Ordinal);
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) ||
@@ -352,7 +313,7 @@ namespace OfficeIMO.Word {
             return cellKeys;
         }
 
-        private static void ApplyTableRowFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonRedlineOptions options) {
+        private static void ApplyTableRowFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options) {
             List<RedlineTableEntry> sourceTables = GetRedlineTableEntries(sourceDocument);
             List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
             var rewrittenRows = new HashSet<string>(StringComparer.Ordinal);
@@ -546,7 +507,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void RewriteCellWithTrackedText(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonRedlineOptions options) {
+        private static void RewriteCellWithTrackedText(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonOptions options) {
             OfficeXmlNode properties = cell.Child(W, "tcPr");
             properties = properties.IsNone ? default : properties.Clone(preserveMarkup: true);
             RemoveAllChildren(cell);
@@ -559,7 +520,7 @@ namespace OfficeIMO.Word {
             RemoveEmptyWordColorAttributes(cell);
         }
 
-        private static void InsertDeletedCell(OfficeXmlNode row, IReadOnlyList<OfficeXmlNode> existingCells, int cellIndex, OfficeXmlNode sourceCell, string sourceText, WordComparisonRedlineOptions options) {
+        private static void InsertDeletedCell(OfficeXmlNode row, IReadOnlyList<OfficeXmlNode> existingCells, int cellIndex, OfficeXmlNode sourceCell, string sourceText, WordComparisonOptions options) {
             OfficeXmlNode deletedCell = row.CreateElement(W, "tc");
             OfficeXmlNode properties = sourceCell.IsNone ? default : sourceCell.Child(W, "tcPr");
             if (!properties.IsNone) {
@@ -576,7 +537,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void RewriteRowWithTrackedText(OfficeXmlNode row, bool trackInserted, WordComparisonRedlineOptions options) {
+        private static void RewriteRowWithTrackedText(OfficeXmlNode row, bool trackInserted, WordComparisonOptions options) {
             foreach (OfficeXmlNode cell in ChildrenW(row, "tc")) {
                 string cellText = GetOpenXmlCellText(cell);
                 if (trackInserted) {
@@ -587,7 +548,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void InsertDeletedRow(OfficeXmlNode targetTable, OfficeXmlNode sourceRow, int rowIndex, WordComparisonRedlineOptions options) {
+        private static void InsertDeletedRow(OfficeXmlNode targetTable, OfficeXmlNode sourceRow, int rowIndex, WordComparisonOptions options) {
             OfficeXmlNode deletedRow = sourceRow.Clone(preserveMarkup: true);
             WordPackageView.CopyGridNormalizationState(sourceRow, deletedRow);
             RewriteRowWithTrackedText(deletedRow, trackInserted: false, options);
@@ -600,7 +561,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void AppendCellTrackedParagraphs(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonRedlineOptions options) {
+        private static void AppendCellTrackedParagraphs(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonOptions options) {
             string[] sourceParagraphs = SplitCellParagraphText(sourceText);
             string[] targetParagraphs = SplitCellParagraphText(targetText);
             int paragraphCount = Math.Max(sourceParagraphs.Length, targetParagraphs.Length);
@@ -717,23 +678,23 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>A <c>w:ins</c> holding a run with the text, made for <paramref name="context"/> to hold.</summary>
-        private static OfficeXmlNode CreateInsertedRun(OfficeXmlNode context, string text, WordComparisonRedlineOptions options) {
+        private static OfficeXmlNode CreateInsertedRun(OfficeXmlNode context, string text, WordComparisonOptions options) {
             OfficeXmlNode inserted = context.CreateElement(W, "ins");
             OfficeXmlNode run = inserted.CreateElement(W, "r");
             run.SetAttribute(W, "rsidR", WordHeadersAndFooters.GenerateRsid());
             run.Append(CreateTextElement(run, "t", text));
-            SetRevisionAttributes(inserted, options.Author, options.DateTime ?? DateTime.Now);
+            SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             inserted.Append(run);
             return inserted;
         }
 
         /// <summary>A <c>w:del</c> holding a run with the deleted text, made for <paramref name="context"/> to hold.</summary>
-        private static OfficeXmlNode CreateDeletedRun(OfficeXmlNode context, string text, WordComparisonRedlineOptions options) {
+        private static OfficeXmlNode CreateDeletedRun(OfficeXmlNode context, string text, WordComparisonOptions options) {
             OfficeXmlNode deleted = context.CreateElement(W, "del");
             OfficeXmlNode run = deleted.CreateElement(W, "r");
             run.SetAttribute(W, "rsidDel", WordHeadersAndFooters.GenerateRsid());
             run.Append(CreateTextElement(run, "delText", text));
-            SetRevisionAttributes(deleted, options.Author, options.DateTime ?? DateTime.Now);
+            SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             deleted.Append(run);
             return deleted;
         }
@@ -790,7 +751,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void AppendTrackedRedlineFindings(WordDocument document, WordComparisonResult result, WordComparisonRedlineOptions options) {
+        private static void AppendTrackedRedlineFindings(WordDocument document, WordComparisonResult result, WordComparisonOptions options) {
             document.AddParagraph("Tracked Changes").SetStyle(WordParagraphStyles.Heading2);
             if (result.Findings.Count == 0) {
                 document.AddParagraph("No tracked changes were generated because no structural differences were detected.");
@@ -804,12 +765,12 @@ namespace OfficeIMO.Word {
                 bool wroteRevision = false;
 
                 if (ShouldTrackFinding(finding, options) && ShouldEmitDeletedText(finding)) {
-                    paragraph.AddDeletedText(finding.SourceText!, options.Author, options.DateTime);
+                    paragraph.AddDeletedText(finding.SourceText!, options.RevisionAuthor, options.RevisionDate);
                     wroteRevision = true;
                 }
 
                 if (ShouldTrackFinding(finding, options) && ShouldEmitInsertedText(finding)) {
-                    paragraph.AddInsertedText(finding.TargetText!, options.Author, options.DateTime);
+                    paragraph.AddInsertedText(finding.TargetText!, options.RevisionAuthor, options.RevisionDate);
                     wroteRevision = true;
                 }
 
@@ -825,7 +786,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void AppendInPlaceFeatureAndReviewFindings(WordDocument document, WordComparisonResult result, WordComparisonRedlineOptions options) {
+        private static void AppendInPlaceFeatureAndReviewFindings(WordDocument document, WordComparisonResult result, WordComparisonOptions options) {
             WordComparisonFinding[] fallbackFindings = result.Findings
                 .Where(finding => (IsInPlaceFallbackFeatureFinding(finding) || IsReviewFinding(finding)) && ShouldTrackFinding(finding, options))
                 .ToArray();
@@ -840,12 +801,12 @@ namespace OfficeIMO.Word {
                 bool wroteRevision = false;
 
                 if (ShouldEmitDeletedText(finding)) {
-                    paragraph.AddDeletedText(finding.SourceText!, options.Author, options.DateTime);
+                    paragraph.AddDeletedText(finding.SourceText!, options.RevisionAuthor, options.RevisionDate);
                     wroteRevision = true;
                 }
 
                 if (ShouldEmitInsertedText(finding)) {
-                    paragraph.AddInsertedText(finding.TargetText!, options.Author, options.DateTime);
+                    paragraph.AddInsertedText(finding.TargetText!, options.RevisionAuthor, options.RevisionDate);
                     wroteRevision = true;
                 }
 
@@ -855,14 +816,14 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static bool ShouldAppendTrackedRedlineFindings(WordComparisonRedlineOptions options) {
+        private static bool ShouldAppendTrackedRedlineFindings(WordComparisonOptions options) {
             return options.TrackTextFindings ||
                    options.TrackFeatureFindings ||
                    options.TrackReviewFindings ||
                    options.TrackFormattingFindings;
         }
 
-        private static bool ShouldTrackFinding(WordComparisonFinding finding, WordComparisonRedlineOptions options) {
+        private static bool ShouldTrackFinding(WordComparisonFinding finding, WordComparisonOptions options) {
             if (!options.TrackFeatureFindings && IsFeatureFinding(finding)) {
                 return false;
             }

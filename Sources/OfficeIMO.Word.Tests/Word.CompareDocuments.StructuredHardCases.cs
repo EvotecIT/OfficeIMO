@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
                 new Run(new Break { Type = BreakValues.Page }),
                 new Run(new Text("After"))));
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.TableCell &&
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
             CreateDocumentWithBodyText(targetPath, "placeholder");
             ReplaceBodyWithHyperlink(targetPath, "Portal", "https://evotec.xyz/target");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             CreateDocumentWithOneCellTable(targetPath, "placeholder");
             ReplaceFirstTableCellWithHyperlink(targetPath, "Portal", "https://evotec.xyz/target-cell");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.TableCell &&
@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_multi_inserted_rows.docx");
             CreateDocumentWithTableRows(targetPath, "Evidence", "Summary", "Owner: Bob", "Closing");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.TableRow &&
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             CreateDocumentWithBodyText(targetPath, "placeholder");
             ReplaceBodyParagraphForHardCase(targetPath, CreateSimpleFieldParagraph("Project Alpha", " MERGEFIELD ProjectCode "));
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
 
             RenumberFirstFootnote(targetPath, 42);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Empty(result.Findings);
         }
@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests {
 
             SwapBodyFootnoteReferences(targetPath);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -188,7 +188,7 @@ namespace OfficeIMO.Tests {
 
             WrapFirstDrawingInHyperlink(targetPath, "https://evotec.xyz/target-image");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Image &&
@@ -212,7 +212,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Image &&
@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
 
             SetFirstCellGridSpan(targetPath, 2);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.TableCell &&
@@ -267,7 +267,7 @@ namespace OfficeIMO.Tests {
 
             AddDuplicateDefaultHeaderReference(targetPath, "Shared header");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.DoesNotContain(result.Findings, finding =>
                 finding.ChangeKind == WordComparisonChangeKind.Inserted &&
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
             AddDuplicateDefaultHeaderReferenceWithImage(sourcePath, "Shared header", Path.Combine(_directoryWithImages, "EvotecLogo.png"));
             AddDuplicateDefaultHeaderReferenceWithImage(targetPath, "Shared header", Path.Combine(_directoryWithImages, "BackgroundImage.png"));
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Image &&
@@ -318,7 +318,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -343,7 +343,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.DoesNotContain(result.Findings, finding =>
                 (finding.SourceText?.Contains("Dormant first header", StringComparison.Ordinal) ?? false) ||
@@ -648,7 +648,7 @@ namespace OfficeIMO.Tests {
                 "<w:bookmarkStart w:id=\"7\" w:name=\"Decoy\"/><w:sdt><w:sdtContent><w:p/></w:sdtContent></w:sdt>" +
                 "</w:ext></w:extLst></w:pPr><w:r><w:t>Shared paragraph</w:t></w:r></w:p>");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             // The extension list is a paragraph property, so only the paragraph's formatting differs.
             Assert.DoesNotContain(result.Findings, finding =>
@@ -665,7 +665,7 @@ namespace OfficeIMO.Tests {
                 "<mc:AlternateContent><mc:Choice Requires=\"w14\"><w:p><w:r><w:t>Chosen paragraph</w:t></w:r></w:p></mc:Choice>" +
                 "<mc:Fallback><w:p><w:r><w:t>Fallback decoy</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl></mc:Fallback></mc:AlternateContent>");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.DoesNotContain(result.Findings, finding =>
                 finding.Scope is WordComparisonScope.Paragraph or WordComparisonScope.Table);

@@ -2,7 +2,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
-        private static void ApplyTableFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonRedlineOptions options) {
+        private static void ApplyTableFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options) {
             List<RedlineTableEntry> sourceTables = GetRedlineTableEntries(sourceDocument);
             List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
             var rewrittenSourceTables = new HashSet<string>(StringComparer.Ordinal);
@@ -54,7 +54,7 @@ namespace OfficeIMO.Word {
             return entry.PartKey + "/" + entry.LocalIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        private static void RewriteTableWithTrackedText(OfficeXmlNode table, bool trackInserted, WordComparisonRedlineOptions options) {
+        private static void RewriteTableWithTrackedText(OfficeXmlNode table, bool trackInserted, WordComparisonOptions options) {
             foreach (OfficeXmlNode row in ChildrenW(table, "tr")) {
                 RewriteRowWithTrackedText(row, trackInserted, options);
             }
@@ -65,7 +65,7 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineTableEntry> sourceTables,
             IReadOnlyList<RedlineTableEntry> targetTables,
             RedlineTableEntry sourceEntry,
-            WordComparisonRedlineOptions options,
+            WordComparisonOptions options,
             Dictionary<OfficeXmlNode, OfficeXmlNode> insertedBeforeTableAnchors,
             Dictionary<OfficeXmlNode, OfficeXmlNode> insertedAfterTableAnchors,
             Dictionary<string, OfficeXmlNode> appendedDeletedTables) {

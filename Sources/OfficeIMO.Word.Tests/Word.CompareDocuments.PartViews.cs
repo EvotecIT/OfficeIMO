@@ -87,19 +87,17 @@ namespace OfficeIMO.Tests {
             CreateControlInConflictRevision(targetPath, "Fabrikam");
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_conflict_revision_control_output.docx");
-            WordComparisonResult result = WordDocumentComparer.CreateRedlineDocument(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests",
-                    DateTime = new DateTime(2026, 11, 27, 9, 0, 0, DateTimeKind.Utc),
-                    ComparisonOptions = new WordComparisonOptions {
-                        IncludedScopes = new HashSet<WordComparisonScope> {
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests",
+                    RevisionDate = new DateTime(2026, 11, 27, 9, 0, 0, DateTimeKind.Utc),
+                    IncludedScopes = new HashSet<WordComparisonScope> {
                             WordComparisonScope.ContentControl
                         }
-                    }
                 });
 
             Assert.Single(result.Findings, finding =>
@@ -156,19 +154,17 @@ namespace OfficeIMO.Tests {
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_image_extension_blip_output.docx");
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 outputPath,
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Tests",
-                    DateTime = new DateTime(2026, 11, 27, 9, 30, 0, DateTimeKind.Utc),
-                    ComparisonOptions = new WordComparisonOptions {
-                        IncludedScopes = new HashSet<WordComparisonScope> {
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Tests",
+                    RevisionDate = new DateTime(2026, 11, 27, 9, 30, 0, DateTimeKind.Utc),
+                    IncludedScopes = new HashSet<WordComparisonScope> {
                             WordComparisonScope.Image
                         }
-                    }
                 });
 
             using WordprocessingDocument redline = WordprocessingDocument.Open(outputPath, false);

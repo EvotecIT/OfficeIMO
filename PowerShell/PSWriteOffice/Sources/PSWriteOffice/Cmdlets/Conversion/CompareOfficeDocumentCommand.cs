@@ -40,7 +40,7 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
     /// <summary>Ordered one-based pages used by visual comparison.</summary>
     [Parameter, OfficePageRangeTransformation]
     public OfficePageRange? Page { get; set; }
-    /// <summary>Optional Word redline, Excel findings workbook or visual HTML gallery.</summary>
+    /// <summary>Optional output: for Word, the difference document with tracked changes (or a report, through the options); for Excel, a findings workbook; with -Visual, an HTML gallery.</summary>
     [Parameter]
     public string? OutputPath { get; set; }
     /// <summary>Typed native comparison settings or native property overrides.</summary>
@@ -99,14 +99,13 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
                 }
             } else if (left is WordDocument referenceWord && right is WordDocument differenceWord) {
                 var settings = OfficeComparisonOptionsBinding.Capture<WordComparisonOptions>(engine, Options);
-                var native = WordDocumentComparer.CompareStructure(referenceWord, differenceWord, settings, leftPath ?? "reference", rightPath ?? "difference");
+                var native = WordDocumentComparer.Compare(referenceWord, differenceWord, options: settings);
                 report = new OfficeComparisonReport(native, !native.HasChanges, native.Findings.Cast<object>(), MaximumDifferences);
                 if (output != null && Approve(output, "Write Word comparison redline")) {
                     if (!System.IO.Path.GetExtension(output).Equals(".docx", StringComparison.OrdinalIgnoreCase)) throw new PSArgumentException("A Word redline OutputPath must end in .docx.");
                     if ((leftPath ?? referenceWord.FilePath) is string referencePath && OfficePath.AreEquivalent(output, referencePath) ||
                         (rightPath ?? differenceWord.FilePath) is string differencePath && OfficePath.AreEquivalent(output, differencePath)) throw new PSArgumentException("A redline must be written to a distinct destination.");
-                    WriteArtifact(output, temporary => WordDocumentComparer.CreateRedlineDocument(referenceWord, differenceWord, temporary,
-                        new WordComparisonRedlineOptions { ComparisonOptions = settings }));
+                    WriteArtifact(output, temporary => WordDocumentComparer.Compare(referenceWord, differenceWord, temporary, settings));
                     report.OutputPath = output;
                 }
             } else if (left is ExcelDocument referenceExcel && right is ExcelDocument differenceExcel) {

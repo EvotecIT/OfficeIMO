@@ -123,10 +123,10 @@ namespace OfficeIMO.Examples.Word {
                 target.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(
+            WordComparisonResult result = WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
-                new WordComparisonOptions {
+                options: new WordComparisonOptions {
                     CompareFields = true,
                     CompareRunFormatting = true,
                     IgnoreWhitespace = true
@@ -136,33 +136,30 @@ namespace OfficeIMO.Examples.Word {
             File.WriteAllText(Path.Combine(scenarioPath, "comparison-report.json"), WordComparisonReportWriter.ToJson(result), Encoding.UTF8);
             File.WriteAllText(Path.Combine(scenarioPath, "comparison-summary.txt"), WordComparisonReportWriter.ToTextSummary(result), Encoding.UTF8);
 
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 Path.Combine(scenarioPath, "comparison-redline.docx"),
-                new WordComparisonRedlineOptions {
-                    Author = "OfficeIMO Example",
-                    DateTime = new DateTime(2026, 6, 1, 10, 0, 0, DateTimeKind.Utc),
-                    ComparisonOptions = new WordComparisonOptions {
-                        CompareFields = true,
-                        CompareRunFormatting = true,
-                        IgnoreWhitespace = true
-                    }
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.Report,
+                    RevisionAuthor = "OfficeIMO Example",
+                    RevisionDate = new DateTime(2026, 6, 1, 10, 0, 0, DateTimeKind.Utc),
+                    CompareFields = true,
+                    CompareRunFormatting = true,
+                    IgnoreWhitespace = true
                 });
 
-            WordDocumentComparer.CreateRedlineDocument(
+            WordDocumentComparer.Compare(
                 sourcePath,
                 targetPath,
                 Path.Combine(scenarioPath, "comparison-redline-in-place.docx"),
-                new WordComparisonRedlineOptions {
-                    Mode = WordComparisonRedlineMode.InPlaceTarget,
-                    Author = "OfficeIMO Example",
-                    DateTime = new DateTime(2026, 6, 1, 10, 0, 0, DateTimeKind.Utc),
-                    ComparisonOptions = new WordComparisonOptions {
-                        CompareFields = true,
-                        CompareRunFormatting = true,
-                        IgnoreWhitespace = true
-                    },
+                new WordComparisonOptions {
+                    OutputMode = WordComparisonOutputMode.TrackedChanges,
+                    RevisionAuthor = "OfficeIMO Example",
+                    RevisionDate = new DateTime(2026, 6, 1, 10, 0, 0, DateTimeKind.Utc),
+                    CompareFields = true,
+                    CompareRunFormatting = true,
+                    IgnoreWhitespace = true,
                     TrackFormattingFindings = false
                 });
         }

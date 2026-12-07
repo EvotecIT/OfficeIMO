@@ -107,7 +107,7 @@ public class WordWorkflowBenchmarks {
 
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:CompareStructure")]
-    public int CompareStructure() => WordDocumentComparer.CompareStructure(_sourcePath, _targetPath).Findings.Count;
+    public int CompareStructure() => WordDocumentComparer.Compare(_sourcePath, _targetPath).Findings.Count;
 
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:InspectMacroSignatures")]
@@ -122,7 +122,7 @@ public class WordWorkflowBenchmarks {
         ValidateHtmlOutput(nameof(ExportLoadedHtml), _loadedHtmlDocument.ToHtml());
         EnsureEqual(nameof(InspectMacroSignatures), ItemCount * 1024L, InspectMacroSignatures());
 
-        WordComparisonResult comparison = WordDocumentComparer.CompareStructure(_sourcePath, _targetPath);
+        WordComparisonResult comparison = WordDocumentComparer.Compare(_sourcePath, _targetPath);
         if (!comparison.HasChanges ||
             !comparison.Findings.Any(finding =>
                 string.Equals(finding.TargetText, "Changed paragraph", StringComparison.Ordinal))) {

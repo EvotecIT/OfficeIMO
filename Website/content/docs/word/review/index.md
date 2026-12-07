@@ -89,14 +89,14 @@ Resolve-OfficeWordRevision -Path .\contract-draft.docx -OutputPath .\contract-cl
 
 ## Compare two versions
 
-`CompareStructure` compares text and order, tables, images, formatting, fields, content controls, bookmarks, hyperlinks, lists, comments, and revisions. Each finding has a stable code, a location, and the old and new text, which suits CI checks and audit reports.
+`WordDocumentComparer.Compare` compares text and order, tables, images, formatting, fields, content controls, bookmarks, hyperlinks, lists, comments, and revisions. Each finding has a stable code, a location, and the old and new text, which suits CI checks and audit reports.
 
 ### C#
 
 ```csharp
 using OfficeIMO.Word;
 
-WordComparisonResult result = WordDocumentComparer.CompareStructure("policy-v1.docx", "policy-v2.docx");
+WordComparisonResult result = WordDocumentComparer.Compare("policy-v1.docx", "policy-v2.docx");
 
 foreach (WordComparisonFinding finding in result.Findings) {
     Console.WriteLine($"{finding.ChangeKind} at {finding.DetailedLocation}: {finding.Message}");
@@ -111,26 +111,23 @@ $options = New-OfficeWordComparisonOptions -IgnoreWhitespace -NoVolatileMetadata
 Compare-OfficeDocument -ReferencePath .\policy-v1.docx -DifferencePath .\policy-v2.docx -Options $options
 ```
 
-## Create a redline document
+## Write the differences as tracked changes
 
-A redline is a DOCX for reviewers who work in Word. The default `ReportArtifact` mode writes a review document with a summary, a findings table, and tracked snippets. `InPlaceTarget` copies the new version and applies the supported differences to it as tracked changes.
+Give `Compare` an output path and it also writes a DOCX for reviewers who work in Word, like Word's own Compare. By default it copies the new version and applies the differences to it as tracked changes. `WordComparisonOutputMode.Report` writes a review document with a summary, a findings table, and tracked snippets instead.
 
 ### C#
 
 ```csharp
 using OfficeIMO.Word;
 
-WordComparisonResult result = WordDocumentComparer.CreateRedlineDocument(
-    "policy-v1.docx", "policy-v2.docx", "policy-redline.docx",
-    new WordComparisonRedlineOptions {
-        Mode = WordComparisonRedlineMode.InPlaceTarget,
-        Author = "Policy review"
-    });
+WordComparisonResult result = WordDocumentComparer.Compare(
+    "policy-v1.docx", "policy-v2.docx", "policy-compared.docx",
+    new WordComparisonOptions { RevisionAuthor = "Policy review" });
 Console.WriteLine($"{result.Findings.Count} differences");
 ```
 
 ### PowerShell
 
 ```powershell
-Compare-OfficeDocument -ReferencePath .\policy-v1.docx -DifferencePath .\policy-v2.docx -OutputPath .\policy-redline.docx
+Compare-OfficeDocument -ReferencePath .\policy-v1.docx -DifferencePath .\policy-v2.docx -OutputPath .\policy-compared.docx
 ```

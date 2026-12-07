@@ -20,10 +20,13 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult defaultResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult defaultResult = WordDocumentComparer.Compare(sourcePath, targetPath);
             Assert.Contains(defaultResult.Findings, finding => finding.Scope == WordComparisonScope.Paragraph);
 
-            WordComparisonResult ignoredResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult ignoredResult = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 IgnoreWhitespace = true,
                 IgnoreCase = true
             });
@@ -38,7 +41,10 @@ namespace OfficeIMO.Tests {
             string fieldTargetPath = Path.Combine(_directoryWithFiles, "compare_structure_options_field_target.docx");
             CreateDocumentWithSimpleField(fieldTargetPath, " TITLE ", "Quarterly report");
 
-            WordComparisonResult fieldResult = WordDocumentComparer.CompareStructure(fieldSourcePath, fieldTargetPath, new WordComparisonOptions {
+            WordComparisonResult fieldResult = WordDocumentComparer.Compare(
+                fieldSourcePath,
+                fieldTargetPath,
+                options: new WordComparisonOptions {
                 CompareFields = false
             });
             Assert.DoesNotContain(fieldResult.Findings, finding => finding.Scope == WordComparisonScope.Field);
@@ -60,7 +66,10 @@ namespace OfficeIMO.Tests {
                 xpath: "/root/customer/name",
                 text: "Contoso");
 
-            WordComparisonResult controlResult = WordDocumentComparer.CompareStructure(controlSourcePath, controlTargetPath, new WordComparisonOptions {
+            WordComparisonResult controlResult = WordDocumentComparer.Compare(
+                controlSourcePath,
+                controlTargetPath,
+                options: new WordComparisonOptions {
                 CompareContentControls = false
             });
             Assert.DoesNotContain(controlResult.Findings, finding => finding.Scope == WordComparisonScope.ContentControl);
@@ -73,12 +82,15 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_options_format_target.docx");
             CreateDocumentWithSingleRun(targetPath, bold: true);
 
-            WordComparisonResult defaultResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult defaultResult = WordDocumentComparer.Compare(sourcePath, targetPath);
             Assert.Contains(defaultResult.Findings, finding =>
                 finding.Scope == WordComparisonScope.Run &&
                 finding.Message == "Run formatting changed.");
 
-            WordComparisonResult ignoredResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult ignoredResult = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareRunFormatting = false
             });
             Assert.DoesNotContain(ignoredResult.Findings, finding => finding.Scope == WordComparisonScope.Run);
@@ -98,12 +110,15 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult defaultResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult defaultResult = WordDocumentComparer.Compare(sourcePath, targetPath);
             Assert.Contains(defaultResult.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
                 finding.Message == "Paragraph style id changed.");
 
-            WordComparisonResult ignoredResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult ignoredResult = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareParagraphStyleIds = false
             });
             Assert.DoesNotContain(ignoredResult.Findings, finding =>
@@ -119,12 +134,15 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_options_run_style_target.docx");
             CreateDocumentWithRunStyle(targetPath, runStyleId: "Strong");
 
-            WordComparisonResult defaultResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult defaultResult = WordDocumentComparer.Compare(sourcePath, targetPath);
             Assert.Contains(defaultResult.Findings, finding =>
                 finding.Scope == WordComparisonScope.Run &&
                 finding.Message == "Run formatting changed.");
 
-            WordComparisonResult ignoredResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult ignoredResult = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareRunStyleIds = false
             });
             Assert.DoesNotContain(ignoredResult.Findings, finding =>
@@ -140,7 +158,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_effective_format_target.docx");
             CreateDocumentWithInheritedComparisonStyle(targetPath, paragraphSpacingAfter: "240", runColor: "C00000");
 
-            WordComparisonResult defaultResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult defaultResult = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(defaultResult.Findings, finding =>
                 finding.Scope == WordComparisonScope.Paragraph &&
@@ -151,7 +169,10 @@ namespace OfficeIMO.Tests {
                 finding.SourceText == "Inherited formatting text" &&
                 finding.TargetText == "Inherited formatting text");
 
-            WordComparisonResult directOnlyResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult directOnlyResult = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareEffectiveFormatting = false
             });
             Assert.False(directOnlyResult.HasChanges);
@@ -167,7 +188,7 @@ namespace OfficeIMO.Tests {
             CreateImportedMoveAndFormattingRevisionDocument(targetPath, "Limit target", "Reviewer");
             SetFirstRunThemeColor(targetPath, ThemeColorValues.Accent2);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.True(result.HasLimitations);
             Assert.Contains(result.Limitations, limitation =>
@@ -191,7 +212,10 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_move_disabled_target.docx");
             CreateImportedMoveAndFormattingRevisionDocument(targetPath, "Move target", "Reviewer");
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult result = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareRevisions = false,
                 CompareEffectiveFormatting = false
             });
@@ -209,7 +233,7 @@ namespace OfficeIMO.Tests {
             CreateDocumentWithInheritedComparisonStyle(targetPath, paragraphSpacingAfter: "120", runColor: "1F4E79");
             SetComparisonStyleThemeColor(targetPath, ThemeColorValues.Accent2);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Limitations, limitation =>
                 limitation.Code == "effective-formatting-theme-resolution" &&
@@ -233,7 +257,7 @@ namespace OfficeIMO.Tests {
             }
             SetDocDefaultsThemeFont(targetPath, ThemeFontValues.MajorHighAnsi);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Limitations, limitation =>
                 limitation.Code == "effective-formatting-theme-resolution" &&
@@ -259,7 +283,7 @@ namespace OfficeIMO.Tests {
             SetFirstRunCharacterStyle(targetPath, "DefaultParagraphFont");
             SetDocDefaultsThemeFont(targetPath, ThemeFontValues.MajorHighAnsi);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Limitations, limitation =>
                 limitation.Code == "effective-formatting-theme-resolution" &&
@@ -283,7 +307,7 @@ namespace OfficeIMO.Tests {
             }
             SetDefaultParagraphStyleThemeColor(targetPath, ThemeColorValues.Accent2);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Limitations, limitation =>
                 limitation.Code == "effective-formatting-theme-resolution" &&
@@ -298,7 +322,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_style_numbering_target.docx");
             CreateDocumentWithStyleInheritedNumbering(targetPath);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Limitations, limitation =>
                 limitation.Code == "effective-formatting-numbering-level-styles" &&
@@ -313,7 +337,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_default_effects_numbering_target.docx");
             CreateDocumentWithDefaultEffectsNumbering(targetPath);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Limitations, limitation =>
                 limitation.Code == "effective-formatting-numbering-level-styles" &&
@@ -328,7 +352,7 @@ namespace OfficeIMO.Tests {
             string plainTargetPath = Path.Combine(_directoryWithFiles, "compare_structure_plain_table_style_target.docx");
             CreateDocumentWithComparisonTableStyle(plainTargetPath, includeConditionalBaseStyle: false);
 
-            WordComparisonResult plain = WordDocumentComparer.CompareStructure(plainSourcePath, plainTargetPath);
+            WordComparisonResult plain = WordDocumentComparer.Compare(plainSourcePath, plainTargetPath);
 
             Assert.DoesNotContain(plain.Limitations, limitation => limitation.Code == "effective-formatting-conditional-table-styles");
 
@@ -337,7 +361,7 @@ namespace OfficeIMO.Tests {
             string conditionalTargetPath = Path.Combine(_directoryWithFiles, "compare_structure_conditional_table_style_target.docx");
             CreateDocumentWithComparisonTableStyle(conditionalTargetPath, includeConditionalBaseStyle: true);
 
-            WordComparisonResult conditional = WordDocumentComparer.CompareStructure(conditionalSourcePath, conditionalTargetPath);
+            WordComparisonResult conditional = WordDocumentComparer.Compare(conditionalSourcePath, conditionalTargetPath);
 
             Assert.Contains(conditional.Limitations, limitation =>
                 limitation.Code == "effective-formatting-conditional-table-styles" &&
@@ -352,7 +376,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_default_conditional_table_target.docx");
             CreateDocumentWithDefaultConditionalTableStyle(targetPath);
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
 
             Assert.Contains(result.Limitations, limitation =>
                 limitation.Code == "effective-formatting-conditional-table-styles" &&
@@ -377,10 +401,13 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult defaultResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult defaultResult = WordDocumentComparer.Compare(sourcePath, targetPath);
             Assert.Contains(defaultResult.Findings, finding => finding.Scope == WordComparisonScope.Image);
 
-            WordComparisonResult ignoredResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult ignoredResult = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareImages = false
             });
             Assert.DoesNotContain(ignoredResult.Findings, finding => finding.Scope == WordComparisonScope.Image);
@@ -405,11 +432,14 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordComparisonResult defaultResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult defaultResult = WordDocumentComparer.Compare(sourcePath, targetPath);
             Assert.Contains(defaultResult.Findings, finding => finding.Scope == WordComparisonScope.Paragraph);
             Assert.Contains(defaultResult.Findings, finding => finding.Scope == WordComparisonScope.Image);
 
-            WordComparisonResult imageOnly = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult imageOnly = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 IncludedScopes = new HashSet<WordComparisonScope> {
                     WordComparisonScope.Image
                 }
@@ -417,7 +447,10 @@ namespace OfficeIMO.Tests {
             Assert.NotEmpty(imageOnly.Findings);
             Assert.All(imageOnly.Findings, finding => Assert.Equal(WordComparisonScope.Image, finding.Scope));
 
-            WordComparisonResult withoutImages = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult withoutImages = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 ExcludedScopes = new HashSet<WordComparisonScope> {
                     WordComparisonScope.Image
                 }
@@ -444,11 +477,14 @@ namespace OfficeIMO.Tests {
                 revisionDate: new DateTime(2026, 2, 1, 11, 0, 0, DateTimeKind.Utc),
                 revisionId: "202");
 
-            WordComparisonResult defaultResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult defaultResult = WordDocumentComparer.Compare(sourcePath, targetPath);
             Assert.Contains(defaultResult.Findings, finding => finding.Scope == WordComparisonScope.Comment);
             Assert.Contains(defaultResult.Findings, finding => finding.Scope == WordComparisonScope.Revision);
 
-            WordComparisonResult ignoredResult = WordDocumentComparer.CompareStructure(sourcePath, targetPath, new WordComparisonOptions {
+            WordComparisonResult ignoredResult = WordDocumentComparer.Compare(
+                sourcePath,
+                targetPath,
+                options: new WordComparisonOptions {
                 CompareGeneratedIds = false,
                 CompareVolatileMetadata = false
             });

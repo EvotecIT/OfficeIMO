@@ -394,9 +394,6 @@ OfficeIMO.Word.WordPictureControl.Text.get -> string?
 OfficeIMO.Word.WordRepeatingSection.Text.get -> string?
 OfficeIMO.Word.WordSection.Find(System.Text.RegularExpressions.Regex! pattern) -> OfficeIMO.Word.WordSearchResult!
 OfficeIMO.Word.WordSection.Find(string! text, OfficeIMO.OfficeTextSearchOptions? options = null) -> OfficeIMO.Word.WordSearchResult!
-static OfficeIMO.Word.WordDocumentComparer.CreateRedlineDocument(OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.WordDocument! target, string! outputPath, OfficeIMO.Word.WordComparisonRedlineOptions? options) -> OfficeIMO.Word.WordComparisonResult!
-static OfficeIMO.Word.WordDocumentComparer.CreateRedlineDocument(string! sourcePath, string! targetPath, string! outputPath) -> OfficeIMO.Word.WordComparisonResult!
-static OfficeIMO.Word.WordDocumentComparer.CreateRedlineDocument(string! sourcePath, string! targetPath, string! outputPath, OfficeIMO.Word.WordComparisonRedlineOptions? options) -> OfficeIMO.Word.WordComparisonResult!
 *REMOVED*static OfficeIMO.Word.WordDocumentComparer.CreateRedlineDocument(string! sourcePath, string! targetPath, string! outputPath, OfficeIMO.Word.WordComparisonRedlineOptions? options = null) -> OfficeIMO.Word.WordComparisonResult!
 OfficeIMO.Word.WordDocumentInfo.Statistics.get -> OfficeIMO.Word.WordDocumentStatisticsInfo!
 OfficeIMO.Word.WordDocumentStatisticsInfo
@@ -789,7 +786,6 @@ OfficeIMO.Word.WordCitationFieldFluent
 OfficeIMO.Word.WordComboBoxFluent
 OfficeIMO.Word.WordCommentFluent
 OfficeIMO.Word.WordComparisonOptionsFluent
-OfficeIMO.Word.WordComparisonRedlineOptionsFluent
 OfficeIMO.Word.WordCompatibilitySettingsFluent
 OfficeIMO.Word.WordCoverPagePropertiesFluent
 OfficeIMO.Word.WordCreateOptionsFluent
@@ -917,17 +913,6 @@ static OfficeIMO.Word.WordComparisonOptionsFluent.IgnoreCase(this OfficeIMO.Word
 static OfficeIMO.Word.WordComparisonOptionsFluent.IgnoreWhitespace(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordComparisonOptionsFluent.IncludedScope(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, OfficeIMO.Word.WordComparisonScope item) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordComparisonOptionsFluent.IncludedScopes(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordComparisonScope>! items) -> OfficeIMO.Word.WordComparisonOptions!
-static OfficeIMO.Word.WordComparisonRedlineOptionsFluent.Author(this OfficeIMO.Word.WordComparisonRedlineOptions! wordComparisonRedlineOptions, string! value) -> OfficeIMO.Word.WordComparisonRedlineOptions!
-static OfficeIMO.Word.WordComparisonRedlineOptionsFluent.ComparisonOptions(this OfficeIMO.Word.WordComparisonRedlineOptions! wordComparisonRedlineOptions, OfficeIMO.Word.WordComparisonOptions? value) -> OfficeIMO.Word.WordComparisonRedlineOptions!
-static OfficeIMO.Word.WordComparisonRedlineOptionsFluent.ComparisonOptions(this OfficeIMO.Word.WordComparisonRedlineOptions! wordComparisonRedlineOptions, System.Action<OfficeIMO.Word.WordComparisonOptions!>! configure) -> OfficeIMO.Word.WordComparisonRedlineOptions!
-static OfficeIMO.Word.WordComparisonRedlineOptionsFluent.DateTime(this OfficeIMO.Word.WordComparisonRedlineOptions! wordComparisonRedlineOptions, System.DateTime? value) -> OfficeIMO.Word.WordComparisonRedlineOptions!
-static OfficeIMO.Word.WordComparisonRedlineOptionsFluent.IncludeFindingsTable(this OfficeIMO.Word.WordComparisonRedlineOptions! wordComparisonRedlineOptions, bool value = true) -> OfficeIMO.Word.WordComparisonRedlineOptions!
-static OfficeIMO.Word.WordComparisonRedlineOptionsFluent.IncludeSummary(this OfficeIMO.Word.WordComparisonRedlineOptions! wordComparisonRedlineOptions, bool value = true) -> OfficeIMO.Word.WordComparisonRedlineOptions!
-static OfficeIMO.Word.WordComparisonRedlineOptionsFluent.Mode(this OfficeIMO.Word.WordComparisonRedlineOptions! wordComparisonRedlineOptions, OfficeIMO.Word.WordComparisonRedlineMode value) -> OfficeIMO.Word.WordComparisonRedlineOptions!
-static OfficeIMO.Word.WordComparisonRedlineOptionsFluent.TrackFeatureFindings(this OfficeIMO.Word.WordComparisonRedlineOptions! wordComparisonRedlineOptions, bool value = true) -> OfficeIMO.Word.WordComparisonRedlineOptions!
-static OfficeIMO.Word.WordComparisonRedlineOptionsFluent.TrackFormattingFindings(this OfficeIMO.Word.WordComparisonRedlineOptions! wordComparisonRedlineOptions, bool value = true) -> OfficeIMO.Word.WordComparisonRedlineOptions!
-static OfficeIMO.Word.WordComparisonRedlineOptionsFluent.TrackReviewFindings(this OfficeIMO.Word.WordComparisonRedlineOptions! wordComparisonRedlineOptions, bool value = true) -> OfficeIMO.Word.WordComparisonRedlineOptions!
-static OfficeIMO.Word.WordComparisonRedlineOptionsFluent.TrackTextFindings(this OfficeIMO.Word.WordComparisonRedlineOptions! wordComparisonRedlineOptions, bool value = true) -> OfficeIMO.Word.WordComparisonRedlineOptions!
 static OfficeIMO.Word.WordCreateOptionsFluent.DocumentType(this OfficeIMO.Word.WordCreateOptions! wordCreateOptions, OfficeIMO.Word.WordDocumentType value) -> OfficeIMO.Word.WordCreateOptions!
 static OfficeIMO.Word.WordCreateOptionsFluent.PersistenceMode(this OfficeIMO.Word.WordCreateOptions! wordCreateOptions, OfficeIMO.DocumentPersistenceMode value) -> OfficeIMO.Word.WordCreateOptions!
 static OfficeIMO.Word.WordCreateOptionsFluent.Template(this OfficeIMO.Word.WordCreateOptions! wordCreateOptions, string? value) -> OfficeIMO.Word.WordCreateOptions!
@@ -2697,3 +2682,64 @@ OfficeIMO.Word.WordWriterSectionOptions.PageWidth.set -> void
 OfficeIMO.Word.WordWriterSectionOptions.WordWriterSectionOptions() -> void
 static OfficeIMO.Word.WordDocument.CreateWriter(string! path, OfficeIMO.Word.WordWriterOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocumentWriter!
 static OfficeIMO.Word.WordDocument.CreateWriter(System.IO.Stream! stream, OfficeIMO.Word.WordWriterOptions? options = null, bool leaveOpen = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocumentWriter!
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineMode
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineMode.InPlaceTarget = 1 -> OfficeIMO.Word.WordComparisonRedlineMode
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineMode.ReportArtifact = 0 -> OfficeIMO.Word.WordComparisonRedlineMode
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.Author.get -> string!
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.Author.set -> void
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.ComparisonOptions.get -> OfficeIMO.Word.WordComparisonOptions?
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.ComparisonOptions.set -> void
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.DateTime.get -> System.DateTime?
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.DateTime.set -> void
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.IncludeFindingsTable.get -> bool
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.IncludeFindingsTable.set -> void
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.IncludeSummary.get -> bool
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.IncludeSummary.set -> void
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.Mode.get -> OfficeIMO.Word.WordComparisonRedlineMode
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.Mode.set -> void
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.TrackFeatureFindings.get -> bool
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.TrackFeatureFindings.set -> void
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.TrackFormattingFindings.get -> bool
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.TrackFormattingFindings.set -> void
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.TrackReviewFindings.get -> bool
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.TrackReviewFindings.set -> void
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.TrackTextFindings.get -> bool
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.TrackTextFindings.set -> void
+*REMOVED*OfficeIMO.Word.WordComparisonRedlineOptions.WordComparisonRedlineOptions() -> void
+*REMOVED*static OfficeIMO.Word.WordDocumentComparer.Compare(string! sourcePath, string! targetPath) -> OfficeIMO.Word.WordDocument!
+*REMOVED*static OfficeIMO.Word.WordDocumentComparer.CompareStructure(OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.WordDocument! target, OfficeIMO.Word.WordComparisonOptions? options = null, string! sourceLabel = "source", string! targetLabel = "target") -> OfficeIMO.Word.WordComparisonResult!
+*REMOVED*static OfficeIMO.Word.WordDocumentComparer.CompareStructure(string! sourcePath, string! targetPath) -> OfficeIMO.Word.WordComparisonResult!
+*REMOVED*static OfficeIMO.Word.WordDocumentComparer.CompareStructure(string! sourcePath, string! targetPath, OfficeIMO.Word.WordComparisonOptions? options) -> OfficeIMO.Word.WordComparisonResult!
+OfficeIMO.Word.WordComparisonOptions.IncludeFindingsTable.get -> bool
+OfficeIMO.Word.WordComparisonOptions.IncludeFindingsTable.set -> void
+OfficeIMO.Word.WordComparisonOptions.IncludeSummary.get -> bool
+OfficeIMO.Word.WordComparisonOptions.IncludeSummary.set -> void
+OfficeIMO.Word.WordComparisonOptions.OutputMode.get -> OfficeIMO.Word.WordComparisonOutputMode
+OfficeIMO.Word.WordComparisonOptions.OutputMode.set -> void
+OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string!
+OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.set -> void
+OfficeIMO.Word.WordComparisonOptions.RevisionDate.get -> System.DateTime?
+OfficeIMO.Word.WordComparisonOptions.RevisionDate.set -> void
+OfficeIMO.Word.WordComparisonOptions.TrackFeatureFindings.get -> bool
+OfficeIMO.Word.WordComparisonOptions.TrackFeatureFindings.set -> void
+OfficeIMO.Word.WordComparisonOptions.TrackFormattingFindings.get -> bool
+OfficeIMO.Word.WordComparisonOptions.TrackFormattingFindings.set -> void
+OfficeIMO.Word.WordComparisonOptions.TrackReviewFindings.get -> bool
+OfficeIMO.Word.WordComparisonOptions.TrackReviewFindings.set -> void
+OfficeIMO.Word.WordComparisonOptions.TrackTextFindings.get -> bool
+OfficeIMO.Word.WordComparisonOptions.TrackTextFindings.set -> void
+OfficeIMO.Word.WordComparisonOutputMode
+OfficeIMO.Word.WordComparisonOutputMode.Report = 1 -> OfficeIMO.Word.WordComparisonOutputMode
+OfficeIMO.Word.WordComparisonOutputMode.TrackedChanges = 0 -> OfficeIMO.Word.WordComparisonOutputMode
+static OfficeIMO.Word.WordComparisonOptionsFluent.IncludeFindingsTable(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.IncludeSummary(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.OutputMode(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, OfficeIMO.Word.WordComparisonOutputMode value) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string! value) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionDate(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, System.DateTime? value) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.TrackFeatureFindings(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.TrackFormattingFindings(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.TrackReviewFindings(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.TrackTextFindings(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordDocumentComparer.Compare(OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.WordDocument! target, string? outputPath = null, OfficeIMO.Word.WordComparisonOptions? options = null) -> OfficeIMO.Word.WordComparisonResult!
+static OfficeIMO.Word.WordDocumentComparer.Compare(string! sourcePath, string! targetPath, string? outputPath = null, OfficeIMO.Word.WordComparisonOptions? options = null) -> OfficeIMO.Word.WordComparisonResult!

@@ -2,7 +2,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
-        private static void ApplyContentControlFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonRedlineOptions options) {
+        private static void ApplyContentControlFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options) {
             List<RedlineContentControlEntry> sourceControls = GetRedlineContentControlEntries(sourceDocument);
             List<RedlineContentControlEntry> targetControls = GetRedlineContentControlEntries(targetDocument);
             HashSet<int> deletedSourceIndexes = GetDeletedContentControlRedlineSourceIndexes(result, options, sourceControls);
@@ -54,7 +54,7 @@ namespace OfficeIMO.Word {
 
         private static bool TryApplyDeletedContentControlFinding(
             WordComparisonFinding finding,
-            WordComparisonRedlineOptions options,
+            WordComparisonOptions options,
             IReadOnlyList<RedlineContentControlEntry> sourceControls,
             IReadOnlyList<RedlineContentControlEntry> targetControls,
             ISet<int> deletedSourceIndexes,
@@ -115,7 +115,7 @@ namespace OfficeIMO.Word {
 
         private static HashSet<int> GetDeletedContentControlRedlineSourceIndexes(
             WordComparisonResult result,
-            WordComparisonRedlineOptions options,
+            WordComparisonOptions options,
             IReadOnlyList<RedlineContentControlEntry> sourceControls) {
             var sourceIndexes = new HashSet<int>();
 
@@ -144,7 +144,7 @@ namespace OfficeIMO.Word {
 
         private static HashSet<int> GetContentControlRedlineTargetIndexes(
             WordComparisonResult result,
-            WordComparisonRedlineOptions options,
+            WordComparisonOptions options,
             IReadOnlyList<RedlineContentControlEntry> targetControls) {
             var targetIndexes = new HashSet<int>();
 
@@ -160,7 +160,7 @@ namespace OfficeIMO.Word {
 
         private static bool TryGetContentControlRedlineTargetIndex(
             WordComparisonFinding finding,
-            WordComparisonRedlineOptions options,
+            WordComparisonOptions options,
             IReadOnlyList<RedlineContentControlEntry> targetControls,
             out int targetIndex) {
             targetIndex = finding.TargetIndex ?? -1;
@@ -330,10 +330,10 @@ namespace OfficeIMO.Word {
             _ => "SdtBlock"
         };
 
-        private static bool RewriteContentControlWithTrackedText(OfficeXmlNode contentControl, string? sourceText, string? targetText, WordComparisonRedlineOptions options) =>
+        private static bool RewriteContentControlWithTrackedText(OfficeXmlNode contentControl, string? sourceText, string? targetText, WordComparisonOptions options) =>
             RewriteContentControlWithTrackedText(contentControl, GetSdtKind(contentControl), sourceText, targetText, options);
 
-        private static bool RewriteContentControlWithTrackedText(OfficeXmlNode contentControl, SdtKind kind, string? sourceText, string? targetText, WordComparisonRedlineOptions options) {
+        private static bool RewriteContentControlWithTrackedText(OfficeXmlNode contentControl, SdtKind kind, string? sourceText, string? targetText, WordComparisonOptions options) {
             OfficeXmlNode content = contentControl.Child(W, "sdtContent");
             if (content.IsNone) {
                 content = contentControl.InsertOrdered(contentControl.CreateElement(W, "sdtContent"), SdtOrder);
@@ -376,7 +376,7 @@ namespace OfficeIMO.Word {
             new[] { "sdtPr", "sdtEndPr", "sdtContent" },
             new[] { 0, 1, 2 });
 
-        private static OfficeXmlNode CreateTrackedTableRow(OfficeXmlNode context, OfficeXmlNode templateRow, string? sourceText, string? targetText, WordComparisonRedlineOptions options) {
+        private static OfficeXmlNode CreateTrackedTableRow(OfficeXmlNode context, OfficeXmlNode templateRow, string? sourceText, string? targetText, WordComparisonOptions options) {
             OfficeXmlNode row = context.CreateElement(W, "tr");
             OfficeXmlNode rowProperties = templateRow.IsNone ? default : templateRow.Child(W, "trPr");
             if (!rowProperties.IsNone) {
@@ -401,7 +401,7 @@ namespace OfficeIMO.Word {
             return row;
         }
 
-        private static OfficeXmlNode CreateTrackedTableCell(OfficeXmlNode context, OfficeXmlNode templateCell, string? sourceText, string? targetText, WordComparisonRedlineOptions options) {
+        private static OfficeXmlNode CreateTrackedTableCell(OfficeXmlNode context, OfficeXmlNode templateCell, string? sourceText, string? targetText, WordComparisonOptions options) {
             OfficeXmlNode cell = context.CreateElement(W, "tc");
             OfficeXmlNode cellProperties = templateCell.IsNone ? default : templateCell.Child(W, "tcPr");
             if (!cellProperties.IsNone) {
@@ -414,7 +414,7 @@ namespace OfficeIMO.Word {
             return cell;
         }
 
-        private static void AppendTrackedInlineContent(OfficeXmlNode container, string? sourceText, string? targetText, WordComparisonRedlineOptions options) {
+        private static void AppendTrackedInlineContent(OfficeXmlNode container, string? sourceText, string? targetText, WordComparisonOptions options) {
             if (!string.IsNullOrEmpty(sourceText)) {
                 container.Append(CreateDeletedRun(container, sourceText!, options));
             }

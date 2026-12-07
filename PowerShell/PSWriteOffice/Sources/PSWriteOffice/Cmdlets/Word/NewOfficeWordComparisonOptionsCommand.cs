@@ -69,6 +69,10 @@ public sealed class NewOfficeWordComparisonOptionsCommand : PSCmdlet {
     [Parameter] public SwitchParameter NoGeneratedIds { get; set; }
     /// <summary>Compare volatile timestamps and metadata.</summary>
     [Parameter] public SwitchParameter NoVolatileMetadata { get; set; }
+    /// <summary>Document written to -OutputPath by Compare-OfficeDocument: the target with tracked changes (default) or a review report.</summary>
+    [Parameter] public WordComparisonOutputMode? OutputMode { get; set; }
+    /// <summary>Author recorded on the tracked changes in the output document.</summary>
+    [Parameter, ValidateNotNullOrEmpty] public string? RevisionAuthor { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -101,6 +105,8 @@ public sealed class NewOfficeWordComparisonOptionsCommand : PSCmdlet {
         Apply(nameof(NoVolatileMetadata), value => options.CompareVolatileMetadata = !value);
         if (IncludeScope != null) options.IncludedScopes = new HashSet<WordComparisonScope>(IncludeScope);
         if (ExcludeScope != null) options.ExcludedScopes = new HashSet<WordComparisonScope>(ExcludeScope);
+        if (OutputMode.HasValue) options.OutputMode = OutputMode.Value;
+        if (RevisionAuthor != null) options.RevisionAuthor = RevisionAuthor;
         WriteObject(options);
     }
 

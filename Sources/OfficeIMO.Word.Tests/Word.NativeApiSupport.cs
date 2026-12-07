@@ -15,8 +15,8 @@ public sealed class NativeWordApiSupportTests {
             using (var source = WordDocument.Create()) { source.AddParagraph("Before"); source.Save(original); }
             using (var target = WordDocument.Create()) { target.AddParagraph("After"); target.Save(modified); }
             string defaults = Path.Combine(root, "defaults.docx"), explicitOptions = Path.Combine(root, "explicit.docx");
-            WordDocumentComparer.CreateRedlineDocument(original, modified, defaults);
-            WordDocumentComparer.CreateRedlineDocument(original, modified, explicitOptions, new WordComparisonRedlineOptions { Author = "Path contract" });
+            WordDocumentComparer.Compare(original, modified, defaults, new WordComparisonOptions { OutputMode = WordComparisonOutputMode.Report });
+            WordDocumentComparer.Compare(original, modified, explicitOptions, new WordComparisonOptions { OutputMode = WordComparisonOutputMode.Report, RevisionAuthor = "Path contract" });
             foreach (var item in new[] { (defaults, "OfficeIMO"), (explicitOptions, "Path contract") }) {
                 using var redline = WordDocument.Load(item.Item1);
                 var revisions = WordPartXml.Document(redline).Descendants<InsertedRun>().ToArray();
@@ -90,9 +90,9 @@ public sealed class NativeWordApiSupportTests {
     }
 
     [Theory]
-    [InlineData(WordComparisonRedlineMode.ReportArtifact)]
-    [InlineData(WordComparisonRedlineMode.InPlaceTarget)]
-    public void ModelRedlinesUseUnsavedEncryptedInputsAndPreserveCallerState(WordComparisonRedlineMode mode) {
+    [InlineData(WordComparisonOutputMode.Report)]
+    [InlineData(WordComparisonOutputMode.TrackedChanges)]
+    public void ModelRedlinesUseUnsavedEncryptedInputsAndPreserveCallerState(WordComparisonOutputMode mode) {
         string root = Path.Combine(Path.GetTempPath(), "word-redline-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try {
@@ -112,9 +112,8 @@ public sealed class NativeWordApiSupportTests {
             target.Paragraphs[0].Text = "target LIVE";
             string sourceXml = WordPartXml.Document(source).OuterXml;
             string targetXml = WordPartXml.Document(target).OuterXml;
-            var comparison = new WordComparisonOptions { IgnoreCase = true, IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Paragraph, WordComparisonScope.Run } };
-            var options = new WordComparisonRedlineOptions { Mode = mode, Author = "Native contract", DateTime = new DateTime(2026, 11, 4, 12, 0, 0, DateTimeKind.Utc), ComparisonOptions = comparison };
-            var result = WordDocumentComparer.CreateRedlineDocument(source, target, output, options);
+            var options = new WordComparisonOptions { IgnoreCase = true, IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Paragraph, WordComparisonScope.Run }, OutputMode = mode, RevisionAuthor = "Native contract", RevisionDate = new DateTime(2026, 11, 4, 12, 0, 0, DateTimeKind.Utc) };
+            var result = WordDocumentComparer.Compare(source, target, output, options);
             Assert.Contains(result.Findings, finding => (finding.SourceText ?? string.Empty).Contains("source LIVE"));
             Assert.DoesNotContain(result.Findings, finding => finding.SourceText == "UNCHANGED CASE" || finding.TargetText == "unchanged case");
             using (var redline = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
@@ -123,20 +122,19 @@ public sealed class NativeWordApiSupportTests {
                 Assert.Contains("target LIVE", string.Concat(body.Descendants<InsertedRun>().Select(run => run.InnerText)));
                 Assert.All(body.Descendants<InsertedRun>(), run => Assert.Equal("Native contract", run.Author!.Value));
                 Assert.All(body.Descendants<DeletedRun>(), run => Assert.Equal("Native contract", run.Author!.Value));
-                Assert.All(body.Descendants<InsertedRun>(), run => Assert.Equal(options.DateTime, run.Date?.Value));
-                Assert.All(body.Descendants<DeletedRun>(), run => Assert.Equal(options.DateTime, run.Date?.Value));
+                Assert.All(body.Descendants<InsertedRun>(), run => Assert.Equal(options.RevisionDate, run.Date?.Value));
+                Assert.All(body.Descendants<DeletedRun>(), run => Assert.Equal(options.RevisionDate, run.Date?.Value));
                 Assert.Empty(redline.ValidateDocument());
             }
             Assert.Equal(sourceXml, WordPartXml.Document(source).OuterXml);
             Assert.Equal(targetXml, WordPartXml.Document(target).OuterXml);
             Assert.Equal(sourceBytes, File.ReadAllBytes(sourcePath));
             Assert.Equal(targetBytes, File.ReadAllBytes(targetPath));
-            Assert.Same(comparison, options.ComparisonOptions);
-            Assert.True(comparison.IgnoreCase);
-            Assert.Equal(mode, options.Mode);
-            Assert.Equal("Native contract", options.Author);
-            Assert.Throws<InvalidOperationException>(() => WordDocumentComparer.CreateRedlineDocument(source, target, sourcePath, options));
-            Assert.Throws<InvalidOperationException>(() => WordDocumentComparer.CreateRedlineDocument(source, target, targetPath, options));
+            Assert.True(options.IgnoreCase);
+            Assert.Equal(mode, options.OutputMode);
+            Assert.Equal("Native contract", options.RevisionAuthor);
+            Assert.Throws<InvalidOperationException>(() => WordDocumentComparer.Compare(source, target, sourcePath, options));
+            Assert.Throws<InvalidOperationException>(() => WordDocumentComparer.Compare(source, target, targetPath, options));
             source.AddParagraph("Still owned by the caller");
             target.AddParagraph("Still owned by the caller");
             Assert.Equal(new[] { "redline.docx", "source.docx", "target.docx" }, Directory.GetFiles(root).Select(Path.GetFileName).OrderBy(name => name));

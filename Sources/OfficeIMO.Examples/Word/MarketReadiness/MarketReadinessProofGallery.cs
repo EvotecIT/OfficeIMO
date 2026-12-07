@@ -206,7 +206,7 @@ namespace OfficeIMO.Examples.Word {
                 target.Save();
             }
 
-            WordComparisonResult result = WordDocumentComparer.CompareStructure(sourcePath, targetPath);
+            WordComparisonResult result = WordDocumentComparer.Compare(sourcePath, targetPath);
             WriteComparisonReport(Path.Combine(scenarioPath, "structured-diff.md"), result);
         }
 
@@ -242,7 +242,7 @@ namespace OfficeIMO.Examples.Word {
 
             var scenarios = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
                 ["status-report"] = "# Status Report\n\nOwner: Document automation team\n\n- Green: template inspection\n- Amber: run-level review diff\n\n| Area | State |\n| --- | --- |\n| Word | Ready |\n",
-                ["developer-doc"] = "# Developer Note\n\nUse `WordDocumentComparer.CompareStructure` to produce structured findings.\n\n1. Create source document\n2. Create target document\n3. Review findings\n"
+                ["developer-doc"] = "# Developer Note\n\nUse `WordDocumentComparer.Compare` to produce structured findings.\n\n1. Create source document\n2. Create target document\n3. Review findings\n"
             };
 
             foreach (KeyValuePair<string, string> scenario in scenarios) {

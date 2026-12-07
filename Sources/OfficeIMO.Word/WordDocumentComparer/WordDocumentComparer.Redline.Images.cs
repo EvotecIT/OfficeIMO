@@ -4,7 +4,7 @@ namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
         private const string OfficeRelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonRedlineOptions options) {
+        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options) {
             List<RedlineImageContainer> targetContainers = GetRedlineImageContainers(targetDocument);
             List<RedlineImageEntry> sourceImages = GetRedlineImageEntries(sourceDocument);
             List<RedlineImageEntry> targetImages = GetRedlineImageEntries(targetDocument);
@@ -160,7 +160,7 @@ namespace OfficeIMO.Word {
 
         private static bool IsInTrackedRun(OfficeXmlNode run) => HasAncestorW(run, "ins") || HasAncestorW(run, "del");
 
-        private static bool WrapImageRunAsInserted(RedlineImageEntry entry, WordComparisonRedlineOptions options) {
+        private static bool WrapImageRunAsInserted(RedlineImageEntry entry, WordComparisonOptions options) {
             OfficeXmlNode imageRun = entry.Run;
             OfficeXmlNode parent = imageRun.Parent;
             if (parent.IsNone || IsInTrackedRun(imageRun)) {
@@ -168,7 +168,7 @@ namespace OfficeIMO.Word {
             }
 
             OfficeXmlNode inserted = parent.CreateElement(W, "ins");
-            SetRevisionAttributes(inserted, options.Author, options.DateTime ?? DateTime.Now);
+            SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             OfficeXmlNode insertedRun = CloneImageOnlyRun(inserted, entry);
             inserted.Append(insertedRun);
             parent.InsertBefore(inserted, imageRun);
@@ -176,7 +176,7 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        private static bool WrapImageRunAsChanged(RedlineImageEntry sourceEntry, RedlineImageEntry targetEntry, WordPackageView targetDocument, WordComparisonRedlineOptions options) {
+        private static bool WrapImageRunAsChanged(RedlineImageEntry sourceEntry, RedlineImageEntry targetEntry, WordPackageView targetDocument, WordComparisonOptions options) {
             OfficeXmlNode targetRun = targetEntry.Run;
             OfficeXmlNode parent = targetRun.Parent;
             if (parent.IsNone || IsInTrackedRun(targetRun)) {
@@ -200,7 +200,7 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineImageContainer> targetContainers,
             IReadOnlyList<RedlineImageEntry> targetImages,
             WordPackageView targetDocument,
-            WordComparisonRedlineOptions options,
+            WordComparisonOptions options,
             Dictionary<OfficeXmlNode, OfficeXmlNode> insertedBeforeImageAnchors,
             Dictionary<OfficeXmlNode, OfficeXmlNode> insertedAfterImageAnchors) {
             RedlineImageContainer targetContainer = GetTargetImageContainer(sourceEntry, targetContainers);
@@ -536,16 +536,16 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static OfficeXmlNode WrapRunAsInserted(OfficeXmlNode context, OfficeXmlNode run, WordComparisonRedlineOptions options) {
+        private static OfficeXmlNode WrapRunAsInserted(OfficeXmlNode context, OfficeXmlNode run, WordComparisonOptions options) {
             OfficeXmlNode inserted = context.CreateElement(W, "ins");
-            SetRevisionAttributes(inserted, options.Author, options.DateTime ?? DateTime.Now);
+            SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             inserted.Append(run);
             return inserted;
         }
 
-        private static OfficeXmlNode WrapRunAsDeleted(OfficeXmlNode context, OfficeXmlNode run, WordComparisonRedlineOptions options) {
+        private static OfficeXmlNode WrapRunAsDeleted(OfficeXmlNode context, OfficeXmlNode run, WordComparisonOptions options) {
             OfficeXmlNode deleted = context.CreateElement(W, "del");
-            SetRevisionAttributes(deleted, options.Author, options.DateTime ?? DateTime.Now);
+            SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             deleted.Append(run);
             return deleted;
         }

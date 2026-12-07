@@ -24,50 +24,51 @@ namespace OfficeIMO.Word {
         private const string TableRowSeparator = "\n";
         private const string CellParagraphSeparator = "[ParagraphBreak]";
 
+#pragma warning disable RS0026 // A file path or a loaded document in the first position keeps the two overloads unambiguous.
         /// <summary>
-        /// Compares two documents and returns a machine-readable summary of structural differences.
+        /// Compares two documents and returns what changed. When <paramref name="outputPath"/> is given, it also writes a
+        /// document showing the differences: by default a copy of the modified document with tracked changes, like Word's Compare.
         /// </summary>
         /// <param name="sourcePath">Path to the original document.</param>
         /// <param name="targetPath">Path to the modified document.</param>
-        /// <returns>A deterministic comparison result that can be used for review reports and automation.</returns>
-        public static WordComparisonResult CompareStructure(string sourcePath, string targetPath) {
-            return CompareStructure(sourcePath, targetPath, null);
-        }
-
-        /// <summary>
-        /// Compares two documents and returns a machine-readable summary of structural differences.
-        /// </summary>
-        /// <param name="sourcePath">Path to the original document.</param>
-        /// <param name="targetPath">Path to the modified document.</param>
-        /// <param name="options">Optional comparison switches for text normalization and feature families.</param>
-        /// <returns>A deterministic comparison result that can be used for review reports and automation.</returns>
-        public static WordComparisonResult CompareStructure(string sourcePath, string targetPath, WordComparisonOptions? options) {
+        /// <param name="outputPath">Optional path for the output document; it must differ from both inputs.</param>
+        /// <param name="options">What to compare and what to write. Null selects defaults; supplied settings are not modified.</param>
+        /// <returns>The differences, which can also be written as JSON, Markdown or text with <see cref="WordComparisonReportWriter"/>.</returns>
+        public static WordComparisonResult Compare(string sourcePath, string targetPath, string? outputPath = null, WordComparisonOptions? options = null) {
             if (string.IsNullOrEmpty(sourcePath)) throw new ArgumentNullException(nameof(sourcePath));
             if (string.IsNullOrEmpty(targetPath)) throw new ArgumentNullException(nameof(targetPath));
+            if (outputPath != null) ValidateOutputPath(sourcePath, targetPath, outputPath);
 
-            using WordDocument source = WordDocument.Load(sourcePath);
-            using WordDocument target = WordDocument.Load(targetPath);
-            return CompareStructureCore(source, target, sourcePath, targetPath, options);
+            using WordDocument source = WordDocument.Load(sourcePath, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using WordDocument target = WordDocument.Load(targetPath, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            return CompareCore(source, target, sourcePath, targetPath, outputPath, options);
         }
 
         /// <summary>
-        /// Compares two already-loaded documents without writing them to disk and returns a machine-readable summary.
+        /// Compares two loaded documents, including unsaved edits, without saving, reopening or disposing either of them.
+        /// When <paramref name="outputPath"/> is given, it also writes a document showing the differences.
         /// </summary>
-        /// <param name="source">Original document.</param>
-        /// <param name="target">Modified document.</param>
-        /// <param name="options">Optional comparison switches for text normalization and feature families.</param>
-        /// <param name="sourceLabel">Logical source label included in reports.</param>
-        /// <param name="targetLabel">Logical target label included in reports.</param>
-        /// <returns>A deterministic comparison result that can be used for review reports and automation.</returns>
-        public static WordComparisonResult CompareStructure(
-            WordDocument source,
-            WordDocument target,
-            WordComparisonOptions? options = null,
-            string sourceLabel = "source",
-            string targetLabel = "target") {
+        /// <param name="source">Caller-owned original document, already authenticated if encrypted.</param>
+        /// <param name="target">Caller-owned modified document, already authenticated if encrypted.</param>
+        /// <param name="outputPath">Optional path for the output document; it must differ from both documents' files.</param>
+        /// <param name="options">What to compare and what to write. Null selects defaults; supplied settings are not modified.</param>
+        /// <returns>The differences, which can also be written as JSON, Markdown or text with <see cref="WordComparisonReportWriter"/>.</returns>
+        /// <remarks>Tracked-changes output clones the live target package in memory. Only the requested output is written; authenticated inputs are not staged as plaintext files.</remarks>
+        public static WordComparisonResult Compare(WordDocument source, WordDocument target, string? outputPath = null, WordComparisonOptions? options = null) {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(target);
-            return CompareStructureCore(source, target, sourceLabel, targetLabel, options);
+            if (outputPath != null) ValidateOutputPath(source.FilePath, target.FilePath, outputPath);
+            return CompareCore(source, target, source.FilePath ?? "source", target.FilePath ?? "target", outputPath, options);
+        }
+
+#pragma warning restore RS0026
+
+        private static WordComparisonResult CompareCore(WordDocument source, WordDocument target, string sourceLabel, string targetLabel,
+            string? outputPath, WordComparisonOptions? options) {
+            options ??= WordComparisonOptions.Default;
+            WordComparisonResult result = CompareStructureCore(source, target, sourceLabel, targetLabel, options);
+            if (outputPath != null) WriteOutputDocument(source, target, outputPath, result, options);
+            return result;
         }
 
         private static WordComparisonResult CompareStructureCore(
@@ -75,8 +76,7 @@ namespace OfficeIMO.Word {
             WordDocument targetDocument,
             string sourceLabel,
             string targetLabel,
-            WordComparisonOptions? options) {
-            options ??= WordComparisonOptions.Default;
+            WordComparisonOptions options) {
 
             WordPackageView source = WordPackageView.For(sourceDocument);
             WordPackageView target = WordPackageView.For(targetDocument);

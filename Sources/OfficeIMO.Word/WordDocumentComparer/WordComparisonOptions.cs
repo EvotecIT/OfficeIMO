@@ -1,6 +1,21 @@
 namespace OfficeIMO.Word {
     /// <summary>
-    /// Controls optional normalization and feature families used by <see cref="WordDocumentComparer.CompareStructure(string, string, WordComparisonOptions?)"/>.
+    /// Selects what <see cref="WordDocumentComparer.Compare(string, string, string?, WordComparisonOptions?)"/> writes when an output path is given.
+    /// </summary>
+    public enum WordComparisonOutputMode {
+        /// <summary>
+        /// A copy of the modified document with the differences applied as tracked changes, like Word's Compare.
+        /// </summary>
+        TrackedChanges,
+
+        /// <summary>
+        /// A standalone review document with a summary, a findings table and tracked snippets.
+        /// </summary>
+        Report
+    }
+
+    /// <summary>
+    /// Controls what <see cref="WordDocumentComparer.Compare(string, string, string?, WordComparisonOptions?)"/> compares and what it writes.
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class WordComparisonOptions {
@@ -149,5 +164,50 @@ namespace OfficeIMO.Word {
         /// Compares volatile metadata such as generated comment and revision timestamps.
         /// </summary>
         public bool CompareVolatileMetadata { get; set; } = true;
+
+        /// <summary>
+        /// Selects the document written when an output path is given. The default is <see cref="WordComparisonOutputMode.TrackedChanges"/>.
+        /// </summary>
+        public WordComparisonOutputMode OutputMode { get; set; } = WordComparisonOutputMode.TrackedChanges;
+
+        /// <summary>
+        /// Author recorded on the tracked insertions and deletions in the output document.
+        /// </summary>
+        public string RevisionAuthor { get; set; } = "OfficeIMO";
+
+        /// <summary>
+        /// Timestamp recorded on the tracked insertions and deletions in the output document. Null leaves it unset.
+        /// </summary>
+        public DateTime? RevisionDate { get; set; }
+
+        /// <summary>
+        /// Includes a summary section in a <see cref="WordComparisonOutputMode.Report"/> document.
+        /// </summary>
+        public bool IncludeSummary { get; set; } = true;
+
+        /// <summary>
+        /// Includes a findings table in a <see cref="WordComparisonOutputMode.Report"/> document.
+        /// </summary>
+        public bool IncludeFindingsTable { get; set; } = true;
+
+        /// <summary>
+        /// Writes text differences as tracked insertions and deletions.
+        /// </summary>
+        public bool TrackTextFindings { get; set; } = true;
+
+        /// <summary>
+        /// Writes feature and metadata differences (fields, content controls, bookmarks, hyperlinks, lists and images) as tracked revisions.
+        /// </summary>
+        public bool TrackFeatureFindings { get; set; } = true;
+
+        /// <summary>
+        /// Writes comment and revision differences as tracked revisions.
+        /// </summary>
+        public bool TrackReviewFindings { get; set; } = true;
+
+        /// <summary>
+        /// Writes formatting-only differences as tracked revisions.
+        /// </summary>
+        public bool TrackFormattingFindings { get; set; } = true;
     }
 }

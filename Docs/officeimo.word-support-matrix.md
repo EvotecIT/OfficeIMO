@@ -149,7 +149,7 @@ Columns:
 
 | Capability | Status | API and limits |
 | --- | --- | --- |
-| Compare documents | Yes | `WordDocumentComparer.Compare` produces a redline document; `CompareStructure` reports structural differences. |
+| Compare documents | Yes | `WordDocumentComparer.Compare` reports what changed and, given an output path, writes the target with the differences as tracked changes or a review report. |
 | Append and merge documents | Yes | `AppendDocument` with options for styles, lists, comments and notes. |
 | Split documents | Yes | `SplitBySection`, `SplitByHeading`. |
 | Other formats | Yes | Legacy DOC, WordprocessingML 2003, RTF, OpenDocument, HTML, Markdown, PDF, Google Docs and Pages through the [compatibility matrix](../Sources/OfficeIMO.Word/COMPATIBILITY.md) and the sibling packages. |
