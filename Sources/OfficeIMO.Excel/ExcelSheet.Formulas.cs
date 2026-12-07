@@ -422,6 +422,7 @@ namespace OfficeIMO.Excel {
                     if (function == "ADDRESS") return TryEvaluateAddressValue(args, out result);
                     if (IsDistributionFunction(function)) return TryEvaluateDistributionValue(function, args, out result);
                     if (IsCommonDistributionFunction(function)) return TryEvaluateCommonDistribution(function, args, out result);
+                    if (IsBetaGammaDistribution(function)) return TryEvaluateBetaGammaDistribution(function, args, out result);
                     if (function == "GETPIVOTDATA") return TryEvaluatePivotDataValue(args, out result);
                     if ((function == "TRUE" || function == "FALSE") && string.IsNullOrWhiteSpace(args)) {
                         bool boolean = function == "TRUE";

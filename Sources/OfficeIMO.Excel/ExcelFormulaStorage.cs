@@ -12,7 +12,7 @@ internal static class ExcelFormulaStorage {
         "RANK.EQ", "RANK.AVG", "MODE.SNGL", "PERCENTILE.INC", "PERCENTILE.EXC",
         "PERCENTRANK.INC", "PERCENTRANK.EXC", "QUARTILE.INC", "QUARTILE.EXC",
         "FORECAST.LINEAR", "FORMULATEXT", "ISFORMULA", "ISOWEEKNUM", "DAYS",
-        "BINOM.DIST", "POISSON.DIST", "EXPON.DIST", "LOGNORM.DIST", "LOGNORM.INV"
+        "BETA.DIST", "BETA.INV", "GAMMA.DIST", "GAMMA.INV", "BINOM.DIST", "POISSON.DIST", "EXPON.DIST", "LOGNORM.DIST", "LOGNORM.INV"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
 
