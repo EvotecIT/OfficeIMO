@@ -1,0 +1,10 @@
+{
+  "producer": "Microsoft Excel for Mac",
+  "version": "16.115.2",
+  "generatedUtc": "2026-12-06T15:55:24Z",
+  "file": "array-selection.xlsx",
+  "sha256": "8d0be9b5012e533d6624ad618ad8ef02964b069b407670d39560d492d24ce63f",
+  "cases": 34,
+  "regeneration": "Build/Verification/New-ExcelArraySelectionOracle.applescript",
+  "procedure": "Set formulas with Excel Formula2, calculate the Selection sheet, and save it through Excel as an XLSX workbook. The file is the original Excel output."
+}
