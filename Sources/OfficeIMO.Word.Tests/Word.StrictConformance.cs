@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
                     "<a:fmtScheme name=\"Strict\">" +
                     "<a:fillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill>" +
                     "<a:solidFill><a:schemeClr val=\"phClr\"><a:lumMod val=\"75%\"/><a:alpha val=\"62.5%\"/></a:schemeClr></a:solidFill>" +
-                    "<a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:fillStyleLst>" +
+                    "<a:solidFill><a:scrgbClr r=\"25%\" g=\"50%\" b=\"75%\"/></a:solidFill></a:fillStyleLst>" +
                     "<a:lnStyleLst><a:ln w=\"6350\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:ln>" +
                     "<a:ln w=\"12700\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:ln>" +
                     "<a:ln w=\"19050\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill></a:ln></a:lnStyleLst>" +
@@ -132,6 +132,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("<w:jc w:val=\"start\" />", body.Replace("\"/>", "\" />"), StringComparison.Ordinal);
             Assert.Contains("<a:lumMod val=\"75000\"", theme, StringComparison.Ordinal);
             Assert.Contains("<a:alpha val=\"62500\"", theme, StringComparison.Ordinal);
+            Assert.Contains("<a:scrgbClr r=\"25000\" g=\"50000\" b=\"75000\"", theme, StringComparison.Ordinal);
             Assert.Contains("<a:clrScheme name=\"50%\"", theme, StringComparison.Ordinal);
 
             // The SDK, as an independent reader, opens the saved package as an ordinary Transitional document.

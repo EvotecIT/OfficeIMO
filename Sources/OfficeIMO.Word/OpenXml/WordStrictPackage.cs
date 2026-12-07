@@ -186,8 +186,8 @@ internal static class WordStrictPackage {
     // format code "0%" or a name "50%", are text and keep their value.
     private static bool IsPercentageAttribute(string name, int scale) => scale == 1
         ? name == "val"
-        : name is "val" or "amt" or "thresh" or "l" or "t" or "r" or "b" or "sx" or "sy" or "pos" or "bright" or "contrast"
-            or "stA" or "endA" or "stPos" or "endPos" or "sat" or "lum" or "fontScale" or "lnSpcReduction";
+        : name is "val" or "amt" or "thresh" or "l" or "t" or "r" or "g" or "b" or "a" or "tx" or "ty" or "sx" or "sy" or "pos"
+            or "bright" or "contrast" or "stA" or "endA" or "stPos" or "endPos" or "sat" or "lum" or "fontScale" or "lnSpcReduction";
 
     // A Strict percentage ("50%", "-12.5%") as the whole number of 1/scale percent units Transitional stores.
     private static string TransitionalPercentage(string value, int scale, ref bool changed) {
