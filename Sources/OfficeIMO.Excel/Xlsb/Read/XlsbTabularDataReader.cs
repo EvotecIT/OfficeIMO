@@ -606,7 +606,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         }
 
         // The Open XML type hint stays out of the per-cell path, so a read without a converter does not
-        // load the Open XML SDK.
+        // load the Open XML cell-value types.
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private DecodedCell ConvertCell(
             Func<ExcelCellContext, ExcelCellValue> converter,

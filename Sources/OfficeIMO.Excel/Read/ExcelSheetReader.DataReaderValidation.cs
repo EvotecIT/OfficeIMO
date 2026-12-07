@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel {
                             bounds = null;
                         } else if (!_hasLiveWorksheetPart && worksheetRows.IsWorksheetChildElement(reader, "tableParts")) {
                             // Table extents may include intentional empty rows and
-                            // columns; their discovery retains the SDK owner.
+                            // columns; their discovery stays with the package reader.
                             bounds = null;
                         } else if (worksheetRows.IsWorksheetChildElement(reader, "sheetData")) {
                             if (haveSheetData) {
@@ -229,7 +229,7 @@ namespace OfficeIMO.Excel {
                 value = textBudget.ReadElementText(reader, advancePastEnd: false);
             } catch (XmlException exception) {
                 // Keep a malformed text-only value as a hard validation failure;
-                // falling back to the SDK DOM would undo the bounded read.
+                // falling back to the package DOM would undo the bounded read.
                 throw new InvalidDataException(
                     $"Worksheet cell {cellReference.ToString()} element '{elementName}' must contain only text.", exception);
             }

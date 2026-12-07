@@ -12,7 +12,7 @@ public sealed partial class ExcelWorkbookDataReader {
             try {
                 return native.OpenTable(name, options.HasHeaderRow, token);
             } catch (XlsxTabularFastPathNotSupportedException) {
-                // Metadata discovery remains lazy; unsupported worksheet shapes still use the existing SDK reader.
+                // Metadata discovery remains lazy; unsupported worksheet shapes still use the full package reader.
                 _fallback = openFallback();
                 return OpenOpenXmlSheet(_fallback, name, options, token);
             }

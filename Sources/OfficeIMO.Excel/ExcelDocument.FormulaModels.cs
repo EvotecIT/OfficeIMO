@@ -3,7 +3,7 @@ namespace OfficeIMO.Excel {
     /// The models formulas calculate over. A workbook that has not opened its package calculates over its own
     /// worksheet XML, with the recorded changes applied; its results are recorded for the owned save. A workbook with
     /// cell metadata (dynamic arrays and rich values), or one whose markup the owned reader leaves to the model, opens
-    /// the SDK package and calculates over it.
+    /// its package and calculates over the package model.
     /// </summary>
     public partial class ExcelDocument {
         private ExcelXmlFormulaWorkbookModel? _xmlFormulaWorkbook;

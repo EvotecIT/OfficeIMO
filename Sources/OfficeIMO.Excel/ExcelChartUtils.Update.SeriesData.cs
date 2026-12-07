@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
             return map;
         }
 
-        // A line series as the SDK orders it: the schema has no c:pictureOptions there, but the SDK's line series takes one
+        // A line series in the order 3.x wrote it: the schema has no c:pictureOptions there, but the order keeps one
         // after c:marker, so data written into a series that has one stays after it.
         private static readonly OfficeXmlChildOrder LineSeriesOrder = new(
             new[] { C, C, C, C, C, C, C, C, C, C, C, C, C, C },
@@ -77,7 +77,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        // Puts a series child in schema order, replacing the one already there, as the SDK's AddChild does for an
+        // Puts a series child in schema order, replacing the one already there, for an
         // element the series holds once.
         private static void SetSeriesChild(OfficeXmlNode series, OfficeXmlNode child) => series.SetOrdered(child, SeriesOrder(series));
 

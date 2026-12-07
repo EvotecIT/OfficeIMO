@@ -4,7 +4,7 @@ using System.Xml.Linq;
 namespace OfficeIMO.Excel.PivotXml;
 
 internal partial class Element {
-    /// <summary>Reconciles the exposed SDK view with the original branches it projected away.</summary>
+    /// <summary>Reconciles the exposed edited view with the original branches it projected away.</summary>
     internal static string MergeExposedCompatibilityMarkup(string raw, string edited, Func<string, bool> supportsNamespace, long maximumCharacters) {
         XElement? original = Parse(raw);
         XElement? replacement = Parse(edited);
@@ -61,7 +61,7 @@ internal partial class Element {
                 changed = true;
             }
             foreach (XElement missed in remaining.Values.SelectMany(queue => queue).Select(entry => entry.Child)) {
-                // Ignorable content outside the target's supported namespaces may be absent from the SDK view.
+                // Ignorable content outside the target's supported namespaces may be absent from the edited view.
                 if (missed.Name.Namespace != Main && !supportsNamespace(missed.Name.NamespaceName)) continue;
                 missed.Remove();
                 changed = true;
