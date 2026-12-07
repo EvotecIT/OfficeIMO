@@ -88,6 +88,17 @@ namespace OfficeIMO.Excel {
         private bool TryResolveFormulaArgument(string token, out FormulaArgumentValue value, bool allowScalarExpression = true) {
             string trimmed = token.Trim();
             if (allowScalarExpression) return TryEvaluateFormulaValue(trimmed, out value);
+            if (_formulaLexicalScope != null && TryGetLexicalValue(trimmed, out FormulaLexicalValue lexical)) {
+                if (lexical.Reference is { } bounds) {
+                    var (source, top, left, bottom, right) = bounds;
+                    value = default;
+                    if (top != bottom || left != right) return false;
+                    value = ResolveFormulaDependency(source, top, left);
+                    return true;
+                }
+                value = lexical.Scalar;
+                return lexical.Array == null || lexical.Array.Values.Length == 1;
+            }
             // A built-in call is no literal, name or reference unless it selects one.
             if (ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(trimmed, out ExcelFormulaFunctionCallSyntax? call)
                 && !call!.Name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
@@ -174,7 +185,8 @@ namespace OfficeIMO.Excel {
                     if (isSheetSpan) { values.Clear(); return false; }
                 }
 
-                if (TryResolveFormulaRange(trimmed, out var rangeValues, ref remainingCellBudget, out bool isReference)) {
+                if (TryResolveFormulaRange(trimmed, out var rangeValues, ref remainingCellBudget, out bool isReference,
+                    coerceResultScalars: coerceScalarValues)) {
                     // Integer aggregates ignore an empty direct cell argument.
                     // The same empty position inside a range remains a zero operand.
                     // Resolve and charge the reference before filtering its value.
@@ -203,15 +215,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (TryResolveFormulaArgument(trimmed, out var argumentValue)) {
-                    if (coerceScalarValues && argumentValue.SourceCellKind == null) {
-                        argumentValue = NormalizeLookupResult(argumentValue);
-                        if (!argumentValue.Number.HasValue && !argumentValue.IsError
-                            && TryParseValueFunctionNumber(argumentValue.Text ?? string.Empty, out double scalarNumber)) {
-                            argumentValue = new FormulaArgumentValue(scalarNumber, argumentValue.Text,
-                                isUnevaluatedFormulaCache: argumentValue.IsUnevaluatedFormulaCache);
-                        }
-                    }
-                    values.Add(argumentValue);
+                    values.Add(coerceScalarValues ? CoerceScalarAggregateArgument(argumentValue) : argumentValue);
                     continue;
                 }
 
@@ -220,6 +224,15 @@ namespace OfficeIMO.Excel {
             }
 
             return true;
+        }
+
+        private static FormulaArgumentValue CoerceScalarAggregateArgument(FormulaArgumentValue value) {
+            if (value.SourceCellKind != null) return value;
+            value = NormalizeLookupResult(value);
+            return !value.Number.HasValue && !value.IsError
+                && TryParseValueFunctionNumber(value.Text ?? string.Empty, out double number)
+                ? new FormulaArgumentValue(number, value.Text, isUnevaluatedFormulaCache: value.IsUnevaluatedFormulaCache)
+                : value;
         }
 
         private static IReadOnlyList<string> SplitFormulaArguments(string args, bool preserveEmpty = false) {

@@ -1,0 +1,128 @@
+namespace OfficeIMO.Excel {
+    public partial class ExcelSheet {
+        private FormulaLexicalScope? _formulaLexicalScope;
+
+        private sealed class FormulaLexicalScope {
+            internal readonly FormulaLexicalScope? Parent;
+            internal readonly Dictionary<string, FormulaLexicalValue> Bindings = new(StringComparer.OrdinalIgnoreCase);
+
+            internal FormulaLexicalScope(FormulaLexicalScope? parent) => Parent = parent;
+        }
+
+        private readonly struct FormulaLexicalValue {
+            internal readonly FormulaArgumentValue Scalar;
+            internal readonly FormulaArrayValue? Array;
+            internal readonly (ExcelSheet Sheet, int Top, int Left, int Bottom, int Right)? Reference;
+
+            internal FormulaLexicalValue(FormulaArgumentValue scalar, FormulaArrayValue? array = null,
+                (ExcelSheet Sheet, int Top, int Left, int Bottom, int Right)? reference = null) {
+                Scalar = scalar;
+                Array = array;
+                Reference = reference;
+            }
+        }
+
+        private static string FormulaParameterName(string token) =>
+            token.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase) ? token.Substring(6) : token;
+
+        private bool TryGetLexicalValue(string token, out FormulaLexicalValue value) {
+            FormulaLexicalScope? scope = _formulaLexicalScope;
+            if (scope != null) {
+                string name = FormulaParameterName(token.Trim());
+                do {
+                    if (scope.Bindings.TryGetValue(name, out value)) return true;
+                    scope = scope.Parent;
+                } while (scope != null);
+            }
+            value = default;
+            return false;
+        }
+
+        private bool TryEvaluateLetScalar(string arguments, out FormulaArgumentValue result) {
+            result = default;
+            FormulaLexicalScope? previous = _formulaLexicalScope;
+            try {
+                return TryEnterLetScope(arguments, 0, out string calculation)
+                    && TryResolveFormulaArgument(calculation, out result);
+            } finally {
+                _formulaLexicalScope = previous;
+            }
+        }
+
+        private bool TryEvaluateLetArray(string arguments, int depth, out FormulaArrayValue array,
+            bool preserveScalarValue) {
+            array = null!;
+            FormulaLexicalScope? previous = _formulaLexicalScope;
+            try {
+                return TryEnterLetScope(arguments, depth, out string calculation)
+                    && TryEvaluateArrayValue(calculation, depth + 1, out array, preserveScalarValue);
+            } finally {
+                _formulaLexicalScope = previous;
+            }
+        }
+
+        private bool TryEnterLetScope(string arguments, int depth, out string calculation) {
+            IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
+            calculation = string.Empty;
+            if (tokens.Count < 3 || tokens.Count > 253 || (tokens.Count & 1) == 0) return false;
+            var scope = new FormulaLexicalScope(_formulaLexicalScope);
+            _formulaLexicalScope = scope;
+            for (int index = 0; index < tokens.Count - 1; index += 2) {
+                string name = FormulaParameterName(tokens[index].Trim());
+                if (!IsFormulaDefinedNameToken(name) || scope.Bindings.ContainsKey(name)
+                    || ExcelA1.TryParseCellReferenceFast(name, out _, out _)
+                    || name.Equals("R", StringComparison.OrdinalIgnoreCase)
+                    || name.Equals("C", StringComparison.OrdinalIgnoreCase)
+                    || !TryEvaluateLexicalBinding(tokens[index + 1], depth, out FormulaLexicalValue value)) return false;
+                scope.Bindings[name] = value;
+            }
+            calculation = tokens[tokens.Count - 1];
+            return calculation.Length != 0;
+        }
+
+        private bool TryEvaluateLexicalBinding(string expression, int depth, out FormulaLexicalValue binding) {
+            FormulaArgumentValue previous = _formulaReferenceError;
+            _formulaReferenceError = default;
+            try {
+                return TryEvaluateLexicalBindingCore(expression, depth, out binding);
+            } finally {
+                _formulaReferenceError = previous;
+            }
+        }
+
+        private bool TryEvaluateLexicalBindingCore(string expression, int depth, out FormulaLexicalValue binding) {
+            if (TryGetLexicalValue(expression, out binding)) return true;
+            if (TryResolveFormulaRangeReferenceWithError(expression, out ExcelSheet sheet,
+                out int top, out int left, out int bottom, out int right, out FormulaArgumentValue error)) {
+                binding = new FormulaLexicalValue(default, reference: (sheet, top, left, bottom, right));
+                return true;
+            }
+            if (error.IsError) {
+                binding = new FormulaLexicalValue(error);
+                return true;
+            }
+            if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(expression)
+                || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)) {
+                if (!TryEvaluateArrayValue(expression, depth + 1, out FormulaArrayValue array, preserveScalarValue: true)) return false;
+                binding = array.IsScalarArgument
+                    ? new FormulaLexicalValue(array.Values[0])
+                    : new FormulaLexicalValue(array.Values.Length == 1 ? array.Values[0] : default, array);
+                return true;
+            }
+            if (TryResolveDefinedNameArray(expression, depth, out FormulaArrayValue named, preserveScalarValue: true)) {
+                binding = named.IsScalarArgument
+                    ? new FormulaLexicalValue(named.Values[0])
+                    : new FormulaLexicalValue(named.Values.Length == 1 ? named.Values[0] : default, named);
+                return true;
+            }
+            if (!TryResolveFormulaArgument(expression, out FormulaArgumentValue scalar) || scalar.IsUnresolvedFormula) {
+                string token = expression.Trim();
+                if (!IsFormulaDefinedNameToken(token) || ExcelA1.TryParseCellReferenceFast(token, out _, out _)
+                    || TryGetDefinedNameReference(GetFormulaDefinedNameCatalog(), token, out _, out _, out _)) return false;
+                scalar = FormulaArgumentValue.Error("#NAME?");
+            }
+            binding = new FormulaLexicalValue(scalar);
+            return true;
+        }
+    }
+}

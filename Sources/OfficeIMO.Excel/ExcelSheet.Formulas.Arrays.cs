@@ -213,6 +213,13 @@ namespace OfficeIMO.Excel {
                 array = new FormulaArrayValue(1, 1, new[] { spillError });
                 return true;
             }
+            if (_formulaLexicalScope != null && TryGetLexicalValue(expression, out FormulaLexicalValue lexical)
+                && !lexical.Reference.HasValue) {
+                array = lexical.Array ?? new FormulaArrayValue(1, 1, new[] {
+                    lexical.Scalar.HasValue || preserveScalarValue ? lexical.Scalar : FormulaArgumentValue.FromNumber(0)
+                }, isScalarArgument: true);
+                return true;
+            }
             if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal)) {
                 int budget = MaxResolvedFormulaRangeCells;
                 if (TryResolveFormulaArrayConstant(expression, ref budget, out array)) return true;
@@ -222,24 +229,27 @@ namespace OfficeIMO.Excel {
                     || !TryEvaluateArrayValue(comparison.Right, depth + 1, out FormulaArrayValue right)) return false;
                 bool leftScalar = left.Values.Length == 1, rightScalar = right.Values.Length == 1;
                 if (!leftScalar && !rightScalar && (left.Rows != right.Rows || left.Columns != right.Columns)) return false;
+                bool scalarComparison = left.IsScalarArgument && right.IsScalarArgument;
+                bool lexicalScalarComparison = scalarComparison && _formulaLexicalScope != null;
                 FormulaArrayValue shape = leftScalar ? right : left;
                 var compared = new FormulaArgumentValue[shape.Values.Length];
                 for (int i = 0; i < compared.Length; i++) {
                     var a = left.Values[leftScalar ? 0 : i];
                     var b = right.Values[rightScalar ? 0 : i];
                     if (a.IsError || b.IsError) compared[i] = a.IsError ? a : b;
-                    else if (!a.HasValue || !b.HasValue || a.IsBoolean != b.IsBoolean
-                        || a.Number.HasValue != b.Number.HasValue) return false;
+                    else if (!lexicalScalarComparison && (!a.HasValue || !b.HasValue || a.IsBoolean != b.IsBoolean
+                        || a.Number.HasValue != b.Number.HasValue)) return false;
                     else if (TryCompareFormulaValues(a, comparison.Operator, b, out bool matches))
                         compared[i] = new FormulaArgumentValue(matches ? 1 : 0, null, isBoolean: true);
                     else return false;
                 }
                 array = new FormulaArrayValue(shape.Rows, shape.Columns, compared,
-                    isScalarArgument: left.IsScalarArgument && right.IsScalarArgument);
+                    isScalarArgument: scalarComparison);
                 return true;
             }
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
+            if (function == "LET") return TryEvaluateLetArray(call!.Arguments, depth, out array, preserveScalarValue);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);

@@ -13,7 +13,7 @@ internal static class ExcelFormulaStorage {
         "RANK.EQ", "RANK.AVG", "MODE.SNGL", "PERCENTILE.INC", "PERCENTILE.EXC",
         "PERCENTRANK.INC", "PERCENTRANK.EXC", "QUARTILE.INC", "QUARTILE.EXC",
         "FORECAST.LINEAR", "FORMULATEXT", "ISFORMULA", "ISOWEEKNUM", "DAYS", "TAKE", "DROP",
-        "CHOOSECOLS", "CHOOSEROWS", "RRI", "PDURATION"
+        "CHOOSECOLS", "CHOOSEROWS", "RRI", "PDURATION", "LET"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
 
@@ -23,6 +23,9 @@ internal static class ExcelFormulaStorage {
         if (!containsSpillMarker && !MayContainFunction(formula, QualifiedFutureFunctions)
             && (!qualifyArrayFunctions || !MayContainFunction(formula, QualifiedArrayFunctions))) return formula;
         ExcelFormulaSyntaxTree syntax = ExcelFormulaSyntaxTree.Parse(formula);
+        IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings = formula.IndexOf("LET", StringComparison.OrdinalIgnoreCase) >= 0
+            ? ExcelSheet.GetFormulaLexicalBindings(formula)
+            : Array.Empty<ExcelSheet.FormulaLexicalBinding>();
         var result = new StringBuilder(formula.Length + 6);
         bool changed = false;
         int offset = 0;
@@ -30,6 +33,13 @@ internal static class ExcelFormulaStorage {
             if (containsSpillMarker && node is ExcelFormulaReferenceSyntax reference
                 && reference.Reference.Kind == ExcelReferenceKind.Cell && node.Text.EndsWith("#", StringComparison.Ordinal)) {
                 result.Append("_xlfn.ANCHORARRAY(").Append(node.Text, 0, node.Text.Length - 1).Append(')');
+                changed = true;
+            } else if (bindings.Count != 0 && (node is ExcelFormulaNameSyntax || node is ExcelFormulaFunctionSyntax)
+                && (offset == 0 || formula[offset - 1] != '!')
+                && !node.Text.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase)
+                && bindings.Any(binding => binding.Shadows(node.Text, offset, node.Text.Length))) {
+                result.Append("_xlpm.");
+                changed = true;
                 changed = true;
             } else {
                 if (node is ExcelFormulaFunctionSyntax function

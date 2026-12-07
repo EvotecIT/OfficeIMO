@@ -284,7 +284,12 @@ namespace OfficeIMO.Excel {
             out int r1,
             out int c1,
             out int r2,
-            out int c2) {
+            out int c2,
+            bool allowLexicalBinding = true) {
+            if (allowLexicalBinding && _formulaLexicalScope != null && TryGetLexicalValue(token, out FormulaLexicalValue lexical)) {
+                (sheet, r1, c1, r2, c2) = lexical.Reference ?? (this, 0, 0, 0, 0);
+                return lexical.Reference.HasValue;
+            }
             if (TryGetSpillAnchorOperand(token, out string anchor)) {
                 r1 = c1 = r2 = c2 = 0;
                 if (!TryResolveSpillReference(anchor, out sheet, out DynamicArrayPlan plan, out FormulaArgumentValue spillError)) {

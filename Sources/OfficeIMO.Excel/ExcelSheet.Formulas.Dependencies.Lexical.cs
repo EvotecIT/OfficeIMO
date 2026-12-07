@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel {
             internal int ScopeEnd { get; }
 
             internal bool Shadows(string alias, int index, int length) {
-                if (!string.Equals(Name, alias, StringComparison.OrdinalIgnoreCase)) {
+                if (!string.Equals(FormulaParameterName(Name), FormulaParameterName(alias), StringComparison.OrdinalIgnoreCase)) {
                     return false;
                 }
 
@@ -103,8 +103,15 @@ namespace OfficeIMO.Excel {
             int arrayDepth = 0;
             int bracketDepth = 0;
             bool inQuotedQualifier = false;
+            bool inStringLiteral = false;
             for (int index = 0; index < formula.Length; index++) {
                 char character = formula[index];
+                if (!inQuotedQualifier && bracketDepth == 0 && character == '"') {
+                    if (inStringLiteral && index + 1 < formula.Length && formula[index + 1] == '"') index++;
+                    else inStringLiteral = !inStringLiteral;
+                    continue;
+                }
+                if (inStringLiteral) continue;
                 if (character == '\'' && bracketDepth == 0) {
                     if (inQuotedQualifier && index + 1 < formula.Length && formula[index + 1] == '\'') {
                         index++;
@@ -487,9 +494,16 @@ namespace OfficeIMO.Excel {
             int arrayDepth = 0;
             int bracketDepth = 0;
             bool inQuotedQualifier = false;
+            bool inStringLiteral = false;
             int argumentStart = start;
             for (int index = start; index < end; index++) {
                 char character = formula[index];
+                if (!inQuotedQualifier && bracketDepth == 0 && character == '"') {
+                    if (inStringLiteral && index + 1 < end && formula[index + 1] == '"') index++;
+                    else inStringLiteral = !inStringLiteral;
+                    continue;
+                }
+                if (inStringLiteral) continue;
                 if (character == '\'' && bracketDepth == 0) {
                     if (inQuotedQualifier && index + 1 < end && formula[index + 1] == '\'') {
                         index++;
