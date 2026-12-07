@@ -131,7 +131,7 @@ namespace OfficeIMO.Word {
         /// The identifier to store for a built-in style, as <see cref="UseBuiltInStyle"/> returns it, when applying the
         /// style adds no definition; otherwise null, and the SDK path adds it.
         /// </summary>
-        internal string? TryUseBuiltInStyleWithoutSdk(WordPackageModel model, string builtInStyleId) {
+        internal string? TryUseExistingBuiltInStyle(WordPackageModel model, string builtInStyleId) {
             WordOwnedStyles styles = model.Styles;
             string? styleId = styles.FindBuiltInStyleId(builtInStyleId);
             if (styleId != null && !string.Equals(styleId, builtInStyleId, StringComparison.Ordinal)) return styleId;
@@ -144,7 +144,7 @@ namespace OfficeIMO.Word {
         /// part without a field update requested on open, and no content control or field in the body that could be a table
         /// of contents. Returns false when the full notification may be needed.
         /// </summary>
-        internal bool TryHeadingModifiedWithoutSdk(WordPackageModel model) {
+        internal bool TryHeadingModifiedWithoutScan(WordPackageModel model) {
             if (_deferHeadingModified) {
                 _headingModifiedWhileDeferred = true;
                 return true;

@@ -260,7 +260,7 @@ namespace OfficeIMO.Word {
             int style = tree.GetOrInsertChild(properties, W, "pStyle", WPPrView.Order);
             tree.SetAttribute(style, W, "val", styleId);
             bool heading = value.Value >= WordParagraphStyles.Heading1 && value.Value <= WordParagraphStyles.Heading9;
-            if (heading && !_document.TryHeadingModifiedWithoutSdk(model)) _document.HeadingModified();
+            if (heading && !_document.TryHeadingModifiedWithoutScan(model)) _document.HeadingModified();
             return true;
         }
 

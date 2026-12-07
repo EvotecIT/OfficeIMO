@@ -135,7 +135,7 @@ namespace OfficeIMO.PowerPoint {
                         out LegacyPptImportPart layoutAdded, id);
                     package.AddRelationship(layoutAdded.PartName, LegacySlideMasterRelationshipType,
                         OfficeOpcPartNames.GetRelativeTarget(layoutAdded.PartName!, targetMaster.Name),
-                        id: LegacyPptImportParts.NewSdkRelationshipId());
+                        id: LegacyPptImportParts.NewRandomRelationshipId());
                 } else if (string.Equals(type, LegacyThemeRelationshipType, StringComparison.Ordinal)) {
                     parts.AddXmlPart(targetMaster, type, LegacyPartFolder(targetMaster) + "theme/theme.xml", contentType,
                         System.Text.Encoding.UTF8.GetString(package.GetXml(target).WriteElement(package.GetXml(target).Root)),
@@ -236,7 +236,7 @@ namespace OfficeIMO.PowerPoint {
                 titleMaster.ConnectorRules, soundContext,
                 deferredInteractions);
             package.AddRelationship(layoutPart.Name, LegacySlideMasterRelationshipType, masterPart.RelativeTo(layoutPart),
-                id: LegacyPptImportParts.NewSdkRelationshipId());
+                id: LegacyPptImportParts.NewRandomRelationshipId());
             parts.Document.InvalidatePackageRelationships();
             OfficeXmlNode layout = layoutPart.Root;
             if (!titleMaster.FollowsMasterObjects) {
