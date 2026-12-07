@@ -398,7 +398,7 @@ namespace OfficeIMO.Tests {
                 var worksheet = spreadsheet.WorkbookPart!.WorksheetParts.First().Worksheet;
                 var sparkline = worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.Sparkline>().Single();
 
-                Assert.Equal("A4:C4", sparkline.Formula!.Text);
+                Assert.Equal("'Invoice'!A4:C4", sparkline.Formula!.Text);
                 Assert.Equal("D4", sparkline.ReferenceSequence!.Text);
                 Assert.Empty(new OpenXmlValidator().Validate(spreadsheet).ToList());
             }

@@ -350,7 +350,7 @@ namespace OfficeIMO.Tests
                     Assert.NotNull(group);
                     Assert.Equal(SparklineTypeValues.Line, group!.Type?.Value);
                     var sparkline = group.GetFirstChild<Sparklines>()!.Elements<Sparkline>().Single();
-                    Assert.Equal("B2:G2", sparkline.GetFirstChild<OfficeFormula>()!.Text);
+                    Assert.Equal("'Sparklines'!B2:G2", sparkline.GetFirstChild<OfficeFormula>()!.Text);
                     Assert.Equal("H2:H2", sparkline.GetFirstChild<OfficeReferenceSequence>()!.Text);
                 }
                 else
@@ -396,7 +396,7 @@ namespace OfficeIMO.Tests
                 Assert.True(group.DisplayXAxis?.Value);
                 Assert.Equal("FF4472C4", group.SeriesColor!.Rgb!.Value);
                 var sparkline = group.GetFirstChild<Sparklines>()!.Elements<Sparkline>().Single();
-                Assert.Equal("B2:G2", sparkline.GetFirstChild<OfficeFormula>()!.Text);
+                Assert.Equal("'Sparklines'!B2:G2", sparkline.GetFirstChild<OfficeFormula>()!.Text);
                 Assert.Equal("H2:H2", sparkline.GetFirstChild<OfficeReferenceSequence>()!.Text);
             }
 
@@ -431,7 +431,8 @@ namespace OfficeIMO.Tests
                 var group = wsPart.Worksheet.Descendants<SparklineGroup>().Single();
                 var sparklines = group.GetFirstChild<Sparklines>()!.Elements<Sparkline>().ToList();
                 Assert.Equal(3, sparklines.Count);
-                Assert.Equal(new[] { "C2:D2", "C3:D3", "C4:D4" }, sparklines.Select(s => s.GetFirstChild<OfficeFormula>()!.Text).ToArray());
+                // Desktop Excel refuses a workbook whose sparkline data formula does not name its worksheet.
+                Assert.Equal(new[] { "'Sparklines'!C2:D2", "'Sparklines'!C3:D3", "'Sparklines'!C4:D4" }, sparklines.Select(s => s.GetFirstChild<OfficeFormula>()!.Text).ToArray());
                 Assert.Equal(new[] { "E2", "E3", "E4" }, sparklines.Select(s => s.GetFirstChild<OfficeReferenceSequence>()!.Text).ToArray());
             }
 
@@ -466,7 +467,7 @@ namespace OfficeIMO.Tests
                 var group = wsPart.Worksheet.Descendants<SparklineGroup>().Single();
                 var sparklines = group.GetFirstChild<Sparklines>()!.Elements<Sparkline>().ToList();
                 Assert.Equal(2, sparklines.Count);
-                Assert.Equal(new[] { "C2:C4", "D2:D4" }, sparklines.Select(s => s.GetFirstChild<OfficeFormula>()!.Text).ToArray());
+                Assert.Equal(new[] { "'Sparklines'!C2:C4", "'Sparklines'!D2:D4" }, sparklines.Select(s => s.GetFirstChild<OfficeFormula>()!.Text).ToArray());
                 Assert.Equal(new[] { "C5", "D5" }, sparklines.Select(s => s.GetFirstChild<OfficeReferenceSequence>()!.Text).ToArray());
             }
 
