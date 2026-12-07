@@ -180,6 +180,28 @@ public class WorkbookConversionTests {
         }
     }
 
+    [Fact]
+    public void ATemplateConvertedToXlsxBecomesAPlainWorkbook() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-workbook-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string template = Path.Combine(directory, "in.xltx"), xlsx = Path.Combine(directory, "out.xlsx");
+            using (ExcelDocument document = ExcelDocument.Create(template)) {
+                document.AddSheet("Data").Cell(1, 1).Value("Alpha");
+                document.Save();
+            }
+
+            DataConversion.Convert(template, xlsx, WithProviders());
+            using var archive = new System.IO.Compression.ZipArchive(File.OpenRead(xlsx));
+            using var reader = new StreamReader(archive.GetEntry("[Content_Types].xml")!.Open());
+            string types = reader.ReadToEnd();
+            Assert.Contains("spreadsheetml.sheet.main+xml", types);
+            Assert.DoesNotContain("template", types);
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private sealed class ForwardOnlyStream : MemoryStream {
         public ForwardOnlyStream(byte[] buffer) : base(buffer) { }
         public override bool CanSeek => false;
