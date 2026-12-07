@@ -2743,3 +2743,6 @@ static OfficeIMO.Word.WordComparisonOptionsFluent.TrackReviewFindings(this Offic
 static OfficeIMO.Word.WordComparisonOptionsFluent.TrackTextFindings(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, bool value = true) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordDocumentComparer.Compare(OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.WordDocument! target, string? outputPath = null, OfficeIMO.Word.WordComparisonOptions? options = null) -> OfficeIMO.Word.WordComparisonResult!
 static OfficeIMO.Word.WordDocumentComparer.Compare(string! sourcePath, string! targetPath, string? outputPath = null, OfficeIMO.Word.WordComparisonOptions? options = null) -> OfficeIMO.Word.WordComparisonResult!
+OfficeIMO.Word.WordReviewLocationKind.Comment = 5 -> OfficeIMO.Word.WordReviewLocationKind
+OfficeIMO.Word.WordReviewLocationKind.Numbering = 7 -> OfficeIMO.Word.WordReviewLocationKind
+OfficeIMO.Word.WordReviewLocationKind.Styles = 6 -> OfficeIMO.Word.WordReviewLocationKind

@@ -1,0 +1,103 @@
+using System.IO.Compression;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using OfficeIMO.Word;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public sealed partial class WordDocumentSettingsRoundTripTests {
+    private static readonly Regex RevisionMarkup = new(
+        @"<w:(\w+Change|ins|del|moveFrom|moveTo|moveFromRange(Start|End)|moveToRange(Start|End)|cellIns|cellDel|cellMerge|customXml\w*Range(Start|End))[\s/>]",
+        RegexOptions.CultureInvariant);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AcceptAndRejectAllResolveRevisionsInEveryPart(bool accept) {
+        var created = new MemoryStream();
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddParagraph("placeholder");
+            document.AddList(WordListStyle.Bulleted).AddItem("Item");
+            document.Save(created);
+        }
+        created.Position = 0;
+
+        EditPart(created, "word/styles.xml", root => root.Add(new XElement(W + "style",
+            new XAttribute(W + "type", "paragraph"), new XAttribute(W + "styleId", "Reviewed"),
+            new XElement(W + "name", new XAttribute(W + "val", "Reviewed")),
+            new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "center")),
+                Change("pPrChange", "1", new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "right"))))),
+            new XElement(W + "rPr", new XElement(W + "i"),
+                Change("rPrChange", "2", new XElement(W + "rPr", new XElement(W + "b")))))));
+        EditPart(created, "word/numbering.xml", root => {
+            XElement level = root.Descendants(W + "lvl").First();
+            XElement properties = level.Element(W + "pPr") ?? new XElement(W + "pPr");
+            if (properties.Parent == null) level.Add(properties);
+            properties.Add(Change("pPrChange", "3", new XElement(W + "pPr", new XElement(W + "ind", new XAttribute(W + "left", "4321")))));
+        });
+        EditPart(created, "word/document.xml", root => {
+            XElement body = root.Element(W + "body")!;
+            XElement section = body.Element(W + "sectPr")!;
+            body.Elements().Where(element => element != section).Remove();
+            section.Add(Change("sectPrChange", "4", new XElement(W + "sectPr",
+                new XElement(W + "pgSz", new XAttribute(W + "w", "16838"), new XAttribute(W + "h", "11906")))));
+            body.AddFirst(
+                new XElement(W + "p", new XElement(W + "pPr", new XElement(W + "rPr", Change("del", "5"))), Run("First")),
+                new XElement(W + "p", Run("Second")),
+                new XElement(W + "customXmlInsRangeStart", new XAttribute(W + "id", "6"), new XAttribute(W + "author", "Review test")),
+                new XElement(W + "sdt", new XElement(W + "sdtPr"), new XElement(W + "sdtContent",
+                    new XElement(W + "customXmlInsRangeEnd", new XAttribute(W + "id", "6")),
+                    new XElement(W + "p", Run("In control")))),
+                new XElement(W + "tbl", new XElement(W + "tblPr"), new XElement(W + "tblGrid", new XElement(W + "gridCol")),
+                    new XElement(W + "tr", new XElement(W + "tc", new XElement(W + "p", Run("Kept row")))),
+                    new XElement(W + "tr", new XElement(W + "trPr", Change("ins", "7")),
+                        new XElement(W + "tc", new XElement(W + "tcPr", Change("cellIns", "8")), new XElement(W + "p", Run("Inserted row"))))),
+                new XElement(W + "p",
+                    new XElement(W + "moveFromRangeStart", new XAttribute(W + "id", "9"), new XAttribute(W + "name", "move1"), new XAttribute(W + "author", "Review test")),
+                    Change("moveFrom", "10", new XElement(W + "r", new XElement(W + "delText", "Moved"))),
+                    new XElement(W + "moveFromRangeEnd", new XAttribute(W + "id", "9"))));
+        });
+
+        byte[] bytes;
+        using (WordDocument document = WordDocument.Load(created)) {
+            WordRevisionOperationReport report = accept ? document.AcceptRevisions(WordRevisionFilter.All()) : document.RejectRevisions(WordRevisionFilter.All());
+            Assert.Contains(report.MatchedRevisions, revision => revision.LocationKind == WordReviewLocationKind.Styles);
+            Assert.Contains(report.MatchedRevisions, revision => revision.LocationKind == WordReviewLocationKind.Numbering);
+            bytes = document.ToBytes();
+        }
+
+        using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        foreach (ZipArchiveEntry entry in package.Entries.Where(entry => entry.FullName.EndsWith(".xml", StringComparison.Ordinal))) {
+            using var reader = new StreamReader(entry.Open());
+            Assert.DoesNotMatch(RevisionMarkup, reader.ReadToEnd());
+        }
+
+        XElement style = Part(package, "word/styles.xml").Descendants(W + "style").Single(element => (string?)element.Attribute(W + "styleId") == "Reviewed");
+        Assert.Equal(accept ? "center" : "right", (string?)style.Element(W + "pPr")!.Element(W + "jc")!.Attribute(W + "val"));
+        Assert.Equal(accept, style.Element(W + "rPr")!.Element(W + "i") != null);
+        Assert.Equal(!accept, style.Element(W + "rPr")!.Element(W + "b") != null);
+        Assert.Equal(!accept, Part(package, "word/numbering.xml").Descendants(W + "lvl").First().Descendants(W + "ind").Any(ind => (string?)ind.Attribute(W + "left") == "4321"));
+
+        XElement documentBody = Part(package, "word/document.xml").Element(W + "body")!;
+        string[] paragraphs = documentBody.Elements(W + "p").Select(paragraph => string.Concat(paragraph.Descendants(W + "t").Select(text => text.Value))).ToArray();
+        // An accepted paragraph mark deletion joins the paragraph with the next one; a rejected one keeps it.
+        Assert.Equal(accept ? new[] { "FirstSecond", "" } : new[] { "First", "Second", "In control", "Moved" }, paragraphs);
+        // Rejected custom XML markup insertion removes the content control and keeps its content.
+        Assert.Equal(accept, documentBody.Element(W + "sdt") != null);
+        Assert.Contains(documentBody.Descendants(W + "t"), text => text.Value == "In control");
+        Assert.Equal(accept ? 2 : 1, documentBody.Descendants(W + "tr").Count());
+        Assert.Equal(!accept, (string?)documentBody.Element(W + "sectPr")!.Element(W + "pgSz")?.Attribute(W + "w") == "16838");
+    }
+
+    private static XElement Part(ZipArchive package, string name) {
+        using Stream stream = package.GetEntry(name)!.Open();
+        return XDocument.Load(stream).Root!;
+    }
+
+    private static XElement Run(string text) => new(W + "r", new XElement(W + "t", text));
+
+    private static XElement Change(string name, string id, params object[] children) =>
+        new(W + name, new XAttribute(W + "id", id), new XAttribute(W + "author", "Review test"),
+            new XAttribute(W + "date", "2026-01-01T00:00:00Z"), children);
+}

@@ -1,0 +1,339 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
+
+namespace OfficeIMO.Word {
+    // Accepting or rejecting one tracked change, by where it sits (ECMA-376 Part 1, 17.13.5).
+    public partial class WordDocument {
+
+        /// <summary>
+        /// A tracked change this document can accept or reject: the revisions <see cref="TryGetRevisionType"/> reports,
+        /// table cell insertions, deletions and merges, numbering changes, custom XML markup changes and move ranges.
+        /// </summary>
+        private static bool TryGetResolvableRevision(OfficeXmlNode element, out WordReviewRevisionType type) {
+            if (TryGetWordRevision(element, out type)) return true;
+            if (element.NamespaceId != W || !element.IsModelElement()) return false;
+            switch (element.LocalName) {
+                case "cellIns":
+                case "customXmlInsRangeStart":
+                    type = WordReviewRevisionType.Insertion;
+                    return true;
+                case "cellDel":
+                case "customXmlDelRangeStart":
+                    type = WordReviewRevisionType.Deletion;
+                    return true;
+                case "moveFromRangeStart":
+                case "customXmlMoveFromRangeStart":
+                    type = WordReviewRevisionType.MoveFrom;
+                    return true;
+                case "moveToRangeStart":
+                case "customXmlMoveToRangeStart":
+                    type = WordReviewRevisionType.MoveTo;
+                    return true;
+                case "cellMerge":
+                    type = WordReviewRevisionType.TableCellFormatting;
+                    return true;
+                case "numberingChange":
+                    type = WordReviewRevisionType.ParagraphFormatting;
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private static bool IsRevisionRangeMarker(OfficeXmlNode element) => element.LocalName is "moveFromRangeStart" or "moveToRangeStart";
+
+        private static bool IsPropertyChange(OfficeXmlNode element) =>
+            element.NamespaceId == W && element.LocalName is "rPrChange" or "pPrChange" or "sectPrChange" or "tblPrChange"
+                or "tblPrExChange" or "tblGridChange" or "trPrChange" or "tcPrChange";
+
+        private static bool IsInsidePropertyChange(OfficeXmlNode element, OfficeXmlNode story) {
+            for (OfficeXmlNode ancestor = element.Parent; ancestor.Exists && ancestor != story; ancestor = ancestor.Parent) {
+                if (IsPropertyChange(ancestor)) return true;
+            }
+            return false;
+        }
+
+        private static void ApplyRevisionOperation(WordRevisionOperationKind operation, RevisionCandidate candidate, WordRevisionFilter filter) {
+            OfficeXmlNode element = candidate.Element;
+            bool accept = operation == WordRevisionOperationKind.Accept;
+            if (ResolveMarker(element, accept, candidate.Story)) return;
+
+            switch (candidate.RevisionType) {
+                case WordReviewRevisionType.Insertion:
+                case WordReviewRevisionType.MoveTo:
+                    if (accept) PromoteRevisionRuns(candidate, restoreDeletedText: false, operation, filter);
+                    else element.RemoveKeepingLeadingMarkup();
+                    break;
+                case WordReviewRevisionType.Deletion:
+                case WordReviewRevisionType.MoveFrom:
+                    if (accept) element.RemoveKeepingLeadingMarkup();
+                    else PromoteRevisionRuns(candidate, restoreDeletedText: true, operation, filter);
+                    break;
+                default:
+                    ResolvePropertyChange(element, accept);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Resolves a change that marks something other than run content: a paragraph mark, a table row or cell, a
+        /// numbering reference, a custom XML element or a move range. Returns false for content revisions and property
+        /// changes, which the caller handles.
+        /// </summary>
+        private static bool ResolveMarker(OfficeXmlNode element, bool accept, OfficeXmlNode story) {
+            string name = element.LocalName;
+            bool inserted = name is "ins" or "moveTo";
+            bool deleted = name is "del" or "moveFrom";
+            OfficeXmlNode parent = element.Parent;
+            if (inserted || deleted) {
+                // Content wins: the mark goes, and the marked item goes too when the change removes it.
+                bool removesItem = inserted ? !accept : accept;
+                if (parent.Is(W, "rPr") && parent.Parent.Is(W, "pPr") && parent.Parent.Parent.Is(W, "p")) {
+                    OfficeXmlNode paragraph = parent.Parent.Parent;
+                    element.RemoveKeepingLeadingMarkup();
+                    if (removesItem) RemoveParagraphMark(paragraph);
+                    return true;
+                }
+                if (parent.Is(W, "trPr")) {
+                    OfficeXmlNode row = parent.Parent;
+                    element.RemoveKeepingLeadingMarkup();
+                    if (removesItem && row.Is(W, "tr")) RemoveTableRow(row);
+                    return true;
+                }
+                if (parent.Is(W, "numPr")) {
+                    if (removesItem) parent.RemoveKeepingLeadingMarkup();
+                    else element.RemoveKeepingLeadingMarkup();
+                    return true;
+                }
+                if (parent.Is(W, "rPr")) {
+                    // A mark in other run properties has no content of its own to keep or remove.
+                    element.RemoveKeepingLeadingMarkup();
+                    return true;
+                }
+                return false;
+            }
+
+            switch (name) {
+                case "cellIns":
+                case "cellDel": {
+                    OfficeXmlNode cell = parent.Parent;
+                    element.RemoveKeepingLeadingMarkup();
+                    if ((name == "cellIns" ? !accept : accept) && cell.Is(W, "tc")) RemoveTableCell(cell);
+                    return true;
+                }
+                case "cellMerge":
+                case "numberingChange":
+                    element.RemoveKeepingLeadingMarkup();
+                    return true;
+                case "moveFromRangeStart":
+                case "moveToRangeStart":
+                    RemoveRangeEnd(element, story, name.Replace("Start", "End"));
+                    element.RemoveKeepingLeadingMarkup();
+                    return true;
+                case "customXmlInsRangeStart":
+                case "customXmlDelRangeStart":
+                case "customXmlMoveFromRangeStart":
+                case "customXmlMoveToRangeStart": {
+                    bool markupInserted = name is "customXmlInsRangeStart" or "customXmlMoveToRangeStart";
+                    OfficeXmlNode marked = element.NextSibling;
+                    RemoveRangeEnd(element, story, name.Replace("Start", "End"));
+                    element.RemoveKeepingLeadingMarkup();
+                    if (markupInserted ? !accept : accept) UnwrapCustomMarkup(marked);
+                    return true;
+                }
+                default:
+                    return false;
+            }
+        }
+
+        private static void RemoveRangeEnd(OfficeXmlNode start, OfficeXmlNode story, string endName) {
+            string? id = start.Attribute(W, "id");
+            if (id == null) return;
+            foreach (OfficeXmlNode end in story.DescendantElements(excludeUnknownContent: true)) {
+                if (end.Is(W, endName) && end.Attribute(W, "id") == id) {
+                    end.RemoveKeepingLeadingMarkup();
+                    return;
+                }
+            }
+        }
+
+        /// <summary>Removes the custom XML or content control element a markup change added, keeping its content.</summary>
+        private static void UnwrapCustomMarkup(OfficeXmlNode marked) {
+            if (marked.IsNone || marked.NamespaceId != W) return;
+            OfficeXmlNode content = marked.LocalName switch {
+                "sdt" => marked.Child(W, "sdtContent"),
+                "customXml" or "smartTag" => marked,
+                _ => default
+            };
+            if (content.IsNone) return;
+            OfficeXmlNode parent = marked.Parent;
+            foreach (OfficeXmlNode child in content.Elements().ToArray()) {
+                if (child.Is(W, "customXmlPr") || child.Is(W, "smartTagPr")) continue;
+                MoveReviewNode(child, parent, marked);
+            }
+            marked.RemoveKeepingLeadingMarkup();
+        }
+
+        private static readonly HashSet<string> ParagraphNeighborMarkers = new(StringComparer.Ordinal) {
+            "bookmarkStart", "bookmarkEnd", "commentRangeStart", "commentRangeEnd", "permStart", "permEnd", "proofErr",
+            "moveFromRangeStart", "moveFromRangeEnd", "moveToRangeStart", "moveToRangeEnd"
+        };
+
+        /// <summary>
+        /// Joins a paragraph whose mark is removed with the paragraph after it, as Word does: what is left of its content
+        /// moves to the start of the next paragraph, which keeps its own properties. A paragraph that ends a section, or
+        /// has no paragraph after it in the same container, keeps its mark.
+        /// </summary>
+        private static void RemoveParagraphMark(OfficeXmlNode paragraph) {
+            OfficeXmlNode properties = paragraph.Child(W, "pPr");
+            if (properties.Child(W, "sectPr").Exists) return;
+            OfficeXmlNode next = paragraph.NextSibling;
+            while (next.Exists && next.NamespaceId == W && ParagraphNeighborMarkers.Contains(next.LocalName)) next = next.NextSibling;
+            if (!next.Is(W, "p")) return;
+
+            OfficeXmlNode before = next.FirstChild;
+            while (before.Exists && before.Is(W, "pPr")) before = before.NextSibling;
+            foreach (OfficeXmlNode child in paragraph.Elements().ToArray()) {
+                if (child.Is(W, "pPr")) continue;
+                MoveReviewNode(child, next, before);
+            }
+            // Markers between the two paragraphs keep their place before the joined paragraph.
+            paragraph.RemoveKeepingLeadingMarkup();
+        }
+
+        private static void RemoveTableRow(OfficeXmlNode row) {
+            OfficeXmlNode table = row.Parent;
+            row.RemoveKeepingLeadingMarkup();
+            if (table.Is(W, "tbl") && table.Child(W, "tr").IsNone && !table.Descendants(W, "tr").Any()) RemoveTable(table);
+        }
+
+        private static void RemoveTableCell(OfficeXmlNode cell) {
+            OfficeXmlNode row = cell.Parent;
+            cell.RemoveKeepingLeadingMarkup();
+            if (row.Is(W, "tr") && row.Child(W, "tc").IsNone && !row.Descendants(W, "tc").Any()) RemoveTableRow(row);
+        }
+
+        private static void RemoveTable(OfficeXmlNode table) {
+            OfficeXmlNode container = table.Parent;
+            table.RemoveKeepingLeadingMarkup();
+            // A cell must still end with a paragraph.
+            if (container.Is(W, "tc") && container.Child(W, "p").IsNone) container.Append(container.CreateElement(W, "p"));
+        }
+
+        /// <summary>
+        /// Accepting a property change keeps the current properties; rejecting it puts back the ones stored in the change.
+        /// The stored properties hold only what the change covers, so what sits beside them in the container (a paragraph
+        /// mark's run properties and revisions, a section's header and footer references, a row's insertion mark) stays.
+        /// </summary>
+        private static void ResolvePropertyChange(OfficeXmlNode change, bool accept) {
+            if (accept || !IsPropertyChange(change)) {
+                change.RemoveKeepingLeadingMarkup();
+                return;
+            }
+
+            OfficeXmlNode container = change.Parent;
+            if (container.IsNone) return;
+            HashSet<string> kept = KeptBesidePropertyChange(change);
+            foreach (OfficeXmlNode child in container.Elements().ToArray()) {
+                if (child != change && !IsKept(child)) child.RemoveKeepingLeadingMarkup();
+            }
+
+            // Section header and footer references come first in a section; everything else kept trails the properties.
+            OfficeXmlNode anchor = change.LocalName == "sectPrChange" ? change : container.FirstChild;
+            OfficeXmlNode stored = change.FirstChild;
+            if (stored.Exists) {
+                foreach (OfficeXmlNode child in stored.Elements().ToArray()) {
+                    if (IsKept(child)) child.RemoveKeepingLeadingMarkup();
+                }
+                // Lifting the stored element keeps the comments and processing instructions a producer left in it.
+                MoveReviewNode(stored, container, anchor);
+                LiftRevision(stored, restoreDeletedText: false);
+            }
+            change.RemoveKeepingLeadingMarkup();
+
+            bool IsKept(OfficeXmlNode child) => child.NamespaceId == W && kept.Contains(child.LocalName);
+        }
+
+        private static readonly HashSet<string> NoKeptProperties = new(StringComparer.Ordinal);
+        private static readonly HashSet<string> ParagraphKeptProperties = new(StringComparer.Ordinal) { "rPr", "sectPr", "pPrChange" };
+        private static readonly HashSet<string> ParagraphMarkKeptProperties = new(StringComparer.Ordinal) { "ins", "del", "moveFrom", "moveTo", "rPrChange" };
+        private static readonly HashSet<string> RowKeptProperties = new(StringComparer.Ordinal) { "ins", "del", "trPrChange" };
+        private static readonly HashSet<string> SectionKeptProperties = new(StringComparer.Ordinal) { "headerReference", "footerReference", "sectPrChange" };
+
+        private static HashSet<string> KeptBesidePropertyChange(OfficeXmlNode change) => change.LocalName switch {
+            "pPrChange" => ParagraphKeptProperties,
+            "rPrChange" when change.Parent.Parent.Is(W, "pPr") => ParagraphMarkKeptProperties,
+            "trPrChange" => RowKeptProperties,
+            "sectPrChange" => SectionKeptProperties,
+            _ => NoKeptProperties
+        };
+
+        private static void PromoteRevisionRuns(RevisionCandidate candidate, bool restoreDeletedText,
+            WordRevisionOperationKind operation, WordRevisionFilter filter) {
+            OfficeXmlNode[] children = candidate.Element.Elements().ToArray();
+            LiftRevision(candidate.Element, restoreDeletedText: false);
+            foreach (OfficeXmlNode promoted in children) {
+                if (restoreDeletedText) RestoreDeletedTextInRuns(promoted);
+
+                // Finish matching nested revisions from the inside out. The original handles stay attached as their
+                // parents are lifted, so the document-level scan can ignore matches that have already been finalized.
+                foreach (OfficeXmlNode nested in promoted.DescendantElements(excludeUnknownContent: true).Reverse().ToArray()) {
+                    FinalizeIfMatching(nested);
+                }
+                FinalizeIfMatching(promoted);
+            }
+
+            void FinalizeIfMatching(OfficeXmlNode element) {
+                if (!element.IsInside(candidate.Story) || !TryGetResolvableRevision(element, out WordReviewRevisionType type) ||
+                    IsInsidePropertyChange(element, candidate.Story)) return;
+                var nested = new RevisionCandidate(element, type, candidate.LocationKind, candidate.PartUri, candidate.Story);
+                if (MatchesFilter(nested, filter)) FinalizeNestedRevision(nested, operation);
+            }
+        }
+
+        private static void FinalizeNestedRevision(RevisionCandidate revision, WordRevisionOperationKind operation) {
+            bool accept = operation == WordRevisionOperationKind.Accept;
+            if (ResolveMarker(revision.Element, accept, revision.Story)) return;
+            switch (revision.RevisionType) {
+                case WordReviewRevisionType.Insertion:
+                case WordReviewRevisionType.MoveTo:
+                    if (accept) LiftRevision(revision.Element, restoreDeletedText: false);
+                    else revision.Element.RemoveKeepingLeadingMarkup();
+                    break;
+                case WordReviewRevisionType.Deletion:
+                case WordReviewRevisionType.MoveFrom:
+                    if (accept) revision.Element.RemoveKeepingLeadingMarkup();
+                    else LiftRevision(revision.Element, restoreDeletedText: true);
+                    break;
+                default:
+                    ResolvePropertyChange(revision.Element, accept);
+                    break;
+            }
+        }
+
+        private static void RestoreDeletedTextInRuns(OfficeXmlNode element) {
+            if (element.Is(W, "r")) RestoreDeletedText(element);
+            foreach (OfficeXmlNode run in element.DescendantElements(excludeUnknownContent: true).Where(node => node.Is(W, "r")).ToArray()) {
+                RestoreDeletedText(run);
+            }
+        }
+
+        /// <summary>Turns deleted text and deleted field instructions back into their live forms.</summary>
+        private static void RestoreDeletedText(OfficeXmlNode run) {
+            foreach (OfficeXmlNode deleted in run.DescendantElements(excludeUnknownContent: true)
+                         .Where(node => node.Is(W, "delText") || node.Is(W, "delInstrText")).ToArray()) {
+                OfficeXmlNode restored = deleted.Parent.CreateElement(W, deleted.LocalName == "delText" ? "t" : "instrText");
+                restored.SetInnerText(deleted.InnerText);
+                if (deleted.Attribute(Xml, "space") is { } space) restored.SetAttribute(Xml, "space", space);
+                deleted.InsertAfterSelf(restored);
+                deleted.RemoveKeepingLeadingMarkup();
+            }
+        }
+
+        private static void LiftRevision(OfficeXmlNode revision, bool restoreDeletedText) {
+            if (restoreDeletedText) RestoreDeletedTextInRuns(revision);
+            revision.Tree?.UnwrapElement(revision.Node);
+        }
+    }
+}
