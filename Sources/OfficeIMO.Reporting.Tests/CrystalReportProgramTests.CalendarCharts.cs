@@ -135,7 +135,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] FitToBoxChartWithUnknownStyle(int option, int summaryIndex, string field, byte[] chartType,
-        (string Field, int Index)? average = null) {
+        (string Field, int Index)? average = null, int optionsLength = 278) {
         return [
             .. Record(0x00b4, Record(0x00b3, Record(0x00ae, Record(0x009e, Dword(500), Dword(200), new byte[8],
                 Name(string.Empty), Dword(-1), Record(0x0151), Record(0x0165), Name(string.Empty),
@@ -151,7 +151,7 @@ public sealed partial class CrystalReportProgramTests {
                 average is { } target ? Reference("Avg of " + target.Field, 2, target.Index) : [], Dword(1)),
             .. Record(0x0120), .. Record(0x011d),
             .. Record(0x0121, chartType, Name("Orders"), Enumerable.Range(0, 7).SelectMany(_ => Name(string.Empty)).ToArray(),
-                Enumerable.Range(0, 8).SelectMany(_ => Name("MS Shell Dlg")).ToArray(), new byte[278]),
+                Enumerable.Range(0, 8).SelectMany(_ => Name("MS Shell Dlg")).ToArray(), new byte[optionsLength]),
             .. Record(0x0129), .. Record(0x00b5)
         ];
     }

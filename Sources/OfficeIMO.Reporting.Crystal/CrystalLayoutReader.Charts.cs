@@ -9,6 +9,9 @@ internal sealed partial class CrystalLayoutReader {
 
     private const string FirstExtendedChartStyle = "1905589665cc522add62969dd0bc24ede3cbb36e0a382ce1ea1cc9c5951eb154";
     private const string SecondExtendedChartStyle = "810d6fdece03ba016be002833e739f8bfb263a4048b347920db06119384135ef";
+    private const string PieChartStyle = "561eb8d430408a99fc1006b2b8041e13b71532902d99fcd4d9e4279af0ffa028";
+    private const string DoughnutChartStyle = "50a320c696e6ed2145fa004b217a14b5741028131a07a83e86bd754f4d34c1a8";
+
     private ReportChartItem ReadChart(CrystalRecordReader records, CrystalRecordReader opening) {
         int offset = opening.Position;
         var chart = CrystalChartRecords.ReadObject(opening);
@@ -27,7 +30,7 @@ internal sealed partial class CrystalLayoutReader {
         var (key, groupSummary, groupOptions, presentation, detailGrid) = CrystalChartRecords.ReadSource(records, allowGroupOptionOne: group is not null,
             allowDetailGrid: _isVersionFourteen);
         int groupedShape = group is { IsCalendarMonth: false } && groupSummary is not null ? presentation.PeekByte(0) : 0;
-        bool isExtendedShape = groupedShape is 12 or 14;
+        bool isExtendedShape = groupedShape is 3 or 4 or 12 or 14;
         Require(ReadObjectFormatProperties(format, out bool grows, out _, supportsVisibility: false,
             expectedTail: group?.IsCalendarMonth == true || isExtendedShape || detailGrid is not null
                 ? FitToBoxObjectFormatTail : CrossTabObjectFormatTail) == 0
@@ -42,12 +45,20 @@ internal sealed partial class CrystalLayoutReader {
             return ReadCalendarChart(bounds, group, groupSummary!, groupOptions, presentation);
         }
         if (isExtendedShape) {
-            string shape = groupedShape == 12 ? "Gauge" : "Funnel";
-            Require(border == default && groupOptions == (groupedShape == 12 ? 2 : 1)
+            var (shape, expectedOption) = groupedShape switch {
+                3 => ("Pie", 1),
+                4 => ("Doughnut", 2),
+                12 => ("Gauge", 2),
+                _ => ("Funnel", 1)
+            };
+            Require(border == default && groupOptions == expectedOption
                 && _dataset.FieldTypes?.TryGetValue(group!.Field, out Type? groupType) == true && groupType == typeof(string),
                 $"{shape} chart source or frame");
-            return groupedShape == 12 ? ReadGaugeChart(bounds, group!, groupSummary!, presentation)
-                : ReadFunnelChart(bounds, group!, groupSummary!, presentation);
+            return groupedShape switch {
+                3 or 4 => ReadPieChart(bounds, group!, groupSummary!, presentation, groupedShape),
+                12 => ReadGaugeChart(bounds, group!, groupSummary!, presentation),
+                _ => ReadFunnelChart(bounds, group!, groupSummary!, presentation)
+            };
         }
         if (groupSummary is not null) {
             Require(groupOptions == 2, "Grouped chart source option");
@@ -103,6 +114,19 @@ internal sealed partial class CrystalLayoutReader {
             "Arial", borderRgb: null, chartType: OfficeChartType.Funnel, seriesName: name, showLegend: true, showBackground: false);
     }
 
+    private ReportGroupedChartItem ReadPieChart(ReportRectangle rectangle, ReportRecordGroup group,
+        CrystalRecordReader source, CrystalRecordReader presentation, int type) {
+        var (chartType, subtype, optionsHash) = type == 3
+            ? (OfficeChartType.Pie, 30, PieChartStyle) : (OfficeChartType.Doughnut, 40, DoughnutChartStyle);
+        string shape = chartType.ToString();
+        var (name, summary) = ReadSingleChartSummary(source, ReportSummaryOperation.Count, "Count of ", typeof(int), shape);
+        Require(presentation.ReadNarrow() == type && presentation.ReadNarrow() == subtype, $"{shape} chart type or subtype");
+        var (title, categoryTitle, valueTitle) = ReadExtendedChartPresentation(presentation, optionsHash, shape, optionsLength: 280);
+        Require(categoryTitle.Length == 0 && valueTitle.Length == 0, $"{shape} chart axes");
+        return new ReportGroupedChartItem(rectangle, DatasetName, group, summary, title, categoryTitle, valueTitle,
+            "Arial", borderRgb: null, chartType: chartType, seriesName: name, showLegend: true, showBackground: false);
+    }
+
     private (string Name, ReportRecordSummary Summary) ReadSingleChartSummary(CrystalRecordReader source,
         ReportSummaryOperation operation, string prefix, Type valueType, string chartType) {
         Require(source.ReadInt32() == 0 && source.ReadUInt16() == 1, $"{chartType} chart series count");
@@ -136,11 +160,12 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private (string Title, string CategoryTitle, string ValueTitle) ReadExtendedChartPresentation(
-        CrystalRecordReader presentation, string optionsHash, string chartType) {
+        CrystalRecordReader presentation, string optionsHash, string chartType, int optionsLength = 278) {
         var titles = ReadChartTitles(presentation);
         for (int i = 0; i < 8; i++) Require(ReadString(presentation) == "MS Shell Dlg", $"{chartType} chart font");
         // Admit the complete observed style until its remaining flags can be projected individually.
-        Require(presentation.Remaining == 278 && CrystalReportImport.GetSha256(presentation.ReadBytes(278)) == optionsHash,
+        Require(presentation.Remaining == optionsLength
+            && CrystalReportImport.GetSha256(presentation.ReadBytes(optionsLength)) == optionsHash,
             $"{chartType} chart presentation");
         return titles;
     }
