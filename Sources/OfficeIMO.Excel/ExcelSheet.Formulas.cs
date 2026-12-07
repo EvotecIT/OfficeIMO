@@ -413,6 +413,7 @@ namespace OfficeIMO.Excel {
                     if (function is "SLN" or "SYD" or "DDB") return TryEvaluateDepreciationValue(function, args, out result);
                     if (function is "RATE" or "IRR" or "XIRR" or "XNPV") return TryEvaluateCashFlowValue(function, args, out result);
                     if (function is "COUPNCD" or "COUPPCD" or "COUPNUM" or "COUPDAYBS" or "COUPDAYS" or "COUPDAYSNC") return TryEvaluateBondCouponDate(function, args, out result);
+                    if (function is "PRICE" or "YIELD" or "DURATION" or "MDURATION") return TryEvaluateRegularBond(function, args, out result);
                     if (function == "RANDBETWEEN") return TryEvaluateRandomBetweenValue(args, out result);
                     if (function is "MIRR" or "CUMIPMT" or "CUMPRINC")
                         return TryEvaluateCumulativeCashFlow(function, args, out result);

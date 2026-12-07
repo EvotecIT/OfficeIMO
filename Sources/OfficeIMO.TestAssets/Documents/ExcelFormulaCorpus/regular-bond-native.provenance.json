@@ -1,0 +1,17 @@
+{
+  "producer": "Microsoft 365 Excel Desktop for Windows x64, version 16.0.20625.20142",
+  "locale": "en-US Excel UI with pl-PL regional settings",
+  "method": "Excel Range.Formula2, Application.CalculateFullRebuild, Excel Workbook.SaveAs (XLSX). Typed values were extracted from the unmodified worksheet parts. A second capture verified raw saved formula types and tokens within each epoch.",
+  "evidenceCommit": "cd0d38d1d2e4e38dd95ecaf05e039f4d66f81920",
+  "workbooks": {
+    "regular-bond-1900-native.xlsx": "66e61ab70a15e1d27e5d30ab1b4f41fb43cf0afa9d5e16415834be13c678c7a1",
+    "regular-bond-1904-native.xlsx": "7297f0c4561d596b6961093c00a88c3242f0bdaf4b799cb5e06cf42c731cceba"
+  },
+  "coverage": "228 synthetic cases in each epoch, including ordinary coupon frequencies and day-count bases, zero and negative yields, typed coercion and errors, and month-end settlement and maturity. Coupon diagnostics remain in the fixture. The managed tests compare 1,088 selected price, yield, and duration caches per workbook.",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/functions/price-function",
+    "https://support.microsoft.com/en-us/excel/functions/yield-function",
+    "https://support.microsoft.com/en-us/excel/functions/duration-function",
+    "https://support.microsoft.com/en-us/excel/functions/mduration-function"
+  ]
+}
