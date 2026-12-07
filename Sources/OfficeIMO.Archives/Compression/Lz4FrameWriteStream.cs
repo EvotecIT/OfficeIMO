@@ -5,23 +5,33 @@ internal sealed class Lz4FrameWriteStream : Stream {
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly CancellationToken _token;
-    private readonly Lz4BlockEncoder _encoder = new();
+    private readonly Lz4BlockEncoder _encoder;
     private readonly XxHash32 _contentHash = new();
     private readonly XxHash32 _blockHash = new();
-    private readonly byte[] _input = new byte[Lz4BlockEncoder.BlockSize];
-    private readonly byte[] _encoded = new byte[Lz4BlockEncoder.MaximumEncodedSize];
+    private readonly byte[] _input;
+    private readonly byte[] _encoded;
     private readonly byte[] _field = new byte[4];
     private int _buffered;
     private bool _finished;
     private bool _faulted;
     private bool _disposed;
 
-    internal Lz4FrameWriteStream(Stream destination, bool leaveOpen, CancellationToken token = default) {
+    internal Lz4FrameWriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level, CancellationToken token = default) {
         _destination = destination;
         _leaveOpen = leaveOpen;
         _token = token;
-        // Version one, independent blocks, block and content checksums, 64 KiB maximum, and no declared content size.
-        byte[] descriptor = { 0x74, 0x40 };
+        (int maximum, int code, bool linked) = ArchiveCompressionLevels.Validate(level) switch {
+            ArchiveCompressionLevel.Fastest => (64 * 1024, 4, false),
+            ArchiveCompressionLevel.Fast => (256 * 1024, 5, false),
+            ArchiveCompressionLevel.Best => (1024 * 1024, 6, true),
+            ArchiveCompressionLevel.Smallest => (4 * 1024 * 1024, 7, true),
+            _ => (256 * 1024, 5, true)
+        };
+        _input = new byte[maximum];
+        _encoded = new byte[maximum + maximum / 255 + 16];
+        _encoder = new Lz4BlockEncoder(maximum, linked, level);
+        // Version one, both checksums, and no declared content size.
+        byte[] descriptor = { linked ? (byte)0x54 : (byte)0x74, (byte)(code << 4) };
         WriteField(Lz4FrameDecoder.Magic);
         _destination.Write(descriptor, 0, descriptor.Length);
         _destination.WriteByte((byte)(XxHash32.Compute(descriptor, 0, descriptor.Length) >> 8));
