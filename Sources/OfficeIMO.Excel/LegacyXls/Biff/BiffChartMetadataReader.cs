@@ -149,8 +149,20 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 seriesList,
                 seriesFormat,
                 clientColorPalette,
-                gelFrame));
+                gelFrame,
+                record.Type == 0x1041 && record.Payload.Length >= 18 ? BiffRecordReader.ReadUInt16(record.Payload, 0) : (ushort?)null,
+                ReadSeriesText(record)));
             return true;
+        }
+
+        private static string? ReadSeriesText(BiffRecord record) {
+            if (record.Type != 0x100d || record.Payload.Length < 4) return null;
+            int offset = 3;
+            int count = record.Payload[2];
+            int width = (record.Payload[3] & 1) != 0 ? 2 : 1;
+            return count * width <= record.Payload.Length - 4
+                ? BiffStringReader.ReadUnicodeStringNoCch(record.Payload, ref offset, count)
+                : null;
         }
 
         internal static void ScanFormulaTokens(
@@ -187,7 +199,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadSeriesChartGroupReference(BiffRecord record, out LegacyXlsChartSeriesChartGroupReference? reference) {
             reference = null;
-            if (record.Type != 0x1044 || record.Payload.Length < 2) {
+            if (record.Type != 0x1045 || record.Payload.Length < 2) {
                 return false;
             }
 
@@ -245,7 +257,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadPivotViewReference(BiffRecord record, out LegacyXlsChartPivotViewReference? reference) {
             reference = null;
-            if (record.Type != 0x1046 || record.Payload.Length < 8) {
+            if (record.Type != 0x1048 || record.Payload.Length < 8) {
                 return false;
             }
 
@@ -278,7 +290,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadAttachedLabel(BiffRecord record, out LegacyXlsChartAttachedLabel? attachedLabel) {
             attachedLabel = null;
-            if (record.Type != 0x100D || record.Payload.Length < 2) {
+            if (record.Type != 0x100C || record.Payload.Length < 2) {
                 return false;
             }
 
@@ -355,7 +367,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadAxesUsedCount(BiffRecord record, out ushort? axesUsedCount) {
             axesUsedCount = null;
-            if (record.Type != 0x1045 || record.Payload.Length < 2) {
+            if (record.Type != 0x1046 || record.Payload.Length < 2) {
                 return false;
             }
 
@@ -1004,7 +1016,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool TryReadSheetProperties(BiffRecord record, out LegacyXlsChartSheetProperties? sheetProperties) {
             sheetProperties = null;
-            if (record.Type != 0x1041 || record.Payload.Length < 4) {
+            if (record.Type != 0x1044 || record.Payload.Length < 4) {
                 return false;
             }
 
@@ -1356,13 +1368,13 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x1002: // Chart
                 case 0x1033: // Begin
                 case 0x1034: // End
-                case 0x1041: // ShtProps
+                case 0x1044: // ShtProps
                     return LegacyXlsChartRecordKind.Container;
                 case 0x1003: // Series
                 case 0x1016: // SeriesList
                 case 0x1022: // ChartFormatLink
-                case 0x1044: // SerToCrt
-                case 0x1046: // SBaseRef
+                case 0x1045: // SerToCrt
+                case 0x1048: // SBaseRef
                 case 0x1051: // BRAI
                 case 0x1065: // SIIndex
                     return LegacyXlsChartRecordKind.Series;
@@ -1371,10 +1383,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x101F: // ValueRange
                 case 0x1020: // CatSerRange
                 case 0x1021: // AxisLineFormat
-                case 0x1045: // AxesUsed
+                case 0x1041: // AxisParent
+                case 0x1046: // AxesUsed
                 case 0x1062: // AxcExt
                     return LegacyXlsChartRecordKind.Axis;
-                case 0x100D: // AttachedLabel
+                case 0x100C: // AttachedLabel
+                case 0x100D: // SeriesText
                 case 0x1024: // DefaultText
                 case 0x1025: // Text
                 case 0x1026: // FontX

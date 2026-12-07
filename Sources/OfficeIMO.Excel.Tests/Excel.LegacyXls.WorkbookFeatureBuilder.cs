@@ -590,7 +590,7 @@ namespace OfficeIMO.Tests {
                 WriteRecord(stream, 0x101f, BuildValueRangePayload());
                 WriteRecord(stream, 0x1020, BuildCatSerRangePayload(crossingCategory: 2, labelInterval: 3, tickInterval: 4, flags: 0x0005));
                 WriteRecord(stream, 0x101e, BuildTickPayload());
-                WriteRecord(stream, 0x1045, BuildUInt16Payload(1));
+                WriteRecord(stream, 0x1046, BuildUInt16Payload(1));
                 WriteRecord(stream, 0x1003, BuildSeriesPayload(0x0003, categoryCount: 4, valueCount: 4, bubbleSizeCount: 0));
                 WriteRecord(stream, 0x1065, BuildUInt16Payload(0x0002));
                 WriteRecord(stream, 0x1006, BuildDataFormatPayload(pointIndex: 0xffff, seriesIndex: 2, order: 1));
@@ -600,7 +600,7 @@ namespace OfficeIMO.Tests {
                 WriteRecord(stream, 0x100a, BuildAreaFormatPayload(pattern: 0x0001, flags: 0x0003, foregroundColorIndex: 0x004e, backgroundColorIndex: 0x004d));
                 WriteRecord(stream, 0x1009, BuildMarkerFormatPayload(markerType: 0x0008, flags: 0x0021, foregroundColorIndex: 0x004e, backgroundColorIndex: 0x004d, sizeTwips: 240));
                 WriteRecord(stream, 0x100b, BuildUInt16Payload(25));
-                WriteRecord(stream, 0x100d, BuildUInt16Payload(0x0051));
+                WriteRecord(stream, 0x100c, BuildUInt16Payload(0x0051));
                 WriteRecord(stream, 0x1024, BuildUInt16Payload(0x0002));
                 WriteRecord(stream, 0x1025, BuildChartTextPayload());
                 WriteRecord(stream, 0x1026, BuildUInt16Payload(3));

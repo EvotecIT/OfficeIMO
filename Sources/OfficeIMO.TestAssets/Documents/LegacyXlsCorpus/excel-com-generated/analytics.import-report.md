@@ -575,28 +575,28 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
-| Axis | 12 |
+| Axis | 13 |
 | ChartType | 3 |
 | Container | 35 |
 | Extension | 7 |
 | Formatting | 18 |
 | FutureMetadata | 29 |
 | Layout | 15 |
-| Series | 15 |
+| Series | 14 |
 | Text | 15 |
 
 ## Chart Sheet Chart Record Kinds By Sheet
 
 | Key | Count |
 | --- | --- |
-| Sheet:RevenueChart;Kind:Axis | 12 |
+| Sheet:RevenueChart;Kind:Axis | 13 |
 | Sheet:RevenueChart;Kind:ChartType | 3 |
 | Sheet:RevenueChart;Kind:Container | 35 |
 | Sheet:RevenueChart;Kind:Extension | 7 |
 | Sheet:RevenueChart;Kind:Formatting | 18 |
 | Sheet:RevenueChart;Kind:FutureMetadata | 29 |
 | Sheet:RevenueChart;Kind:Layout | 15 |
-| Sheet:RevenueChart;Kind:Series | 15 |
+| Sheet:RevenueChart;Kind:Series | 14 |
 | Sheet:RevenueChart;Kind:Text | 15 |
 
 ## Chart Sheet Chart Types
@@ -1522,14 +1522,14 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
-| Axis | 12 |
+| Axis | 13 |
 | ChartType | 3 |
 | Container | 35 |
 | Extension | 7 |
 | Formatting | 18 |
 | FutureMetadata | 29 |
 | Layout | 15 |
-| Series | 15 |
+| Series | 14 |
 | Text | 15 |
 
 ## Chart Records By Name
@@ -1537,11 +1537,11 @@ Warnings: 0
 | Key | Count |
 | --- | --- |
 | AreaFormat | 5 |
-| AttachedLabel | 2 |
 | AxcExt | 1 |
 | AxesUsed | 1 |
 | Axis | 2 |
 | AxisLineFormat | 3 |
+| AxisParent | 1 |
 | Bar | 1 |
 | Begin | 16 |
 | BRAI | 8 |
@@ -1570,8 +1570,8 @@ Warnings: 0
 | PlotArea | 1 |
 | PlotGrowth | 1 |
 | Pos | 6 |
-| SBaseRef | 1 |
 | Series | 1 |
+| SeriesText | 2 |
 | SerToCrt | 1 |
 | ShtProps | 1 |
 | SIIndex | 3 |
@@ -1586,11 +1586,10 @@ Warnings: 0
 | Key | Count |
 | --- | --- |
 | AreaFormat\|Bytes:16 | 5 |
-| AttachedLabel\|Bytes:16 | 1 |
-| AttachedLabel\|Bytes:42 | 1 |
 | AxcExt\|Bytes:18 | 1 |
 | AxesUsed\|Bytes:2 | 1 |
 | AxisLineFormat\|Bytes:2 | 3 |
+| AxisParent\|Bytes:18 | 1 |
 | Axis\|Bytes:18 | 2 |
 | Bar\|Bytes:6 | 1 |
 | Begin\|Bytes:0 | 16 |
@@ -1625,10 +1624,11 @@ Warnings: 0
 | PlotArea\|Bytes:0 | 1 |
 | PlotGrowth\|Bytes:8 | 1 |
 | Pos\|Bytes:20 | 6 |
-| SBaseRef\|Bytes:2 | 1 |
+| SeriesText\|Bytes:16 | 1 |
+| SeriesText\|Bytes:42 | 1 |
 | Series\|Bytes:12 | 1 |
-| SerToCrt\|Bytes:4 | 1 |
-| ShtProps\|Bytes:18 | 1 |
+| SerToCrt\|Bytes:2 | 1 |
+| ShtProps\|Bytes:4 | 1 |
 | SIIndex\|Bytes:2 | 3 |
 | StartBlock\|Bytes:12 | 14 |
 | Text\|Bytes:32 | 4 |
@@ -1680,10 +1680,10 @@ Warnings: 0
 | AreaFormat\|Depth:2 | 1 |
 | AreaFormat\|Depth:3 | 3 |
 | AreaFormat\|Depth:5 | 1 |
-| AttachedLabel\|Depth:2 | 2 |
 | AxcExt\|Depth:3 | 1 |
-| AxesUsed\|Depth:2 | 1 |
+| AxesUsed\|Depth:1 | 1 |
 | AxisLineFormat\|Depth:3 | 3 |
+| AxisParent\|Depth:1 | 1 |
 | Axis\|Depth:2 | 2 |
 | Bar\|Depth:3 | 1 |
 | Begin\|Depth:0 | 1 |
@@ -1739,9 +1739,9 @@ Warnings: 0
 | Pos\|Depth:2 | 4 |
 | Pos\|Depth:4 | 1 |
 | Pos\|Depth:5 | 1 |
-| SBaseRef\|Depth:1 | 1 |
+| SeriesText\|Depth:2 | 2 |
 | Series\|Depth:1 | 1 |
-| SerToCrt\|Depth:1 | 1 |
+| SerToCrt\|Depth:2 | 1 |
 | ShtProps\|Depth:1 | 1 |
 | SIIndex\|Depth:0 | 3 |
 | StartBlock\|Depth:2 | 3 |
@@ -1758,10 +1758,10 @@ Warnings: 0
 | Key | Count |
 | --- | --- |
 | AreaFormat\|InsideContainer | 5 |
-| AttachedLabel\|InsideContainer | 2 |
 | AxcExt\|InsideContainer | 1 |
 | AxesUsed\|InsideContainer | 1 |
 | AxisLineFormat\|InsideContainer | 3 |
+| AxisParent\|InsideContainer | 1 |
 | Axis\|InsideContainer | 2 |
 | Bar\|InsideContainer | 1 |
 | Begin\|Begin | 16 |
@@ -1792,7 +1792,7 @@ Warnings: 0
 | PlotArea\|InsideContainer | 1 |
 | PlotGrowth\|InsideContainer | 1 |
 | Pos\|InsideContainer | 6 |
-| SBaseRef\|InsideContainer | 1 |
+| SeriesText\|InsideContainer | 2 |
 | Series\|InsideContainer | 1 |
 | SerToCrt\|InsideContainer | 1 |
 | ShtProps\|InsideContainer | 1 |
@@ -1839,7 +1839,7 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
-| AxesUsed:0 | 1 |
+| AxesUsed:1 | 1 |
 
 ## Chart CatSerRange Intervals
 
@@ -1930,7 +1930,7 @@ Warnings: 0
 
 | Key | Count |
 | --- | --- |
-| ChartGroupIndex:31 | 1 |
+| ChartGroupIndex:0 | 1 |
 
 ## Chart Series Data Cache Indexes
 
@@ -2244,11 +2244,17 @@ Warnings: 0
 | TrailingUnusedNonZero | 3 |
 | TrailingUnusedZero | 4 |
 
+## Chart Sheet Property Empty Cell Modes
+
+| Key | Count |
+| --- | --- |
+| NotPlotted | 1 |
+
 ## Chart Sheet Property States
 
 | Key | Count |
 | --- | --- |
-| AutoSeries:False;VisibleOnly:False;DoNotSizeWithWindow:False;ManualPlotArea:False;AlwaysAutoPlotArea:False | 1 |
+| AutoSeries:True;VisibleOnly:True;DoNotSizeWithWindow:True;ManualPlotArea:True;AlwaysAutoPlotArea:True | 1 |
 
 ## Chart LineFormat Styles
 
@@ -2458,12 +2464,6 @@ Warnings: 0
 | PropertyId:0x019B;Value:0x00000000 | 1 |
 | PropertyId:0x019C;Value:0x40000003 | 1 |
 | PropertyId:0x01BF;Value:0x001F001C | 1 |
-
-## Chart AttachedLabel States
-
-| Key | Count |
-| --- | --- |
-| ShowValue:False;ShowPercent:False;ShowLabelAndPercent:False;ShowLabel:False;ShowBubbleSizes:False;ShowSeriesName:False | 2 |
 
 ## Chart DefaultText Targets
 

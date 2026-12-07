@@ -428,7 +428,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x1009: return "MarkerFormat";
                 case 0x100A: return "AreaFormat";
                 case 0x100B: return "PieFormat";
-                case 0x100D: return "AttachedLabel";
+                case 0x100C: return "AttachedLabel";
+                case 0x100D: return "SeriesText";
                 case 0x1014: return "ChartFormat";
                 case 0x1015: return "Legend";
                 case 0x1016: return "SeriesList";
@@ -453,10 +454,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x1034: return "End";
                 case 0x1035: return "PlotArea";
                 case 0x103A: return "Chart3d";
-                case 0x1041: return "ShtProps";
-                case 0x1044: return "SerToCrt";
-                case 0x1045: return "AxesUsed";
-                case 0x1046: return "SBaseRef";
+                case 0x1041: return "AxisParent";
+                case 0x1044: return "ShtProps";
+                case 0x1045: return "SerToCrt";
+                case 0x1046: return "AxesUsed";
+                case 0x1048: return "SBaseRef";
                 case 0x104E: return "Ifmt";
                 case 0x104F: return "Pos";
                 case 0x1050: return "AlRuns";

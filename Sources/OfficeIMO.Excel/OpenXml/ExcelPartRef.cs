@@ -561,12 +561,11 @@ namespace OfficeIMO.Excel.OpenXml {
         internal static OfficeXmlNode WorksheetDrawingElement(ExcelSheet sheet) =>
             sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "drawing");
 
-        /// <summary>Links the worksheet to its drawing part: appends <c>drawing r:id</c> to the worksheet element.</summary>
+        /// <summary>Links the worksheet to its drawing part by inserting <c>drawing r:id</c> in worksheet schema order.</summary>
         internal static void LinkWorksheetDrawing(ExcelSheet sheet, string relationshipId) {
             OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
-            OfficeXmlNode drawing = worksheet.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "drawing");
+            OfficeXmlNode drawing = ExcelSheet.InsertWorksheetElement(worksheet, "drawing");
             drawing.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
-            worksheet.Append(drawing);
         }
 
         /// <summary>Writes the sheet's worksheet element back to its part.</summary>
@@ -614,8 +613,8 @@ namespace OfficeIMO.Excel.OpenXml {
             Kind == ExcelPartKind.Chart ? new ExcelOwnedChartPart(this) : throw new InvalidOperationException("The part is not a chart part.");
 
         /// <summary>The column and row geometry of a worksheet part; the default geometry for none.</summary>
-        internal static Utilities.ExcelWorksheetGeometryIndex CreateGeometryIndex(ExcelPartRef worksheet) {
-            double digitWidth = GetMaximumDigitWidth(worksheet);
+        internal static Utilities.ExcelWorksheetGeometryIndex CreateGeometryIndex(ExcelPartRef worksheet, double? maximumDigitWidth = null) {
+            double digitWidth = maximumDigitWidth ?? GetMaximumDigitWidth(worksheet);
             if (worksheet.Kind != ExcelPartKind.Worksheet) return Utilities.ExcelWorksheetGeometryIndex.Create(default, digitWidth);
             ExcelWorksheetGrid? grid = worksheet._worksheet?.GetOrCreateSheetData();
             if (grid != null || ExcelSheet.TryGetLoadedGrid(worksheet, out grid)) {

@@ -86,7 +86,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             LegacyXlsChartSeriesList? seriesList = null,
             LegacyXlsChartSeriesFormat? seriesFormat = null,
             LegacyXlsChartClientColorPalette? clientColorPalette = null,
-            LegacyXlsChartGelFrame? gelFrame = null) {
+            LegacyXlsChartGelFrame? gelFrame = null,
+            ushort? axisParent = null,
+            string? seriesText = null) {
             ArgumentOutOfRangeException.ThrowIfNegative(payloadLength);
 
             Kind = kind;
@@ -169,10 +171,14 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             SeriesFormat = seriesFormat;
             ClientColorPalette = clientColorPalette;
             GelFrame = gelFrame;
+            AxisParent = axisParent;
+            SeriesText = seriesText;
         }
 
         /// <summary>Gets the shallow chart record category.</summary>
         public LegacyXlsChartRecordKind Kind { get; }
+        internal ushort? AxisParent { get; }
+        internal string? SeriesText { get; }
 
         /// <summary>Gets whether this chart record has decoded metadata that can be reported without treating the record itself as unsupported.</summary>
         public bool HasSupportedChartMetadata => Kind != LegacyXlsChartRecordKind.PreserveOnly;

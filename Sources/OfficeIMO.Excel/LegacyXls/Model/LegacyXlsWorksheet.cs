@@ -26,6 +26,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         private readonly List<LegacyXlsSelection> _selections = new();
         private readonly List<LegacyXlsTableDefinition> _tableDefinitions = new();
         private readonly List<LegacyXlsWorksheetWindowView> _windowViews = new();
+        internal List<LegacyXlsEmbeddedChart> EmbeddedCharts { get; } = new();
 
         /// <summary>
         /// Creates a parsed legacy XLS worksheet.

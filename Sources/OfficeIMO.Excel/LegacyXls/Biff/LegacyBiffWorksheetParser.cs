@@ -38,6 +38,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int offset = sheet.StreamOffset;
             bool frozenWindow = false;
             int nestedSubstreamDepth = 0;
+            int embeddedChartStart = -1;
+            int embeddedChartOffset = 0;
             PendingFormulaString? pendingFormulaString = null;
             var commentState = new BiffCommentImportState(sheet, decodedImageBudget);
             var drawingContinuationState = new BiffDrawingContinuationImportState(sheet.Name, drawingRecords, decodedImageBudget);
@@ -97,8 +99,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         return;
                     }
                 } else if (type == (ushort)BiffRecordType.Bof) {
-                    if (nestedSubstreamDepth == 0) {
-                        ReportUnprojectedEmbeddedChart(payload, sheet.Name, offset, unsupportedFeatures, diagnostics, options);
+                    if (nestedSubstreamDepth == 0 && payload.Length >= 4
+                        && BiffRecordReader.ReadUInt16(payload, 2) == ChartBofSubstreamType) {
+                        embeddedChartStart = chartRecords.Count;
+                        embeddedChartOffset = offset;
                     }
                     nestedSubstreamDepth++;
                 }
@@ -106,6 +110,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 if (type == (ushort)BiffRecordType.Eof) {
                     if (nestedSubstreamDepth > 0) {
                         nestedSubstreamDepth--;
+                        if (nestedSubstreamDepth == 0 && embeddedChartStart >= 0) {
+                            sheet.EmbeddedCharts.Add(new LegacyXlsEmbeddedChart(embeddedChartOffset,
+                                chartRecords.GetRange(embeddedChartStart, chartRecords.Count - embeddedChartStart)));
+                            embeddedChartStart = -1;
+                        }
                         offset = payloadOffset + length;
                         continue;
                     }

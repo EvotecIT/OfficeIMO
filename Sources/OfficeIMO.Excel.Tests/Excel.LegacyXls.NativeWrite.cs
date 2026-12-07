@@ -153,8 +153,7 @@ namespace OfficeIMO.Tests {
             try {
                 using ExcelDocument document = ExcelDocument.Load(sourcePath);
                 Assert.True(document.SourceFormat == ExcelFileFormat.Xls);
-                Assert.Equal("xls-biff-feature-embedded-chart-unprojected",
-                    Assert.Single(document.LegacyXlsUnsupportedFeatures).Code);
+                Assert.Single(document.Sheets.SelectMany(sheet => sheet.Charts));
                 Assert.NotEmpty(document.LegacyXlsChartSheets);
 
                 document.Save(xlsOutputPath);

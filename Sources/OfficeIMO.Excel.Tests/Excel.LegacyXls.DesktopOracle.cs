@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests;
 
 public sealed class ExcelLegacyDesktopOracleTests {
     [Fact]
-    public void ReadsAndConvertsPictureAndFormulaAndReportsAnEmbeddedChart() {
+    public void ConvertsPictureFormulaAndEmbeddedChartWithoutLoss() {
         string source = Path.Combine(AppContext.BaseDirectory, "Documents", "DesktopLegacyOracle", "Workshop.xls");
         using (var imported = ExcelDocument.Load(source)) {
             AssertWorkshop(imported);
@@ -14,15 +14,8 @@ public sealed class ExcelLegacyDesktopOracleTests {
 
         string destination = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
         try {
-            var blocked = Assert.Throws<ExcelDocumentConversionException>(() => ExcelDocument.Convert(source, destination));
-            Assert.Equal(OfficeConversionFailureReason.DataLossBlocked, blocked.Reason);
-            Assert.Contains(blocked.Result.Report.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-feature-embedded-chart-unprojected");
-            Assert.False(File.Exists(destination));
-
-            var conversion = ExcelDocument.Convert(source, destination, new ExcelDocumentConversionOptions {
-                LossPolicy = OfficeConversionLossPolicy.Allow
-            });
-            Assert.Contains(conversion.Report.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-feature-embedded-chart-unprojected" && diagnostic.LossKind != OfficeConversionLossKind.None);
+            var conversion = ExcelDocument.Convert(source, destination);
+            Assert.False(conversion.HasLoss);
             using (var workbook = ExcelDocument.Load(destination)) {
                 AssertWorkshop(workbook);
             }
@@ -30,6 +23,7 @@ public sealed class ExcelLegacyDesktopOracleTests {
             var drawings = Assert.Single(package.WorkbookPart!.WorksheetParts).DrawingsPart;
             Assert.NotNull(drawings);
             Assert.Single(drawings.ImageParts);
+            Assert.Single(drawings.ChartParts);
         } finally {
             File.Delete(destination);
         }

@@ -53,18 +53,17 @@ Worksheet metadata records: 37
 Worksheet future metadata records: 0
 Unsupported sheet metadata records: 0
 Unsupported sheet future metadata records: 0
-Unsupported features: 9
-Unsupported projection gaps: 4
+Unsupported features: 5
+Unsupported projection gaps: 0
 Preserved feature records: 5
 Errors: 0
-Warnings: 4
+Warnings: 0
 
 ## Diagnostics By Code
 
 | Key | Count |
 | --- | --- |
 | XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED | 4 |
-| xls-biff-feature-embedded-chart-unprojected | 4 |
 | xls-biff-feature-external-reference-unsupported | 1 |
 
 ## Formula Tokens By Name
@@ -469,14 +468,12 @@ Warnings: 4
 | Key | Count |
 | --- | --- |
 | XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED | 4 |
-| xls-biff-feature-embedded-chart-unprojected | 4 |
 | xls-biff-feature-external-reference-unsupported | 1 |
 
 ## Unsupported Features By Kind
 
 | Key | Count |
 | --- | --- |
-| Chart | 4 |
 | DrawingObject | 4 |
 | ExternalReference | 1 |
 
@@ -484,7 +481,6 @@ Warnings: 4
 
 | Key | Count |
 | --- | --- |
-| Chart\|xls-biff-feature-embedded-chart-unprojected\|0x0809 | 4 |
 | DrawingObject\|XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED\|0x01B6 | 4 |
 | ExternalReference\|xls-biff-feature-external-reference-unsupported\|0x01AE | 1 |
 
@@ -492,7 +488,6 @@ Warnings: 4
 
 | Key | Count |
 | --- | --- |
-| Chart\|xls-biff-feature-embedded-chart-unprojected\|Chart:Embedded | 4 |
 | DrawingObject\|XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED\|Drawing:TxO | 4 |
 | ExternalReference\|xls-biff-feature-external-reference-unsupported\|ExternalReference:ExternalWorkbook | 1 |
 
@@ -502,27 +497,7 @@ Warnings: 4
 | --- | --- |
 | XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED\|graphs1 | 2 |
 | XLS-BIFF-FEATURE-DRAWING-UNSUPPORTED\|graphs2 | 2 |
-| xls-biff-feature-embedded-chart-unprojected\|graphs1 | 2 |
-| xls-biff-feature-embedded-chart-unprojected\|graphs2 | 2 |
 | xls-biff-feature-external-reference-unsupported\|(workbook) | 1 |
-
-## Unsupported Projection Gaps By Kind
-
-| Key | Count |
-| --- | --- |
-| Chart | 4 |
-
-## Unsupported Projection Gap Record Types
-
-| Key | Count |
-| --- | --- |
-| Chart\|xls-biff-feature-embedded-chart-unprojected\|0x0809 | 4 |
-
-## Unsupported Projection Gap Details
-
-| Key | Count |
-| --- | --- |
-| Chart\|xls-biff-feature-embedded-chart-unprojected\|Chart:Embedded | 4 |
 
 ## File Format States
 
@@ -602,45 +577,45 @@ Warnings: 4
 
 | Key | Count |
 | --- | --- |
-| Axis | 36 |
+| Axis | 32 |
 | ChartType | 26 |
 | Container | 168 |
 | Formatting | 118 |
 | Layout | 38 |
-| Series | 104 |
+| Series | 108 |
 | Text | 77 |
 
 ## Chart Sheet Chart Record Kinds By Sheet
 
 | Key | Count |
 | --- | --- |
-| Sheet:LBMAQ_PF_CHART;Kind:Axis | 11 |
+| Sheet:LBMAQ_PF_CHART;Kind:Axis | 8 |
 | Sheet:LBMAQ_PF_CHART;Kind:ChartType | 9 |
 | Sheet:LBMAQ_PF_CHART;Kind:Container | 51 |
 | Sheet:LBMAQ_PF_CHART;Kind:Formatting | 40 |
 | Sheet:LBMAQ_PF_CHART;Kind:Layout | 10 |
-| Sheet:LBMAQ_PF_CHART;Kind:Series | 36 |
+| Sheet:LBMAQ_PF_CHART;Kind:Series | 39 |
 | Sheet:LBMAQ_PF_CHART;Kind:Text | 21 |
-| Sheet:LBMAQ_RAIN_CHART;Kind:Axis | 11 |
+| Sheet:LBMAQ_RAIN_CHART;Kind:Axis | 8 |
 | Sheet:LBMAQ_RAIN_CHART;Kind:ChartType | 9 |
 | Sheet:LBMAQ_RAIN_CHART;Kind:Container | 51 |
 | Sheet:LBMAQ_RAIN_CHART;Kind:Formatting | 40 |
 | Sheet:LBMAQ_RAIN_CHART;Kind:Layout | 10 |
-| Sheet:LBMAQ_RAIN_CHART;Kind:Series | 36 |
+| Sheet:LBMAQ_RAIN_CHART;Kind:Series | 39 |
 | Sheet:LBMAQ_RAIN_CHART;Kind:Text | 20 |
-| Sheet:ZPFCUM_CHART;Kind:Axis | 7 |
+| Sheet:ZPFCUM_CHART;Kind:Axis | 8 |
 | Sheet:ZPFCUM_CHART;Kind:ChartType | 5 |
 | Sheet:ZPFCUM_CHART;Kind:Container | 35 |
 | Sheet:ZPFCUM_CHART;Kind:Formatting | 25 |
 | Sheet:ZPFCUM_CHART;Kind:Layout | 9 |
-| Sheet:ZPFCUM_CHART;Kind:Series | 16 |
+| Sheet:ZPFCUM_CHART;Kind:Series | 15 |
 | Sheet:ZPFCUM_CHART;Kind:Text | 18 |
-| Sheet:ZRAINCUM_CHART;Kind:Axis | 7 |
+| Sheet:ZRAINCUM_CHART;Kind:Axis | 8 |
 | Sheet:ZRAINCUM_CHART;Kind:ChartType | 3 |
 | Sheet:ZRAINCUM_CHART;Kind:Container | 31 |
 | Sheet:ZRAINCUM_CHART;Kind:Formatting | 13 |
 | Sheet:ZRAINCUM_CHART;Kind:Layout | 9 |
-| Sheet:ZRAINCUM_CHART;Kind:Series | 16 |
+| Sheet:ZRAINCUM_CHART;Kind:Series | 15 |
 | Sheet:ZRAINCUM_CHART;Kind:Text | 18 |
 
 ## Chart Sheet Chart Types
@@ -973,12 +948,12 @@ Warnings: 4
 
 | Key | Count |
 | --- | --- |
-| Axis | 72 |
+| Axis | 64 |
 | ChartType | 52 |
 | Container | 336 |
 | Formatting | 236 |
 | Layout | 76 |
-| Series | 208 |
+| Series | 216 |
 | Text | 154 |
 
 ## Chart Records By Name
@@ -986,9 +961,9 @@ Warnings: 4
 | Key | Count |
 | --- | --- |
 | AreaFormat | 48 |
-| AttachedLabel | 40 |
-| AxesUsed | 24 |
+| AxesUsed | 8 |
 | Axis | 16 |
+| AxisParent | 8 |
 | Begin | 156 |
 | BRAI | 136 |
 | Chart | 8 |
@@ -1009,11 +984,11 @@ Warnings: 4
 | PlotArea | 8 |
 | PlotGrowth | 8 |
 | Pos | 52 |
-| SBaseRef | 8 |
 | Scatter | 8 |
 | SerFmt | 12 |
 | Series | 24 |
-| SerToCrt | 8 |
+| SeriesText | 40 |
+| SerToCrt | 24 |
 | ShtProps | 8 |
 | SIIndex | 24 |
 | Text | 40 |
@@ -1026,14 +1001,8 @@ Warnings: 4
 | Key | Count |
 | --- | --- |
 | AreaFormat\|Bytes:16 | 48 |
-| AttachedLabel\|Bytes:10 | 12 |
-| AttachedLabel\|Bytes:18 | 4 |
-| AttachedLabel\|Bytes:20 | 8 |
-| AttachedLabel\|Bytes:24 | 4 |
-| AttachedLabel\|Bytes:36 | 4 |
-| AttachedLabel\|Bytes:56 | 4 |
-| AttachedLabel\|Bytes:62 | 4 |
-| AxesUsed\|Bytes:2 | 24 |
+| AxesUsed\|Bytes:2 | 8 |
+| AxisParent\|Bytes:18 | 8 |
 | Axis\|Bytes:18 | 16 |
 | Begin\|Bytes:0 | 156 |
 | BRAI\|Bytes:15 | 24 |
@@ -1057,12 +1026,18 @@ Warnings: 4
 | PlotArea\|Bytes:0 | 8 |
 | PlotGrowth\|Bytes:8 | 8 |
 | Pos\|Bytes:20 | 52 |
-| SBaseRef\|Bytes:2 | 8 |
 | Scatter\|Bytes:6 | 8 |
 | SerFmt\|Bytes:2 | 12 |
+| SeriesText\|Bytes:10 | 12 |
+| SeriesText\|Bytes:18 | 4 |
+| SeriesText\|Bytes:20 | 8 |
+| SeriesText\|Bytes:24 | 4 |
+| SeriesText\|Bytes:36 | 4 |
+| SeriesText\|Bytes:56 | 4 |
+| SeriesText\|Bytes:62 | 4 |
 | Series\|Bytes:12 | 24 |
-| SerToCrt\|Bytes:4 | 8 |
-| ShtProps\|Bytes:18 | 8 |
+| SerToCrt\|Bytes:2 | 24 |
+| ShtProps\|Bytes:4 | 8 |
 | SIIndex\|Bytes:2 | 24 |
 | Text\|Bytes:32 | 40 |
 | Tick\|Bytes:30 | 16 |
@@ -1113,9 +1088,8 @@ Warnings: 4
 | AreaFormat\|Depth:2 | 4 |
 | AreaFormat\|Depth:3 | 36 |
 | AreaFormat\|Depth:4 | 8 |
-| AttachedLabel\|Depth:2 | 24 |
-| AttachedLabel\|Depth:3 | 16 |
-| AxesUsed\|Depth:2 | 24 |
+| AxesUsed\|Depth:1 | 8 |
+| AxisParent\|Depth:1 | 8 |
 | Axis\|Depth:2 | 16 |
 | Begin\|Depth:0 | 8 |
 | Begin\|Depth:1 | 56 |
@@ -1161,12 +1135,13 @@ Warnings: 4
 | Pos\|Depth:3 | 16 |
 | Pos\|Depth:4 | 4 |
 | Pos\|Depth:5 | 4 |
-| SBaseRef\|Depth:1 | 8 |
 | Scatter\|Depth:3 | 8 |
 | SerFmt\|Depth:2 | 4 |
 | SerFmt\|Depth:3 | 8 |
+| SeriesText\|Depth:2 | 24 |
+| SeriesText\|Depth:3 | 16 |
 | Series\|Depth:1 | 24 |
-| SerToCrt\|Depth:1 | 8 |
+| SerToCrt\|Depth:2 | 24 |
 | ShtProps\|Depth:1 | 8 |
 | SIIndex\|Depth:0 | 24 |
 | Text\|Depth:1 | 20 |
@@ -1181,8 +1156,8 @@ Warnings: 4
 | Key | Count |
 | --- | --- |
 | AreaFormat\|InsideContainer | 48 |
-| AttachedLabel\|InsideContainer | 40 |
-| AxesUsed\|InsideContainer | 24 |
+| AxesUsed\|InsideContainer | 8 |
+| AxisParent\|InsideContainer | 8 |
 | Axis\|InsideContainer | 16 |
 | Begin\|Begin | 156 |
 | BRAI\|InsideContainer | 136 |
@@ -1204,11 +1179,11 @@ Warnings: 4
 | PlotArea\|InsideContainer | 8 |
 | PlotGrowth\|InsideContainer | 8 |
 | Pos\|InsideContainer | 52 |
-| SBaseRef\|InsideContainer | 8 |
 | Scatter\|InsideContainer | 8 |
 | SerFmt\|InsideContainer | 12 |
+| SeriesText\|InsideContainer | 40 |
 | Series\|InsideContainer | 24 |
-| SerToCrt\|InsideContainer | 8 |
+| SerToCrt\|InsideContainer | 24 |
 | ShtProps\|InsideContainer | 8 |
 | SIIndex\|OutsideContainer | 24 |
 | Text\|InsideContainer | 40 |
@@ -1255,7 +1230,7 @@ Warnings: 4
 
 | Key | Count |
 | --- | --- |
-| AxesUsed:0 | 24 |
+| AxesUsed:1 | 8 |
 
 ## Chart Series Category Data Types
 
@@ -1286,8 +1261,7 @@ Warnings: 4
 
 | Key | Count |
 | --- | --- |
-| ChartGroupIndex:26 | 4 |
-| ChartGroupIndex:30 | 4 |
+| ChartGroupIndex:0 | 24 |
 
 ## Chart Series Data Cache Indexes
 
@@ -1574,13 +1548,14 @@ Warnings: 4
 
 | Key | Count |
 | --- | --- |
-| Interpolated | 1 |
+| NotPlotted | 8 |
 
 ## Chart Sheet Property States
 
 | Key | Count |
 | --- | --- |
-| AutoSeries:False;VisibleOnly:False;DoNotSizeWithWindow:False;ManualPlotArea:False;AlwaysAutoPlotArea:False | 8 |
+| AutoSeries:False;VisibleOnly:True;DoNotSizeWithWindow:False;ManualPlotArea:True;AlwaysAutoPlotArea:True | 4 |
+| AutoSeries:False;VisibleOnly:True;DoNotSizeWithWindow:True;ManualPlotArea:True;AlwaysAutoPlotArea:True | 4 |
 
 ## Chart LineFormat Styles
 
@@ -1735,12 +1710,6 @@ Warnings: 4
 | Key | Count |
 | --- | --- |
 | ReservedZero | 12 |
-
-## Chart AttachedLabel States
-
-| Key | Count |
-| --- | --- |
-| ShowValue:False;ShowPercent:False;ShowLabelAndPercent:False;ShowLabel:False;ShowBubbleSizes:False;ShowSeriesName:False | 40 |
 
 ## Chart DefaultText Targets
 

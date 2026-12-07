@@ -1,0 +1,36 @@
+using OfficeIMO.Excel.LegacyXls.Model;
+
+namespace OfficeIMO.Excel.LegacyXls.Projection;
+
+internal static partial class LegacyXlsWorkbookProjector {
+    private static void ProjectWorksheetCharts(LegacyXlsWorkbook workbook, ExcelDocument document, CancellationToken token) {
+        foreach (var legacy in workbook.Worksheets) {
+            if (legacy.EmbeddedCharts.Count == 0) continue;
+            ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == legacy.Name);
+            var drawings = workbook.DrawingRecords.Where(drawing => drawing.SheetName == legacy.Name).ToArray();
+            foreach (var source in legacy.EmbeddedCharts) {
+                token.ThrowIfCancellationRequested();
+                var shape = FindChartAnchor(drawings, source.Offset);
+                if (shape != null && LegacyXlsEditableChart.TryCreate(source, sheet, shape) is { } chart) {
+                    chart.Write(sheet);
+                    continue;
+                }
+
+                if (workbook.UnsupportedFeatures.Any(feature => feature.RecordOffset == source.Offset
+                    && feature.Code == "xls-biff-feature-embedded-chart-unprojected")) continue;
+                workbook.MutableUnsupportedFeatures.Add(new LegacyXlsUnsupportedFeature(LegacyXlsUnsupportedFeatureKind.Chart,
+                    "xls-biff-feature-embedded-chart-unprojected",
+                    "This embedded chart uses an unqualified chart type, placement, or series source.",
+                    legacy.Name, source.Offset, 0x0809, "Chart:Embedded"));
+            }
+        }
+    }
+
+    private static LegacyXlsDrawingAnchor? FindChartAnchor(IReadOnlyList<LegacyXlsDrawingRecord> drawings, int chartOffset) {
+        // The owning OBJ immediately precedes the chart BOF, with its OfficeArt client anchor in the preceding drawing.
+        int index = drawings.Count - 1;
+        while (index >= 0 && drawings[index].RecordOffset >= chartOffset) index--;
+        if (index < 1 || drawings[index].ObjectTypeKind != LegacyXlsDrawingObjectType.Chart) return null;
+        return drawings[index - 1].AnchorEntries.LastOrDefault();
+    }
+}
