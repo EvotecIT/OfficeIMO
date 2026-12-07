@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel {
             double value = function switch {
                 "SIN" or "COS" or "TAN" or "COT" or "SEC" or "CSC" => CircularTrigonometry(function, first),
                 "ASIN" => Math.Asin(first),
-                "ACOS" => Math.PI / 2 - Math.Asin(first),
+                "ACOS" => InverseCosine(first),
                 "ATAN" => Math.Atan(first),
                 "ATAN2" => Math.Atan2(second == 0 ? 0 : second, first == 0 ? 0 : first),
                 "ACOT" => Math.Atan2(1, first),
@@ -46,6 +46,16 @@ namespace OfficeIMO.Excel {
             if (Math.Abs(value) < MinimumNormalTrigonometricNumber) value = 0;
             result = IsFinite(value) ? FormulaArgumentValue.FromNumber(value) : FormulaArgumentValue.Error("#NUM!");
             return true;
+        }
+
+        private static double InverseCosine(double value) {
+            if (value < 0.5 || value > 1) return Math.PI / 2 - Math.Asin(value);
+            // Excel subtracts the rounded arcsine from binary64 π/2. Derive the arcsine through a
+            // half-angle near one so the result does not depend on the platform's rounding of asin(x).
+            const double HalfPiTrailing = 6.123233995736766e-17;
+            double complementaryAngle = 2 * Math.Asin(Math.Sqrt((1 - value) / 2));
+            double arcsine = Math.PI / 2 - (complementaryAngle - HalfPiTrailing);
+            return Math.PI / 2 - arcsine;
         }
 
         private static double CircularTrigonometry(string function, double angle) {
