@@ -347,7 +347,9 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
                 ExcelGridRow row = GetOrCreateRowElement(sheetData, rowIndex);
+                bool wasHidden = row.Hidden == true;
                 row.Hidden = hidden ? true : DefaultRowsHidden ? false : (bool?)null;
+                if (wasHidden != hidden) _excelDocument.MarkFormulaInputMutation();
             });
         }
 

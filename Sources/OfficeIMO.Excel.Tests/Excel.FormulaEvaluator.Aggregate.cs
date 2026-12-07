@@ -12,6 +12,9 @@ public partial class Excel {
     [InlineData("aggregate-typed-errors-native.xlsx", "DirectArguments", 'B', 48, false)]
     [InlineData("exclusive-percentile-endpoints-native.xlsx", "Endpoints", 'F', 32, false)]
     [InlineData("exclusive-percentile-endpoints-native.xlsx", "Endpoints", 'E', 13, true)]
+    [InlineData("aggregate-comparison-masks-native.xlsx", "MasksVisible", 'F', 16, false)]
+    [InlineData("aggregate-comparison-masks-native.xlsx", "MasksHidden", 'F', 16, false)]
+    [InlineData("aggregate-whole-rows-native.xlsx", "WholeRows", 'B', 13, false)]
     public void FormulaEvaluator_AggregateMatchesDesktopExcelCaches(string fixture, string sheet, char column, int expectedCount, bool numericOnly) {
         string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", fixture);
         string output = Path.Combine(_directoryWithFiles, $"aggregate-{sheet}-{column}.xlsx");
@@ -49,6 +52,48 @@ public partial class Excel {
             compared++;
         }
         Assert.Equal(expectedCount, compared);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FormulaEvaluator_AggregateRefreshesAfterRowVisibilityChanges(bool useOutline) {
+        string fixtures = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus");
+        using var workbook = ExcelDocument.Load(Path.Combine(fixtures, "aggregate-row-visible-native.xlsx"));
+        var sheet = workbook.Sheets[0];
+        workbook.Calculate();
+        Assert.All(sheet.InspectFormulas().Formulas, formula => Assert.False(formula.IsDirty));
+        AssertAggregateRowToggleCache("visible");
+
+        if (useOutline) {
+            sheet.GroupRows(2, 2, collapsed: true);
+        } else {
+            sheet.SetRowHidden(2, true);
+        }
+        Assert.Contains(sheet.InspectFormulas().Formulas, formula => formula.IsDirty);
+        workbook.Calculate();
+        AssertAggregateRowToggleCache("hidden");
+
+        if (useOutline) {
+            sheet.ClearRowGroup(2, 2);
+        } else {
+            sheet.SetRowHidden(2, false);
+        }
+        Assert.Contains(sheet.InspectFormulas().Formulas, formula => formula.IsDirty);
+        workbook.Calculate();
+        AssertAggregateRowToggleCache("restored");
+
+        void AssertAggregateRowToggleCache(string visibility) {
+            using var native = SpreadsheetDocument.Open(Path.Combine(fixtures, $"aggregate-row-{visibility}-native.xlsx"), false);
+            var oracle = ReadAggregateOracleCells(native, "RowToggle").Where(cell => cell.CellFormula is not null).ToArray();
+            Assert.Equal(3, oracle.Length);
+            foreach (Cell expected in oracle) {
+                string address = expected.CellReference!.Value!;
+                int row = int.Parse(address.Substring(1), CultureInfo.InvariantCulture);
+                Assert.True(sheet.TryGetCachedFormulaValue(row, 2, out string? actual), address);
+                Assert.Equal(expected.CellValue!.Text, actual);
+            }
+        }
     }
 
     private static IEnumerable<Cell> ReadAggregateOracleCells(SpreadsheetDocument document, string sheetName) {

@@ -1,0 +1,52 @@
+{
+  "producer": {
+    "application": "Microsoft Excel for Windows",
+    "version": "16.0",
+    "build": 20625.0,
+    "uiLanguageLcid": 1033,
+    "installLanguageLcid": 1033,
+    "decimalSeparator": ",",
+    "thousandsSeparator": " ",
+    "listSeparator": ";",
+    "countrySetting": 48.0,
+    "method": "Excel COM Range.Formula2, Application.CalculateFullRebuild, Workbook.SaveAs xlOpenXMLWorkbook (51)",
+    "utc": "2026-12-07T04:56:06.2292136Z"
+  },
+  "evidenceCommit": "21989bbaac8d86be89d05bcb71282f6d3dbc8d7e",
+  "manifestSha256": "095543c7ce8e22c6967ed15e32f15eb5b2ad5a5c32e3ca5c354720ee1f9a811a",
+  "references": [
+    "https://support.microsoft.com/en-us/excel/functions/aggregate-function"
+  ],
+  "workbooks": [
+    {
+      "file": "aggregate-comparison-masks-native.xlsx",
+      "evidenceFile": "01-masks.xlsx",
+      "sha256": "52d3e3c0b297fba653bf82275796fd4f846dc1be81076592290e3982b9af903d",
+      "coverage": "32 AGGREGATE formula caches, including masked typed errors, two-dimensional comparisons and hidden source rows."
+    },
+    {
+      "file": "aggregate-row-visible-native.xlsx",
+      "evidenceFile": "02-row-visible.xlsx",
+      "sha256": "7b44056839759d28f65bee537159e8a25087809930a847625faa018c7cfa3697",
+      "coverage": "Three formula caches before hiding a referenced row."
+    },
+    {
+      "file": "aggregate-row-hidden-native.xlsx",
+      "evidenceFile": "02-row-hidden.xlsx",
+      "sha256": "e5b8c793e085b52a16285cb250bdba13ea21053b60d75fb3fe6a7a77a3c96b0a",
+      "coverage": "Three formula caches after Excel hid a referenced row."
+    },
+    {
+      "file": "aggregate-row-restored-native.xlsx",
+      "evidenceFile": "02-row-restored.xlsx",
+      "sha256": "f3e3f16809e825cfa718626964036b037c2a588ccf59b011decca1344b33e8fe",
+      "coverage": "Three formula caches after Excel showed the referenced row again."
+    },
+    {
+      "file": "aggregate-whole-rows-native.xlsx",
+      "evidenceFile": "03-whole-rows.xlsx",
+      "sha256": "7056513f72075d1ea8f8fc5398a412e263b408e52bd3831a14c71de04e242021",
+      "coverage": "Thirteen AGGREGATE formula caches covering direct and named whole rows, including values at XFD."
+    }
+  ]
+}

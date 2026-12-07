@@ -61,7 +61,9 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet, out int top, out int left,
-                out int bottom, out int right, out error)) {
+                    out int bottom, out int right, out error)
+                || !error.IsError && TryParseQualifiedFormulaWholeRange(token, this, out sheet,
+                    out top, out left, out bottom, out right, out _)) {
                 bool ignoreHidden = (option & 1) != 0;
                 bool ignoreNested = (option & 4) == 0;
                 if (!ignoreHidden && !ignoreNested) {
@@ -101,7 +103,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryEvaluateAggregateArray(string token, int resultBudget, out FormulaArrayValue array) {
-            if (GetArrayOperatorPlan(token) is not ScalarExpressionNode operators)
+            if (GetArrayOperatorPlan(token, allowComparisons: true) is not ScalarExpressionNode operators)
                 return TryEvaluateArrayValue(token, 0, out array);
             int budget = resultBudget * 4;
             int textBudget = ArrayOperatorTextBudget;
