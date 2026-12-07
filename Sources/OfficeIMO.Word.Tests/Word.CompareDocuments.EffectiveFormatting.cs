@@ -42,6 +42,24 @@ namespace OfficeIMO.Tests {
                 settings.Save();
             });
             Assert.True(HasRunFormattingFinding(accent1, accentRemapped));
+
+            // So are the hyperlink colours, which Word's mapping names hyperlink and followedHyperlink.
+            foreach ((string name, ThemeColorValues theme, Action<ColorSchemeMapping> map) in new (string, ThemeColorValues, Action<ColorSchemeMapping>)[] {
+                ("hyperlink", ThemeColorValues.Hyperlink, mapping => mapping.Hyperlink = ColorSchemeIndexValues.Accent2),
+                ("followed", ThemeColorValues.FollowedHyperlink, mapping => mapping.FollowedHyperlink = ColorSchemeIndexValues.Accent1)
+            }) {
+                string plain = CreateEffectiveFormattingDocument($"theme_color_{name}", main => SetFirstRunColor(main, new Color { ThemeColor = theme }));
+                string mapped = CreateEffectiveFormattingDocument($"theme_color_{name}_remapped", main => {
+                    SetFirstRunColor(main, new Color { ThemeColor = theme });
+                    Settings settings = main.DocumentSettingsPart!.Settings!;
+                    settings.RemoveAllChildren<ColorSchemeMapping>();
+                    var mapping = new ColorSchemeMapping();
+                    map(mapping);
+                    settings.Append(mapping);
+                    settings.Save();
+                });
+                Assert.True(HasRunFormattingFinding(plain, mapped));
+            }
         }
 
         [Fact]
@@ -118,18 +136,33 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CompareTreatsARepeatedStyleCellPropertyAsUnchanged() {
-            TableCellProperties StyleCell() => new TableCellProperties(
-                new Shading { Val = ShadingPatternValues.Clear, Fill = "D9E2F3" },
-                new TableCellVerticalAlignment { Val = TableVerticalAlignmentValues.Center });
-            string source = CreateEffectiveFormattingDocument("table_repeated_source", main => AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerCellProperties: StyleCell()));
-            // The header cell repeats the style's shading, which changes the order the properties merge in but not the result.
-            string target = CreateEffectiveFormattingDocument("table_repeated_target", main => {
-                AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerCellProperties: StyleCell());
-                SetHeaderCellProperties(main, new Shading { Val = ShadingPatternValues.Clear, Fill = "D9E2F3" });
+        public void CompareTreatsCellPropertiesReachedInADifferentOrderAsUnchanged() {
+            Shading Shade() => new() { Val = ShadingPatternValues.Clear, Fill = "D9E2F3" };
+            TableCellVerticalAlignment Center() => new() { Val = TableVerticalAlignmentValues.Center };
+            // The source style sets both properties; the target style sets the alignment and the cell adds the same
+            // shading, so the properties merge in a different order but with the same result. Both header cells have
+            // their own properties, so the cells compare by formatting, not by structure.
+            string source = CreateEffectiveFormattingDocument("table_order_source", main => {
+                AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerCellProperties: new TableCellProperties(Shade(), Center()));
+                SetHeaderCellProperties(main, Center());
+            });
+            string target = CreateEffectiveFormattingDocument("table_order_target", main => {
+                AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerCellProperties: new TableCellProperties(Center()));
+                SetHeaderCellProperties(main, Shade());
             });
 
-            Assert.DoesNotContain(WordDocumentComparer.Compare(source, target).Findings, IsCellFormattingFinding);
+            Assert.DoesNotContain(WordDocumentComparer.Compare(source, target).Findings, finding => finding.Scope == WordComparisonScope.TableCell);
+        }
+
+        [Fact]
+        public void CompareTreatsStartAndLeftCellMarginsAsTheSameEdge() {
+            // The style's left margin differs, but each cell overrides it with its own start margin.
+            string Create(string name, string styleLeft) => CreateEffectiveFormattingDocument(name, main => {
+                AddConditionalTableStyle(main, bold: false, firstRowLook: true, headerCellProperties: new TableCellMargin(new LeftMargin { Width = styleLeft, Type = TableWidthUnitValues.Dxa }));
+                SetHeaderCellProperties(main, new TableCellMargin(new StartMargin { Width = "100", Type = TableWidthUnitValues.Dxa }));
+            });
+
+            Assert.DoesNotContain(WordDocumentComparer.Compare(Create("table_margin_source", "200"), Create("table_margin_target", "400")).Findings, IsCellFormattingFinding);
         }
 
         [Fact]

@@ -121,6 +121,7 @@ namespace OfficeIMO.Word {
             }
 
             AnalyzeTables(source, target, result, options, comparisonWorkBudget);
+            TableDescendantOrders.Remove(result);
             if (options.CompareImages) {
                 AnalyzeImages(source, target, result);
             }

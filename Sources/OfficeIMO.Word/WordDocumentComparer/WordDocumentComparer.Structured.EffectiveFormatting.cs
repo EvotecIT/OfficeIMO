@@ -100,7 +100,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode property in properties.OrderBy(property => property.NamespaceUri, StringComparer.Ordinal).ThenBy(property => property.LocalName, StringComparer.Ordinal)) {
                 if (property.NamespaceId == W && PerEdgeProperties.Contains(property.LocalName)) {
                     builder.Append(property.LocalName).Append('{');
-                    foreach (string edge in property.Children().ToList().Select(edge => GetElementSignature(edge)).OrderBy(edge => edge, StringComparer.Ordinal)) builder.Append(edge);
+                    foreach (string edge in property.Children().ToList().Select(GetEdgeSignature).OrderBy(edge => edge, StringComparer.Ordinal)) builder.Append(edge);
                     builder.Append('}');
                 } else {
                     builder.Append(GetElementSignature(property));
@@ -172,11 +172,26 @@ namespace OfficeIMO.Word {
             OfficeXmlNode merged = inherited.Clone();
             foreach (OfficeXmlNode edge in overrides.Children().ToList()) {
                 foreach (OfficeXmlNode existing in merged.Children().ToList()) {
-                    if (existing.LocalName == edge.LocalName && existing.NamespaceUri == edge.NamespaceUri) existing.Remove();
+                    if (EdgeName(existing) == EdgeName(edge) && existing.NamespaceUri == edge.NamespaceUri) existing.Remove();
                 }
                 merged.Append(ReferenceEquals(merged.Tree, edge.Tree) ? edge.Clone() : new OfficeXmlNode(merged.Tree!, merged.Tree!.ImportElement(edge.Tree!, edge.Node)));
             }
             return merged;
+        }
+
+        // Word reads left and right on a cell edge as its start and end sides, so start and left name the same edge.
+        private static string EdgeName(OfficeXmlNode edge) => edge.LocalName switch {
+            "start" => "left",
+            "end" => "right",
+            _ => edge.LocalName
+        };
+
+        private static string GetEdgeSignature(OfficeXmlNode edge) {
+            string signature = GetElementSignature(edge);
+            string name = EdgeName(edge);
+            if (name == edge.LocalName) return signature;
+            string prefix = "<" + edge.NamespaceUri + " " + edge.LocalName;
+            return "<" + edge.NamespaceUri + " " + name + signature.Substring(prefix.Length);
         }
 
         private static bool IncludeEffectiveParagraphProperty(OfficeXmlNode element) {
