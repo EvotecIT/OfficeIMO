@@ -78,52 +78,56 @@ internal static class EmailStoreSearchText {
     }
 
     internal static string RtfToText(string? rtf, int maximumCharacters,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken, bool preserveParagraphs = false) {
         if (string.IsNullOrEmpty(rtf) || maximumCharacters <= 0) return string.Empty;
         try {
             RtfLoadOptions options = RtfLoadOptions.UntrustedDefaults;
             options.Limits.MaxInputCharacters = rtf!.Length;
-            RtfDocument document = RtfDocument.ParseResult(rtf, options, cancellationToken).Document;
+            using RtfDocument document = RtfDocument.ParseResult(rtf, options, cancellationToken).Document;
             var builder = new StringBuilder(Math.Min(rtf.Length, maximumCharacters));
-            AppendRtfBlocks(document.Blocks, builder, maximumCharacters);
-            return Normalize(builder.ToString(), maximumCharacters);
+            AppendRtfBlocks(document.Blocks, builder, maximumCharacters, preserveParagraphs);
+            return preserveParagraphs ? builder.ToString().TrimEnd('\r', '\n') : Normalize(builder.ToString(), maximumCharacters);
         } catch (OperationCanceledException) {
             throw;
         } catch {
             // Searching preserved source is preferable to dropping the field when an uncommon RTF cannot be parsed.
-            return Normalize(rtf, maximumCharacters);
+            return preserveParagraphs ? string.Empty : Normalize(rtf, maximumCharacters);
         }
     }
 
     private static void AppendRtfBlocks(IReadOnlyList<IRtfBlock> blocks,
-        StringBuilder builder, int maximumCharacters) {
+        StringBuilder builder, int maximumCharacters, bool preserveParagraphs) {
         for (int index = 0; index < blocks.Count && builder.Length < maximumCharacters; index++) {
             switch (blocks[index]) {
                 case RtfParagraph paragraph:
-                    AppendRtfText(paragraph.ToPlainText(), builder, maximumCharacters);
+                    AppendRtfText(paragraph.ToPlainText(), builder, maximumCharacters, preserveParagraphs);
                     break;
                 case RtfTable table:
                     foreach (RtfTableRow row in table.Rows) {
                         foreach (RtfTableCell cell in row.Cells) {
-                            AppendRtfBlocks(cell.Blocks, builder, maximumCharacters);
+                            AppendRtfBlocks(cell.Blocks, builder, maximumCharacters, preserveParagraphs);
                         }
                     }
                     break;
                 case RtfObject rtfObject:
-                    AppendRtfText(rtfObject.ToPlainText(), builder, maximumCharacters);
+                    AppendRtfText(rtfObject.ToPlainText(), builder, maximumCharacters, preserveParagraphs);
                     break;
                 case RtfShape shape:
-                    AppendRtfText(shape.ToPlainText(), builder, maximumCharacters);
+                    AppendRtfText(shape.ToPlainText(), builder, maximumCharacters, preserveParagraphs);
                     break;
             }
         }
     }
 
-    private static void AppendRtfText(string? value, StringBuilder builder, int maximumCharacters) {
-        if (string.IsNullOrWhiteSpace(value) || builder.Length >= maximumCharacters) return;
-        AppendSpace(builder, maximumCharacters);
-        int available = maximumCharacters - builder.Length;
-        builder.Append(value!.Length <= available ? value : value.Substring(0, available));
+    private static void AppendRtfText(string value, StringBuilder builder, int maximumCharacters,
+        bool preserveParagraphs) {
+        if (builder.Length >= maximumCharacters) return;
+        if (!preserveParagraphs) {
+            if (string.IsNullOrWhiteSpace(value)) return;
+            AppendSpace(builder, maximumCharacters);
+        }
+        builder.Append(value, 0, Math.Min(value.Length, maximumCharacters - builder.Length));
+        if (preserveParagraphs && builder.Length < maximumCharacters) builder.Append('\n');
     }
 
     private static string ReadTagName(string html, int start, int close) {

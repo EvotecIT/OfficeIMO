@@ -120,6 +120,33 @@ public sealed class PstWriterTests {
     }
 
     [Fact]
+    public void HtmlOnlyPstBodyPreservesInlineWordsAndParagraphsInMime() {
+        const string html = "<html><head><title>Hidden</title></head><body>" +
+            "<p>Use pass<strong title='> ignored'>word</strong> &eacute; & ready<!-- draft > note --></p>" +
+            "<p>Next<br>line &amp; item</p></body></html>";
+        const string expected = "Use password é & ready\nNext\nline & item";
+        string path = TemporaryPstPath();
+        try {
+            var document = new EmailDocument { Subject = "HTML-only body", MessageClass = "IPM.Note" };
+            document.Body.Html = html;
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                writer.AddItem(writer.AddFolder("Mailbox"), document);
+                writer.Complete();
+            }
+
+            using EmailStoreSession session = EmailStoreSession.Open(path);
+            EmailDocument item = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+            Assert.Equal(html, item.Body.Html);
+            Assert.Equal(expected, item.Body.Text?.Replace("\r\n", "\n"));
+            byte[] mime = item.ToBytes(EmailFileFormat.Eml, new EmailWriterOptions(EmailConversionLossPolicy.Warn));
+            using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(mime);
+            Assert.Equal(expected, reopened.Document.Body.Text?.Replace("\r\n", "\n").TrimEnd());
+        } finally {
+            TryDelete(path);
+        }
+    }
+
+    [Fact]
     public void Message_recipient_attachment_named_and_multi_value_properties_round_trip() {
         string path = TemporaryPstPath();
         try {

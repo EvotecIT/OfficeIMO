@@ -5,15 +5,17 @@ namespace OfficeIMO.Email.Store;
 internal static class PstAttachmentProjection {
     internal static EmailAttachment Create(IReadOnlyList<MapiProperty> properties,
         long length, byte[]? content = null, IEmailContentSource? contentSource = null) {
+        string? contentId = TrimAngle(properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachContentId));
+        int renderingPosition = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.RenderingPosition) ?? -1;
         var attachment = new EmailAttachment {
             FileName = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachLongFilename) ??
                 properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachFilename) ??
                 properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.DisplayName),
             ContentType = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachMimeTag),
-            ContentId = TrimAngle(properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachContentId)),
+            ContentId = contentId,
             ContentLocation = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachContentLocation),
-            RenderingPosition = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.RenderingPosition) ?? -1,
-            IsInline = (properties.GetNullableMapiValue(MapiKnownProperties.PidTag.RenderingPosition) ?? -1) >= 0,
+            RenderingPosition = renderingPosition,
+            IsInline = !string.IsNullOrWhiteSpace(contentId) || renderingPosition >= 0,
             IsHidden = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachmentHidden),
             CreatedDate = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.CreationTime),
             ModifiedDate = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.LastModificationTime),
