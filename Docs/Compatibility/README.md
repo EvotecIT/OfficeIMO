@@ -112,6 +112,8 @@ than only to historical corpus inputs.
 
 On Windows with desktop Office installed, add `-MicrosoftOffice` to the interoperability gate to exercise Word, Excel, and PowerPoint COM oracles. These external applications are validation oracles; they are not runtime conversion dependencies.
 
+That lane also runs the open-and-save check, which you can run on its own with `OFFICEIMO_RUN_OFFICE_SAVE_COM_VALIDATION=1`. It writes representative Word, Excel and PowerPoint documents with OfficeIMO, opens each in the desktop application with repair turned off, saves it back and reloads the saved copy in OfficeIMO. A document Office refuses, repairs or changes counts as a failure. A deliberately damaged control file checks that refusals are still detected. The check waits until the application is not already running, quits only the instances it started, and writes a Markdown and JSON summary to `OFFICEIMO_OFFICE_SAVE_COM_OUTPUT` (default: a folder under the temp directory).
+
 The [real-world corpus evidence lane](../officeimo.real-world-corpus-evidence.md) complements these checked fixtures with a bounded, content-detected discovery sample. Its results are not a compatibility percentage or a release gate; actionable observations are minimized and promoted into the owning curated corpus before they become durable regression evidence.
 
 When coverage changes, update the owning family catalog and tests, regenerate `generated`, and keep the report honest about any approximation, rasterization, retained carrier, omission, or block.
