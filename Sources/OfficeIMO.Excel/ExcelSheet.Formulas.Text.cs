@@ -403,13 +403,15 @@ namespace OfficeIMO.Excel {
             return builder.ToString();
         }
 
-        private bool TryEvaluateMatchValue(string function, string args, out FormulaArgumentValue result) {
+        private bool TryEvaluateMatchValue(string function, string args, out FormulaArgumentValue result,
+            FormulaArgumentValue? suppliedLookup = null) {
             result = default;
             var tokens = SplitFormulaArguments(args, preserveEmpty: true);
+            FormulaArgumentValue lookupValue = suppliedLookup.GetValueOrDefault();
             bool modern = function == "XMATCH";
             if (tokens.Count < 2
                 || tokens.Count > (modern ? 4 : 3)
-                || !TryResolveLookupArgument(tokens[0], out FormulaArgumentValue lookupValue)
+                || (!suppliedLookup.HasValue && !TryResolveLookupArgument(tokens[0], out lookupValue))
                 || lookupValue.IsUnresolvedFormula) {
                 return false;
             }

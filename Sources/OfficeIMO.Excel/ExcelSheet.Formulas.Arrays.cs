@@ -177,7 +177,7 @@ namespace OfficeIMO.Excel {
         private static bool IsSupportedArrayCall(string expression) {
             if (!ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)) return false;
             string name = GetArrayFunctionName(call!.Name);
-            return ExcelFormulaCapabilities.IsArrayFunction(name) || name == "INDEX" || name == "XLOOKUP";
+            return ExcelFormulaCapabilities.IsArrayFunction(name) || name is "INDEX" or "XLOOKUP" or "XMATCH" || IsRegexTextFunction(name);
         }
 
         private bool IsSupportedArrayExpression(string expression) {
@@ -225,12 +225,15 @@ namespace OfficeIMO.Excel {
             }
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
+            if (IsRegexTextFunction(function)) return TryEvaluateRegexTextArray(function, call!.Arguments, depth, out array);
             if (function == "INDEX") {
                 return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);
             }
-            if (function == "XLOOKUP") {
-                return TrySelectXLookupSource(SplitFormulaArguments(call!.Arguments, preserveEmpty: true), out FormulaLookupSource selected)
+            if (function is "XLOOKUP" or "XMATCH") {
+                IReadOnlyList<string> searchArgs = SplitFormulaArguments(call!.Arguments, preserveEmpty: true);
+                if (TryEvaluateRegexLookupArray(function, call.Arguments, searchArgs, depth, out array)) return true;
+                if (function == "XLOOKUP") return TrySelectXLookupSource(searchArgs, out FormulaLookupSource selected)
                     && TryMaterializeLookupArray(selected, out array);
             }
             if (TryResolveFormulaRangeReference(expression, out ExcelSheet sheet,
