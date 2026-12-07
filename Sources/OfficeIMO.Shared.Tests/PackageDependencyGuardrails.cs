@@ -538,7 +538,6 @@ public sealed class PackageDependencyGuardrailTests {
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlThemeColorResolver.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeXmlNode.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeXmlThemeColors.cs",
-                "Sources/OfficeIMO.SharedSource/OpenXmlSdk/OfficeVbaProjectPartEditor.cs",
                 "Sources/OfficeIMO.SharedSource/Packaging/OfficeCrc32Combine.cs",
                 "Sources/OfficeIMO.SharedSource/Packaging/OfficeDeflateEncoder.cs",
                 "Sources/OfficeIMO.SharedSource/Packaging/OfficeZipWriter.cs",
