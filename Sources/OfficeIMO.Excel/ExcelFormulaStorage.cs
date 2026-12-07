@@ -16,7 +16,7 @@ internal static class ExcelFormulaStorage {
         "CHOOSECOLS", "CHOOSEROWS", "RRI", "PDURATION", "LET", "LAMBDA", "MAP",
         "REDUCE", "SCAN", "BYROW", "BYCOL", "MAKEARRAY", "TOCOL", "TOROW",
         "WRAPROWS", "WRAPCOLS", "EXPAND", "PHI", "GAUSS", "ISOMITTED", "TRIMRANGE",
-        "BINOM.DIST", "POISSON.DIST", "EXPON.DIST", "LOGNORM.DIST", "LOGNORM.INV"
+        "BINOM.DIST", "POISSON.DIST", "EXPON.DIST", "LOGNORM.DIST", "LOGNORM.INV", "SHEET", "SHEETS"
     };
     private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
 

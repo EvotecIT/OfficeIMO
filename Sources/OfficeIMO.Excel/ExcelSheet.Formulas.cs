@@ -540,6 +540,7 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateLookupValue(function, args, out result);
 
                     if (function == "INDEX") return TryEvaluateIndexValue(args, out result);
+                    if (function is "SHEET" or "SHEETS") return TryEvaluateSheetInformation(function, args, out result);
                 }
 
             if (functionCall == null && formula.IndexOf('(') >= 0

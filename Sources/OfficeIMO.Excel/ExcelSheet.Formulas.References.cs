@@ -445,7 +445,8 @@ namespace OfficeIMO.Excel {
 
             string content = specifier.Substring(1, specifier.Length - 2).Trim();
             if (content.Length == 0) {
-                return false;
+                reference = new FormulaStructuredTableReference("#Data", false, null, null);
+                return true;
             }
 
             if (content[0] == '@') {
