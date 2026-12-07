@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
 
             var converted = new FormulaArgumentValue[input.Values.Length];
             for (int i = 0; i < converted.Length; i++) converted[i] = ConvertFormulaValue(input.Values[i]);
-            array = new FormulaArrayValue(input.Rows, input.Columns, converted);
+            array = new FormulaArrayValue(input.Rows, input.Columns, converted, isScalarArgument: input.IsScalarArgument);
             return true;
         }
 

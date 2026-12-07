@@ -12,7 +12,14 @@ namespace OfficeIMO.Tests {
         [InlineData("GAMMALN.PRECISE(5)", "1")]
         [InlineData("GAMMA({5})", "64")]
         [InlineData("GAMMA({5;6})", "64")]
-        public void FormulaEvaluator_TypeClassifiesGammaByResultShape(string operand, string expected) {
+        [InlineData("LET(x,N(1),x)", "1")]
+        [InlineData("LET(x,N({1}),x)", "64")]
+        [InlineData("LET(x,CHAR(65),x)", "2")]
+        [InlineData("LET(x,VALUE(\"1\"),x)", "1")]
+        [InlineData("LET(x,MOD(5,2),x)", "1")]
+        [InlineData("LET(x,REPLACE(\"a\",1,1,\"b\"),x)", "2")]
+        [InlineData("LET(x,REGEXTEST(\"a\",\"a\"),x)", "4")]
+        public void FormulaEvaluator_TypeClassifiesProjectedResultsByShape(string operand, string expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Results");
             sheet.Cell(1, 1).Formula("TYPE(" + operand + ")");

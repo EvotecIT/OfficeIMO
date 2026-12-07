@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel {
             if (tokens.Count != 1 || !TryEvaluateArrayValue(tokens[0], depth + 1, out FormulaArrayValue input, preserveScalarValue: true)) return false;
             var values = new FormulaArgumentValue[input.Values.Length];
             for (int index = 0; index < values.Length; index++) values[index] = EvaluateLegacyCharacter(function, input.Values[index]);
-            array = new FormulaArrayValue(input.Rows, input.Columns, values);
+            array = new FormulaArrayValue(input.Rows, input.Columns, values, isScalarArgument: input.IsScalarArgument);
             return true;
         }
 

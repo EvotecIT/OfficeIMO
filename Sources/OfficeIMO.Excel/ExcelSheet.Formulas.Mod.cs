@@ -37,13 +37,13 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            array = new FormulaArrayValue(rows, columns, values);
+            array = new FormulaArrayValue(rows, columns, values, isScalarArgument: numbers.IsScalarArgument && divisors.IsScalarArgument);
             return true;
         }
 
         private bool TryReadModArrayOperand(string token, int depth, out FormulaArrayValue value) {
             if (string.IsNullOrWhiteSpace(token)) {
-                value = new FormulaArrayValue(1, 1, new FormulaArgumentValue[1]);
+                value = new FormulaArrayValue(1, 1, new FormulaArgumentValue[1], isScalarArgument: true);
                 return true;
             }
             return TryEvaluateArrayValue(token, depth + 1, out value, preserveScalarValue: true);

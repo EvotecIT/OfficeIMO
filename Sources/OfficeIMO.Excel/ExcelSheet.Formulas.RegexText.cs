@@ -32,10 +32,12 @@ namespace OfficeIMO.Excel {
             if (!TryParseRegexArguments(function, arguments, out IReadOnlyList<string> tokens)) return false;
             var inputs = new FormulaArrayValue?[tokens.Count];
             int rows = 1, columns = 1;
+            bool scalar = true;
             for (int i = 0; i < inputs.Length; i++) {
                 if (string.IsNullOrWhiteSpace(tokens[i])) continue;
                 if (!TryEvaluateArrayValue(tokens[i], depth + 1, out FormulaArrayValue operand, preserveScalarValue: true)) return false;
                 inputs[i] = operand;
+                scalar &= operand.IsScalarArgument;
                 rows = Math.Max(rows, operand.Rows);
                 columns = Math.Max(columns, operand.Columns);
             }
@@ -58,7 +60,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            array = new FormulaArrayValue(rows, columns, values);
+            array = new FormulaArrayValue(rows, columns, values, isScalarArgument: scalar);
             return true;
         }
 

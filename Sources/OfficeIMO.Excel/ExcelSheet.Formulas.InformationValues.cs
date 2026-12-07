@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel {
             if (!TryReadInformationOperand(arguments, depth, out _, out FormulaArrayValue input)) return false;
             var results = new FormulaArgumentValue[input.Values.Length];
             for (int i = 0; i < results.Length; i++) results[i] = ProjectInformationValue(function, input.Values[i]);
-            array = new FormulaArrayValue(input.Rows, input.Columns, results);
+            array = new FormulaArrayValue(input.Rows, input.Columns, results, isScalarArgument: input.IsScalarArgument);
             return true;
         }
 

@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel {
                 }
                 results[index] = value;
             }
-            array = new FormulaArrayValue(source.Rows, source.Columns, results);
+            array = new FormulaArrayValue(source.Rows, source.Columns, results, isScalarArgument: source.IsScalarArgument);
             return true;
         }
 
