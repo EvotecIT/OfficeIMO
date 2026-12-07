@@ -5,7 +5,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
     public class Markdown_Html_Render_Tests {
         [Fact]
         public void Fragment_Has_No_Html_Tag_And_Wrapper() {
-            var doc = MarkdownDocument.Create().H1("Title").P("Hello");
+            var doc = MarkdownDocument.Create().H1("Title").Paragraph("Hello");
             var html = doc.ToHtml(new MarkdownHtmlExportOptions { Style = MarkdownHtmlStyle.Clean, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Fragment });
             Assert.DoesNotContain("<html", html);
             Assert.Contains("<article", html);
@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Document_Has_Full_Structure() {
-            var doc = MarkdownDocument.Create().H1("Title").P("Hello");
+            var doc = MarkdownDocument.Create().H1("Title").Paragraph("Hello");
             var html = doc.ToHtml(new MarkdownHtmlExportOptions { Title = "Doc", Style = MarkdownHtmlStyle.Clean, Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document });
             Assert.Contains("<html", html);
             Assert.Contains("<head>", html);
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             string html = MarkdownDocument.Create()
                 .H1("Title")
-                .P("Hello")
+                .Paragraph("Hello")
                 .ToHtml(new global::OfficeIMO.Markdown.MarkdownHtmlExportOptions {
                     Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document,
                     Style = global::OfficeIMO.Markdown.MarkdownHtmlStyle.Word,
@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         public void Default_VisualTheme_Can_Be_Disabled_For_Plain_Html_Css() {
             string html = MarkdownDocument.Create()
                 .H1("Title")
-                .P("Hello")
+                .Paragraph("Hello")
                 .ToHtml(new MarkdownHtmlExportOptions
                 {
                     ApplyDefaultTheme = false,
@@ -264,7 +264,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
         [Fact]
         public void Null_CssScopeSelector_DisablesArticleScope() {
-            var doc = MarkdownDocument.Create().H1("Title").P("Hello world");
+            var doc = MarkdownDocument.Create().H1("Title").Paragraph("Hello world");
             var standard = doc.ToHtml(new MarkdownHtmlExportOptions {
                 Style = MarkdownHtmlStyle.Clean,
                 Kind = global::OfficeIMO.Markdown.MarkdownHtmlKind.Document
@@ -310,9 +310,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void HorizontalRule_Renders_In_Markdown_And_Html() {
             var doc = MarkdownDocument.Create()
-                .P("Before the break.")
-                .Hr()
-                .P("After the break.");
+                .Paragraph("Before the break.")
+                .HorizontalRule()
+                .Paragraph("After the break.");
 
             string markdown = doc.ToMarkdown();
             string normalizedMarkdown = markdown.Replace("\r\n", "\n");

@@ -26,8 +26,6 @@ OfficeIMO.Markdown.MarkdownDocument.Image(string! path, string? altText = null, 
 *REMOVED*OfficeIMO.Markdown.MarkdownParagraphBuilder.Underline(string! text) -> OfficeIMO.Markdown.MarkdownParagraphBuilder!
 *REMOVED*OfficeIMO.Markdown.MarkdownQuoteBuilder.P(System.Action<OfficeIMO.Markdown.MarkdownParagraphBuilder!>! build) -> OfficeIMO.Markdown.MarkdownQuoteBuilder!
 OfficeIMO.Markdown.InlineSequence.Strikethrough(string! text) -> OfficeIMO.Markdown.InlineSequence!
-OfficeIMO.Markdown.MarkdownDocument.P(System.Action<OfficeIMO.Markdown.InlineSequence!>! build) -> OfficeIMO.Markdown.MarkdownDocument!
-OfficeIMO.Markdown.MarkdownQuoteBuilder.P(System.Action<OfficeIMO.Markdown.InlineSequence!>! build) -> OfficeIMO.Markdown.MarkdownQuoteBuilder!
 OfficeIMO.Markdown.MarkdownHtmlExportOptions.ReaderOptions.get -> OfficeIMO.Markdown.MarkdownLoadOptions?
 OfficeIMO.Markdown.MarkdownHtmlExportOptions.ReaderOptions.set -> void
 OfficeIMO.Markdown.MarkdownVisualTheme.SourceTheme.get -> OfficeIMO.OfficeTheme?
@@ -82,7 +80,6 @@ OfficeIMO.Markdown.MarkdownImageRenderingMode.HtmlWhenSized = 3 -> OfficeIMO.Mar
 *REMOVED*OfficeIMO.Markdown.MarkdownIntelligenceXLegacyToolHeadingTransform
 *REMOVED*OfficeIMO.Markdown.MarkdownIntelligenceXLegacyToolHeadingTransform.MarkdownIntelligenceXLegacyToolHeadingTransform() -> void
 *REMOVED*OfficeIMO.Markdown.MarkdownIntelligenceXLegacyToolHeadingTransform.Transform(OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Markdown.MarkdownDocumentTransformContext! context) -> OfficeIMO.Markdown.MarkdownDocument!
-
 *REMOVED*OfficeIMO.Markdown.MarkdownTranscriptPreparation
 *REMOVED*static OfficeIMO.Markdown.MarkdownTranscriptPreparation.ApplyIntelligenceXTranscriptReaderContract(OfficeIMO.Markdown.MarkdownLoadOptions! options, bool preservesGroupedDefinitionLikeParagraphs = true, OfficeIMO.Markdown.MarkdownVisualFenceLanguageMode? visualFenceLanguageMode = null) -> void
 *REMOVED*static OfficeIMO.Markdown.MarkdownTranscriptPreparation.CreateIntelligenceXTranscriptReaderOptions(OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile readerProfile = OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, bool preservesGroupedDefinitionLikeParagraphs = true, OfficeIMO.Markdown.MarkdownVisualFenceLanguageMode? visualFenceLanguageMode = null) -> OfficeIMO.Markdown.MarkdownLoadOptions!
@@ -166,3 +163,401 @@ OfficeIMO.Markdown.TableBlock.Rows.get -> System.Collections.Generic.IList<Syste
 OfficeIMO.Markdown.TableCell.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
 OfficeIMO.Markdown.TocBlock.Entries.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.TocBlock.Entry!>!
 OfficeIMO.Markdown.UnorderedListBlock.Items.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.ListItem!>!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.Dl(System.Action<OfficeIMO.Markdown.MarkdownDefinitionListBuilder!>! build) -> OfficeIMO.Markdown.MarkdownDocument!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.Hr() -> OfficeIMO.Markdown.MarkdownDocument!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.Ol(System.Action<OfficeIMO.Markdown.MarkdownOrderedListBuilder!>! build) -> OfficeIMO.Markdown.MarkdownDocument!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.Ol<T>(System.Collections.Generic.IEnumerable<T>! items, int start = 1) -> OfficeIMO.Markdown.MarkdownDocument!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.P(string! text) -> OfficeIMO.Markdown.MarkdownDocument!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.Ul(System.Action<OfficeIMO.Markdown.MarkdownUnorderedListBuilder!>! build) -> OfficeIMO.Markdown.MarkdownDocument!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.Ul<T>(System.Collections.Generic.IEnumerable<T>! items) -> OfficeIMO.Markdown.MarkdownDocument!
+*REMOVED*OfficeIMO.Markdown.MarkdownQuoteBuilder.P(string! text) -> OfficeIMO.Markdown.MarkdownQuoteBuilder!
+OfficeIMO.Markdown.CodeBlockFluent
+OfficeIMO.Markdown.DefinitionListEntryFluent
+OfficeIMO.Markdown.DefinitionListTermFluent
+OfficeIMO.Markdown.DetailsBlockFluent
+OfficeIMO.Markdown.ImageBlockFluent
+OfficeIMO.Markdown.ListItemFluent
+OfficeIMO.Markdown.MarkdownCreateOptionsFluent
+OfficeIMO.Markdown.MarkdownDocument.BulletList(System.Action<OfficeIMO.Markdown.MarkdownUnorderedListBuilder!>! build) -> OfficeIMO.Markdown.MarkdownDocument!
+OfficeIMO.Markdown.MarkdownDocument.BulletList<T>(System.Collections.Generic.IEnumerable<T>! items) -> OfficeIMO.Markdown.MarkdownDocument!
+OfficeIMO.Markdown.MarkdownDocument.DefinitionList(System.Action<OfficeIMO.Markdown.MarkdownDefinitionListBuilder!>! build) -> OfficeIMO.Markdown.MarkdownDocument!
+OfficeIMO.Markdown.MarkdownDocument.HorizontalRule() -> OfficeIMO.Markdown.MarkdownDocument!
+OfficeIMO.Markdown.MarkdownDocument.NumberedList(System.Action<OfficeIMO.Markdown.MarkdownOrderedListBuilder!>! build) -> OfficeIMO.Markdown.MarkdownDocument!
+OfficeIMO.Markdown.MarkdownDocument.NumberedList<T>(System.Collections.Generic.IEnumerable<T>! items, int start = 1) -> OfficeIMO.Markdown.MarkdownDocument!
+OfficeIMO.Markdown.MarkdownDocument.Paragraph(System.Action<OfficeIMO.Markdown.InlineSequence!>! build) -> OfficeIMO.Markdown.MarkdownDocument!
+OfficeIMO.Markdown.MarkdownDocument.Paragraph(string! text) -> OfficeIMO.Markdown.MarkdownDocument!
+OfficeIMO.Markdown.MarkdownHtmlAssetFluent
+OfficeIMO.Markdown.MarkdownHtmlColorOverridesFluent
+OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent
+OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent
+OfficeIMO.Markdown.MarkdownLoadOptionsFluent
+OfficeIMO.Markdown.MarkdownPrismOptionsFluent
+OfficeIMO.Markdown.MarkdownQuoteBuilder.Paragraph(System.Action<OfficeIMO.Markdown.InlineSequence!>! build) -> OfficeIMO.Markdown.MarkdownQuoteBuilder!
+OfficeIMO.Markdown.MarkdownQuoteBuilder.Paragraph(string! text) -> OfficeIMO.Markdown.MarkdownQuoteBuilder!
+OfficeIMO.Markdown.MarkdownSaveOptionsFluent
+OfficeIMO.Markdown.MarkdownTableOptionsFluent
+OfficeIMO.Markdown.MarkdownTableVisualStyleFluent
+OfficeIMO.Markdown.MarkdownTocOptionsFluent
+OfficeIMO.Markdown.MarkdownVisualPaletteFluent
+OfficeIMO.Markdown.MarkdownVisualThemeFluent
+OfficeIMO.Markdown.OrderedListBlockFluent
+OfficeIMO.Markdown.SemanticFencedBlockFluent
+OfficeIMO.Markdown.TableCellFluent
+OfficeIMO.Markdown.TocBlockEntryFluent
+OfficeIMO.Markdown.TocBlockFluent
+OfficeIMO.Markdown.TocMarkerBlockFluent
+static OfficeIMO.Markdown.CodeBlockFluent.Caption(this OfficeIMO.Markdown.CodeBlock! codeBlock, string? value) -> OfficeIMO.Markdown.CodeBlock!
+static OfficeIMO.Markdown.DefinitionListEntryFluent.DefinitionBlock(this OfficeIMO.Markdown.DefinitionListEntry! definitionListEntry, OfficeIMO.Markdown.IMarkdownBlock! item) -> OfficeIMO.Markdown.DefinitionListEntry!
+static OfficeIMO.Markdown.DefinitionListEntryFluent.DefinitionBlocks(this OfficeIMO.Markdown.DefinitionListEntry! definitionListEntry, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownBlock!>! items) -> OfficeIMO.Markdown.DefinitionListEntry!
+static OfficeIMO.Markdown.DefinitionListEntryFluent.Term(this OfficeIMO.Markdown.DefinitionListEntry! definitionListEntry, OfficeIMO.Markdown.InlineSequence! value) -> OfficeIMO.Markdown.DefinitionListEntry!
+static OfficeIMO.Markdown.DefinitionListTermFluent.Inlines(this OfficeIMO.Markdown.DefinitionListTerm! definitionListTerm, OfficeIMO.Markdown.InlineSequence! value) -> OfficeIMO.Markdown.DefinitionListTerm!
+static OfficeIMO.Markdown.DetailsBlockFluent.ChildBlock(this OfficeIMO.Markdown.DetailsBlock! detailsBlock, OfficeIMO.Markdown.IMarkdownBlock! item) -> OfficeIMO.Markdown.DetailsBlock!
+static OfficeIMO.Markdown.DetailsBlockFluent.ChildBlocks(this OfficeIMO.Markdown.DetailsBlock! detailsBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownBlock!>! items) -> OfficeIMO.Markdown.DetailsBlock!
+static OfficeIMO.Markdown.DetailsBlockFluent.InsertBlankLineAfterSummary(this OfficeIMO.Markdown.DetailsBlock! detailsBlock, bool value = true) -> OfficeIMO.Markdown.DetailsBlock!
+static OfficeIMO.Markdown.DetailsBlockFluent.InsertBlankLineBeforeClosing(this OfficeIMO.Markdown.DetailsBlock! detailsBlock, bool value = true) -> OfficeIMO.Markdown.DetailsBlock!
+static OfficeIMO.Markdown.DetailsBlockFluent.Open(this OfficeIMO.Markdown.DetailsBlock! detailsBlock, bool value = true) -> OfficeIMO.Markdown.DetailsBlock!
+static OfficeIMO.Markdown.DetailsBlockFluent.Summary(this OfficeIMO.Markdown.DetailsBlock! detailsBlock, OfficeIMO.Markdown.SummaryBlock? value) -> OfficeIMO.Markdown.DetailsBlock!
+static OfficeIMO.Markdown.ImageBlockFluent.Caption(this OfficeIMO.Markdown.ImageBlock! imageBlock, string? value) -> OfficeIMO.Markdown.ImageBlock!
+static OfficeIMO.Markdown.ImageBlockFluent.Height(this OfficeIMO.Markdown.ImageBlock! imageBlock, OfficeIMO.OfficeLength? value) -> OfficeIMO.Markdown.ImageBlock!
+static OfficeIMO.Markdown.ImageBlockFluent.LinkRel(this OfficeIMO.Markdown.ImageBlock! imageBlock, string? value) -> OfficeIMO.Markdown.ImageBlock!
+static OfficeIMO.Markdown.ImageBlockFluent.LinkTarget(this OfficeIMO.Markdown.ImageBlock! imageBlock, string? value) -> OfficeIMO.Markdown.ImageBlock!
+static OfficeIMO.Markdown.ImageBlockFluent.LinkTitle(this OfficeIMO.Markdown.ImageBlock! imageBlock, string? value) -> OfficeIMO.Markdown.ImageBlock!
+static OfficeIMO.Markdown.ImageBlockFluent.LinkUrl(this OfficeIMO.Markdown.ImageBlock! imageBlock, string? value) -> OfficeIMO.Markdown.ImageBlock!
+static OfficeIMO.Markdown.ImageBlockFluent.PictureFallbackPath(this OfficeIMO.Markdown.ImageBlock! imageBlock, string? value) -> OfficeIMO.Markdown.ImageBlock!
+static OfficeIMO.Markdown.ImageBlockFluent.PictureSource(this OfficeIMO.Markdown.ImageBlock! imageBlock, OfficeIMO.Markdown.ImagePictureSource! item) -> OfficeIMO.Markdown.ImageBlock!
+static OfficeIMO.Markdown.ImageBlockFluent.PictureSources(this OfficeIMO.Markdown.ImageBlock! imageBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.ImagePictureSource!>! items) -> OfficeIMO.Markdown.ImageBlock!
+static OfficeIMO.Markdown.ImageBlockFluent.Width(this OfficeIMO.Markdown.ImageBlock! imageBlock, OfficeIMO.OfficeLength? value) -> OfficeIMO.Markdown.ImageBlock!
+static OfficeIMO.Markdown.ListItemFluent.AdditionalParagraph(this OfficeIMO.Markdown.ListItem! listItem, OfficeIMO.Markdown.InlineSequence! item) -> OfficeIMO.Markdown.ListItem!
+static OfficeIMO.Markdown.ListItemFluent.AdditionalParagraph(this OfficeIMO.Markdown.ListItem! listItem, System.Action<OfficeIMO.Markdown.InlineSequence!>! configure) -> OfficeIMO.Markdown.ListItem!
+static OfficeIMO.Markdown.ListItemFluent.AdditionalParagraphs(this OfficeIMO.Markdown.ListItem! listItem, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.InlineSequence!>! items) -> OfficeIMO.Markdown.ListItem!
+static OfficeIMO.Markdown.ListItemFluent.ForceLoose(this OfficeIMO.Markdown.ListItem! listItem, bool value = true) -> OfficeIMO.Markdown.ListItem!
+static OfficeIMO.Markdown.ListItemFluent.Level(this OfficeIMO.Markdown.ListItem! listItem, int value) -> OfficeIMO.Markdown.ListItem!
+static OfficeIMO.Markdown.ListItemFluent.NestedBlock(this OfficeIMO.Markdown.ListItem! listItem, OfficeIMO.Markdown.IMarkdownBlock! item) -> OfficeIMO.Markdown.ListItem!
+static OfficeIMO.Markdown.ListItemFluent.NestedBlocks(this OfficeIMO.Markdown.ListItem! listItem, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownBlock!>! items) -> OfficeIMO.Markdown.ListItem!
+static OfficeIMO.Markdown.MarkdownCreateOptionsFluent.Template(this OfficeIMO.Markdown.MarkdownCreateOptions! markdownCreateOptions, string? value) -> OfficeIMO.Markdown.MarkdownCreateOptions!
+static OfficeIMO.Markdown.MarkdownHtmlAssetFluent.Media(this OfficeIMO.Markdown.MarkdownHtmlAsset! markdownHtmlAsset, string? value) -> OfficeIMO.Markdown.MarkdownHtmlAsset!
+static OfficeIMO.Markdown.MarkdownHtmlColorOverridesFluent.AccentDark(this OfficeIMO.Markdown.MarkdownHtmlColorOverrides! markdownHtmlColorOverrides, string? value) -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
+static OfficeIMO.Markdown.MarkdownHtmlColorOverridesFluent.AccentLight(this OfficeIMO.Markdown.MarkdownHtmlColorOverrides! markdownHtmlColorOverrides, string? value) -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
+static OfficeIMO.Markdown.MarkdownHtmlColorOverridesFluent.ActiveLinkDark(this OfficeIMO.Markdown.MarkdownHtmlColorOverrides! markdownHtmlColorOverrides, string? value) -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
+static OfficeIMO.Markdown.MarkdownHtmlColorOverridesFluent.ActiveLinkLight(this OfficeIMO.Markdown.MarkdownHtmlColorOverrides! markdownHtmlColorOverrides, string? value) -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
+static OfficeIMO.Markdown.MarkdownHtmlColorOverridesFluent.HeadingDark(this OfficeIMO.Markdown.MarkdownHtmlColorOverrides! markdownHtmlColorOverrides, string? value) -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
+static OfficeIMO.Markdown.MarkdownHtmlColorOverridesFluent.HeadingLight(this OfficeIMO.Markdown.MarkdownHtmlColorOverrides! markdownHtmlColorOverrides, string? value) -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
+static OfficeIMO.Markdown.MarkdownHtmlColorOverridesFluent.TocBgDark(this OfficeIMO.Markdown.MarkdownHtmlColorOverrides! markdownHtmlColorOverrides, string? value) -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
+static OfficeIMO.Markdown.MarkdownHtmlColorOverridesFluent.TocBgLight(this OfficeIMO.Markdown.MarkdownHtmlColorOverrides! markdownHtmlColorOverrides, string? value) -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
+static OfficeIMO.Markdown.MarkdownHtmlColorOverridesFluent.TocBorderDark(this OfficeIMO.Markdown.MarkdownHtmlColorOverrides! markdownHtmlColorOverrides, string? value) -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
+static OfficeIMO.Markdown.MarkdownHtmlColorOverridesFluent.TocBorderLight(this OfficeIMO.Markdown.MarkdownHtmlColorOverrides! markdownHtmlColorOverrides, string? value) -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AdditionalAllowedLinkScheme(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! item) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AdditionalAllowedLinkSchemes(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AdditionalCssHref(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! item) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AdditionalCssHrefs(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AdditionalJsHref(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! item) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AdditionalJsHrefs(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AllowedHttpImageHost(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! item) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AllowedHttpImageHosts(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AllowedHttpLinkHost(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! item) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AllowedHttpLinkHosts(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AnchorIcon(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ApplyDefaultTheme(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AssetMode(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownAssetMode value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.AutoHeadingIdentifiers(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.BackToTopLinks(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.BackToTopMinLevel(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, int value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.BackToTopText(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.BaseUri(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Uri? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.BlockExternalHttpImages(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.BlockRenderExtension(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownBlockHtmlRenderExtension! item) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.BlockRenderExtensions(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownBlockHtmlRenderExtension!>! items) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.BodyClass(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ColorOverrides(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownHtmlColorOverrides! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ColorOverrides(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Action<OfficeIMO.Markdown.MarkdownHtmlColorOverrides!>! configure) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Configure(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Action<OfficeIMO.Markdown.MarkdownHtmlExportOptions!>! configure) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.CopyHeadingLinkOnClick(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.CssDelivery(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownCssDelivery value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.CssHref(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.CssScopeSelector(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.EmitMode(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownAssetEmitMode value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.EscapeNonAsciiText(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ExternalLinksReferrerPolicy(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ExternalLinksRel(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ExternalLinksTargetBlank(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.FailOnLoss(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.GitHubFootnoteHtml(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.GitHubHtmlTagFilter(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.GitHubTableAlignmentHtml(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.GitHubTaskListHtml(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.HeadingIdentifierStyle(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownHeadingIdentifierStyle value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ImagesDecodingAsync(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ImagesLoadingLazy(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ImagesReferrerPolicy(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.IncludeAnchorLinks(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.IncludeCssInFragment(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocAtTop(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMaxLevel(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, int value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMinLevel(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, int value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocOrdered(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitle(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitleLevel(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, int value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InlineRenderExtension(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownInlineHtmlRenderExtension! item) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InlineRenderExtensions(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownInlineHtmlRenderExtension!>! items) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Kind(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownHtmlKind value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.NormalizeUrlHostsToIdn(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.PercentEncodeTildeInUrlAttributes(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Prism(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownPrismOptions? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Prism(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Action<OfficeIMO.Markdown.MarkdownPrismOptions!>! configure) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.RawHtmlHandling(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownRawHtmlHandling value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ReaderOptions(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownLoadOptions? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ReaderOptions(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Action<OfficeIMO.Markdown.MarkdownLoadOptions!>! configure) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.RestrictHttpImagesToBaseOrigin(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.RestrictHttpLinksToBaseOrigin(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ShowAnchorIcons(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Style(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownHtmlStyle value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.SyntaxBlockRenderExtension(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownSyntaxBlockHtmlRenderExtension! item) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.SyntaxBlockRenderExtensions(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownSyntaxBlockHtmlRenderExtension!>! items) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.SyntaxInlineRenderExtension(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownSyntaxInlineHtmlRenderExtension! item) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.SyntaxInlineRenderExtensions(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownSyntaxInlineHtmlRenderExtension!>! items) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Theme(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownVisualTheme? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Theme(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.Action<OfficeIMO.Markdown.MarkdownVisualTheme!>! configure) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ThemeToggle(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Title(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeBrokenStrongArrowLabels(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeBrokenTwoLineStrongLeadIns(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeCollapsedMetricChains(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeCollapsedOrderedListBoundaries(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeColonListBoundaries(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeCompactFenceBodyBoundaries(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeCompactHeadingBoundaries(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeCompactNumberedChoiceBoundaries(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeCompactStrongLabelListBoundaries(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeDanglingTrailingStrongListClosers(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeEmojiWordJoins(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeEscapedInlineCodeSpans(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeHeadingListBoundaries(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeHostLabelBulletArtifacts(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeInlineCodeSpanLineBreaks(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeLooseStrongDelimiters(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeMetricValueStrongRuns(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeNestedStrongDelimiters(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeOrderedListCaretArtifacts(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeOrderedListMarkerSpacing(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeOrderedListParenMarkers(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeOrderedListStrongDetailClosures(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeSentenceCollapsedBullets(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeSignalFlowLabelSpacing(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeSoftWrappedStrongSpans(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeStandaloneHashHeadingSeparators(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeTightArrowStrongBoundaries(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeTightColonSpacing(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeTightParentheticalSpacing(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeTightStrongBoundaries(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeWrappedSignalFlowStrongRuns(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.NormalizeZeroWidthSpacingArtifacts(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Abbreviations(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AllowDataUrls(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AllowHeaderlessTables(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AllowLooseHtmlBlockStartTags(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AllowMailtoUrls(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AllowProtocolRelativeUrls(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AllowedUrlSchemes(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, string![]! value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkAllowBalancedParenthesesWithTrailingPunctuation(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkAllowClosingBracketInUrl(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkAllowDomainWithoutPeriod(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkAllowQueryAndFragmentSpecialCharacters(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkAllowTrailingPunctuationBeforeClosingParenthesis(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkBareMailtoDisplayAddressOnly(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkBareMailtoLiteralBeforeSemicolon(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkBareSchemePrefixes(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, string![]? value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkBareSchemeUrls(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkEmails(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkKeepTrailingQuotePunctuation(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkKeepTrailingSemicolonPunctuation(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkRejectUnderscoreInUrlHost(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkRejectUnderscoreInWwwHost(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkRejectUnderscoreInWwwSubdomainLabels(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkRejectUserInfoAuthority(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkRequireLowercaseBareSchemePrefix(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkRequireLowercaseWwwPrefix(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkTrimSingleTrailingPunctuationOrUnderscore(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkUrls(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkValidPreviousCharacters(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, string? value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkWwwScheme(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, string! value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.AutolinkWwwUrls(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.BackslashHardBreaks(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.BaseUri(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, string? value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.BlockParserExtension(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, OfficeIMO.Markdown.MarkdownBlockParserExtension! item) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.BlockParserExtensions(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownBlockParserExtension!>! items) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.CalloutTitleMode(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, OfficeIMO.Markdown.MarkdownCalloutTitleMode value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Callouts(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.CaptureSyntaxTree(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.CjkFriendlyEmphasis(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.CustomContainers(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.DefinitionLists(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.DisallowFileUrls(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.DisallowScriptUrls(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.DocumentTransform(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, OfficeIMO.Markdown.IMarkdownDocumentTransform! item) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.DocumentTransforms(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownDocumentTransform!>! items) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Encoding(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, System.Text.Encoding? value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.FencedBlockExtension(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, OfficeIMO.Markdown.MarkdownFencedBlockExtension! item) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.FencedBlockExtensions(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownFencedBlockExtension!>! items) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.FencedCode(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Footnotes(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.FrontMatter(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.GenericAttributes(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.GitHubHtmlTagFilter(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Headings(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Highlight(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.HtmlBlocks(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Images(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.IndentedCodeBlocks(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.InlineHtml(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.InlineParserExtension(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, OfficeIMO.Markdown.MarkdownInlineParserExtension! item) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.InlineParserExtensions(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownInlineParserExtension!>! items) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.InlineTransformExtension(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, OfficeIMO.Markdown.MarkdownInlineTransformExtension! item) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.InlineTransformExtensions(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownInlineTransformExtension!>! items) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.InputNormalization(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, OfficeIMO.Markdown.MarkdownInputNormalizationOptions! value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.InputNormalization(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, System.Action<OfficeIMO.Markdown.MarkdownInputNormalizationOptions!>! configure) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Inserted(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.ListExtras(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Math(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, long? value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.MaxInputCharacters(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, int? value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.MaxNestingDepth(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, int value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.OrderedLists(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Paragraphs(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.ParseTableCellBlocks(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.PreferNarrativeSingleLineDefinitions(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.PreserveHtmlBlockBlankLineContent(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.PreserveTrivia(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.RequireTableBodyRowPipes(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.RestrictUrlSchemes(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.SingleTildeStrikethrough(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.SoftLineBreaksAsHardLineBreaks(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.StandaloneImageBlocks(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.StrictListIndentation(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Subscript(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Superscript(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Tables(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.TaskLists(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.TocPlaceholders(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.UnorderedLists(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownPrismOptionsFluent.CdnBase(this OfficeIMO.Markdown.MarkdownPrismOptions! markdownPrismOptions, string! value) -> OfficeIMO.Markdown.MarkdownPrismOptions!
+static OfficeIMO.Markdown.MarkdownPrismOptionsFluent.Enabled(this OfficeIMO.Markdown.MarkdownPrismOptions! markdownPrismOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownPrismOptions!
+static OfficeIMO.Markdown.MarkdownPrismOptionsFluent.Language(this OfficeIMO.Markdown.MarkdownPrismOptions! markdownPrismOptions, string! item) -> OfficeIMO.Markdown.MarkdownPrismOptions!
+static OfficeIMO.Markdown.MarkdownPrismOptionsFluent.Languages(this OfficeIMO.Markdown.MarkdownPrismOptions! markdownPrismOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownPrismOptions!
+static OfficeIMO.Markdown.MarkdownPrismOptionsFluent.Plugin(this OfficeIMO.Markdown.MarkdownPrismOptions! markdownPrismOptions, string! item) -> OfficeIMO.Markdown.MarkdownPrismOptions!
+static OfficeIMO.Markdown.MarkdownPrismOptionsFluent.Plugins(this OfficeIMO.Markdown.MarkdownPrismOptions! markdownPrismOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownPrismOptions!
+static OfficeIMO.Markdown.MarkdownPrismOptionsFluent.Theme(this OfficeIMO.Markdown.MarkdownPrismOptions! markdownPrismOptions, OfficeIMO.Markdown.MarkdownPrismTheme value) -> OfficeIMO.Markdown.MarkdownPrismOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.AbbreviationDefinitionRendering(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownAbbreviationDefinitionRenderingMode value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.AllowLoss(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.BlockRenderExtension(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownBlockMarkdownRenderExtension! item) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.BlockRenderExtensions(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownBlockMarkdownRenderExtension!>! items) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.Encoding(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.Text.Encoding? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.FrontMatterRendering(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownFrontMatterRenderingMode value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.ImageRenderingMode(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownImageRenderingMode value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.InlineRenderExtension(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownInlineMarkdownRenderExtension! item) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.InlineRenderExtensions(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownInlineMarkdownRenderExtension!>! items) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.OutputLineEnding(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, string? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.SyntaxBlockRenderExtension(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownSyntaxBlockMarkdownRenderExtension! item) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.SyntaxBlockRenderExtensions(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownSyntaxBlockMarkdownRenderExtension!>! items) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.SyntaxInlineRenderExtension(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownSyntaxInlineMarkdownRenderExtension! item) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.SyntaxInlineRenderExtensions(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownSyntaxInlineMarkdownRenderExtension!>! items) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.TextEscapingMode(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownTextEscapingMode value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.UnorderedListMarker(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, char value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.AlignDates(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.AlignNumeric(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Alignment(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, OfficeIMO.OfficeAlignment? item) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Alignments(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeAlignment?>! items) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Caption(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string? value) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Configure(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, System.Action<OfficeIMO.Markdown.MarkdownTableOptions!>! configure) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Exclude(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Exclude(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string! item) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Include(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Include(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string! item) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.IncludeHeaders(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Name(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string? value) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Order(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Order(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string! item) -> OfficeIMO.Markdown.MarkdownTableOptions!
+static OfficeIMO.Markdown.MarkdownTableVisualStyleFluent.BorderWidth(this OfficeIMO.Markdown.MarkdownTableVisualStyle! markdownTableVisualStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Markdown.MarkdownTableVisualStyle!
+static OfficeIMO.Markdown.MarkdownTableVisualStyleFluent.CellPaddingX(this OfficeIMO.Markdown.MarkdownTableVisualStyle! markdownTableVisualStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Markdown.MarkdownTableVisualStyle!
+static OfficeIMO.Markdown.MarkdownTableVisualStyleFluent.CellPaddingY(this OfficeIMO.Markdown.MarkdownTableVisualStyle! markdownTableVisualStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Markdown.MarkdownTableVisualStyle!
+static OfficeIMO.Markdown.MarkdownTableVisualStyleFluent.EmphasizeHeader(this OfficeIMO.Markdown.MarkdownTableVisualStyle! markdownTableVisualStyle, bool value = true) -> OfficeIMO.Markdown.MarkdownTableVisualStyle!
+static OfficeIMO.Markdown.MarkdownTableVisualStyleFluent.UseRowStripes(this OfficeIMO.Markdown.MarkdownTableVisualStyle! markdownTableVisualStyle, bool value = true) -> OfficeIMO.Markdown.MarkdownTableVisualStyle!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.AriaLabel(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, string? value) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.Chrome(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, OfficeIMO.Markdown.MarkdownTocChrome value) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.Collapsed(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.Collapsible(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.HideOnNarrow(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.IncludeTitle(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.Layout(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, OfficeIMO.Markdown.MarkdownTocLayout value) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.MaxLevel(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, int value) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.MinLevel(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, int value) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.NormalizeToMinLevel(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.Ordered(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.RequireTopLevel(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.Scope(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, OfficeIMO.Markdown.MarkdownTocScope value) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.ScopeHeadingTitle(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, string? value) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.ScrollSpy(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.Sticky(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.Title(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, string! value) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.TitleLevel(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, int value) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownTocOptionsFluent.WidthPx(this OfficeIMO.Markdown.MarkdownTocOptions! markdownTocOptions, int? value) -> OfficeIMO.Markdown.MarkdownTocOptions!
+static OfficeIMO.Markdown.MarkdownVisualPaletteFluent.Accent(this OfficeIMO.Markdown.MarkdownVisualPalette! markdownVisualPalette, OfficeIMO.OfficeColor value) -> OfficeIMO.Markdown.MarkdownVisualPalette!
+static OfficeIMO.Markdown.MarkdownVisualPaletteFluent.Background(this OfficeIMO.Markdown.MarkdownVisualPalette! markdownVisualPalette, OfficeIMO.OfficeColor value) -> OfficeIMO.Markdown.MarkdownVisualPalette!
+static OfficeIMO.Markdown.MarkdownVisualPaletteFluent.Border(this OfficeIMO.Markdown.MarkdownVisualPalette! markdownVisualPalette, OfficeIMO.OfficeColor value) -> OfficeIMO.Markdown.MarkdownVisualPalette!
+static OfficeIMO.Markdown.MarkdownVisualPaletteFluent.CodeBackground(this OfficeIMO.Markdown.MarkdownVisualPalette! markdownVisualPalette, OfficeIMO.OfficeColor value) -> OfficeIMO.Markdown.MarkdownVisualPalette!
+static OfficeIMO.Markdown.MarkdownVisualPaletteFluent.Heading(this OfficeIMO.Markdown.MarkdownVisualPalette! markdownVisualPalette, OfficeIMO.OfficeColor value) -> OfficeIMO.Markdown.MarkdownVisualPalette!
+static OfficeIMO.Markdown.MarkdownVisualPaletteFluent.MutedText(this OfficeIMO.Markdown.MarkdownVisualPalette! markdownVisualPalette, OfficeIMO.OfficeColor value) -> OfficeIMO.Markdown.MarkdownVisualPalette!
+static OfficeIMO.Markdown.MarkdownVisualPaletteFluent.Surface(this OfficeIMO.Markdown.MarkdownVisualPalette! markdownVisualPalette, OfficeIMO.OfficeColor value) -> OfficeIMO.Markdown.MarkdownVisualPalette!
+static OfficeIMO.Markdown.MarkdownVisualPaletteFluent.TableHeaderBackground(this OfficeIMO.Markdown.MarkdownVisualPalette! markdownVisualPalette, OfficeIMO.OfficeColor value) -> OfficeIMO.Markdown.MarkdownVisualPalette!
+static OfficeIMO.Markdown.MarkdownVisualPaletteFluent.TableHeaderText(this OfficeIMO.Markdown.MarkdownVisualPalette! markdownVisualPalette, OfficeIMO.OfficeColor value) -> OfficeIMO.Markdown.MarkdownVisualPalette!
+static OfficeIMO.Markdown.MarkdownVisualPaletteFluent.TableStripeBackground(this OfficeIMO.Markdown.MarkdownVisualPalette! markdownVisualPalette, OfficeIMO.OfficeColor value) -> OfficeIMO.Markdown.MarkdownVisualPalette!
+static OfficeIMO.Markdown.MarkdownVisualPaletteFluent.Text(this OfficeIMO.Markdown.MarkdownVisualPalette! markdownVisualPalette, OfficeIMO.OfficeColor value) -> OfficeIMO.Markdown.MarkdownVisualPalette!
+static OfficeIMO.Markdown.MarkdownVisualThemeFluent.HtmlStyle(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.Markdown.MarkdownHtmlStyle value) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.Drawing.OfficeVisualThemeKind value) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Name(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, string! value) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Palette(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.Markdown.MarkdownVisualPalette! value) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Palette(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, System.Action<OfficeIMO.Markdown.MarkdownVisualPalette!>! configure) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualThemeFluent.SourceTheme(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Table(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.Markdown.MarkdownTableVisualStyle! value) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Table(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, System.Action<OfficeIMO.Markdown.MarkdownTableVisualStyle!>! configure) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.OrderedListBlockFluent.Item(this OfficeIMO.Markdown.OrderedListBlock! orderedListBlock, OfficeIMO.Markdown.ListItem! item) -> OfficeIMO.Markdown.OrderedListBlock!
+static OfficeIMO.Markdown.OrderedListBlockFluent.Items(this OfficeIMO.Markdown.OrderedListBlock! orderedListBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.ListItem!>! items) -> OfficeIMO.Markdown.OrderedListBlock!
+static OfficeIMO.Markdown.OrderedListBlockFluent.MarkerDelimiter(this OfficeIMO.Markdown.OrderedListBlock! orderedListBlock, char value) -> OfficeIMO.Markdown.OrderedListBlock!
+static OfficeIMO.Markdown.OrderedListBlockFluent.MarkerStyle(this OfficeIMO.Markdown.OrderedListBlock! orderedListBlock, OfficeIMO.Markdown.MarkdownOrderedListMarkerStyle value) -> OfficeIMO.Markdown.OrderedListBlock!
+static OfficeIMO.Markdown.OrderedListBlockFluent.Reversed(this OfficeIMO.Markdown.OrderedListBlock! orderedListBlock, bool value = true) -> OfficeIMO.Markdown.OrderedListBlock!
+static OfficeIMO.Markdown.OrderedListBlockFluent.Start(this OfficeIMO.Markdown.OrderedListBlock! orderedListBlock, int value) -> OfficeIMO.Markdown.OrderedListBlock!
+static OfficeIMO.Markdown.SemanticFencedBlockFluent.Caption(this OfficeIMO.Markdown.SemanticFencedBlock! semanticFencedBlock, string? value) -> OfficeIMO.Markdown.SemanticFencedBlock!
+static OfficeIMO.Markdown.TableCellFluent.Alignment(this OfficeIMO.Markdown.TableCell! tableCell, OfficeIMO.Markdown.MarkdownColumnAlignment value) -> OfficeIMO.Markdown.TableCell!
+static OfficeIMO.Markdown.TableCellFluent.BackgroundColor(this OfficeIMO.Markdown.TableCell! tableCell, string? value) -> OfficeIMO.Markdown.TableCell!
+static OfficeIMO.Markdown.TableCellFluent.Bold(this OfficeIMO.Markdown.TableCell! tableCell, bool value = true) -> OfficeIMO.Markdown.TableCell!
+static OfficeIMO.Markdown.TableCellFluent.ChildBlock(this OfficeIMO.Markdown.TableCell! tableCell, OfficeIMO.Markdown.IMarkdownBlock! item) -> OfficeIMO.Markdown.TableCell!
+static OfficeIMO.Markdown.TableCellFluent.ChildBlocks(this OfficeIMO.Markdown.TableCell! tableCell, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownBlock!>! items) -> OfficeIMO.Markdown.TableCell!
+static OfficeIMO.Markdown.TableCellFluent.ColumnSpan(this OfficeIMO.Markdown.TableCell! tableCell, int value) -> OfficeIMO.Markdown.TableCell!
+static OfficeIMO.Markdown.TableCellFluent.Italic(this OfficeIMO.Markdown.TableCell! tableCell, bool value = true) -> OfficeIMO.Markdown.TableCell!
+static OfficeIMO.Markdown.TableCellFluent.RowSpan(this OfficeIMO.Markdown.TableCell! tableCell, int value) -> OfficeIMO.Markdown.TableCell!
+static OfficeIMO.Markdown.TableCellFluent.Strikethrough(this OfficeIMO.Markdown.TableCell! tableCell, bool value = true) -> OfficeIMO.Markdown.TableCell!
+static OfficeIMO.Markdown.TableCellFluent.TextColor(this OfficeIMO.Markdown.TableCell! tableCell, string? value) -> OfficeIMO.Markdown.TableCell!
+static OfficeIMO.Markdown.TableCellFluent.Underline(this OfficeIMO.Markdown.TableCell! tableCell, bool value = true) -> OfficeIMO.Markdown.TableCell!
+static OfficeIMO.Markdown.TocBlockEntryFluent.Anchor(this OfficeIMO.Markdown.TocBlock.Entry! entry, string! value) -> OfficeIMO.Markdown.TocBlock.Entry!
+static OfficeIMO.Markdown.TocBlockEntryFluent.Level(this OfficeIMO.Markdown.TocBlock.Entry! entry, int value) -> OfficeIMO.Markdown.TocBlock.Entry!
+static OfficeIMO.Markdown.TocBlockEntryFluent.Text(this OfficeIMO.Markdown.TocBlock.Entry! entry, string! value) -> OfficeIMO.Markdown.TocBlock.Entry!
+static OfficeIMO.Markdown.TocBlockFluent.Chrome(this OfficeIMO.Markdown.TocBlock! tocBlock, OfficeIMO.Markdown.MarkdownTocChrome value) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.Entries(this OfficeIMO.Markdown.TocBlock! tocBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.TocBlock.Entry!>! items) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.Entry(this OfficeIMO.Markdown.TocBlock! tocBlock, OfficeIMO.Markdown.TocBlock.Entry! item) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.Entry(this OfficeIMO.Markdown.TocBlock! tocBlock, System.Action<OfficeIMO.Markdown.TocBlock.Entry!>! configure) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.IncludeTitle(this OfficeIMO.Markdown.TocBlock! tocBlock, bool value = true) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.Layout(this OfficeIMO.Markdown.TocBlock! tocBlock, OfficeIMO.Markdown.MarkdownTocLayout value) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.MaxLevel(this OfficeIMO.Markdown.TocBlock! tocBlock, int value) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.MinLevel(this OfficeIMO.Markdown.TocBlock! tocBlock, int value) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.NormalizeLevels(this OfficeIMO.Markdown.TocBlock! tocBlock, bool value = true) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.Ordered(this OfficeIMO.Markdown.TocBlock! tocBlock, bool value = true) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.RequireTopLevel(this OfficeIMO.Markdown.TocBlock! tocBlock, bool value = true) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.Scope(this OfficeIMO.Markdown.TocBlock! tocBlock, OfficeIMO.Markdown.MarkdownTocScope value) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.ScopeHeadingTitle(this OfficeIMO.Markdown.TocBlock! tocBlock, string? value) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.Title(this OfficeIMO.Markdown.TocBlock! tocBlock, string! value) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.TitleHeadingAlreadyRendered(this OfficeIMO.Markdown.TocBlock! tocBlock, bool value = true) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocBlockFluent.TitleLevel(this OfficeIMO.Markdown.TocBlock! tocBlock, int value) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.TocMarkerBlockFluent.IncludeTitle(this OfficeIMO.Markdown.TocMarkerBlock! tocMarkerBlock, bool value = true) -> OfficeIMO.Markdown.TocMarkerBlock!
+static OfficeIMO.Markdown.TocMarkerBlockFluent.MaxLevel(this OfficeIMO.Markdown.TocMarkerBlock! tocMarkerBlock, int value) -> OfficeIMO.Markdown.TocMarkerBlock!
+static OfficeIMO.Markdown.TocMarkerBlockFluent.MinLevel(this OfficeIMO.Markdown.TocMarkerBlock! tocMarkerBlock, int value) -> OfficeIMO.Markdown.TocMarkerBlock!
+static OfficeIMO.Markdown.TocMarkerBlockFluent.Title(this OfficeIMO.Markdown.TocMarkerBlock! tocMarkerBlock, string! value) -> OfficeIMO.Markdown.TocMarkerBlock!
+static OfficeIMO.Markdown.TocMarkerBlockFluent.TitleLevel(this OfficeIMO.Markdown.TocMarkerBlock! tocMarkerBlock, int value) -> OfficeIMO.Markdown.TocMarkerBlock!

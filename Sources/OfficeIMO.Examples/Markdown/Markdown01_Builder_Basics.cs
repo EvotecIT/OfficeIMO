@@ -13,7 +13,7 @@ namespace OfficeIMO.Examples.Markdown {
                 .Create()
                 .FrontMatter(new { title = "DomainDetective", tags = new[] { "dns", "email", "security" } })
                 .H1("DomainDetective")
-                .P("All-in-one DNS, email, and TLS analyzer with rich reports.")
+                .Paragraph("All-in-one DNS, email, and TLS analyzer with rich reports.")
                 .Callout("info", "Early access", "APIs may change before 1.0.")
                 .H2("Install")
                 .Code("bash", "dotnet tool install -g DomainDetective")
@@ -21,7 +21,7 @@ namespace OfficeIMO.Examples.Markdown {
                 .Code("powershell",
                     "Test-DDMailDomainClassification -DomainName 'evotec.pl','evotec.xyz' -ExportFormat Word")
                 .H2("Features")
-                .Ul(ul => ul
+                .BulletList(ul => ul
                     .Item("SPF/DKIM/DMARC scoring")
                     .Item("TLS/SSL tests and cipher hints")
                     .Item("WHOIS, MX, PTR, DNSSEC, BIMI")
@@ -32,10 +32,10 @@ namespace OfficeIMO.Examples.Markdown {
                     .Quote(inner => inner
                         .Line("Nested quotes help us show conversation context.")
                         .Line("Great for highlighting support threads."))
-                    .P(p => p.Text("— Docs Team")))
-                .Hr()
+                    .Paragraph(p => p.Text("— Docs Team")))
+                .HorizontalRule()
                 .H2("Links")
-                .Ul(ul => ul
+                .BulletList(ul => ul
                     .ItemLink("Docs", "https://evotec.xyz/hub/")
                     .ItemLink("Issues", "https://github.com/EvotecIT/DomainDetective/issues"));
 
@@ -58,7 +58,7 @@ namespace OfficeIMO.Examples.Markdown {
                     .BuildForGitHub("EvotecIT","OfficeIMO", workflow: null) // set workflow for dynamic build badge
                     .CoverageCodecov("EvotecIT","OfficeIMO"))
                 .GettingStarted("dotnet add package OfficeIMO.Markdown",
-                    "var md = MarkdownDocument.Create().H1(\"Hello\").P(\"World\");\nFile.WriteAllText(\"README.md\", md.ToMarkdown());")
+                    "var md = MarkdownDocument.Create().H1(\"Hello\").Paragraph(\"World\");\nFile.WriteAllText(\"README.md\", md.ToMarkdown());")
                 .LicenseMIT()
                 .Links(("Docs","https://evotec.xyz/hub/"), ("Issues","https://github.com/EvotecIT/OfficeIMO/issues")));
 

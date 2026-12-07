@@ -91,7 +91,7 @@ using OfficeIMO.Markdown;
 
 var doc = MarkdownDocument.Create()
     .H1("Project Status Report")
-    .P("Generated automatically by OfficeIMO.Markdown.")
+    .Paragraph("Generated automatically by OfficeIMO.Markdown.")
     .H2("Summary")
     .Table(t => t
         .Headers("Task", "Status", "Owner")
@@ -100,7 +100,7 @@ var doc = MarkdownDocument.Create()
         .Row("Documentation", "Planned", "Carol")
     )
     .H2("Notes")
-    .Ul(ul => ul
+    .BulletList(ul => ul
         .Item("Sprint ends Friday")
         .Item("Demo scheduled for Monday")
     );

@@ -4,6 +4,7 @@ namespace OfficeIMO.Markdown;
 /// Optional color overrides for Markdown HTML rendering. Values are CSS color strings (e.g., #RRGGBB).
 /// Leave null to keep defaults from the selected MarkdownHtmlStyle.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownHtmlColorOverrides {
     /// <summary>
     /// Accent color for light mode. Used for links, active TOC items, and accented borders.

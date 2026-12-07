@@ -7,11 +7,11 @@ internal static class IncidentRunbook {
     internal static void Create(string folder) {
         MarkdownDocument document = MarkdownDocument.Create()
             .H1("Service incident runbook")
-            .P("Owner: Operations | Applies to: the Northwind request portal")
+            .Paragraph("Owner: Operations | Applies to: the Northwind request portal")
             .Callout("warning", "Before changing the service",
                 "Confirm impact and name the incident owner. Record evidence before restarting components.")
             .H2("1. Establish the situation")
-            .Ul(list => list.Item("Record the first observed failure and the affected user groups.")
+            .BulletList(list => list.Item("Record the first observed failure and the affected user groups.")
                 .Item("Check whether a deployment or configuration change preceded the failure.")
                 .Item("Open an incident record and agree the next update time."))
             .H2("2. Choose the next check")
@@ -22,7 +22,7 @@ internal static class IncidentRunbook {
             .H2("3. Communicate")
             .Code("text", "Impact: <what users cannot do>\nOwner: <named coordinator>\nNext action: <specific check>\nNext update: <time>")
             .H2("4. Close with evidence")
-            .P("Confirm recovery with an affected user, record the timeline, and assign follow-up actions.");
+            .Paragraph("Confirm recovery with an affected user, record the timeline, and assign follow-up actions.");
         File.WriteAllText(Path.Combine(folder, "example.md"), document.ToMarkdown());
     }
 }

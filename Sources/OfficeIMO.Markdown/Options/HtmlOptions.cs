@@ -26,6 +26,7 @@ public delegate string? MarkdownExternalTextResolver(Uri uri);
 /// <summary>
 /// Options controlling HTML rendering style and asset delivery.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownHtmlExportOptions {
     /// <summary>Creates options with the default fragment rendering settings.</summary>
     public MarkdownHtmlExportOptions() : this(assignDefaultObjects: true) {

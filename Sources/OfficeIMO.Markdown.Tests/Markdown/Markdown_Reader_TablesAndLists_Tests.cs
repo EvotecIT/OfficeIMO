@@ -678,7 +678,7 @@ c | d
 
         [Fact]
         public void Builder_Paragraph_AutoSpacing_Remains_Convenient() {
-            var doc = MarkdownDocument.Create().P(p => p.Text("Hello").Bold("World"));
+            var doc = MarkdownDocument.Create().Paragraph(p => p.Text("Hello").Bold("World"));
             var md = doc.ToMarkdown().Replace("\r", "");
             Assert.Contains("Hello **World**", md);
         }

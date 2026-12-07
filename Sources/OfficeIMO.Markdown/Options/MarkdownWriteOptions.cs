@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Options controlling markdown serialization from the typed document model.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownSaveOptions {
     /// <summary>Accepts native-save omissions explicitly selected by the writer options.</summary>
     public bool AllowLoss { get; set; }

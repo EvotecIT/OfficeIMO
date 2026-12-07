@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Typed definition list entry containing a term and one or more definition blocks.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class DefinitionListEntry : MarkdownObject {
     private readonly DefinitionListDefinition _definition;
     private InlineSequence _term;

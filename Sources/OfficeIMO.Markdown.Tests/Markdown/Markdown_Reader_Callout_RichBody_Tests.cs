@@ -165,8 +165,8 @@ Body
     public void MarkdownDoc_Callout_BodyBuilder_Adds_Structured_ChildBlocks() {
         var document = MarkdownDocument.Create()
             .Callout("warning", "Structured", body => body
-                .P("Intro")
-                .Ul(list => list.Item("first").Item("second"))
+                .Paragraph("Intro")
+                .BulletList(list => list.Item("first").Item("second"))
                 .Code("text", "payload"));
 
         var callout = Assert.IsType<CalloutBlock>(Assert.Single(document.Blocks));

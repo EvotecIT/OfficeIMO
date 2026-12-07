@@ -25,7 +25,7 @@ limits: Builder lists are flat; nested lists come from parsing Markdown text or 
 verified: 2026-11-14
 ---
 
-`MarkdownDocument` has two ways to add content. The chaining shortcuts (`H1`–`H6`, `P`, `Ul`, `Ol`, `Dl`, `Table`, `Code`, `Quote`, `Callout`, `Image`, `Details`) return the document so you can keep chaining. The `Add` methods (`AddHeading`, `AddParagraph`, `AddTable`, `AddList`) return the block they created so you can keep editing it. `ToMarkdown()` writes GitHub-flavored Markdown; `Save(path)` writes it to a file.
+`MarkdownDocument` has two ways to add content. The chaining methods (`H1`–`H6`, `Paragraph`, `BulletList`, `NumberedList`, `DefinitionList`, `HorizontalRule`, `Table`, `Code`, `Quote`, `Callout`, `Image`, `Details`) return the document so you can keep chaining. The `Add` methods (`AddHeading`, `AddParagraph`, `AddTable`, `AddList`) return the block they created so you can keep editing it. `ToMarkdown()` writes GitHub-flavored Markdown; `Save(path)` writes it to a file.
 
 In PowerShell, `New-OfficeMarkdown -Path ... { }` runs the content block and saves the file when the block completes.
 
@@ -39,8 +39,8 @@ using OfficeIMO.Markdown;
 MarkdownDocument document = MarkdownDocument.Create()
     .H1("Release notes")
     .H2("Highlights")
-    .P("Plain paragraph text.")
-    .P(p => p
+    .Paragraph("Plain paragraph text.")
+    .Paragraph(p => p
         .Text("This is ")
         .Bold("important")
         .Text(", this is ")
@@ -77,18 +77,18 @@ string[] features = { "Cross-platform", "No dependencies", "Fluent API" };
 
 MarkdownDocument document = MarkdownDocument.Create()
     .H2("Features")
-    .Ul(features)
+    .BulletList(features)
     .H2("Steps")
-    .Ol(list => list
+    .NumberedList(list => list
         .Item("Build")
         .Item("Test")
         .Item("Publish"))
     .H2("Checklist")
-    .Ul(list => list
+    .BulletList(list => list
         .ItemTask("Packages published", done: true)
         .ItemTask("Change approved"))
     .H2("Terms")
-    .Dl(list => list
+    .DefinitionList(list => list
         .Item("API", "Application Programming Interface")
         .Item("SDK", "Software Development Kit"));
 
@@ -202,9 +202,9 @@ using OfficeIMO.Markdown;
 MarkdownDocument document = MarkdownDocument.Create()
     .Image("screenshot.png", "Dashboard screenshot", "Dashboard")
     .Image("logo.png", "Logo", width: OfficeLength.Pixels(200), height: OfficeLength.Pixels(60))
-    .Hr()
+    .HorizontalRule()
     .Details("Click to expand", body => body
-        .P("This content is hidden by default.")
+        .Paragraph("This content is hidden by default.")
         .Code("sh", "echo 'Revealed!'"));
 
 Console.WriteLine(document.ToMarkdown());
@@ -242,9 +242,9 @@ MarkdownDocument document = MarkdownDocument.Create()
         options.MaxLevel = 3;
     })
     .H2("Pre-flight")
-    .P("Check the packages.")
+    .Paragraph("Check the packages.")
     .H2("Rollout")
-    .P("Deploy to the first ring.");
+    .Paragraph("Deploy to the first ring.");
 
 document.Save("checklist.md");
 ```

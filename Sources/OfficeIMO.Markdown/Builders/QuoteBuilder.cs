@@ -20,12 +20,12 @@ public sealed class MarkdownQuoteBuilder {
     }
 
     /// <summary>Adds a paragraph with the specified text.</summary>
-    public MarkdownQuoteBuilder P(string text) {
+    public MarkdownQuoteBuilder Paragraph(string text) {
         return Block(new ParagraphBlock(new InlineSequence().Text(text ?? string.Empty)));
     }
 
     /// <summary>Adds a paragraph built via <see cref="InlineSequence"/>.</summary>
-    public MarkdownQuoteBuilder P(System.Action<InlineSequence> build) {
+    public MarkdownQuoteBuilder Paragraph(System.Action<InlineSequence> build) {
         if (build == null) return this;
         InlineSequence builder = new InlineSequence();
         build(builder);

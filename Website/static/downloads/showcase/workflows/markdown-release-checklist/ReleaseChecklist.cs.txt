@@ -6,9 +6,9 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
         internal static void Create(string folder) {
             var document = MarkdownDocument.Create()
                 .H1("Release readiness checklist")
-                .P("Northwind request portal / release candidate 1.4 / illustrative process")
+                .Paragraph("Northwind request portal / release candidate 1.4 / illustrative process")
                 .H2("Verify the candidate")
-                .Ul(list => list.ItemTask("Record the exact source and artifact identities")
+                .BulletList(list => list.ItemTask("Record the exact source and artifact identities")
                     .ItemTask("Run the supported-path smoke checks")
                     .ItemTask("Review migration and recovery steps")
                     .ItemTask("Confirm the support owner and release window"))
@@ -23,7 +23,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                     .Row("Recovery trigger", "Agreed service-health threshold")
                     .Row("Recovery owner", "Name before the release window"))
                 .H2("After the window")
-                .Ul(list => list.ItemTask("Verify the deployed identity")
+                .BulletList(list => list.ItemTask("Verify the deployed identity")
                     .ItemTask("Observe the agreed service checks")
                     .ItemTask("Record the outcome and remaining actions"));
             File.WriteAllText(Path.Combine(folder, "example.md"), document.ToMarkdown());

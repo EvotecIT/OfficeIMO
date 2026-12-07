@@ -7,6 +7,7 @@ namespace OfficeIMO.Markdown;
 /// Defaults retain their point magnitudes in Word and PDF. HTML converts physical lengths
 /// to CSS pixels at 96 DPI; use <see cref="OfficeLength.Pixels"/> for an exact CSS pixel size.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownTableVisualStyle {
     private OfficeLength _borderWidth = OfficeLength.Points(0.6);
     private OfficeLength _cellPaddingX = OfficeLength.Points(6);

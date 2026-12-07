@@ -238,7 +238,7 @@ internal static class RealWorldWorkflowShowcase {
         #region Excerpt:release-readiness-report
         MarkdownDocument document = MarkdownDocument.Create()
             .H1("Release readiness report")
-            .P(p => p.Bold("Release 4.2.0").Text(" · candidate ").Code("4.2.0-rc.3").Text(" · decision due Friday"))
+            .Paragraph(p => p.Bold("Release 4.2.0").Text(" · candidate ").Code("4.2.0-rc.3").Text(" · decision due Friday"))
             .H2("Readiness summary")
             .Table(table => table
                 .Headers("Gate", "Owner", "Result", "Evidence")
@@ -248,13 +248,13 @@ internal static class RealWorldWorkflowShowcase {
                 .Row("Security review", "Security", "Passed", "No open findings")
                 .Row("Production approval", "Service owner", "Pending", "Awaiting sign-off"))
             .H2("Release checklist")
-            .Ul(list => list
+            .BulletList(list => list
                 .ItemTask("Versioned artifacts are reproducible.", done: true)
                 .ItemTask("Upgrade and rollback notes are published.", done: true)
                 .ItemTask("Monitoring ownership is confirmed.", done: true)
                 .ItemTask("Service owner records the approval.", done: false))
             .H2("Rollout")
-            .Dl(list => list
+            .DefinitionList(list => list
                 .Item("Window", "Tuesday 06:00-08:00 UTC")
                 .Item("Rollback", "Redeploy 4.1.8, about 15 minutes")
                 .Item("Owner", "Release manager, on call until noon"))

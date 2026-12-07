@@ -13,17 +13,17 @@ public static class MarkdownScaffold {
 
         var md = MarkdownDocument.Create()
             .H1(projectName)
-            .P(opts.DescriptionText ?? "");
+            .Paragraph(opts.DescriptionText ?? "");
 
         if (opts.BadgeImageList.Count > 0) {
-            md.P(p => {
+            md.Paragraph(p => {
                 for (int i = 0; i < opts.BadgeImageList.Count; i++) {
                     var b = opts.BadgeImageList[i];
                     p.ImageLink(b.Alt, b.ImageUrl, b.LinkUrl);
                 }
             });
         } else if (opts.BadgeList.Count > 0) {
-            md.P(p => {
+            md.Paragraph(p => {
                 for (int i = 0; i < opts.BadgeList.Count; i++) {
                     var b = opts.BadgeList[i];
                     p.Link(b.Text, b.Url, b.Title);
@@ -44,13 +44,13 @@ public static class MarkdownScaffold {
         }
 
         if (opts.LinkList.Count > 0) {
-            md.H2("Links").Ul(ul => {
+            md.H2("Links").BulletList(ul => {
                 foreach (var l in opts.LinkList) ul.ItemLink(l.Text, l.Url);
             });
         }
 
         if (opts.LicenseMITRequested) {
-            md.H2("License").P("MIT");
+            md.H2("License").Paragraph("MIT");
         }
 
         return md;

@@ -12,8 +12,8 @@ namespace OfficeIMO.Examples.Markdown {
             MarkdownDocument md = MarkdownDocument.Create()
                 .H1("Collapsible sections")
                 .Details("Show more", body => {
-                    body.P("This paragraph is hidden by default.");
-                    body.Ul(list => list
+                    body.Paragraph("This paragraph is hidden by default.");
+                    body.BulletList(list => list
                         .Item("Supports paragraphs and lists")
                         .Item("Content is parsed and rendered to GitHub-friendly HTML"));
                 });

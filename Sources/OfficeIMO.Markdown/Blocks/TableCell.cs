@@ -5,6 +5,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Typed table cell containing one or more markdown blocks.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, ISyntaxChildrenMarkdownBlock, IOwnedSyntaxChildrenMarkdownBlock {
     private int _columnSpan = 1;
     private int _rowSpan = 1;

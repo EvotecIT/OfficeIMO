@@ -43,10 +43,10 @@ internal static partial class DocumentFeatureShowcase {
         string folder = CreateExampleFolder(output, "markdown-technical-guide");
         MarkdownDocument document = MarkdownDocument.Create()
             .H1("A repeatable document workflow")
-            .P("A compact technical guide authored with the Markdown builder.")
+            .Paragraph("A compact technical guide authored with the Markdown builder.")
             .H2("1. Describe the document")
-            .P("Keep data, document construction, and delivery as separate steps.")
-            .Code("csharp", "var report = MarkdownDocument.Create()\n    .H1(\"Weekly delivery\")\n    .P(\"Generated from application data.\");")
+            .Paragraph("Keep data, document construction, and delivery as separate steps.")
+            .Code("csharp", "var report = MarkdownDocument.Create()\n    .H1(\"Weekly delivery\")\n    .Paragraph(\"Generated from application data.\");")
             .H2("2. Check the output")
             .Table(table => table.Headers("Check", "Purpose")
                 .Row("Source text", "Keep an editable, portable input")
@@ -54,7 +54,7 @@ internal static partial class DocumentFeatureShowcase {
                 .Row("Output hash", "Identify the generated artifact"))
             .Callout("tip", "Start small", "Build a representative document before adding a batch pipeline.")
             .H2("3. Share the result")
-            .Ul(list => list.Item("Keep the original Markdown alongside the PDF.")
+            .BulletList(list => list.Item("Keep the original Markdown alongside the PDF.")
                 .Item("Use the same guide in repository documentation and a report bundle."));
         string source = Path.Combine(folder, "technical-guide.md");
         File.WriteAllText(source, document.ToMarkdown());

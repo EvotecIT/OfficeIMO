@@ -80,7 +80,7 @@ public sealed class MarkdownToAsciiDocContractTests {
 
     [Fact]
     public void UnsupportedMarkdownBlock_IsVisibleAndDiagnosed() {
-        MarkdownDocument document = MarkdownDocument.Create().Hr();
+        MarkdownDocument document = MarkdownDocument.Create().HorizontalRule();
 
         var result = document.ToAsciiDoc(null, out OfficeIMO.OfficeConversionReport conversionReport5);
         var resultReport = (MarkdownToAsciiDocReport)conversionReport5;

@@ -10,10 +10,10 @@ public static class MarkdownChangelogScaffold {
         var title = string.IsNullOrWhiteSpace(projectName) ? "Changelog" : projectName + " Changelog";
         var md = MarkdownDocument.Create()
             .H1(title)
-            .P("All notable changes to this project will be documented in this file.")
-            .P("The format is based on Keep a Changelog and this project adheres to Semantic Versioning.")
+            .Paragraph("All notable changes to this project will be documented in this file.")
+            .Paragraph("The format is based on Keep a Changelog and this project adheres to Semantic Versioning.")
             .H2("Unreleased")
-            .Ul(ul => ul.Item("Added").Item("Changed").Item("Fixed"));
+            .BulletList(ul => ul.Item("Added").Item("Changed").Item("Fixed"));
         return md;
     }
 }

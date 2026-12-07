@@ -34,13 +34,13 @@ namespace OfficeIMO.Examples.Markdown {
                 .H1("Extension Output Profiles")
                 .Callout("note", "Heads up", "This sample customizes markdown writing without changing the underlying document model.")
                 .H2("Reader Hooks")
-                .P("Inline, fenced, and block parser extensions plug in during parsing.")
+                .Paragraph("Inline, fenced, and block parser extensions plug in during parsing.")
                 .H2("Writer Hooks")
-                .P("Writer overrides can emit portable or host-specific markdown output.")
+                .Paragraph("Writer overrides can emit portable or host-specific markdown output.")
                 .H3("HTML Overrides")
-                .P("HTML block overrides already receive MarkdownBodyRenderContext.")
+                .Paragraph("HTML block overrides already receive MarkdownBodyRenderContext.")
                 .H3("Markdown Overrides")
-                .P("Markdown block overrides now receive MarkdownWriteContext.")
+                .Paragraph("Markdown block overrides now receive MarkdownWriteContext.")
                 .TocForPreviousHeading("Writer hooks contents", min: 3, max: 3, ordered: false, titleLevel: 3);
         }
 

@@ -3,6 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// List item content; supports plain and task (checklist) items.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISyntaxChildrenMarkdownBlock, IOwnedSyntaxChildrenMarkdownBlock {
     private readonly ParagraphBlock _leadParagraphBlock;
     // Additional paragraphs, the block views built for consumers, the task marker text and generic

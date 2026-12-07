@@ -13,12 +13,12 @@ namespace OfficeIMO.Examples.Markdown {
 
         private static MarkdownDocument BaseDoc() => MarkdownDocument.Create()
             .H1("OfficeIMO.Markdown — TOC Demos")
-            .P("Demonstrates panel and sidebar TOCs with optional ScrollSpy and themes.")
-            .H2("Install").P("Installation instructions...")
-            .H2("Usage").H3("Tables").P("Table helpers...").H3("Lists").P("List helpers...")
-            .H2("Advanced").H3("Prism").P("Code highlighting...").H3("Assets").P("Online/Offline...")
-            .H2("FAQ").P("Common questions...")
-            .H2("Appendix").H3("Extra").P("Additional material...");
+            .Paragraph("Demonstrates panel and sidebar TOCs with optional ScrollSpy and themes.")
+            .H2("Install").Paragraph("Installation instructions...")
+            .H2("Usage").H3("Tables").Paragraph("Table helpers...").H3("Lists").Paragraph("List helpers...")
+            .H2("Advanced").H3("Prism").Paragraph("Code highlighting...").H3("Assets").Paragraph("Online/Offline...")
+            .H2("FAQ").Paragraph("Common questions...")
+            .H2("Appendix").H3("Extra").Paragraph("Additional material...");
 
         public static void Example_Toc_PanelTop(string folderPath, bool open) {
             Console.WriteLine("[*] Markdown: TOC Panel (top)");
@@ -75,7 +75,7 @@ namespace OfficeIMO.Examples.Markdown {
                 md.H2($"Section {i}");
                 for (int j = 1; j <= 3; j++) {
                     md.H3($"Subsection {i}.{j}");
-                    md.P(new string('x', 1400));
+                    md.Paragraph(new string('x', 1400));
                 }
             }
             File.WriteAllText(mdPath, md.ToMarkdown(), Encoding.UTF8);
