@@ -46,6 +46,33 @@ public sealed class CsvSchemaStreamingParityTests {
         Assert.Equal(ReadReportingErrorsAndProgress(inferSchema: false), inferred);
     }
 
+    // In stream mode every pass parses the source again, so each data reader and each pass over the rows
+    // reports the records it skipped, and MaxParseErrors limits each pass on its own.
+    [Fact]
+    public void StreamModeReadsEachOwnTheirSkippedRecords() {
+        var options = new CsvReaderOptions {
+            Mode = CsvLoadMode.Stream,
+            QuoteParsingMode = CsvQuoteParsingMode.Strict,
+            ParseErrorAction = CsvParseErrorAction.SkipRow,
+            MaxParseErrors = 1
+        };
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Id,Name\n1,a\n2,\"b\"x\n3,c\n"));
+        CsvDocument document = CsvDocument.Load(stream, options);
+
+        foreach (bool inferSchema in new[] { true, false, true }) {
+            using CsvDataReader reader = document.CreateDataReader(new CsvReaderOptions { InferSchema = inferSchema });
+            int rows = 0;
+            while (reader.Read()) rows++;
+            Assert.Equal(2, rows);
+            Assert.Equal(3, Assert.Single(reader.ParseErrors).LineNumber);
+        }
+
+        Assert.Empty(document.ParseErrors);
+        Assert.Equal(2, document.AsEnumerable().Count());
+        Assert.Equal(2, document.AsEnumerable().Count());
+        Assert.Equal(3, Assert.Single(document.ParseErrors).LineNumber);
+    }
+
     private static (string Errors, string Progress) ReadReportingErrorsAndProgress(bool inferSchema) {
         var progress = new List<long>();
         var options = new CsvReaderOptions {

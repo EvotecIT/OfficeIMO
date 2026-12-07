@@ -67,10 +67,12 @@ public sealed partial class CsvDocument
     {
         var table = CreateDataTable(tableName, schemaColumns: null);
         var values = new object?[_header.Count];
+        CsvParsingSettings read = _streamingSource!.ForRead();
+        if (read.ParseErrors is { } errors) ParseErrors = errors.AsReadOnly();
         table.BeginLoadData();
         try
         {
-            foreach (var row in _streamingSource!.ReadReusableStringRows())
+            foreach (var row in _streamingSource.ReadReusableStringRows(read))
             {
                 FillStreamingStringDataTableRow(row, values);
                 table.Rows.Add(values);

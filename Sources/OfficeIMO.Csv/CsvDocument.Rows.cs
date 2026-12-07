@@ -19,11 +19,25 @@ public sealed partial class CsvDocument
         return array;
     }
 
-    private IEnumerable<object?[]> EnumerateRawRows()
+    /// <summary>
+    /// One pass over a stream-mode source. A full pass replaces <see cref="ParseErrors"/> with the records it skipped;
+    /// a sampling pass records none, because the read that follows parses the same records.
+    /// </summary>
+    private IEnumerable<object?[]> ReadStreamingRows(bool probe)
+    {
+        CsvParsingSettings read = probe ? _streamingSource!.ForProbe() : _streamingSource!.ForRead();
+        if (read.ParseErrors is { } errors) ParseErrors = errors.AsReadOnly();
+        foreach (var values in _streamingSource.ReadRows(read))
+        {
+            yield return values;
+        }
+    }
+
+    private IEnumerable<object?[]> EnumerateRawRows(bool probe = false)
     {
         if (_mode == CsvLoadMode.Stream && _streamingSource is not null)
         {
-            return _streamingSource.ReadRows();
+            return ReadStreamingRows(probe);
         }
 
         return EnumerateInMemoryRows();
