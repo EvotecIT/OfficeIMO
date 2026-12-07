@@ -805,16 +805,13 @@ namespace OfficeIMO.Word {
             return "span=" + gridSpan + ";h=" + horizontalMerge + ";v=" + verticalMerge;
         }
 
-        /// <summary>
-        /// The merge shape as the SDK path wrote it: "continue" without a value, and for a value the SDK enumeration's
-        /// text, which named the type rather than the value.
-        /// </summary>
+        /// <summary>The merge value of a cell's merge element: "continue" when the element has no value.</summary>
         private static string GetMergeShapeValue(OfficeXmlNode merge) {
             if (merge.IsNone) {
                 return string.Empty;
             }
 
-            return EnumToken(WVal(merge), "restart", "continue") == null ? "continue" : "MergedCellValues { }";
+            return EnumToken(WVal(merge), "restart", "continue") ?? "continue";
         }
 
         private static IEnumerable<OfficeXmlNode> CellParagraphs(OfficeXmlNode cell) =>

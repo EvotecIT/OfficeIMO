@@ -50,6 +50,22 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyDoc_SaveErrorNamesTheUnsupportedValue() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Bordered page");
+            WordPartXml.EditSectionProperties(document.Sections[0], properties => {
+                var borders = new PageBorders(new TopBorder { Val = BorderValues.Single, Size = 4U });
+                borders.SetAttribute(new OpenXmlAttribute("w", "display", "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "everyOtherPage"));
+                properties.Append(borders);
+            });
+
+            NotSupportedException failure = Assert.Throws<NotSupportedException>(() =>
+                document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+
+            Assert.Equal("Native DOC saving does not support section page border display 'everyOtherPage'.", failure.Message);
+        }
+
+        [Fact]
         public void LegacyDoc_WriteAssessment_PreservesAutomaticTocRefreshState() {
             using WordDocument document = WordDocument.Create();
             document.AddTableOfContent();

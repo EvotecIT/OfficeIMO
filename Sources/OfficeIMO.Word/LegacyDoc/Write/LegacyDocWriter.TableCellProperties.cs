@@ -158,7 +158,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return LegacyDocTableCellHorizontalMerge.Continue;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support table cell horizontal merge value '{FormatSdkEnumValue(value, "MergedCellValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support table cell horizontal merge value '{value}'.");
         }
 
         private static LegacyDocTableCellVerticalMerge ReadSupportedTableCellVerticalMerge(LegacyDocElement cell) {
@@ -176,7 +176,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return LegacyDocTableCellVerticalMerge.Continue;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support table cell vertical merge value '{FormatSdkEnumValue(value, "MergedCellValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support table cell vertical merge value '{value}'.");
         }
 
         private static LegacyDocTableCellVerticalAlignment ReadSupportedTableCellVerticalAlignmentFromProperties(LegacyDocElement cellProperties) {
@@ -202,7 +202,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return LegacyDocTableCellVerticalAlignment.Bottom;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support table cell vertical alignment value '{FormatSdkEnumValue(value, "TableVerticalAlignmentValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support table cell vertical alignment value '{value}'.");
         }
 
         private static LegacyDocTableCellTextDirection ReadSupportedTableCellTextDirectionFromProperties(LegacyDocElement cellProperties) {
@@ -236,7 +236,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return LegacyDocTableCellTextDirection.TopToBottomRightToLeftRotated;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support table cell text direction value '{FormatSdkEnumValue(value, "TextDirectionValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support table cell text direction value '{value}'.");
         }
 
         private static bool ReadSupportedTableCellFitTextFromProperties(LegacyDocElement cellProperties) {
@@ -499,7 +499,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return LegacyDocTableCellBorderStyle.Dashed;
             }
 
-            throw new NotSupportedException($"Native DOC saving does not support table cell border style '{FormatSdkEnumValue(value, "BorderValues")}'.");
+            throw new NotSupportedException($"Native DOC saving does not support table cell border style '{value}'.");
         }
 
         private static int ReadSupportedGridSpan(LegacyDocElement cellProperties) {
