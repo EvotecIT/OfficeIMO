@@ -170,7 +170,9 @@ internal sealed class Lz4BlockEncoder {
                 match = Find(input, Insert(input), lowest, matchEnd, out distance);
             }
             if (match < MinimumMatch) {
-                input++;
+                // After a long run of misses the data is unlikely to repeat, so step further apart, but not so far
+                // that compressible data after a long incompressible stretch goes unsearched.
+                input += 1 + Math.Min((input - anchor) >> ChainedSkipShift, ChainedSkipLimit);
                 continue;
             }
 
@@ -217,6 +219,8 @@ internal sealed class Lz4BlockEncoder {
     }
 
     private const int GreedyBits = 16;
+    private const int ChainedSkipShift = 7;
+    private const int ChainedSkipLimit = 31;
 
     // Hashing five bytes rather than four leaves fewer false candidates on text and markup.
     private static int GreedyHash(ulong word) => (int)(unchecked((word << 24) * 889523592379UL) >> (64 - GreedyBits));
