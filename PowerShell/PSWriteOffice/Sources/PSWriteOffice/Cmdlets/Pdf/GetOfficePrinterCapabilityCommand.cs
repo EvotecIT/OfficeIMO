@@ -1,6 +1,7 @@
 using System.Management.Automation;
 #if !FRAMEWORK
 using OfficeIMO.Workflows;
+using PSWriteOffice.Services.Pdf;
 #endif
 
 namespace PSWriteOffice.Cmdlets.Pdf;
@@ -20,13 +21,19 @@ public sealed class GetOfficePrinterCapabilityCommand : AsyncPSCmdlet {
     [ValidateNotNullOrEmpty]
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</summary>
+    [Parameter] [System.Management.Automation.Credential] public PSCredential? Credential { get; set; }
+
+    /// <summary>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</summary>
+    [Parameter] public string[]? TrustedCertificateFingerprint { get; set; }
+
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
 #if FRAMEWORK
         await Task.CompletedTask;
         throw new PlatformNotSupportedException("Printer discovery requires PowerShell 7.6 or newer.");
 #else
-        WriteObject(await new PdfPrinterService().GetCapabilitiesAsync(Name, CancelToken));
+        WriteObject(await PdfPrinterServices.Create(Credential, TrustedCertificateFingerprint).GetCapabilitiesAsync(Name, CancelToken));
 #endif
     }
 }

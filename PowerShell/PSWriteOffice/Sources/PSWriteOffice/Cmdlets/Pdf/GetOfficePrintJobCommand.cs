@@ -1,6 +1,7 @@
 using System.Management.Automation;
 #if !FRAMEWORK
 using OfficeIMO.Workflows;
+using PSWriteOffice.Services.Pdf;
 #endif
 
 namespace PSWriteOffice.Cmdlets.Pdf;
@@ -33,13 +34,19 @@ public sealed class GetOfficePrintJobCommand : AsyncPSCmdlet {
     /// <summary>Longest wait in seconds when Wait is set.</summary>
     [Parameter] [ValidateRange(1, 86400)] public int TimeoutSeconds { get; set; } = 300;
 
+    /// <summary>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps://.</summary>
+    [Parameter] [System.Management.Automation.Credential] public PSCredential? Credential { get; set; }
+
+    /// <summary>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</summary>
+    [Parameter] public string[]? TrustedCertificateFingerprint { get; set; }
+
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
 #if FRAMEWORK
         await Task.CompletedTask;
         throw new PlatformNotSupportedException("Print job tracking requires PowerShell 7.6 or newer.");
 #else
-        var service = new PdfPrinterService();
+        var service = PdfPrinterServices.Create(Credential, TrustedCertificateFingerprint);
         WriteObject(Wait
             ? await service.WaitForJobAsync(PrinterName, JobId, TimeSpan.FromSeconds(TimeoutSeconds), cancellationToken: CancelToken)
             : await service.GetJobAsync(PrinterName, JobId, CancelToken));

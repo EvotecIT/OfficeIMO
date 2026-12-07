@@ -105,38 +105,13 @@ Completion evidence: a visitor can choose a task, find the supported surface, in
 
 ## Printing
 
-Printing lives in `Sources/OfficeIMO.Workflows/Printing`, outside the PDF engine. It renders pages itself, so no PDF viewer or file association is involved. Jobs carry vector PDF content. Windows delivery rasterizes one sheet at a time through GDI; IPP printers and CUPS queues receive PDF or PWG raster over IPP, with the CUPS command-line tools as a fallback. These milestones make printing vector-first, independent of installed tools, and available for every document format OfficeIMO converts. Apart from the Windows vector spike, they ship as one PR from `feature/printing-everywhere`.
+Printing lives in `Sources/OfficeIMO.Workflows/Printing`, outside the PDF engine; the [workflows guide](officeimo.workflows-guide.md#print-a-document) describes the current contract. Jobs carry vector PDF content. Windows delivery rasterizes one sheet at a time through GDI; IPP printers and CUPS queues receive PDF, PWG raster, Apple raster or PCLm over IPP, with the CUPS command-line tools as a fallback.
 
-### Vector jobs and printer capabilities
-
-- [x] Separate job content from delivery. A print job carries vector PDF content (page selection, N-up, scaling, orientation and slot clipping). Raster sheets are a per-transport fallback. Preview renders the same job content that is delivered.
-- [x] Send vector PDF to CUPS instead of image-wrapped sheets, including jobs that mix paper sizes and orientations.
-- [x] Discover printer capabilities: supported and default media, duplex, colour, resolutions, collation, copies and trays. Use `DeviceCapabilities` on Windows and the CUPS queue options elsewhere. Default the paper to the printer's own default rather than A4.
-- [x] Windows raster delivery: rasterize at the device resolution (bounded) one sheet at a time, apply grayscale as a fast, row-based conversion, and use driver copies and collation when the driver reports them, so copies aren't spooled again.
-- [x] Stream preparation so large jobs don't retain every sheet. Replace the 100-page limit with a bounded working set.
-
-### Managed IPP client and job lifecycle
-
-- [x] Add an own IPP/2.0 client over HTTP (`ipp://`, `ipps://`) with Get-Printer-Attributes, Validate-Job, Print-Job, Get-Job-Attributes, Get-Jobs and Cancel-Job. Use a bounded, fuzzed attribute codec.
-- [x] Send `application/pdf` when the printer supports it, and PWG raster (the internal `PwgRasterWriter`) otherwise.
-- [ ] Add a URF encoder for printers that accept only Apple raster; they are refused before submission today.
-- [x] Print to a printer by URI on any OS or container, with no installed queue or CUPS tools. Route CUPS queues through IPP to the local scheduler, so the `/usr/bin/lp` dependency becomes a fallback.
-- [x] Track jobs across transports: query state, wait for completion with a timeout, and cancel (IPP, Windows `GetJob`/`SetJob`). Queue acceptance remains a separate contract from completion.
-- [x] Qualify against the independent `ippeveprinter` IPP Everywhere reference printer (PDF, PWG raster, duplex, media, cancellation, job states).
-- [ ] Qualify submission and job tracking against real CUPS queues on macOS and Linux over the scheduler's domain socket. The local scheduler's queue listing and lookups are exercised read-only; submission is qualified only against `ippeveprinter` standing in for a queue.
-- [ ] Authenticate to IPP printers (HTTP Basic/Digest over `ipps://`, and the CUPS local certificate) and let callers trust an `ipps://` printer's self-signed certificate through the printer service. Both are rejected today.
-- [ ] Exercise the Windows spooler calls (`GetJob`, `SetJob`, `DocumentProperties`, GDI delivery) on Windows; only their pure mappings are tested on other platforms.
-
-### Print any document
-
-- [x] Print any format the conversion catalog can turn into PDF in one call, in memory, carrying conversion fidelity notes in the receipt.
-- [x] Add PowerShell `Send-OfficePrinter` for any document, `Get-OfficePrinterCapability`, `Get-OfficePrintJob` and `Stop-OfficePrintJob`. Expose the full planner options: grayscale, odd/even, and 1/2/4/6/9 pages per sheet. Keep `Send-OfficePdfPrinter` as a compatibility alias recorded in `MIGRATION.md`. Add CLI `workflow print` for any format.
-- [x] Add source-password admission to CLI `workflow print-plan` and `workflow print` through the existing password environment-variable binding and `PdfPrintPlanRequest.PdfPassword`. Cover printing-permitted, copying-denied user access, incorrect passwords and denied printing; preserve authenticated Studio snapshots and MCP planning.
-
-### Windows vector delivery
-
+- [ ] Exercise the Windows spooler calls (`GetJob`, `SetJob`, `GetPrinter`, `DocumentProperties`, GDI delivery) on Windows; only their pure mappings are tested on other platforms.
+- [ ] Run the opt-in CUPS qualification (`OFFICEIMO_RUN_CUPS_QUALIFICATION=1`) on Linux; it is qualified on macOS.
+- [ ] Carry finishings and borderless printing to Windows queues through PrintTicket; DEVMODE has no fields for them, so Windows queues refuse them today.
 - [ ] Choose a Windows vector path from measured evidence: XPS passthrough for XPS-capable drivers through the existing `OfficeIMO.Xps` writer, GDI vector drawing from the page scene, PDF passthrough to printers that accept PDF over IPP, or the Print Document Package API. Compare fidelity, spool size, driver coverage and service-context support; keep raster delivery as the fallback.
-- [ ] Qualify printer delivery on native macOS and physical Windows/CUPS printers, including duplex, trays, margins and driver failures. Preserve queue acceptance as a separate contract from confirmed physical delivery.
+- [ ] Qualify printer delivery on native macOS and physical Windows/CUPS printers, including duplex, trays, margins, finishings and driver failures. Preserve queue acceptance as a separate contract from confirmed physical delivery.
 
 ## Image engine
 

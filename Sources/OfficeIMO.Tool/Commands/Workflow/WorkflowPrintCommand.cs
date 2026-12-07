@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Commands.Workflow;
@@ -6,31 +7,34 @@ namespace OfficeIMO.Tool.Commands.Workflow;
 internal static class WorkflowPrintCommand {
     internal static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, CancellationToken token,
         IPdfPrinterService? printerService = null) {
-        IPdfPrinterService service = printerService ?? new PdfPrinterService();
         if (args.Skip(1).Any(argument => argument is "--help" or "-h")) {
             await output.WriteLineAsync(WorkflowCommand.Usage).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Success;
         }
+        args = TakeConnectionOptions(args, out PdfPrinterServiceOptions connection);
+        IPdfPrinterService service = printerService ?? new PdfPrinterService(connection);
         if (args[0] == "printers") {
-            string? queueName = null;
-            bool capabilities = false, listJson = true;
+            string? queueName = null, mode = null;
+            bool listJson = true;
             for (int index = 1; index < args.Length; index++) {
                 string option = args[index];
-                if (option is not ("--paper-sources" or "--capabilities" or "--format") || ++index >= args.Length || args[index].StartsWith("--", StringComparison.Ordinal))
-                    throw new WorkflowUsageException("Use printers [--capabilities <printer> | --paper-sources <printer>] [--format json|text].");
+                if (option is not ("--paper-sources" or "--capabilities" or "--status" or "--format") || ++index >= args.Length || args[index].StartsWith("--", StringComparison.Ordinal))
+                    throw new WorkflowUsageException("Use printers [--capabilities <printer> | --paper-sources <printer> | --status <printer>] [--format json|text].");
                 if (option == "--format") {
                     listJson = WorkflowOutput.ParseJson(args[index]);
                     continue;
                 }
-                if (queueName != null) throw new WorkflowUsageException("Choose either --capabilities or --paper-sources.");
+                if (queueName != null) throw new WorkflowUsageException("Choose one of --capabilities, --paper-sources or --status.");
                 queueName = args[index];
-                capabilities = option == "--capabilities";
+                mode = option;
             }
             if (queueName == null) {
                 await WorkflowOutput.WritePrintersAsync(output, await service.GetPrintersAsync(token).ConfigureAwait(false), listJson).ConfigureAwait(false);
+            } else if (mode == "--status") {
+                await WorkflowOutput.WritePrinterStatusAsync(output, await service.GetPrinterStatusAsync(queueName, token).ConfigureAwait(false), listJson).ConfigureAwait(false);
             } else {
                 PdfPrinterCapabilities found = await service.GetCapabilitiesAsync(queueName, token).ConfigureAwait(false);
-                if (capabilities) await WorkflowOutput.WritePrinterCapabilitiesAsync(output, found, listJson).ConfigureAwait(false);
+                if (mode == "--capabilities") await WorkflowOutput.WritePrinterCapabilitiesAsync(output, found, listJson).ConfigureAwait(false);
                 else await WorkflowOutput.WritePaperSourcesAsync(output, queueName, found.PaperSources, listJson).ConfigureAwait(false);
             }
             return (int)OfficeImoToolExitCode.Success;
@@ -38,24 +42,43 @@ internal static class WorkflowPrintCommand {
         if (args[0] == "print-job") return await RunJobAsync(args, output, service, token).ConfigureAwait(false);
 
         var planner = new List<string> { "print-plan" };
-        string? printer = null, paperSource = null, outputFile = null;
+        string? printer = null, paperSource = null, outputFile = null, mediaType = null;
         int copies = 1;
-        bool json = true, rasterGrayscale = false;
+        bool json = true, rasterGrayscale = false, borderless = false;
         double dpi = 300;
         PdfPrintDuplex duplex = PdfPrintDuplex.PrinterDefault;
+        PdfPrintQuality quality = PdfPrintQuality.PrinterDefault;
+        var finishings = new List<PdfPrintFinishing>();
         for (int index = 1; index < args.Length; index++) {
             string option = args[index];
             if (option == "--raster-grayscale") {
                 rasterGrayscale = true;
                 continue;
             }
-            if (option is "--format" or "--printer" or "--copies" or "--duplex" or "--paper-source" or "--dpi" or "--output-file") {
+            if (option == "--borderless") {
+                borderless = true;
+                continue;
+            }
+            if (option is "--format" or "--printer" or "--copies" or "--duplex" or "--paper-source" or "--dpi" or "--output-file" or "--finishing" or "--quality" or "--media-type") {
                 if (++index >= args.Length) throw new WorkflowUsageException(option + " requires a value.");
                 string value = args[index];
                 switch (option) {
                     case "--format": json = WorkflowOutput.ParseJson(value); break;
                     case "--printer": printer = value; break;
                     case "--paper-source": paperSource = value; break;
+                    case "--media-type": mediaType = value; break;
+                    case "--finishing":
+                        foreach (string item in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) {
+                            string name = item.Replace("-", string.Empty);
+                            if (!Enum.TryParse(name, ignoreCase: true, out PdfPrintFinishing finishing) || !Enum.IsDefined(finishing) || int.TryParse(name, out _))
+                                throw new WorkflowUsageException("Unknown finishing '" + item + "'. Use names such as staple, staple-top-left, punch or fold-half.");
+                            finishings.Add(finishing);
+                        }
+                        break;
+                    case "--quality": quality = value switch {
+                        "default" => PdfPrintQuality.PrinterDefault, "draft" => PdfPrintQuality.Draft, "normal" => PdfPrintQuality.Normal, "high" => PdfPrintQuality.High,
+                        _ => throw new WorkflowUsageException("Quality must be default, draft, normal, or high.")
+                    }; break;
                     case "--output-file": outputFile = Path.GetFullPath(value); break;
                     case "--copies":
                         if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out copies) || copies is < 1 or > 100)
@@ -86,7 +109,8 @@ internal static class WorkflowPrintCommand {
                 UsePrinterPaper = !parsed.PaperSpecified,
                 Delivery = new PdfPrintDeliveryOptions {
                     PrinterName = printer!, DocumentName = Path.GetFileName(layout.InputPath), Copies = copies, Duplex = duplex, PaperSourceId = paperSource,
-                    OutputFilePath = outputFile, MaximumRasterDpi = dpi, RasterizeGrayscale = rasterGrayscale
+                    OutputFilePath = outputFile, MaximumRasterDpi = dpi, RasterizeGrayscale = rasterGrayscale,
+                    Finishings = finishings, Quality = quality, MediaTypeId = mediaType, Borderless = borderless
                 }
             }, token).ConfigureAwait(false);
             if (result.Conversion is { } conversion)
@@ -103,6 +127,37 @@ internal static class WorkflowPrintCommand {
             await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OutputFailed;
         }
+    }
+
+    /// <summary>
+    /// Removes the printer connection options, which every printer command accepts: --printer-user with --printer-password-env for printers that
+    /// ask for a password, and --trust-certificate for a self-signed ipps:// certificate.
+    /// </summary>
+    internal static string[] TakeConnectionOptions(string[] args, out PdfPrinterServiceOptions options) {
+        options = new PdfPrinterServiceOptions();
+        var rest = new List<string>();
+        string? user = null, passwordVariable = null;
+        for (int index = 0; index < args.Length; index++) {
+            string option = args[index];
+            if (option is not ("--printer-user" or "--printer-password-env" or "--trust-certificate")) {
+                rest.Add(option);
+                continue;
+            }
+            if (++index >= args.Length) throw new WorkflowUsageException(option + " requires a value.");
+            string value = args[index];
+            switch (option) {
+                case "--printer-user": user = value; break;
+                case "--printer-password-env": passwordVariable = value; break;
+                default: options.TrustedCertificateFingerprints.Add(value); break;
+            }
+        }
+        if (user is null != passwordVariable is null) throw new WorkflowUsageException("--printer-user and --printer-password-env are used together.");
+        if (user is not null) {
+            string password = Environment.GetEnvironmentVariable(passwordVariable!)
+                ?? throw new WorkflowUsageException("The environment variable '" + passwordVariable + "' named by --printer-password-env is not set.");
+            options.Credentials = new NetworkCredential(user, password);
+        }
+        return rest.ToArray();
     }
 
     /// <summary>print-job status|wait|cancel --printer &lt;printer&gt; --job &lt;id&gt; [--timeout &lt;seconds&gt;] [--format json|text]</summary>

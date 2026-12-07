@@ -38,15 +38,18 @@ Usage:
   officeimo workflow job run <job.json> [--retry-failed] [--allow-empty] [--verbose] [--format json|ndjson]
              [--report <new-report.json>]
   officeimo workflow job report <run-report.json>
-  officeimo workflow printers [--capabilities <printer> | --paper-sources <printer>] [--format json|text]
+  officeimo workflow printers [--capabilities <printer> | --paper-sources <printer> | --status <printer>] [--format json|text]
   officeimo workflow print <document> --printer <queue|ipp://uri> [print-plan options; --paper defaults to the printer's media]
              [--copies 1..100] [--duplex default|off|long|short] [--paper-source <id>] [--dpi 72..600] [--raster-grayscale]
+             [--finishing <name>[,<name>...]] [--quality default|draft|normal|high] [--media-type <id>] [--borderless]
              [--output-file <new-local-path>] [--format json|text]
   officeimo workflow print-job status|wait|cancel --printer <queue|ipp://uri> --job <id> [--timeout <seconds>] [--format json|text]
 
 Page selections accept document-relative expressions such as 1-3,last.
 print accepts PDF and every format the conversion catalog turns into PDF; --password-env applies to PDF input.
 Printers are installed queue names or ipp:// and ipps:// printer URIs. Queue acceptance is not completion; use print-job.
+printers, print and print-job accept --printer-user <name> --printer-password-env <name> for printers that ask for a password,
+and --trust-certificate <sha256> for a self-signed ipps:// printer certificate.
 Folders and supported archive bundles are expanded in deterministic path order.
 Existing output is refused unless --force is supplied.
 compare, optimize-images, export-pages, assemble, print-plan, printers, print and print-job write one JSON result
