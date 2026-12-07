@@ -1,0 +1,13 @@
+{
+    "Excel":  {
+                  "Version":  "16.0",
+                  "Build":  "16.0.20625.20142",
+                  "Sheet":  "Inventory",
+                  "Material":  "Birch",
+                  "Quantity":  17,
+                  "Formula":  "SUM(B2:B3)",
+                  "Result":  22,
+                  "ChartTitle":  "Workshop stock",
+                  "Pictures":  1
+              }
+}
