@@ -30,7 +30,7 @@ public sealed class PowerPointPackageValidationTests {
         byte[] bytes = Damage(CreateDeck(slides: 2), defect);
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
 
-        List<OfficeOpenXmlValidationError> findings = presentation.ValidateDocument();
+        IReadOnlyList<OfficeOpenXmlValidationError> findings = presentation.ValidateDocument();
 
         Assert.Contains(findings, finding => finding.Id == expected);
         Assert.False(presentation.DocumentIsValid);
@@ -183,7 +183,7 @@ public sealed class PowerPointPackageValidationTests {
         var mismatches = new List<string>();
         foreach (string file in files) {
             using PowerPointDocument presentation = PowerPointDocument.Load(file);
-            List<OfficeOpenXmlValidationError> owned = presentation.ValidateDocument();
+            IReadOnlyList<OfficeOpenXmlValidationError> owned = presentation.ValidateDocument();
             List<OfficeOpenXmlValidationError> schema = PowerPointSchemaOracle.ValidateSchema(presentation)
                 .Where(finding => finding.Path?.Contains(":extLst[", StringComparison.Ordinal) != true).ToList();
             if (schema.Count != 0 && owned.Count == 0 || schema.Count == 0 && owned.Count != 0) {

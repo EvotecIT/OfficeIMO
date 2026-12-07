@@ -366,7 +366,7 @@ namespace OfficeIMO.Tests {
                     new[] { 1D },
                     new[] { 2D },
                     new[] { 4D }))
-                .SetLegend(OfficeChartLegendPosition.Top, overlay: true);
+                .Legend(OfficeChartLegendPosition.Top, overlay: true);
 
             Assert.True(chart.TryGetOfficeSnapshot(
                 out OfficeChartSnapshot snapshot));
@@ -374,10 +374,10 @@ namespace OfficeIMO.Tests {
                 snapshot.Layout.LegendPosition);
             Assert.True(snapshot.Layout.OverlayLegend);
 
-            chart.SetLegend(OfficeChartLegendPosition.TopRight);
+            chart.Legend(OfficeChartLegendPosition.TopRight);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
-            chart.SetLegend(OfficeChartLegendPosition.Top, overlay: true);
+            chart.Legend(OfficeChartLegendPosition.Top, overlay: true);
             PowerPointPackageFixture.EditChartSpace(chart, space => {
                 C.Legend legend = space.GetFirstChild<C.Chart>()!
                     .GetFirstChild<C.Legend>()!;

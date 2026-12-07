@@ -213,7 +213,7 @@ PowerPointChart chart = slide.AddChart(OfficeChartType.Line, data, new PowerPoin
     Width = OfficeLength.Centimeters(22), Height = OfficeLength.Centimeters(12)
 });
 chart.Title("Open tickets")
-     .SetLegend(OfficeChartLegendPosition.Bottom)
+     .Legend(OfficeChartLegendPosition.Bottom)
      .CategoryAxisTitle("Month")
      .ValueAxisTitle("Tickets")
      .DataLabels(showValue: true);

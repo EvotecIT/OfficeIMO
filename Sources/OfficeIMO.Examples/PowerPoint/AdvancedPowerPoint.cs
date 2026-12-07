@@ -90,7 +90,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()),width: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Height.ToCentimeters()));
             kpiTable.ApplyStyle(PowerPointTableStylePreset.Default);
             kpiTable.ColumnWidths(global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(120));
-            kpiTable.SetRowHeight(0,global::OfficeIMO.OfficeLength.Points(28));
+            kpiTable.RowHeight(0,global::OfficeIMO.OfficeLength.Points(28));
             for (int c = 0; c < kpiTable.ColumnCount; c++) {
                 PowerPointTableCell header = kpiTable.GetCell(0, c);
                 header.Bold = true;
@@ -110,7 +110,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 });
             PowerPointChart chart = slide4.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()), Top = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()), Width = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()), Height = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Height.ToCentimeters()) });
             chart.Title("Current vs Target")
-                .SetLegend(OfficeChartLegendPosition.Right)
+                .Legend(OfficeChartLegendPosition.Right)
                 .DataLabels(showValue: true)
                 .CategoryAxisTitle("Metric")
                 .ValueAxisTitle("Score");

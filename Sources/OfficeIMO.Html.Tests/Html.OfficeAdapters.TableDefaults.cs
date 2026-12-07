@@ -55,7 +55,7 @@ public partial class HtmlOfficeAdapters {
         var table = document.AddSlide().AddTable(1, 2,
             OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(200), OfficeLength.Points(80));
         table.ColumnWidths(OfficeLength.Points(80), OfficeLength.Points(120));
-        table.SetRowHeight(0, OfficeLength.Points(36));
+        table.RowHeight(0, OfficeLength.Points(36));
         var cell = table.Rows[0].Cells[0];
         cell.Text = "Authored";
         cell.FillColor = OfficeColor.Parse("#123456");

@@ -71,8 +71,8 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTable table = slide.AddTable(rows: 1,columns: 1,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(2000));
 
-                table.SetColumnWidth(0,global::OfficeIMO.OfficeLength.Points(72));
-                table.SetRowHeight(0,global::OfficeIMO.OfficeLength.Centimeters(1.0));
+                table.ColumnWidth(0,global::OfficeIMO.OfficeLength.Points(72));
+                table.RowHeight(0,global::OfficeIMO.OfficeLength.Centimeters(1.0));
 
                 Assert.Equal(72, (table.GetColumnWidth(0)).ToPoints(), 3);
                 Assert.Equal(1.0, (table.GetRowHeight(0)).ToCentimeters(), 3);

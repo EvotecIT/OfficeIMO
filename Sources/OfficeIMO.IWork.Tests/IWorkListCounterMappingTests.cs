@@ -62,8 +62,8 @@ public sealed partial class IWorkBoundaryTests {
         var table = Assert.Single(Assert.Single(result.Value.Slides).Tables);
         table.Width = OfficeLength.Points(500);
         table.Height = OfficeLength.Points(400);
-        table.SetColumnWidth(0, OfficeIMO.OfficeLength.Points(500));
-        table.SetRowHeight(0, OfficeIMO.OfficeLength.Points(400));
+        table.ColumnWidth(0, OfficeIMO.OfficeLength.Points(500));
+        table.RowHeight(0, OfficeIMO.OfficeLength.Points(400));
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         Assert.Empty(reopened.ValidateDocument());

@@ -36,7 +36,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         var normalizedType = Normalize(source.ChartType);
 
         chart.TitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: textColor, fontFamily: font);
-        chart.SetLegend(OfficeChartLegendPosition.Bottom, overlay: false);
+        chart.Legend(OfficeChartLegendPosition.Bottom, overlay: false);
         chart.LegendTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
         chart.ChartAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: borderColor, lineWidth: OfficeLength.Points(0.5));
         chart.PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("EEF2F7"), lineWidth: OfficeLength.Points(0.5));
@@ -125,7 +125,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         }
 
         if (TryParseLegendPosition(legend!, out var position)) {
-            chart.SetLegend(position);
+            chart.Legend(position);
         }
     }
 

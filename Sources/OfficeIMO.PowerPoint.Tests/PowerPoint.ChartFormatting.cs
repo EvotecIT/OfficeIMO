@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                     PowerPointChart chart = slide.AddChart();
                     chart.Title("Sales Trend")
                         .TitleTextStyle(fontSize: OfficeLength.Points(18), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
-                        .SetLegend(OfficeChartLegendPosition.Right)
+                        .Legend(OfficeChartLegendPosition.Right)
                         .LegendTextStyle(fontSize: OfficeLength.Points(9), italic: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
                         .DataLabels(showValue: true)
                         .DataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)
@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests {
                     PowerPointChart chart = slide.AddChart();
                     chart.Title("Sales Trend")
                         .TitleTextStyle(fontSize: OfficeLength.Points(18), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
-                        .SetLegend(OfficeChartLegendPosition.Right)
+                        .Legend(OfficeChartLegendPosition.Right)
                         .LegendTextStyle(fontSize: OfficeLength.Points(9), italic: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
                         .ClearTitleTextStyle()
                         .ClearLegendTextStyle();

@@ -5,7 +5,7 @@ namespace OfficeIMO.PowerPoint {
     /// Options controlling dependency-free PowerPoint slide image export.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public class PowerPointImageExportOptions : OfficeImageExportOptions {
+    public sealed class PowerPointImageExportOptions : OfficeImageExportOptions {
         /// <summary>Default maximum bytes read from one embedded image during export.</summary>
         public const int DefaultMaximumEmbeddedImageBytes = 64 * 1024 * 1024;
 
@@ -67,7 +67,7 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointImageExportOptions Clone() =>
             CopyPowerPointOptionsTo(new PowerPointImageExportOptions());
 
-        internal T CopyPowerPointOptionsTo<T>(T target) where T : PowerPointImageExportOptions {
+        internal PowerPointImageExportOptions CopyPowerPointOptionsTo(PowerPointImageExportOptions target) {
             CopyImageExportOptionsTo(target);
             target.IncludeSlideBackground = IncludeSlideBackground;
             target.IncludeSlideContent = IncludeSlideContent;

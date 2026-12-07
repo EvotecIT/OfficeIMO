@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a single slide in a presentation.
     /// </summary>
-    public partial class PowerPointSlide {
+    public sealed partial class PowerPointSlide {
         private readonly List<PowerPointShape> _shapes = new();
         private PowerPointNotes? _notes;
         private bool _shapesLoaded;

@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint {
     /// Represents a paragraph within a textbox.
     /// </summary>
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-    public partial class PowerPointParagraph : IPackageElementLifetime {
+    public sealed partial class PowerPointParagraph : IPackageElementLifetime {
         private OfficeXmlNode _element;
         private readonly PowerPointPartRef _initialSlidePart;
         private readonly PowerPointPartRef _initialOwnerPart;

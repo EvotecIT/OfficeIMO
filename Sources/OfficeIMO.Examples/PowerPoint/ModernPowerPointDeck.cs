@@ -98,7 +98,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             foreach (PowerPointSlide slide in presentation.Slides) slide.Transition = PowerPointSlideTransition.Fade;
             presentation.Save();
 
-            List<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
+            IReadOnlyList<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
             if (errors.Count > 0) {
                 string details = string.Join(Environment.NewLine, errors.Take(5).Select(error => error.Description));
                 throw new InvalidOperationException($"PowerPoint validation failed with {errors.Count} error(s).{Environment.NewLine}{details}");

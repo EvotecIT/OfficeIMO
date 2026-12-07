@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents an embedded audio or video media frame on a slide.
     /// </summary>
-    public partial class PowerPointMedia : PowerPointImage {
+    public sealed partial class PowerPointMedia : PowerPointImage {
         private const string PlaybackMediaNamespace = "http://schemas.microsoft.com/office/powerpoint/2010/main";
         internal const string PlaybackMediaRelationshipType = "http://schemas.microsoft.com/office/2007/relationships/media";
         internal const string MediaExtensionUri = "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}";

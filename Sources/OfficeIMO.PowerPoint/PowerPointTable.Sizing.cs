@@ -7,7 +7,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the width of a specific column as a physical length.
         /// </summary>
-        public PowerPointTable SetColumnWidth(int columnIndex, OfficeLength width) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetColumnWidth(int columnIndex, OfficeLength width) {
             long nativeWidth = width.ToEmus();
             ArgumentOutOfRangeException.ThrowIfNegative(columnIndex);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(columnIndex, ColumnCount);
@@ -139,7 +140,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the height of a specific row as a physical length.
         /// </summary>
-        public PowerPointTable SetRowHeight(int rowIndex, OfficeLength height) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetRowHeight(int rowIndex, OfficeLength height) {
             long nativeHeight = height.ToEmus();
             ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(rowIndex, RowCount);

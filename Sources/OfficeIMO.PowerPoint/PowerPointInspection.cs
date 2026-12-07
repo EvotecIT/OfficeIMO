@@ -43,7 +43,7 @@ namespace OfficeIMO.PowerPoint {
 
     /// <summary>Unified inspection result over the same presentation model used for authoring and editing.</summary>
     public sealed class PowerPointInspectionReport {
-        internal PowerPointInspectionReport(IList<OfficeOpenXmlValidationError> packageErrors,
+        internal PowerPointInspectionReport(IEnumerable<OfficeOpenXmlValidationError> packageErrors,
             PowerPointDeckPreflightReport? preflight, OfficeAccessibilityReport? accessibility,
             PowerPointFeatureReport? features, PowerPointReviewReport? reviewComments,
             PowerPointAnimationReport? animations, PowerPointSignatureReport? signatures,
@@ -97,9 +97,9 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointInspectionReport Inspect(PowerPointInspectionOptions? options = null) {
             ThrowIfDisposed();
             PowerPointInspectionOptions resolved = options ?? new PowerPointInspectionOptions();
-            List<OfficeOpenXmlValidationError> packageErrors = resolved.ValidatePackage
+            IReadOnlyList<OfficeOpenXmlValidationError> packageErrors = resolved.ValidatePackage
                 ? ValidateDocument(resolved.FileFormatVersion)
-                : new List<OfficeOpenXmlValidationError>();
+                : Array.Empty<OfficeOpenXmlValidationError>();
             PowerPointDeckPreflightReport? preflight = resolved.InspectPreflight
                 ? InspectPreflight(resolved.Preflight)
                 : null;

@@ -15,7 +15,7 @@ public class HtmlPowerPointBubbleChartTests {
         presentation.AddSlide().AddChart(
                 OfficeChartType.Bubble, CreateBubbleData())
             .Title("Positioned")
-            .SetLegend(OfficeChartLegendPosition.Top, overlay: true);
+            .Legend(OfficeChartLegendPosition.Top, overlay: true);
         presentation.AddSlide().AddChart(
                 OfficeChartType.Bubble, CreateBubbleData())
             .Title("Hidden")
