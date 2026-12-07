@@ -37,7 +37,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Later", 4d, 15, "Live");
 
         var plan = report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
-        var result = plan.Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var result = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
         var image = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportImage>());
         Assert.True(OfficePngReader.TryDecode(image.Bytes, out var png));
         var plot = ReadPiePlot(png!);

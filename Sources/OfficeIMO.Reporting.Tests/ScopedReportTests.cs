@@ -53,7 +53,7 @@ public sealed class ScopedReportTests {
         rows.Rows.Add("Wide", DBNull.Value);
         rows.Rows.Add("Wide", Convert.ChangeType(-9007199254740992L, amountType, CultureInfo.InvariantCulture));
 
-        var options = new ReportRunOptions { Data = { ["Sales"] = rows } };
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = rows } };
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         using var rendered = new MemoryStream();
         result.SaveAsPdf(rendered);
