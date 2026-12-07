@@ -159,7 +159,8 @@ namespace OfficeIMO.Excel {
                 ApplyOperator(left, op, right, out value, ref _lastOperationWasAddition, ref _lastLeft, ref _lastRight);
 
             internal static bool ApplyOperator(FormulaArgumentValue left, string op, FormulaArgumentValue right,
-                out FormulaArgumentValue value, ref bool lastOperationWasAddition, ref double lastLeft, ref double lastRight) {
+                out FormulaArgumentValue value, ref bool lastOperationWasAddition, ref double lastLeft, ref double lastRight,
+                bool allowTextTruncation = true) {
                 value = default;
                 lastOperationWasAddition = false;
                 if (left.IsUnresolvedFormula || right.IsUnresolvedFormula) return false;
@@ -168,6 +169,10 @@ namespace OfficeIMO.Excel {
                     string leftText = ScalarText(left), rightText = ScalarText(right);
                     int limit = CoerceValueHelper.SharedStringCharacterLimit;
                     bool truncated = (long)leftText.Length + rightText.Length > limit;
+                    if (truncated && !allowTextTruncation) {
+                        value = FormulaArgumentValue.Error("#VALUE!");
+                        return true;
+                    }
                     if (leftText.Length > limit) leftText = leftText.Substring(0, limit);
                     int remaining = limit - leftText.Length;
                     if (rightText.Length > remaining) rightText = rightText.Substring(0, remaining);

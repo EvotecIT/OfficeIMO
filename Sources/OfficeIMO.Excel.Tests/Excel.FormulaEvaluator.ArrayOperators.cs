@@ -56,6 +56,24 @@ public partial class Excel {
     }
 
     [Fact]
+    public void FormulaEvaluator_DynamicConcatenationReportsTextOverflowPerElement() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Results");
+        string text = new string('x', 32_766);
+        sheet.Cell(1, 1).Value(text);
+        sheet.SetDynamicArrayFormula("B1", "SEQUENCE(2,1,9)&A1");
+        sheet.Cell(1, 3).Formula("10&A1");
+
+        document.Calculate();
+
+        Assert.Equal("9" + text, sheet.Cell(1, 2).GetValue().Value);
+        var overflow = sheet.Cell(2, 2).GetValue();
+        Assert.Equal(ExcelCellDataKind.Error, overflow.Kind);
+        Assert.Equal("#VALUE!", overflow.Value);
+        Assert.Equal("10" + text.Substring(1), sheet.Cell(1, 3).GetValue().Value);
+    }
+
+    [Fact]
     public void FormulaEvaluator_DynamicArrayOperatorsBoundExpandedTextAndKeepScalarFallback() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Results");

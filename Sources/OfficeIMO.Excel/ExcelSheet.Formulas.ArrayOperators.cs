@@ -102,11 +102,10 @@ namespace OfficeIMO.Excel {
                     bool addition = false;
                     double a = 0, b = 0;
                     if (!ScalarFormulaParser.ApplyOperator(first, operation, second, out FormulaArgumentValue result,
-                        ref addition, ref a, ref b)) return false;
+                        ref addition, ref a, ref b, allowTextTruncation: false)) return false;
                     if (operation == "&" && !result.IsError && result.Text is string text) {
                         if (text.Length > textBudget) return false;
                         textBudget -= text.Length;
-                        if (text.Length > CoerceValueHelper.SharedStringCharacterLimit) result = FormulaArgumentValue.Error("#VALUE!");
                     }
                     values[index++] = collapseAdditionNoise && addition && result.Number.HasValue
                         ? ScalarFormulaParser.CancelAdditionNoise(result, a, b) : result;

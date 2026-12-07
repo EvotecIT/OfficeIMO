@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
 
             FormulaArgumentValue first = value.Values[0];
             bool array = value.Values.Length > 1 || operand.StartsWith("{", StringComparison.Ordinal);
-            if (!array && !first.IsError
+            if (!array && !first.IsError && !value.IsScalarArgument
                 && ExcelFormulaExpressionParser.TryParseFunctionCall(operand, out ExcelFormulaFunctionCallSyntax? call)) {
                 array = ExcelFormulaCapabilities.IsArrayFunction(GetArrayFunctionName(call!.Name));
             }

@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
                 preserveScalarValue: true)) return false;
             var results = new FormulaArgumentValue[operand.Values.Length];
             for (int i = 0; i < results.Length; i++) results[i] = EvaluateGammaValue(function, operand.Values[i]);
-            array = new FormulaArrayValue(operand.Rows, operand.Columns, results);
+            array = new FormulaArrayValue(operand.Rows, operand.Columns, results, isScalarArgument: operand.IsScalarArgument);
             return true;
         }
 

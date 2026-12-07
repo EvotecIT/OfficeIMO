@@ -6,6 +6,23 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Theory]
+        [InlineData("GAMMA(5)", "1")]
+        [InlineData("GAMMALN(5)", "1")]
+        [InlineData("GAMMALN.PRECISE(5)", "1")]
+        [InlineData("GAMMA({5})", "64")]
+        [InlineData("GAMMA({5;6})", "64")]
+        public void FormulaEvaluator_TypeClassifiesGammaByResultShape(string operand, string expected) {
+            using var document = ExcelDocument.Create();
+            var sheet = document.AddSheet("Results");
+            sheet.Cell(1, 1).Formula("TYPE(" + operand + ")");
+
+            document.Calculate();
+
+            Assert.True(sheet.TryGetCachedFormulaValue(1, 1, out string? result));
+            Assert.Equal(expected, result);
+        }
+
         [Fact]
         public void FormulaEvaluator_InformationValuesMatchExcelTypedCaches() {
             const string fixture = "formula-value-types.xlsx";
