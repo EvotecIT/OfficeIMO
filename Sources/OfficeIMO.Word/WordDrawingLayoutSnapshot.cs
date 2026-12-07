@@ -270,10 +270,9 @@ namespace OfficeIMO.Word {
         private static OfficeLength? ReadCoordinate(long? emu) =>
             emu.HasValue ? OfficeLength.Emus(emu.Value) : null;
 
-        // As the SDK's GetAttribute reads it: a missing attribute on a present element throws KeyNotFoundException.
+        // A missing or blank attribute reads as unknown, so one malformed anchor doesn't stop the whole layout read.
         private static string? ReadAttribute(OfficeXmlNode element, string localName) {
-            if (element.IsNone) return null;
-            string value = element.Attribute(localName) ?? throw new KeyNotFoundException();
+            string? value = element.IsNone ? null : element.Attribute(localName);
             return string.IsNullOrWhiteSpace(value) ? null : value;
         }
 
